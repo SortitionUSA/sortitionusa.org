@@ -11,7 +11,8 @@ export interface ChapterRow {
   accepting_members: 0 | 1;
   requires_approval: 0 | 1;
   visibility: ChapterVisibility;
-  meeting_location_content: string;
+  /** Serialized rich-text document JSON — see src/lib/richtext/. Never HTML. */
+  meeting_location_doc: string;
   theme_accent_key: string;
   status: ChapterStatus;
   created_at: string;

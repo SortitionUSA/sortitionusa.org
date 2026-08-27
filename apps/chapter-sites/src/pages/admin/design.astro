@@ -4,6 +4,8 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 import Button from "../../theme/components/Button.astro";
 import { requireCapability } from "../../lib/rbac/authorize";
 import { BRAND_PALETTE } from "../../theme/palette";
+import { parseRichTextJson } from "../../lib/richtext/schema";
+import { richTextToPlainText } from "../../lib/richtext/render";
 import { CHAPTER_TIMEZONES } from "../../lib/time/timezones";
 
 const { locals } = Astro;
@@ -13,10 +15,24 @@ if (locals.tenant.kind !== "chapter") return new Response("Not found", { status:
 
 const chapter = locals.tenant.chapter;
 const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
+
+const parsedDoc = parseRichTextJson(chapter.meeting_location_doc);
+const locationDocJson = parsedDoc.ok ? JSON.stringify(parsedDoc.doc) : "";
+const locationPlainText = parsedDoc.ok ? richTextToPlainText(parsedDoc.doc) : "";
+
+const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
 ---
 
 <AdminLayout title="Design">
   <h1>Design</h1>
+
+  {
+    actionError && (
+      <p role="alert" class="form-error">
+        {actionError.message}
+      </p>
+    )
+  }
 
   <form
     method="POST"
@@ -35,7 +51,8 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
           />
         )
       }
-      <input id="photo" name="photo" type="file" accept="image/*" />
+      <input id="photo" name="photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+      <p style="color: var(--color-text-muted); font-size: 0.85rem;">PNG, JPEG, WebP, or GIF, up to 5 MB.</p>
     </div>
 
     <div>
@@ -46,12 +63,21 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
     </div>
 
     <div>
-      <label for="meetingLocationContent">Meeting location page content</label><br />
-      <textarea id="meetingLocationContent" name="meetingLocationContent" rows="8" style="width: 100%;"
-        >{chapter.meeting_location_content}</textarea
+      <span class="field-label">Meeting location page content</span>
+      {
+        /*
+        The textarea is the no-JS fallback and submits plain text. When the
+        editor script loads it disables the textarea and submits a validated
+        JSON document instead. Formatting is never expressed as HTML.
+      */
+      }
+      <div id="location-editor" class="rich-text-editor"></div>
+      <label for="meetingLocationText">Meeting location page content (plain text)</label>
+      <textarea id="meetingLocationText" name="meetingLocationText" rows="8" style="width: 100%;"
+        >{locationPlainText}</textarea
       >
       <p style="color: var(--color-text-muted); font-size: 0.85rem;">
-        HTML is allowed here — this becomes the /location page.
+        Describe how to get there, where to park, and anything else visitors should know.
       </p>
     </div>
 
@@ -123,3 +149,67 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
     <Button type="submit">Save changes</Button>
   </form>
 </AdminLayout>
+
+<script is:inline define:vars={{ locationDocJson }}>
+  window.__LOCATION_DOC__ = locationDocJson;
+</script>
+
+<script>
+  import { mountRichTextEditor } from "../../lib/richtext/editor.client";
+
+  mountRichTextEditor({
+    mountId: "location-editor",
+    textareaId: "meetingLocationText",
+    docFieldName: "meetingLocationDoc",
+    initialDoc: (window as unknown as { __LOCATION_DOC__?: string }).__LOCATION_DOC__ ?? "",
+  });
+</script>
+
+<style>
+  .form-error {
+    background: #fdeaea;
+    border: 1px solid #e0b4b4;
+    color: #7a2e2e;
+    padding: var(--space-3);
+    border-radius: var(--radius);
+  }
+
+  .field-label {
+    display: block;
+    margin-bottom: var(--space-2);
+  }
+
+  .rich-text-editor :global(.ProseMirror) {
+    border: 1px solid var(--color-border);
+    border-radius: 0 0 var(--radius) var(--radius);
+    padding: var(--space-3);
+    min-height: 12rem;
+    background: var(--color-background);
+  }
+
+  .rich-text-editor :global(.ProseMirror:focus) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+
+  :global(.rich-text-toolbar) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    border: 1px solid var(--color-border);
+    border-bottom: none;
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: var(--space-2);
+    background: var(--color-surface);
+  }
+
+  :global(.rich-text-toolbar button) {
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-background);
+    cursor: pointer;
+  }
+</style>

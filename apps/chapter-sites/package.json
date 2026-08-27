@@ -23,25 +23,32 @@
     "ci": "npm run lint && npm run typecheck && npm run test:unit && npm run test:integration && npm run build"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^14.2.5",
     "astro": "^7.2.8",
-    "@astrojs/cloudflare": "^14.2.5"
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.0",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.25.11",
+    "prosemirror-schema-list": "^1.5.1",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.42.3"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
-    "wrangler": "^4.126.0",
-    "typescript": "^6.0.3",
-    "@types/node": "^26.4.0",
-    "vitest": "^4.1.11",
     "@cloudflare/vitest-pool-workers": "^0.22.0",
-    "@playwright/test": "^1.62.1",
-    "eslint": "^10.9.1",
     "@eslint/js": "^10.0.1",
-    "typescript-eslint": "^8.68.0",
-    "eslint-plugin-astro": "^3.1.0",
+    "@playwright/test": "^1.62.1",
+    "@types/node": "^26.4.0",
     "astro-eslint-parser": "^3.1.0",
+    "eslint": "^10.9.1",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-astro": "^3.1.0",
     "prettier": "^3.9.6",
-    "prettier-plugin-astro": "^0.14.1"
+    "prettier-plugin-astro": "^0.14.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.68.0",
+    "vitest": "^4.1.11",
+    "wrangler": "^4.126.0"
   },
   "allowScripts": {
     "workerd@1.20260815.1": true,

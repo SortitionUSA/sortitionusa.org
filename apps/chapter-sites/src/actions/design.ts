@@ -1,8 +1,9 @@
-import { defineAction } from "astro:actions";
+import { ActionError, defineAction } from "astro:actions";
 import { z } from "astro:schema";
 import { bucket, db, requireChapterCapability } from "./_shared";
 import { updateChapterDesign } from "../lib/db/chapters";
 import { replaceChapterPhoto } from "../lib/r2/upload";
+import { MAX_DOC_JSON_BYTES, parseRichTextJson, plainTextToRichTextDoc } from "../lib/richtext/schema";
 import { BRAND_PALETTE } from "../theme/palette";
 import { CHAPTER_TIMEZONE_IDS } from "../lib/time/timezones";
 
@@ -20,9 +21,20 @@ export const updateSettings = defineAction({
       .max(4000)
       .nullish()
       .transform((v) => v ?? ""),
-    meetingLocationContent: z
+    // Rich text arrives as a JSON document, not HTML. It is validated against
+    // the allow-list in src/lib/richtext/schema.ts below and re-serialized
+    // from the parsed result, so only recognized nodes are ever stored.
+    meetingLocationDoc: z
       .string()
-      .max(8000)
+      .max(MAX_DOC_JSON_BYTES)
+      .nullish()
+      .transform((v) => v ?? ""),
+    // No-JS fallback: the editor disables this field once it loads, so only
+    // one of the two ever reaches us. Plain text is converted server-side,
+    // which escapes any markup it happens to contain.
+    meetingLocationText: z
+      .string()
+      .max(MAX_DOC_JSON_BYTES)
       .nullish()
       .transform((v) => v ?? ""),
     acceptingMembers: z.coerce.boolean().optional().default(false),
@@ -39,19 +51,35 @@ export const updateSettings = defineAction({
     const chapter = requireChapterCapability(context, "chapter.content.edit");
     const database = db(context);
 
+    // Prefer the editor's document; fall back to plain text when JS is off.
+    const parsedDoc = input.meetingLocationDoc.trim()
+      ? parseRichTextJson(input.meetingLocationDoc)
+      : ({ ok: true, doc: plainTextToRichTextDoc(input.meetingLocationText) } as const);
+    if (!parsedDoc.ok) {
+      throw new ActionError({
+        code: "BAD_REQUEST",
+        message: `Meeting location content was rejected: ${parsedDoc.error}`,
+      });
+    }
+
     let groupPhotoKey: string | undefined;
     if (input.photo && input.photo.size > 0) {
-      groupPhotoKey = await replaceChapterPhoto(
+      const uploaded = await replaceChapterPhoto(
         bucket(context),
         chapter.slug,
         input.photo,
         chapter.group_photo_key,
       );
+      if (!uploaded.ok) {
+        throw new ActionError({ code: "BAD_REQUEST", message: uploaded.error });
+      }
+      groupPhotoKey = uploaded.key;
     }
 
     await updateChapterDesign(database, chapter.id, {
       description: input.description,
-      meetingLocationContent: input.meetingLocationContent,
+      // Re-serialize from the parsed document rather than echoing the input.
+      meetingLocationDoc: JSON.stringify(parsedDoc.doc),
       acceptingMembers: input.acceptingMembers,
       requiresApproval: input.requiresApproval,
       visibility: input.restrictToMembers ? "members_only" : "public",

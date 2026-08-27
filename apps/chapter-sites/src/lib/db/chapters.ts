@@ -67,7 +67,7 @@ export async function setChapterStatus(
 
 export interface ChapterDesignUpdate {
   description?: string;
-  meetingLocationContent?: string;
+  meetingLocationDoc?: string;
   groupPhotoKey?: string | null;
   acceptingMembers?: boolean;
   requiresApproval?: boolean;
@@ -89,9 +89,9 @@ export async function updateChapterDesign(
     fields.push("description = ?");
     values.push(update.description);
   }
-  if (update.meetingLocationContent !== undefined) {
-    fields.push("meeting_location_content = ?");
-    values.push(update.meetingLocationContent);
+  if (update.meetingLocationDoc !== undefined) {
+    fields.push("meeting_location_doc = ?");
+    values.push(update.meetingLocationDoc);
   }
   if (update.groupPhotoKey !== undefined) {
     fields.push("group_photo_key = ?");

@@ -30,7 +30,7 @@ export const GET: APIRoute = async ({ params, locals, cookies, request }) => {
   const issued = await issueSsoHandoff(env.DB, locals.user.id, chapter.id);
   if (!issued) return new Response("Forbidden", { status: 403 });
 
-  setHandoffNonce(cookies, issued.nonce, request.headers.get("host") ?? "", env.ROOT_DOMAIN);
+  setHandoffNonce(cookies, issued.nonce, request.headers.get("host") ?? "", env.ROOT_DOMAIN, chapter.id);
 
   const target = `https://${chapter.slug}.${env.ROOT_DOMAIN}/api/auth/sso?token=${encodeURIComponent(issued.token)}`;
   return redirectTo(target);

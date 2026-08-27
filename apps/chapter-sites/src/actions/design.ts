@@ -3,11 +3,31 @@ import { z } from "astro:schema";
 import { bucket, db, requireChapterCapability } from "./_shared";
 import { updateChapterDesign } from "../lib/db/chapters";
 import { replaceChapterPhoto } from "../lib/r2/upload";
-import { MAX_DOC_JSON_BYTES, parseRichTextJson, plainTextToRichTextDoc } from "../lib/richtext/schema";
+import {
+  MAX_DOC_JSON_BYTES,
+  parseRichTextDoc,
+  parseRichTextJson,
+  plainTextToRichTextDoc,
+} from "../lib/richtext/schema";
+import { richTextToPlainText } from "../lib/richtext/render";
 import { BRAND_PALETTE } from "../theme/palette";
 import { CHAPTER_TIMEZONE_IDS } from "../lib/time/timezones";
 
 const ACCENT_KEYS = BRAND_PALETTE.map((c) => c.key) as [string, ...string[]];
+
+/**
+ * Whether the fallback textarea came back unchanged from what we rendered
+ * into it.
+ *
+ * Newlines have to be normalized first: browsers serialize textarea contents
+ * with CRLF line breaks, while the document we flattened into it uses LF. A
+ * plain `===` therefore reports "edited" for every multi-line location, which
+ * would defeat the point of this check entirely.
+ */
+function sameText(submitted: string, stored: string): boolean {
+  const normalize = (v: string) => v.replace(/\r\n?/g, "\n").trim();
+  return normalize(submitted) === normalize(stored);
+}
 
 export const updateSettings = defineAction({
   accept: "form",
@@ -37,6 +57,14 @@ export const updateSettings = defineAction({
       .max(MAX_DOC_JSON_BYTES)
       .nullish()
       .transform((v) => v ?? ""),
+    // Appended by the editor when it mounts. Its presence is the only
+    // reliable way to tell "editor is running and the document is empty"
+    // from "the editor never loaded" — an empty hidden field and an absent
+    // one both arrive here as an empty string.
+    richTextEditorActive: z
+      .string()
+      .nullish()
+      .transform((v) => v === "1"),
     acceptingMembers: z.coerce.boolean().optional().default(false),
     requiresApproval: z.coerce.boolean().optional().default(false),
     restrictToMembers: z.coerce.boolean().optional().default(false),
@@ -51,15 +79,44 @@ export const updateSettings = defineAction({
     const chapter = requireChapterCapability(context, "chapter.content.edit");
     const database = db(context);
 
-    // Prefer the editor's document; fall back to plain text when JS is off.
-    const parsedDoc = input.meetingLocationDoc.trim()
-      ? parseRichTextJson(input.meetingLocationDoc)
-      : ({ ok: true, doc: plainTextToRichTextDoc(input.meetingLocationText) } as const);
-    if (!parsedDoc.ok) {
-      throw new ActionError({
-        code: "BAD_REQUEST",
-        message: `Meeting location content was rejected: ${parsedDoc.error}`,
-      });
+    // `undefined` leaves the stored document untouched — see below for why
+    // that matters more than it looks.
+    let meetingLocationDoc: string | undefined;
+
+    if (input.richTextEditorActive) {
+      const parsed = parseRichTextJson(input.meetingLocationDoc);
+      if (!parsed.ok) {
+        throw new ActionError({
+          code: "BAD_REQUEST",
+          message: `Meeting location content was rejected: ${parsed.error}`,
+        });
+      }
+      meetingLocationDoc = JSON.stringify(parsed.doc);
+    } else {
+      // No JS, or the editor script failed to load. The textarea was seeded
+      // with a *flattened* rendering of the stored document, so writing it
+      // back unconditionally would destroy every heading, list and link the
+      // moment someone saves after changing only the accent colour. Only
+      // take it when it differs from what we rendered into it.
+      const stored = parseRichTextJson(chapter.meeting_location_doc);
+      const storedText = stored.ok ? richTextToPlainText(stored.doc) : "";
+      // Unchanged leaves meetingLocationDoc undefined, so the stored document
+      // is left exactly as it is.
+      if (!sameText(input.meetingLocationText, storedText)) {
+        // Validate the converted document the same way the read path will.
+        // Skipping this lets the write path accept content every reader then
+        // rejects: the input cap counts characters while parseInline caps
+        // text-node length, so a long enough paragraph would save cleanly and
+        // afterwards render as nothing, with no error anywhere.
+        const parsed = parseRichTextDoc(plainTextToRichTextDoc(input.meetingLocationText));
+        if (!parsed.ok) {
+          throw new ActionError({
+            code: "BAD_REQUEST",
+            message: `Meeting location content was rejected: ${parsed.error}`,
+          });
+        }
+        meetingLocationDoc = JSON.stringify(parsed.doc);
+      }
     }
 
     let groupPhotoKey: string | undefined;
@@ -78,8 +135,9 @@ export const updateSettings = defineAction({
 
     await updateChapterDesign(database, chapter.id, {
       description: input.description,
-      // Re-serialize from the parsed document rather than echoing the input.
-      meetingLocationDoc: JSON.stringify(parsedDoc.doc),
+      // Always re-serialized from the parsed document above, never echoed
+      // from the input; omitted entirely when the location wasn't edited.
+      ...(meetingLocationDoc !== undefined ? { meetingLocationDoc } : {}),
       acceptingMembers: input.acceptingMembers,
       requiresApproval: input.requiresApproval,
       visibility: input.restrictToMembers ? "members_only" : "public",

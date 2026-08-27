@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { seedChapter } from "../helpers/seed";
 import { fakeContext, createCookieJar } from "../helpers/fakeContext";
 import { POST as requestMagicLinkRoute } from "../../src/pages/api/auth/magic-link";
-import { GET as verifyRoute } from "../../src/pages/api/auth/verify";
+import { GET as verifyRoute, POST as verifyConfirmRoute } from "../../src/pages/api/auth/verify";
 import { GET as lastTokenRoute } from "../../src/pages/api/test/last-token";
 
 function formRequest(url: string, fields: Record<string, string>): Request {
@@ -68,10 +68,22 @@ describe("magic link auth flow", () => {
     expect(tokenRes.status).toBe(200);
     const { token } = await tokenRes.json<{ token: string }>();
 
+    // A browser with no session and no history with this account confirms
+    // first — see tests/integration/login-csrf.spec.ts for why.
     const cookies = createCookieJar();
-    const verifyRes = await verifyRoute(
+    const promptRes = await verifyRoute(
       fakeContext({
         request: new Request(`https://dc.sortitionusa.org/api/auth/verify?token=${token}`),
+        tenant,
+        cookies,
+      }) as never,
+    );
+    expect(promptRes.status).toBe(200);
+    expect(cookies.writes.some((w) => w.name === "session")).toBe(false);
+
+    const verifyRes = await verifyConfirmRoute(
+      fakeContext({
+        request: formRequest("https://dc.sortitionusa.org/api/auth/verify", { token }),
         tenant,
         cookies,
       }) as never,

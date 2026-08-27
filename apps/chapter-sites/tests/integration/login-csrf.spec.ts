@@ -4,7 +4,8 @@ import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { fakeContext, createCookieJar, type FakeCookieJar } from "../helpers/fakeContext";
 import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
 import { generateToken, hashToken } from "../../src/lib/auth/tokens";
-import { HANDOFF_NONCE_COOKIE_NAME } from "../../src/lib/auth/handoffNonce";
+import { handoffNonceCookieName } from "../../src/lib/auth/handoffNonce";
+import { REMEMBERED_BROWSER_COOKIE_NAME } from "../../src/lib/auth/rememberedBrowser";
 import type { ChapterRow, UserRow } from "../../src/lib/db/types";
 import { GET as handoffRoute } from "../../src/pages/api/handoff/[chapterId]";
 import { GET as ssoGet, POST as ssoPost } from "../../src/pages/api/auth/sso";
@@ -69,7 +70,9 @@ async function mintHandoff(user: UserRow, chapter: ChapterRow): Promise<{ token:
   );
   expect(res.status).toBe(302);
   const token = new URL(res.headers.get("location")!).searchParams.get("token")!;
-  const nonce = cookies.writes.find((w) => w.name === HANDOFF_NONCE_COOKIE_NAME && !w.deleted)!.value;
+  const nonce = cookies.writes.find(
+    (w) => w.name === handoffNonceCookieName(chapter.id) && !w.deleted,
+  )!.value;
   expect(token).toBeTruthy();
   expect(nonce).toBeTruthy();
   return { token, nonce };
@@ -96,6 +99,10 @@ describe("magic link redemption cannot silently swap an existing session", () =>
 
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
+    // The confirmation is a deliberate click, so it must not be framable at
+    // all — a decoy button over an invisible frame would defeat the control.
+    expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
     const html = await res.text();
     expect(html).toContain("victim-ml@example.com");
     expect(html).toContain("attacker-ml@example.com");
@@ -128,7 +135,10 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     expect(await magicLinkConsumed(token)).toBe(true);
   });
 
-  it("still logs a signed-out visitor straight in", async () => {
+  it("asks an unrecognized signed-out browser to confirm", async () => {
+    // The case the confirmation exists for: a GET proves only that someone
+    // opened the URL, so a browser with no session and no history with this
+    // account can't be taken as the person who requested the link.
     const chapter = await seedChapter(env.DB, { slug: "csrf-ml3", displayName: "CSRF ML3" });
     const user = await seedUser(env.DB, "solo-ml3@example.com");
     const token = await seedLoginToken(user.email);
@@ -144,9 +154,123 @@ describe("magic link redemption cannot silently swap an existing session", () =>
       }) as never,
     );
 
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("solo-ml3@example.com");
+    expect(sessionWrites(cookies)).toHaveLength(0);
+    expect(await magicLinkConsumed(token)).toBe(false);
+  });
+
+  it("skips the confirmation on a browser already remembered as that account", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "csrf-ml5", displayName: "CSRF ML5" });
+    const user = await seedUser(env.DB, "repeat-ml5@example.com");
+
+    // First login: confirmed by hand, and the browser is remembered for it.
+    const first = createCookieJar();
+    await verifyPost(
+      fakeContext({
+        request: formRequest("https://csrf-ml5.sortitionusa.org/api/auth/verify", {
+          token: await seedLoginToken(user.email),
+        }),
+        tenant: { kind: "chapter", chapter },
+        cookies: first,
+      }) as never,
+    );
+    const marker = first.writes.find((w) => w.name === REMEMBERED_BROWSER_COOKIE_NAME && !w.deleted);
+    expect(marker, "a completed login should remember the browser").toBeTruthy();
+
+    // Second login, same browser, signed out again: straight through.
+    const second = createCookieJar({ [REMEMBERED_BROWSER_COOKIE_NAME]: marker!.value });
+    const res = await verifyGet(
+      fakeContext({
+        request: new Request(
+          `https://csrf-ml5.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(
+            await seedLoginToken(user.email),
+          )}`,
+        ),
+        tenant: { kind: "chapter", chapter },
+        cookies: second,
+      }) as never,
+    );
+
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/admin");
-    expect(sessionWrites(cookies)).toHaveLength(1);
+    expect(sessionWrites(second)).toHaveLength(1);
+  });
+
+  it("still confirms when the browser is remembered as a different account", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "csrf-ml6", displayName: "CSRF ML6" });
+    const victim = await seedUser(env.DB, "victim-ml6@example.com");
+    await seedUser(env.DB, "attacker-ml6@example.com");
+
+    const first = createCookieJar();
+    await verifyPost(
+      fakeContext({
+        request: formRequest("https://csrf-ml6.sortitionusa.org/api/auth/verify", {
+          token: await seedLoginToken(victim.email),
+        }),
+        tenant: { kind: "chapter", chapter },
+        cookies: first,
+      }) as never,
+    );
+    const marker = first.writes.find((w) => w.name === REMEMBERED_BROWSER_COOKIE_NAME && !w.deleted)!;
+
+    const attackerToken = await seedLoginToken("attacker-ml6@example.com");
+    const cookies = createCookieJar({ [REMEMBERED_BROWSER_COOKIE_NAME]: marker.value });
+    const res = await verifyGet(
+      fakeContext({
+        request: new Request(
+          `https://csrf-ml6.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(attackerToken)}`,
+        ),
+        tenant: { kind: "chapter", chapter },
+        cookies,
+      }) as never,
+    );
+
+    expect(res.status).toBe(200);
+    expect(sessionWrites(cookies)).toHaveLength(0);
+    expect(await magicLinkConsumed(attackerToken)).toBe(false);
+  });
+
+  it("never lets the remembered cookie override an active session for someone else", async () => {
+    // The remembered marker answers "has this browser been this account
+    // before?", which is only the right question when there's no session to
+    // lose. If it could vouch past an active session, confirming would be
+    // skipped and that session silently dropped.
+    const chapter = await seedChapter(env.DB, { slug: "csrf-ml7", displayName: "CSRF ML7" });
+    const returning = await seedUser(env.DB, "returning-ml7@example.com");
+    const signedIn = await seedUser(env.DB, "signedin-ml7@example.com");
+
+    const first = createCookieJar();
+    await verifyPost(
+      fakeContext({
+        request: formRequest("https://csrf-ml7.sortitionusa.org/api/auth/verify", {
+          token: await seedLoginToken(returning.email),
+        }),
+        tenant: { kind: "chapter", chapter },
+        cookies: first,
+      }) as never,
+    );
+    const marker = first.writes.find((w) => w.name === REMEMBERED_BROWSER_COOKIE_NAME && !w.deleted)!;
+
+    // Same browser, now holding a *different* account's session.
+    const token = await seedLoginToken(returning.email);
+    const cookies = createCookieJar({ [REMEMBERED_BROWSER_COOKIE_NAME]: marker.value });
+    const res = await verifyGet(
+      fakeContext({
+        request: new Request(
+          `https://csrf-ml7.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
+        ),
+        tenant: { kind: "chapter", chapter },
+        user: signedIn,
+        cookies,
+      }) as never,
+    );
+
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("signedin-ml7@example.com");
+    expect(sessionWrites(cookies)).toHaveLength(0);
   });
 
   it("doesn't interrupt someone re-opening a link for the account they're already in", async () => {
@@ -206,7 +330,7 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
     const { token } = await mintHandoff(attacker, chapter);
     const { nonce: unrelatedNonce } = await mintHandoff(attacker, chapter);
 
-    const cookies = createCookieJar({ [HANDOFF_NONCE_COOKIE_NAME]: unrelatedNonce });
+    const cookies = createCookieJar({ [handoffNonceCookieName(chapter.id)]: unrelatedNonce });
     const res = await ssoGet(
       fakeContext({
         request: new Request(
@@ -249,7 +373,7 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
     const alreadyHere = await seedUser(env.DB, "already-sso4@example.com");
     const { token, nonce } = await mintHandoff(jumper, chapter);
 
-    const cookies = createCookieJar({ [HANDOFF_NONCE_COOKIE_NAME]: nonce });
+    const cookies = createCookieJar({ [handoffNonceCookieName(chapter.id)]: nonce });
     const res = await ssoGet(
       fakeContext({
         request: new Request(
@@ -268,7 +392,7 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
     expect(sessionWrites(cookies)).toHaveLength(0);
     expect(await handoffConsumed(token)).toBe(false);
 
-    const confirmCookies = createCookieJar({ [HANDOFF_NONCE_COOKIE_NAME]: nonce });
+    const confirmCookies = createCookieJar({ [handoffNonceCookieName(chapter.id)]: nonce });
     const confirmed = await ssoPost(
       fakeContext({
         request: formRequest("https://csrf-sso4.sortitionusa.org/api/auth/sso", { token }),
@@ -289,7 +413,7 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
     await seedRole(env.DB, jumper.id, chapter.id, "admin");
     const { token, nonce } = await mintHandoff(jumper, chapter);
 
-    const cookies = createCookieJar({ [HANDOFF_NONCE_COOKIE_NAME]: nonce });
+    const cookies = createCookieJar({ [handoffNonceCookieName(chapter.id)]: nonce });
     await ssoGet(
       fakeContext({
         request: new Request(
@@ -300,6 +424,6 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
       }) as never,
     );
 
-    expect(cookies.writes.some((w) => w.name === HANDOFF_NONCE_COOKIE_NAME && w.deleted)).toBe(true);
+    expect(cookies.writes.some((w) => w.name === handoffNonceCookieName(chapter.id) && w.deleted)).toBe(true);
   });
 });

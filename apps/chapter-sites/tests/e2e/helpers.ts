@@ -22,6 +22,18 @@ async function fetchDebugToken(request: APIRequestContext, email: string, purpos
   return body.token;
 }
 
+/**
+ * A browser that hasn't completed a login as this account before has to
+ * confirm before any session is established (see src/pages/api/auth/verify.ts)
+ * — so the first login in a fresh context lands on the confirmation page, and
+ * later ones on the same context go straight through. Tests care about the
+ * end state, not which of the two they got, so absorb the click here.
+ */
+export async function confirmSignInIfPrompted(page: Page): Promise<void> {
+  const confirm = page.locator('form[action="/api/auth/verify"] button[type="submit"]');
+  if ((await confirm.count()) > 0) await confirm.click();
+}
+
 export async function loginAs(page: Page, email: string): Promise<void> {
   await page.goto("/login");
   await page.fill("#email", email);
@@ -29,6 +41,7 @@ export async function loginAs(page: Page, email: string): Promise<void> {
   await page.waitForURL(/sent=1/);
   const token = await fetchDebugToken(page.request, email, "login");
   await page.goto(`/api/auth/verify?token=${encodeURIComponent(token)}`);
+  await confirmSignInIfPrompted(page);
 }
 
 export async function signupAs(page: Page, email: string): Promise<void> {
@@ -38,4 +51,5 @@ export async function signupAs(page: Page, email: string): Promise<void> {
   await page.waitForURL(/sent=1/);
   const token = await fetchDebugToken(page.request, email, "signup");
   await page.goto(`/api/auth/verify?token=${encodeURIComponent(token)}`);
+  await confirmSignInIfPrompted(page);
 }

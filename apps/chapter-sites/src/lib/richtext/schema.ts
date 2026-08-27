@@ -98,7 +98,11 @@ export function isAllowedHref(href: string): boolean {
     if (code < 0x20 || code === 0x7f) return false;
   }
 
-  if (trimmed.startsWith("//")) return false;
+  // Protocol-relative URLs are rejected: they look relative but navigate
+  // offsite. Both slash shapes count — browsers normalize `\` to `/` while
+  // parsing, so "/\evil.com" resolves to https://evil.com/ just as "//evil.com"
+  // does, and checking only for "//" lets the backslash form straight through.
+  if (/^[/\\][/\\]/.test(trimmed)) return false;
   if (trimmed.startsWith("/")) return true;
 
   let url: URL;

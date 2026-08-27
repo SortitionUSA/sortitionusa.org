@@ -25,15 +25,17 @@ async function mintHandoff(page: Page, context: BrowserContext, chapterId: strin
   // cookies over the http:// baseURL (see cookieHeader()'s note), so the
   // nonce the minting response set has to be moved across by hand — the real
   // browser stores it from the redirect automatically.
-  const nonce = res
+  // The nonce cookie is named per target chapter so concurrent jumps don't
+  // clobber each other, so match the prefix and carry the real name over.
+  const match = res
     .headersArray()
     .filter((h) => h.name.toLowerCase() === "set-cookie")
     .flatMap((h) => h.value.split("\n"))
-    .map((c) => /^sso_handoff_nonce=([^;]*)/.exec(c)?.[1])
-    .find((v) => v !== undefined);
-  expect(nonce, "minting response should set a handoff nonce cookie").toBeTruthy();
+    .map((c) => /^(sso_handoff_nonce_[^=]+)=([^;]*)/.exec(c))
+    .find((m): m is RegExpExecArray => m !== null);
+  if (!match) throw new Error("minting response should set a handoff nonce cookie");
   await context.addCookies([
-    { name: "sso_handoff_nonce", value: nonce!, url: "http://127.0.0.1:8787/api/auth/sso" },
+    { name: match[1]!, value: match[2]!, url: "http://127.0.0.1:8787/api/auth/sso" },
   ]);
 
   return new URL(location!).searchParams.get("token")!;

@@ -84,9 +84,17 @@ export function mountRichTextEditor(options: {
   let startDoc;
   try {
     const parsed = options.initialDoc ? JSON.parse(options.initialDoc) : null;
-    startDoc = parsed
-      ? richTextSchema.nodeFromJSON(parsed)
-      : PMDOMParser.fromSchema(richTextSchema).parse(document.createTextNode(textarea.value));
+    if (parsed) {
+      startDoc = richTextSchema.nodeFromJSON(parsed);
+    } else {
+      // Seed from the fallback textarea. The text has to be wrapped in an
+      // element first: DOMParser.parse() walks the *children* of what it's
+      // given, and a bare text node has none — passing one straight in
+      // silently yields an empty document and drops the textarea's contents.
+      const container = document.createElement("div");
+      container.appendChild(document.createTextNode(textarea.value));
+      startDoc = PMDOMParser.fromSchema(richTextSchema).parse(container);
+    }
   } catch {
     // A malformed stored document must not brick the admin page.
     startDoc = undefined;
@@ -96,6 +104,15 @@ export function mountRichTextEditor(options: {
   hidden.type = "hidden";
   hidden.name = options.docFieldName;
   form.appendChild(hidden);
+
+  // Tells the server the editor is running, so an empty document is stored as
+  // an empty document rather than being mistaken for "the editor never loaded"
+  // and falling back to the (now stale) textarea. See src/actions/design.ts.
+  const activeMarker = document.createElement("input");
+  activeMarker.type = "hidden";
+  activeMarker.name = "richTextEditorActive";
+  activeMarker.value = "1";
+  form.appendChild(activeMarker);
 
   const listKeymap = keymap({
     Enter: splitListItem(richTextSchema.nodes.list_item as NodeType),

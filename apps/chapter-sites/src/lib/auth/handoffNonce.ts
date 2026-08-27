@@ -1,6 +1,21 @@
 import type { AstroCookies } from "astro";
 
-export const HANDOFF_NONCE_COOKIE_NAME = "sso_handoff_nonce";
+const HANDOFF_NONCE_COOKIE_PREFIX = "sso_handoff_nonce_";
+
+/**
+ * One cookie per target chapter, rather than a single shared name.
+ *
+ * A global admin can easily have two jumps in flight at once — middle-clicking
+ * into two chapters opens two tabs, and the second mint would otherwise
+ * overwrite the first's nonce before its redirect landed. The first tab then
+ * fails the `browser_nonce` comparison and dead-ends at `invalid_handoff` even
+ * though its token is still live and unconsumed.
+ *
+ * Chapter ids are UUIDs, so they're valid cookie-name characters as-is.
+ */
+export function handoffNonceCookieName(chapterId: string): string {
+  return `${HANDOFF_NONCE_COOKIE_PREFIX}${chapterId}`;
+}
 
 /** Comfortably longer than the token's own 60s TTL, short enough to be gone
  * moments after a normal jump. */
@@ -43,19 +58,25 @@ export function setHandoffNonce(
   nonce: string,
   host: string,
   rootDomain: string,
+  chapterId: string,
 ): void {
-  cookies.set(HANDOFF_NONCE_COOKIE_NAME, nonce, {
+  cookies.set(handoffNonceCookieName(chapterId), nonce, {
     ...nonceCookieOptions(host, rootDomain),
     maxAge: NONCE_TTL_SECONDS,
   });
 }
 
-export function readHandoffNonce(cookies: AstroCookies): string | null {
-  return cookies.get(HANDOFF_NONCE_COOKIE_NAME)?.value ?? null;
+export function readHandoffNonce(cookies: AstroCookies, chapterId: string): string | null {
+  return cookies.get(handoffNonceCookieName(chapterId))?.value ?? null;
 }
 
-export function clearHandoffNonce(cookies: AstroCookies, host: string, rootDomain: string): void {
+export function clearHandoffNonce(
+  cookies: AstroCookies,
+  host: string,
+  rootDomain: string,
+  chapterId: string,
+): void {
   // Path and domain have to match the ones used when setting, or the browser
   // treats this as a different cookie and leaves the original in place.
-  cookies.delete(HANDOFF_NONCE_COOKIE_NAME, nonceCookieOptions(host, rootDomain));
+  cookies.delete(handoffNonceCookieName(chapterId), nonceCookieOptions(host, rootDomain));
 }

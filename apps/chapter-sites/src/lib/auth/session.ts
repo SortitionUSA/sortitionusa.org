@@ -8,6 +8,7 @@ import {
 } from "../db/sessions";
 import { getUserById } from "../db/users";
 import type { SessionRow, UserRow } from "../db/types";
+import { rememberBrowser } from "./rememberedBrowser";
 import { generateToken, hashToken } from "./tokens";
 
 export const SESSION_COOKIE_NAME = "session";
@@ -26,6 +27,18 @@ function sessionCookieOptions(maxAgeSeconds: number) {
   };
 }
 
+/**
+ * Starts a session and, in the same step, records the browser as belonging to
+ * this user.
+ *
+ * The two are deliberately not separable. /api/auth/verify skips its sign-in
+ * confirmation when the remembered marker names the account on the incoming
+ * link, and that shortcut is only sound while "a browser holding a session is
+ * remembered as that same session's user" holds — otherwise a stale marker
+ * could wave a link past an active session belonging to someone else. Pairing
+ * the writes at every call site would leave that invariant one forgotten line
+ * away from breaking, so there is only one call site: this one.
+ */
 export async function establishSession(
   db: D1Database,
   cookies: AstroCookies,
@@ -36,6 +49,7 @@ export async function establishSession(
   const hashed = await hashToken(rawToken);
   await createSessionRecord(db, userId, host, hashed);
   cookies.set(SESSION_COOKIE_NAME, rawToken, sessionCookieOptions(30 * 24 * 60 * 60));
+  await rememberBrowser(db, cookies, userId);
 }
 
 export interface LoadedSession {

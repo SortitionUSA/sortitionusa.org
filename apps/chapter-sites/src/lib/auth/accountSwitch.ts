@@ -5,25 +5,31 @@ export interface AccountSwitchPrompt {
   action: string;
   /** The (still unconsumed) token, replayed as a hidden field. */
   token: string;
-  /** Who the browser is signed in as right now. */
-  currentEmail: string;
-  /** Who redeeming the token would switch it to. */
+  /** Who the browser is signed in as right now, or null when it holds no
+   * session — an unrecognized browser still has to confirm. */
+  currentEmail: string | null;
+  /** Who redeeming the token would sign in as. */
   incomingEmail: string;
-  /** Where "stay signed in" goes. */
+  /** Where declining goes. */
   cancelPath: string;
 }
 
 /**
- * The confirmation step that stands between an inbound login token and an
- * already-signed-in browser.
+ * The confirmation step that stands between an inbound login token and a
+ * browser that hasn't been shown to belong to the account on that token.
  *
  * Both login endpoints are unauthenticated GETs carrying a bearer token, and
- * `security.checkOrigin` doesn't apply to GET — so a link an attacker minted
- * for their own account and got someone else to open would otherwise swap
- * that person's session silently, with the admin UI looking entirely normal
- * afterwards (login CSRF). Requiring a click means the swap can only happen
- * with the visitor's knowledge, and it lands on a POST, where origin checking
- * does apply.
+ * `security.checkOrigin` doesn't apply to GET — so the request proves only
+ * that *someone* opened the URL, never that the person holding the browser is
+ * the person who asked for the link. An attacker exploits exactly that gap by
+ * requesting a link for their own account, not following it, and getting a
+ * victim to open it (login CSRF). Requiring a click means a session is only
+ * ever established with the visitor's knowledge, and it lands on a POST,
+ * where origin checking does apply.
+ *
+ * Two audiences, so two readings: a signed-in browser is being asked to give
+ * up its current account, while a signed-out or unfamiliar one is being asked
+ * whether it wanted this link at all.
  *
  * Rendered as a standalone document rather than through BaseLayout because
  * these are API endpoints, not Astro pages; it deliberately pulls in no
@@ -71,23 +77,30 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
     <main>
       <h1>Confirm sign-in</h1>
       <div class="card">
-        <p>
+        ${
+          prompt.currentEmail === null
+            ? `<p>
+          This link signs you in as
+          <span class="email">${escapeHtml(prompt.incomingEmail)}</span>.
+        </p>`
+            : `<p>
           You're currently signed in as
           <span class="email">${escapeHtml(prompt.currentEmail)}</span>.
         </p>
         <p>
           This link signs you in as
-          <span class="email">${escapeHtml(prompt.incomingEmail)}</span> instead
-          and ends your current session.
-        </p>
+          <span class="email">${escapeHtml(prompt.incomingEmail)}</span> instead,
+          and replaces your current session.
+        </p>`
+        }
       </div>
-      <p>Only continue if you opened this link yourself.</p>
+      <p>Only continue if you asked for this link yourself.</p>
       <form method="post" action="${escapeHtml(prompt.action)}">
         <input type="hidden" name="token" value="${escapeHtml(prompt.token)}" />
         <button type="submit">Continue as ${escapeHtml(prompt.incomingEmail)}</button>
       </form>
       <a class="cancel" href="${escapeHtml(prompt.cancelPath)}">
-        Stay signed in as ${escapeHtml(prompt.currentEmail)}
+        ${prompt.currentEmail === null ? "Cancel" : `Stay signed in as ${escapeHtml(prompt.currentEmail)}`}
       </a>
     </main>
   </body>
@@ -106,6 +119,12 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
       // to us, so nothing sees the token that doesn't already have it.
       "Cache-Control": "private, no-store",
       "Referrer-Policy": "same-origin",
+      // Stricter than the app-wide 'self' (src/middleware.ts, which won't
+      // downgrade this). The whole control here is a deliberate click, so a
+      // framed copy positioned under a decoy button would defeat it — this
+      // page has no reason to be embeddable by anyone, including us.
+      "Content-Security-Policy": "frame-ancestors 'none'",
+      "X-Frame-Options": "DENY",
       "X-Robots-Tag": "noindex",
     },
   });

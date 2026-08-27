@@ -18,8 +18,11 @@ async function completeHandoff(context: APIContext, token: string, nonce: string
   if (!result || result.targetChapterId !== locals.tenant.chapter.id) return invalidHandoff();
 
   const host = request.headers.get("host") ?? "";
+  // A completed handoff proves this browser belongs to the account just as
+  // well as a magic link does, and establishSession() remembers it on that
+  // same footing — so a later magic link on this subdomain won't re-ask.
   await establishSession(env.DB, cookies, result.userId, host);
-  clearHandoffNonce(cookies, host, env.ROOT_DOMAIN);
+  clearHandoffNonce(cookies, host, env.ROOT_DOMAIN, locals.tenant.chapter.id);
 
   return new Response(null, { status: 302, headers: { Location: "/admin" } });
 }
@@ -38,8 +41,9 @@ async function completeHandoff(context: APIContext, token: string, nonce: string
  */
 export const GET: APIRoute = async (context) => {
   const token = context.url.searchParams.get("token");
-  const nonce = readHandoffNonce(context.cookies);
-  if (!token || !nonce || context.locals.tenant.kind !== "chapter") return invalidHandoff();
+  if (!token || context.locals.tenant.kind !== "chapter") return invalidHandoff();
+  const nonce = readHandoffNonce(context.cookies, context.locals.tenant.chapter.id);
+  if (!nonce) return invalidHandoff();
 
   const pending = await peekSsoHandoff(env.DB, token, nonce);
   if (!pending || pending.targetChapterId !== context.locals.tenant.chapter.id) return invalidHandoff();
@@ -64,8 +68,9 @@ export const GET: APIRoute = async (context) => {
 export const POST: APIRoute = async (context) => {
   const form = await context.request.formData();
   const token = String(form.get("token") ?? "");
-  const nonce = readHandoffNonce(context.cookies);
-  if (!token || !nonce) return invalidHandoff();
+  if (!token || context.locals.tenant.kind !== "chapter") return invalidHandoff();
+  const nonce = readHandoffNonce(context.cookies, context.locals.tenant.chapter.id);
+  if (!nonce) return invalidHandoff();
 
   return completeHandoff(context, token, nonce);
 };

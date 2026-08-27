@@ -96,6 +96,12 @@ export interface EventRow {
   updated_at: string;
 }
 
+export interface RememberedBrowserRow {
+  id: string;
+  user_id: string;
+  created_at: string;
+}
+
 export interface SsoHandoffTokenRow {
   id: string;
   user_id: string;

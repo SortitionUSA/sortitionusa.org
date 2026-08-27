@@ -1,0 +1,272 @@
+# One-time setup for a deployment environment: creates the Cloudflare
+# resources, applies the migrations, ships the first Worker, stores
+# RESEND_API_KEY and seeds the first global admin (nothing in the UI can
+# create one from an empty database).
+#
+# Safe to re-run: every step probes for what already exists first.
+#
+# What it deliberately does NOT do, because none of it has a CLI:
+#   * verify sortitionusa.org as a Resend sending domain and add DKIM/SPF
+#   * create the proxied DNS records for local.<root domain> and each chapter
+#     subdomain (the Worker *route* is in wrangler.jsonc and is deployed, but
+#     a hostname with no DNS record still will not resolve)
+# The job summary restates these at the end.
+name: Bootstrap environment
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Which environment to bootstrap.
+        type: choice
+        required: true
+        options:
+          - staging
+          - production
+      admin_email:
+        description: Email address to seed as the first global admin.
+        type: string
+        required: true
+      confirm:
+        description: Type the environment name again to confirm.
+        type: string
+        required: true
+      provision_resources:
+        description: Create the D1 database and R2 bucket if they do not exist.
+        type: boolean
+        default: true
+      deploy:
+        description: Migrate and deploy after provisioning.
+        type: boolean
+        default: true
+      seed_admin:
+        description: Insert the first global admin user and role.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap:
+    name: Bootstrap ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: ${{ inputs.environment }}
+    concurrency:
+      # Shares a group with _deploy.yml so a bootstrap and a normal deploy of
+      # the same environment can never interleave.
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+      ENVIRONMENT: ${{ inputs.environment }}
+      ADMIN_EMAIL: ${{ inputs.admin_email }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - name: Validate inputs
+        run: |
+          set -euo pipefail
+          if [ "$CONFIRM" != "$ENVIRONMENT" ]; then
+            echo "::error::Confirmation '$CONFIRM' does not match the selected environment '$ENVIRONMENT'."
+            exit 1
+          fi
+          # The admin address is interpolated into a SQL string further down.
+          # This pattern admits no quotes, backslashes or semicolons, so the
+          # value cannot break out of the literal.
+          if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
+            echo "::error::'$ADMIN_EMAIL' is not a plain email address."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Generate Worker types
+        run: npm run cf-typegen
+
+      # Built first purely to make wrangler resolve the environment for us:
+      # dist/server/wrangler.json is the flattened config, so the D1/R2 names
+      # come from wrangler.jsonc rather than being restated here.
+      - name: Resolve the environment's configured names
+        id: config
+        run: |
+          set -euo pipefail
+          CLOUDFLARE_ENV="$ENVIRONMENT" npm run build
+          node -e '
+            const cfg = require("./dist/server/wrangler.json");
+            const out = [
+              ["worker", cfg.name],
+              ["database", cfg.d1_databases[0].database_name],
+              ["database_id", cfg.d1_databases[0].database_id],
+              ["bucket", cfg.r2_buckets[0].bucket_name],
+              ["root_domain", cfg.vars.ROOT_DOMAIN],
+              ["admin_subdomain", cfg.vars.GLOBAL_ADMIN_SUBDOMAIN],
+            ];
+            for (const [k, v] of out) console.log(k + "=" + v);
+          ' | tee -a "$GITHUB_OUTPUT"
+
+      - name: Create the D1 database
+        id: d1
+        if: inputs.provision_resources
+        env:
+          DB_NAME: ${{ steps.config.outputs.database }}
+        run: |
+          set -euo pipefail
+
+          # `wrangler d1 list --json` prints a banner ahead of the payload on
+          # some versions, so drop everything before the first JSON token.
+          lookup_id() {
+            npx wrangler d1 list --json \
+              | sed -n '/^[[{]/,$p' \
+              | jq -r --arg n "$DB_NAME" '
+                  (if type == "array" then . else (.result // .databases // []) end)
+                  | map(select(.name == $n))
+                  | (.[0].uuid // .[0].database_id // "")
+                '
+          }
+
+          id="$(lookup_id)"
+          if [ -n "$id" ]; then
+            echo "D1 database '$DB_NAME' already exists ($id); reusing it."
+          else
+            echo "Creating D1 database '$DB_NAME'."
+            npx wrangler d1 create "$DB_NAME"
+            id="$(lookup_id)"
+          fi
+
+          if [ -z "$id" ]; then
+            echo "::error::Could not determine the id of D1 database '$DB_NAME'."
+            exit 1
+          fi
+          echo "database_id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Create the R2 bucket
+        if: inputs.provision_resources
+        env:
+          BUCKET_NAME: ${{ steps.config.outputs.bucket }}
+        run: |
+          set -euo pipefail
+          if npx wrangler r2 bucket info "$BUCKET_NAME" >/dev/null 2>&1; then
+            echo "R2 bucket '$BUCKET_NAME' already exists; reusing it."
+          else
+            echo "Creating R2 bucket '$BUCKET_NAME'."
+            npx wrangler r2 bucket create "$BUCKET_NAME"
+          fi
+
+      # wrangler.jsonc cannot interpolate the id from the environment, so on a
+      # first run it is still the placeholder. Patch it in the workspace so
+      # this run can finish end to end, and tell the operator to commit the
+      # same edit — the checkout is thrown away when the job ends, and every
+      # later deploy re-reads the committed file.
+      - name: Wire the database id into wrangler.jsonc
+        id: wire
+        if: inputs.provision_resources
+        env:
+          CONFIGURED_ID: ${{ steps.config.outputs.database_id }}
+          ACTUAL_ID: ${{ steps.d1.outputs.database_id }}
+        run: |
+          set -euo pipefail
+          placeholder="REPLACE_WITH_$(printf '%s' "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')_D1_DATABASE_ID"
+
+          if [ "$CONFIGURED_ID" = "$placeholder" ]; then
+            sed -i "s/$placeholder/$ACTUAL_ID/" wrangler.jsonc
+            # Rebuild so the flattened config carries the real id too.
+            CLOUDFLARE_ENV="$ENVIRONMENT" npm run build
+            echo "needs_commit=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::wrangler.jsonc was patched in this run only. Commit database_id \"$ACTUAL_ID\" for the '$ENVIRONMENT' environment or the next deploy will fail."
+          elif [ "$CONFIGURED_ID" != "$ACTUAL_ID" ]; then
+            echo "::error::wrangler.jsonc points the '$ENVIRONMENT' environment at database_id $CONFIGURED_ID, but the database named for it is $ACTUAL_ID. Refusing to continue against the wrong database."
+            exit 1
+          else
+            echo "wrangler.jsonc already holds the correct database id."
+            echo "needs_commit=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Apply D1 migrations
+        if: inputs.deploy
+        run: npx wrangler d1 migrations apply DB --remote --env "$ENVIRONMENT"
+
+      - name: Deploy Worker
+        if: inputs.deploy
+        run: npx wrangler deploy --env "$ENVIRONMENT"
+
+      # Has to follow the first deploy: `wrangler secret put` targets a Worker
+      # that already exists. RESEND_API_KEY is intentionally absent from
+      # wrangler.jsonc, so it is set here from the GitHub secret of the same
+      # name (repository-level or on this environment).
+      - name: Store RESEND_API_KEY
+        if: inputs.deploy
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RESEND_API_KEY:-}" ]; then
+            echo "::warning::No RESEND_API_KEY secret is configured for '$ENVIRONMENT'; magic-link emails will fail until you run 'npx wrangler secret put RESEND_API_KEY --env $ENVIRONMENT'."
+            exit 0
+          fi
+          printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY --env "$ENVIRONMENT"
+
+      # INSERT OR IGNORE against users.email (UNIQUE) and the partial unique
+      # index on user_roles(user_id, role) WHERE chapter_id IS NULL, so
+      # re-running neither duplicates the user nor re-grants the role.
+      # Emails are stored lower-cased everywhere in the app (src/lib/db/users.ts).
+      - name: Seed the first global admin
+        if: inputs.seed_admin && inputs.deploy
+        run: |
+          set -euo pipefail
+          email="$(printf '%s' "$ADMIN_EMAIL" | tr '[:upper:]' '[:lower:]')"
+          npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --yes --command \
+            "INSERT OR IGNORE INTO users (id, email) VALUES (lower(hex(randomblob(16))), '$email');"
+          npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --yes --command \
+            "INSERT OR IGNORE INTO user_roles (id, user_id, chapter_id, role)
+             SELECT lower(hex(randomblob(16))), id, NULL, 'admin' FROM users WHERE email = '$email';"
+
+      - name: Summarise what is left to do by hand
+        if: ${{ !cancelled() }}
+        env:
+          NEEDS_COMMIT: ${{ steps.wire.outputs.needs_commit }}
+          ACTUAL_ID: ${{ steps.d1.outputs.database_id }}
+          WORKER: ${{ steps.config.outputs.worker }}
+          DB_NAME: ${{ steps.config.outputs.database }}
+          BUCKET_NAME: ${{ steps.config.outputs.bucket }}
+          ROOT_DOMAIN: ${{ steps.config.outputs.root_domain }}
+          ADMIN_SUBDOMAIN: ${{ steps.config.outputs.admin_subdomain }}
+        run: |
+          {
+            echo "### Bootstrapped \`$ENVIRONMENT\`"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Worker | \`$WORKER\` |"
+            echo "| D1 | \`$DB_NAME\` (\`${ACTUAL_ID:-unknown}\`) |"
+            echo "| R2 | \`$BUCKET_NAME\` |"
+            echo "| Root domain | \`$ROOT_DOMAIN\` |"
+            echo
+            if [ "${NEEDS_COMMIT:-false}" = "true" ]; then
+              echo "#### ⚠️ Commit this before the next deploy"
+              echo
+              echo "In \`wrangler.jsonc\`, under \`env.$ENVIRONMENT\`, set:"
+              echo
+              echo '```jsonc'
+              echo "\"database_id\": \"$ACTUAL_ID\","
+              echo '```'
+              echo
+              echo "This run patched the file in its own checkout only. Deploys will fail until the id is committed."
+              echo
+            fi
+            echo "#### Still manual (no CLI for these)"
+            echo
+            echo "1. **Resend** — verify \`$ROOT_DOMAIN\` as a sending domain and add the DKIM/SPF records it gives you. The Worker sends as \`RESEND_FROM_EMAIL\` in wrangler.jsonc."
+            echo "2. **DNS** — add a proxied record for \`$ADMIN_SUBDOMAIN.$ROOT_DOMAIN\`, and one per chapter subdomain. The Worker route already covers the whole wildcard, but a hostname with no DNS record does not resolve."
+            echo "3. Log in at https://$ADMIN_SUBDOMAIN.$ROOT_DOMAIN as \`$ADMIN_EMAIL\` and add chapters through the UI."
+          } >> "$GITHUB_STEP_SUMMARY"

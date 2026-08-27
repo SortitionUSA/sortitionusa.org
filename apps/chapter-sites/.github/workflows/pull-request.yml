@@ -1,0 +1,22 @@
+name: Pull request
+
+on:
+  pull_request:
+    branches:
+      - main
+      - env/production
+
+# Superseded pushes to the same PR are pointless to keep running.
+concurrency:
+  group: pr-${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate
+    uses: ./.github/workflows/_validate.yml
+    # No `secrets: inherit` — validation is entirely local (Miniflare) and must
+    # stay credential-free so it is also safe on pull requests from forks.

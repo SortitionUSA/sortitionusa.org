@@ -1,0 +1,24 @@
+---
+import "../theme/tokens.css";
+import { getBrandColor } from "../theme/palette";
+
+interface Props {
+  title: string;
+  accentKey?: string;
+}
+
+const { title, accentKey } = Astro.props;
+const accent = accentKey ? getBrandColor(accentKey) : null;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    {accent && <style set:html={`:root { --color-accent: ${accent.hex}; }`} />}
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,30 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { ADMIN_NAV_CAPABILITIES } from "../../lib/rbac/capabilities";
+import { can } from "../../lib/rbac/authorize";
+
+const { user, roles, tenant } = Astro.locals;
+if (!user) return new Response(null, { status: 302, headers: { Location: "/login" } });
+if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
+
+const accessible = ADMIN_NAV_CAPABILITIES.filter((item) =>
+  can(roles, item.capability, { chapterId: tenant.chapter.id }),
+);
+---
+
+<AdminLayout title="Dashboard">
+  <h1>Welcome</h1>
+  {
+    accessible.length === 0 ? (
+      <p>Your account doesn't have any admin sections available yet.</p>
+    ) : (
+      <ul>
+        {accessible.map((item) => (
+          <li>
+            <a href={item.href}>{item.label}</a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</AdminLayout>

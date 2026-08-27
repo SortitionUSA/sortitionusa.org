@@ -1,0 +1,37 @@
+---
+interface Props {
+  href?: string;
+  type?: "button" | "submit";
+  variant?: "primary" | "secondary";
+}
+
+const { href, type = "button", variant = "primary" } = Astro.props;
+const Tag = href ? "a" : "button";
+---
+
+<Tag href={href} type={href ? undefined : type} class:list={["btn", variant]}>
+  <slot />
+</Tag>
+
+<style>
+  .btn {
+    display: inline-block;
+    padding: 0.6rem 1.25rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-accent);
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .btn.primary {
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+  }
+
+  .btn.secondary {
+    background: transparent;
+    color: var(--color-accent);
+  }
+</style>

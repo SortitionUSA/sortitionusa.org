@@ -1,0 +1,18 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHeader from "../theme/components/PageHeader.astro";
+
+const tenant = Astro.locals.tenant;
+if (tenant.kind !== "chapter") {
+  return new Response("Not found", { status: 404 });
+}
+const { chapter } = tenant;
+---
+
+<BaseLayout title={`Meeting location · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
+  <main class="container">
+    <PageHeader title="Meeting location" subtitle="How to get there, where to park, and what to expect." />
+    <article set:html={chapter.meeting_location_content || "<p>Details coming soon.</p>"} />
+    <p><a href="/">Back to home</a></p>
+  </main>
+</BaseLayout>

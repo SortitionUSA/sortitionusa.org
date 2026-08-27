@@ -1,0 +1,83 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import GlobalLayout from "../../layouts/GlobalLayout.astro";
+import Card from "../../theme/components/Card.astro";
+import Button from "../../theme/components/Button.astro";
+import { isGlobalAdmin } from "../../lib/rbac/authorize";
+import { listGlobalAdmins } from "../../lib/db/roles";
+import { listChapters } from "../../lib/db/chapters";
+
+const { locals } = Astro;
+if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
+if (!locals.user) return new Response(null, { status: 302, headers: { Location: "/login" } });
+if (!isGlobalAdmin(locals.roles)) return new Response("Forbidden", { status: 403 });
+
+const db = env.DB;
+const [globalAdmins, chapters] = await Promise.all([listGlobalAdmins(db), listChapters(db)]);
+const ROLES = ["admin", "coordinator", "editor", "member"] as const;
+---
+
+<GlobalLayout title="Global roles">
+  <h1>Global roles</h1>
+
+  <section style="margin-bottom: var(--space-5);">
+    <h2>Global admins</h2>
+    <p>Global admins can manage every chapter, add or remove chapters, and grant roles anywhere.</p>
+    <div style="display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3);">
+      {
+        globalAdmins.map((admin) => (
+          <Card>
+            <span>{admin.email}</span>
+            <form method="POST" action={actions.globalAdmin.revokeGlobalRole} style="display: inline;">
+              <input type="hidden" name="userId" value={admin.user_id} />
+              <button type="submit">Revoke</button>
+            </form>
+          </Card>
+        ))
+      }
+    </div>
+    <form
+      method="POST"
+      action={actions.globalAdmin.grantGlobalRole}
+      style="display: flex; gap: var(--space-2); align-items: end;"
+    >
+      <div>
+        <label for="email">Email</label><br />
+        <input id="email" name="email" type="email" required />
+      </div>
+      <Button type="submit">Grant global admin</Button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Grant a role on a specific chapter</h2>
+    <p>
+      As a global admin you can grant any chapter's roles directly. To review or revoke a chapter's existing
+      roles, use "Manage" from the dashboard to jump into that chapter's own Roles page.
+    </p>
+    <form
+      method="POST"
+      action={actions.globalAdmin.grantChapterRole}
+      style="display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap;"
+    >
+      <div>
+        <label for="chapterId">Chapter</label><br />
+        <select id="chapterId" name="chapterId">
+          {chapters.map((chapter) => <option value={chapter.id}>{chapter.display_name}</option>)}
+        </select>
+      </div>
+      <div>
+        <label for="email2">Email</label><br />
+        <input id="email2" name="email" type="email" required />
+      </div>
+      <div>
+        <label for="role">Role</label><br />
+        <select id="role" name="role">
+          {ROLES.map((role) => <option value={role}>{role}</option>)}
+        </select>
+      </div>
+      <Button type="submit">Grant</Button>
+    </form>
+  </section>
+</GlobalLayout>

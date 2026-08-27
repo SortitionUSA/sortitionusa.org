@@ -1,0 +1,37 @@
+---
+import { env } from "cloudflare:workers";
+import GlobalLayout from "../../layouts/GlobalLayout.astro";
+import { isGlobalAdmin } from "../../lib/rbac/authorize";
+import { listChapters } from "../../lib/db/chapters";
+
+const { locals } = Astro;
+if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
+if (!locals.user) return new Response(null, { status: 302, headers: { Location: "/login" } });
+if (!isGlobalAdmin(locals.roles)) return new Response("Forbidden", { status: 403 });
+
+const chapters = await listChapters(env.DB);
+const rootDomain = env.ROOT_DOMAIN;
+---
+
+<GlobalLayout title="Dashboard">
+  <h1>Welcome</h1>
+  <p>Manage chapters and global admin access from here.</p>
+
+  <section style="margin-top: var(--space-5);">
+    <h2>Chapters</h2>
+    <ul>
+      {
+        chapters.map((chapter) => (
+          <li>
+            <a href={`https://${chapter.slug}.${rootDomain}`} target="_blank" rel="noreferrer">
+              {chapter.display_name}
+            </a>
+            {" — "}
+            <a href={`/api/handoff/${chapter.id}`}>Manage</a>
+          </li>
+        ))
+      }
+    </ul>
+    <p><a href="/chapters">Add or remove chapters</a></p>
+  </section>
+</GlobalLayout>

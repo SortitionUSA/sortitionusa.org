@@ -1,0 +1,125 @@
+---
+import { actions } from "astro:actions";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Button from "../../theme/components/Button.astro";
+import { requireCapability } from "../../lib/rbac/authorize";
+import { BRAND_PALETTE } from "../../theme/palette";
+import { CHAPTER_TIMEZONES } from "../../lib/time/timezones";
+
+const { locals } = Astro;
+const denied = requireCapability(locals, "chapter.content.edit");
+if (denied) return denied;
+if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
+
+const chapter = locals.tenant.chapter;
+const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
+---
+
+<AdminLayout title="Design">
+  <h1>Design</h1>
+
+  <form
+    method="POST"
+    action={actions.design.updateSettings}
+    enctype="multipart/form-data"
+    style="display: flex; flex-direction: column; gap: var(--space-4); max-width: 640px;"
+  >
+    <div>
+      <label for="photo">Group photo</label><br />
+      {
+        photoUrl && (
+          <img
+            src={photoUrl}
+            alt="Current group photo"
+            style="max-width: 240px; display: block; margin-bottom: var(--space-2);"
+          />
+        )
+      }
+      <input id="photo" name="photo" type="file" accept="image/*" />
+    </div>
+
+    <div>
+      <label for="description">Description</label><br />
+      <textarea id="description" name="description" rows="4" style="width: 100%;"
+        >{chapter.description}</textarea
+      >
+    </div>
+
+    <div>
+      <label for="meetingLocationContent">Meeting location page content</label><br />
+      <textarea id="meetingLocationContent" name="meetingLocationContent" rows="8" style="width: 100%;"
+        >{chapter.meeting_location_content}</textarea
+      >
+      <p style="color: var(--color-text-muted); font-size: 0.85rem;">
+        HTML is allowed here — this becomes the /location page.
+      </p>
+    </div>
+
+    <div>
+      <label>
+        <input
+          type="checkbox"
+          name="acceptingMembers"
+          value="true"
+          checked={chapter.accepting_members === 1}
+        />
+        Accepting new members
+      </label>
+    </div>
+
+    <div>
+      <label>
+        <input
+          type="checkbox"
+          name="requiresApproval"
+          value="true"
+          checked={chapter.requires_approval === 1}
+        />
+        New members require approval before their role is granted
+      </label>
+    </div>
+
+    <div>
+      <label>
+        <input
+          type="checkbox"
+          name="restrictToMembers"
+          value="true"
+          checked={chapter.visibility === "members_only"}
+        />
+        Restrict the site to members only
+      </label>
+    </div>
+
+    <div>
+      <label for="timezone">Time zone</label><br />
+      <select id="timezone" name="timezone">
+        {
+          CHAPTER_TIMEZONES.map((zone) => (
+            <option value={zone.id} selected={zone.id === chapter.timezone}>
+              {zone.label}
+            </option>
+          ))
+        }
+      </select>
+      <p style="color: var(--color-text-muted); font-size: 0.85rem;">
+        Event times are entered and shown in this zone.
+      </p>
+    </div>
+
+    <div>
+      <label for="themeAccentKey">Accent color</label><br />
+      <select id="themeAccentKey" name="themeAccentKey">
+        {
+          BRAND_PALETTE.map((color) => (
+            <option value={color.key} selected={color.key === chapter.theme_accent_key}>
+              {color.label}
+            </option>
+          ))
+        }
+      </select>
+    </div>
+
+    <Button type="submit">Save changes</Button>
+  </form>
+</AdminLayout>

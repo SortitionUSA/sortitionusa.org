@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json.schemastore.org/wrangler.json",
+  "name": "local-chapter-sites",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "binding": "ASSETS",
+    // astro build's Cloudflare adapter emits static assets under
+    // dist/client (and the server entry under dist/server) — not directly
+    // under dist/.
+    "directory": "./dist/client",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "local-chapter-sites-db",
+      // Replace with the real database id after running:
+      //   wrangler d1 create local-chapter-sites-db
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "./migrations",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "CHAPTER_MEDIA",
+      "bucket_name": "local-chapter-sites-media",
+    },
+  ],
+  "vars": {
+    "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
+    "ROOT_DOMAIN": "sortitionusa.org",
+    "GLOBAL_ADMIN_SUBDOMAIN": "local",
+  },
+
+  // Routes are configured separately once DNS for each chapter subdomain
+  // exists. Typical production routing:
+  //   { "pattern": "*.sortitionusa.org/*", "zone_name": "sortitionusa.org" }
+  // The bare apex (sortitionusa.org) is intentionally excluded — it is the
+  // Squarespace-hosted parent org site and must not be captured by this Worker.
+}

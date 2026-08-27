@@ -1,0 +1,108 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Card from "../../theme/components/Card.astro";
+import Button from "../../theme/components/Button.astro";
+import { requireCapability } from "../../lib/rbac/authorize";
+import { listChapterRoleGrants } from "../../lib/db/roles";
+import { listPendingMembershipRequests } from "../../lib/db/membership";
+
+const { locals } = Astro;
+const denied = requireCapability(locals, "chapter.roles.grant");
+if (denied) return denied;
+if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
+
+const chapter = locals.tenant.chapter;
+const db = env.DB;
+const [grants, pending] = await Promise.all([
+  listChapterRoleGrants(db, chapter.id),
+  listPendingMembershipRequests(db, chapter.id),
+]);
+
+const ROLES = ["admin", "coordinator", "editor", "member"] as const;
+---
+
+<AdminLayout title="Roles">
+  <h1>Roles</h1>
+
+  {
+    pending.length > 0 && (
+      <section style="margin-bottom: var(--space-5);">
+        <h2>Pending membership requests</h2>
+        <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+          {pending.map((request) => (
+            <Card>
+              <p>{request.email}</p>
+              <div style="display: flex; gap: var(--space-2);">
+                <form method="POST" action={actions.roles.decideMembership}>
+                  <input type="hidden" name="requestId" value={request.id} />
+                  <input type="hidden" name="decision" value="approved" />
+                  <Button type="submit">Approve</Button>
+                </form>
+                <form method="POST" action={actions.roles.decideMembership}>
+                  <input type="hidden" name="requestId" value={request.id} />
+                  <input type="hidden" name="decision" value="denied" />
+                  <Button type="submit" variant="secondary">
+                    Deny
+                  </Button>
+                </form>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <section style="margin-bottom: var(--space-5);">
+    <h2>Grant a role</h2>
+    <form
+      method="POST"
+      action={actions.roles.grant}
+      style="display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap;"
+    >
+      <div>
+        <label for="email">Email</label><br />
+        <input id="email" name="email" type="email" required />
+      </div>
+      <div>
+        <label for="role">Role</label><br />
+        <select id="role" name="role">
+          {ROLES.map((role) => <option value={role}>{role}</option>)}
+        </select>
+      </div>
+      <Button type="submit">Grant</Button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Current roles</h2>
+    <table style="width: 100%; border-collapse: collapse;">
+      <thead>
+        <tr>
+          <th style="text-align: left;">Email</th>
+          <th style="text-align: left;">Role</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          grants.map((grant) => (
+            <tr>
+              <td>{grant.email}</td>
+              <td>{grant.role}</td>
+              <td>
+                <form method="POST" action={actions.roles.revoke}>
+                  <input type="hidden" name="userId" value={grant.user_id} />
+                  <input type="hidden" name="role" value={grant.role} />
+                  <button type="submit">Revoke</button>
+                </form>
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </section>
+</AdminLayout>

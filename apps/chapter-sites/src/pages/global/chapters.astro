@@ -1,0 +1,72 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import GlobalLayout from "../../layouts/GlobalLayout.astro";
+import Card from "../../theme/components/Card.astro";
+import Button from "../../theme/components/Button.astro";
+import { isGlobalAdmin } from "../../lib/rbac/authorize";
+import { listChapters } from "../../lib/db/chapters";
+
+const { locals } = Astro;
+if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
+if (!locals.user) return new Response(null, { status: 302, headers: { Location: "/login" } });
+if (!isGlobalAdmin(locals.roles)) return new Response("Forbidden", { status: 403 });
+
+const chapters = await listChapters(env.DB, { includeRemoved: true });
+const rootDomain = env.ROOT_DOMAIN;
+---
+
+<GlobalLayout title="Chapters">
+  <h1>Chapters</h1>
+
+  <section style="margin-bottom: var(--space-5);">
+    <h2>Add a chapter</h2>
+    <form
+      method="POST"
+      action={actions.globalAdmin.addChapter}
+      style="display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap;"
+    >
+      <div>
+        <label for="slug">Subdomain</label><br />
+        <input id="slug" name="slug" placeholder="dc" required pattern="[a-z][a-z0-9-]{1,30}" />
+        <span>.{rootDomain}</span>
+      </div>
+      <div>
+        <label for="displayName">Display name</label><br />
+        <input id="displayName" name="displayName" placeholder="DC Chapter" required />
+      </div>
+      <Button type="submit">Add</Button>
+    </form>
+    <p style="color: var(--color-text-muted); font-size: 0.85rem;">
+      Adding a chapter here creates its record. You'll still need to point DNS/routing at this Worker for the
+      new subdomain in the Cloudflare dashboard.
+    </p>
+  </section>
+
+  <section>
+    <h2>All chapters</h2>
+    <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+      {
+        chapters.map((chapter) => (
+          <Card>
+            <p>
+              <strong>{chapter.display_name}</strong> — {chapter.slug}.{rootDomain}{" "}
+              <em>({chapter.status})</em>
+            </p>
+            <form
+              method="POST"
+              action={
+                chapter.status === "active"
+                  ? actions.globalAdmin.removeChapter
+                  : actions.globalAdmin.reactivateChapter
+              }
+            >
+              <input type="hidden" name="chapterId" value={chapter.id} />
+              <button type="submit">{chapter.status === "active" ? "Remove" : "Reactivate"}</button>
+            </form>
+          </Card>
+        ))
+      }
+    </div>
+  </section>
+</GlobalLayout>

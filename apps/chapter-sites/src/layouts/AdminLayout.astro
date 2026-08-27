@@ -1,0 +1,81 @@
+---
+import BaseLayout from "./BaseLayout.astro";
+import { ADMIN_NAV_CAPABILITIES } from "../lib/rbac/capabilities";
+import { can } from "../lib/rbac/authorize";
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+const { user, roles, tenant } = Astro.locals;
+const chapter = tenant.kind === "chapter" ? tenant.chapter : null;
+
+const navItems = chapter
+  ? ADMIN_NAV_CAPABILITIES.filter((item) => can(roles, item.capability, { chapterId: chapter.id }))
+  : [];
+---
+
+<BaseLayout title={`${title} · Admin`} accentKey={chapter?.theme_accent_key}>
+  <div class="admin-shell">
+    <aside class="admin-nav">
+      <p class="chapter-name">{chapter?.display_name ?? "Admin"}</p>
+      <nav>
+        <a href="/admin">Dashboard</a>
+        {navItems.map((item) => <a href={item.href}>{item.label}</a>)}
+      </nav>
+      <div class="admin-user">
+        {user && <span>{user.email}</span>}
+        <form method="post" action="/api/auth/logout">
+          <button type="submit">Log out</button>
+        </form>
+      </div>
+    </aside>
+    <main class="admin-content container">
+      <slot />
+    </main>
+  </div>
+</BaseLayout>
+
+<style>
+  .admin-shell {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  .admin-nav {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-border);
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .chapter-name {
+    font-weight: 600;
+    margin: 0;
+  }
+
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .admin-user {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+
+  .admin-content {
+    flex: 1;
+    padding: var(--space-5) var(--space-4);
+  }
+</style>

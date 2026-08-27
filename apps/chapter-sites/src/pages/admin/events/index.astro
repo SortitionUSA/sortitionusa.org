@@ -1,0 +1,157 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import Card from "../../../theme/components/Card.astro";
+import Button from "../../../theme/components/Button.astro";
+import { requireCapability } from "../../../lib/rbac/authorize";
+import { listActiveEvents } from "../../../lib/db/events";
+import { expandOccurrences } from "../../../lib/events/occurrences";
+import { resolveChapterTimezone } from "../../../lib/time/timezones";
+
+const { locals } = Astro;
+const denied = requireCapability(locals, "chapter.events.manage");
+if (denied) return denied;
+if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
+
+const chapter = locals.tenant.chapter;
+const events = await listActiveEvents(env.DB, chapter.id);
+const timezone = resolveChapterTimezone(chapter.timezone);
+
+const now = new Date();
+const yearOut = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 365);
+const occurrencesByEvent = events.map((event) => ({
+  event,
+  occurrences: expandOccurrences(event, timezone, now, yearOut).slice(0, 3),
+}));
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+---
+
+<AdminLayout title="Events">
+  <h1>Events</h1>
+
+  <section style="margin-bottom: var(--space-5);">
+    <h2>Add an event</h2>
+    <form
+      method="POST"
+      action={actions.events.create}
+      style="display: flex; flex-direction: column; gap: var(--space-3); max-width: 520px;"
+    >
+      <div>
+        <label for="title">Title</label><br />
+        <input id="title" name="title" required style="width: 100%;" />
+      </div>
+      <div>
+        <label for="description">Description</label><br />
+        <textarea id="description" name="description" rows="3" style="width: 100%;"></textarea>
+      </div>
+      <div style="display: flex; gap: var(--space-2);">
+        <div>
+          <label for="startDate">Date</label><br />
+          <input id="startDate" name="startDate" type="date" required />
+        </div>
+        <div>
+          <label for="startTime">Time</label><br />
+          <input id="startTime" name="startTime" type="time" required />
+        </div>
+        <div>
+          <label for="durationMinutes">Duration (min)</label><br />
+          <input id="durationMinutes" name="durationMinutes" type="number" value="60" min="1" required />
+        </div>
+      </div>
+
+      <div>
+        <label for="recurrenceType">Repeats</label><br />
+        <select id="recurrenceType" name="recurrenceType">
+          <option value="none">One-off</option>
+          <option value="monthly">Monthly</option>
+          <option value="quarterly">Quarterly</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="recurrenceAnchor">Recurrence pattern</label><br />
+        <select id="recurrenceAnchor" name="recurrenceAnchor">
+          <option value="date">Same day of the month (e.g. the 14th)</option>
+          <option value="weekday">Same weekday position (e.g. 2nd Tuesday)</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: var(--space-2);">
+        <div>
+          <label for="recurrenceWeekday">Weekday (if using weekday position)</label><br />
+          <select id="recurrenceWeekday" name="recurrenceWeekday">
+            {WEEKDAYS.map((day, index) => <option value={index}>{day}</option>)}
+          </select>
+        </div>
+        <div>
+          <label for="recurrenceOrdinal">Which one</label><br />
+          <select id="recurrenceOrdinal" name="recurrenceOrdinal">
+            <option value="1">1st</option>
+            <option value="2">2nd</option>
+            <option value="3">3rd</option>
+            <option value="4">4th</option>
+            <option value="-1">Last</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="recurrenceEndDate">Stop repeating after (optional)</label><br />
+        <input id="recurrenceEndDate" name="recurrenceEndDate" type="date" />
+      </div>
+
+      <div>
+        <label for="locationType">Location</label><br />
+        <select id="locationType" name="locationType">
+          <option value="meeting_location">Use the chapter's meeting location page</option>
+          <option value="custom">Custom location</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="locationText">Custom location details</label><br />
+        <input id="locationText" name="locationText" style="width: 100%;" />
+      </div>
+
+      <Button type="submit">Add event</Button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Scheduled events</h2>
+    <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+      {
+        occurrencesByEvent.map(({ event, occurrences }) => (
+          <Card>
+            <h3 style="margin-top: 0;">{event.title}</h3>
+            <p>
+              {event.recurrence_type === "none" ? "One-off" : `Repeats ${event.recurrence_type}`}
+              {" · "}
+              {event.location_type === "meeting_location" ? "Chapter meeting location" : event.location_text}
+            </p>
+            <ul>
+              {occurrences.map((occ) => (
+                <li>
+                  {occ.startUtc.toLocaleString(undefined, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                    // The stored time is wall-clock in the chapter's zone;
+                    // formatting without it would echo back a different time
+                    // than the one just entered in the form above.
+                    timeZone: timezone,
+                  })}
+                </li>
+              ))}
+            </ul>
+            <form method="POST" action={actions.events.cancel}>
+              <input type="hidden" name="eventId" value={event.id} />
+              <button type="submit">Cancel event</button>
+            </form>
+          </Card>
+        ))
+      }
+    </div>
+  </section>
+</AdminLayout>

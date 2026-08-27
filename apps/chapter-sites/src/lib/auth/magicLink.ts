@@ -1,0 +1,117 @@
+import {
+  countRecentUnconsumedTokens,
+  createMagicLinkToken,
+  consumeMagicLinkToken,
+  isThrottled,
+} from "../db/magicLinks";
+import { createMembershipRequest } from "../db/membership";
+import { grantRole } from "../db/roles";
+import { findOrCreateUser, getUserByEmail, markUserLoggedIn } from "../db/users";
+import { getChapterById } from "../db/chapters";
+import type { MagicLinkPurpose, UserRow } from "../db/types";
+import { magicLinkEmailHtml, sendEmail, type EmailEnv } from "./email";
+import { generateToken, hashToken } from "./tokens";
+
+export interface RequestMagicLinkInput {
+  email: string;
+  purpose: MagicLinkPurpose;
+  chapterId: string | null;
+  chapterName?: string;
+  verifyUrlBase: string; // e.g. https://dc.sortitionusa.org/api/auth/verify
+}
+
+/**
+ * Issues (and emails) a magic link, unless the email is currently throttled
+ * or (for `login`) doesn't correspond to an existing account. Both of those
+ * cases return normally without sending anything, so the caller can always
+ * show the same generic "check your email" message and avoid leaking account
+ * existence or throttling to the requester.
+ */
+export interface RequestMagicLinkOptions {
+  /**
+   * Test/dev-only hook (see src/middleware.ts's ENABLE_DEV_TENANT_HEADER
+   * flag). When provided, the raw token is handed to this callback instead
+   * of being emailed — lets e2e tests complete the magic-link flow without a
+   * real email provider. Never wired up outside local dev / CI.
+   */
+  debugCapture?: (rawToken: string, email: string) => Promise<void>;
+}
+
+export async function requestMagicLink(
+  db: D1Database,
+  env: EmailEnv,
+  input: RequestMagicLinkInput,
+  opts: RequestMagicLinkOptions = {},
+): Promise<void> {
+  const normalizedEmail = input.email.trim().toLowerCase();
+  if (!normalizedEmail || !normalizedEmail.includes("@")) return;
+
+  if (input.purpose === "login") {
+    const existing = await getUserByEmail(db, normalizedEmail);
+    if (!existing) return;
+  }
+
+  const recentCount = await countRecentUnconsumedTokens(db, normalizedEmail, input.purpose);
+  if (isThrottled(recentCount)) return;
+
+  const rawToken = generateToken();
+  const hashed = await hashToken(rawToken);
+  await createMagicLinkToken(db, hashed, normalizedEmail, input.purpose, input.chapterId);
+
+  if (opts.debugCapture) {
+    await opts.debugCapture(rawToken, normalizedEmail);
+    return;
+  }
+
+  const link = `${input.verifyUrlBase}?token=${encodeURIComponent(rawToken)}`;
+  try {
+    await sendEmail(env, {
+      to: normalizedEmail,
+      subject: input.purpose === "signup" ? "Confirm your sign-up" : "Your login link",
+      html: magicLinkEmailHtml({ link, purpose: input.purpose, chapterName: input.chapterName }),
+    });
+  } catch (error) {
+    // Swallow deliberately. Every other path through this function returns
+    // normally so the caller can always render the same generic "check your
+    // email" page; letting a provider outage 500 here would turn the
+    // response into an account-existence oracle, since unknown emails always
+    // return quietly above.
+    console.error("Failed to send magic link email", error);
+  }
+}
+
+export type VerifyMagicLinkResult =
+  | { outcome: "invalid" }
+  | { outcome: "logged_in"; user: UserRow; chapterId: string | null }
+  | { outcome: "signed_up"; user: UserRow; chapterId: string; membershipPending: boolean };
+
+export async function verifyMagicLink(db: D1Database, rawToken: string): Promise<VerifyMagicLinkResult> {
+  const hashed = await hashToken(rawToken);
+  const tokenRow = await consumeMagicLinkToken(db, hashed);
+  if (!tokenRow) return { outcome: "invalid" };
+
+  if (tokenRow.purpose === "login") {
+    const user = await getUserByEmail(db, tokenRow.email);
+    if (!user) return { outcome: "invalid" };
+    await markUserLoggedIn(db, user.id);
+    return { outcome: "logged_in", user, chapterId: tokenRow.chapter_id };
+  }
+
+  // signup
+  if (!tokenRow.chapter_id) return { outcome: "invalid" };
+  const chapter = await getChapterById(db, tokenRow.chapter_id);
+  if (!chapter || chapter.status !== "active" || !chapter.accepting_members) {
+    return { outcome: "invalid" };
+  }
+
+  const user = await findOrCreateUser(db, tokenRow.email);
+  await markUserLoggedIn(db, user.id);
+
+  if (chapter.requires_approval) {
+    await createMembershipRequest(db, user.id, chapter.id);
+    return { outcome: "signed_up", user, chapterId: chapter.id, membershipPending: true };
+  }
+
+  await grantRole(db, user.id, chapter.id, "member", null);
+  return { outcome: "signed_up", user, chapterId: chapter.id, membershipPending: false };
+}

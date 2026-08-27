@@ -1,0 +1,124 @@
+import { test, expect } from "@playwright/test";
+import { chapterContext, loginAs, signupAs } from "./helpers";
+
+test("a global admin can add a chapter and see it listed", async ({ browser }) => {
+  const context = await chapterContext(browser, "local");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/chapters");
+  await page.fill("#slug", "boston");
+  await page.fill("#displayName", "Boston Chapter");
+  await page.click('button[type="submit"]:has-text("Add")');
+
+  await page.goto("/chapters");
+  await expect(page.locator("body")).toContainText("Boston Chapter");
+
+  // The new chapter is immediately routable.
+  const chapterCtx = await chapterContext(browser, "boston");
+  const chapterPage = await chapterCtx.newPage();
+  await chapterPage.goto("/");
+  await expect(chapterPage.locator("h1")).toContainText("Boston Chapter");
+
+  await context.close();
+  await chapterCtx.close();
+});
+
+test("a global admin can remove a chapter, taking its site offline", async ({ browser }) => {
+  const context = await chapterContext(browser, "local");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/chapters");
+  await page.fill("#slug", "portland");
+  await page.fill("#displayName", "Portland Chapter");
+  await page.click('button[type="submit"]:has-text("Add")');
+
+  await page.goto("/chapters");
+  const card = page.locator(".card").filter({ hasText: "Portland Chapter" });
+  await card.locator('button:has-text("Remove")').click();
+
+  const chapterCtx = await chapterContext(browser, "portland");
+  const chapterPage = await chapterCtx.newPage();
+  await chapterPage.goto("/");
+  await expect(chapterPage.locator("h1")).toContainText("This site isn't available");
+
+  await context.close();
+  await chapterCtx.close();
+});
+
+test("a global admin can grant and revoke global admin", async ({ browser }) => {
+  const context = await chapterContext(browser, "local");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/roles");
+  await page.fill("#email", "second-root@example.com");
+  await page.click('button[type="submit"]:has-text("Grant global admin")');
+
+  await page.goto("/roles");
+  const card = page.locator(".card").filter({ hasText: "second-root@example.com" });
+  await expect(card).toHaveCount(1);
+
+  await card.locator('button:has-text("Revoke")').click();
+  await page.goto("/roles");
+  await expect(page.locator(".card").filter({ hasText: "second-root@example.com" })).toHaveCount(0);
+
+  await context.close();
+});
+
+test("a global admin can grant a role on a specific chapter", async ({ browser }) => {
+  const context = await chapterContext(browser, "local");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/roles");
+  await page.selectOption("#chapterId", { label: "DC Chapter" });
+  await page.fill("#email2", "granted-from-global@example.com");
+  await page.selectOption("#role", "editor");
+  // Exact match: ":has-text('Grant')" would also match "Grant global admin".
+  await page.getByRole("button", { name: "Grant", exact: true }).click();
+
+  // Verify on the chapter's own roles page.
+  const dcContext = await chapterContext(browser, "dc");
+  const dcPage = await dcContext.newPage();
+  await loginAs(dcPage, "admin@example.com");
+  await dcPage.goto("/admin/roles");
+  await expect(dcPage.locator("tbody tr", { hasText: "granted-from-global@example.com" })).toContainText(
+    "editor",
+  );
+
+  await context.close();
+  await dcContext.close();
+});
+
+test("an approval-required signup can be approved by a chapter admin", async ({ browser }) => {
+  // The SF chapter is seeded with requires_approval = 1.
+  const applicantContext = await chapterContext(browser, "sf");
+  const applicantPage = await applicantContext.newPage();
+  await signupAs(applicantPage, "sf-applicant@example.com");
+  await expect(applicantPage).toHaveURL(/\/signup\/pending/);
+
+  const adminContext = await chapterContext(browser, "local");
+  const adminPage = await adminContext.newPage();
+  await loginAs(adminPage, "global@example.com");
+
+  // Global admins can act on any chapter's roles page via the SSO handoff.
+  const sfContext = await chapterContext(browser, "sf");
+  const sfPage = await sfContext.newPage();
+  await loginAs(sfPage, "global@example.com");
+  await sfPage.goto("/admin/roles");
+
+  const request = sfPage.locator(".card").filter({ hasText: "sf-applicant@example.com" });
+  await expect(request).toHaveCount(1);
+  await request.locator('button:has-text("Approve")').click();
+
+  await sfPage.goto("/admin/roles");
+  // Pending queue is now empty and the applicant holds the member role.
+  await expect(sfPage.locator(".card").filter({ hasText: "sf-applicant@example.com" })).toHaveCount(0);
+  await expect(sfPage.locator("tbody tr", { hasText: "sf-applicant@example.com" })).toContainText("member");
+
+  await applicantContext.close();
+  await adminContext.close();
+  await sfContext.close();
+});

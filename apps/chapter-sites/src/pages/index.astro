@@ -1,0 +1,75 @@
+---
+import { env } from "cloudflare:workers";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Hero from "../theme/components/Hero.astro";
+import Card from "../theme/components/Card.astro";
+import Button from "../theme/components/Button.astro";
+import { listActiveEvents } from "../lib/db/events";
+import { expandOccurrences } from "../lib/events/occurrences";
+import { resolveChapterTimezone } from "../lib/time/timezones";
+
+const tenant = Astro.locals.tenant;
+if (tenant.kind !== "chapter") {
+  return new Response("Not found", { status: 404 });
+}
+const { chapter } = tenant;
+
+const events = await listActiveEvents(env.DB, chapter.id);
+const timezone = resolveChapterTimezone(chapter.timezone);
+const now = new Date();
+const sixMonthsOut = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 183);
+
+const upcoming = events
+  .flatMap((event) => expandOccurrences(event, timezone, now, sixMonthsOut).map((occ) => ({ event, occ })))
+  .sort((a, b) => a.occ.startUtc.getTime() - b.occ.startUtc.getTime())
+  .slice(0, 3);
+
+const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
+---
+
+<BaseLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
+  <Hero heading={chapter.display_name} imageUrl={photoUrl}>
+    <p>{chapter.description}</p>
+    {
+      chapter.accepting_members ? (
+        <Button href="/signup">Join us</Button>
+      ) : (
+        <p>
+          <em>Not currently accepting new members.</em>
+        </p>
+      )
+    }
+  </Hero>
+
+  <main class="container" style="padding: var(--space-5) 0;">
+    <section>
+      <h2>Upcoming events</h2>
+      {upcoming.length === 0 && <p>No upcoming events scheduled yet.</p>}
+      <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+        {
+          upcoming.map(({ event, occ }) => (
+            <Card>
+              <h3 style="margin-top: 0;">{event.title}</h3>
+              <p>
+                {occ.startUtc.toLocaleString(undefined, {
+                  dateStyle: "full",
+                  timeStyle: "short",
+                  // Without this the instant renders in the Worker's zone,
+                  // which is UTC — an evening meeting shows up as the small
+                  // hours of the next day.
+                  timeZone: timezone,
+                })}
+              </p>
+              {event.description && <p>{event.description}</p>}
+              <a href={`/api/events/${event.id}/ics?date=${occ.date}`}>Add to calendar</a>
+            </Card>
+          ))
+        }
+      </div>
+    </section>
+
+    <section style="margin-top: var(--space-5);">
+      <a href="/location">Meeting location &amp; directions</a>
+    </section>
+  </main>
+</BaseLayout>

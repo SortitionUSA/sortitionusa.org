@@ -45,6 +45,27 @@ export async function createMagicLinkToken(
 }
 
 /**
+ * Reads a live token without claiming it, so a redemption that still needs a
+ * confirmation step can say *which account* the link belongs to before
+ * burning the token. Applies exactly the same validity conditions as
+ * consumeMagicLinkToken(), so a peek can never surface a token the consume
+ * would reject.
+ */
+export async function peekMagicLinkToken(
+  db: D1Database,
+  hashedToken: string,
+): Promise<MagicLinkTokenRow | null> {
+  const row = await db
+    .prepare(
+      `SELECT * FROM magic_link_tokens
+       WHERE id = ? AND consumed_at IS NULL AND expires_at > datetime('now')`,
+    )
+    .bind(hashedToken)
+    .first<MagicLinkTokenRow>();
+  return row ?? null;
+}
+
+/**
  * Atomically claims the token: the UPDATE itself enforces unconsumed +
  * unexpired, so two racing requests (e.g. a mail scanner prefetching the
  * link while the user clicks it) can never both mint a session.

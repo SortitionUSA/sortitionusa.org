@@ -103,4 +103,6 @@ export interface SsoHandoffTokenRow {
   consumed_at: string | null;
   expires_at: string;
   created_at: string;
+  /** sha256(nonce cookie) — binds the token to the browser that minted it. */
+  browser_nonce: string | null;
 }

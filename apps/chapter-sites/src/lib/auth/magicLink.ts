@@ -3,6 +3,7 @@ import {
   createMagicLinkToken,
   consumeMagicLinkToken,
   isThrottled,
+  peekMagicLinkToken,
 } from "../db/magicLinks";
 import { createMembershipRequest } from "../db/membership";
 import { grantRole } from "../db/roles";
@@ -78,6 +79,18 @@ export async function requestMagicLink(
     // return quietly above.
     console.error("Failed to send magic link email", error);
   }
+}
+
+/**
+ * The email a live link would sign the browser in as, without consuming it —
+ * so /api/auth/verify can ask before replacing an existing session with a
+ * different account's. Returns null for anything the redemption would reject
+ * anyway (unknown, expired, already used), letting the caller fall through to
+ * the normal invalid-token path.
+ */
+export async function peekMagicLink(db: D1Database, rawToken: string): Promise<{ email: string } | null> {
+  const row = await peekMagicLinkToken(db, await hashToken(rawToken));
+  return row ? { email: row.email } : null;
 }
 
 export type VerifyMagicLinkResult =

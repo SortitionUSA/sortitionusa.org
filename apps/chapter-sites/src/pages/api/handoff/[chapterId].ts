@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { getChapterById } from "../../../lib/db/chapters";
 import { issueSsoHandoff } from "../../../lib/auth/sso";
+import { setHandoffNonce } from "../../../lib/auth/handoffNonce";
 
 function redirectTo(path: string): Response {
   return new Response(null, { status: 302, headers: { Location: path } });
@@ -11,9 +12,12 @@ function redirectTo(path: string): Response {
  * Only reachable on local.sortitionusa.org (the global tenant). Mints a
  * short-lived SSO handoff token and redirects straight to the target
  * chapter's own /api/auth/sso endpoint, which establishes a normal
- * host-scoped session there. No cookie is ever shared across subdomains.
+ * host-scoped session there. No *session* cookie is ever shared across
+ * subdomains — the one cookie set here is the handoff nonce, which
+ * authenticates nothing by itself (see ../../../lib/auth/handoffNonce.ts) and
+ * exists so the resulting URL is useless in any browser but this one.
  */
-export const GET: APIRoute = async ({ params, locals }) => {
+export const GET: APIRoute = async ({ params, locals, cookies, request }) => {
   if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
   if (!locals.user) return redirectTo("/login");
 
@@ -23,9 +27,11 @@ export const GET: APIRoute = async ({ params, locals }) => {
   const chapter = await getChapterById(env.DB, chapterId);
   if (!chapter || chapter.status !== "active") return new Response("Not found", { status: 404 });
 
-  const token = await issueSsoHandoff(env.DB, locals.user.id, chapter.id);
-  if (!token) return new Response("Forbidden", { status: 403 });
+  const issued = await issueSsoHandoff(env.DB, locals.user.id, chapter.id);
+  if (!issued) return new Response("Forbidden", { status: 403 });
 
-  const target = `https://${chapter.slug}.${env.ROOT_DOMAIN}/api/auth/sso?token=${encodeURIComponent(token)}`;
+  setHandoffNonce(cookies, issued.nonce, request.headers.get("host") ?? "", env.ROOT_DOMAIN);
+
+  const target = `https://${chapter.slug}.${env.ROOT_DOMAIN}/api/auth/sso?token=${encodeURIComponent(issued.token)}`;
   return redirectTo(target);
 };

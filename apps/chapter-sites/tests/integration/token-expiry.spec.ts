@@ -48,7 +48,7 @@ describe("expiry is enforced against SQLite's clock", () => {
   it("writes SSO handoff expiry in SQLite's datetime format", async () => {
     const chapter = await seedChapter(env.DB, { slug: "fmt-sso", displayName: "Fmt SSO" });
     const user = await seedUser(env.DB, "sso-fmt@example.com");
-    await createSsoHandoffToken(env.DB, "hashed-sso-fmt", user.id, chapter.id);
+    await createSsoHandoffToken(env.DB, "hashed-sso-fmt", user.id, chapter.id, "hashed-nonce");
 
     const row = await env.DB.prepare("SELECT expires_at FROM sso_handoff_tokens WHERE id = ?")
       .bind("hashed-sso-fmt")
@@ -69,10 +69,10 @@ describe("expiry is enforced against SQLite's clock", () => {
   it("rejects an expired SSO handoff token", async () => {
     const chapter = await seedChapter(env.DB, { slug: "exp-sso", displayName: "Expiry SSO" });
     const user = await seedUser(env.DB, "sso-expiry@example.com");
-    await createSsoHandoffToken(env.DB, "hashed-sso", user.id, chapter.id);
+    await createSsoHandoffToken(env.DB, "hashed-sso", user.id, chapter.id, "hashed-nonce");
     await expireRow("sso_handoff_tokens", "hashed-sso");
 
-    expect(await consumeSsoHandoffToken(env.DB, "hashed-sso")).toBeNull();
+    expect(await consumeSsoHandoffToken(env.DB, "hashed-sso", "hashed-nonce")).toBeNull();
   });
 
   it("rejects an expired session", async () => {
@@ -99,11 +99,11 @@ describe("single-use tokens are claimed atomically", () => {
   it("only one of two concurrent SSO handoff redemptions succeeds", async () => {
     const chapter = await seedChapter(env.DB, { slug: "race-sso", displayName: "Race SSO" });
     const user = await seedUser(env.DB, "sso-race@example.com");
-    await createSsoHandoffToken(env.DB, "hashed-sso-race", user.id, chapter.id);
+    await createSsoHandoffToken(env.DB, "hashed-sso-race", user.id, chapter.id, "hashed-nonce");
 
     const results = await Promise.all([
-      consumeSsoHandoffToken(env.DB, "hashed-sso-race"),
-      consumeSsoHandoffToken(env.DB, "hashed-sso-race"),
+      consumeSsoHandoffToken(env.DB, "hashed-sso-race", "hashed-nonce"),
+      consumeSsoHandoffToken(env.DB, "hashed-sso-race", "hashed-nonce"),
     ]);
 
     expect(results.filter((r) => r !== null)).toHaveLength(1);

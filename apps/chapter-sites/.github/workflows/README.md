@@ -65,8 +65,21 @@ Locally the same thing is `npm run deploy:staging` / `npm run deploy:production`
 Run **Bootstrap environment** from the Actions tab, pick the environment, and
 give it the email address of the first global admin. It creates the D1 database
 and R2 bucket, applies the migrations, deploys, stores `RESEND_API_KEY` and
-seeds the admin user and role. Re-running it is safe — every step probes for
-what already exists.
+seeds the admin user and role.
+
+It is strictly a first-time workflow. If the D1 database already exists it
+aborts before creating, migrating or deploying anything, because an existing
+database means the environment was already bootstrapped and the routine work
+belongs to the deploy workflows — which gate on the GitHub Environment and back
+production up first. That check runs before every other side effect, so an
+aborted bootstrap changes nothing.
+
+If a bootstrap dies partway — database created, deploy failed — do not re-run
+it; it will now refuse. Commit the `database_id`, let the normal deploy workflow
+migrate and deploy, then run the two bootstrap-only steps by hand (see the
+comment at the top of `bootstrap-environment.yml`). Or, if the environment has
+nothing in it worth keeping, delete the D1 database in the Cloudflare dashboard
+and bootstrap again from scratch.
 
 It prints the new D1 `database_id` in the job summary. **Commit that id** into
 the matching `env.<name>.d1_databases[0].database_id` in `wrangler.jsonc`; the

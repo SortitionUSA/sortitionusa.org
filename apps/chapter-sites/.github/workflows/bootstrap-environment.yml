@@ -3,7 +3,19 @@
 # RESEND_API_KEY and seeds the first global admin (nothing in the UI can
 # create one from an empty database).
 #
-# Safe to re-run: every step probes for what already exists first.
+# Strictly first-time. If the D1 database already exists the run aborts before
+# touching anything, because an existing database means this environment was
+# already bootstrapped and the routine work — migrate, deploy — belongs to
+# deploy-staging.yml / deploy-production.yml, which gate and back up properly.
+# Every path below therefore only ever touches a database created seconds
+# earlier in the same run, which is why nothing here needs a D1 export.
+#
+# Recovering a run that died partway (D1 created, deploy failed) is deliberately
+# not this workflow's job: commit the database_id, let the normal deploy
+# workflow migrate and deploy, then finish the two bootstrap-only steps by hand:
+#   printf '%s' "$KEY" | npx wrangler secret put RESEND_API_KEY --env <env>
+#   npx wrangler d1 execute DB --remote --env <env> --yes --command "<seed SQL>"
+# The seed SQL is in the "Seed the first global admin" step below.
 #
 # What it deliberately does NOT do, because none of it has a CLI:
 #   * verify sortitionusa.org as a Resend sending domain and add DKIM/SPF
@@ -31,10 +43,6 @@ on:
         description: Type the environment name again to confirm.
         type: string
         required: true
-      provision_resources:
-        description: Create the D1 database and R2 bucket if they do not exist.
-        type: boolean
-        default: true
       deploy:
         description: Migrate and deploy after provisioning.
         type: boolean
@@ -115,9 +123,11 @@ jobs:
             for (const [k, v] of out) console.log(k + "=" + v);
           ' | tee -a "$GITHUB_OUTPUT"
 
+      # The existence of the D1 database is the authoritative "has this
+      # environment already been bootstrapped" signal, and it is checked before
+      # anything is created, migrated or deployed.
       - name: Create the D1 database
         id: d1
-        if: inputs.provision_resources
         env:
           DB_NAME: ${{ steps.config.outputs.database }}
         run: |
@@ -137,21 +147,26 @@ jobs:
 
           id="$(lookup_id)"
           if [ -n "$id" ]; then
-            echo "D1 database '$DB_NAME' already exists ($id); reusing it."
-          else
-            echo "Creating D1 database '$DB_NAME'."
-            npx wrangler d1 create "$DB_NAME"
-            id="$(lookup_id)"
+            echo "::error::D1 database '$DB_NAME' already exists ($id), so '$ENVIRONMENT' has already been bootstrapped. Refusing to run against an existing database — use the 'Deploy to $ENVIRONMENT' workflow to migrate and deploy, or delete the database in the Cloudflare dashboard to start over."
+            exit 1
           fi
 
+          echo "Creating D1 database '$DB_NAME'."
+          npx wrangler d1 create "$DB_NAME"
+          id="$(lookup_id)"
+
           if [ -z "$id" ]; then
-            echo "::error::Could not determine the id of D1 database '$DB_NAME'."
+            echo "::error::Could not determine the id of the D1 database just created for '$DB_NAME'."
             exit 1
           fi
           echo "database_id=$id" >> "$GITHUB_OUTPUT"
 
+      # The bucket, unlike the database, is allowed to pre-exist and is reused.
+      # Getting here at all means the D1 check above found nothing, so the only
+      # way a bucket is already present is a previous run that died between
+      # these two steps. Nothing in this workflow writes to or destroys R2, so
+      # adopting it is safe.
       - name: Create the R2 bucket
-        if: inputs.provision_resources
         env:
           BUCKET_NAME: ${{ steps.config.outputs.bucket }}
         run: |
@@ -170,28 +185,35 @@ jobs:
       # later deploy re-reads the committed file.
       - name: Wire the database id into wrangler.jsonc
         id: wire
-        if: inputs.provision_resources
         env:
           CONFIGURED_ID: ${{ steps.config.outputs.database_id }}
           ACTUAL_ID: ${{ steps.d1.outputs.database_id }}
         run: |
           set -euo pipefail
-          placeholder="REPLACE_WITH_$(printf '%s' "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')_D1_DATABASE_ID"
 
-          if [ "$CONFIGURED_ID" = "$placeholder" ]; then
-            sed -i "s/$placeholder/$ACTUAL_ID/" wrangler.jsonc
-            # Rebuild so the flattened config carries the real id too.
-            CLOUDFLARE_ENV="$ENVIRONMENT" npm run build
-            echo "needs_commit=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::wrangler.jsonc was patched in this run only. Commit database_id \"$ACTUAL_ID\" for the '$ENVIRONMENT' environment or the next deploy will fail."
-          elif [ "$CONFIGURED_ID" != "$ACTUAL_ID" ]; then
-            echo "::error::wrangler.jsonc points the '$ENVIRONMENT' environment at database_id $CONFIGURED_ID, but the database named for it is $ACTUAL_ID. Refusing to continue against the wrong database."
-            exit 1
-          else
-            echo "wrangler.jsonc already holds the correct database id."
+          if [ "$CONFIGURED_ID" = "$ACTUAL_ID" ]; then
+            echo "wrangler.jsonc already holds the id of the database just created."
             echo "needs_commit=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
+          # Two ways to land here: the usual first bootstrap, where the
+          # configured value is still the REPLACE_WITH_… placeholder; or a
+          # rebuild of an environment that was torn down, where a stale id is
+          # committed. The database created moments ago is authoritative in
+          # both cases — the step above guarantees no pre-existing database was
+          # adopted, so there is no risk of pointing the config at one.
+          # Matching on the quoted JSON value keeps the substitution to the
+          # database_id field.
+          sed -i "s#\"$CONFIGURED_ID\"#\"$ACTUAL_ID\"#" wrangler.jsonc
+          # Rebuild so the flattened config carries the real id too.
+          CLOUDFLARE_ENV="$ENVIRONMENT" npm run build
+          echo "needs_commit=true" >> "$GITHUB_OUTPUT"
+          echo "::warning::wrangler.jsonc was patched in this run only. Commit database_id \"$ACTUAL_ID\" for the '$ENVIRONMENT' environment or the next deploy will fail."
+
+      # No D1 export first, unlike _deploy.yml: the step above aborts the run
+      # if the database already existed, so these migrations can only ever be
+      # applying the full schema to an empty database created in this run.
       - name: Apply D1 migrations
         if: inputs.deploy
         run: npx wrangler d1 migrations apply DB --remote --env "$ENVIRONMENT"

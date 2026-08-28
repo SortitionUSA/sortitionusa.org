@@ -49,14 +49,17 @@
   "env": {
     "staging": {
       "name": "local-chapter-sites-staging",
-      // Needs a proxied wildcard DNS record for *.staging.sortitionusa.org.
-      // This pattern is more specific than production's, and Cloudflare
-      // routes a request to its longest match, so staging hostnames are not
-      // captured by the production route below.
+      // A separate zone from production, so the two route patterns cannot
+      // overlap and nothing here depends on Cloudflare's longest-match
+      // ordering. Needs a proxied wildcard DNS record for *.sortitionusa.dev.
+      // Chapter hostnames are one label deep (dc.sortitionusa.dev), which is
+      // what Cloudflare's Universal SSL covers — nesting staging under the
+      // production zone would have put them two deep and needed an advanced
+      // certificate.
       "routes": [
         {
-          "pattern": "*.staging.sortitionusa.org/*",
-          "zone_name": "sortitionusa.org",
+          "pattern": "*.sortitionusa.dev/*",
+          "zone_name": "sortitionusa.dev",
         },
       ],
       "d1_databases": [
@@ -76,8 +79,11 @@
         },
       ],
       "vars": {
-        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
-        "ROOT_DOMAIN": "staging.sortitionusa.org",
+        // Sends from the staging domain rather than sortitionusa.org so test
+        // traffic cannot touch the production sending reputation. Requires
+        // sortitionusa.dev to be verified as its own Resend sending domain.
+        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.dev",
+        "ROOT_DOMAIN": "sortitionusa.dev",
         "GLOBAL_ADMIN_SUBDOMAIN": "local",
       },
     },

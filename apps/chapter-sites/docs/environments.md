@@ -1,0 +1,175 @@
+# Setting up an environment
+
+Everything needed to stand up a deployment of this app, in the order it has to
+happen. Steps 1–3 are manual account setup; step 4 is a workflow that does the
+rest.
+
+For how the CI/CD workflows themselves fit together, see
+[`.github/workflows/README.md`](../.github/workflows/README.md).
+
+## What an environment is
+
+Two are defined, in the `env` block of `wrangler.jsonc`:
+
+|            | Worker                        | D1                               | R2                                  | Root domain        |
+| ---------- | ----------------------------- | -------------------------------- | ----------------------------------- | ------------------ |
+| staging    | `local-chapter-sites-staging` | `local-chapter-sites-db-staging` | `local-chapter-sites-media-staging` | `sortitionusa.dev` |
+| production | `local-chapter-sites`         | `local-chapter-sites-db`         | `local-chapter-sites-media`         | `sortitionusa.org` |
+
+The top level of `wrangler.jsonc` is neither — it is the local environment for
+`npm run dev`, `npm run preview` and the test suites, and deploys nothing.
+
+Each deployed Worker resolves these at runtime:
+
+| Name                     | Kind       | Set by                                                      |
+| ------------------------ | ---------- | ----------------------------------------------------------- |
+| `DB`                     | D1 binding | `wrangler.jsonc`; database created in step 4                |
+| `CHAPTER_MEDIA`          | R2 binding | `wrangler.jsonc`; bucket created in step 4                  |
+| `ASSETS`                 | Assets     | `wrangler.jsonc`, served from `dist/client`                 |
+| `SESSION`                | KV binding | injected by `@astrojs/cloudflare`; see the note below       |
+| `ROOT_DOMAIN`            | var        | `wrangler.jsonc`                                            |
+| `GLOBAL_ADMIN_SUBDOMAIN` | var        | `wrangler.jsonc` (`local`)                                  |
+| `RESEND_FROM_EMAIL`      | var        | `wrangler.jsonc`                                            |
+| `RESEND_API_KEY`         | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc` |
+
+> **The `SESSION` KV binding is not ours.** `@astrojs/cloudflare` enables Astro
+> sessions and injects a `SESSION` KV binding at build time — you will see it in
+> every deploy's binding list. This app does not use Astro's session API; logins
+> are D1-backed (`src/lib/auth/session.ts`). Wrangler provisions the namespace
+> during the first deploy, which is why the API token below needs KV access.
+
+## 1. Cloudflare
+
+- The **zone for the root domain must already exist** on the account —
+  `sortitionusa.dev` for staging, `sortitionusa.org` for production. Staging is
+  a separate zone, not a subdomain of production, so their route patterns cannot
+  overlap.
+- Note the **Account ID** from the dashboard sidebar.
+- Create an **API token** (My Profile → API Tokens → Create Token → Custom).
+  All six permissions are required; the two zone-scoped ones are easy to miss
+  and are what fail a first deploy, because both environments declare `routes`:
+
+  | Scope   | Permission              | Needed for                                 |
+  | ------- | ----------------------- | ------------------------------------------ |
+  | Account | Workers Scripts:Edit    | `wrangler deploy`                          |
+  | Account | D1:Edit                 | create the database, migrations, seeding   |
+  | Account | Workers R2 Storage:Edit | create the media bucket                    |
+  | Account | Workers KV Storage:Edit | provision the injected `SESSION` namespace |
+  | Zone    | Zone:Read               | resolve `zone_name` to a zone id           |
+  | Zone    | Workers Routes:Edit     | bind `*.<root domain>/*` to the Worker     |
+
+  Scope the zone permissions to the environment's zone, and the account
+  permissions to the account that holds it.
+
+DNS records are step 5 — they cannot be added until the Worker exists.
+
+## 2. Resend
+
+Each environment sends from its own domain, so **each one needs verifying
+separately**. Staging deliberately does not send as `sortitionusa.org`, so its
+test traffic cannot affect the production domain's sending reputation.
+
+- Verify the environment's root domain as a sending domain and add the
+  DKIM/SPF records Resend gives you.
+- `RESEND_FROM_EMAIL` in that environment's `vars` must be an address **on the
+  verified domain** — `no-reply@sortitionusa.dev` for staging,
+  `no-reply@sortitionusa.org` for production. `sendEmail` throws on a non-2xx
+  from Resend, so a mismatch surfaces as an error on the magic-link request
+  rather than a silently unsent email. Magic links are the only way to log in,
+  so this is worth getting right before the first login attempt.
+- Create an API key for the next step.
+
+## 3. GitHub
+
+- **Environments** (Settings → Environments), named exactly `staging` and
+  `production` — the workflows reference those names. Add required reviewers to
+  `production` if deploys should be gated.
+- **Secrets**, either at repository level or per Environment. Per Environment is
+  the right choice if the two live in different Cloudflare accounts, or if you
+  want the production token unavailable to staging runs.
+
+  | Secret                  | Value       |
+  | ----------------------- | ----------- |
+  | `CLOUDFLARE_API_TOKEN`  | from step 1 |
+  | `CLOUDFLARE_ACCOUNT_ID` | from step 1 |
+  | `RESEND_API_KEY`        | from step 2 |
+
+- **Branch `env/production`**, off `main`. Pushes to it deploy production.
+
+## 4. Run the bootstrap workflow
+
+Actions → **Bootstrap environment** → Run workflow. Pick the environment, give
+it the first global admin's email address, and retype the environment name to
+confirm.
+
+It creates the D1 database and R2 bucket, applies the migrations, deploys the
+Worker, stores `RESEND_API_KEY` as a Worker secret, and seeds the admin user and
+role — nothing in the UI can create a global admin from an empty database.
+
+It is strictly first-time. If the D1 database already exists it aborts before
+creating, migrating or deploying anything. See
+[the workflows README](../.github/workflows/README.md#bootstrap-is-strictly-first-time)
+for what to do if a run dies partway.
+
+**Then commit the `database_id` it prints** into that environment's
+`d1_databases[0].database_id` in `wrangler.jsonc`. The run patches only its own
+checkout; every later deploy reads the committed file and refuses to run while
+the placeholder is still there.
+
+## 5. DNS
+
+The Worker route covers the whole wildcard, but a hostname with no DNS record
+does not resolve. Add a **proxied** record (CNAME or AAAA) in the environment's
+zone for:
+
+- `local.<root domain>` — the global admin site
+- one per chapter subdomain, e.g. `dc.<root domain>`
+
+Then log in at `https://local.<root domain>` as the admin you seeded, and add
+chapters through the Chapters page. Adding a chapter is always two steps: create
+it in the UI, then add its DNS record. No redeploy is needed for a new chapter.
+
+## Adding a third environment
+
+The workflows take the environment name as an input and derive everything else
+from `wrangler.jsonc`, so a new environment is mostly a config change:
+
+1. Add an `env.<name>` block to `wrangler.jsonc`. `vars`, `d1_databases` and
+   `r2_buckets` are non-inheritable in Wrangler and must be restated in full;
+   `assets`, `compatibility_date` and `compatibility_flags` are inherited.
+   Use a `database_id` placeholder of exactly
+   `REPLACE_WITH_<NAME>_D1_DATABASE_ID`, uppercased — the bootstrap and deploy
+   workflows construct that string from the environment name to detect an
+   unconfigured environment.
+2. Add `<name>` to the `environment` choices in
+   `.github/workflows/bootstrap-environment.yml`, and to the `config` job's
+   matrix in `.github/workflows/_validate.yml` so PRs check its config too.
+3. Add a caller workflow modelled on `deploy-staging.yml` if it should deploy
+   automatically, or dispatch `_deploy.yml` manually.
+4. Create the matching GitHub Environment, then work through steps 1–5 above.
+
+## Local development
+
+No Cloudflare account needed — D1 and R2 are emulated by Miniflare.
+
+```bash
+nvm use                            # Node from .nvmrc
+npm install
+npm run db:migrate:local           # applies migrations to .wrangler/state
+npm run dev                        # astro dev with real bindings via Miniflare
+```
+
+`npm run preview` builds and serves through `wrangler dev`, which is closer to
+production. For the end-to-end suite you also need a browser:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+Chapter routing in local dev falls back to the leftmost hostname label, so
+`dc.localhost:4321` resolves to the `dc` chapter. The e2e suite instead sends an
+`X-Dev-Chapter-Slug` header, gated behind `ENABLE_DEV_TENANT_HEADER`, which is
+not set in `wrangler.jsonc` and so is inert in every deployed environment.
+
+`npm run ci` runs what CI runs: lint, typecheck, unit, integration, build.

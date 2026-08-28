@@ -1,0 +1,214 @@
+# Architecture
+
+One Astro app, one Worker, many sites. This document covers how a request
+becomes a tenant-scoped page, how the code is layered, and how content, media
+and events work. Auth has its own document ([auth.md](auth.md)), as does the
+schema ([data-model.md](data-model.md)).
+
+## Multi-tenancy
+
+There are exactly two kinds of tenant, decided by the request's `Host` header
+in `src/lib/tenant/resolve.ts`:
+
+| Tenant      | Host                              | Meaning                             |
+| ----------- | --------------------------------- | ----------------------------------- |
+| `global`    | `local.<root domain>`             | The global admin site               |
+| `chapter`   | `<slug>.<root domain>`            | One chapter, loaded from `chapters` |
+| `not_found` | anything else, or an unknown slug | Renders `/tenant-unavailable`       |
+
+`ROOT_DOMAIN` and `GLOBAL_ADMIN_SUBDOMAIN` are wrangler vars, so the same code
+serves `sortitionusa.org`, `sortitionusa.dev`, `*.workers.dev` and `localhost`.
+Off the root domain the resolver falls back to the leftmost hostname label,
+which is what makes `dc.localhost:4321` work in development.
+
+The apex (`sortitionusa.org`) is deliberately **not** routed to this Worker —
+it is the Squarespace-hosted parent org site. See the route patterns in
+`wrangler.jsonc`.
+
+Adding a chapter is two steps and no deploy: create it in the global admin UI,
+then add a proxied DNS record for its subdomain.
+
+### Isolation
+
+Tenancy is enforced at every layer that touches tenant data, not just at the
+edge:
+
+- **Sessions are host-scoped.** A session row records the `host` it was issued
+  for and is only valid there; the cookie carries no `Domain`. Crossing
+  subdomains requires an explicit handoff (see [auth.md](auth.md)).
+- **Media is prefix-scoped.** `/media/<key>` refuses any key that isn't under
+  the requesting chapter's `chapters/<slug>/` prefix. Serving one chapter's
+  uploads from another's origin would make a single malicious upload stored XSS
+  against every tenant.
+- **Actions resolve the chapter from `locals.tenant`**, never from input.
+  `requireChapterCapability` returns the chapter row, so handlers can't
+  accidentally operate cross-tenant.
+- **Chapter-scoped lookups take the chapter id in the WHERE clause** — e.g.
+  cancelling an event or deciding a membership request — so guessing another
+  chapter's row id achieves nothing.
+
+## The request lifecycle
+
+`src/middleware.ts` runs on every request and is the only place that populates
+`Astro.locals`:
+
+1. **Resolve the tenant** from `Host` (or, in dev/e2e only, the
+   `X-Dev-Chapter-Slug` header behind `ENABLE_DEV_TENANT_HEADER`) →
+   `locals.tenant`.
+2. **Load the session** from the `session` cookie, validated against the
+   current host, with a sliding refresh performed in `waitUntil` →
+   `locals.user`.
+3. **Load the user's role grants** → `locals.roles`.
+4. **Route by tenant kind:**
+   - `not_found` → `next("/tenant-unavailable")`
+   - `global` → the four global page paths (`/`, `/login`, `/chapters`,
+     `/roles`) are rewritten to their `src/pages/global/*` counterparts;
+     everything else (API routes, media, actions) passes through and branches
+     on `locals.tenant` itself.
+   - `chapter` → a members-only chapter redirects anonymous visitors from `/`
+     and `/location` to `/login`.
+5. **Apply framing headers** to whatever comes back
+   (`Content-Security-Policy: frame-ancestors 'self'` plus a legacy
+   `X-Frame-Options`), unless the response already set its own.
+
+Two details worth knowing before editing it:
+
+- Rewrites use `next(path)`, not `context.rewrite(path)`. `rewrite()` restarts
+  the pipeline and skips Astro's action middleware, which would make every
+  global-admin form POST silently re-render the page instead of running its
+  action. The query string must be carried across too, or `?_action=` is lost.
+- Every branch funnels through one wrapper in `onRequest`, so a new early
+  return can't ship without the framing policy. Responses Astro produces
+  _ahead_ of user middleware (its origin-check 403, framework error pages) are
+  outside that guarantee; they carry no authenticated content.
+
+## Layering
+
+```
+pages/ + actions/     request handling, capability checks, redirects
+   ↓
+lib/{auth,rbac,events,richtext,r2,tenant}/    domain logic, no D1 access of its own
+   ↓
+lib/db/*              one module per table, hand-written SQL, returns typed rows
+   ↓
+D1
+```
+
+Rules that hold throughout:
+
+- `lib/db/*` is the only place SQL lives. Row types are in `lib/db/types.ts`.
+- Bindings are read via `import { env } from "cloudflare:workers"`, not from
+  `locals` — that's what this adapter version supports. Actions go through the
+  `db()` / `bucket()` helpers in `src/actions/_shared.ts`.
+- Ids are `crypto.randomUUID()` (`lib/ids.ts`). Timestamps are SQLite
+  `datetime('now')` strings, computed SQL-side so they compare correctly
+  against each other — a JS `toISOString()` value sorts _above_ every stored
+  timestamp, which would quietly make expired tokens look valid.
+
+## Mutations: Astro actions
+
+Every write goes through an action in `src/actions/` and every action starts
+with a capability check:
+
+```ts
+const chapter = requireChapterCapability(context, "chapter.events.manage");
+```
+
+All actions are `accept: "form"` because they're driven by plain
+`<form method="POST">` elements — without it, `defineAction` builds a JSON-only
+handler that rejects `FormData` outright. Two form-handling gotchas the code
+works around:
+
+- A blank form field arrives as `null` unless the _outermost_ validator is
+  `.optional()`, so text fields use `.nullish().transform(v => v ?? "")`.
+  Without this, clearing a field fails validation and the whole save silently
+  does nothing.
+- Astro only coerces a field to a number when the unwrapped validator is a
+  `ZodNumber`. A union of numeric literals receives the raw string and always
+  fails, so `recurrenceOrdinal` is a plain number schema with its allowed
+  values checked in the handler.
+
+`security.checkOrigin` is on (`astro.config.mjs`), so POSTs are origin-checked.
+GET routes are not, which is why the login flows have their own confirmation
+step — see [auth.md](auth.md).
+
+## Content: rich text
+
+Chapter meeting-location content is stored as a **validated JSON document**,
+not HTML (`chapters.meeting_location_doc`). Migration `0002` replaced the old
+raw-HTML column precisely because anyone with `chapter.content.edit` could
+inject script into every visitor's page.
+
+- `lib/richtext/schema.ts` defines the allow-list — paragraphs, headings,
+  bullet/ordered lists, blockquotes, hard breaks, and `strong` / `em` / `link`
+  marks, with an href scheme allow-list and a 32 KB document cap.
+- `lib/richtext/render.ts` builds the HTML itself and escapes every text value.
+  Nothing from the database is ever passed through as markup.
+- Documents are **re-validated on read**, not just on write, so a row written
+  by an older build or edited directly in the database still can't inject
+  markup.
+- `lib/richtext/editor.client.ts` mounts the ProseMirror editor over a
+  textarea. Without JS, the textarea is a plain-text fallback: the server
+  converts it to a document (escaping any markup it contains) and — crucially —
+  only writes it back when it differs from the flattened rendering it was
+  seeded with, so saving an unrelated setting doesn't destroy every heading and
+  link on the page.
+
+## Media
+
+Uploads (currently chapter group photos) go to R2 under
+`chapters/<slug>/photos/<uuid>.<ext>`:
+
+- The extension comes from **server-side magic-byte detection**
+  (`lib/r2/imageType.ts`), never the uploaded filename. PNG, JPEG, WebP and GIF
+  only, 5 MB cap.
+- Reads go through `src/pages/media/[...key].ts`, which enforces the chapter
+  prefix, hides members-only media from non-members (404, not 403), serves only
+  the validated content types inline and forces anything else to download, sets
+  `X-Content-Type-Options: nosniff`, and marks private assets `no-store` so no
+  shared cache holds them.
+
+Astro's `<Image />` is not used and the adapter's image service is set to
+`passthrough`, deliberately: Cloudflare Images is a paid product and there's no
+reason to provision a binding for it.
+
+## Events and recurrence
+
+Events store **wall-clock** date and time plus the chapter's IANA timezone;
+nothing is stored in UTC. `lib/events/occurrences.ts` expands a stored event
+into concrete occurrences at read time (no materialised occurrence rows),
+supporting:
+
+- `none`, `monthly`, `quarterly` recurrence,
+- anchored either to the day-of-month (clamped at month end) or to the Nth /
+  last weekday of the month,
+- an optional end date, capped at 24 expanded occurrences.
+
+Conversion to UTC uses `Intl.DateTimeFormat` to find the zone offset _at that
+instant_, so occurrences either side of a DST boundary keep their wall-clock
+time. The zone is the chapter's, set on the Design form from the allow-list in
+`lib/time/timezones.ts` — which is also what the pages format occurrences
+with, since a `Date` rendered without an explicit zone comes out in the
+Worker's, i.e. UTC.
+
+`lib/events/ics.ts` builds a single-occurrence `.ics`; the route widens its
+search window by a day on each side, since a wall-clock occurrence converted
+to UTC can land outside the matching UTC calendar day.
+
+## Theming
+
+`src/theme/tokens.css` holds the whole visual system as CSS custom properties;
+`src/theme/components/` holds the handful of primitives (Button, Card, Hero,
+PageHeader). Chapters choose one accent colour from `src/theme/palette.ts`
+(`chapters.theme_accent_key`), which layouts apply by overriding
+`--color-accent`. Restyling means editing those files, not hunting through
+pages. The palette values are placeholders pending the real brand colours —
+swapping them is a one-file change.
+
+## Environments
+
+`wrangler.jsonc` defines `staging` and `production`; its top level is the local
+environment and deploys nothing. `vars`, `d1_databases` and `r2_buckets` are
+non-inheritable in Wrangler and must be restated in full per environment. The
+build (not the deploy) selects the environment via `CLOUDFLARE_ENV`. Full setup
+lives in [environments.md](environments.md).

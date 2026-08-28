@@ -1,0 +1,105 @@
+# CLAUDE.md
+
+Guidance for working in this repository. Read [README.md](README.md) first for
+what the project is; this file is about how to change it safely.
+
+## What this is, in one paragraph
+
+A single Astro app deployed as one Cloudflare Worker, serving every SortitionUSA
+local chapter from its own subdomain (`dc.sortitionusa.org`) plus a global admin
+site (`local.sortitionusa.org`). D1 for data, R2 for uploads, Resend for email,
+magic links for login. Tenancy is derived from the `Host` header on every
+request. Deeper detail: [docs/architecture.md](docs/architecture.md),
+[docs/auth.md](docs/auth.md), [docs/data-model.md](docs/data-model.md),
+[docs/testing.md](docs/testing.md).
+
+## Commands
+
+```bash
+npm run dev                  # dev server (Miniflare-backed D1/R2)
+npm run db:migrate:local     # apply migrations locally
+npm run ci                   # lint + typecheck + unit + integration + build
+npm run test:integration     # the tier most changes need
+npm run test:e2e             # needs: npx playwright install chromium
+npm run lint:fix             # eslint --fix + prettier --write
+```
+
+Run `npm run ci` before calling a change done. Deploys happen in GitHub
+Actions — don't run `wrangler deploy` by hand.
+
+## Rules that are load-bearing
+
+**Comments explain why.** This codebase records the reasoning behind non-obvious
+choices, especially security ones, in comments next to the code. Many of those
+guards look removable until you read the comment. If you change such code,
+update the comment or explain why the reasoning no longer holds — and if you
+find yourself deleting a guard because it seems redundant, read the comment
+first; it usually names the attack.
+
+**Never trust the client for tenancy.** The chapter comes from `locals.tenant`,
+never a form field, query parameter, or path segment. `requireChapterCapability`
+returns the chapter row so handlers can't drift cross-tenant. Chapter-scoped
+queries take the chapter id in the `WHERE` clause.
+
+**Every mutation is an Astro action, and every action starts with a capability
+check.** Pages use `requireCapability` in frontmatter. Actions must be
+`accept: "form"` — the forms are plain `<form method="POST">`, and a JSON-only
+handler rejects `FormData` outright.
+
+**Sessions are host-scoped and cookies carry no `Domain`.** Crossing subdomains
+goes through the SSO handoff. Do not widen the session cookie's scope; the
+framing policy, the media route, and the handoff design all assume it stays
+host-only.
+
+**Tokens are stored as SHA-256, consumed with a conditional `UPDATE`.** Never
+persist a raw token, and never read-then-write to consume one.
+
+**Timestamps are computed SQL-side** with `datetime('now', ...)`. Binding a JS
+`toISOString()` value into a comparison makes expired rows look valid.
+
+**Never render stored content as markup.** Rich text is a validated JSON
+document, re-validated on read, rendered by our own escaping renderer. Uploaded
+file types come from magic bytes, not filenames.
+
+**`ENABLE_DEV_TENANT_HEADER` gates the dev-only hooks** (`X-Dev-Chapter-Slug`,
+`/api/test/last-token`, magic-link token capture). It must never appear in
+`wrangler.jsonc` for any deployed environment.
+
+## Where things go
+
+| Adding…             | Goes in                                                          |
+| ------------------- | ---------------------------------------------------------------- |
+| SQL                 | `src/lib/db/<table>.ts` — nowhere else                           |
+| A row shape         | `src/lib/db/types.ts`, mirroring the `CHECK` constraint          |
+| A write path        | `src/actions/`                                                   |
+| A new permission    | `src/lib/rbac/capabilities.ts`, then the checks                  |
+| Domain logic        | `src/lib/<area>/`, keeping D1 access in `lib/db`                 |
+| A chapter page      | `src/pages/`                                                     |
+| A global admin page | `src/pages/global/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts` |
+| Visual changes      | `src/theme/tokens.css` and `src/theme/components/`               |
+| A schema change     | A new numbered file in `migrations/`, explaining why             |
+
+## Testing expectations
+
+- Pure logic → `tests/unit/`.
+- Anything touching D1, cookies, capabilities or an API route →
+  `tests/integration/` (real workerd, real migrated D1).
+- Security fixes get an integration regression test. Always.
+- E2E is serial and slow; add there only for genuine cross-page journeys.
+
+## Gotchas that have bitten before
+
+- Middleware rewrites must use `next(path)`, not `context.rewrite(path)`, and
+  must carry `url.search` — otherwise actions never run and `?_action=` is lost.
+- Blank form fields arrive as `null`; use `.nullish().transform(v => v ?? "")`
+  or clearing a field silently fails validation and the whole save no-ops.
+- Astro only coerces form fields to numbers when the unwrapped validator is a
+  `ZodNumber`; a union of numeric literals always fails.
+- The no-JS rich-text textarea holds a _flattened_ document — only write it back
+  when it differs from what was rendered into it, or saving an unrelated setting
+  destroys the formatting.
+- `wrangler.jsonc`'s `vars`, `d1_databases` and `r2_buckets` are
+  non-inheritable: every environment must restate them in full.
+- The top-level `wrangler.jsonc` config is the _local_ environment and
+  deliberately isn't named `local-chapter-sites`, so a stray `wrangler deploy`
+  can't overwrite production.

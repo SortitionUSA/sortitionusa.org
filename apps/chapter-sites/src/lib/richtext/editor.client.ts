@@ -72,18 +72,24 @@ export function mountRichTextEditor(options: {
   mountId: string;
   textareaId: string;
   docFieldName: string;
-  initialDoc: string;
 }): void {
   const mount = document.getElementById(options.mountId);
   const textarea = document.getElementById(options.textareaId) as HTMLTextAreaElement | null;
   if (!mount || !textarea) return;
+
+  // The stored document reaches the client on the mount element rather than
+  // through an inline <script>: a `define:vars` script would put chapter-
+  // controlled JSON inside a script body, where a literal `</script>` ends the
+  // element early, and it would force the page's CSP to allow inline scripts.
+  // As an attribute the same string is HTML-escaped and script-src stays 'self'.
+  const initialDoc = mount.dataset.initialDoc ?? "";
 
   const form = textarea.closest("form");
   if (!form) return;
 
   let startDoc;
   try {
-    const parsed = options.initialDoc ? JSON.parse(options.initialDoc) : null;
+    const parsed = initialDoc ? JSON.parse(initialDoc) : null;
     if (parsed) {
       startDoc = richTextSchema.nodeFromJSON(parsed);
     } else {

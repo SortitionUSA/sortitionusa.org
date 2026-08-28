@@ -166,9 +166,51 @@ grant it), so the bootstrap workflow seeds one. See
 
 ## Framing and headers
 
-Middleware sets `Content-Security-Policy: frame-ancestors 'self'` and
-`X-Frame-Options: SAMEORIGIN` on every response it produces, without
-downgrading routes that set something stricter.
+Middleware sets the app-wide security headers on every response it produces,
+each one only where the response didn't already set it — a route that sets a
+header owns it and isn't downgraded. That's per header, not per directive: a
+route setting its own `Content-Security-Policy` replaces the whole policy and
+has to restate everything it still wants (`lib/auth/accountSwitch.ts` does).
+
+| Header                       | Value                                                  |
+| ---------------------------- | ------------------------------------------------------ |
+| `Content-Security-Policy`    | see below                                              |
+| `X-Frame-Options`            | `SAMEORIGIN` (legacy companion to `frame-ancestors`)   |
+| `X-Content-Type-Options`     | `nosniff`                                              |
+| `Referrer-Policy`            | `strict-origin-when-cross-origin`                      |
+| `Permissions-Policy`         | camera, microphone, geolocation, payment, USB all `()` |
+| `Cross-Origin-Opener-Policy` | `same-origin`                                          |
+
+The CSP is `default-src 'self'` with `script-src 'self'` — no `'unsafe-inline'`,
+no `'unsafe-eval'`, no nonces or hashes. That's affordable because the served
+HTML contains **no inline `<script>` and no inline `<style>` element**, and
+three things keep it that way:
+
+- `build.inlineStylesheets: "never"` in `astro.config.mjs`, so Astro's CSS ends
+  up in files under `/_astro/` instead of `<style>` blocks in the head.
+- The per-chapter accent color rides on a `style` attribute on `<html>`
+  (`layouts/BaseLayout.astro`), not a `<style>` block.
+- The rich-text editor's stored document reaches the client on a `data-`
+  attribute (`lib/richtext/editor.client.ts`) rather than through an
+  `is:inline` script — which also keeps chapter-controlled JSON out of a script
+  body, where a literal `</script>` would end the element early.
+
+Nonces would add nothing here. A nonce exists to tell the inline scripts you
+wrote apart from the ones an attacker injected; with no inline scripts at all
+there's nothing to tell apart. (Astro 7 has no nonce support in any case — its
+built-in CSP emits build-time hashes in a `<meta>` tag, which can't cover
+markup that varies per request.)
+
+The one concession is `style-src-attr 'unsafe-inline'`: pages use `style="..."`
+attributes and ProseMirror sets more at runtime, and no nonce or hash can cover
+a style _attribute_. It's scoped to attributes, so `style-src` still refuses
+inline `<style>` elements. Style injection without script injection is a
+defacement risk, not code execution.
+
+`tests/e2e/security-headers.spec.ts` asserts the headers and then listens for
+the browser's own `securitypolicyviolation` events across the app, because a
+page that reintroduces an inline script or style still looks fine locally while
+the browser blocks it in production.
 
 `SameSite=Lax` alone is not a substitute. It happens to make a framed page
 harmless today — the session cookie isn't sent cross-site, so an embedded

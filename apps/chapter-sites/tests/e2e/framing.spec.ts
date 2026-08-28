@@ -17,14 +17,14 @@ test("routed pages deny cross-origin framing", async ({ browser }) => {
   for (const path of ["/", "/login", "/signup"]) {
     const res = await page.goto(path);
     expect(res, `${path} should respond`).toBeTruthy();
-    expect(res!.headers()["content-security-policy"], path).toBe("frame-ancestors 'self'");
+    expect(res!.headers()["content-security-policy"], path).toContain("frame-ancestors 'self'");
     expect(res!.headers()["x-frame-options"], path).toBe("SAMEORIGIN");
   }
 
   // Authenticated pages too — these are the ones worth clickjacking.
   await loginAs(page, "admin@example.com");
   const adminRes = await page.goto("/admin");
-  expect(adminRes!.headers()["content-security-policy"]).toBe("frame-ancestors 'self'");
+  expect(adminRes!.headers()["content-security-policy"]).toContain("frame-ancestors 'self'");
 
   await context.close();
 });
@@ -49,7 +49,11 @@ test("the account-switch confirmation keeps its stricter 'none' policy", async (
 
   const res = await victimPage.goto(`/api/auth/verify?token=${encodeURIComponent(token)}`);
   await expect(victimPage.locator("h1")).toHaveText("Confirm sign-in");
-  expect(res!.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
+  const csp = res!.headers()["content-security-policy"];
+  expect(csp).toContain("frame-ancestors 'none'");
+  // It replaces the app-wide policy rather than adding to it, so it has to
+  // carry its own floor as well — see src/lib/auth/accountSwitch.ts.
+  expect(csp).toContain("default-src 'none'");
   expect(res!.headers()["x-frame-options"]).toBe("DENY");
 
   await attackerContext.close();

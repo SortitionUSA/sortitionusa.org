@@ -119,11 +119,23 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
       // to us, so nothing sees the token that doesn't already have it.
       "Cache-Control": "private, no-store",
       "Referrer-Policy": "same-origin",
-      // Stricter than the app-wide 'self' (src/middleware.ts, which won't
-      // downgrade this). The whole control here is a deliberate click, so a
-      // framed copy positioned under a decoy button would defeat it — this
-      // page has no reason to be embeddable by anyone, including us.
-      "Content-Security-Policy": "frame-ancestors 'none'",
+      // This page replaces the app-wide policy rather than adding to it
+      // (src/middleware.ts applies its headers only where a route hasn't), so
+      // it has to be complete. It's stricter in both directions that matter:
+      // the whole control is a deliberate click, so a framed copy positioned
+      // under a decoy button would defeat it and nobody — including us —
+      // should be able to embed it; and the page runs no scripts and loads no
+      // subresources at all, so everything but its own <style> is 'none'.
+      // 'unsafe-inline' for that style block costs nothing with script-src
+      // 'none' in force, and this page is built outside Astro's pipeline, so
+      // it has no bundled stylesheet to point at.
+      "Content-Security-Policy": [
+        "default-src 'none'",
+        "style-src 'unsafe-inline'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+        "base-uri 'none'",
+      ].join("; "),
       "X-Frame-Options": "DENY",
       "X-Robots-Tag": "noindex",
     },

@@ -71,7 +71,7 @@ const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
         JSON document instead. Formatting is never expressed as HTML.
       */
       }
-      <div id="location-editor" class="rich-text-editor"></div>
+      <div id="location-editor" class="rich-text-editor" data-initial-doc={locationDocJson}></div>
       <label for="meetingLocationText">Meeting location page content (plain text)</label>
       <textarea id="meetingLocationText" name="meetingLocationText" rows="8" style="width: 100%;"
         >{locationPlainText}</textarea
@@ -150,10 +150,6 @@ const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
   </form>
 </AdminLayout>
 
-<script is:inline define:vars={{ locationDocJson }}>
-  window.__LOCATION_DOC__ = locationDocJson;
-</script>
-
 <script>
   import { mountRichTextEditor } from "../../lib/richtext/editor.client";
 
@@ -161,7 +157,6 @@ const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
     mountId: "location-editor",
     textareaId: "meetingLocationText",
     docFieldName: "meetingLocationDoc",
-    initialDoc: (window as unknown as { __LOCATION_DOC__?: string }).__LOCATION_DOC__ ?? "",
   });
 </script>
 

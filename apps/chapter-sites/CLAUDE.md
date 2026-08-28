@@ -57,6 +57,13 @@ persist a raw token, and never read-then-write to consume one.
 **Timestamps are computed SQL-side** with `datetime('now', ...)`. Binding a JS
 `toISOString()` value into a comparison makes expired rows look valid.
 
+**No inline `<script>` or `<style>` in served HTML.** The app-wide CSP is
+`script-src 'self'` with no nonces or hashes, which only works because there's
+nothing inline to allow. Pass data to client code through `data-` attributes,
+not `define:vars`; keep CSS in files Astro bundles (`inlineStylesheets` is
+`"never"`), and put anything dynamic in a `style` attribute. `style-src-attr`
+is the only inline concession. See [docs/auth.md](docs/auth.md#framing-and-headers).
+
 **Never render stored content as markup.** Rich text is a validated JSON
 document, re-validated on read, rendered by our own escaping renderer. Uploaded
 file types come from magic bytes, not filenames.

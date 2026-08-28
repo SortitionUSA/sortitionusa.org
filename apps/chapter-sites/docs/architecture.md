@@ -67,9 +67,11 @@ edge:
      on `locals.tenant` itself.
    - `chapter` → a members-only chapter redirects anonymous visitors from `/`
      and `/location` to `/login`.
-5. **Apply framing headers** to whatever comes back
-   (`Content-Security-Policy: frame-ancestors 'self'` plus a legacy
-   `X-Frame-Options`), unless the response already set its own.
+5. **Apply the security headers** to whatever comes back — the app-wide CSP,
+   `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and
+   `Cross-Origin-Opener-Policy` (HSTS is set at the Cloudflare edge, not here).
+   Applied per header, and only where the response didn't set it itself. See
+   [auth.md](auth.md#framing-and-headers).
 
 Two details worth knowing before editing it:
 

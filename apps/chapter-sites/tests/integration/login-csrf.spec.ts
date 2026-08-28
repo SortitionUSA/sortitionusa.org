@@ -101,7 +101,11 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     expect(res.headers.get("content-type")).toContain("text/html");
     // The confirmation is a deliberate click, so it must not be framable at
     // all — a decoy button over an invisible frame would defeat the control.
-    expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+    const csp = res.headers.get("content-security-policy");
+    expect(csp).toContain("frame-ancestors 'none'");
+    // Middleware applies its headers per header, not per directive, so this
+    // page's own policy has to carry the floor the app-wide one would have.
+    expect(csp).toContain("default-src 'none'");
     expect(res.headers.get("x-frame-options")).toBe("DENY");
     const html = await res.text();
     expect(html).toContain("victim-ml@example.com");

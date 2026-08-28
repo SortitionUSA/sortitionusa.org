@@ -11,12 +11,17 @@ const { title, accentKey } = Astro.props;
 const accent = accentKey ? getBrandColor(accentKey) : null;
 ---
 
-<html lang="en">
+<!--
+  The per-chapter accent rides on a style *attribute*, not a <style> block:
+  the value varies per chapter, so no build-time hash can cover it, and the
+  app-wide `style-src 'self'` (src/middleware.ts) refuses inline <style>
+  elements. Attributes are HTML-escaped, unlike the `set:html` this replaced.
+-->
+<html lang="en" style={accent ? `--color-accent: ${accent.hex};` : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
-    {accent && <style set:html={`:root { --color-accent: ${accent.hex}; }`} />}
   </head>
   <body>
     <slot />

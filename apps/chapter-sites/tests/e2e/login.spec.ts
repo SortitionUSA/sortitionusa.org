@@ -1,13 +1,51 @@
 import { test, expect } from "@playwright/test";
-import { chapterContext, loginAs } from "./helpers";
+import {
+  GLOBAL_ORIGIN,
+  LOOPBACK_ORIGIN,
+  SESSION_COOKIE,
+  chapterContext,
+  hostHeaderFor,
+  loginAs,
+  originFor,
+} from "./helpers";
 
-test("existing user can log in via magic link", async ({ browser }) => {
+/**
+ * Logging in starts on a chapter and finishes there, but every step in
+ * between happens on the global host: the chapter's /login is a redirect, the
+ * form and the link both belong to local.*, and verifying hands the browser
+ * back with a handoff (docs/auth.md).
+ */
+
+function verifyUrl(token: string): string {
+  return `${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`;
+}
+
+async function debugToken(page: import("@playwright/test").Page, email: string): Promise<string> {
+  const res = await page.request.get(
+    `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=login`,
+    { headers: hostHeaderFor("local") },
+  );
+  return ((await res.json()) as { token: string }).token;
+}
+
+test("logging in from a chapter goes through the global host and comes back", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
+  await page.goto("/login");
+  // The form is on the global host, and it knows which chapter asked.
+  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/login?chapter=dc&return=%2F`);
+  await expect(page.locator("h1")).toContainText("DC Chapter");
+
   await loginAs(page, "admin@example.com");
-  await expect(page).toHaveURL(/\/admin/);
+
+  // Back on the chapter, signed in there.
+  await expect(page).toHaveURL(`${originFor("dc")}/`);
+  await page.goto("/admin");
   await expect(page.locator("text=admin@example.com")).toBeVisible();
+
+  const cookies = await context.cookies(originFor("dc"));
+  expect(cookies.filter((c) => c.name === SESSION_COOKIE)).toHaveLength(1);
 
   await context.close();
 });
@@ -21,7 +59,10 @@ test("unknown email does not create a session (no debug token issued)", async ({
   await page.click('button[type="submit"]');
   await page.waitForURL(/sent=1/);
 
-  const res = await page.request.get("/api/test/last-token?email=nobody@example.com&purpose=login");
+  const res = await page.request.get(
+    `${LOOPBACK_ORIGIN}/api/test/last-token?email=nobody@example.com&purpose=login`,
+    { headers: hostHeaderFor("local") },
+  );
   expect(res.status()).toBe(404);
 
   await context.close();
@@ -38,31 +79,37 @@ test("a login link opened by an already-signed-in visitor asks before switching 
   await attackerPage.fill("#email", "coordinator@example.com");
   await attackerPage.click('button[type="submit"]');
   await attackerPage.waitForURL(/sent=1/);
-  const tokenRes = await attackerPage.request.get(
-    "/api/test/last-token?email=coordinator%40example.com&purpose=login",
-  );
-  const { token } = (await tokenRes.json()) as { token: string };
+  const token = await debugToken(attackerPage, "coordinator@example.com");
 
   const victimContext = await chapterContext(browser, "dc");
   const victimPage = await victimContext.newPage();
   await loginAs(victimPage, "admin@example.com");
 
-  const linkUrl = `/api/auth/verify?token=${encodeURIComponent(token)}`;
-  await victimPage.goto(linkUrl);
+  await victimPage.goto(verifyUrl(token));
   await expect(victimPage.locator("h1")).toHaveText("Confirm sign-in");
   await expect(victimPage.locator(".card")).toContainText("admin@example.com");
   await expect(victimPage.locator(".card")).toContainText("coordinator@example.com");
 
   // Nothing was swapped, and the token wasn't spent.
-  await victimPage.goto("/admin");
+  await victimPage.goto(`${originFor("dc")}/admin`);
   await expect(victimPage.locator("text=admin@example.com")).toBeVisible();
 
   // Confirming does go through — the POST it submits is same-origin, so
-  // Astro's checkOrigin lets it past.
-  await victimPage.goto(linkUrl);
+  // Astro's checkOrigin lets it past, and the redirect it answers with is one
+  // form-action allows (our own tenants).
+  await victimPage.goto(verifyUrl(token));
   await victimPage.click('button[type="submit"]');
-  await expect(victimPage).toHaveURL(/\/admin/);
-  await expect(victimPage.locator("text=coordinator@example.com")).toBeVisible();
+
+  // And the chapter asks a second time, on its own account: the visitor
+  // consented to becoming coordinator on the global host, which says nothing
+  // about replacing the admin session this chapter is still holding.
+  await expect(victimPage).toHaveURL(new RegExp(`^${originFor("dc")}/api/auth/sso`));
+  await expect(victimPage.locator("h1")).toHaveText("Confirm sign-in");
+  await expect(victimPage.locator(".card")).toContainText("admin@example.com");
+  await victimPage.click('form[action="/api/auth/sso"] button[type="submit"]');
+
+  await victimPage.goto(`${originFor("dc")}/admin`);
+  await expect(victimPage.locator("body")).toContainText("coordinator@example.com");
 
   await attackerContext.close();
   await victimContext.close();
@@ -78,24 +125,22 @@ test("a first login confirms, and a later one on the same browser doesn't", asyn
   await page.fill("#email", "admin@example.com");
   await page.click('button[type="submit"]');
   await page.waitForURL(/sent=1/);
-  let res = await page.request.get("/api/test/last-token?email=admin%40example.com&purpose=login");
-  let token = ((await res.json()) as { token: string }).token;
-  await page.goto(`/api/auth/verify?token=${encodeURIComponent(token)}`);
+  await page.goto(verifyUrl(await debugToken(page, "admin@example.com")));
   await expect(page.locator("h1")).toHaveText("Confirm sign-in");
   await page.click('form[action="/api/auth/verify"] button[type="submit"]');
-  await expect(page).toHaveURL(/\/admin/);
+  await expect(page).toHaveURL(`${originFor("dc")}/`);
 
   // Log out, then log back in on the same browser. The remembered marker
   // survives logout by design, so this one goes straight through.
+  await page.goto("/admin");
   await page.click('form[action="/api/auth/logout"] button[type="submit"]');
-  await page.goto("/login");
+  await page.goto(`${originFor("dc")}/login`);
   await page.fill("#email", "admin@example.com");
   await page.click('button[type="submit"]');
   await page.waitForURL(/sent=1/);
-  res = await page.request.get("/api/test/last-token?email=admin%40example.com&purpose=login");
-  token = ((await res.json()) as { token: string }).token;
-  await page.goto(`/api/auth/verify?token=${encodeURIComponent(token)}`);
-  await expect(page).toHaveURL(/\/admin/);
+  await page.goto(verifyUrl(await debugToken(page, "admin@example.com")));
+  await expect(page).toHaveURL(`${originFor("dc")}/`);
+  await page.goto("/admin");
   await expect(page.locator("text=admin@example.com")).toBeVisible();
 
   await context.close();
@@ -105,7 +150,7 @@ test("invalid token redirects to login with an error", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
-  await page.goto("/api/auth/verify?token=not-a-real-token");
+  await page.goto(verifyUrl("not-a-real-token"));
   await expect(page).toHaveURL(/error=invalid_token/);
 
   await context.close();

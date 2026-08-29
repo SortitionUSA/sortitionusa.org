@@ -16,6 +16,15 @@ of them look removable until you know the attack they close.
 | SSO handoff token  | 60 seconds, one use | SHA-256 in `sso_handoff_tokens`    |
 | Remembered browser | 400 days            | SHA-256 in `remembered_browsers`   |
 
+Cookie names carry `__Host-` / `__Secure-` prefixes, which browsers enforce:
+a `__Host-` cookie is refused unless it is `Secure`, `Path=/` and carries no
+`Domain` — exactly the host-only invariant below, moved from "our code is
+careful" to "the browser will not let us be careless". The two cookies that
+must cross between tenants carry a `Domain` and so can only be `__Secure-`.
+The rules apply to _every_ `Set-Cookie` for that name, deletions included, so
+clearing one goes through the same builder that set it
+(`lib/auth/cookieOptions.ts`).
+
 Every token is 32 random bytes, base64url-encoded (`lib/auth/tokens.ts`). Only
 its SHA-256 is ever persisted, so a database read never yields a usable
 credential. Sessions refresh their expiry at most once a day, in `waitUntil`,
@@ -29,8 +38,25 @@ a stray cookie on one chapter's subdomain is not access to another's.
 
 ## Logging in
 
+Every authentication interaction belongs to the global host. A chapter's
+`/login` and `/signup` are redirects to `local.<root>/login?chapter=<slug>`
+(carrying `return`, and any error), the form posts there, and the browser is
+handed back to the chapter afterwards. `/api/auth/magic-link` and
+`/api/auth/verify` 404 on a chapter host.
+
+That makes the chapter a query parameter rather than a Host header — the one
+place tenancy isn't derived from the host. It is resolved against the
+`chapters` table immediately, and only the row is used after that, which is
+also what keeps the return leg from being an open redirect: the origin is
+rebuilt from the row's own slug, and the path goes through `safeReturnPath`
+(`lib/tenant/urls.ts`).
+
+The chapter to come back to has to survive the email round trip — a link is
+often opened on another device — so it is recorded on the token row
+(`magic_link_tokens.return_chapter_id`), not in a cookie.
+
 1. `POST /api/auth/magic-link` with an email and a purpose (`login` or
-   `signup`).
+   `signup`), plus the chapter slug when one started the flow.
 2. `requestMagicLink` normalizes the address and returns **quietly** — sending
    nothing — when the account doesn't exist (for `login`), when the address is
    throttled (3 unconsumed tokens in 15 minutes), or when Resend errors. The
@@ -42,6 +68,9 @@ a stray cookie on one chapter's subdomain is not access to another's.
 4. **The GET does not establish a session.** It renders a confirmation page and
    leaves the token unconsumed; the session is created by the POST from that
    page.
+5. That POST establishes the session on the global host, stamps the hint, and
+   mints a handoff to the chapter the flow started from — the same round trip
+   alignment would have made a moment later.
 
 ### Why the confirmation step exists
 
@@ -88,44 +117,114 @@ still be active and accepting members, then either:
 
 - `requires_approval = 0` → the user is granted the `member` role immediately, or
 - `requires_approval = 1` → a row lands in `membership_requests` and the user is
-  sent to `/signup/pending`. A chapter admin approves it from `/admin/roles`,
-  which grants `member`.
+  sent to the chapter's `/signup/pending`. A chapter admin approves it from
+  `/admin/roles`, which grants `member`.
 
-## Crossing subdomains: the SSO handoff
+An approved signup is handed to the chapter with a handoff like any other
+login. A _pending_ one isn't: with no role yet there is no handoff to mint and
+nothing a session there would unlock, so the visitor is simply sent to the
+chapter's pending page, which is public.
 
-A global admin managing `dc` shouldn't have to request a new magic link for
-every chapter — but sessions are host-scoped by design, so there's no shared
-cookie to lean on. Instead:
+## Crossing subdomains: session alignment
 
-1. On the global site, `GET /api/handoff/<chapterId>` mints a 60-second,
-   single-use token, sets a **nonce cookie**, and redirects to
-   `https://<slug>.<root>/api/auth/sso?token=…`.
-2. The chapter's `/api/auth/sso` requires both the token _and_ the matching
-   nonce, then establishes a normal host-scoped session there.
+Sessions are host-scoped by design, so a chapter has no way to read the global
+host's session cookie. Every chapter nonetheless follows it, because **all
+authentication happens on the global host** and each chapter aligns itself with
+what happened there.
 
-The nonce is what stops the redirect URL from being a standalone bearer
-credential. Without it, anyone who opened that URL would be logged in as the
-minting user — so an attacker could mint a handoff for their own account and
-hand the link to a victim, silently taking over their browser's session. Only
-`sha256(nonce)` is stored, alongside the token.
+### The two stamps
 
-The nonce cookie _does_ carry a `Domain` so the chapter subdomain can read what
-the global subdomain set. That is not a back door into the no-shared-sessions
-rule: it authenticates nothing on its own, is only ever compared against one
-specific 60-second single-use token, is `httpOnly`, is path-scoped to
-`/api/auth/sso`, and every subdomain that can read it is served by this same
-Worker. Off the root domain (local dev, `*.workers.dev`) the attribute is
-omitted, since a `Domain` the browser doesn't consider a parent of the current
-host gets the whole cookie rejected.
+| Cookie        | Scope                        | Written when                                     |
+| ------------- | ---------------------------- | ------------------------------------------------ |
+| `sso_hint`    | `Domain=<root>`, all tenants | a login or logout completes on the global host   |
+| `sso_aligned` | host-only, per chapter       | that chapter aligns — including a failed attempt |
 
-There is **one cookie per target chapter** (`sso_handoff_nonce_<chapterId>`).
-A global admin can easily have two jumps in flight — middle-clicking into two
-chapters — and a single shared name would let the second mint overwrite the
-first's nonce, dead-ending a perfectly live token.
+Both hold a Unix timestamp. A chapter needs to align exactly when the global
+host has had an auth event it hasn't reacted to yet, which is "the hint is
+newer than my stamp" (`lib/auth/alignmentPolicy.ts`). Everything else falls
+out of that comparison:
 
-Redemption also shows the confirmation page when the browser is currently
-signed in as someone else, so even a same-browser handoff can't quietly swap
-accounts.
+- A browser that has never authenticated carries no hint, so public pages and
+  crawlers never leave the chapter.
+- A logout stamps the hint rather than clearing it. An _absent_ hint is the one
+  state that means "do nothing", so clearing it on logout would say the
+  opposite of what happened — the reason the hint outlives the session it
+  describes (400 days).
+- A refused or failed alignment still moves the chapter's stamp, so it cannot
+  loop.
+- Two backstops cover what the stamps can't see: a session with no hint at all
+  (evicted cookie) re-checks, and a chapter stamp older than the max alignment
+  age re-checks anyway — hourly under `/admin`, daily elsewhere. Without that,
+  a global session that simply _expired_, with no logout to stamp, would leave
+  chapter sessions alive indefinitely.
+
+Neither stamp is a credential, and neither is trusted for authority. Forging a
+newer chapter stamp only suppresses alignment (you stay signed out); forging a
+hint only provokes a bounce the global host answers with "nobody is signed in"
+unless its own session cookie is present.
+
+### The round trip
+
+`src/middleware.ts` bounces alignable requests — a top-level HTML GET, never a
+POST, action, API or media request, because a redirect would discard them:
+
+```
+dc/admin  ──▶  local/api/auth/align?chapter=dc&return=/admin&ticket=…
+                   ├── no session here      ──▶ dc/api/auth/sso?state=signed_out&…
+                   ├── not allowed there    ──▶ dc/api/auth/sso?state=denied&…
+                   └── otherwise mint       ──▶ dc/api/auth/sso?token=…
+```
+
+The chapter ends its session on either `state` answer and redeems the token on
+the third, then stamps itself and continues to `return`.
+
+`issueSsoHandoff` (global admin, or a role on that chapter) is what stands
+between "visited a URL" and "has a session there". Alignment made that check
+the whole cross-tenant boundary — before, a handoff began with a deliberate
+click on a chapter the dashboard had already filtered.
+
+### What guards the round trip
+
+- **The handoff nonce.** As before: a 60-second single-use token plus a cookie
+  only the requesting browser has, so the redirect URL is never a standalone
+  bearer credential. It carries a `Domain` so the chapter can read what the
+  global host set — safe because it authenticates nothing alone, is `httpOnly`,
+  is path-scoped to `/api/auth/sso`, and is only ever compared against one
+  specific token's stored hash. It is keyed by that token's hash rather than by
+  chapter, because with automatic alignment two tabs on the same chapter mint
+  concurrently as a matter of course, and a shared name would let the second
+  overwrite the first.
+- **The alignment ticket.** The two `state` answers carry no token and end a
+  session, so `/api/auth/sso?state=signed_out` would otherwise be a link that
+  logs out whoever opens it. The chapter mints a ticket into a host-only
+  `httpOnly` cookie before it leaves and only honours an answer that echoes it
+  back.
+- **The confirmation page.** Alignment arrives unbidden, so "is this the same
+  person?" can't only ask about a live session: a shared browser usually has
+  none by the time the handoff lands. It also compares the chapter's
+  remembered-browser marker, the same signal `/api/auth/verify` uses. Consenting
+  on the global host to becoming someone else does not consent to replacing the
+  session a chapter is still holding, so that confirmation is asked separately.
+
+`GET /api/handoff/<chapterId>` still exists for the dashboard's "Manage" link —
+the same mint, started by a click instead of a comparison.
+
+### Logging out
+
+Logout is global: `POST /api/auth/logout` deletes **every** session row for the
+user, on every host, then stamps. A chapter-scoped logout would be undone by
+the next page load, which would align straight back into a session — so with
+ambient alignment there is no such thing as logging out of one chapter.
+
+Deleting the rows rather than only the cookie also makes it a real revocation:
+every request revalidates against `sessions`, so the cookies left on other
+subdomains stop working immediately rather than whenever those hosts are next
+visited. `loadSession` clears each stale cookie when it next sees it.
+
+The mutation happens on the chapter, on a POST that `checkOrigin` covers.
+Sending the browser to the global host to _perform_ the logout would make it a
+GET that ends a session — an `<img src>` away from logout CSRF. The hop to
+`/api/auth/logged-out` afterwards only stamps the hint, which is idempotent.
 
 ## Roles and capabilities
 
@@ -227,8 +326,11 @@ which is set only by `wrangler dev --var` in the e2e run and the integration
 test config — never in `wrangler.jsonc`, and therefore never in a deployed
 Worker:
 
-- `X-Dev-Chapter-Slug` overrides tenant resolution, so Playwright can exercise
-  several chapters without DNS.
+- `X-Dev-Chapter-Slug` overrides tenant resolution for a single-host dev
+  server. The e2e suite no longer uses it — alignment is a cross-host flow, so
+  the suite runs real hostnames instead (see [testing.md](testing.md)).
 - Magic-link tokens are written to `dev_magic_link_debug` instead of being
   emailed, and read back via `GET /api/test/last-token`. That route 404s
   unconditionally when the flag is unset.
+  Nothing else varies by environment: the dev and test servers run https and set
+  the same cookies, with the same names and attributes, that a deployment does.

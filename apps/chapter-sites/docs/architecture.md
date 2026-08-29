@@ -65,8 +65,11 @@ edge:
      `/roles`) are rewritten to their `src/pages/global/*` counterparts;
      everything else (API routes, media, actions) passes through and branches
      on `locals.tenant` itself.
-   - `chapter` → a members-only chapter redirects anonymous visitors from `/`
-     and `/location` to `/login`.
+   - `chapter` → first, **session alignment**: if the global host has logged
+     in or out since this chapter last checked, the request is bounced there
+     and back (see [auth.md](auth.md#crossing-subdomains-session-alignment)).
+     Then a members-only chapter redirects anonymous visitors from `/` and
+     `/location` to `/login`.
 5. **Apply the security headers** to whatever comes back — the app-wide CSP,
    `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and
    `Cross-Origin-Opener-Policy` (HSTS is set at the Cloudflare edge, not here).

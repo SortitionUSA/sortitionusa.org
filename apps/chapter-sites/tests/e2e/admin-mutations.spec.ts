@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { chapterContext, loginAs } from "./helpers";
+import { chapterContext, fetchAsTenant, loginAs } from "./helpers";
 
 /**
  * These exercise the admin forms end to end — submit, then re-read the page
@@ -142,7 +142,7 @@ test("a created event is downloadable as an .ics file", async ({ browser }) => {
   await expect(icsLink).toBeVisible();
 
   const href = await icsLink.getAttribute("href");
-  const res = await page.request.get(href!);
+  const res = await fetchAsTenant(context, "dc", href!);
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("text/calendar");
   expect(await res.text()).toContain("BEGIN:VEVENT");

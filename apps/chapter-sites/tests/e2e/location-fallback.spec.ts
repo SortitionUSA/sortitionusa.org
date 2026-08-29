@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { chapterContext, loginAs } from "./helpers";
+import { chapterContext, loginAs, originFor } from "./helpers";
 
 /**
  * The meeting-location field has two front ends: the ProseMirror editor, and a
@@ -42,7 +42,8 @@ test("a no-JS save that doesn't touch the location leaves its structure intact",
   // Same site, but this browser never runs the editor — so the textarea is
   // live and carries only the flattened text.
   const noJs = await browser.newContext({
-    extraHTTPHeaders: { "X-Dev-Chapter-Slug": "dc" },
+    baseURL: originFor("dc"),
+    ignoreHTTPSErrors: true,
     javaScriptEnabled: false,
   });
   const page = await noJs.newPage();
@@ -71,7 +72,8 @@ test("a no-JS save that does edit the location still applies", async ({ browser 
   await seedRichLocation(browser);
 
   const noJs = await browser.newContext({
-    extraHTTPHeaders: { "X-Dev-Chapter-Slug": "dc" },
+    baseURL: originFor("dc"),
+    ignoreHTTPSErrors: true,
     javaScriptEnabled: false,
   });
   const page = await noJs.newPage();

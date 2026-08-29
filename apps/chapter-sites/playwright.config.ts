@@ -1,5 +1,13 @@
 import { defineConfig } from "@playwright/test";
 
+// The sandbox this runs in points every process at an HTTP proxy, which would
+// try to resolve the test hostnames for real (and be refused). They only ever
+// mean loopback, so keep them off it — this has to happen before the browser
+// process inherits the environment.
+const noProxy = [process.env.NO_PROXY, "*.sortitionusa.test"].filter(Boolean).join(",");
+process.env.NO_PROXY = noProxy;
+process.env.no_proxy = noProxy;
+
 // Migrations + seed are chained directly into the webServer command (rather
 // than Playwright's `globalSetup` hook) so they're guaranteed to finish
 // before `wrangler dev` starts listening — `globalSetup`'s task ordering
@@ -8,7 +16,22 @@ const SETUP_AND_SERVE = [
   "npm run build",
   "npx wrangler d1 migrations apply DB --local",
   "npx wrangler d1 execute DB --local --file=./tests/e2e/seed.sql",
-  "npx wrangler dev --port 8787 --local --var ENABLE_DEV_TENANT_HEADER:true",
+  // Every tenant gets a real hostname (dc.sortitionusa.test:8787,
+  // local.sortitionusa.test:8787), resolved to loopback by Chromium's
+  // --host-resolver-rules below rather than DNS or /etc/hosts. That matters
+  // more than it looks: session cookies are host-only and the alignment hint
+  // carries `Domain`, so on one shared hostname the suite would silently share
+  // both between tenants and couldn't exercise the cross-host flow at all.
+  //
+  // `.test` rather than `.localhost` because browsers refuse a `Domain`
+  // attribute on a single-label host, which is exactly the cookie alignment
+  // depends on.
+  // https, with wrangler's self-signed certificate: cookie prefixes and
+  // `Secure` are only honoured for cookies set from a secure origin, and this
+  // app sets both unconditionally. Chromium accepts the certificate because
+  // the contexts below ignore https errors, and still treats the origin as
+  // secure for cookie purposes.
+  "npx wrangler dev --port 8787 --local --local-protocol https --var ENABLE_DEV_TENANT_HEADER:true --var ROOT_DOMAIN:sortitionusa.test",
 ].join(" && ");
 
 export default defineConfig({
@@ -17,12 +40,22 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: "list",
+  // Each test picks its tenant with chapterContext(), which sets a per-context
+  // baseURL — see tests/e2e/helpers.ts.
   use: {
-    baseURL: "http://127.0.0.1:8787",
+    ignoreHTTPSErrors: true,
+    launchOptions: {
+      args: [
+        "--host-resolver-rules=MAP *.sortitionusa.test 127.0.0.1",
+        // Any ambient proxy would try to resolve these names for real.
+        "--no-proxy-server",
+      ],
+    },
   },
   webServer: {
     command: SETUP_AND_SERVE,
-    url: "http://127.0.0.1:8787",
+    url: "https://127.0.0.1:8787",
+    ignoreHTTPSErrors: true,
     reuseExistingServer: false,
     timeout: 180_000,
   },

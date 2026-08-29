@@ -5,8 +5,36 @@ import { getUserRoles } from "./lib/db/roles";
 import { loadSession } from "./lib/auth/session";
 import { resolveTenant } from "./lib/tenant/resolve";
 import { hasChapterAccess } from "./lib/rbac/authorize";
+import {
+  ADMIN_ALIGNMENT_MAX_AGE_SECONDS,
+  DEFAULT_ALIGNMENT_MAX_AGE_SECONDS,
+  issueAlignmentTicket,
+  nowStamp,
+  readAlignmentStamp,
+  readHintStamp,
+  shouldAlign,
+  stampChapterAlignment,
+} from "./lib/auth/alignment";
+import { globalHostname, siblingOrigin, tenantCspSource } from "./lib/tenant/urls";
 
-const GLOBAL_PAGE_PATHS = new Set(["/", "/login", "/chapters", "/roles"]);
+const GLOBAL_PAGE_PATHS = new Set(["/", "/login", "/signup", "/chapters", "/roles"]);
+
+/**
+ * Whether a request is one we can send somewhere else and back without the
+ * visitor losing anything.
+ *
+ * Only top-level page loads qualify. A redirect drops a POST body, so
+ * bouncing a form submission would silently discard it; API, media and action
+ * requests are either sub-resources of a page that will align on its own or
+ * things a redirect would break. Anything not accepting HTML is a fetch, a
+ * feed reader or a crawler asking for bytes, not a browser we can navigate.
+ */
+function isAlignableRequest(request: Request, url: URL): boolean {
+  if (request.method !== "GET") return false;
+  if (!request.headers.get("accept")?.includes("text/html")) return false;
+  if (url.searchParams.has("_action")) return false;
+  return !["/api/", "/media/", "/_astro/", "/_image"].some((prefix) => url.pathname.startsWith(prefix));
+}
 
 /**
  * The app-wide Content-Security-Policy.
@@ -42,47 +70,51 @@ const GLOBAL_PAGE_PATHS = new Set(["/", "/login", "/chapters", "/roles"]);
  * same-site, so it wouldn't stop one chapter's subdomain framing another's
  * admin; CSP `'self'` is per-origin and does stop that.
  */
-const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "style-src-attr 'unsafe-inline'",
-  "img-src 'self'",
-  "font-src 'self'",
-  "connect-src 'self'",
-  // Nothing here embeds anything, and nothing should embed us cross-origin.
-  "frame-src 'none'",
-  "frame-ancestors 'self'",
-  // A `<base>` injected into a page would silently repoint every relative
-  // form action and link, including the login POST.
-  "base-uri 'none'",
-  "object-src 'none'",
-  // Every mutation is a same-origin form POST, so a form injected into a page
-  // can't ship what the user types to another origin.
-  "form-action 'self'",
-].join("; ");
+function contentSecurityPolicy(tenantSource: string): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "style-src-attr 'unsafe-inline'",
+    "img-src 'self'",
+    "font-src 'self'",
+    "connect-src 'self'",
+    // Nothing here embeds anything, and nothing should embed us cross-origin.
+    "frame-src 'none'",
+    "frame-ancestors 'self'",
+    // A `<base>` injected into a page would silently repoint every relative
+    // form action and link, including the login POST.
+    "base-uri 'none'",
+    "object-src 'none'",
+    // Our own tenants as well as 'self', because logging in and out answer a
+    // POST with a redirect to a sibling host — see tenantCspSource().
+    `form-action 'self' ${tenantSource}`,
+  ].join("; ");
+}
 
-const SECURITY_HEADERS: Record<string, string> = {
-  "Content-Security-Policy": CONTENT_SECURITY_POLICY,
-  // Legacy companion for anything that predates frame-ancestors support.
-  "X-Frame-Options": "SAMEORIGIN",
-  // Uploads are served back from our own origin (src/pages/media), so a file
-  // whose bytes a browser might re-interpret as HTML must never be sniffed.
-  // The media route sets this itself too; here it covers everything else.
-  "X-Content-Type-Options": "nosniff",
-  // Magic-link and handoff URLs carry live tokens. Same-origin keeps the full
-  // URL from leaving the origin, while still sending an Origin on our own
-  // POSTs — "no-referrer" makes browsers send `Origin: null`, which Astro's
-  // checkOrigin then rejects.
-  "Referrer-Policy": "strict-origin-when-cross-origin",
-  // None of these are used anywhere in the app.
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
-  // Severs window.opener for anything we open or that opens us, so a popup
-  // can't navigate an authenticated tab.
-  "Cross-Origin-Opener-Policy": "same-origin",
-  // No Strict-Transport-Security here: it's set at the Cloudflare edge, which
-  // covers the whole zone rather than just what this Worker answers.
-};
+function securityHeaders(tenantSource: string): Record<string, string> {
+  return {
+    "Content-Security-Policy": contentSecurityPolicy(tenantSource),
+    // Legacy companion for anything that predates frame-ancestors support.
+    "X-Frame-Options": "SAMEORIGIN",
+    // Uploads are served back from our own origin (src/pages/media), so a file
+    // whose bytes a browser might re-interpret as HTML must never be sniffed.
+    // The media route sets this itself too; here it covers everything else.
+    "X-Content-Type-Options": "nosniff",
+    // Magic-link and handoff URLs carry live tokens. strict-origin keeps the
+    // full URL from leaving the origin, while still sending an Origin on our
+    // own POSTs — "no-referrer" makes browsers send `Origin: null`, which
+    // Astro's checkOrigin then rejects.
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    // None of these are used anywhere in the app.
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    // Severs window.opener for anything we open or that opens us, so a popup
+    // can't navigate an authenticated tab.
+    "Cross-Origin-Opener-Policy": "same-origin",
+    // No Strict-Transport-Security here: it's set at the Cloudflare edge, which
+    // covers the whole zone rather than just what this Worker answers.
+  };
+}
 
 /**
  * Applies the app-wide security headers to every response.
@@ -93,13 +125,13 @@ const SECURITY_HEADERS: Record<string, string> = {
  * `Content-Security-Policy` replaces the whole policy above, so it has to
  * restate everything it still wants.
  */
-function withSecurityHeaders(response: Response): Response {
+function withSecurityHeaders(response: Response, tenantSource: string): Response {
   // Headers on responses this Worker didn't build itself (static assets
   // served via the ASSETS binding) are immutable in the Workers runtime, so
   // copy rather than mutate in place. Null-body statuses stay null-bodied.
   const headers = new Headers(response.headers);
 
-  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+  for (const [name, value] of Object.entries(securityHeaders(tenantSource))) {
     if (!headers.has(name)) headers.set(name, value);
   }
 
@@ -171,6 +203,33 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     return next();
   }
 
+  // Bring this chapter into step with the global host if anything has
+  // happened there since it last looked — see src/lib/auth/alignment.ts. The
+  // stamp is written before leaving, so an alignment that fails, is refused,
+  // or never comes back still counts as tried and can't loop.
+  if (isAlignableRequest(request, url)) {
+    const align = shouldAlign({
+      hint: readHintStamp(cookies),
+      chapterStamp: readAlignmentStamp(cookies),
+      hasSession: locals.user !== null,
+      maxAgeSeconds: url.pathname.startsWith("/admin")
+        ? ADMIN_ALIGNMENT_MAX_AGE_SECONDS
+        : DEFAULT_ALIGNMENT_MAX_AGE_SECONDS,
+      now: nowStamp(),
+    });
+
+    if (align) {
+      stampChapterAlignment(cookies);
+      const params = new URLSearchParams({
+        chapter: tenant.chapter.slug,
+        return: `${url.pathname}${url.search}`,
+        ticket: issueAlignmentTicket(cookies),
+      });
+      const globalOrigin = siblingOrigin(url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN));
+      return context.redirect(`${globalOrigin}/api/auth/align?${params}`, 302);
+    }
+  }
+
   const isPublicPath = url.pathname === "/" || url.pathname === "/location";
   if (tenant.chapter.visibility === "members_only" && isPublicPath) {
     if (!hasChapterAccess(locals.roles, tenant.chapter.id)) {
@@ -182,5 +241,6 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  return withSecurityHeaders(await route(context, next));
+  const tenantSource = tenantCspSource(context.url, env.ROOT_DOMAIN);
+  return withSecurityHeaders(await route(context, next), tenantSource);
 });

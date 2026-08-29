@@ -57,3 +57,18 @@ export async function refreshSession(db: D1Database, sessionId: string): Promise
 export async function deleteSession(db: D1Database, hashedToken: string): Promise<void> {
   await db.prepare("DELETE FROM sessions WHERE id = ?").bind(hashedToken).run();
 }
+
+/**
+ * Ends every session this user holds, on every host.
+ *
+ * Logging out has to be global once chapters inherit their sessions from the
+ * global host (src/lib/auth/alignment.ts): a chapter-only logout would be
+ * undone by the next visit, which would silently align itself back into a
+ * session. Deleting the rows also makes it a real revocation rather than a
+ * cookie deletion — every request revalidates against this table, so the
+ * sessions still holding a cookie elsewhere stop working immediately instead
+ * of whenever their subdomain is next visited.
+ */
+export async function deleteAllSessionsForUser(db: D1Database, userId: string): Promise<void> {
+  await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
+}

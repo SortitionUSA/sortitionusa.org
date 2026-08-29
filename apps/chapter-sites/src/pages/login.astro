@@ -1,55 +1,24 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import Card from "../theme/components/Card.astro";
-import Button from "../theme/components/Button.astro";
+import { env } from "cloudflare:workers";
+import { globalHostname, safeReturnPath, siblingOrigin } from "../lib/tenant/urls";
 
+/**
+ * A chapter doesn't log anyone in; the global host does, and hands the
+ * browser back (docs/auth.md). Keeping the URL means every existing link,
+ * bookmark and redirect to /login still works.
+ */
 const tenant = Astro.locals.tenant;
-if (tenant.kind !== "chapter") {
-  return new Response("Not found", { status: 404 });
-}
+if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 
-const sent = Astro.url.searchParams.get("sent") === "1";
+const params = new URLSearchParams({
+  chapter: tenant.chapter.slug,
+  return: safeReturnPath(Astro.url.searchParams.get("return")),
+});
+// Carried across so the global host can say what went wrong — and, for a
+// failed handoff, so it offers the form instead of silently minting another
+// one and bouncing the visitor back into the same failure.
 const error = Astro.url.searchParams.get("error");
+if (error) params.set("error", error);
+const origin = siblingOrigin(Astro.url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN));
+return Astro.redirect(`${origin}/login?${params}`, 302);
 ---
-
-<BaseLayout title={`Log in · ${tenant.chapter.display_name}`} accentKey={tenant.chapter.theme_accent_key}>
-  <main class="container" style="max-width: 420px; padding: 4rem 1rem;">
-    <h1>Log in</h1>
-    <p>Enter your email and we'll send you a link to log in — no password needed.</p>
-
-    {
-      sent && (
-        <Card>
-          <p>Check your email for a login link. It expires in 15 minutes.</p>
-        </Card>
-      )
-    }
-
-    {
-      error === "invalid_token" && (
-        <Card>
-          <p>That link is invalid or has expired. Request a new one below.</p>
-        </Card>
-      )
-    }
-
-    <form
-      method="post"
-      action="/api/auth/magic-link"
-      style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;"
-    >
-      <input type="hidden" name="purpose" value="login" />
-      <label for="email">Email address</label>
-      <input id="email" name="email" type="email" required autocomplete="email" />
-      <Button type="submit">Send login link</Button>
-    </form>
-
-    {
-      tenant.chapter.accepting_members && (
-        <p style="margin-top: 1.5rem;">
-          New here? <a href="/signup">Sign up</a>
-        </p>
-      )
-    }
-  </main>
-</BaseLayout>

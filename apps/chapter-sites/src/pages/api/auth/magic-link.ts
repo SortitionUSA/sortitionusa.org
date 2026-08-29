@@ -1,30 +1,50 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { requestMagicLink } from "../../../lib/auth/magicLink";
+import { getChapterBySlug } from "../../../lib/db/chapters";
+import { globalHostname, siblingOrigin } from "../../../lib/tenant/urls";
 
+/**
+ * Only reachable on the global host: all authentication happens there, so
+ * there is one place that issues links and one origin they come back to.
+ *
+ * The chapter a visitor started from arrives as a slug in the form, since the
+ * Host header now says "global" for everyone. That is the one place tenancy
+ * isn't derived from the host, so it is resolved against the chapters table
+ * and everything downstream uses the row — never the submitted string.
+ */
 export const POST: APIRoute = async ({ request, locals, url }) => {
+  if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
+
   const form = await request.formData();
   const email = String(form.get("email") ?? "");
   const purpose = form.get("purpose") === "signup" ? "signup" : "login";
-  const tenant = locals.tenant;
+  const slug = String(form.get("chapter") ?? "");
+  const chapter = slug ? await getChapterBySlug(env.DB, slug) : null;
+  const activeChapter = chapter && chapter.status === "active" ? chapter : null;
 
-  if (purpose === "signup" && (tenant.kind !== "chapter" || !tenant.chapter.accepting_members)) {
+  // Joining is the chapter's decision, and it's re-checked when the link is
+  // redeemed (verifyMagicLink) — this only avoids mailing a link that could
+  // never work.
+  if (purpose === "signup" && !activeChapter?.accepting_members) {
     return new Response("Not found", { status: 404 });
   }
 
-  const chapterId = purpose === "signup" && tenant.kind === "chapter" ? tenant.chapter.id : null;
-  const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : undefined;
   const db = env.DB;
-
   await requestMagicLink(
     db,
     env,
     {
       email,
       purpose,
-      chapterId,
-      chapterName,
-      verifyUrlBase: new URL("/api/auth/verify", url).toString(),
+      chapterId: purpose === "signup" ? (activeChapter?.id ?? null) : null,
+      returnChapterId: activeChapter?.id ?? null,
+      chapterName: activeChapter?.display_name,
+      // Built through siblingOrigin() rather than from `url`: the request
+      // that reaches this Worker can arrive as http:// even when the browser
+      // asked for https (see crossHostScheme), and this URL is emailed — a
+      // link carrying a login token must not go out over plain http.
+      verifyUrlBase: `${siblingOrigin(url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN))}/api/auth/verify`,
     },
     {
       debugCapture:
@@ -43,8 +63,10 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
     },
   );
 
+  const params = new URLSearchParams({ sent: "1" });
+  if (activeChapter) params.set("chapter", activeChapter.slug);
   return new Response(null, {
     status: 302,
-    headers: { Location: `/${purpose}?sent=1` },
+    headers: { Location: `/${purpose}?${params}` },
   });
 };

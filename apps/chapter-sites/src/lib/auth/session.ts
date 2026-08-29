@@ -1,6 +1,7 @@
 import type { AstroCookies } from "astro";
 import {
   createSessionRecord,
+  deleteAllSessionsForUser,
   deleteSession,
   getValidSession,
   needsSlidingRefresh,
@@ -9,22 +10,27 @@ import {
 import { getUserById } from "../db/users";
 import type { SessionRow, UserRow } from "../db/types";
 import { rememberBrowser } from "./rememberedBrowser";
+import { hostOnlyCookie } from "./cookieOptions";
 import { generateToken, hashToken } from "./tokens";
 
-export const SESSION_COOKIE_NAME = "session";
+export const SESSION_COOKIE_NAME = "__Host-session";
 
 /** No `Domain` attribute set: the cookie is host-only, scoped to the exact
  * subdomain that issued it. This is deliberate — see the SSO handoff flow in
  * ./sso.ts for how cross-subdomain access is granted instead of widening this
  * cookie's scope. */
 function sessionCookieOptions(maxAgeSeconds: number) {
-  return {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax" as const,
-    path: "/",
-    maxAge: maxAgeSeconds,
-  };
+  return hostOnlyCookie({ path: "/", maxAgeSeconds });
+}
+
+/**
+ * Clearing a `__Host-` cookie needs the same attributes that were required to
+ * set it: a browser applies the prefix rules to *every* Set-Cookie for that
+ * name, so a deletion missing `Secure` or `Path=/` is rejected outright and
+ * the cookie stays. Silently — a logout that appears to work and doesn't.
+ */
+function clearSessionCookie(cookies: AstroCookies): void {
+  cookies.delete(SESSION_COOKIE_NAME, hostOnlyCookie({ path: "/" }));
 }
 
 /**
@@ -69,13 +75,13 @@ export async function loadSession(
   const hashed = await hashToken(raw);
   const session = await getValidSession(db, hashed, host);
   if (!session) {
-    cookies.delete(SESSION_COOKIE_NAME, { path: "/" });
+    clearSessionCookie(cookies);
     return null;
   }
 
   const user = await getUserById(db, session.user_id);
   if (!user) {
-    cookies.delete(SESSION_COOKIE_NAME, { path: "/" });
+    clearSessionCookie(cookies);
     return null;
   }
 
@@ -92,5 +98,22 @@ export async function destroySession(db: D1Database, cookies: AstroCookies): Pro
     const hashed = await hashToken(raw);
     await deleteSession(db, hashed);
   }
-  cookies.delete(SESSION_COOKIE_NAME, { path: "/" });
+  clearSessionCookie(cookies);
+}
+
+/**
+ * Signs `userId` out everywhere, and drops this host's cookie.
+ *
+ * The other hosts keep their cookies until they're next visited, which is
+ * harmless: the rows behind them are gone, so loadSession() rejects and clears
+ * them on sight. See deleteAllSessionsForUser() for why logout can't be
+ * per-host any more.
+ */
+export async function destroyAllSessions(
+  db: D1Database,
+  cookies: AstroCookies,
+  userId: string,
+): Promise<void> {
+  await deleteAllSessionsForUser(db, userId);
+  clearSessionCookie(cookies);
 }

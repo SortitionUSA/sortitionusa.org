@@ -16,9 +16,17 @@ import { generateToken, hashToken } from "./tokens";
 export interface RequestMagicLinkInput {
   email: string;
   purpose: MagicLinkPurpose;
+  /** For a signup, the chapter being joined. */
   chapterId: string | null;
+  /**
+   * Where to hand the browser back to once verified. Recorded on the token
+   * rather than kept in a cookie: the link is often opened on a different
+   * device from the one that asked for it, and the chapter it started at is
+   * the whole point of the return trip.
+   */
+  returnChapterId?: string | null;
   chapterName?: string;
-  verifyUrlBase: string; // e.g. https://dc.sortitionusa.org/api/auth/verify
+  verifyUrlBase: string; // e.g. https://local.sortitionusa.org/api/auth/verify
 }
 
 /**
@@ -57,7 +65,14 @@ export async function requestMagicLink(
 
   const rawToken = generateToken();
   const hashed = await hashToken(rawToken);
-  await createMagicLinkToken(db, hashed, normalizedEmail, input.purpose, input.chapterId);
+  await createMagicLinkToken(
+    db,
+    hashed,
+    normalizedEmail,
+    input.purpose,
+    input.chapterId,
+    input.returnChapterId ?? null,
+  );
 
   if (opts.debugCapture) {
     await opts.debugCapture(rawToken, normalizedEmail);
@@ -95,8 +110,14 @@ export async function peekMagicLink(db: D1Database, rawToken: string): Promise<{
 
 export type VerifyMagicLinkResult =
   | { outcome: "invalid" }
-  | { outcome: "logged_in"; user: UserRow; chapterId: string | null }
-  | { outcome: "signed_up"; user: UserRow; chapterId: string; membershipPending: boolean };
+  | { outcome: "logged_in"; user: UserRow; returnChapterId: string | null }
+  | {
+      outcome: "signed_up";
+      user: UserRow;
+      chapterId: string;
+      returnChapterId: string | null;
+      membershipPending: boolean;
+    };
 
 export async function verifyMagicLink(db: D1Database, rawToken: string): Promise<VerifyMagicLinkResult> {
   const hashed = await hashToken(rawToken);
@@ -107,7 +128,7 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
     const user = await getUserByEmail(db, tokenRow.email);
     if (!user) return { outcome: "invalid" };
     await markUserLoggedIn(db, user.id);
-    return { outcome: "logged_in", user, chapterId: tokenRow.chapter_id };
+    return { outcome: "logged_in", user, returnChapterId: tokenRow.return_chapter_id };
   }
 
   // signup
@@ -122,9 +143,21 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
 
   if (chapter.requires_approval) {
     await createMembershipRequest(db, user.id, chapter.id);
-    return { outcome: "signed_up", user, chapterId: chapter.id, membershipPending: true };
+    return {
+      outcome: "signed_up",
+      user,
+      chapterId: chapter.id,
+      returnChapterId: tokenRow.return_chapter_id ?? chapter.id,
+      membershipPending: true,
+    };
   }
 
   await grantRole(db, user.id, chapter.id, "member", null);
-  return { outcome: "signed_up", user, chapterId: chapter.id, membershipPending: false };
+  return {
+    outcome: "signed_up",
+    user,
+    chapterId: chapter.id,
+    returnChapterId: tokenRow.return_chapter_id ?? chapter.id,
+    membershipPending: false,
+  };
 }

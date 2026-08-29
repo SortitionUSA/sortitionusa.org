@@ -6,11 +6,24 @@ import type { Tenant } from "../../src/lib/tenant/resolve";
  * src/lib/auth/session.ts uses (get/set/delete). Captures Set-Cookie-style
  * writes so tests can assert on them.
  */
+export interface CookieWrite {
+  name: string;
+  value: string;
+  deleted: boolean;
+  /**
+   * The attributes the handler asked for. Recorded because scope is the whole
+   * security property for several of these cookies — a session that grew a
+   * `Domain` would be shared across every chapter, and nothing in a browser
+   * test would notice, since the e2e suite runs one scheme on one root domain.
+   */
+  options: Record<string, unknown>;
+}
+
 export interface FakeCookieJar {
   get(name: string): { value: string } | undefined;
   set(name: string, value: string, opts?: unknown): void;
   delete(name: string, opts?: unknown): void;
-  writes: { name: string; value: string; deleted: boolean }[];
+  writes: CookieWrite[];
 }
 
 export function createCookieJar(initial: Record<string, string> = {}): FakeCookieJar {
@@ -21,13 +34,18 @@ export function createCookieJar(initial: Record<string, string> = {}): FakeCooki
       const v = store.get(name);
       return v === undefined ? undefined : { value: v };
     },
-    set(name, value) {
+    set(name, value, opts) {
       store.set(name, value);
-      writes.push({ name, value, deleted: false });
+      writes.push({ name, value, deleted: false, options: (opts ?? {}) as Record<string, unknown> });
     },
-    delete(name) {
+    delete(name, opts) {
       store.delete(name);
-      writes.push({ name, value: "", deleted: true });
+      writes.push({
+        name,
+        value: "",
+        deleted: true,
+        options: (opts ?? {}) as Record<string, unknown>,
+      });
     },
     writes,
   };
@@ -52,8 +70,18 @@ export interface FakeContextOptions {
  */
 export function fakeContext(opts: FakeContextOptions) {
   const url = new URL(opts.request.url);
+  // A Request built by hand carries no Host header, but one that arrives at
+  // the Worker always does — and handlers read it to decide cookie scope. Left
+  // unset, a cross-subdomain cookie would quietly come out host-only here and
+  // the test would be asserting a case production never sees.
+  const request = opts.request.headers.has("host")
+    ? opts.request
+    : new Request(opts.request, {
+        headers: new Headers([...opts.request.headers, ["host", url.host]]),
+      });
+
   return {
-    request: opts.request,
+    request,
     url,
     params: opts.params ?? {},
     cookies: opts.cookies ?? createCookieJar(),

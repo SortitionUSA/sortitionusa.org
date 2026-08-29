@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { chapterContext, loginAs } from "./helpers";
+import { GLOBAL_ORIGIN, LOOPBACK_ORIGIN, chapterContext, hostHeaderFor, loginAs } from "./helpers";
 
 /**
  * Framing policy is applied at one choke point in src/middleware.ts, so these
@@ -39,7 +39,8 @@ test("the account-switch confirmation keeps its stricter 'none' policy", async (
   await attackerPage.click('button[type="submit"]');
   await attackerPage.waitForURL(/sent=1/);
   const tokenRes = await attackerPage.request.get(
-    "/api/test/last-token?email=coordinator%40example.com&purpose=login",
+    `${LOOPBACK_ORIGIN}/api/test/last-token?email=coordinator%40example.com&purpose=login`,
+    { headers: hostHeaderFor("local") },
   );
   const { token } = (await tokenRes.json()) as { token: string };
 
@@ -47,7 +48,7 @@ test("the account-switch confirmation keeps its stricter 'none' policy", async (
   const victimPage = await victimContext.newPage();
   await loginAs(victimPage, "admin@example.com");
 
-  const res = await victimPage.goto(`/api/auth/verify?token=${encodeURIComponent(token)}`);
+  const res = await victimPage.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await expect(victimPage.locator("h1")).toHaveText("Confirm sign-in");
   const csp = res!.headers()["content-security-policy"];
   expect(csp).toContain("frame-ancestors 'none'");

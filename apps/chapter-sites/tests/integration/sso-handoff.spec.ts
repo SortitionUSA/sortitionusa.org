@@ -5,15 +5,23 @@ import { fakeContext, createCookieJar } from "../helpers/fakeContext";
 import { GET as handoffRoute } from "../../src/pages/api/handoff/[chapterId]";
 import { GET as ssoRoute } from "../../src/pages/api/auth/sso";
 import { handoffNonceCookieName } from "../../src/lib/auth/handoffNonce";
+import { hashToken } from "../../src/lib/auth/tokens";
+import { SESSION_COOKIE_NAME } from "../../src/lib/auth/session";
 
 /** The handoff is only redeemable by the browser that requested it, which
  * means carrying the nonce cookie the minting response sets across to the
- * redemption. See tests/integration/login-csrf.spec.ts for what happens when
- * a different browser opens the same URL. */
-function nonceFrom(cookies: ReturnType<typeof createCookieJar>, chapterId: string): string {
-  const write = cookies.writes.find((w) => w.name === handoffNonceCookieName(chapterId) && !w.deleted);
+ * redemption. The cookie is named after the token's own hash, so that two
+ * handoffs in flight at once don't overwrite each other. See
+ * tests/integration/login-csrf.spec.ts for what happens when a different
+ * browser opens the same URL. */
+async function nonceJarFor(
+  minting: ReturnType<typeof createCookieJar>,
+  token: string,
+): Promise<ReturnType<typeof createCookieJar>> {
+  const name = handoffNonceCookieName(await hashToken(token));
+  const write = minting.writes.find((w) => w.name === name && !w.deleted);
   if (!write) throw new Error("handoff response set no nonce cookie");
-  return write.value;
+  return createCookieJar({ [name]: write.value });
 }
 
 describe("cross-subdomain SSO handoff", () => {
@@ -48,7 +56,7 @@ describe("cross-subdomain SSO handoff", () => {
     const token = new URL(location).searchParams.get("token")!;
     expect(token).toBeTruthy();
 
-    const cookies = createCookieJar({ [handoffNonceCookieName(chapter.id)]: nonceFrom(minting, chapter.id) });
+    const cookies = await nonceJarFor(minting, token);
     const ssoRes = await ssoRoute(
       fakeContext({
         request: new Request(`https://dc.sortitionusa.org/api/auth/sso?token=${encodeURIComponent(token)}`),
@@ -57,8 +65,8 @@ describe("cross-subdomain SSO handoff", () => {
       }) as never,
     );
     expect(ssoRes.status).toBe(302);
-    expect(ssoRes.headers.get("location")).toBe("/admin");
-    expect(cookies.writes.some((w) => w.name === "session" && !w.deleted)).toBe(true);
+    expect(ssoRes.headers.get("location")).toBe("/");
+    expect(cookies.writes.some((w) => w.name === SESSION_COOKIE_NAME && !w.deleted)).toBe(true);
   });
 
   it("rejects a handoff request from a non-global tenant", async () => {
@@ -119,22 +127,20 @@ describe("cross-subdomain SSO handoff", () => {
     );
     const location = handoffRes.headers.get("location")!;
     const token = new URL(location).searchParams.get("token")!;
-    const nonce = nonceFrom(minting, chapter.id);
-
     const first = await ssoRoute(
       fakeContext({
         request: new Request(`https://dc4.sortitionusa.org/api/auth/sso?token=${encodeURIComponent(token)}`),
         tenant: { kind: "chapter", chapter },
-        cookies: createCookieJar({ [handoffNonceCookieName(chapter.id)]: nonce }),
+        cookies: await nonceJarFor(minting, token),
       }) as never,
     );
-    expect(first.headers.get("location")).toBe("/admin");
+    expect(first.headers.get("location")).toBe("/");
 
     const second = await ssoRoute(
       fakeContext({
         request: new Request(`https://dc4.sortitionusa.org/api/auth/sso?token=${encodeURIComponent(token)}`),
         tenant: { kind: "chapter", chapter },
-        cookies: createCookieJar({ [handoffNonceCookieName(chapter.id)]: nonce }),
+        cookies: await nonceJarFor(minting, token),
       }) as never,
     );
     expect(second.headers.get("location")).toBe("/login?error=invalid_handoff");

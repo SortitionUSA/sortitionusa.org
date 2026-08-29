@@ -41,7 +41,10 @@ export interface MagicLinkTokenRow {
   id: string;
   email: string;
   purpose: MagicLinkPurpose;
+  /** For a signup, the chapter being joined. */
   chapter_id: string | null;
+  /** Where to hand the browser back to after verifying — see migration 0005. */
+  return_chapter_id: string | null;
   consumed_at: string | null;
   expires_at: string;
   created_at: string;

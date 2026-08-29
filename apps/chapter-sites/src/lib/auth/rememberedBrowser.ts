@@ -6,8 +6,9 @@ import {
 } from "../db/rememberedBrowsers";
 import { getUserById } from "../db/users";
 import { generateToken, hashToken } from "./tokens";
+import { hostOnlyCookie } from "./cookieOptions";
 
-export const REMEMBERED_BROWSER_COOKIE_NAME = "remembered_browser";
+export const REMEMBERED_BROWSER_COOKIE_NAME = "__Host-remembered_browser";
 
 /** 400 days is the ceiling browsers actually honour (Chrome clamps anything
  * longer), so this is "forever" in practice. Re-issued on every login, which
@@ -18,12 +19,7 @@ const REMEMBER_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
  * visitors, and nothing here needs to cross between chapters. httpOnly is
  * load-bearing rather than hygiene — this value decides whether the sign-in
  * confirmation is shown, so script must not be able to write it. */
-const COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: true,
-  sameSite: "lax" as const,
-  path: "/",
-};
+const cookieOptions = () => hostOnlyCookie({ path: "/" });
 
 /**
  * The email this browser last completed a login as, or null if it holds no
@@ -57,7 +53,7 @@ export async function rememberBrowser(db: D1Database, cookies: AstroCookies, use
   const raw = generateToken();
   await createRememberedBrowser(db, await hashToken(raw), userId);
   cookies.set(REMEMBERED_BROWSER_COOKIE_NAME, raw, {
-    ...COOKIE_OPTIONS,
+    ...cookieOptions(),
     maxAge: REMEMBER_MAX_AGE_SECONDS,
   });
 }

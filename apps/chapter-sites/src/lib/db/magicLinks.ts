@@ -30,6 +30,7 @@ export async function createMagicLinkToken(
   email: string,
   purpose: MagicLinkPurpose,
   chapterId: string | null,
+  returnChapterId: string | null,
 ): Promise<void> {
   // Expiry is computed SQL-side. A JS `toISOString()` value ("...T10:15:00.000Z")
   // does NOT compare correctly against SQLite's `datetime('now')`
@@ -37,10 +38,17 @@ export async function createMagicLinkToken(
   // reads as still-valid for the rest of the UTC day.
   await db
     .prepare(
-      `INSERT INTO magic_link_tokens (id, email, purpose, chapter_id, expires_at)
-       VALUES (?, ?, ?, ?, datetime('now', ?))`,
+      `INSERT INTO magic_link_tokens (id, email, purpose, chapter_id, return_chapter_id, expires_at)
+       VALUES (?, ?, ?, ?, ?, datetime('now', ?))`,
     )
-    .bind(hashedToken, email.toLowerCase(), purpose, chapterId, `+${TOKEN_TTL_MINUTES} minutes`)
+    .bind(
+      hashedToken,
+      email.toLowerCase(),
+      purpose,
+      chapterId,
+      returnChapterId,
+      `+${TOKEN_TTL_MINUTES} minutes`,
+    )
     .run();
 }
 

@@ -1,6 +1,11 @@
 import { escapeHtml } from "../richtext/render";
 
 export interface AccountSwitchPrompt {
+  /**
+   * CSP source for our own tenants — see tenantCspSource(). Confirming can
+   * answer with a redirect to a sibling host, which form-action applies to.
+   */
+  tenantCspSource: string;
   /** Endpoint whose POST handler completes the login. */
   action: string;
   /** The (still unconsumed) token, replayed as a hidden field. */
@@ -12,6 +17,11 @@ export interface AccountSwitchPrompt {
   incomingEmail: string;
   /** Where declining goes. */
   cancelPath: string;
+  /**
+   * Extra hidden fields to replay on the POST. Alignment uses it to carry the
+   * page the visitor was originally heading for through the confirmation.
+   */
+  extraFields?: Record<string, string>;
 }
 
 /**
@@ -97,6 +107,12 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
       <p>Only continue if you asked for this link yourself.</p>
       <form method="post" action="${escapeHtml(prompt.action)}">
         <input type="hidden" name="token" value="${escapeHtml(prompt.token)}" />
+        ${Object.entries(prompt.extraFields ?? {})
+          .map(
+            ([name, value]) =>
+              `<input type="hidden" name="${escapeHtml(name)}" value="${escapeHtml(value)}" />`,
+          )
+          .join("\n        ")}
         <button type="submit">Continue as ${escapeHtml(prompt.incomingEmail)}</button>
       </form>
       <a class="cancel" href="${escapeHtml(prompt.cancelPath)}">
@@ -132,7 +148,7 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
       "Content-Security-Policy": [
         "default-src 'none'",
         "style-src 'unsafe-inline'",
-        "form-action 'self'",
+        `form-action 'self' ${prompt.tenantCspSource}`,
         "frame-ancestors 'none'",
         "base-uri 'none'",
       ].join("; "),

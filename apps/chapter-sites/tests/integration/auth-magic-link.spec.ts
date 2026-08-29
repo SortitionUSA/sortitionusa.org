@@ -5,6 +5,16 @@ import { fakeContext, createCookieJar } from "../helpers/fakeContext";
 import { POST as requestMagicLinkRoute } from "../../src/pages/api/auth/magic-link";
 import { GET as verifyRoute, POST as verifyConfirmRoute } from "../../src/pages/api/auth/verify";
 import { GET as lastTokenRoute } from "../../src/pages/api/test/last-token";
+import { SSO_HINT_COOKIE } from "../../src/lib/auth/alignment";
+import { SESSION_COOKIE_NAME } from "../../src/lib/auth/session";
+
+/**
+ * Authentication moved to the global host: a chapter's /login and /signup are
+ * redirects, and the chapter it started from travels as a form field and then
+ * on the token row. So every request here is addressed to local.* with a
+ * global tenant, and the chapter is named rather than implied by the Host.
+ */
+const GLOBAL = { kind: "global" as const };
 
 function formRequest(url: string, fields: Record<string, string>): Request {
   return new Request(url, {
@@ -21,48 +31,49 @@ describe("magic link auth flow", () => {
       { slug: "dc", displayName: "DC Chapter" },
       { acceptingMembers: true },
     );
-    const tenant = { kind: "chapter" as const, chapter };
 
     const loginRes = await requestMagicLinkRoute(
       fakeContext({
-        request: formRequest("https://dc.sortitionusa.org/api/auth/magic-link", {
+        request: formRequest("https://local.sortitionusa.org/api/auth/magic-link", {
           email: "ghost@example.com",
           purpose: "login",
+          chapter: chapter.slug,
         }),
-        tenant,
+        tenant: GLOBAL,
       }) as never,
     );
     expect(loginRes.status).toBe(302);
-    expect(loginRes.headers.get("location")).toBe("/login?sent=1");
+    expect(loginRes.headers.get("location")).toBe("/login?sent=1&chapter=dc");
 
     const missingDebug = await lastTokenRoute(
       fakeContext({
         request: new Request(
-          "https://dc.sortitionusa.org/api/test/last-token?email=ghost@example.com&purpose=login",
+          "https://local.sortitionusa.org/api/test/last-token?email=ghost@example.com&purpose=login",
         ),
-        tenant,
+        tenant: GLOBAL,
       }) as never,
     );
     expect(missingDebug.status).toBe(404);
 
     const signupRes = await requestMagicLinkRoute(
       fakeContext({
-        request: formRequest("https://dc.sortitionusa.org/api/auth/magic-link", {
+        request: formRequest("https://local.sortitionusa.org/api/auth/magic-link", {
           email: "new@example.com",
           purpose: "signup",
+          chapter: chapter.slug,
         }),
-        tenant,
+        tenant: GLOBAL,
       }) as never,
     );
     expect(signupRes.status).toBe(302);
-    expect(signupRes.headers.get("location")).toBe("/signup?sent=1");
+    expect(signupRes.headers.get("location")).toBe("/signup?sent=1&chapter=dc");
 
     const tokenRes = await lastTokenRoute(
       fakeContext({
         request: new Request(
-          "https://dc.sortitionusa.org/api/test/last-token?email=new@example.com&purpose=signup",
+          "https://local.sortitionusa.org/api/test/last-token?email=new@example.com&purpose=signup",
         ),
-        tenant,
+        tenant: GLOBAL,
       }) as never,
     );
     expect(tokenRes.status).toBe(200);
@@ -73,56 +84,90 @@ describe("magic link auth flow", () => {
     const cookies = createCookieJar();
     const promptRes = await verifyRoute(
       fakeContext({
-        request: new Request(`https://dc.sortitionusa.org/api/auth/verify?token=${token}`),
-        tenant,
+        request: new Request(`https://local.sortitionusa.org/api/auth/verify?token=${token}`),
+        tenant: GLOBAL,
         cookies,
       }) as never,
     );
     expect(promptRes.status).toBe(200);
-    expect(cookies.writes.some((w) => w.name === "session")).toBe(false);
+    expect(cookies.writes.some((w) => w.name === SESSION_COOKIE_NAME)).toBe(false);
 
     const verifyRes = await verifyConfirmRoute(
       fakeContext({
-        request: formRequest("https://dc.sortitionusa.org/api/auth/verify", { token }),
-        tenant,
+        request: formRequest("https://local.sortitionusa.org/api/auth/verify", { token }),
+        tenant: GLOBAL,
         cookies,
       }) as never,
     );
     expect(verifyRes.status).toBe(302);
-    expect(verifyRes.headers.get("location")).toBe("/admin");
-    expect(cookies.writes.some((w) => w.name === "session" && !w.deleted)).toBe(true);
+    expect(cookies.writes.some((w) => w.name === SESSION_COOKIE_NAME && !w.deleted)).toBe(true);
+
+    // Signing in on the global host is an event every chapter aligns against.
+    expect(cookies.writes.some((w) => w.name === SSO_HINT_COOKIE && !w.deleted)).toBe(true);
+
+    // And the browser is handed straight on to the chapter it signed up from,
+    // rather than being left on the global host.
+    const location = verifyRes.headers.get("location") ?? "";
+    expect(location.startsWith("https://dc.sortitionusa.org/api/auth/sso?")).toBe(true);
+    expect(new URL(location).searchParams.get("token")).toBeTruthy();
 
     // The same token cannot be replayed.
     const replay = await verifyRoute(
       fakeContext({
-        request: new Request(`https://dc.sortitionusa.org/api/auth/verify?token=${token}`),
-        tenant,
+        request: new Request(`https://local.sortitionusa.org/api/auth/verify?token=${token}`),
+        tenant: GLOBAL,
       }) as never,
     );
     expect(replay.headers.get("location")).toBe("/login?error=invalid_token");
   });
 
-  it("signup is rejected on a chapter that isn't accepting members", async () => {
+  it("signup is rejected for a chapter that isn't accepting members", async () => {
     const chapter = await seedChapter(env.DB, { slug: "closed", displayName: "Closed Chapter" });
 
     const res = await requestMagicLinkRoute(
       fakeContext({
-        request: formRequest("https://closed.sortitionusa.org/api/auth/magic-link", {
+        request: formRequest("https://local.sortitionusa.org/api/auth/magic-link", {
           email: "someone@example.com",
           purpose: "signup",
+          chapter: chapter.slug,
         }),
-        tenant: { kind: "chapter", chapter },
+        tenant: GLOBAL,
       }) as never,
     );
     expect(res.status).toBe(404);
   });
 
+  it("a chapter host issues no links of its own", async () => {
+    // The chapter pages redirect to the global host; if these routes stayed
+    // reachable per-chapter there would be a second, unaligned way in.
+    const chapter = await seedChapter(env.DB, { slug: "dc3", displayName: "DC3" });
+    const tenant = { kind: "chapter" as const, chapter };
+
+    const issued = await requestMagicLinkRoute(
+      fakeContext({
+        request: formRequest("https://dc3.sortitionusa.org/api/auth/magic-link", {
+          email: "someone@example.com",
+          purpose: "login",
+        }),
+        tenant,
+      }) as never,
+    );
+    expect(issued.status).toBe(404);
+
+    const verified = await verifyRoute(
+      fakeContext({
+        request: new Request("https://dc3.sortitionusa.org/api/auth/verify?token=whatever"),
+        tenant,
+      }) as never,
+    );
+    expect(verified.status).toBe(404);
+  });
+
   it("verify rejects an invalid token", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "dc2", displayName: "DC2" });
     const res = await verifyRoute(
       fakeContext({
-        request: new Request("https://dc2.sortitionusa.org/api/auth/verify?token=not-a-real-token"),
-        tenant: { kind: "chapter", chapter },
+        request: new Request("https://local.sortitionusa.org/api/auth/verify?token=not-a-real-token"),
+        tenant: GLOBAL,
       }) as never,
     );
     expect(res.status).toBe(302);

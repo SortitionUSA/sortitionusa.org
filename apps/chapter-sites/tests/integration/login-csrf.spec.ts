@@ -5,7 +5,8 @@ import { fakeContext, createCookieJar, type FakeCookieJar } from "../helpers/fak
 import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
 import { generateToken, hashToken } from "../../src/lib/auth/tokens";
 import { handoffNonceCookieName } from "../../src/lib/auth/handoffNonce";
-import { REMEMBERED_BROWSER_COOKIE_NAME } from "../../src/lib/auth/rememberedBrowser";
+import { SESSION_COOKIE_NAME } from "../../src/lib/auth/session";
+import { REMEMBERED_BROWSER_COOKIE_NAME, rememberBrowser } from "../../src/lib/auth/rememberedBrowser";
 import type { ChapterRow, UserRow } from "../../src/lib/db/types";
 import { GET as handoffRoute } from "../../src/pages/api/handoff/[chapterId]";
 import { GET as ssoGet, POST as ssoPost } from "../../src/pages/api/auth/sso";
@@ -29,12 +30,12 @@ function formRequest(url: string, fields: Record<string, string>): Request {
 }
 
 function sessionWrites(cookies: FakeCookieJar) {
-  return cookies.writes.filter((w) => w.name === "session" && !w.deleted);
+  return cookies.writes.filter((w) => w.name === SESSION_COOKIE_NAME && !w.deleted);
 }
 
 async function seedLoginToken(email: string): Promise<string> {
   const raw = generateToken();
-  await createMagicLinkToken(env.DB, await hashToken(raw), email, "login", null);
+  await createMagicLinkToken(env.DB, await hashToken(raw), email, "login", null, null);
   return raw;
 }
 
@@ -70,9 +71,8 @@ async function mintHandoff(user: UserRow, chapter: ChapterRow): Promise<{ token:
   );
   expect(res.status).toBe(302);
   const token = new URL(res.headers.get("location")!).searchParams.get("token")!;
-  const nonce = cookies.writes.find(
-    (w) => w.name === handoffNonceCookieName(chapter.id) && !w.deleted,
-  )!.value;
+  const nonceCookie = handoffNonceCookieName(await hashToken(token));
+  const nonce = cookies.writes.find((w) => w.name === nonceCookie && !w.deleted)!.value;
   expect(token).toBeTruthy();
   expect(nonce).toBeTruthy();
   return { token, nonce };
@@ -80,7 +80,6 @@ async function mintHandoff(user: UserRow, chapter: ChapterRow): Promise<{ token:
 
 describe("magic link redemption cannot silently swap an existing session", () => {
   it("asks for confirmation instead of replacing a different signed-in account", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "csrf-ml", displayName: "CSRF ML" });
     const victim = await seedUser(env.DB, "victim-ml@example.com");
     await seedUser(env.DB, "attacker-ml@example.com");
     const attackerToken = await seedLoginToken("attacker-ml@example.com");
@@ -89,9 +88,9 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const res = await verifyGet(
       fakeContext({
         request: new Request(
-          `https://csrf-ml.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(attackerToken)}`,
+          `https://local.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(attackerToken)}`,
         ),
-        tenant: { kind: "chapter", chapter },
+        tenant: { kind: "global" },
         user: victim,
         cookies,
       }) as never,
@@ -118,7 +117,6 @@ describe("magic link redemption cannot silently swap an existing session", () =>
   });
 
   it("completes the switch once the visitor posts the confirmation back", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "csrf-ml2", displayName: "CSRF ML2" });
     const victim = await seedUser(env.DB, "victim-ml2@example.com");
     const other = await seedUser(env.DB, "other-ml2@example.com");
     const token = await seedLoginToken(other.email);
@@ -126,15 +124,15 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const cookies = createCookieJar();
     const res = await verifyPost(
       fakeContext({
-        request: formRequest("https://csrf-ml2.sortitionusa.org/api/auth/verify", { token }),
-        tenant: { kind: "chapter", chapter },
+        request: formRequest("https://local.sortitionusa.org/api/auth/verify", { token }),
+        tenant: { kind: "global" },
         user: victim,
         cookies,
       }) as never,
     );
 
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("/admin");
+    expect(res.headers.get("location")).toBe("/");
     expect(sessionWrites(cookies)).toHaveLength(1);
     expect(await magicLinkConsumed(token)).toBe(true);
   });
@@ -143,7 +141,6 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     // The case the confirmation exists for: a GET proves only that someone
     // opened the URL, so a browser with no session and no history with this
     // account can't be taken as the person who requested the link.
-    const chapter = await seedChapter(env.DB, { slug: "csrf-ml3", displayName: "CSRF ML3" });
     const user = await seedUser(env.DB, "solo-ml3@example.com");
     const token = await seedLoginToken(user.email);
 
@@ -151,9 +148,9 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const res = await verifyGet(
       fakeContext({
         request: new Request(
-          `https://csrf-ml3.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
+          `https://local.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
         ),
-        tenant: { kind: "chapter", chapter },
+        tenant: { kind: "global" },
         cookies,
       }) as never,
     );
@@ -166,17 +163,16 @@ describe("magic link redemption cannot silently swap an existing session", () =>
   });
 
   it("skips the confirmation on a browser already remembered as that account", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "csrf-ml5", displayName: "CSRF ML5" });
     const user = await seedUser(env.DB, "repeat-ml5@example.com");
 
     // First login: confirmed by hand, and the browser is remembered for it.
     const first = createCookieJar();
     await verifyPost(
       fakeContext({
-        request: formRequest("https://csrf-ml5.sortitionusa.org/api/auth/verify", {
+        request: formRequest("https://local.sortitionusa.org/api/auth/verify", {
           token: await seedLoginToken(user.email),
         }),
-        tenant: { kind: "chapter", chapter },
+        tenant: { kind: "global" },
         cookies: first,
       }) as never,
     );
@@ -188,32 +184,31 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const res = await verifyGet(
       fakeContext({
         request: new Request(
-          `https://csrf-ml5.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(
+          `https://local.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(
             await seedLoginToken(user.email),
           )}`,
         ),
-        tenant: { kind: "chapter", chapter },
+        tenant: { kind: "global" },
         cookies: second,
       }) as never,
     );
 
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("/admin");
+    expect(res.headers.get("location")).toBe("/");
     expect(sessionWrites(second)).toHaveLength(1);
   });
 
   it("still confirms when the browser is remembered as a different account", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "csrf-ml6", displayName: "CSRF ML6" });
     const victim = await seedUser(env.DB, "victim-ml6@example.com");
     await seedUser(env.DB, "attacker-ml6@example.com");
 
     const first = createCookieJar();
     await verifyPost(
       fakeContext({
-        request: formRequest("https://csrf-ml6.sortitionusa.org/api/auth/verify", {
+        request: formRequest("https://local.sortitionusa.org/api/auth/verify", {
           token: await seedLoginToken(victim.email),
         }),
-        tenant: { kind: "chapter", chapter },
+        tenant: { kind: "global" },
         cookies: first,
       }) as never,
     );
@@ -224,9 +219,9 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const res = await verifyGet(
       fakeContext({
         request: new Request(
-          `https://csrf-ml6.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(attackerToken)}`,
+          `https://local.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(attackerToken)}`,
         ),
-        tenant: { kind: "chapter", chapter },
+        tenant: { kind: "global" },
         cookies,
       }) as never,
     );
@@ -241,17 +236,16 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     // before?", which is only the right question when there's no session to
     // lose. If it could vouch past an active session, confirming would be
     // skipped and that session silently dropped.
-    const chapter = await seedChapter(env.DB, { slug: "csrf-ml7", displayName: "CSRF ML7" });
     const returning = await seedUser(env.DB, "returning-ml7@example.com");
     const signedIn = await seedUser(env.DB, "signedin-ml7@example.com");
 
     const first = createCookieJar();
     await verifyPost(
       fakeContext({
-        request: formRequest("https://csrf-ml7.sortitionusa.org/api/auth/verify", {
+        request: formRequest("https://local.sortitionusa.org/api/auth/verify", {
           token: await seedLoginToken(returning.email),
         }),
-        tenant: { kind: "chapter", chapter },
+        tenant: { kind: "global" },
         cookies: first,
       }) as never,
     );
@@ -263,9 +257,9 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const res = await verifyGet(
       fakeContext({
         request: new Request(
-          `https://csrf-ml7.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
+          `https://local.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
         ),
-        tenant: { kind: "chapter", chapter },
+        tenant: { kind: "global" },
         user: signedIn,
         cookies,
       }) as never,
@@ -278,7 +272,6 @@ describe("magic link redemption cannot silently swap an existing session", () =>
   });
 
   it("doesn't interrupt someone re-opening a link for the account they're already in", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "csrf-ml4", displayName: "CSRF ML4" });
     const user = await seedUser(env.DB, "same-ml4@example.com");
     const token = await seedLoginToken(user.email);
 
@@ -286,16 +279,16 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const res = await verifyGet(
       fakeContext({
         request: new Request(
-          `https://csrf-ml4.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
+          `https://local.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
         ),
-        tenant: { kind: "chapter", chapter },
+        tenant: { kind: "global" },
         user,
         cookies,
       }) as never,
     );
 
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("/admin");
+    expect(res.headers.get("location")).toBe("/");
     expect(sessionWrites(cookies)).toHaveLength(1);
   });
 });
@@ -334,7 +327,7 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
     const { token } = await mintHandoff(attacker, chapter);
     const { nonce: unrelatedNonce } = await mintHandoff(attacker, chapter);
 
-    const cookies = createCookieJar({ [handoffNonceCookieName(chapter.id)]: unrelatedNonce });
+    const cookies = createCookieJar({ [handoffNonceCookieName(await hashToken(token))]: unrelatedNonce });
     const res = await ssoGet(
       fakeContext({
         request: new Request(
@@ -377,7 +370,7 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
     const alreadyHere = await seedUser(env.DB, "already-sso4@example.com");
     const { token, nonce } = await mintHandoff(jumper, chapter);
 
-    const cookies = createCookieJar({ [handoffNonceCookieName(chapter.id)]: nonce });
+    const cookies = createCookieJar({ [handoffNonceCookieName(await hashToken(token))]: nonce });
     const res = await ssoGet(
       fakeContext({
         request: new Request(
@@ -396,7 +389,7 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
     expect(sessionWrites(cookies)).toHaveLength(0);
     expect(await handoffConsumed(token)).toBe(false);
 
-    const confirmCookies = createCookieJar({ [handoffNonceCookieName(chapter.id)]: nonce });
+    const confirmCookies = createCookieJar({ [handoffNonceCookieName(await hashToken(token))]: nonce });
     const confirmed = await ssoPost(
       fakeContext({
         request: formRequest("https://csrf-sso4.sortitionusa.org/api/auth/sso", { token }),
@@ -406,7 +399,7 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
       }) as never,
     );
 
-    expect(confirmed.headers.get("location")).toBe("/admin");
+    expect(confirmed.headers.get("location")).toBe("/");
     expect(sessionWrites(confirmCookies)).toHaveLength(1);
     expect(await handoffConsumed(token)).toBe(true);
   });
@@ -417,7 +410,7 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
     await seedRole(env.DB, jumper.id, chapter.id, "admin");
     const { token, nonce } = await mintHandoff(jumper, chapter);
 
-    const cookies = createCookieJar({ [handoffNonceCookieName(chapter.id)]: nonce });
+    const cookies = createCookieJar({ [handoffNonceCookieName(await hashToken(token))]: nonce });
     await ssoGet(
       fakeContext({
         request: new Request(
@@ -428,6 +421,74 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
       }) as never,
     );
 
-    expect(cookies.writes.some((w) => w.name === handoffNonceCookieName(chapter.id) && w.deleted)).toBe(true);
+    const nonceCookie = handoffNonceCookieName(await hashToken(token));
+    expect(cookies.writes.some((w) => w.name === nonceCookie && w.deleted)).toBe(true);
+  });
+  it("confirms when alignment hands over a different account than the browser last used", async () => {
+    // Alignment arrives without anyone clicking anything, so a shared browser
+    // whose chapter session has since lapsed would otherwise be swapped into
+    // the global host's account silently. The remembered marker is the only
+    // thing left that says who was last here.
+    const chapter = await seedChapter(env.DB, { slug: "csrf-sso6", displayName: "CSRF SSO6" });
+    const previous = await seedUser(env.DB, "previous-sso6@example.com");
+    const incoming = await seedUser(env.DB, "incoming-sso6@example.com");
+    await seedRole(env.DB, incoming.id, chapter.id, "member");
+
+    // This browser completed a login here as `previous`, and has no session now.
+    const marker = createCookieJar();
+    await rememberBrowser(env.DB, marker as never, previous.id);
+    const markerValue = marker.writes.find((w) => w.name === REMEMBERED_BROWSER_COOKIE_NAME)!.value;
+
+    const { token, nonce } = await mintHandoff(incoming, chapter);
+    const cookies = createCookieJar({
+      [handoffNonceCookieName(await hashToken(token))]: nonce,
+      [REMEMBERED_BROWSER_COOKIE_NAME]: markerValue,
+    });
+
+    const res = await ssoGet(
+      fakeContext({
+        request: new Request(
+          `https://csrf-sso6.sortitionusa.org/api/auth/sso?token=${encodeURIComponent(token)}`,
+        ),
+        tenant: { kind: "chapter", chapter },
+        cookies,
+      }) as never,
+    );
+
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("previous-sso6@example.com");
+    expect(html).toContain("incoming-sso6@example.com");
+    expect(sessionWrites(cookies)).toHaveLength(0);
+    expect(await handoffConsumed(token)).toBe(false);
+  });
+
+  it("doesn't interrupt a browser that only ever used this chapter as that account", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "csrf-sso7", displayName: "CSRF SSO7" });
+    const user = await seedUser(env.DB, "same-sso7@example.com");
+    await seedRole(env.DB, user.id, chapter.id, "member");
+
+    const marker = createCookieJar();
+    await rememberBrowser(env.DB, marker as never, user.id);
+    const markerValue = marker.writes.find((w) => w.name === REMEMBERED_BROWSER_COOKIE_NAME)!.value;
+
+    const { token, nonce } = await mintHandoff(user, chapter);
+    const cookies = createCookieJar({
+      [handoffNonceCookieName(await hashToken(token))]: nonce,
+      [REMEMBERED_BROWSER_COOKIE_NAME]: markerValue,
+    });
+
+    const res = await ssoGet(
+      fakeContext({
+        request: new Request(
+          `https://csrf-sso7.sortitionusa.org/api/auth/sso?token=${encodeURIComponent(token)}`,
+        ),
+        tenant: { kind: "chapter", chapter },
+        cookies,
+      }) as never,
+    );
+
+    expect(res.status).toBe(302);
+    expect(sessionWrites(cookies)).toHaveLength(1);
   });
 });

@@ -8,6 +8,8 @@ export interface IssuedHandoff {
   token: string;
   /** Goes in a cookie on the minting browser — see ./handoffNonce.ts. */
   nonce: string;
+  /** Names that cookie. The redeeming side re-derives it from the URL token. */
+  hashedToken: string;
 }
 
 /**
@@ -35,7 +37,7 @@ export async function issueSsoHandoff(
   const hashed = await hashToken(rawToken);
   const hashedNonce = await hashToken(rawNonce);
   await createSsoHandoffToken(db, hashed, userId, targetChapterId, hashedNonce);
-  return { token: rawToken, nonce: rawNonce };
+  return { token: rawToken, nonce: rawNonce, hashedToken: hashed };
 }
 
 export interface ConsumedHandoff {

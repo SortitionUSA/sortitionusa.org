@@ -1,7 +1,74 @@
 import type { APIRequestContext, Browser, BrowserContext, Page } from "@playwright/test";
 
+export const PORT = 8787;
+export const ROOT_DOMAIN = "sortitionusa.test";
+
+/**
+ * Cookie names as the browser sees them, spelled out rather than imported:
+ * src/lib/auth/* pulls in `cloudflare:workers`, which plain Node can't load.
+ * The `__Host-` / `__Secure-` prefixes are load-bearing — a browser enforces
+ * them — so pinning them at this tier is the point, not an inconvenience.
+ */
+export const SESSION_COOKIE = "__Host-session";
+export const ALIGNMENT_STAMP_COOKIE = "__Host-sso_aligned";
+export const SSO_HINT_COOKIE = "__Secure-sso_hint";
+export const HANDOFF_NONCE_PREFIX = "__Secure-sso_handoff_nonce_";
+
+/** The origin a tenant answers on under `wrangler dev` — see playwright.config.ts. */
+export function originFor(slug: string): string {
+  return `https://${slug}.${ROOT_DOMAIN}:${PORT}`;
+}
+
+/** The global admin host, which now owns every login, signup and logout. */
+export const GLOBAL_ORIGIN = originFor("local");
+
+/**
+ * Playwright's request contexts run in Node, which has no equivalent of the
+ * browser's --host-resolver-rules and so can't resolve the test hostnames.
+ * Node-side calls therefore go to loopback and name the tenant in a Host
+ * header, exactly as the browser's own requests arrive at the Worker.
+ */
+export const LOOPBACK_ORIGIN = `https://127.0.0.1:${PORT}`;
+
+export function hostHeaderFor(slug: string): Record<string, string> {
+  return { Host: `${slug}.${ROOT_DOMAIN}:${PORT}` };
+}
+
+/**
+ * Fetches a tenant URL from Node — for the cases a test needs the raw
+ * response (headers, bytes, status) rather than a rendered page.
+ *
+ * The URL may be relative, in which case it's read as a path on `slug`. The
+ * request goes to loopback with a Host header, and carries the browser
+ * context's cookies by hand: Playwright's cookie jar matches on the request
+ * URL, which is 127.0.0.1 here rather than the tenant it stands for.
+ */
+export async function fetchAsTenant(
+  context: BrowserContext,
+  slug: string,
+  url: string,
+  init: { headers?: Record<string, string>; maxRedirects?: number } = {},
+) {
+  const target = new URL(url, originFor(slug));
+  return context.request.get(`${LOOPBACK_ORIGIN}${target.pathname}${target.search}`, {
+    ...init,
+    headers: { Host: target.host, Cookie: await cookieHeader(context), ...init.headers },
+  });
+}
+
+/**
+ * A browser pinned to one tenant's origin, so relative paths in a test mean
+ * that chapter and cookies scope themselves the way they do in production.
+ * Navigating to another tenant's absolute URL from the same context is how the
+ * cross-host flows get exercised.
+ */
 export function chapterContext(browser: Browser, slug: string): Promise<BrowserContext> {
-  return browser.newContext({ extraHTTPHeaders: { "X-Dev-Chapter-Slug": slug } });
+  // ignoreHTTPSErrors belongs on every context we build by hand: `use` in
+  // playwright.config.ts only reaches contexts the fixtures create, and the
+  // dev server's certificate is self-signed. Chromium still treats the origin
+  // as secure for cookie purposes, which is what the `__Host-` / `__Secure-`
+  // prefixes need.
+  return browser.newContext({ baseURL: originFor(slug), ignoreHTTPSErrors: true });
 }
 
 /**
@@ -16,7 +83,12 @@ export async function cookieHeader(context: BrowserContext): Promise<string> {
 }
 
 async function fetchDebugToken(request: APIRequestContext, email: string, purpose: "login" | "signup") {
-  const res = await request.get(`/api/test/last-token?email=${encodeURIComponent(email)}&purpose=${purpose}`);
+  // Links are issued on the global host, and the caller may be pinned to a
+  // chapter — so this is addressed there explicitly.
+  const res = await request.get(
+    `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=${purpose}`,
+    { headers: hostHeaderFor("local") },
+  );
   if (!res.ok()) throw new Error(`No debug token found for ${email}/${purpose}`);
   const body = (await res.json()) as { token: string };
   return body.token;
@@ -34,13 +106,19 @@ export async function confirmSignInIfPrompted(page: Page): Promise<void> {
   if ((await confirm.count()) > 0) await confirm.click();
 }
 
+/**
+ * Signs in from wherever the page currently is. A chapter's /login redirects
+ * to the global host, the form posts there, and verifying hands the browser
+ * back to the chapter — so this walks the same path a person would and ends up
+ * wherever that lands.
+ */
 export async function loginAs(page: Page, email: string): Promise<void> {
   await page.goto("/login");
   await page.fill("#email", email);
   await page.click('button[type="submit"]');
   await page.waitForURL(/sent=1/);
   const token = await fetchDebugToken(page.request, email, "login");
-  await page.goto(`/api/auth/verify?token=${encodeURIComponent(token)}`);
+  await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
 }
 
@@ -50,6 +128,6 @@ export async function signupAs(page: Page, email: string): Promise<void> {
   await page.click('button[type="submit"]');
   await page.waitForURL(/sent=1/);
   const token = await fetchDebugToken(page.request, email, "signup");
-  await page.goto(`/api/auth/verify?token=${encodeURIComponent(token)}`);
+  await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
 }

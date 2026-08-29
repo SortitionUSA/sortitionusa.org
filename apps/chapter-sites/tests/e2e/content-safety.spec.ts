@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { chapterContext, loginAs } from "./helpers";
+import { chapterContext, fetchAsTenant, loginAs } from "./helpers";
 
 /**
  * End-to-end coverage for the two stored-XSS fixes:
@@ -102,7 +102,7 @@ test("a real PNG uploads and is served with hardened headers", async ({ browser 
   const src = await img.getAttribute("src");
   expect(src).toMatch(/^\/media\/chapters\/dc\/photos\/.+\.png$/);
 
-  const res = await page.request.get(src!);
+  const res = await fetchAsTenant(context, "dc", src!);
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toBe("image/png");
   expect(res.headers()["x-content-type-options"]).toBe("nosniff");
@@ -129,8 +129,7 @@ test("one chapter cannot fetch another chapter's media", async ({ browser }) => 
 
   // The same key requested from a different chapter's host must 404.
   const sfContext = await chapterContext(browser, "sf");
-  const sfPage = await sfContext.newPage();
-  const cross = await sfPage.request.get(src!);
+  const cross = await fetchAsTenant(sfContext, "sf", src!);
   expect(cross.status()).toBe(404);
 
   await dcContext.close();

@@ -51,6 +51,14 @@ goes through the SSO handoff. Do not widen the session cookie's scope; the
 framing policy, the media route, and the handoff design all assume it stays
 host-only.
 
+**All authentication happens on the global host, and chapters align to it.**
+A chapter's `/login` and `/signup` redirect there; `/api/auth/magic-link` and
+`/api/auth/verify` 404 on a chapter. Chapters follow the global host by
+comparing two timestamp cookies and bouncing when they're behind
+(`lib/auth/alignment.ts`), which means a chapter session can only ever come
+from a handoff — several guards assume that. Logout is global by necessity:
+anything less is undone by the next alignment.
+
 **Tokens are stored as SHA-256, consumed with a conditional `UPDATE`.** Never
 persist a raw token, and never read-then-write to consume one.
 

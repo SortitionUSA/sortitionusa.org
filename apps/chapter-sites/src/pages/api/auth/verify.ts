@@ -4,28 +4,79 @@ import { peekMagicLink, verifyMagicLink } from "../../../lib/auth/magicLink";
 import { accountSwitchPrompt } from "../../../lib/auth/accountSwitch";
 import { rememberedEmail } from "../../../lib/auth/rememberedBrowser";
 import { establishSession } from "../../../lib/auth/session";
+import { stampGlobalAuthEvent } from "../../../lib/auth/alignment";
+import { issueSsoHandoff } from "../../../lib/auth/sso";
+import { setHandoffNonce } from "../../../lib/auth/handoffNonce";
+import { getChapterById } from "../../../lib/db/chapters";
+import { chapterHostname, siblingOrigin, tenantCspSource } from "../../../lib/tenant/urls";
 
 function redirectTo(path: string): Response {
   return new Response(null, { status: 302, headers: { Location: path } });
 }
 
+/**
+ * Hands a freshly signed-in browser on to the chapter it came from.
+ *
+ * The alignment the chapter would perform on its own would get here too, one
+ * extra round trip later; minting directly is the same handoff, sooner. A
+ * chapter that has gone away, or that this account may not be in, just leaves
+ * the visitor on the global host rather than failing the login.
+ */
+/** The URL of `path` on a chapter, or null if it isn't servable. */
+async function chapterUrl(context: APIContext, chapterId: string, path: string): Promise<string | null> {
+  const chapter = await getChapterById(env.DB, chapterId);
+  if (!chapter || chapter.status !== "active") return null;
+  return `${siblingOrigin(context.url, chapterHostname(chapter.slug, env.ROOT_DOMAIN))}${path}`;
+}
+
+async function handOffToChapter(
+  context: APIContext,
+  userId: string,
+  chapterId: string,
+  path: string,
+): Promise<Response | null> {
+  const chapter = await getChapterById(env.DB, chapterId);
+  if (!chapter || chapter.status !== "active") return null;
+
+  const issued = await issueSsoHandoff(env.DB, userId, chapter.id);
+  if (!issued) return null;
+
+  const host = context.request.headers.get("host") ?? "";
+  setHandoffNonce(context.cookies, issued.nonce, host, env.ROOT_DOMAIN, issued.hashedToken);
+
+  const origin = siblingOrigin(context.url, chapterHostname(chapter.slug, env.ROOT_DOMAIN));
+  const params = new URLSearchParams({ token: issued.token, return: path });
+  return redirectTo(`${origin}/api/auth/sso?${params}`);
+}
+
 async function completeVerification(context: APIContext, token: string): Promise<Response> {
-  const { locals, cookies, request } = context;
+  const { cookies, request } = context;
   const db = env.DB;
   const result = await verifyMagicLink(db, token);
-  const host = request.headers.get("host") ?? "";
-  const homePath = locals.tenant.kind === "global" ? "/" : "/admin";
 
   if (result.outcome === "invalid") return redirectTo("/login?error=invalid_token");
 
+  const host = request.headers.get("host") ?? "";
   // Also records the browser as this user's, so the confirmation above isn't
   // asked again on it next time — see establishSession().
   await establishSession(db, cookies, result.user.id, host);
+  // Every chapter learns about this login by comparing against this stamp.
+  stampGlobalAuthEvent(cookies, host, env.ROOT_DOMAIN);
 
-  if (result.outcome === "signed_up" && result.membershipPending) {
-    return redirectTo("/signup/pending");
+  if (result.returnChapterId) {
+    // An approval-required signup has no role on the chapter yet, so there is
+    // no handoff to mint — and nothing for a session there to unlock. The
+    // "your request is pending" page is public, so send them to read it.
+    if (result.outcome === "signed_up" && result.membershipPending) {
+      const waiting = await chapterUrl(context, result.returnChapterId, "/signup/pending");
+      if (waiting) return redirectTo(waiting);
+    } else {
+      const handoff = await handOffToChapter(context, result.user.id, result.returnChapterId, "/");
+      if (handoff) return handoff;
+    }
   }
-  return redirectTo(result.outcome === "signed_up" ? "/admin" : homePath);
+
+  return redirectTo("/");
 }
 
 /**
@@ -46,8 +97,13 @@ async function completeVerification(context: APIContext, token: string): Promise
  * arranged by an attacker for a victim's browser, so skipping the click there
  * gives nothing away — and it keeps the confirmation off the routine path of
  * anyone logging back in where they logged in before.
+ *
+ * Only reachable on the global host: all authentication happens there now, and
+ * a chapter's /login and /signup are redirects to it (docs/auth.md).
  */
 export const GET: APIRoute = async (context) => {
+  if (context.locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
+
   const token = context.url.searchParams.get("token");
   if (!token) return redirectTo("/login?error=invalid_token");
 
@@ -72,11 +128,12 @@ export const GET: APIRoute = async (context) => {
 
   if (!recognized) {
     return accountSwitchPrompt({
+      tenantCspSource: tenantCspSource(context.url, env.ROOT_DOMAIN),
       action: "/api/auth/verify",
       token,
       currentEmail: current?.email ?? null,
       incomingEmail: pending.email,
-      cancelPath: current ? (context.locals.tenant.kind === "global" ? "/" : "/admin") : "/login",
+      cancelPath: current ? "/" : "/login",
     });
   }
 
@@ -87,6 +144,8 @@ export const GET: APIRoute = async (context) => {
  * (astro.config.mjs) rejects cross-origin form posts here, so reaching this
  * handler means the submission came from our own confirmation page. */
 export const POST: APIRoute = async (context) => {
+  if (context.locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
+
   const form = await context.request.formData();
   const token = String(form.get("token") ?? "");
   if (!token) return redirectTo("/login?error=invalid_token");

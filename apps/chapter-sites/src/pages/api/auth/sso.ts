@@ -115,7 +115,15 @@ export const GET: APIRoute = async (context) => {
       tenantCspSource: tenantCspSource(url, env.ROOT_DOMAIN),
       action: "/api/auth/sso",
       token,
-      currentEmail: current?.email ?? previous,
+      // Deliberately not `?? previous`. Reaching here with no session means
+      // `previous` is set and disagrees with the token, so falling back to it
+      // would put a signed-out visitor in front of "You're currently signed
+      // in as <someone else>" — three false claims (there is no session, it
+      // isn't theirs, and continuing replaces nothing) and it hands whoever
+      // is holding a shared browser the address of the person who used it
+      // last. The marker's job is deciding *whether* to ask (above), not
+      // naming anyone. Same value verify.ts passes, for the same reason.
+      currentEmail: current?.email ?? null,
       incomingEmail: incoming.email,
       cancelPath: returnPath,
       extraFields: { return: returnPath },

@@ -126,8 +126,13 @@ test("alignment asks before handing a chapter to a different account", async ({ 
 
   await page.goto(`${originFor("dc")}/admin`);
   await expect(page.locator("h1")).toHaveText("Confirm sign-in");
-  await expect(page.locator(".card")).toContainText("admin@example.com");
   await expect(page.locator(".card")).toContainText("coordinator@example.com");
+  // The prompt has no session to name here, and must not fall back to the
+  // remembered browser's owner: on a shared machine that hands whoever is
+  // holding it the address of the person who used it last. Mirrors the
+  // regression test in tests/integration/sso-handoff.spec.ts. Checked against
+  // the whole page because the cancel link names them too, not just the card.
+  await expect(page.locator("body")).not.toContainText("admin@example.com");
   expect(await cookieNames(context, "dc")).not.toContain(SESSION_COOKIE);
 
   // Confirming completes the same handoff, and the chapter is now theirs.

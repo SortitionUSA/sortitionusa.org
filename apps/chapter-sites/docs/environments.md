@@ -88,11 +88,27 @@ test traffic cannot affect the production domain's sending reputation.
   the right choice if the two live in different Cloudflare accounts, or if you
   want the production token unavailable to staging runs.
 
-  | Secret                  | Value       |
+  | Secret                 | Value       |
+  | ---------------------- | ----------- |
+  | `CLOUDFLARE_API_TOKEN` | from step 1 |
+  | `RESEND_API_KEY`       | from step 2 |
+
+- **Variables** (Settings → Secrets and variables → Actions → _Variables_), same
+  choice of repository level or per Environment.
+
+  | Variable                | Value       |
   | ----------------------- | ----------- |
-  | `CLOUDFLARE_API_TOKEN`  | from step 1 |
   | `CLOUDFLARE_ACCOUNT_ID` | from step 1 |
-  | `RESEND_API_KEY`        | from step 2 |
+
+  The account id is a variable rather than a secret deliberately: it is an
+  identifier that appears in dashboard URLs and grants nothing on its own, and
+  as a secret GitHub masks it as `***` in exactly the wrangler output you need
+  when a deploy fails. If both environments share one Cloudflare account the
+  value is identical for both, so repository level is the simpler home.
+
+  A repository-level value and an Environment one of the same name both
+  resolve, with the Environment winning — so when moving one, delete the copy
+  you are moving away from rather than leaving it behind to be picked up later.
 
 - **Branch `env/production`**, off `main`. Pushes to it deploy production.
 

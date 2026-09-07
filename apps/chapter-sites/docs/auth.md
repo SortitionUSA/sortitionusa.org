@@ -9,18 +9,23 @@ of them look removable until you know the attack they close.
 
 ## Identity and sessions
 
-| Thing              | Lifetime            | Stored as                          |
-| ------------------ | ------------------- | ---------------------------------- |
-| Magic-link token   | 15 minutes, one use | SHA-256 in `magic_link_tokens`     |
-| Session            | 30 days, sliding    | SHA-256 in `sessions`, host-scoped |
-| SSO handoff token  | 60 seconds, one use | SHA-256 in `sso_handoff_tokens`    |
-| Remembered browser | 400 days            | SHA-256 in `remembered_browsers`   |
+| Thing              | Lifetime             | Stored as                          |
+| ------------------ | -------------------- | ---------------------------------- |
+| Magic-link token   | 15 minutes, one use  | SHA-256 in `magic_link_tokens`     |
+| Session            | 30 days, sliding     | SHA-256 in `sessions`, host-scoped |
+| SSO handoff token  | 60 seconds, one use  | SHA-256 in `sso_handoff_tokens`    |
+| Alignment ticket   | 180 seconds, one use | cookie only, never persisted       |
+| Remembered browser | 400 days             | SHA-256 in `remembered_browsers`   |
 
 Cookie names carry `__Host-` / `__Secure-` prefixes, which browsers enforce:
 a `__Host-` cookie is refused unless it is `Secure`, `Path=/` and carries no
 `Domain` — exactly the host-only invariant below, moved from "our code is
-careful" to "the browser will not let us be careless". The two cookies that
-must cross between tenants carry a `Domain` and so can only be `__Secure-`.
+careful" to "the browser will not let us be careless". Three cookies settle
+for `__Secure-`, for two different reasons: the alignment hint and the handoff
+nonce carry a `Domain` to cross between tenants, and the alignment ticket is
+path-scoped to `/api/auth/sso` — `__Host-` forbids the first and requires
+`Path=/`, ruling out the second. The ticket is still host-only, but by our own
+care rather than by the browser's enforcement.
 The rules apply to _every_ `Set-Cookie` for that name, deletions included, so
 clearing one goes through the same builder that set it
 (`lib/auth/cookieOptions.ts`).
@@ -156,7 +161,10 @@ out of that comparison:
   (evicted cookie) re-checks, and a chapter stamp older than the max alignment
   age re-checks anyway — hourly under `/admin`, daily elsewhere. Without that,
   a global session that simply _expired_, with no logout to stamp, would leave
-  chapter sessions alive indefinitely.
+  chapter sessions alive indefinitely. Both backstops need a session to be at
+  risk, so neither fires for a signed-out visitor: there is nothing to correct,
+  and periodically bouncing every anonymous reader through the global host is
+  exactly the cost the hint comparison exists to avoid.
 
 Neither stamp is a credential, and neither is trusted for authority. Forging a
 newer chapter stamp only suppresses alignment (you stay signed out); forging a
@@ -178,6 +186,12 @@ dc/admin  ──▶  local/api/auth/align?chapter=dc&return=/admin&ticket=…
 The chapter ends its session on either `state` answer and redeems the token on
 the third, then stamps itself and continues to `return`.
 
+`/api/auth/align` answers nothing off the global host — like `magic-link` and
+`verify` it 404s on a chapter — and 404s again unless `?chapter=` names an
+active chapter. That parameter is resolved against the `chapters` table and the
+return origin rebuilt from the row's own slug, so the query string chooses
+which of our tenants the browser goes back to and nothing beyond that.
+
 `issueSsoHandoff` (global admin, or a role on that chapter) is what stands
 between "visited a URL" and "has a session there". Alignment made that check
 the whole cross-tenant boundary — before, a handoff began with a deliberate
@@ -198,7 +212,13 @@ click on a chapter the dashboard had already filtered.
   session, so `/api/auth/sso?state=signed_out` would otherwise be a link that
   logs out whoever opens it. The chapter mints a ticket into a host-only
   `httpOnly` cookie before it leaves and only honours an answer that echoes it
-  back.
+  back. It lives 180 seconds and is spent by being read — the cookie is deleted
+  on every comparison, match or not, so an answer can be acted on once.
+  The token leg spends it too, when the redemption turns out to need the
+  confirmation page below: the ticket is consumed by the prompt rather than by
+  the POST it submits, because that POST is same-origin and already covered by
+  `checkOrigin` and the nonce, and holding the ticket open across a page a
+  person may sit on for minutes would only widen the window.
 - **The confirmation page.** Alignment arrives unbidden, so "is this the same
   person?" can't only ask about a live session: a shared browser usually has
   none by the time the handoff lands. It also compares the chapter's
@@ -225,6 +245,11 @@ The mutation happens on the chapter, on a POST that `checkOrigin` covers.
 Sending the browser to the global host to _perform_ the logout would make it a
 GET that ends a session — an `<img src>` away from logout CSRF. The hop to
 `/api/auth/logged-out` afterwards only stamps the hint, which is idempotent.
+
+The chapter stamps its _own_ alignment on the way out, before that hop. It has
+just made itself agree with the logout it is about to record globally, so
+without the stamp the hint would come back newer than it and the browser would
+bounce to the global host to be told what it already did.
 
 ## Roles and capabilities
 
@@ -310,6 +335,23 @@ defacement risk, not code execution.
 the browser's own `securitypolicyviolation` events across the app, because a
 page that reintroduces an inline script or style still looks fine locally while
 the browser blocks it in production.
+
+The rest of the policy is `img-src`, `font-src` and `connect-src` on `'self'`,
+`frame-src 'none'`, `object-src 'none'`, `base-uri 'none'` — an injected
+`<base>` would silently repoint every relative form action and link, the login
+POST included — and `frame-ancestors 'self'` (the account-switch page narrows
+its own copy to `'none'`).
+
+`form-action` is the one directive the cross-subdomain design forced open. It
+is `'self'` plus a wildcard over this deployment's own tenants, e.g.
+`https://*.sortitionusa.org`, because browsers apply `form-action` to the
+_whole redirect chain_ a submission follows, not just its immediate target.
+Signing in and signing out both answer a POST with a redirect to a sibling
+host, so under a bare `'self'` the browser would block them as if the form had
+targeted a third party. Widening it to our own tenants keeps the directive
+doing its real work: a form injected into a page still cannot ship what the
+visitor types to an origin we don't serve. `siblingOrigin` and
+`tenantCspSource` in `lib/tenant/urls.ts` build both halves of this.
 
 `SameSite=Lax` alone is not a substitute. It happens to make a framed page
 harmless today — the session cookie isn't sent cross-site, so an embedded

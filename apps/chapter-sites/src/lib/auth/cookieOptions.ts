@@ -6,8 +6,11 @@
  * `Path=/`, and carries no `Domain`. That is exactly the host-only invariant
  * the whole tenancy model rests on, and the prefix moves it from "our code is
  * careful" to "the browser will not let us be careless". `__Secure-` is the
- * weaker one, for the two cookies that must carry a `Domain` to cross between
- * tenants and therefore can't be `__Host-`.
+ * weaker one, used where either of those two conditions can't hold: the
+ * alignment hint and the handoff nonce carry a `Domain` to cross between
+ * tenants, and the alignment ticket is path-scoped rather than `Path=/`. That
+ * last one is still host-only — see ./alignment.ts — but by this code's care
+ * rather than by the browser's.
  *
  * The rules are enforced only for cookies set from a secure origin, so every
  * environment — including the e2e suite — is served over https. Nothing here

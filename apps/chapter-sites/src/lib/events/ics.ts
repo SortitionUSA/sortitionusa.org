@@ -51,7 +51,7 @@ export function buildIcsCalendar(
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//SortitionUSA//Local Chapter Sites//EN",
+    "PRODID:-//Sortition USA//Local Chapter Sites//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",

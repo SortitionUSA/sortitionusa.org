@@ -9,7 +9,7 @@ DELETE FROM users;
 DELETE FROM chapters;
 
 INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, visibility)
-VALUES ('chapter-dc', 'dc', 'DC Chapter', 'The Washington DC chapter of SortitionUSA.', 1, 0, 'public');
+VALUES ('chapter-dc', 'dc', 'DC Chapter', 'The Washington DC chapter of Sortition USA.', 1, 0, 'public');
 
 INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, visibility)
 VALUES ('chapter-nyc', 'nyc', 'NYC Chapter', 'The New York City chapter.', 0, 0, 'members_only');

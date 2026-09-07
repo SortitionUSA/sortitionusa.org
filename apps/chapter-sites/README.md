@@ -1,6 +1,6 @@
 # local-chapter-sites
 
-Multi-tenant websites for SortitionUSA's local chapters. One Astro app,
+Multi-tenant websites for Sortition USA's local chapters. One Astro app,
 deployed as a single Cloudflare Worker, serving every chapter from its own
 subdomain — `dc.sortitionusa.org`, `nyc.sortitionusa.org` — plus a global admin
 site at `local.sortitionusa.org`.

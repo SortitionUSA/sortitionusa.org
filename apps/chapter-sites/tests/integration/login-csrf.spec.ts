@@ -457,7 +457,9 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
 
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain("previous-sso6@example.com");
+    // Only the incoming account. That the page does *not* name the remembered
+    // browser's owner is asserted in sso-handoff.spec.ts, which owns that
+    // property — this test is about the marker forcing the prompt at all.
     expect(html).toContain("incoming-sso6@example.com");
     expect(sessionWrites(cookies)).toHaveLength(0);
     expect(await handoffConsumed(token)).toBe(false);

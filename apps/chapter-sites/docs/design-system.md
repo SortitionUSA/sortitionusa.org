@@ -1,0 +1,274 @@
+# Design system
+
+What the visual theme is, where the values came from, and how to change them.
+
+The reference is the members-only chapter map at
+`https://sortitionusa.org/chapter-map`. Two design systems are visible on that
+page and they are not the same one:
+
+- **The Squarespace chrome** — the site header, footer and nav that Squarespace
+  renders around the page. Roboto, a deep pine accent (`#2D4D44`), a pale sage
+  wash (`#D8DFD7`), headings at `-0.02em` tracking and `1.1` leading.
+- **The chapter-map application itself** — an embedded code block with its own
+  self-contained token set. Warm cream page, white cards, forest-green accent,
+  DM Sans body and Fraunces display type.
+
+**We track the second one.** The chapter map is the thing our chapter sites are
+an extension of — a visitor clicks a state on that map and lands on us, so the
+handoff should be invisible. The Squarespace chrome is a template default that
+will be replaced when the marketing site is; matching it would be matching the
+thing that's on its way out. The pine and sage do survive here as chapter accent
+options, because they are genuinely SortitionUSA colors.
+
+Everything below is recorded in [`src/theme/tokens.css`](../src/theme/tokens.css)
+(the one place values live), mirrored for string-built HTML in
+[`src/theme/tokens.ts`](../src/theme/tokens.ts), with the per-chapter accents in
+[`src/theme/palette.ts`](../src/theme/palette.ts).
+
+---
+
+## 1. Color
+
+### The inversion that matters most
+
+The reference page tints the **page** and leaves the **cards** white:
+
+| Surface      | Reference | Token                |
+| ------------ | --------- | -------------------- |
+| Page ground  | `#FAF7F2` | `--color-background` |
+| Card / panel | `#FFFFFF` | `--color-surface`    |
+
+This is the reverse of the white-page/grey-card arrangement we started with, and
+it is the single change that does most of the work: content reads as sitting
+_on_ the page rather than being punched out of it, and the cream is warm enough
+that white cards separate from it without a heavy border.
+
+### Full ramp
+
+| Token                        | Value     | Reference name      | Where it shows up                                      |
+| ---------------------------- | --------- | ------------------- | ------------------------------------------------------ |
+| `--color-background`         | `#faf7f2` | `--bg`              | page ground, sticky header, code blocks inside cards   |
+| `--color-surface`            | `#ffffff` | `--card`            | cards, panels, map frame, form boxes                   |
+| `--color-text`               | `#1a1a1a` | `--ink`             | body copy, headings                                    |
+| `--color-text-muted`         | `#6b6560` | `--ink2`            | supporting copy, eyebrow labels, metadata              |
+| `--color-border`             | `#e5e0da` | `--border`          | every hairline; 1px, never heavier                     |
+| `--color-accent`             | `#2d5f3a` | `--accent`          | links, primary buttons, stat figures, active states    |
+| `--color-accent-hover`       | `#3a7a4d` | `--accent-hover`    | hovered accent fills                                   |
+| `--color-accent-soft`        | `#e8f0ea` | `--accent-bg`       | tag pills, hovered card wash, selected rows            |
+| `--color-accent-contrast`    | `#ffffff` | —                   | text on an accent fill                                 |
+| `--color-highlight`          | `#d4a853` | `--gold`            | the gold in the wordmark; "pending" / attention states |
+| `--color-highlight-contrast` | `#1a1a1a` | —                   | text on gold — gold is too light to carry white        |
+| `--color-error-surface`      | `#fdf2f2` | error banner bg     | form and action error blocks                           |
+| `--color-error-border`       | `#f5d5d5` | error banner border | ditto                                                  |
+| `--color-error-text`         | `#c0392b` | `--red`             | ditto                                                  |
+
+Three observations worth keeping:
+
+- **The neutrals are warm, not grey.** `#6B6560` and `#E5E0DA` both carry the
+  cream's yellow. Swapping in a neutral grey (`#5B5B5B`, `#E2E2E0` — what we had)
+  reads as dirty against `#FAF7F2` rather than as a lighter version of it. If the
+  background hue ever changes, these two have to move with it.
+- **Errors stay in their own family.** A chapter can repoint the accent at
+  anything in the palette, so an error cannot borrow from it.
+- **Gold is a highlight, never an accent.** `#D4A853` on white is 2.2:1. It can
+  carry dark text on top of it, and it can fill a small badge, but it can never be
+  a button that says something in white.
+
+### Contrast
+
+Every foreground/background pair we ship clears WCAG AA (4.5:1) for normal text:
+
+| Pair                        | Ratio  |
+| --------------------------- | ------ |
+| text on background          | 16.3:1 |
+| muted text on background    | 5.4:1  |
+| accent on background        | 7.0:1  |
+| white on accent             | 7.5:1  |
+| white on accent-hover       | 5.2:1  |
+| accent on accent-soft       | 6.4:1  |
+| error text on error surface | 5.0:1  |
+| dark text on highlight      | 7.9:1  |
+
+`tests/unit/theme-contrast.spec.ts` re-derives these from the tokens, so a future
+palette change that drops a pair below AA fails the build rather than shipping.
+
+### Per-chapter accents
+
+A chapter picks one key from `BRAND_PALETTE` (`chapters.theme_accent_key`);
+everything else in the theme is fixed. Each entry carries three values, not one,
+because the accent is used three ways — as a fill, as a hovered fill, and as a
+wash behind accent-colored text:
+
+| Key       | Label         | Base      | Hover     | Soft      | White-on-base |
+| --------- | ------------- | --------- | --------- | --------- | ------------- |
+| `default` | Chapter Green | `#2d5f3a` | `#3a7a4d` | `#e8f0ea` | 7.5:1         |
+| `pine`    | Deep Pine     | `#2d4d44` | `#3c675b` | `#e7f1ee` | 9.3:1         |
+| `teal`    | Civic Teal    | `#1b5e6e` | `#237a8f` | `#e6eff2` | 7.3:1         |
+| `clay`    | Clay          | `#8c2f22` | `#ad3a2a` | `#f2e8e6` | 8.3:1         |
+
+The derivation rule, should more be added: **hover** is the base at +8 points of
+HSL lightness; **soft** is the base's hue at 92.5% lightness with saturation
+capped at 30%. Running that rule on the reference accent `#2D5F3A` produces
+`#3A7B4B` / `#E6F2E9` against the hand-picked `#3A7A4D` / `#E8F0EA` — close
+enough that the rule is clearly the one the reference was built with, so new
+accents can be generated rather than guessed. `default` keeps the reference's
+own hand-picked values.
+
+The map's tiering colors (`#8BBCB1`, `#3A8F7D`, `#1B5E6E`, `#D4A853`) are a
+sequential scale for one specific visualization, not a general palette. `teal` is
+the one that survives as an accent because it is the only one dark enough. If we
+ever render the tier scale ourselves, it belongs in a chart-specific token file,
+not here.
+
+---
+
+## 2. Typography
+
+| Role     | Family                           | Fallback                        |
+| -------- | -------------------------------- | ------------------------------- |
+| Body, UI | DM Sans (400 / 500 / 700)        | system sans stack               |
+| Display  | Fraunces (400 / 600 / 700 / 900) | Georgia, Times New Roman, serif |
+
+Fraunces is used for `h1`–`h3`, the wordmark, and any figure meant to be read as
+a number rather than as text (stat counts, goal figures). Everything else is DM
+Sans. Body copy is antialiased (`-webkit-font-smoothing: antialiased`), which the
+reference sets and which visibly matters for DM Sans at 15px.
+
+**Neither font is self-hosted yet.** `--font-sans` and `--font-display` name them
+first and fall through to the stacks above, so today headings render in Georgia —
+deliberately, because Georgia is the closest universally-installed thing to
+Fraunces's warm high-contrast serif. Loading the real faces means putting woff2
+files under `public/fonts/` and an `@font-face` block in the theme; the CSP
+already allows it (`font-src 'self'`). It must be self-hosted rather than pulled
+from Google's CDN — `style-src 'self'` refuses a stylesheet from
+`fonts.googleapis.com`, and widening it for a font would weaken the policy
+described in [auth.md](auth.md#framing-and-headers).
+
+### Scale
+
+| Token                 | Value                           | Reference                    |
+| --------------------- | ------------------------------- | ---------------------------- |
+| `--font-size-eyebrow` | `0.6875rem` (11px)              | `.stat-label`, `.card-label` |
+| `--font-size-sm`      | `0.8125rem` (13px)              | legend, captions, help text  |
+| `--font-size-base`    | `0.9375rem` (15px)              | body copy                    |
+| `--font-size-lg`      | `1.1875rem` (19px)              | lead paragraphs, goal text   |
+| `--font-size-h3`      | `1.3125rem` (21px)              | wordmark, minor headings     |
+| `--font-size-h2`      | `clamp(1.75rem, 4vw, 2.125rem)` | section titles               |
+| `--font-size-h1`      | `clamp(1.75rem, 5vw, 2.5rem)`   | page titles                  |
+
+Both headings are fluid `clamp()` rather than a media-query step, and both start
+at the same 28px floor — on a phone the page title and the section title are the
+same size, and only the desktop ceiling separates them.
+
+### Rhythm
+
+| Token                      | Value      | Notes                                                |
+| -------------------------- | ---------- | ---------------------------------------------------- |
+| `--line-height-body`       | `1.6`      | generous; the reference is airier than a default 1.5 |
+| `--line-height-heading`    | `1.15`     | tight, so a two-line title reads as one block        |
+| `--letter-spacing-heading` | `-0.025em` | negative tracking on display type                    |
+| `--letter-spacing-eyebrow` | `0.14em`   | wide tracking on 11px uppercase labels               |
+
+The eyebrow treatment — 11px, uppercase, `0.14em` tracking, bold, muted or accent
+colored — is the reference's most identifiable typographic move. It appears above
+stats, above card contents and above chapter titles, and it is what makes a
+plain stack of cards read as designed rather than as a form.
+
+---
+
+## 3. Shape
+
+The reference uses **five** radii, scaled to the size of the thing:
+
+| Token           | Value   | Applied to                                 |
+| --------------- | ------- | ------------------------------------------ |
+| `--radius-sm`   | `4px`   | inline chips, legend swatches              |
+| `--radius`      | `8px`   | buttons, inputs, small pills — the default |
+| `--radius-lg`   | `12px`  | cards                                      |
+| `--radius-xl`   | `14px`  | the largest panels (map frame, setup box)  |
+| `--radius-pill` | `999px` | tags and level badges                      |
+
+Our previous single `4px` is now `--radius-sm`; the unqualified `--radius` moved
+to `8px`, which is what buttons and inputs want. Anything that already said
+`var(--radius)` gets the softer corner automatically.
+
+---
+
+## 4. Elevation
+
+Shadows are wide, soft and very low-opacity — a card is lifted, not floating.
+
+| Token              | Value                        | Applied to              |
+| ------------------ | ---------------------------- | ----------------------- |
+| `--shadow-card`    | `0 4px 20px rgba(0,0,0,.07)` | cards and panels        |
+| `--shadow-overlay` | `0 4px 12px rgba(0,0,0,.15)` | tooltips, popovers      |
+| `--shadow-raised`  | `0 8px 30px rgba(0,0,0,.18)` | toasts, anything on top |
+
+The reference pairs every shadow with a 1px border rather than using the shadow
+alone to define the edge. Keep both: on the cream ground a shadow alone leaves a
+card looking blurry at its top edge.
+
+---
+
+## 5. Space and layout
+
+| Token                | Value   |
+| -------------------- | ------- |
+| `--space-1`          | `4px`   |
+| `--space-2`          | `8px`   |
+| `--space-3`          | `16px`  |
+| `--space-4`          | `24px`  |
+| `--space-5`          | `40px`  |
+| `--space-6`          | `64px`  |
+| `--max-width`        | `840px` |
+| `--max-width-narrow` | `640px` |
+
+The reference's own spacing (6, 10, 14, 16, 24, 32, 40, 60px) is looser than a
+strict scale, and its two content columns are 840px for pages and 640px for
+forms and single-purpose screens. Our existing six-step scale lands close enough
+to it that changing the steps would churn every component for no visible gain, so
+the steps stay and only the widths moved (`--max-width` was 960px).
+
+Other layout facts from the reference, recorded here because they can't be
+expressed as tokens a media query can read:
+
+- **Mobile breakpoint is 640px.** Page padding drops from 24px to 16px, the
+  header from `18px 32px` to `14px 16px`, and multi-column grids collapse to two.
+- **Page padding is asymmetric**: `28px` top, `60px` bottom. Content sits high.
+- **Card grids** are `repeat(auto-fill, minmax(240px, 1fr))` with a 10px gap —
+  small gaps between cards, large gaps between sections.
+
+---
+
+## 6. Motion
+
+| Token               | Value        | Applied to                    |
+| ------------------- | ------------ | ----------------------------- |
+| `--transition`      | `0.2s ease`  | hover on anything interactive |
+| `--transition-fast` | `0.12s ease` | tooltip / popover opacity     |
+
+Hover on a card or pill moves two properties together: the border goes to
+`--color-accent` and the background to `--color-accent-soft`. Nothing scales or
+lifts on hover — the reference's only transform is a one-shot 16px `fadeUp` on
+content entering the page.
+
+---
+
+## 7. Changing any of this
+
+All of it is `:root` in `src/theme/tokens.css`. Two constraints on how:
+
+- **Color tokens are literal hex, not `var()` aliases to a ramp.** The magic-link
+  email and the sign-in confirmation page build HTML as strings and can't
+  resolve custom properties — they read the literals out of
+  `src/theme/tokens.ts`, which `tests/unit/theme-tokens.spec.ts` holds equal to
+  the stylesheet. A token defined as `var(--something-else)` would pass that test
+  and silently put the string `var(--something-else)` into an email. The test
+  rejects `var()` in a mirrored value for exactly that reason.
+- **Adding a color token means adding it to the mirror too.** The same test
+  fails if `:root` gains a `--color-*` that `tokens.ts` doesn't have, so the
+  email can't fall behind a restyle.
+
+Changing the _chapter accent_ choices is `src/theme/palette.ts` alone — add an
+entry with its three values and it appears in the Design admin page, in
+`BaseLayout`, and in the sign-in confirmation page with no other edit.

@@ -12,3 +12,6 @@ playwright-report/
 blob-report/
 coverage/
 worker-configuration.d.ts
+
+# Scratch space for reference material (saved pages, design references).
+temp/

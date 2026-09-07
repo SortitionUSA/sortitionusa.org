@@ -14,6 +14,9 @@ export default tseslint.config(
       "worker-configuration.d.ts",
       "playwright-report/**",
       "test-results/**",
+      // Scratch space for reference material — e.g. a saved copy of a page
+      // whose styling we're matching. Third-party bundles, not our code.
+      "temp/**",
     ],
   },
   js.configs.recommended,

@@ -16,6 +16,11 @@ const { heading, imageUrl } = Astro.props;
 </section>
 
 <style>
+  /*
+    The hero is the one full-bleed white band on the cream page, so it reads
+    as the top of the document rather than as a card. No shadow for the same
+    reason — it spans the viewport and has no edge to lift off.
+  */
   .hero {
     position: relative;
     background: var(--color-surface);
@@ -35,6 +40,5 @@ const { heading, imageUrl } = Astro.props;
 
   .hero-content h1 {
     margin: 0 0 var(--space-3);
-    font-size: 2rem;
   }
 </style>

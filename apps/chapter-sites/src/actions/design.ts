@@ -1,6 +1,6 @@
-import { ActionError, defineAction } from "astro:actions";
+import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
-import { bucket, db, requireChapterCapability } from "./_shared";
+import { bucket, db, defineChapterAction } from "./_shared";
 import { updateChapterDesign } from "../lib/db/chapters";
 import { replaceChapterPhoto } from "../lib/r2/upload";
 import {
@@ -29,8 +29,7 @@ function sameText(submitted: string, stored: string): boolean {
   return normalize(submitted) === normalize(stored);
 }
 
-export const updateSettings = defineAction({
-  accept: "form",
+export const updateSettings = defineChapterAction("chapter.content.edit", {
   input: z.object({
     // An emptied textarea arrives as null (Astro maps a blank form field to
     // null unless the outermost validator is .optional()), so accept null
@@ -75,8 +74,7 @@ export const updateSettings = defineAction({
     timezone: z.enum(CHAPTER_TIMEZONE_IDS),
     photo: z.instanceof(File).optional(),
   }),
-  handler: async (input, context) => {
-    const chapter = requireChapterCapability(context, "chapter.content.edit");
+  handler: async (input, context, chapter) => {
     const database = db(context);
 
     // `undefined` leaves the stored document untouched — see below for why

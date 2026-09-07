@@ -1,6 +1,6 @@
-import { defineAction, ActionError } from "astro:actions";
+import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
-import { db, requireGlobalCapability } from "./_shared";
+import { db, defineGlobalAction } from "./_shared";
 import { createChapter, getChapterBySlug, setChapterStatus } from "../lib/db/chapters";
 import { grantRole, revokeRole } from "../lib/db/roles";
 import { findOrCreateUser } from "../lib/db/users";
@@ -8,14 +8,12 @@ import { findOrCreateUser } from "../lib/db/users";
 const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
 const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
 
-export const addChapter = defineAction({
-  accept: "form",
+export const addChapter = defineGlobalAction("global.chapters.manage", {
   input: z.object({
     slug: z.string().regex(SLUG_PATTERN, "Lowercase letters, numbers, hyphens only."),
     displayName: z.string().min(1).max(200),
   }),
   handler: async (input, context) => {
-    requireGlobalCapability(context, "global.chapters.manage");
     const database = db(context);
     const existing = await getChapterBySlug(database, input.slug);
     if (existing) {
@@ -26,31 +24,25 @@ export const addChapter = defineAction({
   },
 });
 
-export const removeChapter = defineAction({
-  accept: "form",
+export const removeChapter = defineGlobalAction("global.chapters.manage", {
   input: z.object({ chapterId: z.string() }),
   handler: async (input, context) => {
-    requireGlobalCapability(context, "global.chapters.manage");
     await setChapterStatus(db(context), input.chapterId, "removed");
     return { success: true as const };
   },
 });
 
-export const reactivateChapter = defineAction({
-  accept: "form",
+export const reactivateChapter = defineGlobalAction("global.chapters.manage", {
   input: z.object({ chapterId: z.string() }),
   handler: async (input, context) => {
-    requireGlobalCapability(context, "global.chapters.manage");
     await setChapterStatus(db(context), input.chapterId, "active");
     return { success: true as const };
   },
 });
 
-export const grantGlobalRole = defineAction({
-  accept: "form",
+export const grantGlobalRole = defineGlobalAction("global.roles.grant", {
   input: z.object({ email: z.email() }),
   handler: async (input, context) => {
-    requireGlobalCapability(context, "global.roles.grant");
     const database = db(context);
     const target = await findOrCreateUser(database, input.email);
     await grantRole(database, target.id, null, "admin", context.locals.user!.id);
@@ -58,21 +50,17 @@ export const grantGlobalRole = defineAction({
   },
 });
 
-export const revokeGlobalRole = defineAction({
-  accept: "form",
+export const revokeGlobalRole = defineGlobalAction("global.roles.grant", {
   input: z.object({ userId: z.string() }),
   handler: async (input, context) => {
-    requireGlobalCapability(context, "global.roles.grant");
     await revokeRole(db(context), input.userId, null, "admin");
     return { success: true as const };
   },
 });
 
-export const grantChapterRole = defineAction({
-  accept: "form",
+export const grantChapterRole = defineGlobalAction("global.roles.grant", {
   input: z.object({ chapterId: z.string(), email: z.email(), role: ROLE_ENUM }),
   handler: async (input, context) => {
-    requireGlobalCapability(context, "global.roles.grant");
     const database = db(context);
     const target = await findOrCreateUser(database, input.email);
     await grantRole(database, target.id, input.chapterId, input.role, context.locals.user!.id);
@@ -80,11 +68,9 @@ export const grantChapterRole = defineAction({
   },
 });
 
-export const revokeChapterRole = defineAction({
-  accept: "form",
+export const revokeChapterRole = defineGlobalAction("global.roles.grant", {
   input: z.object({ chapterId: z.string(), userId: z.string(), role: ROLE_ENUM }),
   handler: async (input, context) => {
-    requireGlobalCapability(context, "global.roles.grant");
     await revokeRole(db(context), input.userId, input.chapterId, input.role);
     return { success: true as const };
   },

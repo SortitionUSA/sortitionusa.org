@@ -41,10 +41,16 @@ never a form field, query parameter, or path segment. `requireChapterCapability`
 returns the chapter row so handlers can't drift cross-tenant. Chapter-scoped
 queries take the chapter id in the `WHERE` clause.
 
-**Every mutation is an Astro action, and every action starts with a capability
-check.** Pages use `requireCapability` in frontmatter. Actions must be
-`accept: "form"` — the forms are plain `<form method="POST">`, and a JSON-only
-handler rejects `FormData` outright.
+**Every mutation is an Astro action, and every action carries a capability
+check.** Actions are built with `defineChapterAction` / `defineGlobalAction`
+from `src/actions/_shared.ts`, which take the capability as a required argument
+and hand the authorized chapter to the handler — so an unguarded action can't
+be written rather than merely being caught in review. They also pin
+`accept: "form"`: the forms are plain `<form method="POST">`, and a JSON-only
+handler rejects `FormData` outright. Importing `defineAction` directly anywhere
+in `src/actions/` is an ESLint error; `_shared.ts` is the sole exception,
+because it builds the wrappers. Pages still use `requireCapability` in
+frontmatter.
 
 **Sessions are host-scoped and cookies carry no `Domain`.** Crossing subdomains
 goes through the SSO handoff. Do not widen the session cookie's scope; the

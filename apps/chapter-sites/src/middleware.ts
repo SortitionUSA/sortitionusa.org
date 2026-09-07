@@ -188,6 +188,15 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
   locals.user = loaded?.user ?? null;
   locals.roles = loaded ? await getUserRoles(db, loaded.user.id) : [];
 
+  // Don't expose the names of actions to anonymous users. Astro validates an
+  // action's input before its handler runs, so a 400 would confirm the action
+  // exists before any capability check gets to speak; 404 matches what an
+  // unknown name returns. Nothing in the app calls actions over RPC — the
+  // forms all submit through `?_action=` — so this route is dead surface.
+  if (url.pathname.startsWith("/_actions/") && !locals.user) {
+    return new Response("Not found", { status: 404 });
+  }
+
   // Rewrites go through `next(path)` rather than `context.rewrite(path)`:
   // rewrite() restarts the pipeline from the top, which skips Astro's
   // downstream action middleware entirely — every global-admin form POST

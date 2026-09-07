@@ -1,5 +1,9 @@
 import { env } from "cloudflare:workers";
-import { ActionError, type ActionAPIContext } from "astro:actions";
+import { ActionError, defineAction, type ActionAPIContext } from "astro:actions";
+// The same import Astro types its own ActionHandler against (see
+// astro/dist/actions/runtime/types.d.ts). astro:schema exports `z` as a value
+// rather than a namespace, so it offers no types to write these signatures in.
+import type * as z from "zod/v4/core";
 import { can, isGlobalAdmin } from "../lib/rbac/authorize";
 import type { Capability } from "../lib/rbac/capabilities";
 import type { ChapterRow } from "../lib/db/types";
@@ -39,4 +43,61 @@ export function db(_context: ActionAPIContext): D1Database {
 
 export function bucket(_context: ActionAPIContext): R2Bucket {
   return env.CHAPTER_MEDIA;
+}
+
+/**
+ * The only sanctioned way to define a chapter-scoped action.
+ *
+ * Taking the capability as a required argument is the point: a handler cannot
+ * be written that forgets the check, because there is no overload without one.
+ * The authorized chapter is threaded in as a third argument rather than looked
+ * up again, so handlers can't drift onto a chapter the caller didn't prove
+ * rights to.
+ *
+ * `accept: "form"` is fixed here too. Every one of these is driven by a plain
+ * <form method="POST">, and defineAction's default builds a JSON-only handler
+ * that rejects FormData outright — a mistake that shows up only at runtime.
+ *
+ * Note the ordering Astro imposes: input validation runs before the handler,
+ * so a malformed body gets BAD_REQUEST even when the caller was never going to
+ * pass the capability check. That predates this wrapper and is unchanged by it.
+ *
+ * The generic is `z.$ZodType<TInput>` and not the more natural
+ * `TInput extends z.$ZodType` + `z.infer<TInput>`: Astro's ActionHandler is a
+ * conditional type, and TypeScript refuses to reduce a conditional whose check
+ * is a bare type parameter, so that spelling leaves the handler unassignable
+ * and forces a cast. Inferring the *output* instead keeps the check type
+ * concrete, which resolves the conditional and keeps this file cast-free.
+ */
+export function defineChapterAction<TInput, TOutput>(
+  capability: Capability,
+  config: {
+    input: z.$ZodType<TInput>;
+    handler: (input: TInput, context: ActionAPIContext, chapter: ChapterRow) => Promise<TOutput>;
+  },
+) {
+  return defineAction({
+    accept: "form",
+    input: config.input,
+    handler: (input, context) =>
+      config.handler(input, context, requireChapterCapability(context, capability)),
+  });
+}
+
+/** The global-host counterpart of defineChapterAction; same reasoning. */
+export function defineGlobalAction<TInput, TOutput>(
+  capability: Capability,
+  config: {
+    input: z.$ZodType<TInput>;
+    handler: (input: TInput, context: ActionAPIContext) => Promise<TOutput>;
+  },
+) {
+  return defineAction({
+    accept: "form",
+    input: config.input,
+    handler: (input, context) => {
+      requireGlobalCapability(context, capability);
+      return config.handler(input, context);
+    },
+  });
 }

@@ -34,5 +34,29 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
     },
   },
+  {
+    // Every action is a mutation, and every mutation needs a capability check.
+    // defineChapterAction/defineGlobalAction take the capability as a required
+    // argument, so an unguarded action can't be written; raw defineAction is
+    // the only way back to one, and it stays available solely to _shared.ts,
+    // which is what builds the wrappers.
+    files: ["src/actions/**/*.ts"],
+    ignores: ["src/actions/_shared.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "astro:actions",
+              importNames: ["defineAction"],
+              message:
+                "Use defineChapterAction or defineGlobalAction from ./_shared — they make the capability check unskippable.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   eslintConfigPrettier,
 );

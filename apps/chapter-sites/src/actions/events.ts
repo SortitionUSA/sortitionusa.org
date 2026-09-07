@@ -1,10 +1,9 @@
-import { defineAction, ActionError } from "astro:actions";
+import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
-import { db, requireChapterCapability } from "./_shared";
+import { db, defineChapterAction } from "./_shared";
 import { cancelEvent, createEvent } from "../lib/db/events";
 
-export const create = defineAction({
-  accept: "form",
+export const create = defineChapterAction("chapter.events.manage", {
   input: z.object({
     title: z.string().min(1).max(200),
     // See the note in ./design.ts — a blank textarea arrives as null.
@@ -33,9 +32,7 @@ export const create = defineAction({
     locationType: z.enum(["custom", "meeting_location"]),
     locationText: z.string().max(500).nullable().default(null),
   }),
-  handler: async (input, context) => {
-    const chapter = requireChapterCapability(context, "chapter.events.manage");
-
+  handler: async (input, context, chapter) => {
     const ORDINALS = [1, 2, 3, 4, -1];
     if (input.recurrenceType !== "none" && input.recurrenceAnchor === "weekday") {
       if (
@@ -71,11 +68,9 @@ export const create = defineAction({
   },
 });
 
-export const cancel = defineAction({
-  accept: "form",
+export const cancel = defineChapterAction("chapter.events.manage", {
   input: z.object({ eventId: z.string() }),
-  handler: async (input, context) => {
-    const chapter = requireChapterCapability(context, "chapter.events.manage");
+  handler: async (input, context, chapter) => {
     await cancelEvent(db(context), input.eventId, chapter.id);
     return { success: true as const };
   },

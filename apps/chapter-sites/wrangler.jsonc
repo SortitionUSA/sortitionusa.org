@@ -19,6 +19,9 @@
   // `workers_dev` needs no such line: wrangler defaults it to false whenever
   // an environment declares `routes`, which both of ours do.
   "preview_urls": false,
+  "limits": {
+    "cpu_ms": 50,
+  },
   "assets": {
     "binding": "ASSETS",
     // astro build's Cloudflare adapter emits static assets under
@@ -56,9 +59,9 @@
   //
   // `vars`, `d1_databases` and `r2_buckets` are *non-inheritable* keys in
   // Wrangler, so each named environment below must restate them in full.
-  // `name`, `main`, `assets`, `compatibility_date`, `compatibility_flags` and
-  // `preview_urls` are inherited from the top level (we override `name`
-  // deliberately).
+  // `name`, `main`, `assets`, `compatibility_date`, `compatibility_flags`,
+  // `preview_urls` and `limits` are inherited from the top level (we override
+  // `name` deliberately).
   "env": {
     "staging": {
       "name": "local-chapter-sites-staging",

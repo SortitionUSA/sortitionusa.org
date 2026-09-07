@@ -1,5 +1,5 @@
 import type { AstroCookies } from "astro";
-import { crossSubdomainCookieOptions } from "./crossSubdomainCookie";
+import { crossSubdomainCookie } from "./cookieOptions";
 
 // `__Secure-`, not `__Host-`: this one carries a `Domain` so the chapter can
 // read what the global host set, and is path-scoped to the redemption route.
@@ -44,7 +44,7 @@ const NONCE_TTL_SECONDS = 180;
  * reads it.
  */
 function nonceCookieOptions(host: string, rootDomain: string) {
-  return crossSubdomainCookieOptions(host, rootDomain, "/api/auth/sso");
+  return crossSubdomainCookie({ host, rootDomain, path: "/api/auth/sso" });
 }
 
 export function setHandoffNonce(

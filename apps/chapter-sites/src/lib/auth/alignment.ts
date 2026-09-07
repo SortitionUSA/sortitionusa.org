@@ -26,8 +26,7 @@
  */
 
 import type { AstroCookies } from "astro";
-import { crossSubdomainCookieOptions } from "./crossSubdomainCookie";
-import { hostOnlyCookie } from "./cookieOptions";
+import { crossSubdomainCookie, hostOnlyCookie } from "./cookieOptions";
 import { nowStamp } from "./alignmentPolicy";
 
 export {
@@ -87,7 +86,7 @@ export function readAlignmentStamp(cookies: AstroCookies): number | null {
  */
 export function stampGlobalAuthEvent(cookies: AstroCookies, host: string, rootDomain: string): void {
   cookies.set(SSO_HINT_COOKIE, String(nowStamp()), {
-    ...crossSubdomainCookieOptions(host, rootDomain, "/"),
+    ...crossSubdomainCookie({ host, rootDomain, path: "/" }),
     maxAge: STAMP_MAX_AGE_SECONDS,
   });
 }

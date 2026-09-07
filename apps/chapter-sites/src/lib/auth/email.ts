@@ -42,7 +42,7 @@ export async function sendEmail(env: EmailEnv, input: SendEmailInput): Promise<v
  *
  * The chapter accent isn't used even when the link is for a chapter. A
  * magic link is minted on the global host and is equally valid for someone
- * who belongs to several chapters, so the mail speaks for SortitionUSA
+ * who belongs to several chapters, so the mail speaks for Sortition USA
  * rather than dressing up as whichever chapter happened to send it.
  */
 export function magicLinkEmailHtml(opts: {

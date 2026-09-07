@@ -1,0 +1,61 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
+
+/**
+ * The name is "Sortition USA", two words — docs/design-system.md#7-words.
+ * The closed-up spelling is legitimate only where a space would be illegal:
+ * hostnames (sortitionusa.org, sortitionusa.test) and identifiers. Excluding a
+ * following "." or "/" is what lets a URL through while still catching prose,
+ * which is the only distinction that matters here.
+ */
+const CLOSED_UP = /\bSortition-?USA\b(?![./])/i;
+
+/**
+ * Scanned as text, not as code: the wrong spelling is just as wrong in a
+ * comment, an alt attribute or a seed row as it is in a heading, and a rule
+ * that only covered rendered strings would let it settle in everywhere else
+ * and then get copied back out of there.
+ */
+const SCANNED_DIRECTORIES = ["src", "docs", "tests/e2e"];
+const SCANNED_FILES = ["README.md", "CLAUDE.md"];
+const SCANNED_EXTENSIONS = [".astro", ".ts", ".tsx", ".css", ".md", ".sql", ".html"];
+
+/**
+ * This file has to name the wrong spelling in order to test for it, and the
+ * design-system section documenting the rule has to quote it too.
+ */
+const EXEMPT = new Set(["tests/unit/brand-name.spec.ts", "docs/design-system.md"]);
+
+function walk(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(join(repoRoot, dir))) {
+    const relative = `${dir}/${entry}`;
+    if (statSync(join(repoRoot, relative)).isDirectory()) out.push(...walk(relative));
+    else if (SCANNED_EXTENSIONS.some((extension) => entry.endsWith(extension))) out.push(relative);
+  }
+  return out;
+}
+
+describe("the organization is spelled Sortition USA", () => {
+  const files = [...SCANNED_DIRECTORIES.flatMap(walk), ...SCANNED_FILES].filter((file) => !EXEMPT.has(file));
+
+  it("scans a plausible number of files", () => {
+    // A typo in SCANNED_DIRECTORIES would make this suite pass by scanning
+    // nothing, which is the one failure mode a grep-style test can't see.
+    expect(files.length).toBeGreaterThan(20);
+  });
+
+  it("uses a space, not the closed-up form, everywhere a person reads it", () => {
+    const offending = files.flatMap((file) =>
+      readFileSync(join(repoRoot, file), "utf8")
+        .split("\n")
+        .flatMap((line, index) => (CLOSED_UP.test(line) ? [`${file}:${index + 1}: ${line.trim()}`] : [])),
+    );
+
+    expect(offending, 'write "Sortition USA" with a space').toEqual([]);
+  });
+});

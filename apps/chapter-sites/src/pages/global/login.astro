@@ -37,13 +37,13 @@ const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log i
 
 <BaseLayout title={title}>
   <main class="container" style="max-width: 420px; padding: 4rem 1rem;">
-    <h1>{activeChapter ? `Log in to ${activeChapter.display_name}` : "Global admin log in"}</h1>
+    <h1>{activeChapter ? `Log in to ${activeChapter.display_name}` : "Log in to Global Admin"}</h1>
     <p>Enter your email and we'll send you a link to log in.</p>
 
     {
       sent && (
         <Card>
-          <p>Check your email for a login link. It expires in 15 minutes.</p>
+          <p>Check your email for a sign-in link. It expires in 15 minutes.</p>
         </Card>
       )
     }
@@ -73,7 +73,7 @@ const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log i
       {activeChapter && <input type="hidden" name="chapter" value={activeChapter.slug} />}
       <label for="email">Email address</label>
       <input id="email" name="email" type="email" required autocomplete="email" />
-      <Button type="submit">Send login link</Button>
+      <Button type="submit">Send sign-in link</Button>
     </form>
 
     {

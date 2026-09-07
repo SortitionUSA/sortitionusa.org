@@ -26,7 +26,5 @@ jobs:
     with:
       environment: production
       url: https://local.sortitionusa.org
-      # 0002 drops a column and D1 cannot roll DDL back, so production keeps a
-      # pre-migration export as a workflow artifact.
       backup-database: true
     secrets: inherit

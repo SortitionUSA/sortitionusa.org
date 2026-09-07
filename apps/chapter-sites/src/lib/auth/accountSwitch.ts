@@ -1,4 +1,6 @@
 import { escapeHtml } from "../richtext/render";
+import { TOKENS } from "../../theme/tokens";
+import { getBrandColor } from "../../theme/palette";
 
 export interface AccountSwitchPrompt {
   /**
@@ -22,6 +24,15 @@ export interface AccountSwitchPrompt {
    * page the visitor was originally heading for through the confirmation.
    */
   extraFields?: Record<string, string>;
+  /**
+   * The chapter's chapters.theme_accent_key, when this renders on a chapter
+   * host. Omitted on the global host, which has no chapter to speak for.
+   *
+   * BaseLayout applies the accent by overriding --color-accent on <html>, and
+   * this page never goes through BaseLayout — so without this it would show
+   * the default blue mid-login on a chapter themed anything else.
+   */
+  accentKey?: string;
 }
 
 /**
@@ -46,6 +57,11 @@ export interface AccountSwitchPrompt {
  * scripts or external assets.
  */
 export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
+  // A <style> block, so TOKENS goes in directly — styleValue() is only needed
+  // for style attributes, where the font stack's quotes would end the
+  // attribute. getBrandColor falls back to the default for an unknown key,
+  // the same resolution BaseLayout does.
+  const accent = prompt.accentKey ? getBrandColor(prompt.accentKey).hex : TOKENS["--color-accent"];
   const html = `<!doctype html>
 <html lang="en">
   <head>
@@ -56,17 +72,17 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
     <style>
       body {
         margin: 0;
-        background: #ffffff;
-        color: #1a1a1a;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+        background: ${TOKENS["--color-background"]};
+        color: ${TOKENS["--color-text"]};
+        font-family: ${TOKENS["--font-sans"]};
         line-height: 1.5;
       }
       main { max-width: 420px; margin: 0 auto; padding: 4rem 1rem; }
       h1 { font-size: 1.5rem; }
       .card {
-        background: #f7f7f5;
-        border: 1px solid #e2e2e0;
-        border-radius: 4px;
+        background: ${TOKENS["--color-surface"]};
+        border: 1px solid ${TOKENS["--color-border"]};
+        border-radius: ${TOKENS["--radius"]};
         padding: 1rem;
       }
       .email { font-weight: 600; overflow-wrap: anywhere; }
@@ -75,12 +91,12 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
         font: inherit;
         padding: 0.6rem 1.2rem;
         border: 0;
-        border-radius: 4px;
-        background: #1f4e5f;
-        color: #ffffff;
+        border-radius: ${TOKENS["--radius"]};
+        background: ${accent};
+        color: ${TOKENS["--color-accent-contrast"]};
         cursor: pointer;
       }
-      .cancel { display: inline-block; margin-top: 1rem; color: #1f4e5f; }
+      .cancel { display: inline-block; margin-top: 1rem; color: ${accent}; }
     </style>
   </head>
   <body>

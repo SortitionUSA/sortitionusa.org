@@ -14,6 +14,13 @@
   --color-accent: #1f4e5f;
   --color-accent-contrast: #ffffff;
 
+  /* Form and action errors. Distinct from the accent because a chapter can
+     repoint --color-accent at anything in the palette, including a red, and
+     an error still has to read as one. */
+  --color-error-surface: #fdeaea;
+  --color-error-border: #e0b4b4;
+  --color-error-text: #7a2e2e;
+
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
 
   --space-1: 0.25rem;

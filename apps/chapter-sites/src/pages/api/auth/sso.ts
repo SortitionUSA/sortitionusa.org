@@ -127,6 +127,9 @@ export const GET: APIRoute = async (context) => {
       incomingEmail: incoming.email,
       cancelPath: returnPath,
       extraFields: { return: returnPath },
+      // Chapter-side, unlike verify.ts — so the confirmation is themed like
+      // the site the visitor is being handed back to.
+      accentKey: locals.tenant.chapter.theme_accent_key,
     });
   }
 

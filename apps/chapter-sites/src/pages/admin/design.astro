@@ -162,9 +162,9 @@ const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
 
 <style>
   .form-error {
-    background: #fdeaea;
-    border: 1px solid #e0b4b4;
-    color: #7a2e2e;
+    background: var(--color-error-surface);
+    border: 1px solid var(--color-error-border);
+    color: var(--color-error-text);
     padding: var(--space-3);
     border-radius: var(--radius);
   }

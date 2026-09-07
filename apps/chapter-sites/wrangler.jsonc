@@ -81,7 +81,7 @@
           "database_name": "local-chapter-sites-db-staging",
           // Filled in by the "Bootstrap environment" workflow, which prints
           // the id after running `wrangler d1 create`.
-          "database_id": "REPLACE_WITH_STAGING_D1_DATABASE_ID",
+          "database_id": "5e15443c-862d-419d-a602-1e611aa4b7c2",
           "migrations_dir": "./migrations",
         },
       ],

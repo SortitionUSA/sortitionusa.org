@@ -279,7 +279,8 @@ Three entry points, in `lib/rbac/authorize.ts` and `actions/_shared.ts`:
   `ActionError`, and returns the chapter row so the handler can't operate
   cross-tenant.
 - `hasChapterAccess(roles, chapterId)` — "is this person in this chapter at
-  all", used for members-only pages and media.
+  all", used for members-only pages and `content/` media (see
+  [architecture.md](architecture.md#media) for the media placement split).
 
 Admin navigation is derived from `ADMIN_NAV_CAPABILITIES`, so a section a user
 can't use isn't linked — but the pages check for themselves regardless.

@@ -9,18 +9,18 @@ D1 (SQLite). Schema lives in `migrations/`; typed row shapes in
 
 One row per chapter site. `slug` is the subdomain and is unique.
 
-| Column                        | Notes                                                      |
-| ----------------------------- | ---------------------------------------------------------- |
-| `slug`                        | Subdomain label; also the R2 key prefix                    |
-| `display_name`, `description` | Shown on the home page                                     |
-| `group_photo_key`             | R2 key under `chapters/<slug>/`, or NULL                   |
-| `timezone`                    | IANA zone; events are wall-clock in it (see below)         |
-| `accepting_members`           | Gates `/signup` entirely (404s when off)                   |
-| `requires_approval`           | Sign-ups become `membership_requests` instead of members   |
-| `visibility`                  | `public` \| `members_only` — gates `/`, `/location`, media |
-| `meeting_location_doc`        | Validated rich-text JSON document (never HTML)             |
-| `theme_accent_key`            | Key into `src/theme/palette.ts`                            |
-| `status`                      | `active` \| `removed` — removal is soft                    |
+| Column                        | Notes                                                                 |
+| ----------------------------- | --------------------------------------------------------------------- |
+| `slug`                        | Subdomain label; also the R2 key prefix                               |
+| `display_name`, `description` | Shown on the home page                                                |
+| `group_photo_key`             | R2 key under `chapters/<slug>/content/`, or NULL                      |
+| `timezone`                    | IANA zone; events are wall-clock in it (see below)                    |
+| `accepting_members`           | Gates `/signup` entirely (404s when off)                              |
+| `requires_approval`           | Sign-ups become `membership_requests` instead of members              |
+| `visibility`                  | `public` \| `members_only` — gates `/`, `/location`, `content/` media |
+| `meeting_location_doc`        | Validated rich-text JSON document (never HTML)                        |
+| `theme_accent_key`            | Key into `src/theme/palette.ts`                                       |
+| `status`                      | `active` \| `removed` — removal is soft                               |
 
 `timezone` carries no `CHECK`, unlike its neighbours. The valid ids are ICU's
 and they move with every tzdata release, so a frozen `IN (...)` list in a

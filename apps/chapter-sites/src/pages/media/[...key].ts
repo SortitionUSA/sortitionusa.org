@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { hasChapterAccess } from "../../lib/rbac/authorize";
-import { chapterMediaPrefix } from "../../lib/r2/keys";
+import { classifyChapterMediaKey } from "../../lib/r2/keys";
 
 /** Content types this route will serve inline. Anything else is downloaded. */
 const INLINE_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
@@ -18,11 +18,14 @@ export const GET: APIRoute = async ({ params, locals }) => {
   if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 
   const chapter = tenant.chapter;
-  if (!key.startsWith(chapterMediaPrefix(chapter.slug))) {
-    return new Response("Not found", { status: 404 });
-  }
+  const placement = classifyChapterMediaKey(chapter.slug, key);
+  if (!placement) return new Response("Not found", { status: 404 });
 
-  const isPrivate = chapter.visibility === "members_only";
+  // Only `content/` follows the chapter's visibility. A `members_only`
+  // chapter still needs to render its own login page to someone who has no
+  // session yet, so the identity assets under `public/` — logo, favicon, link
+  // preview — stay readable; see src/lib/r2/keys.ts for what belongs where.
+  const isPrivate = placement === "content" && chapter.visibility === "members_only";
   if (isPrivate && (!locals.user || !hasChapterAccess(locals.roles, chapter.id))) {
     return new Response("Not found", { status: 404 });
   }

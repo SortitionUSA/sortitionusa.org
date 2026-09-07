@@ -172,17 +172,37 @@ inject script into every visitor's page.
 
 ## Media
 
-Uploads (currently chapter group photos) go to R2 under
-`chapters/<slug>/photos/<uuid>.<ext>`:
+Every object in R2 lives under `chapters/<slug>/`, and the segment after the
+slug is its **placement** — the thing that decides who may read it
+(`lib/r2/keys.ts`):
+
+| Placement                  | Read by                            | Cache-Control                         |
+| -------------------------- | ---------------------------------- | ------------------------------------- |
+| `chapters/<slug>/public/`  | anyone, always                     | `public, max-age=3600`                |
+| `chapters/<slug>/content/` | follows the chapter's `visibility` | `private, no-store` when members-only |
+
+The split exists because a `members_only` chapter still has to render its own
+login page to someone who isn't a member yet. Gating a logo, favicon or
+link-preview image on membership makes the chapter unrenderable to exactly the
+person it is asking to sign in — so identity assets go under `public/` and
+everything that reveals what the chapter does or who is in it goes under
+`content/`. A key under the chapter prefix but outside both placements is
+refused: an object whose access rules we can't name is one we don't serve.
+
+Group photos are content, and land at
+`chapters/<slug>/content/photos/<uuid>.<ext>`. Nothing writes to `public/`
+yet — the first chapter logo or favicon will.
 
 - The extension comes from **server-side magic-byte detection**
   (`lib/r2/imageType.ts`), never the uploaded filename. PNG, JPEG, WebP and GIF
   only, 5 MB cap.
 - Reads go through `src/pages/media/[...key].ts`, which enforces the chapter
-  prefix, hides members-only media from non-members (404, not 403), serves only
-  the validated content types inline and forces anything else to download, sets
-  `X-Content-Type-Options: nosniff`, and marks private assets `no-store` so no
-  shared cache holds them.
+  prefix and the placement, hides members-only content from non-members (404,
+  not 403), serves only the validated content types inline and forces anything
+  else to download, sets `X-Content-Type-Options: nosniff`, and marks private
+  assets `no-store` so no shared cache holds them. Placement decides _who_ may
+  read an object, never _how_ it is served: a `public/` asset gets exactly the
+  same hardening.
 
 Astro's `<Image />` is not used and the adapter's image service is set to
 `passthrough`, deliberately: Cloudflare Images is a paid product and there's no

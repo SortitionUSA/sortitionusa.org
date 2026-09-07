@@ -1,14 +1,35 @@
+import { escapeHtml } from "../richtext/render";
 import { styleValue } from "../../theme/tokens";
 
 export interface EmailEnv {
   RESEND_API_KEY: string;
   RESEND_FROM_EMAIL: string;
+  RESEND_FROM_NAME: string;
+  /**
+   * Optional, and absent from wrangler.jsonc until there is a mailbox to
+   * point at — see the declaration in src/env.d.ts.
+   */
+  RESEND_REPLY_TO_EMAIL?: string;
 }
 
 export interface SendEmailInput {
   to: string;
   subject: string;
   html: string;
+  text: string;
+}
+
+/**
+ * `"Display Name" <address>`, with the name always quoted.
+ *
+ * RFC 5322 gives `()<>[]:;@\,."` special meaning in an unquoted display name,
+ * and ours name the environment: `SortitionUSA (staging)` unquoted parses as
+ * the name `SortitionUSA` followed by a comment, so the part that says which
+ * environment sent it is exactly the part that disappears. Quoting every name
+ * beats deciding per name, and a quoted bare word is still a bare word.
+ */
+export function formatFromHeader(name: string, address: string): string {
+  return `"${name.replace(/[\\"]/g, (char) => `\\${char}`)}" <${address}>`;
 }
 
 export async function sendEmail(env: EmailEnv, input: SendEmailInput): Promise<void> {
@@ -19,10 +40,23 @@ export async function sendEmail(env: EmailEnv, input: SendEmailInput): Promise<v
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: env.RESEND_FROM_EMAIL,
+      from: formatFromHeader(env.RESEND_FROM_NAME, env.RESEND_FROM_EMAIL),
       to: input.to,
       subject: input.subject,
       html: input.html,
+      // Resend turns this into the multipart/alternative text part. An
+      // HTML-only body is a spam signal by itself, and this message is a
+      // couple of lines around a single link — the shape a filter is most
+      // suspicious of, so it needs every honest signal it can carry. The two
+      // bodies each have to stand alone: this is what a text-only client
+      // shows, so it spells out the URL rather than naming a button that
+      // isn't there.
+      text: input.text,
+      // The From address is a no-reply on a domain that need not accept mail
+      // at all (sortitionusa.dev publishes no MX), so replying to it fails
+      // silently from the sender's point of view. Where an environment names
+      // a mailbox someone reads, point replies at that instead.
+      ...(env.RESEND_REPLY_TO_EMAIL ? { reply_to: env.RESEND_REPLY_TO_EMAIL } : {}),
     }),
   });
 
@@ -30,6 +64,26 @@ export async function sendEmail(env: EmailEnv, input: SendEmailInput): Promise<v
     const body = await response.text();
     throw new Error(`Resend API error (${response.status}): ${body}`);
   }
+}
+
+export interface MagicLinkEmailOptions {
+  link: string;
+  purpose: "login" | "signup";
+  chapterName?: string;
+}
+
+const EXPIRY_NOTE = "This link expires in 15 minutes and can only be used once.";
+
+/**
+ * The chapter accent isn't used even when the link is for a chapter. A magic
+ * link is minted on the global host and is equally valid for someone who
+ * belongs to several chapters, so the mail speaks for SortitionUSA rather
+ * than dressing up as whichever chapter happened to send it.
+ */
+function magicLinkHeading(opts: MagicLinkEmailOptions): string {
+  return opts.purpose === "signup"
+    ? `Confirm your sign-up${opts.chapterName ? ` for ${opts.chapterName}` : ""}`
+    : "Log in to your account";
 }
 
 /**
@@ -40,30 +94,49 @@ export async function sendEmail(env: EmailEnv, input: SendEmailInput): Promise<v
  * with the app — tests/unit/theme-tokens.spec.ts guards the mirror itself.
  * styleValue(), not TOKENS, because these land in `style="..."` attributes.
  *
- * The chapter accent isn't used even when the link is for a chapter. A
- * magic link is minted on the global host and is equally valid for someone
- * who belongs to several chapters, so the mail speaks for SortitionUSA
- * rather than dressing up as whichever chapter happened to send it.
+ * The heading carries a chapter's display_name, which is operator input, and
+ * the link is escaped for the same reason the rest of the app escapes: a
+ * value that reaches markup goes through the escaper regardless of how
+ * trustworthy its source looks today.
+ *
+ * The URL appears in full under the button, as the text of the link that
+ * points to it. A lone "Continue" button hides where it goes, which is both
+ * the thing a cautious recipient can't check and the thing a filter scores
+ * against a phishing profile; link text that matches its own href is the
+ * opposite signal. It is also the fallback when a client strips the button's
+ * styling into invisibility. Keep it in step with magicLinkEmailText().
  */
-export function magicLinkEmailHtml(opts: {
-  link: string;
-  purpose: "login" | "signup";
-  chapterName?: string;
-}): string {
-  const heading =
-    opts.purpose === "signup"
-      ? `Confirm your sign-up${opts.chapterName ? ` for ${opts.chapterName}` : ""}`
-      : "Log in to your account";
+export function magicLinkEmailHtml(opts: MagicLinkEmailOptions): string {
+  const heading = escapeHtml(magicLinkHeading(opts));
+  const link = escapeHtml(opts.link);
   return `
     <div style="font-family: ${styleValue("--font-sans")}; color: ${styleValue("--color-text")}; max-width: 480px; margin: 0 auto;">
       <h1 style="font-size: 20px;">${heading}</h1>
-      <p>Click the button below. This link expires in 15 minutes and can only be used once.</p>
+      <p>Click the button below. ${EXPIRY_NOTE}</p>
       <p>
-        <a href="${opts.link}" style="display: inline-block; padding: 12px 20px; background: ${styleValue("--color-accent")}; color: ${styleValue("--color-accent-contrast")}; text-decoration: none; border-radius: ${styleValue("--radius")};">
+        <a href="${link}" style="display: inline-block; padding: 12px 20px; background: ${styleValue("--color-accent")}; color: ${styleValue("--color-accent-contrast")}; text-decoration: none; border-radius: ${styleValue("--radius")};">
           Continue
         </a>
+      </p>
+      <p style="color: ${styleValue("--color-text-muted")}; font-size: 13px;">
+        Or paste this link into your browser:<br />
+        <a href="${link}" style="color: ${styleValue("--color-text-muted")}; word-break: break-all;">${link}</a>
       </p>
       <p style="color: ${styleValue("--color-text-muted")}; font-size: 13px;">If you didn't request this, you can ignore this email.</p>
     </div>
   `;
+}
+
+/** The text/plain half of the same message. See magicLinkEmailHtml(). */
+export function magicLinkEmailText(opts: MagicLinkEmailOptions): string {
+  return [
+    magicLinkHeading(opts),
+    "",
+    `Open the link below to continue. ${EXPIRY_NOTE}`,
+    "",
+    opts.link,
+    "",
+    "If you didn't request this, you can ignore this email.",
+    "",
+  ].join("\n");
 }

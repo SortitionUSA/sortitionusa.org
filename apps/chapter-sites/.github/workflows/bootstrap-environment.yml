@@ -289,6 +289,7 @@ jobs:
             echo "#### Still manual (no CLI for these)"
             echo
             echo "1. **Resend** — verify \`$ROOT_DOMAIN\` as a sending domain and add the DKIM/SPF records it gives you. The Worker sends as \`RESEND_FROM_EMAIL\` in wrangler.jsonc."
-            echo "2. **DNS** — add a proxied record for \`$ADMIN_SUBDOMAIN.$ROOT_DOMAIN\`, and one per chapter subdomain. The Worker route already covers the whole wildcard, but a hostname with no DNS record does not resolve."
-            echo "3. Log in at https://$ADMIN_SUBDOMAIN.$ROOT_DOMAIN as \`$ADMIN_EMAIL\` and add chapters through the UI."
+            echo "2. **DMARC** — add \`_dmarc.$ROOT_DOMAIN TXT \"v=DMARC1; p=none; rua=mailto:<inbox>\"\`. Resend does not ask for this, and without it a magic link that passes SPF and DKIM still reads as unauthenticated and goes to spam. See docs/environments.md."
+            echo "3. **DNS** — add a proxied record for \`$ADMIN_SUBDOMAIN.$ROOT_DOMAIN\`, and one per chapter subdomain. The Worker route already covers the whole wildcard, but a hostname with no DNS record does not resolve."
+            echo "4. Log in at https://$ADMIN_SUBDOMAIN.$ROOT_DOMAIN as \`$ADMIN_EMAIL\` and add chapters through the UI."
           } >> "$GITHUB_STEP_SUMMARY"

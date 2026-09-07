@@ -30,6 +30,8 @@ Each deployed Worker resolves these at runtime:
 | `ROOT_DOMAIN`            | var        | `wrangler.jsonc`                                            |
 | `GLOBAL_ADMIN_SUBDOMAIN` | var        | `wrangler.jsonc` (`local`)                                  |
 | `RESEND_FROM_EMAIL`      | var        | `wrangler.jsonc`                                            |
+| `RESEND_FROM_NAME`       | var        | `wrangler.jsonc`; names the environment                     |
+| `RESEND_REPLY_TO_EMAIL`  | var        | optional; unset until there is a monitored mailbox          |
 | `RESEND_API_KEY`         | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc` |
 
 > **The `SESSION` KV binding is not ours.** `@astrojs/cloudflare` enables Astro
@@ -71,12 +73,42 @@ test traffic cannot affect the production domain's sending reputation.
 
 - Verify the environment's root domain as a sending domain and add the
   DKIM/SPF records Resend gives you.
+- **Publish a DMARC record too.** Resend's verification covers DKIM and the
+  return-path SPF; it does not ask for DMARC, and without one a message that
+  passes both still reads as unauthenticated to Gmail and Outlook, which is
+  enough on its own to land a login link in spam. DKIM signs as the From
+  domain, so the record passes from the moment it exists:
+
+  ```
+  _dmarc.<root domain>.  TXT  "v=DMARC1; p=none; rua=mailto:<inbox>"
+  ```
+
+  Start at `p=none`, read the aggregate reports, then move to `p=quarantine`.
+  A `rua` address on a _different_ domain needs that domain's permission, or
+  the reports are discarded — for `rua=mailto:dmarc@sortitionusa.org` on
+  `sortitionusa.dev`, add
+  `sortitionusa.dev._report._dmarc.sortitionusa.org. TXT "v=DMARC1"`.
+
+- **Turn off click and open tracking** for the domain in Resend. Tracking
+  rewrites every link to a Resend-owned host, so the URL a recipient sees no
+  longer matches the sender's domain — the shape filters treat as phishing,
+  and pointless here: nobody is measuring engagement on a login link.
 - `RESEND_FROM_EMAIL` in that environment's `vars` must be an address **on the
   verified domain** — `no-reply@sortitionusa.dev` for staging,
   `no-reply@sortitionusa.org` for production. `sendEmail` throws on a non-2xx
   from Resend, so a mismatch surfaces as an error on the magic-link request
   rather than a silently unsent email. Magic links are the only way to log in,
   so this is worth getting right before the first login attempt.
+- `RESEND_FROM_NAME` is the display name beside it, and names the environment:
+  `SortitionUSA (staging)` vs `SortitionUSA`. A staging login link that looks
+  identical to a production one is the kind of thing someone acts on once.
+- `RESEND_REPLY_TO_EMAIL` is optional and currently set nowhere. The From
+  address is a no-reply on a domain that need not accept mail — `sortitionusa.dev`
+  publishes no MX — so a reply to it bounces. Set it to a mailbox someone
+  reads, on a domain that receives.
+- Give the From domain an apex `A`/`AAAA` and an `MX`. A sending domain that
+  resolves to nothing and accepts no mail is a cheap negative signal, and
+  `sortitionusa.dev` has neither today.
 - Create an API key for the next step.
 
 ## 3. GitHub

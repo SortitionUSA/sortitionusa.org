@@ -10,7 +10,7 @@ import { grantRole } from "../db/roles";
 import { findOrCreateUser, getUserByEmail, markUserLoggedIn } from "../db/users";
 import { getChapterById } from "../db/chapters";
 import type { MagicLinkPurpose, UserRow } from "../db/types";
-import { magicLinkEmailHtml, sendEmail, type EmailEnv } from "./email";
+import { magicLinkEmailHtml, magicLinkEmailText, sendEmail, type EmailEnv } from "./email";
 import { generateToken, hashToken } from "./tokens";
 
 export interface RequestMagicLinkInput {
@@ -81,10 +81,12 @@ export async function requestMagicLink(
 
   const link = `${input.verifyUrlBase}?token=${encodeURIComponent(rawToken)}`;
   try {
+    const body = { link, purpose: input.purpose, chapterName: input.chapterName };
     await sendEmail(env, {
       to: normalizedEmail,
       subject: input.purpose === "signup" ? "Confirm your sign-up" : "Your login link",
-      html: magicLinkEmailHtml({ link, purpose: input.purpose, chapterName: input.chapterName }),
+      html: magicLinkEmailHtml(body),
+      text: magicLinkEmailText(body),
     });
   } catch (error) {
     // Swallow deliberately. Every other path through this function returns

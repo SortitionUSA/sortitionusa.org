@@ -49,6 +49,16 @@ export default defineConfig({
         "--host-resolver-rules=MAP *.sortitionusa.test 127.0.0.1",
         // Any ambient proxy would try to resolve these names for real.
         "--no-proxy-server",
+        // `ignoreHTTPSErrors` is a per-context override, applied over CDP once
+        // a context exists; Chromium's own speculative connections (preconnect,
+        // socket warm-up) predate it, reject wrangler's self-signed
+        // certificate, and each abort makes workerd log an "error accepting tls
+        // connection" stack. The requests themselves are retried and succeed,
+        // so the only casualty is hundreds of lines of CI noise — this silences
+        // it at the source. The per-context `ignoreHTTPSErrors` stays: it's
+        // what the fixtures and helpers document, and this flag is browser-wide
+        // housekeeping, not a substitute.
+        "--ignore-certificate-errors",
       ],
     },
   },

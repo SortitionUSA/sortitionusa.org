@@ -71,12 +71,12 @@ are expanded at read time by `src/lib/events/occurrences.ts`:
 All four store `sha256(raw token)` as the primary key; the raw value only ever
 exists in a cookie, an email, or a URL.
 
-| Table                 | Purpose                                                                      |
-| --------------------- | ---------------------------------------------------------------------------- |
-| `sessions`            | Host-scoped login sessions. `host` is compared on every load                 |
-| `magic_link_tokens`   | Login/signup links. `purpose`, optional `chapter_id`, `consumed_at`          |
-| `sso_handoff_tokens`  | 60s cross-subdomain handoffs, bound to a browser via `browser_nonce`         |
-| `remembered_browsers` | Marks a browser as having completed a login as a user; waives a confirmation |
+| Table                 | Purpose                                                                         |
+| --------------------- | ------------------------------------------------------------------------------- |
+| `sessions`            | Host-scoped login sessions. `host` is compared on every load                    |
+| `magic_link_tokens`   | Login/signup links. `purpose`, `chapter_id`, `return_chapter_id`, `consumed_at` |
+| `sso_handoff_tokens`  | 60s cross-subdomain handoffs, bound to a browser via `browser_nonce`            |
+| `remembered_browsers` | Marks a browser as having completed a login as a user; waives a confirmation    |
 
 ### `dev_magic_link_debug`
 
@@ -105,14 +105,9 @@ datetime('now')` so a double redemption can't slip between the two.
 ## Migrations
 
 Numbered files in `migrations/`, applied by
-`wrangler d1 migrations apply DB`:
-
-| File                           | What it did                                                |
-| ------------------------------ | ---------------------------------------------------------- |
-| `0001_init.sql`                | Initial schema                                             |
-| `0002_rich_text_location.sql`  | Replaced the raw-HTML location column with a JSON document |
-| `0003_sso_handoff_nonce.sql`   | Bound handoff tokens to the browser that requested them    |
-| `0004_remembered_browsers.sql` | Let a proven browser skip the sign-in confirmation         |
+`wrangler d1 migrations apply DB`. They are not listed here: the number orders
+them, the filename says what changed, and the header comment in each file
+explains why. A second list would only go stale.
 
 Working rules:
 

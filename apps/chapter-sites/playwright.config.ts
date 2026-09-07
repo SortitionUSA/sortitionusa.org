@@ -54,7 +54,15 @@ export default defineConfig({
   },
   webServer: {
     command: SETUP_AND_SERVE,
-    url: "https://127.0.0.1:8787",
+    // `localhost`, not `127.0.0.1`: Playwright treats a readiness probe as
+    // "not up yet" until the URL answers with a status below 404, and the
+    // middleware's host guard flatly 404s any hostname it doesn't serve. The
+    // bare loopback IP is one of those — isServableHost() carves out
+    // `localhost` and deliberately not `127.0.0.1`, which has no label to name
+    // a tenant with — so probing it never succeeds and the suite dies waiting
+    // for a server that is already listening. `localhost` resolves to the
+    // tenant-unavailable page, a 200, which is all the probe needs.
+    url: "https://localhost:8787",
     ignoreHTTPSErrors: true,
     reuseExistingServer: false,
     timeout: 180_000,

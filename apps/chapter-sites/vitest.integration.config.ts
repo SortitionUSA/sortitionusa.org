@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-pool-workers";
 
@@ -22,6 +23,15 @@ export default defineConfig({
       },
     })),
   ],
+  resolve: {
+    alias: {
+      // src/middleware.ts imports this virtual module, which only exists
+      // inside an Astro build — without the stub, any test that loads the
+      // middleware dies at import time. See the stub for why replacing it is
+      // lossless.
+      "astro:middleware": fileURLToPath(new URL("./tests/helpers/astro-middleware.ts", import.meta.url)),
+    },
+  },
   test: {
     name: "integration",
     include: ["tests/integration/**/*.spec.ts"],

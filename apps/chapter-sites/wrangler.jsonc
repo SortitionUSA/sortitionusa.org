@@ -7,6 +7,18 @@
   "name": "local-chapter-sites-dev",
   "compatibility_date": "2026-08-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Cloudflare otherwise mints a URL for every deployed version
+  // (<hash>-<worker>.<subdomain>.workers.dev), which would serve this Worker
+  // on a hostname ROOT_DOMAIN doesn't describe: cookies for the SSO round
+  // trip are scoped to the real root domain, and every cross-tenant redirect
+  // is built from it, so a preview would bounce visitors back out to
+  // production. The middleware 404s such a host anyway (isServableHost() in
+  // src/lib/tenant/resolve.ts) — this stops the URL existing in the first
+  // place. Inheritable, so the two environments below get it too.
+  //
+  // `workers_dev` needs no such line: wrangler defaults it to false whenever
+  // an environment declares `routes`, which both of ours do.
+  "preview_urls": false,
   "assets": {
     "binding": "ASSETS",
     // astro build's Cloudflare adapter emits static assets under
@@ -44,8 +56,9 @@
   //
   // `vars`, `d1_databases` and `r2_buckets` are *non-inheritable* keys in
   // Wrangler, so each named environment below must restate them in full.
-  // `name`, `main`, `assets`, `compatibility_date` and `compatibility_flags`
-  // are inherited from the top level (we override `name` deliberately).
+  // `name`, `main`, `assets`, `compatibility_date`, `compatibility_flags` and
+  // `preview_urls` are inherited from the top level (we override `name`
+  // deliberately).
   "env": {
     "staging": {
       "name": "local-chapter-sites-staging",

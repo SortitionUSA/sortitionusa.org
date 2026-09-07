@@ -10,16 +10,27 @@ schema ([data-model.md](data-model.md)).
 There are exactly two kinds of tenant, decided by the request's `Host` header
 in `src/lib/tenant/resolve.ts`:
 
-| Tenant      | Host                              | Meaning                             |
-| ----------- | --------------------------------- | ----------------------------------- |
-| `global`    | `local.<root domain>`             | The global admin site               |
-| `chapter`   | `<slug>.<root domain>`            | One chapter, loaded from `chapters` |
-| `not_found` | anything else, or an unknown slug | Renders `/tenant-unavailable`       |
+| Tenant      | Host                                  | Meaning                             |
+| ----------- | ------------------------------------- | ----------------------------------- |
+| `global`    | `local.<root domain>`                 | The global admin site               |
+| `chapter`   | `<slug>.<root domain>`                | One chapter, loaded from `chapters` |
+| `not_found` | an unknown slug under the root domain | Renders `/tenant-unavailable`       |
+
+A host that isn't under the root domain at all never gets that far. The
+middleware asks `isServableHost()` first and answers a flat **404** — "not our
+site", as distinct from `not_found`'s "no chapter by that name". This is what
+keeps the app off hostnames nobody routed to it: Cloudflare mints a preview URL
+for every deployed version (`<hash>-<worker>.<subdomain>.workers.dev`), and on
+one of those `ROOT_DOMAIN` still names production, so anything served there
+would build its cross-tenant redirects and cookie scopes for a domain the
+visitor isn't on. The resolver used to read the leftmost label of any hostname
+as a slug, which meant `dc.<anything>` served the DC chapter.
 
 `ROOT_DOMAIN` and `GLOBAL_ADMIN_SUBDOMAIN` are wrangler vars, so the same code
-serves `sortitionusa.org`, `sortitionusa.dev`, `*.workers.dev` and `localhost`.
-Off the root domain the resolver falls back to the leftmost hostname label,
-which is what makes `dc.localhost:4321` work in development.
+serves `sortitionusa.org`, `sortitionusa.dev` and `localhost`. `localhost` is
+the one carve-out from the rule above — the leftmost label still stands in for
+a subdomain there, which is what makes `dc.localhost:4321` work in development,
+and no deployed hostname can end in `.localhost`.
 
 The apex (`sortitionusa.org`) is deliberately **not** routed to this Worker —
 it is the Squarespace-hosted parent org site. See the route patterns in

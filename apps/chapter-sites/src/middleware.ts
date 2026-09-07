@@ -3,7 +3,7 @@ import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
 import { getUserRoles } from "./lib/db/roles";
 import { loadSession } from "./lib/auth/session";
-import { resolveTenant } from "./lib/tenant/resolve";
+import { isServableHost, resolveTenant } from "./lib/tenant/resolve";
 import { hasChapterAccess } from "./lib/rbac/authorize";
 import {
   ADMIN_ALIGNMENT_MAX_AGE_SECONDS,
@@ -163,6 +163,15 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
   }
 
   const host = request.headers.get("host") ?? "";
+  // Hostnames nobody routed here get nothing at all — not a tenant, not the
+  // tenant-unavailable page. A deployed Worker also answers on Cloudflare's
+  // own preview URL for each version, where ROOT_DOMAIN still names
+  // production and every cross-tenant redirect would walk the visitor back
+  // out to it. See isServableHost().
+  if (!isServableHost(host, env.ROOT_DOMAIN)) {
+    return new Response("Not found", { status: 404 });
+  }
+
   // Dev/test-only escape hatch so Playwright can exercise different chapters
   // and the global tenant without real DNS. `ENABLE_DEV_TENANT_HEADER` is
   // never set in the deployed Worker's config — only passed via `--var` when

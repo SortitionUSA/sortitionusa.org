@@ -31,7 +31,7 @@ Each deployed Worker resolves these at runtime:
 | `GLOBAL_ADMIN_SUBDOMAIN` | var        | `wrangler.jsonc` (`local`)                                  |
 | `RESEND_FROM_EMAIL`      | var        | `wrangler.jsonc`                                            |
 | `RESEND_FROM_NAME`       | var        | `wrangler.jsonc`; names the environment                     |
-| `RESEND_REPLY_TO_EMAIL`  | var        | optional; unset until there is a monitored mailbox          |
+| `RESEND_REPLY_TO_EMAIL`  | var        | optional; set in staging, unset elsewhere                   |
 | `RESEND_API_KEY`         | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc` |
 
 > **The `SESSION` KV binding is not ours.** `@astrojs/cloudflare` enables Astro
@@ -100,15 +100,19 @@ test traffic cannot affect the production domain's sending reputation.
   rather than a silently unsent email. Magic links are the only way to log in,
   so this is worth getting right before the first login attempt.
 - `RESEND_FROM_NAME` is the display name beside it, and names the environment:
-  `SortitionUSA (staging)` vs `SortitionUSA`. A staging login link that looks
+  `Sortition USA (staging)` vs `Sortition USA`. A staging login link that looks
   identical to a production one is the kind of thing someone acts on once.
-- `RESEND_REPLY_TO_EMAIL` is optional and currently set nowhere. The From
-  address is a no-reply on a domain that need not accept mail — `sortitionusa.dev`
-  publishes no MX — so a reply to it bounces. Set it to a mailbox someone
-  reads, on a domain that receives.
+- `RESEND_REPLY_TO_EMAIL` is optional. The From address is a no-reply on a
+  domain that need not accept mail, so a reply to it bounces; where an
+  environment has a mailbox someone reads, point replies there instead.
+  Staging sets it to `operations@sortitionusa.dev`, which is only honest once
+  `sortitionusa.dev` publishes an MX and that mailbox is monitored — until
+  then a reply invites a bounce rather than no reply at all. Production sets
+  nothing yet.
 - Give the From domain an apex `A`/`AAAA` and an `MX`. A sending domain that
   resolves to nothing and accepts no mail is a cheap negative signal, and
-  `sortitionusa.dev` has neither today.
+  `sortitionusa.dev` has neither today — the `MX` is also what the staging
+  reply-to above depends on.
 - Create an API key for the next step.
 
 ## 3. GitHub

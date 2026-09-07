@@ -6,8 +6,8 @@ export interface EmailEnv {
   RESEND_FROM_EMAIL: string;
   RESEND_FROM_NAME: string;
   /**
-   * Optional, and absent from wrangler.jsonc until there is a mailbox to
-   * point at — see the declaration in src/env.d.ts.
+   * Optional: set where an environment names a mailbox someone reads (staging
+   * does), left unset elsewhere rather than pointed at an address that bounces.
    */
   RESEND_REPLY_TO_EMAIL?: string;
 }
@@ -23,8 +23,8 @@ export interface SendEmailInput {
  * `"Display Name" <address>`, with the name always quoted.
  *
  * RFC 5322 gives `()<>[]:;@\,."` special meaning in an unquoted display name,
- * and ours name the environment: `SortitionUSA (staging)` unquoted parses as
- * the name `SortitionUSA` followed by a comment, so the part that says which
+ * and ours name the environment: `Sortition USA (staging)` unquoted parses as
+ * the name `Sortition USA` followed by a comment, so the part that says which
  * environment sent it is exactly the part that disappears. Quoting every name
  * beats deciding per name, and a quoted bare word is still a bare word.
  */

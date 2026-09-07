@@ -4,7 +4,7 @@ import { sendEmail, type EmailEnv } from "../../src/lib/auth/email";
 const BASE_ENV: EmailEnv = {
   RESEND_API_KEY: "re_test",
   RESEND_FROM_EMAIL: "no-reply@sortitionusa.dev",
-  RESEND_FROM_NAME: "SortitionUSA (staging)",
+  RESEND_FROM_NAME: "Sortition USA (staging)",
 };
 
 /** Captures the JSON body of the single request sendEmail() makes. */
@@ -39,7 +39,7 @@ describe("sendEmail", () => {
     const body = stubResend();
     await sendEmail(BASE_ENV, message);
 
-    expect(body().from).toBe('"SortitionUSA (staging)" <no-reply@sortitionusa.dev>');
+    expect(body().from).toBe('"Sortition USA (staging)" <no-reply@sortitionusa.dev>');
   });
 
   it("omits reply_to entirely when no mailbox is configured", async () => {

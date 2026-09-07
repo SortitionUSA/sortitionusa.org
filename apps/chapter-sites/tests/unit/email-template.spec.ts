@@ -77,8 +77,8 @@ describe("the From header", () => {
     // RFC 5322 reads an unquoted "(staging)" as a comment, so the one word
     // distinguishing a staging login link from a production one is precisely
     // the word a strict parser drops.
-    expect(formatFromHeader("SortitionUSA (staging)", "no-reply@sortitionusa.dev")).toBe(
-      '"SortitionUSA (staging)" <no-reply@sortitionusa.dev>',
+    expect(formatFromHeader("Sortition USA (staging)", "no-reply@sortitionusa.dev")).toBe(
+      '"Sortition USA (staging)" <no-reply@sortitionusa.dev>',
     );
   });
 

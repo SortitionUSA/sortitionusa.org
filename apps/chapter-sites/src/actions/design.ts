@@ -227,10 +227,15 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
     // *person*, so the id is checked against this chapter's role grants
     // before it is stored — a forged id can at most name someone who already
     // holds a role here. Without this check a chapter admin could paste any
-    // user id and publish that account as their co-chair. Only the slots
-    // actually being written are checked: a stored co-chair who has since
-    // lost their role is not this save's business, and rejecting the save
-    // over one would strand every other field behind it.
+    // user id and publish that account as their co-chair.
+    //
+    // The check follows the write, which the pair moves as one: `update`
+    // carries both slots or neither, so either slot moving re-checks both,
+    // and a save that leaves the co-chairs alone checks nothing because it
+    // stores nothing. The cost of that is a co-chair who has since lost their
+    // role blocking the next save that touches the other slot; the id being
+    // stored is checked at the moment it is stored, every time, which is the
+    // half worth keeping.
     for (const slot of COCHAIR_SLOTS) {
       const cochair = update.cochairs?.[slot];
       if (cochair?.kind !== "member") continue;

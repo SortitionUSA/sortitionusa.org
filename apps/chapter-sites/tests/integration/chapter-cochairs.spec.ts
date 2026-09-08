@@ -4,7 +4,7 @@ import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { updateChapterDesign } from "../../src/lib/db/chapters";
 import { getUserRoles, isChapterMember, listChapterMembers } from "../../src/lib/db/roles";
 import { can } from "../../src/lib/rbac/authorize";
-import { memberPickerLabel } from "../../src/lib/accounts/profile";
+import { memberLabel } from "../../src/lib/accounts/profile";
 import { getUsersByIds, setUserDisplayName } from "../../src/lib/db/users";
 import { cochairDisplayNames, cochairUserIds, readCochairs } from "../../src/lib/chapters/cochairs";
 import type { ChapterRow } from "../../src/lib/db/types";
@@ -249,8 +249,8 @@ describe("who the co-chair picker shows an email address to", () => {
   // Regression: the picker labelled every option with adminLabelFor, which
   // always emits the address. /admin/design is reached with
   // chapter.content.edit, which an editor holds, so that published the whole
-  // chapter roster to a role that could not otherwise list it — the addresses
-  // live behind chapter.roles.grant on /admin/roles.
+  // chapter roster to a role with no claim on the addresses. Reading one is
+  // now its own capability, chapter.emails.view, which an editor lacks.
   async function labelsSeenBy(role: "admin" | "editor", slug: string): Promise<string[]> {
     const chapter = await seedChapter(env.DB, { slug, displayName: slug });
     const named = await seedUser(env.DB, `${slug}-named@example.com`);
@@ -265,9 +265,9 @@ describe("who the co-chair picker shows an email address to", () => {
     await setUserDisplayName(env.DB, viewer.id, "Viewer");
 
     const roles = await getUserRoles(env.DB, viewer.id);
-    const withEmail = can(roles, "chapter.roles.grant", { chapterId: chapter.id });
+    const withEmail = can(roles, "chapter.emails.view", { chapterId: chapter.id });
     const members = await listChapterMembers(env.DB, chapter.id);
-    return members.map((m) => memberPickerLabel(m, { withEmail }));
+    return members.map((m) => memberLabel(m, { withEmail }));
   }
 
   it("shows an editor names only, never an address", async () => {
@@ -285,5 +285,22 @@ describe("who the co-chair picker shows an email address to", () => {
       "Viewer (cc-admin-viewer@example.com)",
       "cc-admin-unnamed@example.com",
     ]);
+  });
+
+  it("is a capability an editor lacks, not a side effect of the page gate", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "cc-cap", displayName: "Cap" });
+    const editor = await seedUser(env.DB, "cc-cap-editor@example.com");
+    const admin = await seedUser(env.DB, "cc-cap-admin@example.com");
+    await seedRole(env.DB, editor.id, chapter.id, "editor");
+    await seedRole(env.DB, admin.id, chapter.id, "admin");
+
+    const editorRoles = await getUserRoles(env.DB, editor.id);
+    const adminRoles = await getUserRoles(env.DB, admin.id);
+
+    // The editor still reaches the Design page — it is the address, not the
+    // page, that chapter.emails.view withholds.
+    expect(can(editorRoles, "chapter.content.edit", { chapterId: chapter.id })).toBe(true);
+    expect(can(editorRoles, "chapter.emails.view", { chapterId: chapter.id })).toBe(false);
+    expect(can(adminRoles, "chapter.emails.view", { chapterId: chapter.id })).toBe(true);
   });
 });

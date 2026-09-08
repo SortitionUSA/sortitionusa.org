@@ -9,7 +9,7 @@ import { parseRichTextJson } from "../../lib/richtext/schema";
 import { richTextToPlainText } from "../../lib/richtext/render";
 import { CHAPTER_TIMEZONES } from "../../lib/time/timezones";
 import { listChapterMembers } from "../../lib/db/roles";
-import { displayNameOf, memberPickerLabel } from "../../lib/accounts/profile";
+import { displayNameOf, memberLabel } from "../../lib/accounts/profile";
 import {
   COCHAIR_SLOTS,
   MAX_COCHAIR_NAME_LENGTH,
@@ -36,11 +36,10 @@ const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
 // convenience, not the control.
 const members = await listChapterMembers(env.DB, chapter.id);
 
-// An editor reaches this page with chapter.content.edit, but the roster of
-// addresses belongs to chapter.roles.grant over on /admin/roles. Only a reader
-// who could already list them there gets them in the picker; everyone else
-// picks by account name.
-const canSeeMemberEmails = can(locals.roles, "chapter.roles.grant", { chapterId: chapter.id });
+// An editor reaches this page with chapter.content.edit, which says nothing
+// about reading addresses. Only a reader who holds chapter.emails.view gets
+// them in the picker; everyone else picks by account name.
+const canSeeMemberEmails = can(locals.roles, "chapter.emails.view", { chapterId: chapter.id });
 
 const cochairs = COCHAIR_SLOTS.map((slot) => {
   const current = readCochair(chapter, slot);
@@ -203,7 +202,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
                   value={member.id}
                   selected={current.kind === "member" && current.userId === member.id}
                 >
-                  {memberPickerLabel(member, { withEmail: canSeeMemberEmails })}
+                  {memberLabel(member, { withEmail: canSeeMemberEmails })}
                 </option>
               ))}
             </select>

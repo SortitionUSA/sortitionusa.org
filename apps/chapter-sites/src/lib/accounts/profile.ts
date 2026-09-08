@@ -1,5 +1,3 @@
-import type { UserRow } from "../db/types";
-
 /**
  * The maximum length of a user's display name. Long enough for a full name
  * with a middle name or a suffix, short enough that it can't be used as a
@@ -15,7 +13,7 @@ export const MAX_DISPLAY_NAME_LENGTH = 120;
  * visitor can see. Callers decide what absence means — the home page skips
  * the co-chair, the Design form warns the admin.
  */
-export function displayNameOf(user: UserRow | undefined): string | null {
+export function displayNameOf(user: { display_name: string } | undefined): string | null {
   const name = user?.display_name.trim();
   return name ? name : null;
 }
@@ -36,18 +34,19 @@ export function adminLabelFor(user: { email: string; display_name: string }): st
 export const UNNAMED_MEMBER_LABEL = "Member (no name set)";
 
 /**
- * How to label a member in the co-chair picker, where the reader may not be
- * entitled to the address.
+ * How to label a member to a reader who may not be entitled to the address.
  *
- * The Design form is reached with `chapter.content.edit`, which an editor
- * holds, but a chapter's roster of addresses otherwise lives behind
- * `chapter.roles.grant` on /admin/roles. Labelling the options with
- * adminLabelFor would hand every editor the address of everyone holding any
- * role in the chapter, so the address is added only for a reader who could
- * already have read it there. Everyone else gets the account name, which is
- * what the form's own help text promises.
+ * `withEmail` is the caller's `chapter.emails.view` answer. The Design form is
+ * reached with `chapter.content.edit`, which an editor holds, so labelling its
+ * co-chair options with adminLabelFor handed every editor the address of
+ * everyone holding any role in the chapter. Passing the capability in rather
+ * than reading roles here keeps this a pure function of what the caller may
+ * see, and keeps the check next to the authorized chapter it is scoped to.
  */
-export function memberPickerLabel(user: UserRow, opts: { withEmail: boolean }): string {
+export function memberLabel(
+  user: { email: string; display_name: string },
+  opts: { withEmail: boolean },
+): string {
   if (opts.withEmail) return adminLabelFor(user);
   return displayNameOf(user) ?? UNNAMED_MEMBER_LABEL;
 }

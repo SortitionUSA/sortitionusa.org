@@ -6,10 +6,24 @@ export type Capability =
   | "chapter.roles.grant"
   | "chapter.events.manage"
   | "chapter.content.edit"
-  | "chapter.settings.manage";
+  | "chapter.settings.manage"
+  /**
+   * Seeing another member's email address. Split out from
+   * `chapter.roles.grant` so that "may administer people" and "may read their
+   * addresses" can move apart later: the address is the one piece of identity
+   * a member does not choose, so who reads it is worth naming on its own.
+   * Granted to the same role that already had it, so nothing changes today.
+   */
+  | "chapter.emails.view";
 
 export const CHAPTER_ROLE_CAPABILITIES: Record<Role, Capability[]> = {
-  admin: ["chapter.roles.grant", "chapter.events.manage", "chapter.content.edit", "chapter.settings.manage"],
+  admin: [
+    "chapter.roles.grant",
+    "chapter.events.manage",
+    "chapter.content.edit",
+    "chapter.settings.manage",
+    "chapter.emails.view",
+  ],
   coordinator: ["chapter.events.manage"],
   editor: ["chapter.content.edit", "chapter.settings.manage"],
   member: [],

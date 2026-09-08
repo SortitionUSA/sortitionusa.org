@@ -57,6 +57,13 @@
   ],
   "vars": {
     "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
+    // The From header's display name. Per-environment on purpose: it is the
+    // one part of a magic-link email a recipient reads before deciding
+    // whether to trust it, so a staging link has to announce itself as one
+    // rather than arriving indistinguishable from production. Quoted by
+    // formatFromHeader() in src/lib/auth/email.ts, which is what lets the
+    // parenthesised suffix survive.
+    "RESEND_FROM_NAME": "Sortition USA (local)",
     "ROOT_DOMAIN": "sortitionusa.org",
     "GLOBAL_ADMIN_SUBDOMAIN": "local",
   },
@@ -109,6 +116,13 @@
         // traffic cannot touch the production sending reputation. Requires
         // sortitionusa.dev to be verified as its own Resend sending domain.
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.dev",
+        "RESEND_FROM_NAME": "Sortition USA (staging)",
+        // Replies to the no-reply From address go nowhere, so point them at a
+        // monitored mailbox instead. This one only works once sortitionusa.dev
+        // publishes an MX and the mailbox is actually read — a reply-to that
+        // bounces is worse than none, because it invites a reply that is then
+        // lost.
+        "RESEND_REPLY_TO_EMAIL": "operations@sortitionusa.dev",
         "ROOT_DOMAIN": "sortitionusa.dev",
         "GLOBAL_ADMIN_SUBDOMAIN": "local",
       },
@@ -141,6 +155,7 @@
       ],
       "vars": {
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
+        "RESEND_FROM_NAME": "Sortition USA",
         "ROOT_DOMAIN": "sortitionusa.org",
         "GLOBAL_ADMIN_SUBDOMAIN": "local",
       },

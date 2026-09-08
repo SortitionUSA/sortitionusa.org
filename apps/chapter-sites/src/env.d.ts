@@ -5,6 +5,11 @@
 // `import { env } from "cloudflare:workers"` is typed as `Cloudflare.Env`
 // there, not the bare global `Env` — declaration-merge onto both, since
 // other generated signatures (e.g. ExportedHandler<Env>) use the bare one.
+//
+// RESEND_REPLY_TO_EMAIL is *not* declared here: staging sets it in
+// wrangler.jsonc, so `wrangler types` infers it — as optional, because the
+// other environments leave it unset. Re-declaring it as a plain `string`
+// would only widen that away.
 interface Env {
   RESEND_API_KEY: string;
   /** Test/dev-only: enables the X-Dev-Chapter-Slug tenant override header (see src/middleware.ts). */

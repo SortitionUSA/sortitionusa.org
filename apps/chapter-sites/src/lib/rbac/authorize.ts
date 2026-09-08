@@ -37,36 +37,24 @@ function holds(roles: UserRoleRow[], capability: Capability, opts: { chapterId?:
  * A requirement is spread across roles, not matched by one: the capabilities
  * come from every grant the user holds on the chapter, so someone who is an
  * editor and a coordinator here satisfies a requirement neither role covers
- * alone. That is the same union `capabilitiesForChapter` returns.
+ * alone.
+ *
+ * Nobody is exempt, including the global admin. Their grant carries every
+ * chapter capability (see GLOBAL_ROLE_CAPABILITIES) and is scoped to no
+ * chapter, so it answers here the same way any other grant does — through the
+ * table, rather than around it.
  */
 export function can(
   roles: UserRoleRow[],
   requirement: CapabilityRequirement,
   opts: { chapterId?: string } = {},
 ): boolean {
-  if (isGlobalAdmin(roles)) return true;
   if (typeof requirement === "string") return holds(roles, requirement, opts);
   return requirement.every((capability) => holds(roles, capability, opts));
 }
 
 export function hasChapterAccess(roles: UserRoleRow[], chapterId: string): boolean {
   return isGlobalAdmin(roles) || roles.some((r) => r.chapter_id === chapterId);
-}
-
-export function capabilitiesForChapter(roles: UserRoleRow[], chapterId: string): Set<Capability> {
-  const caps = new Set<Capability>();
-  if (isGlobalAdmin(roles)) {
-    for (const list of Object.values(CHAPTER_ROLE_CAPABILITIES)) {
-      for (const c of list) caps.add(c);
-    }
-    return caps;
-  }
-  for (const r of roles) {
-    if (r.chapter_id === chapterId) {
-      for (const c of CHAPTER_ROLE_CAPABILITIES[r.role]) caps.add(c);
-    }
-  }
-  return caps;
 }
 
 export interface AuthLocals {

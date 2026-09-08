@@ -4,7 +4,7 @@ import { ActionError, defineAction, type ActionAPIContext } from "astro:actions"
 // astro/dist/actions/runtime/types.d.ts). astro:schema exports `z` as a value
 // rather than a namespace, so it offers no types to write these signatures in.
 import type * as z from "zod/v4/core";
-import { can, isGlobalAdmin } from "../lib/rbac/authorize";
+import { can } from "../lib/rbac/authorize";
 import type { CapabilityRequirement } from "../lib/rbac/capabilities";
 import type { ChangeSet } from "../lib/rbac/changes";
 import type { ChapterRow } from "../lib/db/types";
@@ -41,7 +41,11 @@ export function requireChapterCapability(
 
 export function requireGlobalCapability(context: ActionAPIContext, requirement: CapabilityRequirement): void {
   requireUser(context);
-  if (!isGlobalAdmin(context.locals.roles) && !can(context.locals.roles, requirement)) {
+  // No `isGlobalAdmin ||` here: a global admin passes because their grant
+  // carries the capability, not because of who they are. Keeping the identity
+  // check would put the one caller these actions exist for beyond the reach
+  // of the list that is supposed to govern them.
+  if (!can(context.locals.roles, requirement)) {
     throw new ActionError({ code: "FORBIDDEN", message: "Global admin access required." });
   }
 }

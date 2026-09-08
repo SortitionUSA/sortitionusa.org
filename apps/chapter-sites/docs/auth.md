@@ -354,13 +354,29 @@ diff and never an empty capability list handed to a check (`can` and the
 `require*` helpers only accept non-empty requirements for exactly that
 reason).
 
-Global `admin` additionally holds the global capabilities — `global.chapters.create`,
+Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.remove`, `global.chapters.reactivate`, `global.admins.grant`,
 `global.admins.revoke`, `global.chapters.roles.grant`,
-`global.chapters.roles.revoke` — and short-circuits every chapter check:
-`can()` returns true immediately for a global admin. Granting global admin is
-named apart from granting a role inside one chapter because it hands over every
-chapter at once.
+`global.chapters.roles.revoke` — **and every chapter capability**, written out
+in `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant
+is scoped to no chapter, which is what makes it global: `can` answers a
+chapter-scoped question from it whatever chapter is being asked about.
+Granting global admin is named apart from granting a role inside one chapter
+because it hands over every chapter at once.
+
+This used to be a short-circuit at the top of `can` — global admin, return
+true, table unread — which made the global row decorative (emptying it changed
+nothing) and left "a global admin may do everything" as the one rule the
+capability list could neither state nor qualify. Nobody is exempt now: the
+table is the only thing that decides, for everyone, and a capability that
+should not follow from global admin can be left out of that row. The chapter
+half of it is derived from the same bundles the chapter roles use, so a new
+capability reaches a global admin automatically and withholding one is a
+deliberate edit.
+
+`hasChapterAccess` is the exception that remains, and it is a different
+question — "is this person in this chapter at all", for members-only pages and
+stored media, not "may they do this".
 
 Three entry points, in `lib/rbac/authorize.ts` and `actions/_shared.ts`:
 

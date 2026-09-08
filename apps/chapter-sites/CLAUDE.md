@@ -49,8 +49,10 @@ several separable things names each one, and a list means _and_. Splitting a
 capability further must not move an authorization — every role that held the
 old name holds all the new ones. A capability nothing checks is worse than
 none: it reads as a guarantee and enforces nothing, and one granted to nobody
-is worse still — it 403s every chapter admin while working for the global
-admin, who short-circuits, so the compiler rejects it.
+can only ever be refused, so the compiler rejects it
+(`NoUngrantedCapability`). Nobody is exempt from the table, including the
+global admin: their grant carries every chapter capability explicitly rather
+than bypassing the check.
 
 **A capability is required when the request exercises it, not when the form
 mentions it.** A form posts every field it renders, so checking it as one

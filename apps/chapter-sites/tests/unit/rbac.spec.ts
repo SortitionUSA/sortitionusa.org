@@ -62,6 +62,25 @@ describe("can", () => {
     expect(can(roles, "global.admins.grant")).toBe(true);
   });
 
+  it("gives a global admin their chapter capabilities through the table, not around it", () => {
+    // There is no identity check any more: this passes because the global
+    // grant carries the capability. Emptying that row would refuse them,
+    // which is the point — "may do everything" is now something the list
+    // says, and could be qualified.
+    const roles = [role({ chapter_id: null, role: "admin" })];
+    expect(can(roles, "chapter.content.edit", { chapterId: "any-chapter" })).toBe(true);
+    expect(can(roles, ["chapter.roles.grant", "chapter.emails.view"], { chapterId: "c9" })).toBe(true);
+  });
+
+  it("reads a global grant by its own row, not the chapter one of the same name", () => {
+    // A chapter `editor` may edit that chapter's page. A global grant of the
+    // same role name is not a licence to edit every chapter's page: the two
+    // tables are separate, and only `admin` appears in the global one.
+    const roles = [role({ chapter_id: null, role: "editor" })];
+    expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(false);
+    expect(can(roles, "global.chapters.create")).toBe(false);
+  });
+
   it("supports a user holding multiple roles across chapters", () => {
     const roles = [
       role({ chapter_id: "c1", role: "coordinator" }),

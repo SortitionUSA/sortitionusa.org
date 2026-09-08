@@ -122,18 +122,28 @@ const CHAPTER_SETTINGS = [
  */
 const ADDRESS_DISCLOSURE = ["chapter.emails.view"] as const satisfies readonly Capability[];
 
-export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = {
-  admin: [
-    ...PEOPLE_ADMINISTRATION,
-    ...ADDRESS_DISCLOSURE,
-    ...EVENT_MANAGEMENT,
-    ...PUBLIC_PAGE_EDITING,
-    ...CHAPTER_SETTINGS,
-  ],
+/** Everything there is to do inside a chapter. */
+const ALL_CHAPTER_CAPABILITIES = [
+  ...PEOPLE_ADMINISTRATION,
+  ...ADDRESS_DISCLOSURE,
+  ...EVENT_MANAGEMENT,
+  ...PUBLIC_PAGE_EDITING,
+  ...CHAPTER_SETTINGS,
+] as const satisfies readonly Capability[];
+
+// The two tables are declared with `satisfies` rather than an annotation so
+// they keep the capability names in their types, which is what lets
+// NoUngrantedCapability below read back what has actually been granted. The
+// exports are widened again, because a list of specific literals won't accept
+// `.includes(capability)` for an arbitrary Capability.
+const CHAPTER_ROLES = {
+  admin: [...ALL_CHAPTER_CAPABILITIES],
   coordinator: [...EVENT_MANAGEMENT],
   editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS],
   member: [],
-};
+} satisfies Record<Role, readonly Capability[]>;
+
+export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = CHAPTER_ROLES;
 
 /** Was `global.chapters.manage`. */
 const CHAPTER_REGISTRY = [
@@ -150,34 +160,46 @@ const AUTHORITY_GRANTING = [
   "global.chapters.roles.revoke",
 ] as const satisfies readonly Capability[];
 
-export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[]>> = {
-  admin: [...CHAPTER_REGISTRY, ...AUTHORITY_GRANTING],
-};
+/**
+ * A global grant is scoped to no chapter, which is what makes it global: `can`
+ * answers a chapter-scoped question from it whatever chapter is being asked
+ * about. So a global admin administering every chapter is spelled out here —
+ * every chapter capability, plus the two things only the global host does.
+ *
+ * It used to be a short-circuit at the top of `can`: global admin, return
+ * true, table unread. That made this map decorative — emptying it changed
+ * nothing — and left "a global admin may do everything" as the one rule the
+ * capability list couldn't state or qualify. Written out, the list is again
+ * the only thing that decides, and a capability that should *not* follow from
+ * global admin can be left out of this row.
+ *
+ * Deriving the chapter half rather than listing it keeps the lockout risk
+ * where it belongs: a capability added to a bundle reaches a global admin
+ * automatically, and withholding one is a deliberate edit here.
+ */
+const GLOBAL_ROLES = {
+  admin: [...CHAPTER_REGISTRY, ...AUTHORITY_GRANTING, ...ALL_CHAPTER_CAPABILITIES],
+} satisfies Partial<Record<Role, readonly Capability[]>>;
+
+export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[]>> = GLOBAL_ROLES;
 
 /**
  * Every capability is granted to some role — checked by the compiler, because
- * it is a fact about these lists rather than about any behaviour, and the
- * place to catch it is where the list is written.
+ * it is a fact about these tables rather than about any behaviour, and the
+ * place to catch it is where they are written.
  *
- * An orphan is not a locked door but a broken one: `can` returns true for a
- * global admin before it consults any table, so a page or action gated on a
- * capability no role holds works for whoever built it and 403s every chapter
- * admin — the same shape as the bug requireCapability's regression test
- * describes. `Exclude` names the offender in the error.
+ * An orphan is not a locked door but a broken one: a capability nothing
+ * grants can only ever be refused, so a page or action gated on one 403s
+ * every role there is. The names are read back out of the tables themselves
+ * rather than out of the bundles that build them — a bundle spread into no
+ * role grants nothing, and a check against the bundles would call it granted.
+ * `Exclude` names the offender in the error.
  */
+type GrantedCapability =
+  (typeof CHAPTER_ROLES)[Role][number] | (typeof GLOBAL_ROLES)[keyof typeof GLOBAL_ROLES][number];
+
 type AssertNever<T extends never> = T;
-export type NoUngrantedCapability = AssertNever<
-  Exclude<
-    Capability,
-    | (typeof PEOPLE_ADMINISTRATION)[number]
-    | (typeof ADDRESS_DISCLOSURE)[number]
-    | (typeof EVENT_MANAGEMENT)[number]
-    | (typeof PUBLIC_PAGE_EDITING)[number]
-    | (typeof CHAPTER_SETTINGS)[number]
-    | (typeof CHAPTER_REGISTRY)[number]
-    | (typeof AUTHORITY_GRANTING)[number]
-  >
->;
+export type NoUngrantedCapability = AssertNever<Exclude<Capability, GrantedCapability>>;
 
 // Each admin section is linked on the strength of being able to *open* it, not
 // to write anything in it — the view capability, never the mutation. The pages

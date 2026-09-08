@@ -1,5 +1,5 @@
 import { z } from "astro:schema";
-import { db, defineChapterAction, requireUser } from "./_shared";
+import { db, defineChapterAction, requireChapterCapability, requireUser } from "./_shared";
 import { grantRole, revokeRole } from "../lib/db/roles";
 import { findOrCreateUser } from "../lib/db/users";
 import { decideMembershipRequest } from "../lib/db/membership";
@@ -27,19 +27,20 @@ export const revoke = defineChapterAction("chapter.roles.revoke", {
   },
 });
 
-// Approving a request does two things: it settles the request, and it grants
-// the applicant the `member` role. Both are named, because the second is a
-// role grant like any other — an account that may triage the queue but not
-// hand out roles has no business admitting anyone. Denial takes the same pair
-// rather than a lesser check: which way the decision goes is the caller's
-// input, and deciding what a request is worth is one authority either way.
-const DECIDE_MEMBERSHIP_CAPABILITIES = ["chapter.membership.requests.decide", "chapter.roles.grant"] as const;
-
-export const decideMembership = defineChapterAction(DECIDE_MEMBERSHIP_CAPABILITIES, {
+// Settling a request is the floor; approving one does a second thing, and
+// carries a second capability. An approval grants the applicant the `member`
+// role, which is a role grant like any other — an account trusted to clear
+// the queue but not to hand out roles may turn a request down, and may not
+// admit anyone. Checked on the branch that grants rather than up front, so
+// that "may deny" doesn't quietly require "may grant".
+export const decideMembership = defineChapterAction("chapter.membership.requests.decide", {
   input: z.object({ requestId: z.string(), decision: z.enum(["approved", "denied"]) }),
   handler: async (input, context, chapter) => {
     const database = db(context);
     const user = requireUser(context);
+    if (input.decision === "approved") {
+      requireChapterCapability(context, "chapter.roles.grant");
+    }
     // Scoped to this chapter: without it, an admin of one chapter could
     // decide another chapter's pending request by guessing its id.
     const request = await decideMembershipRequest(

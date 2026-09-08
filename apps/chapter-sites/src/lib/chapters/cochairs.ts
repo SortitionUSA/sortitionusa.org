@@ -46,6 +46,28 @@ export function readCochairs(chapter: ChapterRow): Record<CochairSlot, ChapterCo
   return { 1: readCochair(chapter, 1), 2: readCochair(chapter, 2) };
 }
 
+/**
+ * Whether two slots say the same thing. Compared field by field rather than
+ * by serializing: a co-chair decides whether the save writes the slot at all
+ * (see src/lib/chapters/designChanges.ts), and JSON.stringify would call two
+ * identical slots different over key order alone.
+ */
+export function sameCochair(a: ChapterCochair, b: ChapterCochair): boolean {
+  if (a.kind !== b.kind) return false;
+  if (a.kind === "member" && b.kind === "member") return a.userId === b.userId;
+  if (a.kind === "text" && b.kind === "text") return a.name === b.name;
+  return true;
+}
+
+/** The same, for both slots at once — the shape the update takes them in. */
+export function sameCochairs(
+  a: Partial<Record<CochairSlot, ChapterCochair>> | undefined,
+  b: Partial<Record<CochairSlot, ChapterCochair>> | undefined,
+): boolean {
+  const empty: ChapterCochair = { kind: "none" };
+  return COCHAIR_SLOTS.every((slot) => sameCochair(a?.[slot] ?? empty, b?.[slot] ?? empty));
+}
+
 /** The user ids a chapter's slots point at, for a single batched lookup. */
 export function cochairUserIds(chapter: ChapterRow): string[] {
   return COCHAIR_SLOTS.map((slot) => readCochair(chapter, slot))

@@ -303,17 +303,51 @@ name the member set (or a placeholder) and never the address. The one input
 that still names an address is the grant-by-email form: it accepts one the
 admin already knows rather than disclosing one, so there is nothing to gate.
 
-Two places take a list rather than one capability, because one request does two
-or more things:
+A request that does two things is checked for both, and a request that does
+two things only sometimes is checked for the second only when it does it:
 
-- `design.updateSettings` — the Design form saves prose, a photo, the
-  co-chairs, the accent colour and three settings in one POST, so it requires
-  all seven. When those stop being held by one role, the fix is to split the
-  form and give each half its own action, never to drop a capability so the
-  remaining save still goes through.
-- `roles.decideMembership` — approving a request also grants the `member` role,
-  so it requires `chapter.membership.requests.decide` **and**
-  `chapter.roles.grant`.
+- `roles.decideMembership` — settling a request needs
+  `chapter.membership.requests.decide`. Approving one also grants the
+  applicant the `member` role, so that branch additionally requires
+  `chapter.roles.grant`; denying does not.
+- `design.updateSettings` — the Design form posts prose, a photo, the
+  co-chairs, the accent colour and three settings on every save, so requiring
+  the union would make the widest of them the price of touching any. Instead
+  each field names its own capability and is checked only when the submission
+  changes that field. See **Change-scoped checks** below.
+
+### Change-scoped checks
+
+`lib/rbac/changes.ts` builds a `ChangeSet`: each entry is a field of the
+update, the capability changing it needs, and the two values to compare.
+Equal values are not a change — nothing is required, and nothing is written.
+`lib/chapters/designChanges.ts` is the Design form's mapping, and it is the
+whole of what that form may touch: a field missing from it cannot be saved,
+and a field with the wrong capability there is guarded by the wrong permission.
+
+What makes it sound is that one record answers both questions. A field the
+diff calls unchanged is not written either, so a comparison that errs in the
+permissive direction skips the write it skipped the check for, rather than
+writing something nobody was authorized for. Two consequences worth keeping:
+never write a field that isn't in the set, and never widen a comparison
+without asking what it would then let through. Anything with an effect rather
+than a value — replacing the group photo, whose key exists only once the
+upload succeeds — is declared as an `effect`, and performed after the check.
+
+The check is not something a handler remembers to call.
+`defineChapterUpdateAction` takes the change set as a required argument,
+checks every capability it names before the handler body runs, and hands the
+authorized update to the handler the way `defineChapterAction` hands over the
+authorized chapter. Reading the set open inside an action is an ESLint error,
+so the values to write can only come from the far side of the check.
+
+Its `requirement` argument is the floor: what it takes to reach the form at
+all. For the Design form that is `chapter.design.view` — a caller who may not
+open the form is refused before any diff is computed. A save that changes
+nothing needs nothing beyond the floor, which is an answer computed from a
+diff and never an empty capability list handed to a check (`can` and the
+`require*` helpers only accept non-empty requirements for exactly that
+reason).
 
 Global `admin` additionally holds the global capabilities — `global.chapters.create`,
 `global.chapters.remove`, `global.chapters.reactivate`, `global.admins.grant`,
@@ -331,7 +365,8 @@ Three entry points, in `lib/rbac/authorize.ts` and `actions/_shared.ts`:
   silently drop every chapter-scoped grant and 403 the chapter's own admins.
 - `requireChapterCapability(context, requirement)` — in actions. Throws an
   `ActionError`, and returns the chapter row so the handler can't operate
-  cross-tenant.
+  cross-tenant. `defineChapterUpdateAction` calls it for the floor and again
+  for each capability the submission's changes earned.
 - `hasChapterAccess(roles, chapterId)` — "is this person in this chapter at
   all", used for members-only pages and `content/` media (see
   [architecture.md](architecture.md#media) for the media placement split).

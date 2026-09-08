@@ -6,6 +6,7 @@ import { ActionError, defineAction, type ActionAPIContext } from "astro:actions"
 import type * as z from "zod/v4/core";
 import { can, isGlobalAdmin } from "../lib/rbac/authorize";
 import type { CapabilityRequirement } from "../lib/rbac/capabilities";
+import type { ChangeSet } from "../lib/rbac/changes";
 import type { ChapterRow } from "../lib/db/types";
 
 export function requireUser(context: ActionAPIContext) {
@@ -93,6 +94,69 @@ export function defineChapterAction<TInput, TOutput>(
     input: config.input,
     handler: (input, context) =>
       config.handler(input, context, requireChapterCapability(context, requirement)),
+  });
+}
+
+/**
+ * A chapter action whose write is a set of fields, each with its own
+ * capability, checked against what the submission actually changes.
+ *
+ * Why this exists: a form posts every field it renders, so an action that
+ * requires the union of their capabilities makes the coarsest of them the
+ * price of touching any of them — which is how `chapter.content.edit` came to
+ * govern a chapter's visibility. Here the capability for a field is required
+ * only when the submission changes that field, so someone who may rewrite the
+ * description isn't refused for lacking authority over a toggle they left
+ * exactly as they found it.
+ *
+ * It is unskippable for the same reason the capability argument is. `changes`
+ * is a required argument, so the fields and their capabilities have to be
+ * declared to define the action at all; the wrapper runs the check itself,
+ * before the handler body exists; and the authorized update arrives as a
+ * handler argument, so there is no ordering in which a handler holds the
+ * values to write before the check that cleared them has passed. A handler
+ * that builds its own update object out of `input` and writes that has
+ * defeated the wrapper exactly as `defineUserAction`'s would by taking a user
+ * id from its input — so don't: write the update you were handed.
+ *
+ * `changes` must stay pure. It runs before authorization is complete, so it
+ * is no place for a write, an upload, or a lookup about a real person; those
+ * belong in the handler, which only runs once the check has passed.
+ *
+ * `requirement` is the floor: what it takes to reach the form at all,
+ * regardless of what a particular save alters. A submission that alters
+ * nothing needs nothing beyond it — and that must be an answer computed from
+ * a diff, never an empty capability list handed to a check, which is why
+ * nothing here accepts one.
+ */
+export function defineChapterUpdateAction<TInput, TUpdate, TOutput>(
+  requirement: CapabilityRequirement,
+  config: {
+    input: z.$ZodType<TInput>;
+    changes: (input: TInput, chapter: ChapterRow) => ChangeSet<TUpdate>;
+    handler: (
+      input: TInput,
+      context: ActionAPIContext,
+      chapter: ChapterRow,
+      update: Partial<TUpdate>,
+    ) => Promise<TOutput>;
+  },
+) {
+  return defineAction({
+    accept: "form",
+    input: config.input,
+    handler: (input, context) => {
+      const chapter = requireChapterCapability(context, requirement);
+      const { capabilities, update } = config.changes(input, chapter).pending();
+      // Every capability the submission earned itself, before the handler
+      // runs. The two questions are answered by one record: a field the diff
+      // called unchanged isn't in `update` either, so a comparison that errs
+      // in the permissive direction skips the write it skipped the check for.
+      for (const capability of capabilities) {
+        requireChapterCapability(context, capability);
+      }
+      return config.handler(input, context, chapter, update);
+    },
   });
 }
 

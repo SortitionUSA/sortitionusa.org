@@ -37,10 +37,15 @@ const [grants, pending] = await Promise.all([
 // disclosing one.
 const canSeeMemberEmails = can(locals.roles, "chapter.emails.view", { chapterId: chapter.id });
 
-// The three writes this page offers are three capabilities, checked here so
-// that the page only shows controls whose action would accept them. Each form
-// is still authorized by its action — this is what to show, not what to allow.
-const canDecide = can(locals.roles, ["chapter.membership.requests.decide", "chapter.roles.grant"], {
+// The writes this page offers, each checked as its action checks it, so that
+// the page only shows controls whose action would accept them. Each form is
+// still authorized by its action — this is what to show, not what to allow.
+// Approving is the pair, because it grants the applicant a role as well as
+// settling the request; denying is not.
+const canDecide = can(locals.roles, "chapter.membership.requests.decide", {
+  chapterId: chapter.id,
+});
+const canApprove = can(locals.roles, ["chapter.membership.requests.decide", "chapter.roles.grant"], {
   chapterId: chapter.id,
 });
 const canGrant = can(locals.roles, "chapter.roles.grant", { chapterId: chapter.id });
@@ -62,11 +67,13 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
               <p>{memberLabel(request, { withEmail: canSeeMemberEmails })}</p>
               {canDecide && (
                 <div style="display: flex; gap: var(--space-2);">
-                  <form method="POST" action={actions.roles.decideMembership}>
-                    <input type="hidden" name="requestId" value={request.id} />
-                    <input type="hidden" name="decision" value="approved" />
-                    <Button type="submit">Approve</Button>
-                  </form>
+                  {canApprove && (
+                    <form method="POST" action={actions.roles.decideMembership}>
+                      <input type="hidden" name="requestId" value={request.id} />
+                      <input type="hidden" name="decision" value="approved" />
+                      <Button type="submit">Approve</Button>
+                    </form>
+                  )}
                   <form method="POST" action={actions.roles.decideMembership}>
                     <input type="hidden" name="requestId" value={request.id} />
                     <input type="hidden" name="decision" value="denied" />

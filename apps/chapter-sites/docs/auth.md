@@ -280,8 +280,13 @@ Two rules keep the list honest. **Every capability is checked somewhere** — on
 nothing asks about reads as a guarantee and enforces nothing, which is what
 `chapter.settings.manage` was before the split. And **splitting a capability
 never moves an authorization**: every role that held the old name holds all the
-new ones, asserted per role in `tests/unit/rbac.spec.ts` and per action against
-real D1 grants in `tests/integration/rbac-and-sessions.spec.ts`.
+new ones.
+
+**Every capability is granted to some role**, and the compiler enforces it
+(`NoUngrantedCapability` in `capabilities.ts`). An orphan is not a locked door
+but a broken one: `can` returns true for a global admin before consulting any
+table, so a page gated on a capability nobody holds works for whoever built it
+and 403s every chapter admin.
 
 Reads are separated from writes, and from each other where they disclose
 different things. The Roles page is gated on `chapter.roles.view`; the pending

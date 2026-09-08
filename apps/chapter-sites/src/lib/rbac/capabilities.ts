@@ -115,13 +115,17 @@ const CHAPTER_SETTINGS = [
   "chapter.timezone.edit",
 ] as const satisfies readonly Capability[];
 
+/**
+ * Reading another member's address stayed its own capability through the
+ * split: administering people and reading their addresses are the same
+ * permission today only because one role holds both.
+ */
+const ADDRESS_DISCLOSURE = ["chapter.emails.view"] as const satisfies readonly Capability[];
+
 export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = {
   admin: [
     ...PEOPLE_ADMINISTRATION,
-    // Reading another member's address stayed its own capability through the
-    // split: administering people and reading their addresses are the same
-    // permission today only because one role holds both.
-    "chapter.emails.view",
+    ...ADDRESS_DISCLOSURE,
     ...EVENT_MANAGEMENT,
     ...PUBLIC_PAGE_EDITING,
     ...CHAPTER_SETTINGS,
@@ -149,6 +153,31 @@ const AUTHORITY_GRANTING = [
 export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[]>> = {
   admin: [...CHAPTER_REGISTRY, ...AUTHORITY_GRANTING],
 };
+
+/**
+ * Every capability is granted to some role — checked by the compiler, because
+ * it is a fact about these lists rather than about any behaviour, and the
+ * place to catch it is where the list is written.
+ *
+ * An orphan is not a locked door but a broken one: `can` returns true for a
+ * global admin before it consults any table, so a page or action gated on a
+ * capability no role holds works for whoever built it and 403s every chapter
+ * admin — the same shape as the bug requireCapability's regression test
+ * describes. `Exclude` names the offender in the error.
+ */
+type AssertNever<T extends never> = T;
+export type NoUngrantedCapability = AssertNever<
+  Exclude<
+    Capability,
+    | (typeof PEOPLE_ADMINISTRATION)[number]
+    | (typeof ADDRESS_DISCLOSURE)[number]
+    | (typeof EVENT_MANAGEMENT)[number]
+    | (typeof PUBLIC_PAGE_EDITING)[number]
+    | (typeof CHAPTER_SETTINGS)[number]
+    | (typeof CHAPTER_REGISTRY)[number]
+    | (typeof AUTHORITY_GRANTING)[number]
+  >
+>;
 
 // Each admin section is linked on the strength of being able to *open* it, not
 // to write anything in it — the view capability, never the mutation. The pages

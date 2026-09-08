@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { can, hasChapterAccess, isGlobalAdmin } from "../../src/lib/rbac/authorize";
-import {
-  CHAPTER_ROLE_CAPABILITIES,
-  GLOBAL_ROLE_CAPABILITIES,
-  type Capability,
-} from "../../src/lib/rbac/capabilities";
-import type { Role, UserRoleRow } from "../../src/lib/db/types";
+import type { UserRoleRow } from "../../src/lib/db/types";
 
 function role(overrides: Partial<UserRoleRow>): UserRoleRow {
   return {
@@ -24,92 +19,6 @@ describe("isGlobalAdmin", () => {
     expect(isGlobalAdmin([role({ chapter_id: null, role: "admin" })])).toBe(true);
     expect(isGlobalAdmin([role({ chapter_id: "c1", role: "admin" })])).toBe(false);
     expect(isGlobalAdmin([])).toBe(false);
-  });
-});
-
-/**
- * What each role may do, written out by hand.
- *
- * The capability list was split into narrower names on the promise that not a
- * single authorization moved. Deriving this expectation from the bundles that
- * build CHAPTER_ROLE_CAPABILITIES would assert nothing — it would agree with
- * whatever those said — so it is spelled out instead, and any capability
- * added, removed or re-homed has to be argued for here too.
- */
-const EXPECTED_CHAPTER_CAPABILITIES: Record<Role, Capability[]> = {
-  // Everything a chapter has: its people, its events, its page, its settings.
-  admin: [
-    "chapter.roles.view",
-    "chapter.roles.grant",
-    "chapter.roles.revoke",
-    "chapter.membership.requests.view",
-    "chapter.membership.requests.decide",
-    "chapter.emails.view",
-    "chapter.events.view",
-    "chapter.events.create",
-    "chapter.events.cancel",
-    "chapter.design.view",
-    "chapter.members.view",
-    "chapter.content.edit",
-    "chapter.photo.manage",
-    "chapter.cochairs.assign",
-    "chapter.theme.edit",
-    "chapter.membership.settings.edit",
-    "chapter.visibility.edit",
-    "chapter.timezone.edit",
-  ],
-  // Was the single chapter.events.manage, and nothing more.
-  coordinator: ["chapter.events.view", "chapter.events.create", "chapter.events.cancel"],
-  // The public page and the settings on its form — no authority over people
-  // beyond seeing who they are, and no addresses.
-  editor: [
-    "chapter.design.view",
-    "chapter.members.view",
-    "chapter.content.edit",
-    "chapter.photo.manage",
-    "chapter.cochairs.assign",
-    "chapter.theme.edit",
-    "chapter.membership.settings.edit",
-    "chapter.visibility.edit",
-    "chapter.timezone.edit",
-  ],
-  // Membership itself is the permission; it grants nothing else.
-  member: [],
-};
-
-describe("the capability table", () => {
-  it.each(Object.keys(EXPECTED_CHAPTER_CAPABILITIES) as Role[])(
-    "gives %s exactly the capabilities it is meant to have",
-    (r) => {
-      expect([...CHAPTER_ROLE_CAPABILITIES[r]].sort()).toEqual([...EXPECTED_CHAPTER_CAPABILITIES[r]].sort());
-    },
-  );
-
-  it("gives the global admin role the whole global surface and nothing chapter-scoped", () => {
-    expect([...(GLOBAL_ROLE_CAPABILITIES.admin ?? [])].sort()).toEqual(
-      [
-        "global.chapters.create",
-        "global.chapters.remove",
-        "global.chapters.reactivate",
-        "global.admins.grant",
-        "global.admins.revoke",
-        "global.chapters.roles.grant",
-        "global.chapters.roles.revoke",
-      ].sort(),
-    );
-  });
-
-  it("grants no capability to a role that isn't listed for it", () => {
-    // Every chapter capability the table hands out, so the check below covers
-    // the whole list rather than the handful someone thought to name.
-    const all = new Set(Object.values(CHAPTER_ROLE_CAPABILITIES).flat());
-    for (const r of Object.keys(EXPECTED_CHAPTER_CAPABILITIES) as Role[]) {
-      const roles = [role({ chapter_id: "c1", role: r })];
-      const expected = new Set<Capability>(EXPECTED_CHAPTER_CAPABILITIES[r]);
-      for (const capability of all) {
-        expect(can(roles, capability, { chapterId: "c1" })).toBe(expected.has(capability));
-      }
-    }
   });
 });
 

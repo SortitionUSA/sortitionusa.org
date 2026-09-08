@@ -59,6 +59,20 @@ export default tseslint.config(
           ],
         },
       ],
+      // The other way back to an unchecked write. A ChangeSet holds both the
+      // fields to write and the capabilities writing them needs;
+      // defineChapterUpdateAction is what pairs them, checking every one
+      // before the handler runs and handing the update in as an argument.
+      // Reading the set open in an action is helping yourself to the values
+      // without the check that clears them.
+      "no-restricted-properties": [
+        "error",
+        {
+          property: "pending",
+          message:
+            "Declare the fields with defineChapterUpdateAction's `changes` — it checks each capability before your handler runs, then hands you the authorized update.",
+        },
+      ],
     },
   },
   eslintConfigPrettier,

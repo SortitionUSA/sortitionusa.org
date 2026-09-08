@@ -248,7 +248,7 @@ describe("a user's display name", () => {
 describe("who the co-chair picker shows an email address to", () => {
   // Regression: the picker labelled every option with adminLabelFor, which
   // always emits the address. /admin/design is reached with
-  // chapter.content.edit, which an editor holds, so that published the whole
+  // chapter.design.view, which an editor holds, so that published the whole
   // chapter roster to a role with no claim on the addresses. Reading one is
   // now its own capability, chapter.emails.view, which an editor lacks.
   async function labelsSeenBy(role: "admin" | "editor", slug: string): Promise<string[]> {
@@ -297,9 +297,11 @@ describe("who the co-chair picker shows an email address to", () => {
     const editorRoles = await getUserRoles(env.DB, editor.id);
     const adminRoles = await getUserRoles(env.DB, admin.id);
 
-    // The editor still reaches the Design page — it is the address, not the
-    // page, that chapter.emails.view withholds.
-    expect(can(editorRoles, "chapter.content.edit", { chapterId: chapter.id })).toBe(true);
+    // The editor still reaches the Design page and still sees who the members
+    // are — it is the address, not the page or the roster, that
+    // chapter.emails.view withholds.
+    expect(can(editorRoles, "chapter.design.view", { chapterId: chapter.id })).toBe(true);
+    expect(can(editorRoles, "chapter.members.view", { chapterId: chapter.id })).toBe(true);
     expect(can(editorRoles, "chapter.emails.view", { chapterId: chapter.id })).toBe(false);
     expect(can(adminRoles, "chapter.emails.view", { chapterId: chapter.id })).toBe(true);
   });

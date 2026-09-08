@@ -1,0 +1,98 @@
+import type { ChapterDesignUpdate } from "../db/chapters";
+import type { ChapterRow, ChapterVisibility } from "../db/types";
+import { changeSet, type ChangeSet } from "../rbac/changes";
+import { parseRichTextJson } from "../richtext/schema";
+import { readCochairs, sameCochairs, type ChapterCochair, type CochairSlot } from "./cochairs";
+
+/**
+ * What a submission of the Design form is asking for, once the handler has
+ * finished parsing it: settled values, no form quirks left.
+ */
+export interface DesignIntent {
+  description: string;
+  /**
+   * The document to store, already parsed and re-serialized — or `undefined`
+   * for "the form didn't submit a new one", which is the no-JS path's answer
+   * when the textarea came back exactly as it was rendered.
+   */
+  meetingLocationDoc: string | undefined;
+  acceptingMembers: boolean;
+  requiresApproval: boolean;
+  visibility: ChapterVisibility;
+  themeAccentKey: string;
+  timezone: string;
+  goal: string;
+  cochairs: Record<CochairSlot, ChapterCochair>;
+  /** Whether a file came with the form. Its key isn't known until it lands. */
+  replacingPhoto: boolean;
+}
+
+/**
+ * The stored document as the write path would serialize it.
+ *
+ * Compared this way rather than against the raw column so that a save which
+ * doesn't touch the location isn't charged for editing content: the editor
+ * round-trips the document through the same parser, and two identical
+ * documents can differ as strings over whitespace or key order alone. An
+ * unparseable column canonicalizes to "", which makes any submission a real
+ * change — the right answer, since storing the new one does fix the row.
+ */
+function storedMeetingLocationDoc(chapter: ChapterRow): string {
+  const parsed = parseRichTextJson(chapter.meeting_location_doc);
+  return parsed.ok ? JSON.stringify(parsed.doc) : "";
+}
+
+/**
+ * Every field of the Design form, against the capability that changing it
+ * needs. This is the whole of what the form is allowed to touch: the handler
+ * writes what this returns, so a field missing here is a field that cannot be
+ * saved, and a field with the wrong capability here is a field guarded by the
+ * wrong permission. Nothing else about the form decides either question.
+ */
+export function designChanges(chapter: ChapterRow, intent: DesignIntent): ChangeSet<ChapterDesignUpdate> {
+  const changes = changeSet<ChapterDesignUpdate>();
+
+  // The chapter's own prose: what it says about itself, and where it meets.
+  changes.field("description", "chapter.content.edit", chapter.description, intent.description);
+  changes.field("goal", "chapter.content.edit", chapter.goal, intent.goal);
+  if (intent.meetingLocationDoc !== undefined) {
+    changes.field(
+      "meetingLocationDoc",
+      "chapter.content.edit",
+      storedMeetingLocationDoc(chapter),
+      intent.meetingLocationDoc,
+    );
+  }
+
+  // Who may join, and who may read the page at all. The columns are 0/1, so
+  // they are compared as booleans — against the integer, every save would
+  // read as a change and quietly demand the capability for a toggle nobody
+  // touched.
+  changes.field(
+    "acceptingMembers",
+    "chapter.membership.settings.edit",
+    chapter.accepting_members === 1,
+    intent.acceptingMembers,
+  );
+  changes.field(
+    "requiresApproval",
+    "chapter.membership.settings.edit",
+    chapter.requires_approval === 1,
+    intent.requiresApproval,
+  );
+  changes.field("visibility", "chapter.visibility.edit", chapter.visibility, intent.visibility);
+
+  changes.field("themeAccentKey", "chapter.theme.edit", chapter.theme_accent_key, intent.themeAccentKey);
+  changes.field("timezone", "chapter.timezone.edit", chapter.timezone, intent.timezone);
+
+  // Both slots move together, as they do in the database: the update writes a
+  // slot whole, and comparing them as a pair keeps "changed" and "written"
+  // describing the same thing.
+  changes.field("cochairs", "chapter.cochairs.assign", readCochairs(chapter), intent.cochairs, sameCochairs);
+
+  // Not a field: the key exists only once the upload has succeeded, so the
+  // capability is required here and the bucket write happens after the check.
+  changes.effect("chapter.photo.manage", intent.replacingPhoto);
+
+  return changes;
+}

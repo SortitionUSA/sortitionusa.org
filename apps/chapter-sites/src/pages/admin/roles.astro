@@ -10,25 +10,46 @@ import { listPendingMembershipRequests } from "../../lib/db/membership";
 import { memberLabel } from "../../lib/accounts/profile";
 
 const { locals } = Astro;
-const denied = requireCapability(locals, "chapter.roles.grant");
+const denied = requireCapability(locals, "chapter.roles.view");
 if (denied) return denied;
 if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 
 const chapter = locals.tenant.chapter;
 const db = env.DB;
+// The page is gated on reading the grants; the pending queue is a second
+// capability, checked here rather than folded into the page gate so that a
+// reader who is ever given one and not the other sees the half they may see
+// instead of a 403. One role holds both today.
+const canSeePending = can(locals.roles, "chapter.membership.requests.view", {
+  chapterId: chapter.id,
+});
 const [grants, pending] = await Promise.all([
   listChapterRoleGrants(db, chapter.id),
-  listPendingMembershipRequests(db, chapter.id),
+  canSeePending ? listPendingMembershipRequests(db, chapter.id) : [],
 ]);
 
-// chapter.roles.grant gates the page; chapter.emails.view is what puts an
-// address on it, in the grants table and the pending requests alike. Every
-// role holding the first holds the second today, so this changes nothing now —
-// it means the addresses stop appearing if the two are ever pulled apart,
-// instead of the split silently not applying here. The grant-by-email form
-// below is not gated: it takes an address the admin already knows rather than
-// disclosing one.
+// chapter.roles.view gates the page; chapter.emails.view is what puts an
+// address on it, in the grants table and the pending requests alike. One role
+// holds both, so this withholds nothing from anyone who reaches the page —
+// but the addresses stop appearing the moment the two are held separately,
+// rather than the distinction quietly not applying here. The grant-by-email
+// form below is not gated: it takes an address the admin already knows rather
+// than disclosing one.
 const canSeeMemberEmails = can(locals.roles, "chapter.emails.view", { chapterId: chapter.id });
+
+// The writes this page offers, each checked as its action checks it, so that
+// the page only shows controls whose action would accept them. Each form is
+// still authorized by its action — this is what to show, not what to allow.
+// Approving is the pair, because it grants the applicant a role as well as
+// settling the request; denying is not.
+const canDecide = can(locals.roles, "chapter.membership.requests.decide", {
+  chapterId: chapter.id,
+});
+const canApprove = can(locals.roles, ["chapter.membership.requests.decide", "chapter.roles.grant"], {
+  chapterId: chapter.id,
+});
+const canGrant = can(locals.roles, "chapter.roles.grant", { chapterId: chapter.id });
+const canRevoke = can(locals.roles, "chapter.roles.revoke", { chapterId: chapter.id });
 
 const ROLES = ["admin", "coordinator", "editor", "member"] as const;
 ---
@@ -44,20 +65,24 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
           {pending.map((request) => (
             <Card>
               <p>{memberLabel(request, { withEmail: canSeeMemberEmails })}</p>
-              <div style="display: flex; gap: var(--space-2);">
-                <form method="POST" action={actions.roles.decideMembership}>
-                  <input type="hidden" name="requestId" value={request.id} />
-                  <input type="hidden" name="decision" value="approved" />
-                  <Button type="submit">Approve</Button>
-                </form>
-                <form method="POST" action={actions.roles.decideMembership}>
-                  <input type="hidden" name="requestId" value={request.id} />
-                  <input type="hidden" name="decision" value="denied" />
-                  <Button type="submit" variant="secondary">
-                    Deny
-                  </Button>
-                </form>
-              </div>
+              {canDecide && (
+                <div style="display: flex; gap: var(--space-2);">
+                  {canApprove && (
+                    <form method="POST" action={actions.roles.decideMembership}>
+                      <input type="hidden" name="requestId" value={request.id} />
+                      <input type="hidden" name="decision" value="approved" />
+                      <Button type="submit">Approve</Button>
+                    </form>
+                  )}
+                  <form method="POST" action={actions.roles.decideMembership}>
+                    <input type="hidden" name="requestId" value={request.id} />
+                    <input type="hidden" name="decision" value="denied" />
+                    <Button type="submit" variant="secondary">
+                      Deny
+                    </Button>
+                  </form>
+                </div>
+              )}
             </Card>
           ))}
         </div>
@@ -65,26 +90,34 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
     )
   }
 
-  <section style="margin-bottom: var(--space-5);">
-    <h2>Grant a role</h2>
-    <form
-      method="POST"
-      action={actions.roles.grant}
-      style="display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap;"
-    >
-      <div>
-        <label for="email">Email</label><br />
-        <input id="email" name="email" type="email" required />
-      </div>
-      <div>
-        <label for="role">Role</label><br />
-        <select id="role" name="role">
-          {ROLES.map((role) => <option value={role}>{role}</option>)}
-        </select>
-      </div>
-      <Button type="submit">Grant</Button>
-    </form>
-  </section>
+  {
+    canGrant && (
+      <section style="margin-bottom: var(--space-5);">
+        <h2>Grant a role</h2>
+        <form
+          method="POST"
+          action={actions.roles.grant}
+          style="display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap;"
+        >
+          <div>
+            <label for="email">Email</label>
+            <br />
+            <input id="email" name="email" type="email" required />
+          </div>
+          <div>
+            <label for="role">Role</label>
+            <br />
+            <select id="role" name="role">
+              {ROLES.map((role) => (
+                <option value={role}>{role}</option>
+              ))}
+            </select>
+          </div>
+          <Button type="submit">Grant</Button>
+        </form>
+      </section>
+    )
+  }
 
   <section>
     <h2>Current roles</h2>
@@ -103,11 +136,13 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
               <td>{memberLabel(grant, { withEmail: canSeeMemberEmails })}</td>
               <td>{grant.role}</td>
               <td>
-                <form method="POST" action={actions.roles.revoke}>
-                  <input type="hidden" name="userId" value={grant.user_id} />
-                  <input type="hidden" name="role" value={grant.role} />
-                  <button type="submit">Revoke</button>
-                </form>
+                {canRevoke && (
+                  <form method="POST" action={actions.roles.revoke}>
+                    <input type="hidden" name="userId" value={grant.user_id} />
+                    <input type="hidden" name="role" value={grant.role} />
+                    <button type="submit">Revoke</button>
+                  </form>
+                )}
               </td>
             </tr>
           ))

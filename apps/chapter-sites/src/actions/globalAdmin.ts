@@ -8,7 +8,7 @@ import { findOrCreateUser } from "../lib/db/users";
 const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
 const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
 
-export const addChapter = defineGlobalAction("global.chapters.manage", {
+export const addChapter = defineGlobalAction("global.chapters.create", {
   input: z.object({
     slug: z.string().regex(SLUG_PATTERN, "Lowercase letters, numbers, hyphens only."),
     displayName: z.string().min(1).max(200),
@@ -24,7 +24,7 @@ export const addChapter = defineGlobalAction("global.chapters.manage", {
   },
 });
 
-export const removeChapter = defineGlobalAction("global.chapters.manage", {
+export const removeChapter = defineGlobalAction("global.chapters.remove", {
   input: z.object({ chapterId: z.string() }),
   handler: async (input, context) => {
     await setChapterStatus(db(context), input.chapterId, "removed");
@@ -32,7 +32,7 @@ export const removeChapter = defineGlobalAction("global.chapters.manage", {
   },
 });
 
-export const reactivateChapter = defineGlobalAction("global.chapters.manage", {
+export const reactivateChapter = defineGlobalAction("global.chapters.reactivate", {
   input: z.object({ chapterId: z.string() }),
   handler: async (input, context) => {
     await setChapterStatus(db(context), input.chapterId, "active");
@@ -40,7 +40,7 @@ export const reactivateChapter = defineGlobalAction("global.chapters.manage", {
   },
 });
 
-export const grantGlobalRole = defineGlobalAction("global.roles.grant", {
+export const grantGlobalRole = defineGlobalAction("global.admins.grant", {
   input: z.object({ email: z.email() }),
   handler: async (input, context) => {
     const database = db(context);
@@ -50,7 +50,7 @@ export const grantGlobalRole = defineGlobalAction("global.roles.grant", {
   },
 });
 
-export const revokeGlobalRole = defineGlobalAction("global.roles.grant", {
+export const revokeGlobalRole = defineGlobalAction("global.admins.revoke", {
   input: z.object({ userId: z.string() }),
   handler: async (input, context) => {
     await revokeRole(db(context), input.userId, null, "admin");
@@ -58,7 +58,7 @@ export const revokeGlobalRole = defineGlobalAction("global.roles.grant", {
   },
 });
 
-export const grantChapterRole = defineGlobalAction("global.roles.grant", {
+export const grantChapterRole = defineGlobalAction("global.chapters.roles.grant", {
   input: z.object({ chapterId: z.string(), email: z.email(), role: ROLE_ENUM }),
   handler: async (input, context) => {
     const database = db(context);
@@ -68,7 +68,7 @@ export const grantChapterRole = defineGlobalAction("global.roles.grant", {
   },
 });
 
-export const revokeChapterRole = defineGlobalAction("global.roles.grant", {
+export const revokeChapterRole = defineGlobalAction("global.chapters.roles.revoke", {
   input: z.object({ chapterId: z.string(), userId: z.string(), role: ROLE_ENUM }),
   handler: async (input, context) => {
     await revokeRole(db(context), input.userId, input.chapterId, input.role);

@@ -1,6 +1,6 @@
 import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
-import { bucket, db, defineChapterAction } from "./_shared";
+import { bucket, db, defineChapterUpdateAction } from "./_shared";
 import { updateChapterDesign } from "../lib/db/chapters";
 import { isChapterMember } from "../lib/db/roles";
 import {
@@ -10,6 +10,7 @@ import {
   type ChapterCochair,
   type CochairSlot,
 } from "../lib/chapters/cochairs";
+import { designChanges } from "../lib/chapters/designChanges";
 import { replaceChapterPhoto } from "../lib/r2/upload";
 import {
   MAX_DOC_JSON_BYTES,
@@ -57,7 +58,23 @@ const cochairFields = () => ({
     .transform((v) => (v ?? "").trim()),
 });
 
-export const updateSettings = defineChapterAction("chapter.content.edit", {
+/**
+ * The floor: being able to open the form at all.
+ *
+ * What each field of it needs is decided per field, against what the save
+ * actually changes: `changes` below declares the mapping, and
+ * defineChapterUpdateAction checks every capability it names before this
+ * handler runs. Requiring the union here instead would mean an account
+ * allowed to edit the description could not save one until it was also
+ * trusted with the chapter's visibility, because the form posts every field
+ * either way.
+ *
+ * A view capability is the right floor for a write because this form is the
+ * only way to reach the action: a caller who may not open it is refused here,
+ * before a diff is computed against a chapter's stored row, rather than
+ * discovering field by field that they may change nothing.
+ */
+export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
   input: z.object({
     // An emptied textarea arrives as null (Astro maps a blank form field to
     // null unless the outermost validator is .optional()), so accept null
@@ -115,39 +132,40 @@ export const updateSettings = defineChapterAction("chapter.content.edit", {
     cochair2Name: cochairFields().name,
     photo: z.instanceof(File).optional(),
   }),
-  handler: async (input, context, chapter) => {
-    const database = db(context);
+  /**
+   * What this submission is asking the chapter to become, field by field,
+   * each against the capability that changing it needs.
+   *
+   * Pure on purpose: defineChapterUpdateAction runs this to work out what the
+   * save needs permission for, which is necessarily before it knows the
+   * caller has it. Anything with an effect — checking a co-chair against the
+   * roster, putting a photo in the bucket — belongs in the handler, on the
+   * far side of the check.
+   */
+  changes: (input, chapter) => {
+    // What each slot is being asked to become. Read out of the form only —
+    // the ids are not checked against anything yet, because nothing has been
+    // authorized yet and a lookup is a question about a real person.
+    const slots = COCHAIR_SLOTS.reduce<Record<CochairSlot, ChapterCochair>>(
+      (acc, slot) => {
+        const kind = slot === 1 ? input.cochair1Kind : input.cochair2Kind;
+        const userId = slot === 1 ? input.cochair1UserId : input.cochair2UserId;
+        const name = slot === 1 ? input.cochair1Name : input.cochair2Name;
 
-    // Co-chairs, one slot at a time. A `member` slot is the only field on
-    // this form that names another *person*, so the id is checked against
-    // this chapter's role grants before it is stored: `chapter` is the
-    // authorized chapter from defineChapterAction, never anything the form
-    // said, so a forged id can at most name someone who is already a member
-    // here. Without this check a chapter admin could paste any user id and
-    // publish that account as their co-chair.
-    const slots: Partial<Record<CochairSlot, ChapterCochair>> = {};
-    for (const slot of COCHAIR_SLOTS) {
-      const kind = slot === 1 ? input.cochair1Kind : input.cochair2Kind;
-      const userId = slot === 1 ? input.cochair1UserId : input.cochair2UserId;
-      const name = slot === 1 ? input.cochair1Name : input.cochair2Name;
-
-      if (kind === "member" && userId !== "") {
-        if (!(await isChapterMember(database, chapter.id, userId))) {
-          throw new ActionError({
-            code: "BAD_REQUEST",
-            message: "A co-chair must be someone with a role in this chapter.",
-          });
+        if (kind === "member" && userId !== "") {
+          acc[slot] = { kind: "member", userId };
+        } else if (kind === "text" && name !== "") {
+          acc[slot] = { kind: "text", name };
+        } else {
+          // Covers "none" as well as a form that chose a kind but left its
+          // value blank: an empty slot is the honest reading of both, and the
+          // db layer clears the other half either way.
+          acc[slot] = { kind: "none" };
         }
-        slots[slot] = { kind: "member", userId };
-      } else if (kind === "text" && name !== "") {
-        slots[slot] = { kind: "text", name };
-      } else {
-        // Covers "none" as well as a form that chose a kind but left its
-        // value blank: an empty slot is the honest reading of both, and the
-        // db layer clears the other half either way.
-        slots[slot] = { kind: "none" };
-      }
-    }
+        return acc;
+      },
+      { 1: { kind: "none" }, 2: { kind: "none" } },
+    );
 
     // `undefined` leaves the stored document untouched — see below for why
     // that matters more than it looks.
@@ -189,6 +207,43 @@ export const updateSettings = defineChapterAction("chapter.content.edit", {
       }
     }
 
+    return designChanges(chapter, {
+      description: input.description,
+      meetingLocationDoc,
+      acceptingMembers: input.acceptingMembers,
+      requiresApproval: input.requiresApproval,
+      visibility: input.restrictToMembers ? "members_only" : "public",
+      themeAccentKey: input.themeAccentKey,
+      timezone: input.timezone,
+      goal: input.goal,
+      cochairs: slots,
+      replacingPhoto: Boolean(input.photo && input.photo.size > 0),
+    });
+  },
+  handler: async (input, context, chapter, update) => {
+    const database = db(context);
+
+    // A `member` slot is the only field on this form that names another
+    // *person*, so the id is checked against this chapter's role grants
+    // before it is stored — a forged id can at most name someone who already
+    // holds a role here. Without this check a chapter admin could paste any
+    // user id and publish that account as their co-chair. Only the slots
+    // actually being written are checked: a stored co-chair who has since
+    // lost their role is not this save's business, and rejecting the save
+    // over one would strand every other field behind it.
+    for (const slot of COCHAIR_SLOTS) {
+      const cochair = update.cochairs?.[slot];
+      if (cochair?.kind !== "member") continue;
+      if (!(await isChapterMember(database, chapter.id, cochair.userId))) {
+        throw new ActionError({
+          code: "BAD_REQUEST",
+          message: "A co-chair must be someone with a role in this chapter.",
+        });
+      }
+    }
+
+    // After the check, never before: an upload is a write to the bucket, and
+    // a caller without chapter.photo.manage must not be able to spend one.
     let groupPhotoKey: string | undefined;
     if (input.photo && input.photo.size > 0) {
       const uploaded = await replaceChapterPhoto(
@@ -203,18 +258,13 @@ export const updateSettings = defineChapterAction("chapter.content.edit", {
       groupPhotoKey = uploaded.key;
     }
 
+    // `update` is what the wrapper cleared, and the only thing written: build
+    // an object out of `input` here instead and the per-field check has been
+    // walked around. The photo key is the one addition, and it is the result
+    // of the upload the `chapter.photo.manage` effect authorized — not a
+    // field the form submitted.
     await updateChapterDesign(database, chapter.id, {
-      description: input.description,
-      // Always re-serialized from the parsed document above, never echoed
-      // from the input; omitted entirely when the location wasn't edited.
-      ...(meetingLocationDoc !== undefined ? { meetingLocationDoc } : {}),
-      acceptingMembers: input.acceptingMembers,
-      requiresApproval: input.requiresApproval,
-      visibility: input.restrictToMembers ? "members_only" : "public",
-      themeAccentKey: input.themeAccentKey,
-      timezone: input.timezone,
-      goal: input.goal,
-      cochairs: slots,
+      ...update,
       ...(groupPhotoKey ? { groupPhotoKey } : {}),
     });
 

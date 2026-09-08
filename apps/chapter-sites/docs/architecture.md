@@ -127,8 +127,33 @@ Every write goes through an action in `src/actions/` and every action starts
 with a capability check:
 
 ```ts
-const chapter = requireChapterCapability(context, "chapter.events.manage");
+const chapter = requireChapterCapability(context, "chapter.events.create");
 ```
+
+Capabilities are narrow — one names one action — so a handler that does several
+separable things names each one, and the check is _and_:
+
+```ts
+requireChapterCapability(context, ["chapter.membership.requests.decide", "chapter.roles.grant"]);
+```
+
+A form is the awkward case: it posts every field it renders, so checking it as
+one thing charges the widest of its capabilities for touching any of it.
+`defineChapterUpdateAction` takes a `changes` callback that pairs each field
+with the capability changing it needs, checks the ones the submission actually
+changes before the handler runs, and hands the handler the authorized update:
+
+```ts
+export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
+  input: FORM,
+  changes: (input, chapter) => designChanges(chapter /* … */),
+  handler: async (input, context, chapter, update) => {
+    await updateChapterDesign(db(context), chapter.id, update);
+  },
+});
+```
+
+See [auth.md](auth.md#change-scoped-checks).
 
 `defineUserAction` is the one wrapper without a capability, used by
 `account.updateProfile`. There is no permission that would describe "may edit

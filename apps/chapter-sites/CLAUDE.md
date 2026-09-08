@@ -42,9 +42,33 @@ never a form field, query parameter, or path segment. `requireChapterCapability`
 returns the chapter row so handlers can't drift cross-tenant. Chapter-scoped
 queries take the chapter id in the `WHERE` clause.
 
+**Capabilities are narrow, and a requirement can be several of them.** One
+capability names one action, not one job — `chapter.events.create` and
+`chapter.events.cancel`, not `chapter.events.manage`. A request that does
+several separable things names each one, and a list means _and_. Splitting a
+capability further must not move an authorization — every role that held the
+old name holds all the new ones. A capability nothing checks is worse than
+none: it reads as a guarantee and enforces nothing, and one granted to nobody
+can only ever be refused, so the compiler rejects it
+(`NoUngrantedCapability`). Nobody is exempt from the table, including the
+global admin: their grant carries every chapter capability explicitly rather
+than bypassing the check.
+
+**A capability is required when the request exercises it, not when the form
+mentions it.** A form posts every field it renders, so checking it as one
+thing makes the widest of its capabilities the price of touching any of it.
+`defineChapterUpdateAction` takes a `changes` callback declaring each field
+against the capability changing it needs, checks the ones the submission
+actually changes before the handler runs, and hands the handler the authorized
+update. Approving a membership request grants a role, so `chapter.roles.grant`
+is checked on that branch and not on denial. What keeps this honest: a field
+the diff calls unchanged must not be written either, so write the update you
+were handed and nothing else (reading a change set open in an action is an
+ESLint error).
+
 **Every mutation is an Astro action, and every action carries a capability
 check.** Actions are built with `defineChapterAction` / `defineGlobalAction`
-from `src/actions/_shared.ts`, which take the capability as a required argument
+from `src/actions/_shared.ts`, which take the requirement as a required argument
 and hand the authorized chapter to the handler — so an unguarded action can't
 be written rather than merely being caught in review. The single exception is
 `defineUserAction`, for the one thing no capability describes: editing your own
@@ -97,8 +121,8 @@ file types come from magic bytes, not filenames.
 | ------------------- | ---------------------------------------------------------------- |
 | SQL                 | `src/lib/db/<table>.ts` — nowhere else                           |
 | A row shape         | `src/lib/db/types.ts`, mirroring the `CHECK` constraint          |
-| A write path        | `src/actions/`                                                   |
-| A new permission    | `src/lib/rbac/capabilities.ts`, then the checks                  |
+| A write path        | `src/actions/`, per-field capabilities in the `changes` callback |
+| A new permission    | `src/lib/rbac/capabilities.ts`, a role that holds it, the checks |
 | A chapter setting   | A column, `ChapterDesignUpdate`, the action, the Design form     |
 | Domain logic        | `src/lib/<area>/`, keeping D1 access in `lib/db`                 |
 | A chapter page      | `src/pages/`                                                     |

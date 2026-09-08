@@ -1,6 +1,11 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedUser } from "../helpers/seed";
+import { designChanges, type DesignIntent } from "../../src/lib/chapters/designChanges";
+import { readCochairs } from "../../src/lib/chapters/cochairs";
+import { parseRichTextJson } from "../../src/lib/richtext/schema";
+import { getChapterById } from "../../src/lib/db/chapters";
+import type { ChapterRow } from "../../src/lib/db/types";
 import { updateChapterDesign } from "../../src/lib/db/chapters";
 import { listActiveEvents, createEvent } from "../../src/lib/db/events";
 import { expandOccurrences } from "../../src/lib/events/occurrences";
@@ -82,5 +87,118 @@ describe("chapter timezone", () => {
       .bind(chapter.id)
       .first<{ timezone: string }>();
     expect(resolveChapterTimezone(row!.timezone)).toBe(DEFAULT_CHAPTER_TIMEZONE);
+  });
+});
+
+/**
+ * The Design form posts every field on every save, so what a save is allowed
+ * to do is decided by what it actually changes. These run the diff against a
+ * chapter row that has been through D1 — the column types are the thing that
+ * bites, `accepting_members` being 0/1 where the form says true/false.
+ */
+describe("what a Design save changes decides what it needs", () => {
+  /**
+   * The form as rendered off this row, with nothing edited.
+   *
+   * The location is the document the editor would post back: it seeds itself
+   * from the stored one and re-serializes on submit, which is not the column
+   * byte for byte — an empty column, for instance, comes back as an empty
+   * document. That round trip is exactly what the diff has to see through.
+   */
+  function asRendered(chapter: ChapterRow, overrides: Partial<DesignIntent> = {}): DesignIntent {
+    const stored = parseRichTextJson(chapter.meeting_location_doc);
+    return {
+      description: chapter.description,
+      meetingLocationDoc: stored.ok ? JSON.stringify(stored.doc) : "",
+      acceptingMembers: chapter.accepting_members === 1,
+      requiresApproval: chapter.requires_approval === 1,
+      visibility: chapter.visibility,
+      themeAccentKey: chapter.theme_accent_key,
+      timezone: chapter.timezone,
+      goal: chapter.goal,
+      cochairs: readCochairs(chapter),
+      replacingPhoto: false,
+      ...overrides,
+    };
+  }
+
+  it("asks for no capability and writes no column when the form comes back as it went out", async () => {
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "chg-none", displayName: "None" },
+      { description: "As it was", themeAccentKey: "teal", goal: "Local Meet Ups" },
+    );
+
+    const { capabilities, update } = designChanges(chapter, asRendered(chapter)).pending();
+    expect(capabilities).toEqual([]);
+    expect(update).toEqual({});
+
+    // And the write is a no-op all the way down: updated_at is the tell, since
+    // updateChapterDesign stamps it on any real write.
+    await updateChapterDesign(env.DB, chapter.id, update);
+    const after = await getChapterById(env.DB, chapter.id);
+    expect(after).toEqual(chapter);
+  });
+
+  it("asks for one capability and moves one column when one field was edited", async () => {
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "chg-one", displayName: "One" },
+      { description: "As it was", themeAccentKey: "teal" },
+    );
+
+    const { capabilities, update } = designChanges(
+      chapter,
+      asRendered(chapter, { themeAccentKey: "amber" }),
+    ).pending();
+
+    expect(capabilities).toEqual(["chapter.theme.edit"]);
+
+    await updateChapterDesign(env.DB, chapter.id, update);
+    const after = (await getChapterById(env.DB, chapter.id))!;
+    expect(after.theme_accent_key).toBe("amber");
+    // Everything else untouched — the fields the save never asked to write.
+    expect(after.description).toBe(chapter.description);
+    expect(after.visibility).toBe(chapter.visibility);
+    expect(after.timezone).toBe(chapter.timezone);
+    expect(after.accepting_members).toBe(chapter.accepting_members);
+  });
+
+  it("does not charge a settings capability for a membership toggle nobody moved", async () => {
+    // Regression bait: comparing the form's booleans against the columns'
+    // 0/1 makes every save look like it flipped both switches, which puts
+    // chapter.membership.settings.edit in front of a save that only fixed a
+    // typo in the description.
+    const chapter = await seedChapter(env.DB, { slug: "chg-bools", displayName: "Bools" });
+    // The premise: D1 hands these back as integers, not booleans.
+    expect(typeof chapter.accepting_members).toBe("number");
+
+    const { capabilities } = designChanges(
+      chapter,
+      asRendered(chapter, { description: "Fixed a typo" }),
+    ).pending();
+
+    expect(capabilities).toEqual(["chapter.content.edit"]);
+  });
+
+  it("counts a co-chair slot pointing at a different member", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "chg-cochair", displayName: "Cochair" });
+    const member = await seedUser(env.DB, "chg-cochair-member@example.com");
+
+    const { capabilities, update } = designChanges(
+      chapter,
+      asRendered(chapter, {
+        cochairs: { 1: { kind: "member", userId: member.id }, 2: { kind: "none" } },
+      }),
+    ).pending();
+
+    expect(capabilities).toEqual(["chapter.cochairs.assign"]);
+
+    await updateChapterDesign(env.DB, chapter.id, update);
+    const after = (await getChapterById(env.DB, chapter.id))!;
+    expect(readCochairs(after)).toEqual({
+      1: { kind: "member", userId: member.id },
+      2: { kind: "none" },
+    });
   });
 });

@@ -38,6 +38,19 @@ describe("the TypeScript token mirror matches tokens.css", () => {
     }
   });
 
+  it("mirrors literal values, never a var() alias", () => {
+    // A token defined as `var(--something-else)` would satisfy the equality
+    // check above and then arrive in an inbox as that literal text: the email
+    // and the sign-in confirmation page can't resolve custom properties, which
+    // is the whole reason this mirror exists. So the ramp stays flat — every
+    // colour in :root is its own hex, not an alias into a scale.
+    for (const [name, value] of Object.entries(TOKENS)) {
+      expect(value, `${name} is mirrored as a var(), which string-built HTML can't resolve`).not.toContain(
+        "var(",
+      );
+    }
+  });
+
   it("mirrors every colour the stylesheet defines", () => {
     // Colours specifically: they're what the string-rendered surfaces use, so
     // a new one that never reaches tokens.ts is a new way for the email to

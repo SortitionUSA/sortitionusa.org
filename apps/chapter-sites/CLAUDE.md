@@ -5,12 +5,13 @@ what the project is; this file is about how to change it safely.
 
 ## What this is, in one paragraph
 
-A single Astro app deployed as one Cloudflare Worker, serving every SortitionUSA
+A single Astro app deployed as one Cloudflare Worker, serving every Sortition USA
 local chapter from its own subdomain (`dc.sortitionusa.org`) plus a global admin
 site (`local.sortitionusa.org`). D1 for data, R2 for uploads, Resend for email,
 magic links for login. Tenancy is derived from the `Host` header on every
 request. Deeper detail: [docs/architecture.md](docs/architecture.md),
 [docs/auth.md](docs/auth.md), [docs/data-model.md](docs/data-model.md),
+[docs/design-system.md](docs/design-system.md),
 [docs/testing.md](docs/testing.md).
 
 ## Commands
@@ -98,6 +99,8 @@ file types come from magic bytes, not filenames.
 | A chapter page      | `src/pages/`                                                     |
 | A global admin page | `src/pages/global/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts` |
 | Visual changes      | `src/theme/tokens.css` and `src/theme/components/`               |
+| User-facing copy    | Follow [docs/design-system.md](docs/design-system.md#7-words)    |
+| A chapter accent    | `src/theme/palette.ts` — one entry, three values                 |
 | A schema change     | A new numbered file in `migrations/`, explaining why             |
 
 ## Testing expectations

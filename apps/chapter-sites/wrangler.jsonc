@@ -19,6 +19,19 @@
   // `workers_dev` needs no such line: wrangler defaults it to false whenever
   // an environment declares `routes`, which both of ours do.
   "preview_urls": false,
+  // No `limits` block here on purpose. `cpu_ms` is a Workers Paid setting and
+  // the deploy API rejects it on the Free plan, so leaving it in fails every
+  // deploy instead of capping anything. Nothing is lost while we are on Free:
+  // it already stops an invocation at 10ms of CPU and bills nothing either
+  // way. Restore this on upgrading to Paid —
+  //
+  //   "limits": { "cpu_ms": 50 },
+  //
+  // set once at this level, since `limits` is inheritable unlike the bindings
+  // below it. Cloudflare sells no spend cap, so a runaway loop would otherwise
+  // bill CPU on every request until someone noticed; 50ms kills one with
+  // Error 1102 while leaving normal SSR — auth, tenancy, a few D1 queries —
+  // far below it.
   "assets": {
     "binding": "ASSETS",
     // astro build's Cloudflare adapter emits static assets under

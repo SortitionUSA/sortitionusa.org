@@ -61,7 +61,9 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
   // for style attributes, where the font stack's quotes would end the
   // attribute. getBrandColor falls back to the default for an unknown key,
   // the same resolution BaseLayout does.
-  const accent = prompt.accentKey ? getBrandColor(prompt.accentKey).hex : TOKENS["--color-accent"];
+  const theme = prompt.accentKey ? getBrandColor(prompt.accentKey) : null;
+  const accent = theme?.hex ?? TOKENS["--color-accent"];
+  const accentHover = theme?.hoverHex ?? TOKENS["--color-accent-hover"];
   const html = `<!doctype html>
 <html lang="en">
   <head>
@@ -75,14 +77,20 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
         background: ${TOKENS["--color-background"]};
         color: ${TOKENS["--color-text"]};
         font-family: ${TOKENS["--font-sans"]};
-        line-height: 1.5;
+        line-height: ${TOKENS["--line-height-body"]};
+        -webkit-font-smoothing: antialiased;
       }
       main { max-width: 420px; margin: 0 auto; padding: 4rem 1rem; }
-      h1 { font-size: 1.5rem; }
+      h1 {
+        font-family: ${TOKENS["--font-display"]};
+        font-size: 1.5rem;
+        line-height: 1.15;
+        letter-spacing: -0.025em;
+      }
       .card {
         background: ${TOKENS["--color-surface"]};
         border: 1px solid ${TOKENS["--color-border"]};
-        border-radius: ${TOKENS["--radius"]};
+        border-radius: ${TOKENS["--radius-lg"]};
         padding: 1rem;
       }
       .email { font-weight: 600; overflow-wrap: anywhere; }
@@ -96,6 +104,7 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
         color: ${TOKENS["--color-accent-contrast"]};
         cursor: pointer;
       }
+      button:hover { background: ${accentHover}; }
       .cancel { display: inline-block; margin-top: 1rem; color: ${accent}; }
     </style>
   </head>

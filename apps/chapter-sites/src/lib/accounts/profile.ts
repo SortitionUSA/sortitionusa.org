@@ -28,3 +28,26 @@ export function adminLabelFor(user: { email: string; display_name: string }): st
   const name = user.display_name.trim();
   return name ? `${name} (${user.email})` : user.email;
 }
+
+/**
+ * Shown for a member with no display name, to a reader who may not see the
+ * address. Deliberately not a fallback to the email: see displayNameOf.
+ */
+export const UNNAMED_MEMBER_LABEL = "Member (no name set)";
+
+/**
+ * How to label a member in the co-chair picker, where the reader may not be
+ * entitled to the address.
+ *
+ * The Design form is reached with `chapter.content.edit`, which an editor
+ * holds, but a chapter's roster of addresses otherwise lives behind
+ * `chapter.roles.grant` on /admin/roles. Labelling the options with
+ * adminLabelFor would hand every editor the address of everyone holding any
+ * role in the chapter, so the address is added only for a reader who could
+ * already have read it there. Everyone else gets the account name, which is
+ * what the form's own help text promises.
+ */
+export function memberPickerLabel(user: UserRow, opts: { withEmail: boolean }): string {
+  if (opts.withEmail) return adminLabelFor(user);
+  return displayNameOf(user) ?? UNNAMED_MEMBER_LABEL;
+}

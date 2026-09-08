@@ -2,7 +2,9 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { updateChapterDesign } from "../../src/lib/db/chapters";
-import { isChapterMember, listChapterMembers } from "../../src/lib/db/roles";
+import { getUserRoles, isChapterMember, listChapterMembers } from "../../src/lib/db/roles";
+import { can } from "../../src/lib/rbac/authorize";
+import { memberPickerLabel } from "../../src/lib/accounts/profile";
 import { getUsersByIds, setUserDisplayName } from "../../src/lib/db/users";
 import { cochairDisplayNames, cochairUserIds, readCochairs } from "../../src/lib/chapters/cochairs";
 import type { ChapterRow } from "../../src/lib/db/types";
@@ -240,5 +242,48 @@ describe("a user's display name", () => {
 
     const users = await getUsersByIds(env.DB, [dana.id, sam.id]);
     expect(users.get(sam.id)!.display_name).toBe("");
+  });
+});
+
+describe("who the co-chair picker shows an email address to", () => {
+  // Regression: the picker labelled every option with adminLabelFor, which
+  // always emits the address. /admin/design is reached with
+  // chapter.content.edit, which an editor holds, so that published the whole
+  // chapter roster to a role that could not otherwise list it — the addresses
+  // live behind chapter.roles.grant on /admin/roles.
+  async function labelsSeenBy(role: "admin" | "editor", slug: string): Promise<string[]> {
+    const chapter = await seedChapter(env.DB, { slug, displayName: slug });
+    const named = await seedUser(env.DB, `${slug}-named@example.com`);
+    const unnamed = await seedUser(env.DB, `${slug}-unnamed@example.com`);
+    await seedRole(env.DB, named.id, chapter.id, "member");
+    await seedRole(env.DB, unnamed.id, chapter.id, "member");
+    await setUserDisplayName(env.DB, named.id, "Dana Ruiz");
+
+    // The viewer holds a role here too, so they appear in their own picker.
+    const viewer = await seedUser(env.DB, `${slug}-viewer@example.com`);
+    await seedRole(env.DB, viewer.id, chapter.id, role);
+    await setUserDisplayName(env.DB, viewer.id, "Viewer");
+
+    const roles = await getUserRoles(env.DB, viewer.id);
+    const withEmail = can(roles, "chapter.roles.grant", { chapterId: chapter.id });
+    const members = await listChapterMembers(env.DB, chapter.id);
+    return members.map((m) => memberPickerLabel(m, { withEmail }));
+  }
+
+  it("shows an editor names only, never an address", async () => {
+    const labels = await labelsSeenBy("editor", "cc-editor");
+
+    expect(labels).toEqual(["Dana Ruiz", "Viewer", "Member (no name set)"]);
+    expect(labels.join(" ")).not.toContain("@");
+  });
+
+  it("still shows an admin the address, which is what tells two people apart", async () => {
+    const labels = await labelsSeenBy("admin", "cc-admin");
+
+    expect(labels).toEqual([
+      "Dana Ruiz (cc-admin-named@example.com)",
+      "Viewer (cc-admin-viewer@example.com)",
+      "cc-admin-unnamed@example.com",
+    ]);
   });
 });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sendEmail, type EmailEnv } from "../../src/lib/auth/email";
+import { formatFromHeader, sendEmail, type EmailEnv } from "../../src/lib/auth/email";
 
 const BASE_ENV: EmailEnv = {
   RESEND_API_KEY: "re_test",
@@ -66,5 +66,33 @@ describe("sendEmail", () => {
     // throw is what puts the reason in the logs rather than losing the mail
     // silently.
     await expect(sendEmail(BASE_ENV, message)).rejects.toThrow(/403/);
+  });
+});
+
+describe("formatFromHeader", () => {
+  it("quotes the name so the environment survives the parse", () => {
+    expect(formatFromHeader("Sortition USA (staging)", "no-reply@sortitionusa.dev")).toBe(
+      '"Sortition USA (staging)" <no-reply@sortitionusa.dev>',
+    );
+  });
+
+  it("escapes a quote and a backslash rather than ending the quoted string", () => {
+    expect(formatFromHeader('A "B" \\ C', "x@y.z")).toBe('"A \\"B\\" \\\\ C" <x@y.z>');
+  });
+
+  it("drops CR and LF, which quoting does not neutralise", () => {
+    // A newline in a display name ends the From header and starts whatever
+    // follows it. Both values are static env vars today, so this is a guard
+    // for the day the name becomes per-chapter, not a live hole.
+    const header = formatFromHeader("Evil\r\nBcc: victim@example.com", "no-reply@sortitionusa.dev");
+
+    expect(header).not.toMatch(/[\r\n]/);
+    expect(header).toBe('"EvilBcc: victim@example.com" <no-reply@sortitionusa.dev>');
+  });
+
+  it("drops control characters from the address too", () => {
+    expect(formatFromHeader("Name", "no-reply@sortitionusa.dev\r\nX: y")).toBe(
+      '"Name" <no-reply@sortitionusa.devX: y>',
+    );
   });
 });

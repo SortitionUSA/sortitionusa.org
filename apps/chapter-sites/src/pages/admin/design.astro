@@ -3,13 +3,13 @@ import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import Button from "../../theme/components/Button.astro";
-import { requireCapability } from "../../lib/rbac/authorize";
+import { can, requireCapability } from "../../lib/rbac/authorize";
 import { BRAND_PALETTE } from "../../theme/palette";
 import { parseRichTextJson } from "../../lib/richtext/schema";
 import { richTextToPlainText } from "../../lib/richtext/render";
 import { CHAPTER_TIMEZONES } from "../../lib/time/timezones";
 import { listChapterMembers } from "../../lib/db/roles";
-import { adminLabelFor, displayNameOf } from "../../lib/accounts/profile";
+import { displayNameOf, memberPickerLabel } from "../../lib/accounts/profile";
 import {
   COCHAIR_SLOTS,
   MAX_COCHAIR_NAME_LENGTH,
@@ -35,6 +35,12 @@ const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
 // action re-checks the submitted id against the same list — the <select> is a
 // convenience, not the control.
 const members = await listChapterMembers(env.DB, chapter.id);
+
+// An editor reaches this page with chapter.content.edit, but the roster of
+// addresses belongs to chapter.roles.grant over on /admin/roles. Only a reader
+// who could already list them there gets them in the picker; everyone else
+// picks by account name.
+const canSeeMemberEmails = can(locals.roles, "chapter.roles.grant", { chapterId: chapter.id });
 
 const cochairs = COCHAIR_SLOTS.map((slot) => {
   const current = readCochair(chapter, slot);
@@ -163,8 +169,8 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
     <fieldset class="cochairs">
       <legend>Co-chairs</legend>
       <p style="color: var(--color-text-muted); font-size: 0.85rem; margin-top: 0;">
-        Each co-chair is either someone with a role in this chapter, or a name typed in by hand. Members are
-        shown by the name they set on their own account — never by their email address.
+        Each co-chair is either someone with a role in this chapter, or a name typed in by hand. On the home
+        page a member appears by the name they set on their own account — never by their email address.
       </p>
       {
         cochairs.map(({ slot, current, unnamed }) => (
@@ -197,7 +203,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
                   value={member.id}
                   selected={current.kind === "member" && current.userId === member.id}
                 >
-                  {adminLabelFor(member)}
+                  {memberPickerLabel(member, { withEmail: canSeeMemberEmails })}
                 </option>
               ))}
             </select>

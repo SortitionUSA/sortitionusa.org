@@ -29,7 +29,19 @@ export interface SendEmailInput {
  * beats deciding per name, and a quoted bare word is still a bare word.
  */
 export function formatFromHeader(name: string, address: string): string {
-  return `"${name.replace(/[\\"]/g, (char) => `\\${char}`)}" <${address}>`;
+  // Control characters are dropped before quoting. Quoting does not neutralise
+  // a CR or LF: a newline inside the display name ends the From header and
+  // starts whatever the rest of the name says, which is how a header becomes
+  // two. Both values are static env vars today and JSON.stringify would escape
+  // them on the way to Resend, so nothing reaches this — but the header is
+  // assembled here, so the guard belongs here rather than in each caller, and
+  // it is what keeps this safe the day the name is per-chapter.
+  // no-control-regex guards against a control character reaching a pattern by
+  // accident. Here they are precisely what is being removed, so the rule is
+  // off for this line only.
+  // eslint-disable-next-line no-control-regex
+  const strip = (value: string) => value.replace(/[\u0000-\u001F\u007F-\u009F]/g, "");
+  return `"${strip(name).replace(/[\\"]/g, (char) => `\\${char}`)}" <${strip(address)}>`;
 }
 
 export async function sendEmail(env: EmailEnv, input: SendEmailInput): Promise<void> {

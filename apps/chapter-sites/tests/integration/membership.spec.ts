@@ -6,6 +6,8 @@ import {
   decideMembershipRequest,
   listPendingMembershipRequests,
 } from "../../src/lib/db/membership";
+import { setUserDisplayName } from "../../src/lib/db/users";
+import { memberLabel } from "../../src/lib/accounts/profile";
 
 describe("membership request decisions are chapter-scoped", () => {
   it("approves a request belonging to the deciding chapter", async () => {
@@ -55,5 +57,22 @@ describe("membership request decisions are chapter-scoped", () => {
     ]);
 
     expect(results.filter((r) => r !== null)).toHaveLength(1);
+  });
+});
+
+describe("what a pending request discloses", () => {
+  it("carries the display name, so the list has a label without the address", async () => {
+    // The Roles page renders pending requests through memberLabel, which only
+    // reaches for the address when the reader holds chapter.emails.view. That
+    // needs a name to fall back to, so the join has to carry one.
+    const chapter = await seedChapter(env.DB, { slug: "pending-label", displayName: "Pending" });
+    const applicant = await seedUser(env.DB, "pending-applicant@example.com");
+    await setUserDisplayName(env.DB, applicant.id, "Dana Ruiz");
+    await createMembershipRequest(env.DB, applicant.id, chapter.id);
+
+    const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
+
+    expect(memberLabel(pending!, { withEmail: false })).toBe("Dana Ruiz");
+    expect(memberLabel(pending!, { withEmail: true })).toBe("Dana Ruiz (pending-applicant@example.com)");
   });
 });

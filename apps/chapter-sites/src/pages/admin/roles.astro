@@ -4,10 +4,10 @@ import { actions } from "astro:actions";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import Card from "../../theme/components/Card.astro";
 import Button from "../../theme/components/Button.astro";
-import { requireCapability } from "../../lib/rbac/authorize";
+import { can, requireCapability } from "../../lib/rbac/authorize";
 import { listChapterRoleGrants } from "../../lib/db/roles";
 import { listPendingMembershipRequests } from "../../lib/db/membership";
-import { adminLabelFor } from "../../lib/accounts/profile";
+import { memberLabel } from "../../lib/accounts/profile";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.roles.grant");
@@ -20,6 +20,15 @@ const [grants, pending] = await Promise.all([
   listChapterRoleGrants(db, chapter.id),
   listPendingMembershipRequests(db, chapter.id),
 ]);
+
+// chapter.roles.grant gates the page; chapter.emails.view is what puts an
+// address on it, in the grants table and the pending requests alike. Every
+// role holding the first holds the second today, so this changes nothing now —
+// it means the addresses stop appearing if the two are ever pulled apart,
+// instead of the split silently not applying here. The grant-by-email form
+// below is not gated: it takes an address the admin already knows rather than
+// disclosing one.
+const canSeeMemberEmails = can(locals.roles, "chapter.emails.view", { chapterId: chapter.id });
 
 const ROLES = ["admin", "coordinator", "editor", "member"] as const;
 ---
@@ -34,7 +43,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
         <div style="display: flex; flex-direction: column; gap: var(--space-3);">
           {pending.map((request) => (
             <Card>
-              <p>{request.email}</p>
+              <p>{memberLabel(request, { withEmail: canSeeMemberEmails })}</p>
               <div style="display: flex; gap: var(--space-2);">
                 <form method="POST" action={actions.roles.decideMembership}>
                   <input type="hidden" name="requestId" value={request.id} />
@@ -91,7 +100,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
         {
           grants.map((grant) => (
             <tr>
-              <td>{adminLabelFor(grant)}</td>
+              <td>{memberLabel(grant, { withEmail: canSeeMemberEmails })}</td>
               <td>{grant.role}</td>
               <td>
                 <form method="POST" action={actions.roles.revoke}>

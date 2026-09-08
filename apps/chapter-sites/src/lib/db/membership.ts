@@ -21,17 +21,17 @@ export async function createMembershipRequest(
 export async function listPendingMembershipRequests(
   db: D1Database,
   chapterId: string,
-): Promise<(MembershipRequestRow & { email: string })[]> {
+): Promise<(MembershipRequestRow & { email: string; display_name: string })[]> {
   const { results } = await db
     .prepare(
-      `SELECT membership_requests.*, users.email as email
+      `SELECT membership_requests.*, users.email as email, users.display_name as display_name
        FROM membership_requests
        JOIN users ON users.id = membership_requests.user_id
        WHERE membership_requests.chapter_id = ? AND membership_requests.status = 'pending'
        ORDER BY membership_requests.requested_at`,
     )
     .bind(chapterId)
-    .all<MembershipRequestRow & { email: string }>();
+    .all<MembershipRequestRow & { email: string; display_name: string }>();
   return results;
 }
 

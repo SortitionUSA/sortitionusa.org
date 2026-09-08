@@ -258,12 +258,25 @@ otherwise the grant is scoped to that chapter.
 
 Four roles, mapped to capabilities in `lib/rbac/capabilities.ts`:
 
-| Role          | Chapter-scoped capabilities                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------- |
-| `admin`       | `chapter.roles.grant`, `chapter.events.manage`, `chapter.content.edit`, `chapter.settings.manage` |
-| `coordinator` | `chapter.events.manage`                                                                           |
-| `editor`      | `chapter.content.edit`, `chapter.settings.manage`                                                 |
-| `member`      | none — membership itself, which is what members-only visibility checks                            |
+| Role          | Chapter-scoped capabilities                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `admin`       | `chapter.roles.grant`, `chapter.events.manage`, `chapter.content.edit`, `chapter.settings.manage`, `chapter.emails.view` |
+| `coordinator` | `chapter.events.manage`                                                                                                  |
+| `editor`      | `chapter.content.edit`, `chapter.settings.manage`                                                                        |
+| `member`      | none — membership itself, which is what members-only visibility checks                                                   |
+
+`chapter.emails.view` governs showing one member another member's email
+address: the co-chair picker on the Design form, and both the grants table and
+the pending-request list on Roles. It is deliberately separate from
+`chapter.roles.grant` — administering people and reading their addresses are
+the same permission today only because the same role holds both, and the
+address is the one piece of identity a member never chose.
+
+Every rendering of someone else's address goes through `memberLabel`, which
+takes the capability as an argument, so a reader without it sees the account
+name the member set (or a placeholder) and never the address. The one input
+that still names an address is the grant-by-email form: it accepts one the
+admin already knows rather than disclosing one, so there is nothing to gate.
 
 Global `admin` additionally holds `global.chapters.manage` and
 `global.roles.grant`, and short-circuits every chapter check: `can()` returns

@@ -20,6 +20,7 @@ const { user } = Astro.locals;
       </nav>
       <div class="admin-user">
         {user && <span>{user.email}</span>}
+        <a href="/account">Your account</a>
         <form method="post" action="/api/auth/logout">
           <button type="submit">Log out</button>
         </form>

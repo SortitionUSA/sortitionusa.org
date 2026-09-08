@@ -130,6 +130,13 @@ with a capability check:
 const chapter = requireChapterCapability(context, "chapter.events.manage");
 ```
 
+`defineUserAction` is the one wrapper without a capability, used by
+`account.updateProfile`. There is no permission that would describe "may edit
+your own name" — every signed-in user has it, on every host, role or no role —
+so the guard is structural instead: the authenticated user arrives as a handler
+argument the same way the authorized chapter does, and nothing in the input can
+name a different account.
+
 All actions are `accept: "form"` because they're driven by plain
 `<form method="POST">` elements — without it, `defineAction` builds a JSON-only
 handler that rejects `FormData` outright. Two form-handling gotchas the code

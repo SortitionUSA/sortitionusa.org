@@ -14,6 +14,18 @@ export interface ChapterRow {
   /** Serialized rich-text document JSON — see src/lib/richtext/. Never HTML. */
   meeting_location_doc: string;
   theme_accent_key: string;
+  /** Free text, e.g. "Local Meet Ups". Shown under the hero on the home page. */
+  goal: string;
+  /**
+   * Two co-chair slots. Each is *either* a member of this chapter
+   * (`_user_id`, rendered from that user's display_name) or a plain name for
+   * someone with no account (`_name`) — a CHECK constraint keeps both halves
+   * from being set at once. See src/lib/chapters/cochairs.ts.
+   */
+  cochair_1_user_id: string | null;
+  cochair_1_name: string;
+  cochair_2_user_id: string | null;
+  cochair_2_name: string;
   status: ChapterStatus;
   created_at: string;
   updated_at: string;
@@ -22,6 +34,12 @@ export interface ChapterRow {
 export interface UserRow {
   id: string;
   email: string;
+  /**
+   * Set by the person themselves on /account; empty until they do. It is the
+   * only identity we may show publicly — email addresses are never rendered
+   * to visitors. See src/lib/chapters/cochairs.ts.
+   */
+  display_name: string;
   created_at: string;
   last_login_at: string | null;
 }

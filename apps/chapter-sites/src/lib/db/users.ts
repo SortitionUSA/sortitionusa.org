@@ -29,3 +29,30 @@ export async function findOrCreateUser(db: D1Database, email: string): Promise<U
 export async function markUserLoggedIn(db: D1Database, userId: string): Promise<void> {
   await db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(userId).run();
 }
+
+/**
+ * The users behind a set of ids, as a lookup map.
+ *
+ * Batched into one statement because the call sites (co-chairs on the home
+ * page) resolve two ids at once on a page that already runs a query per
+ * section; the placeholder list is built from the id count, never from the
+ * ids themselves, which stay bound parameters.
+ */
+export async function getUsersByIds(db: D1Database, ids: string[]): Promise<Map<string, UserRow>> {
+  if (ids.length === 0) return new Map();
+  const placeholders = ids.map(() => "?").join(", ");
+  const { results } = await db
+    .prepare(`SELECT * FROM users WHERE id IN (${placeholders})`)
+    .bind(...ids)
+    .all<UserRow>();
+  return new Map(results.map((user) => [user.id, user]));
+}
+
+/**
+ * Sets the name a user is shown by. Scoped to one user id, which every caller
+ * takes from the session rather than from a form — there is no capability for
+ * editing someone else's name because nothing may.
+ */
+export async function setUserDisplayName(db: D1Database, userId: string, name: string): Promise<void> {
+  await db.prepare("UPDATE users SET display_name = ? WHERE id = ?").bind(name, userId).run();
+}

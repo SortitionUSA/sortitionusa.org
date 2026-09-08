@@ -1,5 +1,5 @@
 import { newId } from "../ids";
-import type { Role, UserRoleRow } from "./types";
+import type { Role, UserRoleRow, UserRow } from "./types";
 
 export async function getUserRoles(db: D1Database, userId: string): Promise<UserRoleRow[]> {
   const { results } = await db
@@ -12,30 +12,71 @@ export async function getUserRoles(db: D1Database, userId: string): Promise<User
 export async function listChapterRoleGrants(
   db: D1Database,
   chapterId: string,
-): Promise<(UserRoleRow & { email: string })[]> {
+): Promise<(UserRoleRow & { email: string; display_name: string })[]> {
   const { results } = await db
     .prepare(
-      `SELECT user_roles.*, users.email as email
+      `SELECT user_roles.*, users.email as email, users.display_name as display_name
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
        WHERE user_roles.chapter_id = ?
        ORDER BY users.email, user_roles.role`,
     )
     .bind(chapterId)
-    .all<UserRoleRow & { email: string }>();
+    .all<UserRoleRow & { email: string; display_name: string }>();
   return results;
 }
 
-export async function listGlobalAdmins(db: D1Database): Promise<(UserRoleRow & { email: string })[]> {
+/**
+ * Everyone holding any role in a chapter, one row per person.
+ *
+ * DISTINCT because a role grant is per role: someone who is both an admin and
+ * a member would otherwise appear twice in the co-chair picker that reads
+ * this. Ordered so named people sort first — an unnamed member can't be shown
+ * publicly as a co-chair (see src/lib/chapters/cochairs.ts), so they are the
+ * less useful half of the list.
+ */
+export async function listChapterMembers(db: D1Database, chapterId: string): Promise<UserRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT user_roles.*, users.email as email
+      `SELECT DISTINCT users.*
+       FROM users
+       JOIN user_roles ON user_roles.user_id = users.id
+       WHERE user_roles.chapter_id = ?
+       ORDER BY users.display_name = '', users.display_name, users.email`,
+    )
+    .bind(chapterId)
+    .all<UserRow>();
+  return results;
+}
+
+/**
+ * Whether a user holds any role in a chapter.
+ *
+ * The chapter id is the caller's authorized one, never a form field, so this
+ * answers "may this chapter name this person" and not "does this id exist" —
+ * see the co-chair handling in src/actions/design.ts, which uses it to keep a
+ * forged user id from linking a stranger's account to a chapter page.
+ */
+export async function isChapterMember(db: D1Database, chapterId: string, userId: string): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT 1 as present FROM user_roles WHERE chapter_id = ? AND user_id = ? LIMIT 1")
+    .bind(chapterId, userId)
+    .first();
+  return row !== null;
+}
+
+export async function listGlobalAdmins(
+  db: D1Database,
+): Promise<(UserRoleRow & { email: string; display_name: string })[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT user_roles.*, users.email as email, users.display_name as display_name
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
        WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'admin'
        ORDER BY users.email`,
     )
-    .all<UserRoleRow & { email: string }>();
+    .all<UserRoleRow & { email: string; display_name: string }>();
   return results;
 }
 

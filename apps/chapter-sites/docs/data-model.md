@@ -20,7 +20,19 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `visibility`                  | `public` \| `members_only` — gates `/`, `/location`, `content/` media |
 | `meeting_location_doc`        | Validated rich-text JSON document (never HTML)                        |
 | `theme_accent_key`            | Key into `src/theme/palette.ts`                                       |
+| `goal`                        | Short free-text aim, e.g. "Local Meet Ups"; shown on the home page    |
+| `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`                 |
+| `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                        |
 | `status`                      | `active` \| `removed` — removal is soft                               |
+
+Each co-chair slot is a **pair of columns with a `CHECK` that keeps only one
+populated**: a member link or a plain name, never both. A single polymorphic
+column would have forced every reader to invent a precedence rule; a copied-in
+name would keep naming someone after their account is gone, which is why the
+member form is a real foreign key. `src/lib/chapters/cochairs.ts` is the only
+place that reads the pair back into one value, and a member-linked slot renders
+from `users.display_name` alone — never from the address, which no visitor ever
+sees.
 
 `timezone` carries no `CHECK`, unlike its neighbours. The valid ids are ICU's
 and they move with every tzdata release, so a frozen `IN (...)` list in a
@@ -32,9 +44,14 @@ mid-render.
 
 ### `users`
 
-`id`, unique `email`, `created_at`, `last_login_at`. Nothing else — there is no
-password, no profile. Rows are created on demand (`findOrCreateUser`) when
-someone signs up or is granted a role by email.
+`id`, unique `email`, `display_name`, `created_at`, `last_login_at`. No
+password. Rows are created on demand (`findOrCreateUser`) when someone signs up
+or is granted a role by email.
+
+`display_name` is the only part of a user that may be shown publicly, and only
+the user themselves sets it, on `/account` (`defineUserAction` — see
+[architecture.md](architecture.md#mutations-astro-actions)). It starts empty:
+somewhere that would otherwise print an email address prints nothing instead.
 
 ### `user_roles`
 

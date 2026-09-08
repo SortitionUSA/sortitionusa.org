@@ -7,6 +7,7 @@ import Button from "../../theme/components/Button.astro";
 import { requireCapability } from "../../lib/rbac/authorize";
 import { listChapterRoleGrants } from "../../lib/db/roles";
 import { listPendingMembershipRequests } from "../../lib/db/membership";
+import { adminLabelFor } from "../../lib/accounts/profile";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.roles.grant");
@@ -81,7 +82,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
     <table style="width: 100%; border-collapse: collapse;">
       <thead>
         <tr>
-          <th style="text-align: left;">Email</th>
+          <th style="text-align: left;">Person</th>
           <th style="text-align: left;">Role</th>
           <th></th>
         </tr>
@@ -90,7 +91,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
         {
           grants.map((grant) => (
             <tr>
-              <td>{grant.email}</td>
+              <td>{adminLabelFor(grant)}</td>
               <td>{grant.role}</td>
               <td>
                 <form method="POST" action={actions.roles.revoke}>

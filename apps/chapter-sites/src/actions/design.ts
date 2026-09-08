@@ -2,6 +2,14 @@ import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { bucket, db, defineChapterAction } from "./_shared";
 import { updateChapterDesign } from "../lib/db/chapters";
+import { isChapterMember } from "../lib/db/roles";
+import {
+  COCHAIR_SLOTS,
+  MAX_COCHAIR_NAME_LENGTH,
+  MAX_GOAL_LENGTH,
+  type ChapterCochair,
+  type CochairSlot,
+} from "../lib/chapters/cochairs";
 import { replaceChapterPhoto } from "../lib/r2/upload";
 import {
   MAX_DOC_JSON_BYTES,
@@ -28,6 +36,26 @@ function sameText(submitted: string, stored: string): boolean {
   const normalize = (v: string) => v.replace(/\r\n?/g, "\n").trim();
   return normalize(submitted) === normalize(stored);
 }
+
+/**
+ * One co-chair slot as three form fields: which form the slot takes, plus the
+ * value for each form. Both values are always submitted — the radio decides
+ * which one is read — so switching a slot back and forth doesn't lose what
+ * was typed in the other half before the save.
+ */
+const cochairFields = () => ({
+  kind: z.enum(["none", "member", "text"]).nullish().default("none"),
+  userId: z
+    .string()
+    .max(100)
+    .nullish()
+    .transform((v) => v ?? ""),
+  name: z
+    .string()
+    .max(MAX_COCHAIR_NAME_LENGTH)
+    .nullish()
+    .transform((v) => (v ?? "").trim()),
+});
 
 export const updateSettings = defineChapterAction("chapter.content.edit", {
   input: z.object({
@@ -72,10 +100,54 @@ export const updateSettings = defineChapterAction("chapter.content.edit", {
     // validation: an id ICU doesn't know throws a RangeError inside
     // Intl.DateTimeFormat, and every read of it happens during a page render.
     timezone: z.enum(CHAPTER_TIMEZONE_IDS),
+    goal: z
+      .string()
+      .max(MAX_GOAL_LENGTH)
+      .nullish()
+      .transform((v) => (v ?? "").trim()),
+    // Flattened rather than nested: this is a plain form POST, and Astro's
+    // FormData parsing has no notion of nested objects.
+    cochair1Kind: cochairFields().kind,
+    cochair1UserId: cochairFields().userId,
+    cochair1Name: cochairFields().name,
+    cochair2Kind: cochairFields().kind,
+    cochair2UserId: cochairFields().userId,
+    cochair2Name: cochairFields().name,
     photo: z.instanceof(File).optional(),
   }),
   handler: async (input, context, chapter) => {
     const database = db(context);
+
+    // Co-chairs, one slot at a time. A `member` slot is the only field on
+    // this form that names another *person*, so the id is checked against
+    // this chapter's role grants before it is stored: `chapter` is the
+    // authorized chapter from defineChapterAction, never anything the form
+    // said, so a forged id can at most name someone who is already a member
+    // here. Without this check a chapter admin could paste any user id and
+    // publish that account as their co-chair.
+    const slots: Partial<Record<CochairSlot, ChapterCochair>> = {};
+    for (const slot of COCHAIR_SLOTS) {
+      const kind = slot === 1 ? input.cochair1Kind : input.cochair2Kind;
+      const userId = slot === 1 ? input.cochair1UserId : input.cochair2UserId;
+      const name = slot === 1 ? input.cochair1Name : input.cochair2Name;
+
+      if (kind === "member" && userId !== "") {
+        if (!(await isChapterMember(database, chapter.id, userId))) {
+          throw new ActionError({
+            code: "BAD_REQUEST",
+            message: "A co-chair must be someone with a role in this chapter.",
+          });
+        }
+        slots[slot] = { kind: "member", userId };
+      } else if (kind === "text" && name !== "") {
+        slots[slot] = { kind: "text", name };
+      } else {
+        // Covers "none" as well as a form that chose a kind but left its
+        // value blank: an empty slot is the honest reading of both, and the
+        // db layer clears the other half either way.
+        slots[slot] = { kind: "none" };
+      }
+    }
 
     // `undefined` leaves the stored document untouched — see below for why
     // that matters more than it looks.
@@ -141,6 +213,8 @@ export const updateSettings = defineChapterAction("chapter.content.edit", {
       visibility: input.restrictToMembers ? "members_only" : "public",
       themeAccentKey: input.themeAccentKey,
       timezone: input.timezone,
+      goal: input.goal,
+      cochairs: slots,
       ...(groupPhotoKey ? { groupPhotoKey } : {}),
     });
 

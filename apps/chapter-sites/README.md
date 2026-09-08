@@ -12,11 +12,15 @@ per-chapter build, branch, or deploy.
 
 **Per chapter (`<slug>.sortitionusa.org`)**
 
-- A public home page: description, group photo, the next few upcoming events.
+- A public home page: description, group photo, the chapter's goal and
+  co-chairs, and the next few upcoming events.
 - A meeting-location page written in a small rich-text editor.
 - Passwordless sign-up and login by emailed magic link.
 - An admin area (`/admin`) for events, page content, chapter settings, roles,
   and membership requests — each section gated on a capability.
+- Co-chairs named either by picking someone with a role in the chapter or by
+  typing a name. A picked member is shown by the name they set on `/account`,
+  never by their email address.
 - Per-event `.ics` downloads, generated per occurrence.
 - Chapters can be public or members-only, open to sign-ups or closed, and can
   require approval for new members.

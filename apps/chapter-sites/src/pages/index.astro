@@ -5,6 +5,8 @@ import Hero from "../theme/components/Hero.astro";
 import Card from "../theme/components/Card.astro";
 import Button from "../theme/components/Button.astro";
 import { listActiveEvents } from "../lib/db/events";
+import { getUsersByIds } from "../lib/db/users";
+import { cochairDisplayNames, cochairUserIds } from "../lib/chapters/cochairs";
 import { expandOccurrences } from "../lib/events/occurrences";
 import { resolveChapterTimezone } from "../lib/time/timezones";
 
@@ -25,6 +27,11 @@ const upcoming = events
   .slice(0, 3);
 
 const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
+
+// A co-chair linked to a member shows that member's chosen name and nothing
+// else — an unnamed member resolves to nothing rather than to their email
+// address. See src/lib/chapters/cochairs.ts.
+const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
 ---
 
 <BaseLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
@@ -42,6 +49,23 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
   </Hero>
 
   <main class="container" style="padding: var(--space-5) 0;">
+    {
+      (chapter.goal || cochairs.length > 0) && (
+        <section class="chapter-facts">
+          {chapter.goal && (
+            <p>
+              <strong>Goal:</strong> {chapter.goal}
+            </p>
+          )}
+          {cochairs.length > 0 && (
+            <p>
+              <strong>{cochairs.length === 1 ? "Co-chair" : "Co-chairs"}:</strong> {cochairs.join(", ")}
+            </p>
+          )}
+        </section>
+      )
+    }
+
     <section>
       <h2>Upcoming events</h2>
       {upcoming.length === 0 && <p>No upcoming events scheduled yet.</p>}
@@ -73,3 +97,13 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
     </section>
   </main>
 </BaseLayout>
+
+<style>
+  .chapter-facts {
+    margin-bottom: var(--space-5);
+  }
+
+  .chapter-facts p {
+    margin: 0 0 var(--space-1);
+  }
+</style>

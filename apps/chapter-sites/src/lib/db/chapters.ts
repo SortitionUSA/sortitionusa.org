@@ -1,4 +1,6 @@
 import { newId } from "../ids";
+import type { ChapterCochair, CochairSlot } from "../chapters/cochairs";
+import { COCHAIR_SLOTS } from "../chapters/cochairs";
 import type { ChapterRow, ChapterVisibility } from "./types";
 
 export async function getChapterBySlug(db: D1Database, slug: string): Promise<ChapterRow | null> {
@@ -75,6 +77,15 @@ export interface ChapterDesignUpdate {
   themeAccentKey?: string;
   /** An id from CHAPTER_TIMEZONES — see src/lib/time/timezones.ts. */
   timezone?: string;
+  goal?: string;
+  /**
+   * Co-chair slots, keyed by slot number. A slot is written whole: its member
+   * id and its plain-text name always move together, so switching a slot from
+   * one form to the other can't strand the half being abandoned. The caller
+   * is responsible for having checked that a `member` slot names someone who
+   * actually holds a role in this chapter — see src/actions/design.ts.
+   */
+  cochairs?: Partial<Record<CochairSlot, ChapterCochair>>;
 }
 
 export async function updateChapterDesign(
@@ -116,6 +127,22 @@ export async function updateChapterDesign(
   if (update.timezone !== undefined) {
     fields.push("timezone = ?");
     values.push(update.timezone);
+  }
+  if (update.goal !== undefined) {
+    fields.push("goal = ?");
+    values.push(update.goal);
+  }
+  for (const slot of COCHAIR_SLOTS) {
+    const cochair = update.cochairs?.[slot];
+    if (cochair === undefined) continue;
+    // Both columns, every time. The CHECK constraint rejects a row with both
+    // halves populated, so a partial write here would fail the save outright
+    // rather than quietly leaving a stale co-chair on the home page.
+    fields.push(`cochair_${slot}_user_id = ?`, `cochair_${slot}_name = ?`);
+    values.push(
+      cochair.kind === "member" ? cochair.userId : null,
+      cochair.kind === "text" ? cochair.name : "",
+    );
   }
 
   if (fields.length === 0) return;

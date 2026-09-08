@@ -46,7 +46,11 @@ queries take the chapter id in the `WHERE` clause.
 check.** Actions are built with `defineChapterAction` / `defineGlobalAction`
 from `src/actions/_shared.ts`, which take the capability as a required argument
 and hand the authorized chapter to the handler — so an unguarded action can't
-be written rather than merely being caught in review. They also pin
+be written rather than merely being caught in review. The single exception is
+`defineUserAction`, for the one thing no capability describes: editing your own
+account. It has no capability argument and instead hands the handler the
+authenticated user, which is the only account it may write to — a handler there
+that takes a user id from its input has defeated the whole wrapper. They also pin
 `accept: "form"`: the forms are plain `<form method="POST">`, and a JSON-only
 handler rejects `FormData` outright. Importing `defineAction` directly anywhere
 in `src/actions/` is an ESLint error; `_shared.ts` is the sole exception,
@@ -95,6 +99,7 @@ file types come from magic bytes, not filenames.
 | A row shape         | `src/lib/db/types.ts`, mirroring the `CHECK` constraint          |
 | A write path        | `src/actions/`                                                   |
 | A new permission    | `src/lib/rbac/capabilities.ts`, then the checks                  |
+| A chapter setting   | A column, `ChapterDesignUpdate`, the action, the Design form     |
 | Domain logic        | `src/lib/<area>/`, keeping D1 access in `lib/db`                 |
 | A chapter page      | `src/pages/`                                                     |
 | A global admin page | `src/pages/global/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts` |

@@ -1,0 +1,79 @@
+import { displayNameOf } from "../accounts/profile";
+import type { ChapterRow, UserRow } from "../db/types";
+
+/**
+ * A chapter names up to two co-chairs. Each slot is one of three states:
+ * empty, a member of this chapter, or a plain name for someone who has no
+ * account here.
+ *
+ * The two populated forms are mutually exclusive in the database (see
+ * migration 0006), and this module is the only place that reads the column
+ * pair back into a single value — so nothing downstream has to decide which
+ * half wins.
+ */
+export const COCHAIR_SLOTS = [1, 2] as const;
+export type CochairSlot = (typeof COCHAIR_SLOTS)[number];
+
+export type ChapterCochair =
+  { kind: "none" } | { kind: "member"; userId: string } | { kind: "text"; name: string };
+
+const COCHAIR_COLUMNS = {
+  1: { userId: "cochair_1_user_id", name: "cochair_1_name" },
+  2: { userId: "cochair_2_user_id", name: "cochair_2_name" },
+} as const satisfies Record<CochairSlot, { userId: keyof ChapterRow; name: keyof ChapterRow }>;
+
+/** The maximum length of a plain-text co-chair name. Roughly a long full name
+ * plus a title; the field is rendered as a line under the hero, not a bio. */
+export const MAX_COCHAIR_NAME_LENGTH = 120;
+
+/** The maximum length of a chapter's goal — a short phrase like
+ * "Local Meet Ups", not a mission statement. The description field is where
+ * longer prose belongs. */
+export const MAX_GOAL_LENGTH = 200;
+
+export function readCochair(chapter: ChapterRow, slot: CochairSlot): ChapterCochair {
+  const columns = COCHAIR_COLUMNS[slot];
+  const userId = chapter[columns.userId];
+  if (userId) return { kind: "member", userId };
+  const name = chapter[columns.name];
+  // A row written by anything other than updateChapterDesign could hold
+  // whitespace; treat it as empty rather than rendering a blank co-chair.
+  if (name.trim() !== "") return { kind: "text", name: name.trim() };
+  return { kind: "none" };
+}
+
+export function readCochairs(chapter: ChapterRow): Record<CochairSlot, ChapterCochair> {
+  return { 1: readCochair(chapter, 1), 2: readCochair(chapter, 2) };
+}
+
+/** The user ids a chapter's slots point at, for a single batched lookup. */
+export function cochairUserIds(chapter: ChapterRow): string[] {
+  return COCHAIR_SLOTS.map((slot) => readCochair(chapter, slot))
+    .filter((cochair) => cochair.kind === "member")
+    .map((cochair) => cochair.userId);
+}
+
+/**
+ * The names to show for a chapter's co-chairs, in slot order, skipping the
+ * ones there is nothing to show for.
+ *
+ * A member-linked slot resolves to that user's `display_name` and to nothing
+ * else: when they haven't set one, the slot renders as absent. Falling back
+ * to their email would publish a member's address to anonymous visitors as a
+ * side effect of an admin picking them from a dropdown, which is exactly what
+ * linking by account instead of by name is meant to avoid. The Design form
+ * says so where the admin can act on it, rather than papering over it here.
+ */
+export function cochairDisplayNames(chapter: ChapterRow, usersById: Map<string, UserRow>): string[] {
+  const names: string[] = [];
+  for (const slot of COCHAIR_SLOTS) {
+    const cochair = readCochair(chapter, slot);
+    if (cochair.kind === "text") {
+      names.push(cochair.name);
+    } else if (cochair.kind === "member") {
+      const displayName = displayNameOf(usersById.get(cochair.userId));
+      if (displayName) names.push(displayName);
+    }
+  }
+  return names;
+}

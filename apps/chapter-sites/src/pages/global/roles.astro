@@ -7,6 +7,7 @@ import Button from "../../theme/components/Button.astro";
 import { isGlobalAdmin } from "../../lib/rbac/authorize";
 import { listGlobalAdmins } from "../../lib/db/roles";
 import { listChapters } from "../../lib/db/chapters";
+import { adminLabelFor } from "../../lib/accounts/profile";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -28,7 +29,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
       {
         globalAdmins.map((admin) => (
           <Card>
-            <span>{admin.email}</span>
+            <span>{adminLabelFor(admin)}</span>
             <form method="POST" action={actions.globalAdmin.revokeGlobalRole} style="display: inline;">
               <input type="hidden" name="userId" value={admin.user_id} />
               <button type="submit">Revoke</button>

@@ -1,4 +1,5 @@
 ---
+import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import Button from "../../theme/components/Button.astro";
@@ -7,6 +8,14 @@ import { BRAND_PALETTE } from "../../theme/palette";
 import { parseRichTextJson } from "../../lib/richtext/schema";
 import { richTextToPlainText } from "../../lib/richtext/render";
 import { CHAPTER_TIMEZONES } from "../../lib/time/timezones";
+import { listChapterMembers } from "../../lib/db/roles";
+import { adminLabelFor, displayNameOf } from "../../lib/accounts/profile";
+import {
+  COCHAIR_SLOTS,
+  MAX_COCHAIR_NAME_LENGTH,
+  MAX_GOAL_LENGTH,
+  readCochair,
+} from "../../lib/chapters/cochairs";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.content.edit");
@@ -21,6 +30,24 @@ const locationDocJson = parsedDoc.ok ? JSON.stringify(parsedDoc.doc) : "";
 const locationPlainText = parsedDoc.ok ? richTextToPlainText(parsedDoc.doc) : "";
 
 const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
+
+// The picker only ever offers people who hold a role in this chapter, and the
+// action re-checks the submitted id against the same list — the <select> is a
+// convenience, not the control.
+const members = await listChapterMembers(env.DB, chapter.id);
+
+const cochairs = COCHAIR_SLOTS.map((slot) => {
+  const current = readCochair(chapter, slot);
+  const linked = current.kind === "member" ? members.find((m) => m.id === current.userId) : undefined;
+  return {
+    slot,
+    current,
+    // A member who hasn't set a name can be linked but can't be shown: the
+    // home page skips them rather than falling back to their email address.
+    // Say so here, where the admin can either nudge them or use a plain name.
+    unnamed: current.kind === "member" && displayNameOf(linked) === null,
+  };
+});
 ---
 
 <AdminLayout title="Design">
@@ -118,6 +145,94 @@ const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
     </div>
 
     <div>
+      <label for="goal">Goal</label><br />
+      <input
+        id="goal"
+        name="goal"
+        type="text"
+        value={chapter.goal}
+        maxlength={MAX_GOAL_LENGTH}
+        style="width: 100%;"
+        placeholder="Local Meet Ups"
+      />
+      <p style="color: var(--color-text-muted); font-size: 0.85rem;">
+        A short phrase describing what this chapter is working towards. Shown on the home page.
+      </p>
+    </div>
+
+    <fieldset class="cochairs">
+      <legend>Co-chairs</legend>
+      <p style="color: var(--color-text-muted); font-size: 0.85rem; margin-top: 0;">
+        Each co-chair is either someone with a role in this chapter, or a name typed in by hand. Members are
+        shown by the name they set on their own account — never by their email address.
+      </p>
+      {
+        cochairs.map(({ slot, current, unnamed }) => (
+          <div class="cochair-slot">
+            <span class="field-label">Co-chair {slot}</span>
+
+            <label>
+              <input
+                type="radio"
+                name={`cochair${slot}Kind`}
+                value="none"
+                checked={current.kind === "none"}
+              />
+              Not set
+            </label>
+
+            <label>
+              <input
+                type="radio"
+                name={`cochair${slot}Kind`}
+                value="member"
+                checked={current.kind === "member"}
+              />
+              A member of this chapter
+            </label>
+            <select name={`cochair${slot}UserId`} disabled={members.length === 0}>
+              <option value="">Choose a member…</option>
+              {members.map((member) => (
+                <option
+                  value={member.id}
+                  selected={current.kind === "member" && current.userId === member.id}
+                >
+                  {adminLabelFor(member)}
+                </option>
+              ))}
+            </select>
+            {members.length === 0 && (
+              <p class="hint">Nobody holds a role in this chapter yet — grant one under Roles first.</p>
+            )}
+            {unnamed && (
+              <p class="hint hint-warning">
+                This member hasn't set a name on their account yet, so nothing is shown for them on the home
+                page. Ask them to set one at /account, or type the name in below instead.
+              </p>
+            )}
+
+            <label>
+              <input
+                type="radio"
+                name={`cochair${slot}Kind`}
+                value="text"
+                checked={current.kind === "text"}
+              />
+              Someone else
+            </label>
+            <input
+              type="text"
+              name={`cochair${slot}Name`}
+              value={current.kind === "text" ? current.name : ""}
+              maxlength={MAX_COCHAIR_NAME_LENGTH}
+              placeholder="Name"
+            />
+          </div>
+        ))
+      }
+    </fieldset>
+
+    <div>
       <label for="timezone">Time zone</label><br />
       <select id="timezone" name="timezone">
         {
@@ -172,6 +287,42 @@ const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
   .field-label {
     display: block;
     margin-bottom: var(--space-2);
+  }
+
+  .cochairs {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .cochair-slot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .cochair-slot .field-label {
+    font-weight: 600;
+    margin-bottom: 0;
+  }
+
+  .cochair-slot select,
+  .cochair-slot input[type="text"] {
+    margin-left: 1.5rem;
+    max-width: 24rem;
+  }
+
+  .hint {
+    margin: 0 0 0 1.5rem;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+
+  .hint-warning {
+    color: var(--color-error-text);
   }
 
   .rich-text-editor :global(.ProseMirror) {

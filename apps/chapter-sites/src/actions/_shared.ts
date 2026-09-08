@@ -84,6 +84,42 @@ export function defineChapterAction<TInput, TOutput>(
   });
 }
 
+/**
+ * An action that edits only the caller's own account.
+ *
+ * This is the one wrapper without a capability, and the reason is that there
+ * is no capability that would fit: a name belongs to the person whose name it
+ * is, on every host, whether or not they hold a role anywhere. Granting the
+ * edit through the RBAC table would mean inventing a permission every user
+ * has, which says nothing and would then be checkable against the *wrong*
+ * subject.
+ *
+ * What replaces the capability check is the shape of the handler: the
+ * authenticated user is threaded in as an argument, exactly as
+ * defineChapterAction threads in the authorized chapter, and nothing in the
+ * input can name a different one. A handler that ignores the argument and
+ * takes a user id from `input` would be writing to an account the caller
+ * never proved anything about — so don't add one; look up nothing, and write
+ * only to `user.id`.
+ *
+ * Anonymous callers never reach the handler: requireUser throws first, and
+ * the middleware already 404s the whole /_actions/ surface for them.
+ */
+export function defineUserAction<TInput, TOutput>(config: {
+  input: z.$ZodType<TInput>;
+  handler: (
+    input: TInput,
+    context: ActionAPIContext,
+    user: NonNullable<ActionAPIContext["locals"]["user"]>,
+  ) => Promise<TOutput>;
+}) {
+  return defineAction({
+    accept: "form",
+    input: config.input,
+    handler: (input, context) => config.handler(input, context, requireUser(context)),
+  });
+}
+
 /** The global-host counterpart of defineChapterAction; same reasoning. */
 export function defineGlobalAction<TInput, TOutput>(
   capability: Capability,

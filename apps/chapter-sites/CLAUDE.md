@@ -42,9 +42,19 @@ never a form field, query parameter, or path segment. `requireChapterCapability`
 returns the chapter row so handlers can't drift cross-tenant. Chapter-scoped
 queries take the chapter id in the `WHERE` clause.
 
+**Capabilities are narrow, and a requirement can be several of them.** One
+capability names one action, not one job — `chapter.events.create` and
+`chapter.events.cancel`, not `chapter.events.manage`. A request that does
+several separable things names each one, and a list means _and_: approving a
+membership request also grants a role, so it takes both permissions. Splitting
+a capability further must not move an authorization — every role that held the
+old name holds all the new ones, and `tests/unit/rbac.spec.ts` asserts the
+whole table by hand. A capability nothing checks is worse than none: it reads
+as a guarantee and enforces nothing.
+
 **Every mutation is an Astro action, and every action carries a capability
 check.** Actions are built with `defineChapterAction` / `defineGlobalAction`
-from `src/actions/_shared.ts`, which take the capability as a required argument
+from `src/actions/_shared.ts`, which take the requirement as a required argument
 and hand the authorized chapter to the handler — so an unguarded action can't
 be written rather than merely being caught in review. The single exception is
 `defineUserAction`, for the one thing no capability describes: editing your own
@@ -98,7 +108,7 @@ file types come from magic bytes, not filenames.
 | SQL                 | `src/lib/db/<table>.ts` — nowhere else                           |
 | A row shape         | `src/lib/db/types.ts`, mirroring the `CHECK` constraint          |
 | A write path        | `src/actions/`                                                   |
-| A new permission    | `src/lib/rbac/capabilities.ts`, then the checks                  |
+| A new permission    | `src/lib/rbac/capabilities.ts`, a role that holds it, the checks |
 | A chapter setting   | A column, `ChapterDesignUpdate`, the action, the Design form     |
 | Domain logic        | `src/lib/<area>/`, keeping D1 access in `lib/db`                 |
 | A chapter page      | `src/pages/`                                                     |

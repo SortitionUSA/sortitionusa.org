@@ -46,6 +46,25 @@ describe("requireCapability", () => {
     expect(result).toBeNull();
   });
 
+  it("allows a list of capabilities when the role holds every one of them", () => {
+    const result = requireCapability(locals({ roles: [role({ chapter_id: CHAPTER.id, role: "editor" })] }), [
+      "chapter.content.edit",
+      "chapter.theme.edit",
+      "chapter.visibility.edit",
+    ]);
+    expect(result).toBeNull();
+  });
+
+  it("403s a list where one capability is missing, even though the rest are held", () => {
+    // The failure that matters: a page or form that does several things must
+    // not open on the strength of the things its reader happens to be allowed.
+    const result = requireCapability(locals({ roles: [role({ chapter_id: CHAPTER.id, role: "editor" })] }), [
+      "chapter.content.edit",
+      "chapter.emails.view",
+    ]);
+    expect(result?.status).toBe(403);
+  });
+
   it("403s a coordinator on a capability their role lacks", () => {
     const result = requireCapability(
       locals({ roles: [role({ chapter_id: CHAPTER.id, role: "coordinator" })] }),

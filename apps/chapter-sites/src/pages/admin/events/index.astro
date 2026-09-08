@@ -10,7 +10,7 @@ import { expandOccurrences } from "../../../lib/events/occurrences";
 import { resolveChapterTimezone } from "../../../lib/time/timezones";
 
 const { locals } = Astro;
-const denied = requireCapability(locals, "chapter.events.manage");
+const denied = requireCapability(locals, "chapter.events.view");
 if (denied) return denied;
 if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 

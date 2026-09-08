@@ -57,7 +57,31 @@ const cochairFields = () => ({
     .transform((v) => (v ?? "").trim()),
 });
 
-export const updateSettings = defineChapterAction("chapter.content.edit", {
+/**
+ * Every capability this one save exercises, because the Design form writes all
+ * of them in a single POST: the prose, the group photo, who the co-chairs are,
+ * the accent colour, and the three settings — whether the chapter takes new
+ * members, whether the page is public, and what timezone its events are read
+ * in. The list is `and`, so this is exactly the authority the old, coarser
+ * `chapter.content.edit` carried here; naming the parts doesn't widen or
+ * narrow it while one role holds them all.
+ *
+ * When they stop being held together, the fix is to split the form and give
+ * each half its own action — not to drop a capability from this list so the
+ * remaining save still goes through, which would let a caller write fields
+ * they were just told they may not.
+ */
+const DESIGN_FORM_CAPABILITIES = [
+  "chapter.content.edit",
+  "chapter.photo.manage",
+  "chapter.cochairs.assign",
+  "chapter.theme.edit",
+  "chapter.membership.settings.edit",
+  "chapter.visibility.edit",
+  "chapter.timezone.edit",
+] as const;
+
+export const updateSettings = defineChapterAction(DESIGN_FORM_CAPABILITIES, {
   input: z.object({
     // An emptied textarea arrives as null (Astro maps a blank form field to
     // null unless the outermost validator is .optional()), so accept null

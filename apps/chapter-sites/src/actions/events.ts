@@ -3,7 +3,7 @@ import { z } from "astro:schema";
 import { db, defineChapterAction } from "./_shared";
 import { cancelEvent, createEvent } from "../lib/db/events";
 
-export const create = defineChapterAction("chapter.events.manage", {
+export const create = defineChapterAction("chapter.events.create", {
   input: z.object({
     title: z.string().min(1).max(200),
     // See the note in ./design.ts — a blank textarea arrives as null.
@@ -68,7 +68,7 @@ export const create = defineChapterAction("chapter.events.manage", {
   },
 });
 
-export const cancel = defineChapterAction("chapter.events.manage", {
+export const cancel = defineChapterAction("chapter.events.cancel", {
   input: z.object({ eventId: z.string() }),
   handler: async (input, context, chapter) => {
     await cancelEvent(db(context), input.eventId, chapter.id);

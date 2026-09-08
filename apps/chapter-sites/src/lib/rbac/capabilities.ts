@@ -1,40 +1,160 @@
 import type { Role } from "../db/types";
 
+/**
+ * One capability names one action.
+ *
+ * The list is deliberately finer-grained than the roles that hold it: a
+ * capability describes a thing the software can be asked to do, not a job
+ * someone has. Where a single request does several such things — the Design
+ * form saves prose, a photo, co-chairs, a theme and three settings in one
+ * POST — the caller is checked for all of them, which is why the
+ * `require*Capability` helpers and the action wrappers take a list.
+ *
+ * Two rules keep this list honest:
+ *
+ * 1. Every capability here is checked somewhere. A capability nothing checks
+ *    is a permission that doesn't exist; it reads as a guarantee and enforces
+ *    nothing. (`chapter.settings.manage` was exactly that before this split —
+ *    granted to two roles, never asked about, so the settings on the Design
+ *    form were in truth governed by `chapter.content.edit`.)
+ * 2. Splitting a capability never changes who can do what. A split replaces
+ *    one name with several, and every role that held the old one holds all of
+ *    the new ones — see the bundles below.
+ */
 export type Capability =
-  | "global.chapters.manage"
-  | "global.roles.grant"
+  // -- Global host: the chapter registry -----------------------------------
+  | "global.chapters.create"
+  | "global.chapters.remove"
+  | "global.chapters.reactivate"
+  // -- Global host: handing out authority -----------------------------------
+  // Granting global admin is the most consequential write in the system — it
+  // hands over every chapter at once — so it is named apart from granting a
+  // role inside one chapter, and granting is named apart from revoking.
+  | "global.admins.grant"
+  | "global.admins.revoke"
+  | "global.chapters.roles.grant"
+  | "global.chapters.roles.revoke"
+  // -- A chapter's people ---------------------------------------------------
+  // Three separate readings of the same roster, from least to most
+  // disclosing: who is here, what they may do, and the address they never
+  // chose. `chapter.emails.view` is the one an editor lacks today.
+  | "chapter.members.view"
+  | "chapter.roles.view"
+  | "chapter.emails.view"
   | "chapter.roles.grant"
-  | "chapter.events.manage"
+  | "chapter.roles.revoke"
+  | "chapter.membership.requests.view"
+  | "chapter.membership.requests.decide"
+  // -- A chapter's events ---------------------------------------------------
+  | "chapter.events.view"
+  | "chapter.events.create"
+  | "chapter.events.cancel"
+  // -- A chapter's public page ----------------------------------------------
+  | "chapter.design.view"
   | "chapter.content.edit"
-  | "chapter.settings.manage"
-  /**
-   * Seeing another member's email address. Split out from
-   * `chapter.roles.grant` so that "may administer people" and "may read their
-   * addresses" can move apart later: the address is the one piece of identity
-   * a member does not choose, so who reads it is worth naming on its own.
-   * Granted to the same role that already had it, so nothing changes today.
-   */
-  | "chapter.emails.view";
+  | "chapter.photo.manage"
+  | "chapter.cochairs.assign"
+  | "chapter.theme.edit"
+  // -- A chapter's settings -------------------------------------------------
+  // Whether the page is public at all is its own capability: it is the only
+  // setting on the Design form that decides who may read the chapter, rather
+  // than how the chapter reads.
+  | "chapter.membership.settings.edit"
+  | "chapter.visibility.edit"
+  | "chapter.timezone.edit";
 
-export const CHAPTER_ROLE_CAPABILITIES: Record<Role, Capability[]> = {
+/**
+ * What a caller must hold: one capability, or several that are all required.
+ *
+ * The tuple type is non-empty on purpose. An empty array would be vacuously
+ * satisfied — `[].every(...)` is true — so a mistyped or programmatically
+ * built requirement would authorize everyone rather than no one.
+ */
+export type CapabilityRequirement = Capability | readonly [Capability, ...Capability[]];
+
+// The four bundles below are the four chapter capabilities this list replaced.
+// Roles are assembled from them rather than from the flat list so that the
+// split stays auditable: each bundle is exactly what one old capability meant,
+// and the role table below reads the same as it did before the split.
+
+/** Was `chapter.roles.grant`. */
+const PEOPLE_ADMINISTRATION = [
+  "chapter.roles.view",
+  "chapter.roles.grant",
+  "chapter.roles.revoke",
+  "chapter.membership.requests.view",
+  "chapter.membership.requests.decide",
+] as const satisfies readonly Capability[];
+
+/** Was `chapter.events.manage`. */
+const EVENT_MANAGEMENT = [
+  "chapter.events.view",
+  "chapter.events.create",
+  "chapter.events.cancel",
+] as const satisfies readonly Capability[];
+
+/**
+ * Was `chapter.content.edit`. `chapter.members.view` belongs here because the
+ * co-chair picker on the Design form lists the roster: reaching that form has
+ * always meant seeing who holds a role in the chapter, and naming it doesn't
+ * change that.
+ */
+const PUBLIC_PAGE_EDITING = [
+  "chapter.design.view",
+  "chapter.members.view",
+  "chapter.content.edit",
+  "chapter.photo.manage",
+  "chapter.cochairs.assign",
+  "chapter.theme.edit",
+] as const satisfies readonly Capability[];
+
+/** Was `chapter.settings.manage`. */
+const CHAPTER_SETTINGS = [
+  "chapter.membership.settings.edit",
+  "chapter.visibility.edit",
+  "chapter.timezone.edit",
+] as const satisfies readonly Capability[];
+
+export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = {
   admin: [
-    "chapter.roles.grant",
-    "chapter.events.manage",
-    "chapter.content.edit",
-    "chapter.settings.manage",
+    ...PEOPLE_ADMINISTRATION,
+    // Reading another member's address stayed its own capability through the
+    // split: administering people and reading their addresses are the same
+    // permission today only because one role holds both.
     "chapter.emails.view",
+    ...EVENT_MANAGEMENT,
+    ...PUBLIC_PAGE_EDITING,
+    ...CHAPTER_SETTINGS,
   ],
-  coordinator: ["chapter.events.manage"],
-  editor: ["chapter.content.edit", "chapter.settings.manage"],
+  coordinator: [...EVENT_MANAGEMENT],
+  editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS],
   member: [],
 };
 
-export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, Capability[]>> = {
-  admin: ["global.chapters.manage", "global.roles.grant"],
+/** Was `global.chapters.manage`. */
+const CHAPTER_REGISTRY = [
+  "global.chapters.create",
+  "global.chapters.remove",
+  "global.chapters.reactivate",
+] as const satisfies readonly Capability[];
+
+/** Was `global.roles.grant`. */
+const AUTHORITY_GRANTING = [
+  "global.admins.grant",
+  "global.admins.revoke",
+  "global.chapters.roles.grant",
+  "global.chapters.roles.revoke",
+] as const satisfies readonly Capability[];
+
+export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[]>> = {
+  admin: [...CHAPTER_REGISTRY, ...AUTHORITY_GRANTING],
 };
 
+// Each admin section is linked on the strength of being able to *open* it, not
+// to write anything in it — the view capability, never the mutation. The pages
+// check for themselves regardless; this only decides what is worth showing.
 export const ADMIN_NAV_CAPABILITIES = [
-  { href: "/admin/roles", label: "Roles", capability: "chapter.roles.grant" as const },
-  { href: "/admin/design", label: "Design", capability: "chapter.content.edit" as const },
-  { href: "/admin/events", label: "Events", capability: "chapter.events.manage" as const },
+  { href: "/admin/roles", label: "Roles", capability: "chapter.roles.view" as const },
+  { href: "/admin/design", label: "Design", capability: "chapter.design.view" as const },
+  { href: "/admin/events", label: "Events", capability: "chapter.events.view" as const },
 ];

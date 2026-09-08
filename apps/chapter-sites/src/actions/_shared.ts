@@ -5,7 +5,7 @@ import { ActionError, defineAction, type ActionAPIContext } from "astro:actions"
 // rather than a namespace, so it offers no types to write these signatures in.
 import type * as z from "zod/v4/core";
 import { can, isGlobalAdmin } from "../lib/rbac/authorize";
-import type { Capability } from "../lib/rbac/capabilities";
+import type { CapabilityRequirement } from "../lib/rbac/capabilities";
 import type { ChapterRow } from "../lib/db/types";
 
 export function requireUser(context: ActionAPIContext) {
@@ -15,7 +15,15 @@ export function requireUser(context: ActionAPIContext) {
   return context.locals.user;
 }
 
-export function requireChapterCapability(context: ActionAPIContext, capability: Capability): ChapterRow {
+/**
+ * `requirement` is every capability the request needs, not any one of them —
+ * see `can` in lib/rbac/authorize.ts. A handler that does several separable
+ * things names all of them here rather than the widest one.
+ */
+export function requireChapterCapability(
+  context: ActionAPIContext,
+  requirement: CapabilityRequirement,
+): ChapterRow {
   requireUser(context);
   const tenant = context.locals.tenant;
   if (tenant.kind !== "chapter") {
@@ -24,15 +32,15 @@ export function requireChapterCapability(context: ActionAPIContext, capability: 
       message: "This action is only available on a chapter site.",
     });
   }
-  if (!can(context.locals.roles, capability, { chapterId: tenant.chapter.id })) {
+  if (!can(context.locals.roles, requirement, { chapterId: tenant.chapter.id })) {
     throw new ActionError({ code: "FORBIDDEN", message: "You don't have permission to do that." });
   }
   return tenant.chapter;
 }
 
-export function requireGlobalCapability(context: ActionAPIContext, capability: Capability): void {
+export function requireGlobalCapability(context: ActionAPIContext, requirement: CapabilityRequirement): void {
   requireUser(context);
-  if (!isGlobalAdmin(context.locals.roles) && !can(context.locals.roles, capability)) {
+  if (!isGlobalAdmin(context.locals.roles) && !can(context.locals.roles, requirement)) {
     throw new ActionError({ code: "FORBIDDEN", message: "Global admin access required." });
   }
 }
@@ -48,8 +56,12 @@ export function bucket(_context: ActionAPIContext): R2Bucket {
 /**
  * The only sanctioned way to define a chapter-scoped action.
  *
- * Taking the capability as a required argument is the point: a handler cannot
+ * Taking the requirement as a required argument is the point: a handler cannot
  * be written that forgets the check, because there is no overload without one.
+ * The requirement is one capability or a list of them, and a list means all of
+ * them: an action that writes several separable things names each one, so the
+ * check keeps pace when those things are given to different roles.
+ *
  * The authorized chapter is threaded in as a third argument rather than looked
  * up again, so handlers can't drift onto a chapter the caller didn't prove
  * rights to.
@@ -70,7 +82,7 @@ export function bucket(_context: ActionAPIContext): R2Bucket {
  * concrete, which resolves the conditional and keeps this file cast-free.
  */
 export function defineChapterAction<TInput, TOutput>(
-  capability: Capability,
+  requirement: CapabilityRequirement,
   config: {
     input: z.$ZodType<TInput>;
     handler: (input: TInput, context: ActionAPIContext, chapter: ChapterRow) => Promise<TOutput>;
@@ -80,7 +92,7 @@ export function defineChapterAction<TInput, TOutput>(
     accept: "form",
     input: config.input,
     handler: (input, context) =>
-      config.handler(input, context, requireChapterCapability(context, capability)),
+      config.handler(input, context, requireChapterCapability(context, requirement)),
   });
 }
 
@@ -122,7 +134,7 @@ export function defineUserAction<TInput, TOutput>(config: {
 
 /** The global-host counterpart of defineChapterAction; same reasoning. */
 export function defineGlobalAction<TInput, TOutput>(
-  capability: Capability,
+  requirement: CapabilityRequirement,
   config: {
     input: z.$ZodType<TInput>;
     handler: (input: TInput, context: ActionAPIContext) => Promise<TOutput>;
@@ -132,7 +144,7 @@ export function defineGlobalAction<TInput, TOutput>(
     accept: "form",
     input: config.input,
     handler: (input, context) => {
-      requireGlobalCapability(context, capability);
+      requireGlobalCapability(context, requirement);
       return config.handler(input, context);
     },
   });

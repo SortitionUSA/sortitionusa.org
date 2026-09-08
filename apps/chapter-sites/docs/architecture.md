@@ -127,8 +127,19 @@ Every write goes through an action in `src/actions/` and every action starts
 with a capability check:
 
 ```ts
-const chapter = requireChapterCapability(context, "chapter.events.manage");
+const chapter = requireChapterCapability(context, "chapter.events.create");
 ```
+
+Capabilities are narrow — one names one action — so a handler that does several
+separable things names each one, and the check is _and_:
+
+```ts
+requireChapterCapability(context, ["chapter.membership.requests.decide", "chapter.roles.grant"]);
+```
+
+Approving a membership request settles the request _and_ grants the applicant a
+role, so it takes the permission for both. See
+[auth.md](auth.md#roles-and-capabilities).
 
 `defineUserAction` is the one wrapper without a capability, used by
 `account.updateProfile`. There is no permission that would describe "may edit

@@ -18,7 +18,7 @@ import {
 } from "../../lib/chapters/cochairs";
 
 const { locals } = Astro;
-const denied = requireCapability(locals, "chapter.content.edit");
+const denied = requireCapability(locals, "chapter.design.view");
 if (denied) return denied;
 if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 
@@ -31,15 +31,19 @@ const locationPlainText = parsedDoc.ok ? richTextToPlainText(parsedDoc.doc) : ""
 
 const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
 
+// Opening this page and reading the roster off it are separate permissions,
+// as are the names on that roster and the addresses. Every role that reaches
+// the page holds chapter.members.view today, so the picker is populated as it
+// always was — but if the two are ever pulled apart, the picker empties
+// instead of the split silently not applying here. chapter.emails.view is the
+// further step: without it a reader picks by account name, never an address.
+const canSeeMembers = can(locals.roles, "chapter.members.view", { chapterId: chapter.id });
+const canSeeMemberEmails = can(locals.roles, "chapter.emails.view", { chapterId: chapter.id });
+
 // The picker only ever offers people who hold a role in this chapter, and the
 // action re-checks the submitted id against the same list — the <select> is a
 // convenience, not the control.
-const members = await listChapterMembers(env.DB, chapter.id);
-
-// An editor reaches this page with chapter.content.edit, which says nothing
-// about reading addresses. Only a reader who holds chapter.emails.view gets
-// them in the picker; everyone else picks by account name.
-const canSeeMemberEmails = can(locals.roles, "chapter.emails.view", { chapterId: chapter.id });
+const members = canSeeMembers ? await listChapterMembers(env.DB, chapter.id) : [];
 
 const cochairs = COCHAIR_SLOTS.map((slot) => {
   const current = readCochair(chapter, slot);
@@ -206,7 +210,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
                 </option>
               ))}
             </select>
-            {members.length === 0 && (
+            {canSeeMembers && members.length === 0 && (
               <p class="hint">Nobody holds a role in this chapter yet — grant one under Roles first.</p>
             )}
             {unnamed && (

@@ -256,21 +256,46 @@ bounce to the global host to be told what it already did.
 Grants live in `user_roles`. A `NULL` `chapter_id` means a **global** grant;
 otherwise the grant is scoped to that chapter.
 
+Capabilities are deliberately narrow: one names one action, not one job. A
+request that does several separable things is checked for all of them, which is
+why the check helpers take either a single capability or a list — a list means
+_and_, never _or_.
+
 Four roles, mapped to capabilities in `lib/rbac/capabilities.ts`:
 
-| Role          | Chapter-scoped capabilities                                                                                              |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `admin`       | `chapter.roles.grant`, `chapter.events.manage`, `chapter.content.edit`, `chapter.settings.manage`, `chapter.emails.view` |
-| `coordinator` | `chapter.events.manage`                                                                                                  |
-| `editor`      | `chapter.content.edit`, `chapter.settings.manage`                                                                        |
-| `member`      | none — membership itself, which is what members-only visibility checks                                                   |
+| Role          | Chapter-scoped capabilities                                                                                                                                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`                                            |
+| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`                                                                                                                                                                |
+| `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.content.edit`, `chapter.photo.manage`, `chapter.cochairs.assign`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit` |
+| `member`      | none — membership itself, which is what members-only visibility checks                                                                                                                                                                 |
+
+The admin row is the union of the other three plus the people capabilities;
+`capabilities.ts` builds it that way, from four bundles that name the four
+coarse capabilities this list replaced (`chapter.roles.grant`,
+`chapter.events.manage`, `chapter.content.edit`, `chapter.settings.manage`), so
+the split stays auditable against what each role could do before it.
+
+Two rules keep the list honest. **Every capability is checked somewhere** — one
+nothing asks about reads as a guarantee and enforces nothing, which is what
+`chapter.settings.manage` was before the split. And **splitting a capability
+never moves an authorization**: every role that held the old name holds all the
+new ones, asserted per role in `tests/unit/rbac.spec.ts` and per action against
+real D1 grants in `tests/integration/rbac-and-sessions.spec.ts`.
+
+Reads are separated from writes, and from each other where they disclose
+different things. The Roles page is gated on `chapter.roles.view`; the pending
+queue on it is `chapter.membership.requests.view`, checked in the page rather
+than folded into the gate so that a reader given one and not the other sees the
+half they may see instead of a 403. The same holds for the three readings of a
+chapter's roster: `chapter.members.view` (who is here), `chapter.roles.view`
+(what they may do) and `chapter.emails.view` (the address they never chose).
 
 `chapter.emails.view` governs showing one member another member's email
 address: the co-chair picker on the Design form, and both the grants table and
 the pending-request list on Roles. It is deliberately separate from
-`chapter.roles.grant` — administering people and reading their addresses are
-the same permission today only because the same role holds both, and the
-address is the one piece of identity a member never chose.
+administering people — that is the same permission today only because the same
+role holds both.
 
 Every rendering of someone else's address goes through `memberLabel`, which
 takes the capability as an argument, so a reader without it sees the account
@@ -278,25 +303,42 @@ name the member set (or a placeholder) and never the address. The one input
 that still names an address is the grant-by-email form: it accepts one the
 admin already knows rather than disclosing one, so there is nothing to gate.
 
-Global `admin` additionally holds `global.chapters.manage` and
-`global.roles.grant`, and short-circuits every chapter check: `can()` returns
-true immediately for a global admin.
+Two places take a list rather than one capability, because one request does two
+or more things:
+
+- `design.updateSettings` — the Design form saves prose, a photo, the
+  co-chairs, the accent colour and three settings in one POST, so it requires
+  all seven. When those stop being held by one role, the fix is to split the
+  form and give each half its own action, never to drop a capability so the
+  remaining save still goes through.
+- `roles.decideMembership` — approving a request also grants the `member` role,
+  so it requires `chapter.membership.requests.decide` **and**
+  `chapter.roles.grant`.
+
+Global `admin` additionally holds the global capabilities — `global.chapters.create`,
+`global.chapters.remove`, `global.chapters.reactivate`, `global.admins.grant`,
+`global.admins.revoke`, `global.chapters.roles.grant`,
+`global.chapters.roles.revoke` — and short-circuits every chapter check:
+`can()` returns true immediately for a global admin. Granting global admin is
+named apart from granting a role inside one chapter because it hands over every
+chapter at once.
 
 Three entry points, in `lib/rbac/authorize.ts` and `actions/_shared.ts`:
 
-- `requireCapability(locals, cap)` — in page frontmatter. Returns a `Response`
+- `requireCapability(locals, requirement)` — in page frontmatter. Returns a `Response`
   to return immediately, or `null` to proceed. It defaults the chapter to
   `locals.tenant`, because threading the id by hand and forgetting would
   silently drop every chapter-scoped grant and 403 the chapter's own admins.
-- `requireChapterCapability(context, cap)` — in actions. Throws an
+- `requireChapterCapability(context, requirement)` — in actions. Throws an
   `ActionError`, and returns the chapter row so the handler can't operate
   cross-tenant.
 - `hasChapterAccess(roles, chapterId)` — "is this person in this chapter at
   all", used for members-only pages and `content/` media (see
   [architecture.md](architecture.md#media) for the media placement split).
 
-Admin navigation is derived from `ADMIN_NAV_CAPABILITIES`, so a section a user
-can't use isn't linked — but the pages check for themselves regardless.
+Admin navigation is derived from `ADMIN_NAV_CAPABILITIES`, on the view
+capability of each section rather than anything it writes, so a section a user
+can't open isn't linked — but the pages check for themselves regardless.
 
 The first global admin cannot be created through the UI (there'd be nobody to
 grant it), so the bootstrap workflow seeds one. See

@@ -19,7 +19,7 @@ export const grant = defineChapterAction("chapter.roles.grant", {
   },
 });
 
-export const revoke = defineChapterAction("chapter.roles.grant", {
+export const revoke = defineChapterAction("chapter.roles.revoke", {
   input: z.object({ userId: z.string(), role: ROLE_ENUM }),
   handler: async (input, context, chapter) => {
     await revokeRole(db(context), input.userId, chapter.id, input.role);
@@ -27,7 +27,15 @@ export const revoke = defineChapterAction("chapter.roles.grant", {
   },
 });
 
-export const decideMembership = defineChapterAction("chapter.roles.grant", {
+// Approving a request does two things: it settles the request, and it grants
+// the applicant the `member` role. Both are named, because the second is a
+// role grant like any other — an account that may triage the queue but not
+// hand out roles has no business admitting anyone. Denial takes the same pair
+// rather than a lesser check: which way the decision goes is the caller's
+// input, and deciding what a request is worth is one authority either way.
+const DECIDE_MEMBERSHIP_CAPABILITIES = ["chapter.membership.requests.decide", "chapter.roles.grant"] as const;
+
+export const decideMembership = defineChapterAction(DECIDE_MEMBERSHIP_CAPABILITIES, {
   input: z.object({ requestId: z.string(), decision: z.enum(["approved", "denied"]) }),
   handler: async (input, context, chapter) => {
     const database = db(context);

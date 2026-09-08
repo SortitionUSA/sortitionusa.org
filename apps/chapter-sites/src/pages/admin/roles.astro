@@ -29,12 +29,12 @@ const [grants, pending] = await Promise.all([
 ]);
 
 // chapter.roles.view gates the page; chapter.emails.view is what puts an
-// address on it, in the grants table and the pending requests alike. Every
-// role holding the first holds the second today, so this changes nothing now —
-// it means the addresses stop appearing if the two are ever pulled apart,
-// instead of the split silently not applying here. The grant-by-email form
-// below is not gated: it takes an address the admin already knows rather than
-// disclosing one.
+// address on it, in the grants table and the pending requests alike. One role
+// holds both, so this withholds nothing from anyone who reaches the page —
+// but the addresses stop appearing the moment the two are held separately,
+// rather than the distinction quietly not applying here. The grant-by-email
+// form below is not gated: it takes an address the admin already knows rather
+// than disclosing one.
 const canSeeMemberEmails = can(locals.roles, "chapter.emails.view", { chapterId: chapter.id });
 
 // The writes this page offers, each checked as its action checks it, so that

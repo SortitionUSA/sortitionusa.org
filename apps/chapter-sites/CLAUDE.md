@@ -56,8 +56,7 @@ than bypassing the check.
 
 **A capability is required when the request exercises it, not when the form
 mentions it.** A form posts every field it renders, so checking it as one
-thing makes the widest of its capabilities the price of touching any of it —
-which is how `chapter.content.edit` came to govern a chapter's visibility.
+thing makes the widest of its capabilities the price of touching any of it.
 `defineChapterUpdateAction` takes a `changes` callback declaring each field
 against the capability changing it needs, checks the ones the submission
 actually changes before the handler runs, and hands the handler the authorized

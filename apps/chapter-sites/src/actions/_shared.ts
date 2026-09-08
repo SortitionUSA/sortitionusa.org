@@ -41,10 +41,11 @@ export function requireChapterCapability(
 
 export function requireGlobalCapability(context: ActionAPIContext, requirement: CapabilityRequirement): void {
   requireUser(context);
-  // No `isGlobalAdmin ||` here: a global admin passes because their grant
-  // carries the capability, not because of who they are. Keeping the identity
-  // check would put the one caller these actions exist for beyond the reach
-  // of the list that is supposed to govern them.
+  // A global admin passes this because their grant carries the capability,
+  // not because of who they are — don't add an identity check alongside it.
+  // These actions exist for that one caller, so an exception for them is an
+  // exception for everything, and the capability list stops governing the
+  // host it was written for.
   if (!can(context.locals.roles, requirement)) {
     throw new ActionError({ code: "FORBIDDEN", message: "Global admin access required." });
   }
@@ -106,10 +107,9 @@ export function defineChapterAction<TInput, TOutput>(
  * capability, checked against what the submission actually changes.
  *
  * Why this exists: a form posts every field it renders, so an action that
- * requires the union of their capabilities makes the coarsest of them the
- * price of touching any of them — which is how `chapter.content.edit` came to
- * govern a chapter's visibility. Here the capability for a field is required
- * only when the submission changes that field, so someone who may rewrite the
+ * requires the union of their capabilities makes the widest of them the price
+ * of touching any of them. Here the capability for a field is required only
+ * when the submission changes that field, so someone who may rewrite the
  * description isn't refused for lacking authority over a toggle they left
  * exactly as they found it.
  *

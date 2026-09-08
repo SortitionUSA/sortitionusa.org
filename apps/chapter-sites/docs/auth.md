@@ -270,17 +270,17 @@ Four roles, mapped to capabilities in `lib/rbac/capabilities.ts`:
 | `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.content.edit`, `chapter.photo.manage`, `chapter.cochairs.assign`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit` |
 | `member`      | none — membership itself, which is what members-only visibility checks                                                                                                                                                                 |
 
-The admin row is the union of the other three plus the people capabilities;
-`capabilities.ts` builds it that way, from four bundles that name the four
-coarse capabilities this list replaced (`chapter.roles.grant`,
-`chapter.events.manage`, `chapter.content.edit`, `chapter.settings.manage`), so
-the split stays auditable against what each role could do before it.
+The admin row is the union of the other three plus the people capabilities.
+`capabilities.ts` composes each row from named groups — one area of a
+chapter's business each — so a role says which areas it covers, and a
+capability added to an area reaches every role that holds it.
 
 Two rules keep the list honest. **Every capability is checked somewhere** — one
-nothing asks about reads as a guarantee and enforces nothing, which is what
-`chapter.settings.manage` was before the split. And **splitting a capability
-never moves an authorization**: every role that held the old name holds all the
-new ones.
+nothing asks about reads as a guarantee and enforces nothing, while whatever
+does gate that operation is the real permission under a name that claims less.
+And **splitting a capability into narrower ones does not move an
+authorization**: every role holding the name being split holds all the names
+replacing it.
 
 **Every capability is granted to some role**, and the compiler enforces it
 (`NoUngrantedCapability` in `capabilities.ts`). An orphan is not a locked door
@@ -298,9 +298,10 @@ chapter's roster: `chapter.members.view` (who is here), `chapter.roles.view`
 
 `chapter.emails.view` governs showing one member another member's email
 address: the co-chair picker on the Design form, and both the grants table and
-the pending-request list on Roles. It is deliberately separate from
-administering people — that is the same permission today only because the same
-role holds both.
+the pending-request list on Roles. It is separate from administering people
+because an address is the one piece of identity a member never chose to
+publish; that one role holds both is a fact about the role, not about the two
+capabilities.
 
 Every rendering of someone else's address goes through `memberLabel`, which
 takes the capability as an argument, so a reader without it sees the account
@@ -364,15 +365,13 @@ chapter-scoped question from it whatever chapter is being asked about.
 Granting global admin is named apart from granting a role inside one chapter
 because it hands over every chapter at once.
 
-This used to be a short-circuit at the top of `can` — global admin, return
-true, table unread — which made the global row decorative (emptying it changed
-nothing) and left "a global admin may do everything" as the one rule the
-capability list could neither state nor qualify. Nobody is exempt now: the
-table is the only thing that decides, for everyone, and a capability that
-should not follow from global admin can be left out of that row. The chapter
-half of it is derived from the same bundles the chapter roles use, so a new
-capability reaches a global admin automatically and withholding one is a
-deliberate edit.
+Nobody is exempt from the table, and that includes this account: it is the
+only thing that decides, so a capability that should not follow from global
+admin can be left out of that row — which an exception inside `can` gives no
+way to say. The chapter half of the row is derived from the same groups the
+chapter roles use, so a new capability reaches a global admin on its own;
+withholding one is a deliberate edit, and forgetting one cannot lock the
+account that administers every chapter out of all of them.
 
 `hasChapterAccess` is the exception that remains, and it is a different
 question — "is this person in this chapter at all", for members-only pages and

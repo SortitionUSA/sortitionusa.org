@@ -3,15 +3,13 @@ import type { Capability } from "./capabilities";
 /**
  * The capabilities a request needs, worked out from what it actually changes.
  *
- * A form that submits every field on a page asks for permission over every
- * field on that page if the check is written against the form. That is how
- * `chapter.content.edit` came to govern the chapter's visibility: the Design
- * form saves eight things at once, so the coarsest of them decided all eight.
- * Splitting the capability list fixed the naming; this fixes the checking.
- * Each field names the capability that changing *it* needs, and the capability
- * is required only when the submission actually changes that field — so an
- * account that may write the description doesn't need permission over the
- * visibility toggle it left exactly as it found it.
+ * A form submits every field it renders, so a check written against the form
+ * asks for permission over every field on the page — which makes the widest
+ * capability among them the price of touching any of it. Here each field
+ * names the capability that changing *it* needs, and that capability is
+ * required only when the submission actually changes that field, so an
+ * account that may write the description needs nothing over the visibility
+ * toggle it left exactly as it found it.
  *
  * The property that makes this safe is that one record answers both
  * questions. A field the diff calls unchanged is not written, so a comparison

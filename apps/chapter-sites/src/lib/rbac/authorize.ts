@@ -39,10 +39,9 @@ function holds(roles: UserRoleRow[], capability: Capability, opts: { chapterId?:
  * editor and a coordinator here satisfies a requirement neither role covers
  * alone.
  *
- * Nobody is exempt, including the global admin. Their grant carries every
+ * Nobody is exempt, including the global admin: their grant carries every
  * chapter capability (see GLOBAL_ROLE_CAPABILITIES) and is scoped to no
- * chapter, so it answers here the same way any other grant does — through the
- * table, rather than around it.
+ * chapter, so it answers here the way any other grant does.
  */
 export function can(
   roles: UserRoleRow[],

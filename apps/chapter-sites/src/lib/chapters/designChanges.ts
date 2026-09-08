@@ -48,11 +48,6 @@ function storedMeetingLocationDoc(chapter: ChapterRow): string {
  * writes what this returns, so a field missing here is a field that cannot be
  * saved, and a field with the wrong capability here is a field guarded by the
  * wrong permission. Nothing else about the form decides either question.
- *
- * The mapping is the same one the roles held before capabilities were split
- * apart, so today — where one role holds all of these or none — every save
- * that used to go through still does. It stops being cosmetic the moment a
- * role holds some and not others.
  */
 export function designChanges(chapter: ChapterRow, intent: DesignIntent): ChangeSet<ChapterDesignUpdate> {
   const changes = changeSet<ChapterDesignUpdate>();

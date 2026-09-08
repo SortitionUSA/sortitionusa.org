@@ -63,10 +63,9 @@ describe("can", () => {
   });
 
   it("gives a global admin their chapter capabilities through the table, not around it", () => {
-    // There is no identity check any more: this passes because the global
-    // grant carries the capability. Emptying that row would refuse them,
-    // which is the point — "may do everything" is now something the list
-    // says, and could be qualified.
+    // This passes because the global grant carries the capability, not
+    // because of who the caller is: emptying that row would refuse them.
+    // "May do everything" is something the list says, so it can be qualified.
     const roles = [role({ chapter_id: null, role: "admin" })];
     expect(can(roles, "chapter.content.edit", { chapterId: "any-chapter" })).toBe(true);
     expect(can(roles, ["chapter.roles.grant", "chapter.emails.view"], { chapterId: "c9" })).toBe(true);

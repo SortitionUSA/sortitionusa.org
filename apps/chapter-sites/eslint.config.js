@@ -38,6 +38,17 @@ export default tseslint.config(
     },
   },
   {
+    // Build-time scripts run in Node, not in the Worker. `no-undef` is off for
+    // TypeScript (typescript-eslint disables it, since the compiler already
+    // answers that question), so plain .mjs under scripts/ is the only place
+    // that needs the runtime's globals named. Named one by one rather than
+    // pulled from the `globals` package, which is only here transitively.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: {
+      globals: { Buffer: "readonly", URL: "readonly", console: "readonly", process: "readonly" },
+    },
+  },
+  {
     // Every action is a mutation, and every mutation needs a capability check.
     // defineChapterAction/defineGlobalAction take the capability as a required
     // argument, so an unguarded action can't be written; raw defineAction is

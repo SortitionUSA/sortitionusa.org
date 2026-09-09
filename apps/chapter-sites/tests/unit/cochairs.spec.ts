@@ -21,6 +21,7 @@ function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     visibility: "public",
     meeting_location_doc: "",
     theme_accent_key: "default",
+    state_code: "",
     goal: "",
     cochair_1_user_id: null,
     cochair_1_name: "",

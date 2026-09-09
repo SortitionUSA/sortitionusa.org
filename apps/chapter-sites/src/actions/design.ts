@@ -21,6 +21,7 @@ import {
 import { richTextToPlainText } from "../lib/richtext/render";
 import { BRAND_PALETTE } from "../theme/palette";
 import { CHAPTER_TIMEZONE_IDS } from "../lib/time/timezones";
+import { CHAPTER_STATE_CODES } from "../lib/map/states";
 
 const ACCENT_KEYS = BRAND_PALETTE.map((c) => c.key) as [string, ...string[]];
 
@@ -117,6 +118,13 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
     // validation: an id ICU doesn't know throws a RangeError inside
     // Intl.DateTimeFormat, and every read of it happens during a page render.
     timezone: z.enum(CHAPTER_TIMEZONE_IDS),
+    // "" is a member of the enum — it is the "not on the map" option, not an
+    // absent field — but a <select> whose chosen option has an empty value
+    // still arrives as null, so nullish/transform is needed all the same.
+    stateCode: z
+      .enum(CHAPTER_STATE_CODES)
+      .nullish()
+      .transform((v) => v ?? ""),
     goal: z
       .string()
       .max(MAX_GOAL_LENGTH)
@@ -215,6 +223,7 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
       visibility: input.restrictToMembers ? "members_only" : "public",
       themeAccentKey: input.themeAccentKey,
       timezone: input.timezone,
+      stateCode: input.stateCode,
       goal: input.goal,
       cochairs: slots,
       replacingPhoto: Boolean(input.photo && input.photo.size > 0),

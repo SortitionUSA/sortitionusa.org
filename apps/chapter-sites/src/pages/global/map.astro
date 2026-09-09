@@ -1,0 +1,199 @@
+---
+import { env } from "cloudflare:workers";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ChapterMap, { type MappedChapter } from "../../theme/components/ChapterMap.astro";
+import { requireCapabilityAnywhere } from "../../lib/rbac/authorize";
+import { listChapters } from "../../lib/db/chapters";
+import { US_STATES } from "../../lib/map/states";
+import { chapterHostname, siblingOrigin } from "../../lib/tenant/urls";
+
+const { locals } = Astro;
+if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
+
+/*
+ * `requireCapabilityAnywhere`, not `requireCapability`: this page's subject is
+ * the organization, and the question is whether the reader holds
+ * global.chapters.map.view *somewhere* — through a role in any chapter, or
+ * globally. Every chapter role carries it, `member` included.
+ *
+ * `requireCapability` would be the wrong check rather than a stricter one. On
+ * the global host there is no chapter in `locals.tenant`, so it would drop
+ * every chapter-scoped grant and admit global admins alone — see
+ * src/lib/rbac/authorize.ts on why a missing chapter id has to mean that.
+ */
+const denied = requireCapabilityAnywhere(locals, "global.chapters.map.view");
+if (denied) return denied;
+
+/*
+ * Every active chapter, and nothing about who may read one.
+ *
+ * That is deliberate and worth being explicit about, because it is the one
+ * disclosure decision on this page. A members-only chapter is listed here by
+ * name and state to someone who holds a role in a different chapter: the map
+ * says Sortition USA has a chapter in Ohio, which is what the map is for. It
+ * links to that chapter's home page, where the chapter's own visibility rule
+ * then applies — a members-only chapter bounces a non-member to login exactly
+ * as it does from anywhere else (see src/middleware.ts). Nothing a chapter
+ * chose to keep for its members — its description, photo, events, roster —
+ * is read here; only what the registry already knows.
+ *
+ * Removed chapters are not listed, which `listChapters` handles by default.
+ */
+const chapters = await listChapters(env.DB);
+
+const byState = new Map<string, MappedChapter[]>();
+for (const chapter of chapters) {
+  if (chapter.state_code === "") continue;
+  const entry: MappedChapter = {
+    slug: chapter.slug,
+    displayName: chapter.display_name,
+    url: siblingOrigin(Astro.url, chapterHostname(chapter.slug, env.ROOT_DOMAIN)),
+  };
+  byState.set(chapter.state_code, [...(byState.get(chapter.state_code) ?? []), entry]);
+}
+
+// The list under the map, in the map's own order (by state name) rather than
+// the chapters'. It is the map's index: a reader who has spotted a filled
+// state should find that state where they'd look for it alphabetically.
+const placed = US_STATES.flatMap((state) => {
+  const chaptersHere = byState.get(state.code) ?? [];
+  return chaptersHere.length > 0 ? [{ state, chapters: chaptersHere }] : [];
+});
+
+// Chapters nobody has given a state yet. Listed rather than dropped: a chapter
+// that exists but isn't drawn would otherwise be invisible here, and the
+// person who can fix that is whoever reads this page.
+const unplaced = chapters.filter((chapter) => chapter.state_code === "");
+---
+
+<BaseLayout title="Chapter map">
+  <main class="container">
+    <header class="hero">
+      <h1>Sortition USA local chapters</h1>
+      <p>Pick a state to open its chapter.</p>
+      <p class="count">
+        <span class="count-number">{chapters.length}</span>
+        <span class="eyebrow">{chapters.length === 1 ? "Chapter" : "Chapters"}</span>
+      </p>
+    </header>
+
+    <ChapterMap byState={byState} />
+
+    <section class="chapter-list">
+      <h2>Every chapter</h2>
+      {placed.length === 0 && unplaced.length === 0 && <p class="empty">There are no chapters yet.</p>}
+      <ul>
+        {
+          placed.map(({ state, chapters: chaptersHere }) => (
+            <li id={`state-${state.code}`}>
+              <span class="state-name">{state.name}</span>
+              <span class="chapter-links">
+                {chaptersHere.map((chapter) => (
+                  <a href={chapter.url}>{chapter.displayName}</a>
+                ))}
+              </span>
+            </li>
+          ))
+        }
+        {
+          unplaced.map((chapter) => (
+            <li>
+              <span class="state-name unplaced">No state set</span>
+              <span class="chapter-links">
+                <a href={siblingOrigin(Astro.url, chapterHostname(chapter.slug, env.ROOT_DOMAIN))}>
+                  {chapter.display_name}
+                </a>
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .container {
+    padding-bottom: var(--space-6);
+  }
+
+  .hero {
+    text-align: center;
+    padding: var(--space-5) 0 var(--space-4);
+  }
+
+  .hero h1 {
+    margin: 0 0 var(--space-2);
+  }
+
+  .hero p {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .count {
+    margin-top: var(--space-4);
+  }
+
+  /* The reference's stat block: a Fraunces figure in the accent over an 11px
+     uppercase label. See docs/design-system.md on the eyebrow treatment. */
+  .count-number {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 1.875rem;
+    line-height: 1.1;
+    color: var(--color-accent);
+  }
+
+  .chapter-list {
+    margin-top: var(--space-5);
+  }
+
+  .chapter-list ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--space-2);
+  }
+
+  .chapter-list li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+
+  /* The anchor target for a state with more than one chapter — see
+     ChapterMap.astro. Without this the heading lands under the sticky nothing
+     and the row that was jumped to is the one row you can't see. */
+  .chapter-list li:target {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+    scroll-margin-top: var(--space-4);
+  }
+
+  .state-name {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .state-name.unplaced {
+    font-style: italic;
+  }
+
+  .chapter-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .empty {
+    color: var(--color-text-muted);
+  }
+</style>

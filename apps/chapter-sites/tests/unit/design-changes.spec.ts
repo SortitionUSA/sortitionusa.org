@@ -18,6 +18,7 @@ function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     visibility: "public",
     meeting_location_doc: LOCATION,
     theme_accent_key: "teal",
+    state_code: "DC",
     goal: "Local Meet Ups",
     cochair_1_user_id: null,
     cochair_1_name: "Dana Ruiz",
@@ -40,6 +41,7 @@ function unchangedIntent(chapter: ChapterRow, overrides: Partial<DesignIntent> =
     visibility: chapter.visibility,
     themeAccentKey: chapter.theme_accent_key,
     timezone: chapter.timezone,
+    stateCode: chapter.state_code,
     goal: chapter.goal,
     cochairs: { 1: { kind: "text", name: chapter.cochair_1_name }, 2: { kind: "none" } },
     replacingPhoto: false,
@@ -71,6 +73,18 @@ describe("what the Design form's save asks permission for", () => {
     expect(pending(chapterRow(), { visibility: "members_only" })).toEqual({
       capabilities: ["chapter.visibility.edit"],
       update: { visibility: "members_only" },
+    });
+
+    expect(pending(chapterRow(), { stateCode: "MD" })).toEqual({
+      capabilities: ["chapter.state.edit"],
+      update: { stateCode: "MD" },
+    });
+
+    // Taking a chapter off the map is the same field moving, not a field
+    // being left alone: "" is a value here, and it needs the same capability.
+    expect(pending(chapterRow(), { stateCode: "" })).toEqual({
+      capabilities: ["chapter.state.edit"],
+      update: { stateCode: "" },
     });
 
     expect(pending(chapterRow(), { timezone: "America/Denver" })).toEqual({

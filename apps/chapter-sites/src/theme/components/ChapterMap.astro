@@ -1,0 +1,238 @@
+---
+import { DC_POINT, MAP_VIEWBOX, US_STATES } from "../../lib/map/states";
+
+export interface MappedChapter {
+  slug: string;
+  displayName: string;
+  /** Absolute, because the map is on the global host and chapters aren't. */
+  url: string;
+}
+
+interface Props {
+  /** Chapters by state code. A state can hold more than one. */
+  byState: Map<string, MappedChapter[]>;
+}
+
+const { byState } = Astro.props;
+
+/*
+ * One row per state, decided here rather than in the markup so the SVG below
+ * stays a shape and not a set of conditionals.
+ *
+ * `href` is the interesting one. A state with exactly one chapter links
+ * straight to it — the common case, and the whole point of the map. A state
+ * with several can't, so it links to its own entry in the list underneath,
+ * which names them all. A state with none isn't a link at all: making it one
+ * that goes nowhere would put a pointer cursor on 40 states that have nothing
+ * behind them.
+ */
+const states = US_STATES.map((state) => {
+  const chapters = byState.get(state.code) ?? [];
+  const href = chapters.length === 1 ? chapters[0]!.url : chapters.length > 1 ? `#state-${state.code}` : null;
+  const label =
+    chapters.length === 0
+      ? `${state.name} — no chapter yet`
+      : `${state.name} — ${chapters.map((c) => c.displayName).join(", ")}`;
+  return { ...state, chapters, href, label };
+});
+
+const dcChapters = byState.get("DC") ?? [];
+const dc = states.find((state) => state.code === "DC");
+
+// Where the callout sits relative to D.C. itself. Down and to the right, into
+// the Atlantic, which is the only empty space near it.
+const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 46, height: 22 };
+---
+
+<div class="map-frame">
+  <svg
+    viewBox={MAP_VIEWBOX}
+    xmlns="http://www.w3.org/2000/svg"
+    role="group"
+    aria-label="Map of Sortition USA local chapters"
+  >
+    {
+      /*
+        The class goes on the <path> in both branches, never on the <a>. Only
+        the linked half has a wrapper, so a rule written against the wrapper
+        silently doesn't apply to the other half — which is how every state
+        without a chapter first came out filled black.
+      */
+    }
+    {
+      states.map((state) =>
+        state.href ? (
+          <a href={state.href} aria-label={state.label}>
+            <title>{state.label}</title>
+            <path class="state on" d={state.d} />
+          </a>
+        ) : (
+          <path class="state off" d={state.d}>
+            <title>{state.label}</title>
+          </path>
+        ),
+      )
+    }
+    {
+      /*
+        D.C. is about four viewBox units across — smaller than the stroke that
+        outlines it — so on the map it is a dot nobody can hit. When it has a
+        chapter it gets a labelled bubble on a leader line, which is both the
+        only way to read it and the only way to click it. The <path> above is
+        still drawn and still linked; this sits on top of it.
+
+        The leader line is deliberately *outside* the <a>. Inside it, the
+        link's box stretches from D.C. to the bubble and its centre lands on
+        the dashed line — which is 1px, mostly gap, and sits above nothing. A
+        click aimed at the middle of the link therefore hits the bare <svg>
+        (Playwright found this before a person did). Keeping the line as a
+        sibling makes the link's box the bubble, which is the thing that looks
+        clickable in the first place.
+      */
+    }
+    {
+      dc?.href && (
+        <>
+          <line class="dc-leader" x1={DC_POINT.x} y1={DC_POINT.y} x2={DC_BUBBLE.x} y2={DC_BUBBLE.y} />
+          <a href={dc.href} class="dc-callout" aria-label={dc.label}>
+            <title>{dc.label}</title>
+            <rect
+              x={DC_BUBBLE.x - DC_BUBBLE.width / 2}
+              y={DC_BUBBLE.y - DC_BUBBLE.height / 2}
+              width={DC_BUBBLE.width}
+              height={DC_BUBBLE.height}
+              rx={DC_BUBBLE.height / 2}
+            />
+            <text x={DC_BUBBLE.x} y={DC_BUBBLE.y} dominant-baseline="central" text-anchor="middle">
+              D.C.
+            </text>
+          </a>
+        </>
+      )
+    }
+  </svg>
+</div>
+
+<p class="legend">
+  <span><span class="swatch on"></span>Has a chapter</span>
+  <span><span class="swatch off"></span>No chapter yet</span>
+  {dcChapters.length > 0 && <span>D.C. is drawn as a callout — it is too small to click.</span>}
+</p>
+
+<style>
+  /*
+   * Lifted from the chapter map at sortitionusa.org/chapter-map (ours, and the
+   * reference this whole theme is derived from — see docs/design-system.md),
+   * with its literal values swapped for the tokens they became: --card is
+   * --color-surface, --border is --color-border, the 14px panel radius is
+   * --radius-xl, and the 0 4px 20px shadow is --shadow-card.
+   *
+   * The tiering colours are the one thing not carried over. There they encode
+   * a chapter's level, which is a column in the spreadsheet that page reads
+   * and a concept this app has no data for; here a state is filled or it
+   * isn't, so it uses the accent rather than a scale of its own.
+   */
+  .map-frame {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-card);
+    padding: var(--space-3);
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* White hairlines between states, as on the reference. */
+  .state {
+    stroke: var(--color-surface);
+    stroke-width: 1.2;
+    transition: fill var(--transition);
+  }
+
+  .state.off {
+    /* The one map-only colour. A warm grey rather than a neutral one, for the
+       reason the theme's other neutrals are warm: against the cream ground a
+       true grey reads as dirty rather than as a lighter version of it. */
+    fill: #cecac3;
+  }
+
+  .state.on {
+    fill: var(--color-accent);
+  }
+
+  a:hover .state.on,
+  a:focus-visible .state.on {
+    fill: var(--color-accent-hover);
+  }
+
+  /* The whole map is one focus ring away from unusable — an outline on an SVG
+     <a> boxes the state's bounding rectangle rather than following its shape.
+     Focus is shown the way hover is, plus a heavier hairline to tell them
+     apart. */
+  svg a:focus-visible {
+    outline: none;
+  }
+
+  a:focus-visible .state.on {
+    stroke: var(--color-text);
+    stroke-width: 2;
+  }
+
+  .dc-leader {
+    stroke: var(--color-text-muted);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    /* Decoration, and drawn under a link it isn't part of — it must never be
+       what a pointer lands on. */
+    pointer-events: none;
+  }
+
+  .dc-callout rect {
+    fill: var(--color-accent);
+    stroke: var(--color-surface);
+    stroke-width: 2;
+  }
+
+  .dc-callout:hover rect,
+  .dc-callout:focus-visible rect {
+    fill: var(--color-accent-hover);
+  }
+
+  .dc-callout text {
+    fill: var(--color-accent-contrast);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-3) 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: var(--radius-sm);
+    margin-right: var(--space-1);
+    vertical-align: middle;
+  }
+
+  .swatch.on {
+    background: var(--color-accent);
+  }
+
+  .swatch.off {
+    background: #cecac3;
+  }
+</style>

@@ -120,6 +120,15 @@ the one that survives as an accent because it is the only one dark enough. If we
 ever render the tier scale ourselves, it belongs in a chart-specific token file,
 not here.
 
+We now render the map ourselves (`src/theme/components/ChapterMap.astro`) and
+still don't ship that scale, because there is nothing to encode with it: the
+reference reads a `chapter_level` column out of a Google Sheet, and this app
+has no such concept. A state here has a chapter or it doesn't, so it uses
+`--color-accent`. The one map-only value is `#cecac3` for a state with no
+chapter — the reference's `--state-off`, kept local to that component rather
+than promoted to a token, since exactly one thing uses it. It is a warm grey
+for the same reason the theme's other neutrals are.
+
 ---
 
 ## 2. Typography

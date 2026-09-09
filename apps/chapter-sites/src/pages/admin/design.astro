@@ -8,6 +8,8 @@ import { BRAND_PALETTE } from "../../theme/palette";
 import { parseRichTextJson } from "../../lib/richtext/schema";
 import { richTextToPlainText } from "../../lib/richtext/render";
 import { CHAPTER_TIMEZONES } from "../../lib/time/timezones";
+import { US_STATES } from "../../lib/map/states";
+import { globalHostname, siblingOrigin } from "../../lib/tenant/urls";
 import { listChapterMembers } from "../../lib/db/roles";
 import { displayNameOf, memberLabel } from "../../lib/accounts/profile";
 import {
@@ -30,6 +32,11 @@ const locationDocJson = parsedDoc.ok ? JSON.stringify(parsedDoc.doc) : "";
 const locationPlainText = parsedDoc.ok ? richTextToPlainText(parsedDoc.doc) : "";
 
 const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
+
+// The map lives on the global host, so this is a cross-host link. Built the
+// same way every other one is (src/lib/tenant/urls.ts) rather than by
+// concatenation, so it keeps the dev server's port and pins its scheme.
+const mapUrl = `${siblingOrigin(Astro.url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN))}/map`;
 
 // Opening this page and reading the roster off it are separate permissions,
 // as are the names on that roster and the addresses. Every role that reaches
@@ -254,6 +261,24 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
       </select>
       <p style="color: var(--color-text-muted); font-size: 0.85rem;">
         Event times are entered and shown in this zone.
+      </p>
+    </div>
+
+    <div>
+      <label for="stateCode">State</label><br />
+      <select id="stateCode" name="stateCode">
+        <option value="" selected={chapter.state_code === ""}>Not on the map</option>
+        {
+          US_STATES.map((state) => (
+            <option value={state.code} selected={state.code === chapter.state_code}>
+              {state.name}
+            </option>
+          ))
+        }
+      </select>
+      <p style="color: var(--color-text-muted); font-size: 0.85rem;">
+        Where this chapter appears on the <a href={mapUrl}>chapter map</a>. Two chapters in the same state
+        share its shading; the map lists them both.
       </p>
     </div>
 

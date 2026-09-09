@@ -61,7 +61,16 @@ export type Capability =
   // than how the chapter reads.
   | "chapter.membership.settings.edit"
   | "chapter.visibility.edit"
-  | "chapter.timezone.edit";
+  | "chapter.timezone.edit"
+  | "chapter.state.edit"
+  // -- The national picture --------------------------------------------------
+  // Reading the chapter map: which chapters Sortition USA has and where they
+  // are. It is a `global.` capability because the map is a reading of the
+  // whole registry, on the global host — but unlike the rest of that prefix it
+  // is held by every chapter role, because the audience is anyone with a
+  // foothold in any chapter, not the people who administer the registry. That
+  // is a fact about the roles below, not about this name.
+  | "global.chapters.map.view";
 
 /**
  * What a caller must hold: one capability, or several that are all required.
@@ -113,12 +122,13 @@ const PUBLIC_PAGE_EDITING = [
 
 /**
  * How the chapter behaves rather than how it reads: who may join it, who may
- * read it at all, and what clock its events keep.
+ * read it at all, what clock its events keep, and where it sits on the map.
  */
 const CHAPTER_SETTINGS = [
   "chapter.membership.settings.edit",
   "chapter.visibility.edit",
   "chapter.timezone.edit",
+  "chapter.state.edit",
 ] as const satisfies readonly Capability[];
 
 /**
@@ -128,6 +138,18 @@ const CHAPTER_SETTINGS = [
  * fact about that role rather than about the two capabilities.
  */
 const ADDRESS_DISCLOSURE = ["chapter.emails.view"] as const satisfies readonly Capability[];
+
+/**
+ * Seeing the chapter map.
+ *
+ * Its own group, and not part of ALL_CHAPTER_CAPABILITIES, because it is the
+ * one thing on this page that isn't scoped to a chapter: it is answered by
+ * `canAnywhere` (src/lib/rbac/authorize.ts), which asks whether a grant holds
+ * it *somewhere*. Every chapter role carries it, including `member` — the map
+ * is where a member finds the rest of the organization, and holding a role in
+ * a chapter is the whole of what it takes.
+ */
+const CHAPTER_MAP = ["global.chapters.map.view"] as const satisfies readonly Capability[];
 
 /** Everything there is to do inside a chapter. */
 const ALL_CHAPTER_CAPABILITIES = [
@@ -144,10 +166,12 @@ const ALL_CHAPTER_CAPABILITIES = [
 // exports are widened again, because a list of specific literals won't accept
 // `.includes(capability)` for an arbitrary Capability.
 const CHAPTER_ROLES = {
-  admin: [...ALL_CHAPTER_CAPABILITIES],
-  coordinator: [...EVENT_MANAGEMENT],
-  editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS],
-  member: [],
+  admin: [...ALL_CHAPTER_CAPABILITIES, ...CHAPTER_MAP],
+  coordinator: [...EVENT_MANAGEMENT, ...CHAPTER_MAP],
+  editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS, ...CHAPTER_MAP],
+  // `member` is a role that grants nothing inside its own chapter and one
+  // thing outside it: the map. Belonging is what the map is a picture of.
+  member: [...CHAPTER_MAP],
 } satisfies Record<Role, readonly Capability[]>;
 
 export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = CHAPTER_ROLES;
@@ -185,7 +209,7 @@ const AUTHORITY_GRANTING = [
  * account that administers every chapter out of all of them.
  */
 const GLOBAL_ROLES = {
-  admin: [...CHAPTER_REGISTRY, ...AUTHORITY_GRANTING, ...ALL_CHAPTER_CAPABILITIES],
+  admin: [...CHAPTER_REGISTRY, ...AUTHORITY_GRANTING, ...ALL_CHAPTER_CAPABILITIES, ...CHAPTER_MAP],
 } satisfies Partial<Record<Role, readonly Capability[]>>;
 
 export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[]>> = GLOBAL_ROLES;

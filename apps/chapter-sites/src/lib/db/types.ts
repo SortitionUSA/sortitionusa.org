@@ -14,6 +14,12 @@ export interface ChapterRow {
   /** Serialized rich-text document JSON — see src/lib/richtext/. Never HTML. */
   meeting_location_doc: string;
   theme_accent_key: string;
+  /**
+   * USPS two-letter code, or "" for a chapter that isn't on the chapter map
+   * yet. Mirrors the CHECK in migrations/0007_chapter_state.sql, which names
+   * the 50 states plus DC — see src/lib/map/states.ts.
+   */
+  state_code: string;
   /** Free text, e.g. "Local Meet Ups". Shown under the hero on the home page. */
   goal: string;
   /**

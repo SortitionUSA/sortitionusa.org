@@ -20,6 +20,7 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `visibility`                  | `public` \| `members_only` — gates `/`, `/location`, `content/` media |
 | `meeting_location_doc`        | Validated rich-text JSON document (never HTML)                        |
 | `theme_accent_key`            | Key into `src/theme/palette.ts`                                       |
+| `state_code`                  | USPS code, or `''` for "not on the chapter map"                       |
 | `goal`                        | Short free-text aim, e.g. "Local Meet Ups"; shown on the home page    |
 | `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`                 |
 | `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                        |
@@ -33,6 +34,17 @@ member form is a real foreign key. `src/lib/chapters/cochairs.ts` is the only
 place that reads the pair back into one value, and a member-linked slot renders
 from `users.display_name` alone — never from the address, which no visitor ever
 sees.
+
+`state_code` places the chapter on the map at `local.<root>/map`. `''` means
+"not on the map" — a chapter exists from the moment a global admin creates it,
+before anyone has said where it is, and it can be taken back off the map
+without being removed; a nullable column would spell that same absence twice.
+Its `CHECK` freezes the 50 states plus D.C., which is the opposite of the call
+taken for `timezone` immediately below, and for the opposite reason: the states
+do not move, and a code stored here that `src/lib/map/` has no outline for
+would be a chapter that silently isn't drawn anywhere.
+`tests/unit/states.spec.ts` reads the migration back to keep the two copies of
+that list in step.
 
 `timezone` carries no `CHECK`, unlike its neighbours. The valid ids are ICU's
 and they move with every tzdata release, so a frozen `IN (...)` list in a

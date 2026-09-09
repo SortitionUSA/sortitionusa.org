@@ -22,6 +22,7 @@ function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     meeting_location_doc: "",
     theme_accent_key: "default",
     state_code: "",
+    chapter_level: "unassessed",
     goal: "",
     cochair_1_user_id: null,
     cochair_1_name: "",

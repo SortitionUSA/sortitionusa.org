@@ -63,6 +63,10 @@ export type Capability =
   | "chapter.visibility.edit"
   | "chapter.timezone.edit"
   | "chapter.state.edit"
+  // Setting a chapter's level is the organization's judgement of that chapter,
+  // so it is named apart from the settings a chapter makes about itself. No
+  // chapter role holds it — see LEVEL_ASSESSMENT below.
+  | "chapter.level.edit"
   // -- The national picture --------------------------------------------------
   // Reading the chapter map: which chapters Sortition USA has and where they
   // are. It is a `global.` capability because the map is a reading of the
@@ -140,6 +144,29 @@ const CHAPTER_SETTINGS = [
 const ADDRESS_DISCLOSURE = ["chapter.emails.view"] as const satisfies readonly Capability[];
 
 /**
+ * Setting a chapter's level.
+ *
+ * The only chapter-scoped capability that no chapter role holds. A level is
+ * Sortition USA's assessment of a chapter — how far along it is, or that it is
+ * an allied organization rather than a chapter at all — so a chapter promoting
+ * itself to Leading would be the concept defeating its own purpose. It is
+ * spread into the global admin's row and nowhere else, which is what makes the
+ * Design form render the control read-only for everyone who administers only
+ * their own chapter.
+ *
+ * It is still `chapter.`-prefixed and still asked about a particular chapter,
+ * because that is what it is: authority over one chapter's level. Only the
+ * grant that carries it happens to be scoped to no chapter, which is how a
+ * global grant answers a chapter-scoped question everywhere (see `can`).
+ *
+ * Keeping it out of the chapter roles is a deliberate starting point rather
+ * than a law: giving it to `admin` later is one line here, and the Design form
+ * follows without an edit, because what it renders is decided by the check and
+ * not by who the reader is.
+ */
+const LEVEL_ASSESSMENT = ["chapter.level.edit"] as const satisfies readonly Capability[];
+
+/**
  * Seeing the chapter map.
  *
  * Its own group, and not part of ALL_CHAPTER_CAPABILITIES, because it is the
@@ -151,7 +178,15 @@ const ADDRESS_DISCLOSURE = ["chapter.emails.view"] as const satisfies readonly C
  */
 const CHAPTER_MAP = ["global.chapters.map.view"] as const satisfies readonly Capability[];
 
-/** Everything there is to do inside a chapter. */
+/**
+ * Everything a chapter can be asked to do about itself.
+ *
+ * LEVEL_ASSESSMENT is deliberately not in here. This list is what the chapter
+ * `admin` role gets and what a global admin gets on top of the registry
+ * capabilities, so anything added to it reaches both — which is right for
+ * every capability a chapter exercises over itself, and wrong for the one it
+ * doesn't.
+ */
 const ALL_CHAPTER_CAPABILITIES = [
   ...PEOPLE_ADMINISTRATION,
   ...ADDRESS_DISCLOSURE,
@@ -209,7 +244,13 @@ const AUTHORITY_GRANTING = [
  * account that administers every chapter out of all of them.
  */
 const GLOBAL_ROLES = {
-  admin: [...CHAPTER_REGISTRY, ...AUTHORITY_GRANTING, ...ALL_CHAPTER_CAPABILITIES, ...CHAPTER_MAP],
+  admin: [
+    ...CHAPTER_REGISTRY,
+    ...AUTHORITY_GRANTING,
+    ...ALL_CHAPTER_CAPABILITIES,
+    ...LEVEL_ASSESSMENT,
+    ...CHAPTER_MAP,
+  ],
 } satisfies Partial<Record<Role, readonly Capability[]>>;
 
 export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[]>> = GLOBAL_ROLES;

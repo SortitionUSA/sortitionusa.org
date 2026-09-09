@@ -21,6 +21,7 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `meeting_location_doc`        | Validated rich-text JSON document (never HTML)                        |
 | `theme_accent_key`            | Key into `src/theme/palette.ts`                                       |
 | `state_code`                  | USPS code, or `''` for "not on the chapter map"                       |
+| `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map       |
 | `goal`                        | Short free-text aim, e.g. "Local Meet Ups"; shown on the home page    |
 | `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`                 |
 | `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                        |
@@ -45,6 +46,17 @@ do not move, and a code stored here that `src/lib/map/` has no outline for
 would be a chapter that silently isn't drawn anywhere.
 `tests/unit/states.spec.ts` reads the migration back to keep the two copies of
 that list in step.
+
+`chapter_level` is the one column on the Design form a chapter does not set
+about itself: `chapter.level.edit` is granted to the global-admin row and to no
+chapter role, so a chapter admin is shown their level as a badge with no
+control beside it. Note it stores `'unassessed'` rather than the `''` its
+neighbour `state_code` uses for an absent value — a state is a fact that may
+not be known yet, while a level is a standing every chapter has from the moment
+it exists. That is also what keeps the write path honest: every option the form
+can submit has a non-empty value, so a `NULL` arriving at the action means the
+control was never rendered, which is exactly what happens for a reader who may
+not edit it. See `src/lib/chapters/levels.ts`.
 
 `timezone` carries no `CHECK`, unlike its neighbours. The valid ids are ICU's
 and they move with every tzdata release, so a frozen `IN (...)` list in a

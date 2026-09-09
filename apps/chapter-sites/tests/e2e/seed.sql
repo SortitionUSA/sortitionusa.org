@@ -12,14 +12,14 @@ DELETE FROM chapters;
 -- draw: D.C. exercises the callout (it is too small to click), and NYC being
 -- members-only exercises the map listing a chapter it will then make the
 -- visitor log in to read.
-INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, visibility, state_code)
-VALUES ('chapter-dc', 'dc', 'DC Chapter', 'The Washington DC chapter of Sortition USA.', 1, 0, 'public', 'DC');
+INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, visibility, state_code, chapter_level)
+VALUES ('chapter-dc', 'dc', 'DC Chapter', 'The Washington DC chapter of Sortition USA.', 1, 0, 'public', 'DC', 'leading');
 
-INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, visibility, state_code)
-VALUES ('chapter-nyc', 'nyc', 'NYC Chapter', 'The New York City chapter.', 0, 0, 'members_only', 'NY');
+INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, visibility, state_code, chapter_level)
+VALUES ('chapter-nyc', 'nyc', 'NYC Chapter', 'The New York City chapter.', 0, 0, 'members_only', 'NY', 'established');
 
-INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, visibility, state_code)
-VALUES ('chapter-sf', 'sf', 'SF Chapter', 'The San Francisco chapter.', 1, 1, 'public', 'CA');
+INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, visibility, state_code, chapter_level)
+VALUES ('chapter-sf', 'sf', 'SF Chapter', 'The San Francisco chapter.', 1, 1, 'public', 'CA', 'starting');
 
 INSERT INTO users (id, email) VALUES ('user-admin', 'admin@example.com');
 INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES ('role-admin-dc', 'user-admin', 'chapter-dc', 'admin');

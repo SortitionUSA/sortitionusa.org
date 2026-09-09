@@ -4,7 +4,7 @@ import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { fakeContext } from "../helpers/fakeContext";
 import { onRequest } from "../../src/middleware";
 import { getUserRoles } from "../../src/lib/db/roles";
-import { canAnywhere, requireCapabilityAnywhere } from "../../src/lib/rbac/authorize";
+import { can, canAnywhere, requireCapabilityAnywhere } from "../../src/lib/rbac/authorize";
 import { listChapters, updateChapterDesign } from "../../src/lib/db/chapters";
 import type { Tenant } from "../../src/lib/tenant/resolve";
 import type { UserRoleRow } from "../../src/lib/db/types";
@@ -148,6 +148,22 @@ describe("what the map draws chapters from", () => {
     await expect(updateChapterDesign(env.DB, chapter.id, { stateCode: "md" })).rejects.toThrow();
   });
 
+  it("stores a level and refuses one the app has no entry for", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "map-level", displayName: "Map Level" });
+    // Every chapter starts with a standing, rather than with none.
+    expect(chapter.chapter_level).toBe("unassessed");
+
+    await updateChapterDesign(env.DB, chapter.id, { level: "leading" });
+    const assessed = (await listChapters(env.DB)).find((c) => c.id === chapter.id);
+    expect(assessed?.chapter_level).toBe("leading");
+
+    await expect(updateChapterDesign(env.DB, chapter.id, { level: "excellent" })).rejects.toThrow();
+    // "" is not the absence here the way it is for state_code — the CHECK
+    // refuses it, which is what keeps a null form field distinguishable from
+    // a submitted one all the way down.
+    await expect(updateChapterDesign(env.DB, chapter.id, { level: "" })).rejects.toThrow();
+  });
+
   it("keeps a removed chapter off the map", async () => {
     // The map lists what `listChapters` returns, which excludes removed
     // chapters by default — a chapter that was closed should not still be
@@ -159,5 +175,50 @@ describe("what the map draws chapters from", () => {
     const listed = await listChapters(env.DB);
 
     expect(listed.some((c) => c.id === chapter.id)).toBe(false);
+  });
+});
+
+describe("who may set a chapter's level", () => {
+  const LEVEL = "chapter.level.edit";
+
+  it("refuses a chapter's own admin, from a real grant", async () => {
+    // The whole point of the split, answered by the same check the Design
+    // form asks to decide whether to render a <select> or a badge.
+    const chapter = await seedChapter(env.DB, { slug: "lvl-admin", displayName: "Lvl Admin" });
+    const user = await seedUser(env.DB, "lvl-admin@example.com");
+    await seedRole(env.DB, user.id, chapter.id, "admin");
+
+    const roles = await getUserRoles(env.DB, user.id);
+
+    expect(can(roles, LEVEL, { chapterId: chapter.id })).toBe(false);
+    // ...while everything else on that form is theirs.
+    expect(can(roles, "chapter.content.edit", { chapterId: chapter.id })).toBe(true);
+    expect(can(roles, "chapter.state.edit", { chapterId: chapter.id })).toBe(true);
+  });
+
+  it("allows a global admin on a chapter they hold no direct role in", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "lvl-global", displayName: "Lvl Global" });
+    const user = await seedUser(env.DB, "lvl-global@example.com");
+    await seedRole(env.DB, user.id, null, "admin");
+
+    const roles = await getUserRoles(env.DB, user.id);
+
+    expect(can(roles, LEVEL, { chapterId: chapter.id })).toBe(true);
+  });
+
+  it("is not reachable by holding every chapter role at once", async () => {
+    // A capability withheld from the role table can't be assembled out of the
+    // roles that are in it — `can` spreads a requirement across grants, so
+    // this is worth pinning rather than assuming.
+    const chapter = await seedChapter(env.DB, { slug: "lvl-all", displayName: "Lvl All" });
+    const user = await seedUser(env.DB, "lvl-all@example.com");
+    for (const role of ["admin", "coordinator", "editor", "member"] as const) {
+      await seedRole(env.DB, user.id, chapter.id, role);
+    }
+
+    const roles = await getUserRoles(env.DB, user.id);
+
+    expect(roles).toHaveLength(4);
+    expect(can(roles, LEVEL, { chapterId: chapter.id })).toBe(false);
   });
 });

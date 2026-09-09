@@ -20,6 +20,12 @@ export interface ChapterRow {
    * the 50 states plus DC — see src/lib/map/states.ts.
    */
   state_code: string;
+  /**
+   * A key from CHAPTER_LEVELS — see src/lib/chapters/levels.ts, which mirrors
+   * the CHECK in migrations/0008_chapter_level.sql. Never "": 'unassessed' is
+   * a real member of the list, not an absent value.
+   */
+  chapter_level: string;
   /** Free text, e.g. "Local Meet Ups". Shown under the hero on the home page. */
   goal: string;
   /**

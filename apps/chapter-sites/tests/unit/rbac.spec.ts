@@ -185,3 +185,40 @@ describe("canAnywhere", () => {
     ).toBe(true);
   });
 });
+
+describe("chapter.level.edit", () => {
+  // The level is Sortition USA's assessment of a chapter, so it is the one
+  // chapter-scoped capability no chapter role holds. What makes that a real
+  // guarantee rather than a note in a form is that the Design form asks this
+  // same question to decide whether to render a control at all.
+  const LEVEL = "chapter.level.edit";
+
+  it.each(["admin", "coordinator", "editor", "member"] as const)("is refused a chapter %s", (name) => {
+    expect(can([role({ chapter_id: "c1", role: name })], LEVEL, { chapterId: "c1" })).toBe(false);
+  });
+
+  it("is held by a global admin, on every chapter", () => {
+    const roles = [role({ chapter_id: null, role: "admin" })];
+    expect(can(roles, LEVEL, { chapterId: "c1" })).toBe(true);
+    expect(can(roles, LEVEL, { chapterId: "c2" })).toBe(true);
+  });
+
+  // The distinction the split exists to make: a chapter admin holds everything
+  // else on the Design form and not this.
+  it("is the only Design-form field a chapter admin is refused", () => {
+    const roles = [role({ chapter_id: "c1", role: "admin" })];
+    for (const capability of [
+      "chapter.content.edit",
+      "chapter.theme.edit",
+      "chapter.timezone.edit",
+      "chapter.state.edit",
+      "chapter.visibility.edit",
+      "chapter.cochairs.assign",
+      "chapter.photo.manage",
+      "chapter.membership.settings.edit",
+    ] as const) {
+      expect(can(roles, capability, { chapterId: "c1" }), capability).toBe(true);
+    }
+    expect(can(roles, LEVEL, { chapterId: "c1" })).toBe(false);
+  });
+});

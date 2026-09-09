@@ -28,8 +28,10 @@ per-chapter build, branch, or deploy.
 **Globally (`local.sortitionusa.org`)**
 
 - A map of every chapter, at `/map`, readable by anyone holding a role in any
-  chapter — not just global admins. States with a chapter are filled and link
-  to it; the rest are listed underneath.
+  chapter — not just global admins. States with a chapter are shaded by that
+  chapter's level and link to it; the rest are listed underneath.
+- Set a chapter's level (Starting / Established / Leading / Local Partner).
+  Chapters see their own level on their Design page but cannot change it.
 - Create, remove, and reactivate chapters.
 - Grant and revoke global-admin and per-chapter roles.
 - Jump into any chapter's admin area without re-authenticating, via a

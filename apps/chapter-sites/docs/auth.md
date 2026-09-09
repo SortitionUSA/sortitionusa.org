@@ -273,6 +273,28 @@ Four roles, mapped to capabilities in `lib/rbac/capabilities.ts`:
 Every one of the four also holds `global.chapters.map.view`, which is scoped to
 no chapter — see [Capabilities held anywhere](#capabilities-held-anywhere).
 
+### A capability no chapter role holds
+
+`chapter.level.edit` is the other way round from everything above: it is
+chapter-scoped and asked about a particular chapter, but it appears in the
+global-admin row and in none of the four. A chapter's level is Sortition USA's
+assessment of that chapter, so a chapter promoting itself to Leading would be
+the concept defeating its own purpose.
+
+What makes that a guarantee rather than a note on a form is that the Design
+page asks the same check the action does. A reader holding it gets a
+`<select>`; a reader without it gets the level as a badge and no control of any
+kind — not a disabled one, which would still read as theirs. And because the
+level is then absent from what that reader submits, `designChanges` skips the
+field entirely rather than reading its absence as a change; were it not
+skipped, every chapter admin saving a description would be 403'd by a control
+they were never shown.
+
+Nothing about this is a special case in the checks. Granting the capability to
+the chapter `admin` role later is one line in `capabilities.ts`, and the form
+starts offering the `<select>` with no edit of its own — what it renders is
+decided by the check, not by who the reader is.
+
 The admin row is the union of the other three plus the people capabilities.
 `capabilities.ts` composes each row from named groups — one area of a
 chapter's business each — so a role says which areas it covers, and a

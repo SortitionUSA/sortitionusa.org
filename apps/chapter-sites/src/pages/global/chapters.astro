@@ -62,7 +62,9 @@ const rootDomain = env.ROOT_DOMAIN;
               }
             >
               <input type="hidden" name="chapterId" value={chapter.id} />
-              <button type="submit">{chapter.status === "active" ? "Remove" : "Reactivate"}</button>
+              <Button type="submit" variant="secondary">
+                {chapter.status === "active" ? "Remove" : "Reactivate"}
+              </Button>
             </form>
           </Card>
         ))

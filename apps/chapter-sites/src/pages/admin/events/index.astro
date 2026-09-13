@@ -147,7 +147,9 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
             </ul>
             <form method="POST" action={actions.events.cancel}>
               <input type="hidden" name="eventId" value={event.id} />
-              <button type="submit">Cancel event</button>
+              <Button type="submit" variant="secondary">
+                Cancel event
+              </Button>
             </form>
           </Card>
         ))

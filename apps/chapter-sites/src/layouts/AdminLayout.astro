@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "./BaseLayout.astro";
+import Button from "../theme/components/Button.astro";
 import { ADMIN_NAV_CAPABILITIES } from "../lib/rbac/capabilities";
 import { can } from "../lib/rbac/authorize";
 
@@ -28,7 +29,7 @@ const navItems = chapter
         {user && <span>{user.email}</span>}
         <a href="/account">Your account</a>
         <form method="post" action="/api/auth/logout">
-          <button type="submit">Log out</button>
+          <Button type="submit" variant="secondary">Log out</Button>
         </form>
       </div>
     </aside>

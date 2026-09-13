@@ -86,5 +86,24 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Anything that looks like a button is the Button component, so the accent,
+    // the hover and the focus ring all come from one place — and so a chapter
+    // repointing its accent moves every control with it. A raw <button> renders
+    // as browser chrome beside them, which is what this is here to catch.
+    // The confirmation page in src/lib/auth/accountSwitch.ts is deliberately
+    // outside this: it is built as a string, under a CSP that loads no
+    // stylesheet, so it restates the button's styling from the same tokens.
+    files: ["**/*.astro"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: 'JSXOpeningElement > JSXIdentifier[name="button"]',
+          message: "Use <Button> from src/theme/components/Button.astro rather than a raw <button>.",
+        },
+      ],
+    },
+  },
   eslintConfigPrettier,
 );

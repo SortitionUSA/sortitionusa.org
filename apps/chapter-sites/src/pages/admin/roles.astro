@@ -140,7 +140,9 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
                   <form method="POST" action={actions.roles.revoke}>
                     <input type="hidden" name="userId" value={grant.user_id} />
                     <input type="hidden" name="role" value={grant.role} />
-                    <button type="submit">Revoke</button>
+                    <Button type="submit" variant="secondary">
+                      Revoke
+                    </Button>
                   </form>
                 )}
               </td>

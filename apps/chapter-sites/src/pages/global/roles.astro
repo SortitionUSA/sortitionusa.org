@@ -32,7 +32,9 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
             <span>{adminLabelFor(admin)}</span>
             <form method="POST" action={actions.globalAdmin.revokeGlobalRole} style="display: inline;">
               <input type="hidden" name="userId" value={admin.user_id} />
-              <button type="submit">Revoke</button>
+              <Button type="submit" variant="secondary">
+                Revoke
+              </Button>
             </form>
           </Card>
         ))

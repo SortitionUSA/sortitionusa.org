@@ -21,6 +21,14 @@ export interface DesignIntent {
   visibility: ChapterVisibility;
   themeAccentKey: string;
   timezone: string;
+  /** A code from CHAPTER_STATE_CODES, or "" for "not on the map". */
+  stateCode: string;
+  /**
+   * The level to store — or `undefined` for "the form didn't submit one",
+   * which is what a reader without `chapter.level.edit` posts, because the
+   * control was rendered to them as text rather than as an input.
+   */
+  level: string | undefined;
   goal: string;
   cochairs: Record<CochairSlot, ChapterCochair>;
   /** Whether a file came with the form. Its key isn't known until it lands. */
@@ -84,6 +92,22 @@ export function designChanges(chapter: ChapterRow, intent: DesignIntent): Change
 
   changes.field("themeAccentKey", "chapter.theme.edit", chapter.theme_accent_key, intent.themeAccentKey);
   changes.field("timezone", "chapter.timezone.edit", chapter.timezone, intent.timezone);
+
+  // Where the chapter sits on the national map. Its own capability rather than
+  // part of the membership settings: it is the one field on this form whose
+  // audience is every other chapter, and moving a pin on a shared map is not
+  // the same permission as deciding who may join this one.
+  changes.field("stateCode", "chapter.state.edit", chapter.state_code, intent.stateCode);
+
+  // The one field on this form a chapter does not set about itself. Guarded
+  // like any other, and skipped entirely when the form didn't offer it: a
+  // reader who may not edit the level posts nothing for it, so there is
+  // nothing to compare and nothing to write. Were it compared anyway, an
+  // absent field would read as a change away from whatever the level is and
+  // 403 every chapter admin trying to save the description.
+  if (intent.level !== undefined) {
+    changes.field("level", "chapter.level.edit", chapter.chapter_level, intent.level);
+  }
 
   // Both slots move together, as they do in the database: the update writes a
   // slot whole, and comparing them as a pair keeps "changed" and "written"

@@ -18,6 +18,8 @@ function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     visibility: "public",
     meeting_location_doc: LOCATION,
     theme_accent_key: "teal",
+    state_code: "DC",
+    chapter_level: "established",
     goal: "Local Meet Ups",
     cochair_1_user_id: null,
     cochair_1_name: "Dana Ruiz",
@@ -40,6 +42,8 @@ function unchangedIntent(chapter: ChapterRow, overrides: Partial<DesignIntent> =
     visibility: chapter.visibility,
     themeAccentKey: chapter.theme_accent_key,
     timezone: chapter.timezone,
+    stateCode: chapter.state_code,
+    level: chapter.chapter_level,
     goal: chapter.goal,
     cochairs: { 1: { kind: "text", name: chapter.cochair_1_name }, 2: { kind: "none" } },
     replacingPhoto: false,
@@ -71,6 +75,23 @@ describe("what the Design form's save asks permission for", () => {
     expect(pending(chapterRow(), { visibility: "members_only" })).toEqual({
       capabilities: ["chapter.visibility.edit"],
       update: { visibility: "members_only" },
+    });
+
+    expect(pending(chapterRow(), { level: "leading" })).toEqual({
+      capabilities: ["chapter.level.edit"],
+      update: { level: "leading" },
+    });
+
+    expect(pending(chapterRow(), { stateCode: "MD" })).toEqual({
+      capabilities: ["chapter.state.edit"],
+      update: { stateCode: "MD" },
+    });
+
+    // Taking a chapter off the map is the same field moving, not a field
+    // being left alone: "" is a value here, and it needs the same capability.
+    expect(pending(chapterRow(), { stateCode: "" })).toEqual({
+      capabilities: ["chapter.state.edit"],
+      update: { stateCode: "" },
     });
 
     expect(pending(chapterRow(), { timezone: "America/Denver" })).toEqual({
@@ -171,5 +192,51 @@ describe("what the Design form's save asks permission for", () => {
         cochairs: { 1: { kind: "member", userId: "u9" }, 2: { kind: "none" } },
       }),
     ).toEqual({ capabilities: [], update: {} });
+  });
+});
+
+/**
+ * The level is the one field on this form that isn't rendered as an input for
+ * everyone who can open the form, so it is the one field whose *absence* has
+ * to mean something. `undefined` is "the control was never rendered", which is
+ * what a reader without chapter.level.edit posts.
+ *
+ * The failure this guards is specific and would have shipped: were an absent
+ * field read as a value, it would compare unequal to whatever the chapter's
+ * level is and quietly demand chapter.level.edit — so every chapter admin
+ * saving a description would be 403'd by a control they were never shown.
+ */
+describe("a Design form that didn't offer the level", () => {
+  it("asks for nothing and writes nothing when the level is absent", () => {
+    const chapter = chapterRow({ chapter_level: "leading" });
+
+    expect(pending(chapter, { level: undefined })).toEqual({ capabilities: [], update: {} });
+  });
+
+  it("still charges for the other fields the same submission changed", () => {
+    const chapter = chapterRow({ chapter_level: "leading" });
+
+    expect(pending(chapter, { level: undefined, description: "Rewritten" })).toEqual({
+      capabilities: ["chapter.content.edit"],
+      update: { description: "Rewritten" },
+    });
+  });
+
+  it("charges for the level when the submission does carry one that differs", () => {
+    // The forged case: someone without the capability posting the field
+    // anyway. It is not special-cased — the diff sees a change, asks for
+    // chapter.level.edit, and the wrapper refuses them.
+    const chapter = chapterRow({ chapter_level: "leading" });
+
+    expect(pending(chapter, { level: "starting" })).toEqual({
+      capabilities: ["chapter.level.edit"],
+      update: { level: "starting" },
+    });
+  });
+
+  it("charges nothing for a submitted level that matches what is stored", () => {
+    const chapter = chapterRow({ chapter_level: "leading" });
+
+    expect(pending(chapter, { level: "leading" })).toEqual({ capabilities: [], update: {} });
   });
 });

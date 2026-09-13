@@ -263,12 +263,37 @@ _and_, never _or_.
 
 Four roles, mapped to capabilities in `lib/rbac/capabilities.ts`:
 
-| Role          | Chapter-scoped capabilities                                                                                                                                                                                                            |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`                                            |
-| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`                                                                                                                                                                |
-| `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.content.edit`, `chapter.photo.manage`, `chapter.cochairs.assign`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit` |
-| `member`      | none — membership itself, which is what members-only visibility checks                                                                                                                                                                 |
+| Role          | Chapter-scoped capabilities                                                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`                                                                  |
+| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`                                                                                                                                                                                      |
+| `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.content.edit`, `chapter.photo.manage`, `chapter.cochairs.assign`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.state.edit` |
+| `member`      | nothing inside the chapter — membership itself, which is what members-only visibility checks                                                                                                                                                                 |
+
+Every one of the four also holds `global.chapters.map.view`, which is scoped to
+no chapter — see [Capabilities held anywhere](#capabilities-held-anywhere).
+
+### A capability no chapter role holds
+
+`chapter.level.edit` is the other way round from everything above: it is
+chapter-scoped and asked about a particular chapter, but it appears in the
+global-admin row and in none of the four. A chapter's level is Sortition USA's
+assessment of that chapter, so a chapter promoting itself to Leading would be
+the concept defeating its own purpose.
+
+What makes that a guarantee rather than a note on a form is that the Design
+page asks the same check the action does. A reader holding it gets a
+`<select>`; a reader without it gets the level as a badge and no control of any
+kind — not a disabled one, which would still read as theirs. And because the
+level is then absent from what that reader submits, `designChanges` skips the
+field entirely rather than reading its absence as a change; were it not
+skipped, every chapter admin saving a description would be 403'd by a control
+they were never shown.
+
+Nothing about this is a special case in the checks. Granting the capability to
+the chapter `admin` role later is one line in `capabilities.ts`, and the form
+starts offering the `<select>` with no edit of its own — what it renders is
+decided by the check, not by who the reader is.
 
 The admin row is the union of the other three plus the people capabilities.
 `capabilities.ts` composes each row from named groups — one area of a
@@ -284,9 +309,33 @@ replacing it.
 
 **Every capability is granted to some role**, and the compiler enforces it
 (`NoUngrantedCapability` in `capabilities.ts`). An orphan is not a locked door
-but a broken one: `can` returns true for a global admin before consulting any
-table, so a page gated on a capability nobody holds works for whoever built it
-and 403s every chapter admin.
+but a broken one: nothing grants it, so a page gated on it 403s every role
+there is, including the global admin — whose grant is spelled out in the same
+table rather than answered for ahead of it.
+
+### Capabilities held anywhere
+
+Almost everything is a question about one chapter, and `can` answers it from
+grants on that chapter plus any global grant. The chapter map is the exception:
+its subject is the organization, and the question is whether the reader holds
+`global.chapters.map.view` **somewhere** — through a role in any chapter, or
+globally. `canAnywhere` / `requireCapabilityAnywhere` answer that, and
+`src/pages/global/map.astro` is the only caller today.
+
+It is a separate function rather than an option on `can`, because `can` with no
+chapter id already means something load-bearing: every chapter-scoped grant is
+ignored. That is what makes a chapter check which forgot to name its chapter
+fail closed — it 403s the chapter's own admins, which is the failure you want.
+Were an omitted chapter id to mean "any chapter will do", every such slip would
+become a silent cross-tenant pass instead. So the wide reading has to be
+written out, and it is never what a chapter-scoped check gets by default.
+
+"Anywhere" is about _where the grant lives_, not about what it opens: it
+answers a question with no chapter in it, so nothing downstream may use it to
+read, write or render one chapter's data. The map obeys that — it renders only
+what the chapter registry already knows (name, state, subdomain), and a
+members-only chapter it links to still bounces a non-member at that chapter's
+own door.
 
 Reads are separated from writes, and from each other where they disclose
 different things. The Roles page is gated on `chapter.roles.view`; the pending

@@ -115,6 +115,8 @@ describe("what a Design save changes decides what it needs", () => {
       visibility: chapter.visibility,
       themeAccentKey: chapter.theme_accent_key,
       timezone: chapter.timezone,
+      stateCode: chapter.state_code,
+      level: chapter.chapter_level,
       goal: chapter.goal,
       cochairs: readCochairs(chapter),
       replacingPhoto: false,

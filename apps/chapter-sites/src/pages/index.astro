@@ -9,6 +9,8 @@ import { getUsersByIds } from "../lib/db/users";
 import { cochairDisplayNames, cochairUserIds } from "../lib/chapters/cochairs";
 import { expandOccurrences } from "../lib/events/occurrences";
 import { resolveChapterTimezone } from "../lib/time/timezones";
+import { canAnywhere } from "../lib/rbac/authorize";
+import { globalHostname, siblingOrigin } from "../lib/tenant/urls";
 
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -32,6 +34,20 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
 // else — an unnamed member resolves to nothing rather than to their email
 // address. See src/lib/chapters/cochairs.ts.
 const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
+
+/*
+ * This page is where a plain member of this chapter actually is, so it is
+ * where the link to the chapter map belongs — they never see /admin, and the
+ * global host answers them with a 403 everywhere except the map itself.
+ *
+ * Shown only to someone who holds the capability, and asked with `canAnywhere`
+ * for the same reason the map page uses it: the map is not this chapter's, and
+ * a role in any chapter opens it. Anonymous visitors and the merely curious
+ * get no link — rendering one that 403s would be worse than rendering none.
+ */
+const mapUrl = canAnywhere(Astro.locals.roles, "global.chapters.map.view")
+  ? `${siblingOrigin(Astro.url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN))}/map`
+  : null;
 ---
 
 <BaseLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
@@ -94,11 +110,17 @@ const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochai
 
     <section style="margin-top: var(--space-5);">
       <a href="/location">Meeting location &amp; directions</a>
+      {mapUrl && <a href={mapUrl}>All Sortition USA chapters</a>}
     </section>
   </main>
 </BaseLayout>
 
 <style>
+  /* The two links read as one row of them, not as a paragraph. */
+  section a + a {
+    margin-left: var(--space-3);
+  }
+
   .chapter-facts {
     margin-bottom: var(--space-5);
   }

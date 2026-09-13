@@ -77,6 +77,10 @@ export interface ChapterDesignUpdate {
   themeAccentKey?: string;
   /** An id from CHAPTER_TIMEZONES — see src/lib/time/timezones.ts. */
   timezone?: string;
+  /** A code from CHAPTER_STATE_CODES — see src/lib/map/states.ts. */
+  stateCode?: string;
+  /** A key from CHAPTER_LEVEL_KEYS — see src/lib/chapters/levels.ts. */
+  level?: string;
   goal?: string;
   /**
    * Co-chair slots, keyed by slot number. A slot is written whole: its member
@@ -127,6 +131,14 @@ export async function updateChapterDesign(
   if (update.timezone !== undefined) {
     fields.push("timezone = ?");
     values.push(update.timezone);
+  }
+  if (update.stateCode !== undefined) {
+    fields.push("state_code = ?");
+    values.push(update.stateCode);
+  }
+  if (update.level !== undefined) {
+    fields.push("chapter_level = ?");
+    values.push(update.level);
   }
   if (update.goal !== undefined) {
     fields.push("goal = ?");

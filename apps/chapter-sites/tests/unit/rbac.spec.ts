@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, hasChapterAccess, isGlobalAdmin } from "../../src/lib/rbac/authorize";
+import { can, canAnywhere, hasChapterAccess, isGlobalAdmin } from "../../src/lib/rbac/authorize";
 import type { UserRoleRow } from "../../src/lib/db/types";
 
 function role(overrides: Partial<UserRoleRow>): UserRoleRow {
@@ -49,10 +49,11 @@ describe("can", () => {
     expect(can(roles, "chapter.events.create", { chapterId: "c1" })).toBe(false);
   });
 
-  it("gives a member no capabilities", () => {
+  it("gives a member nothing inside their own chapter", () => {
     const roles = [role({ chapter_id: "c1", role: "member" })];
     expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(false);
     expect(can(roles, "chapter.events.create", { chapterId: "c1" })).toBe(false);
+    expect(can(roles, "chapter.roles.view", { chapterId: "c1" })).toBe(false);
   });
 
   it("gives a global admin every capability on every chapter", () => {
@@ -128,5 +129,96 @@ describe("hasChapterAccess", () => {
     expect(hasChapterAccess([role({ chapter_id: null, role: "admin" })], "c1")).toBe(true);
     expect(hasChapterAccess([role({ chapter_id: "c2", role: "admin" })], "c1")).toBe(false);
     expect(hasChapterAccess([], "c1")).toBe(false);
+  });
+});
+
+describe("canAnywhere", () => {
+  // The chapter map is answered by "do they hold this somewhere", because its
+  // subject is the organization and not a chapter. Everything else is answered
+  // by `can`, and the two must not blur into each other.
+  const MAP = "global.chapters.map.view";
+
+  it("lets a plain member of one chapter read the map", () => {
+    expect(canAnywhere([role({ chapter_id: "c1", role: "member" })], MAP)).toBe(true);
+  });
+
+  it("lets every other chapter role read it too", () => {
+    for (const r of ["admin", "coordinator", "editor"] as const) {
+      expect(canAnywhere([role({ chapter_id: "c1", role: r })], MAP)).toBe(true);
+    }
+  });
+
+  it("lets a global admin read it", () => {
+    expect(canAnywhere([role({ chapter_id: null, role: "admin" })], MAP)).toBe(true);
+  });
+
+  it("refuses someone who holds no role at all", () => {
+    expect(canAnywhere([], MAP)).toBe(false);
+  });
+
+  // The reason this is a separate function rather than an option on `can`.
+  // `can` with no chapter id drops every chapter-scoped grant, which is what
+  // makes a chapter check that forgot its id fail closed; if "anywhere" were
+  // what an omitted id meant, every such slip would become a silent pass.
+  it("is not what `can` does when the chapter id is left out", () => {
+    const roles = [role({ chapter_id: "c1", role: "member" })];
+    expect(can(roles, MAP)).toBe(false);
+    expect(canAnywhere(roles, MAP)).toBe(true);
+  });
+
+  // "Anywhere" is about where the grant lives, not about what it opens: a
+  // capability held on one chapter must not become an answer about another.
+  it("does not turn a grant on one chapter into authority over a chapter", () => {
+    const roles = [role({ chapter_id: "c1", role: "admin" })];
+    expect(canAnywhere(roles, "chapter.roles.grant")).toBe(true);
+    expect(can(roles, "chapter.roles.grant", { chapterId: "c2" })).toBe(false);
+  });
+
+  it("requires every capability in a list, from anywhere at all", () => {
+    const roles = [role({ chapter_id: "c1", role: "coordinator" })];
+    expect(canAnywhere(roles, ["chapter.events.create", "chapter.content.edit"])).toBe(false);
+    expect(
+      canAnywhere(
+        [...roles, role({ id: "r2", chapter_id: "c2", role: "editor" })],
+        ["chapter.events.create", "chapter.content.edit"],
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("chapter.level.edit", () => {
+  // The level is Sortition USA's assessment of a chapter, so it is the one
+  // chapter-scoped capability no chapter role holds. What makes that a real
+  // guarantee rather than a note in a form is that the Design form asks this
+  // same question to decide whether to render a control at all.
+  const LEVEL = "chapter.level.edit";
+
+  it.each(["admin", "coordinator", "editor", "member"] as const)("is refused a chapter %s", (name) => {
+    expect(can([role({ chapter_id: "c1", role: name })], LEVEL, { chapterId: "c1" })).toBe(false);
+  });
+
+  it("is held by a global admin, on every chapter", () => {
+    const roles = [role({ chapter_id: null, role: "admin" })];
+    expect(can(roles, LEVEL, { chapterId: "c1" })).toBe(true);
+    expect(can(roles, LEVEL, { chapterId: "c2" })).toBe(true);
+  });
+
+  // The distinction the split exists to make: a chapter admin holds everything
+  // else on the Design form and not this.
+  it("is the only Design-form field a chapter admin is refused", () => {
+    const roles = [role({ chapter_id: "c1", role: "admin" })];
+    for (const capability of [
+      "chapter.content.edit",
+      "chapter.theme.edit",
+      "chapter.timezone.edit",
+      "chapter.state.edit",
+      "chapter.visibility.edit",
+      "chapter.cochairs.assign",
+      "chapter.photo.manage",
+      "chapter.membership.settings.edit",
+    ] as const) {
+      expect(can(roles, capability, { chapterId: "c1" }), capability).toBe(true);
+    }
+    expect(can(roles, LEVEL, { chapterId: "c1" })).toBe(false);
   });
 });

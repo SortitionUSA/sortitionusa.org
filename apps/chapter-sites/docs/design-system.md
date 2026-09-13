@@ -120,6 +120,33 @@ the one that survives as an accent because it is the only one dark enough. If we
 ever render the tier scale ourselves, it belongs in a chart-specific token file,
 not here.
 
+We now render the map ourselves and do ship that scale, in
+`src/lib/chapters/levels.ts` — a record per level carrying its map fill, its
+hovered fill, the ink that goes on it, and a wash/ink pair for the badge. It is
+deliberately not in `tokens.css`: it is one visualization's scale rather than a
+palette, and it reaches the DOM the way the per-chapter accent does, on a
+`style` attribute (`levelStyle()`, the counterpart of `accentStyle()`). The
+same file holds `NO_CHAPTER_FILL` — `#cecac3`, the reference's `--state-off`,
+a warm grey for the same reason the theme's other neutrals are.
+
+Two departures from the reference, both forced by contrast:
+
+- **The badge pairings are re-derived.** The reference's are unreadable —
+  `#5A9A8D` on `#E3F0ED` is 2.6:1. Each level's `ink` is its own fill darkened
+  on its own hue until it clears AA on its own wash.
+- **The map does not use fill alone to say a state has a chapter.** The tier
+  scale runs light-to-dark and its lightest members are _lighter_ than the
+  no-chapter grey: `#8BBCB1` is 1.30:1 against `#CECAC3`, the gold 1.35:1. So a
+  Starting chapter reads as an empty state. Darkening the scale doesn't fix it
+  either — forcing all five to clear 3:1 against that grey pushes them all dark
+  and collapses Starting and Established to 1.01:1 of each other. Luminance can
+  carry "has a chapter" or a four-step sequential scale, not both, so presence
+  gets its own channel: a dark 1.8-unit outline round every chapter state,
+  10.7:1 against the grey around it whatever the fill inside is.
+
+`tests/unit/level-contrast.spec.ts` enforces all of it, the way
+`theme-contrast.spec.ts` does for the palette.
+
 ---
 
 ## 2. Typography

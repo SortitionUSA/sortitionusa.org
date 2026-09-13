@@ -21,6 +21,8 @@ import {
 import { richTextToPlainText } from "../lib/richtext/render";
 import { BRAND_PALETTE } from "../theme/palette";
 import { CHAPTER_TIMEZONE_IDS } from "../lib/time/timezones";
+import { CHAPTER_STATE_CODES } from "../lib/map/states";
+import { CHAPTER_LEVEL_KEYS } from "../lib/chapters/levels";
 
 const ACCENT_KEYS = BRAND_PALETTE.map((c) => c.key) as [string, ...string[]];
 
@@ -117,6 +119,25 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
     // validation: an id ICU doesn't know throws a RangeError inside
     // Intl.DateTimeFormat, and every read of it happens during a page render.
     timezone: z.enum(CHAPTER_TIMEZONE_IDS),
+    // "" is a member of the enum — it is the "not on the map" option, not an
+    // absent field — but a <select> whose chosen option has an empty value
+    // still arrives as null, so nullish/transform is needed all the same.
+    stateCode: z
+      .enum(CHAPTER_STATE_CODES)
+      .nullish()
+      .transform((v) => v ?? ""),
+    // Absent, not blank, is the meaningful case here: the Design form renders
+    // this as a <select> only for a reader holding chapter.level.edit, and as
+    // plain text for everyone else. Every option it can submit has a
+    // non-empty value ('unassessed' is a real level, not ""), so a null here
+    // means the control was never rendered — and `undefined` carries that
+    // through to `changes`, which then leaves the column alone. A caller who
+    // forges one anyway is not a problem: a forged value differs from what is
+    // stored, so the diff asks for chapter.level.edit and refuses them.
+    level: z
+      .enum(CHAPTER_LEVEL_KEYS)
+      .nullish()
+      .transform((v) => v ?? undefined),
     goal: z
       .string()
       .max(MAX_GOAL_LENGTH)
@@ -215,6 +236,8 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
       visibility: input.restrictToMembers ? "members_only" : "public",
       themeAccentKey: input.themeAccentKey,
       timezone: input.timezone,
+      stateCode: input.stateCode,
+      level: input.level,
       goal: input.goal,
       cochairs: slots,
       replacingPhoto: Boolean(input.photo && input.photo.size > 0),

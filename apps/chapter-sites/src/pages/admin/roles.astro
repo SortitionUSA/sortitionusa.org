@@ -9,6 +9,7 @@ import { listChapterRoleGrants } from "../../lib/db/roles";
 import { listPendingMembershipRequests } from "../../lib/db/membership";
 import { memberLabel } from "../../lib/accounts/profile";
 import Heading from "../../theme/components/Heading.astro";
+import Combobox from "../../theme/components/Combobox.astro";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.roles.view");
@@ -108,11 +109,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
           <div>
             <label for="role">Role</label>
             <br />
-            <select id="role" name="role">
-              {ROLES.map((role) => (
-                <option value={role}>{role}</option>
-              ))}
-            </select>
+            <Combobox id="role" name="role" options={ROLES.map((role) => ({ value: role, label: role }))} />
           </div>
           <Button type="submit">Grant</Button>
         </form>

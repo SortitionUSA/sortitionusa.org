@@ -27,13 +27,15 @@
   "dependencies": {
     "@astrojs/cloudflare": "^14.2.5",
     "astro": "^7.2.8",
+    "flatpickr": "^4.6.13",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-history": "^1.5.0",
     "prosemirror-keymap": "^1.2.3",
     "prosemirror-model": "^1.25.11",
     "prosemirror-schema-list": "^1.5.1",
     "prosemirror-state": "^1.4.4",
-    "prosemirror-view": "^1.42.3"
+    "prosemirror-view": "^1.42.3",
+    "tom-select": "^2.6.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",

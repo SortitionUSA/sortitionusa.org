@@ -131,3 +131,18 @@ export async function signupAs(page: Page, email: string): Promise<void> {
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
 }
+
+/**
+ * Picks a value in an enhanced <select>.
+ *
+ * Tom Select leaves the original element in the DOM and writes back to it, so
+ * a test *could* drive that instead — and would then pass whether or not the
+ * enhancement works at all. This goes through the control a person uses.
+ */
+export async function chooseInCombobox(page: Page, selectId: string, label: string): Promise<void> {
+  // Tom Select leaves the <select> where it is and inserts its own control as
+  // the next sibling, so the original id is still how you find the pair.
+  const wrapper = page.locator(`#${selectId} + .ts-wrapper`);
+  await wrapper.locator(".ts-control").click();
+  await wrapper.locator(".ts-dropdown .option", { hasText: label }).first().click();
+}

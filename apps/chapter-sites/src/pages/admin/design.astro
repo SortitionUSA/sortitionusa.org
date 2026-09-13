@@ -22,6 +22,7 @@ import {
 } from "../../lib/chapters/cochairs";
 import Heading from "../../theme/components/Heading.astro";
 import Link from "../../theme/components/Link.astro";
+import Combobox from "../../theme/components/Combobox.astro";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.design.view");
@@ -70,7 +71,7 @@ const canSeeMemberEmails = can(locals.roles, "chapter.emails.view", { chapterId:
 //
 // Asked as a capability rather than as `isGlobalAdmin`, so that granting it
 // to a chapter role later is one line in the capability table and this page
-// starts offering the <select> with no edit here. It also has to be the
+// starts offering the control with no edit here. It also has to be the
 // capability: the action decides the same question the same way, and two
 // checks that could disagree is how a form comes to render a control its
 // submission is then refused for.
@@ -78,7 +79,7 @@ const canEditLevel = can(locals.roles, "chapter.level.edit", { chapterId: chapte
 const currentLevel = getChapterLevel(chapter.chapter_level);
 
 // The picker only ever offers people who hold a role in this chapter, and the
-// action re-checks the submitted id against the same list — the <select> is a
+// action re-checks the submitted id against the same list — the picker is a
 // convenience, not the control.
 const members = canSeeMembers ? await listChapterMembers(env.DB, chapter.id) : [];
 
@@ -237,17 +238,18 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
               />
               A member of this chapter
             </label>
-            <select name={`cochair${slot}UserId`} disabled={members.length === 0}>
-              <option value="">Choose a member…</option>
-              {members.map((member) => (
-                <option
-                  value={member.id}
-                  selected={current.kind === "member" && current.userId === member.id}
-                >
-                  {memberLabel(member, { withEmail: canSeeMemberEmails })}
-                </option>
-              ))}
-            </select>
+            <Combobox
+              name={`cochair${slot}UserId`}
+              disabled={members.length === 0}
+              value={current.kind === "member" ? current.userId : ""}
+              options={[
+                { value: "", label: "Choose a member…" },
+                ...members.map((member) => ({
+                  value: member.id,
+                  label: memberLabel(member, { withEmail: canSeeMemberEmails }),
+                })),
+              ]}
+            />
             {canSeeMembers && members.length === 0 && (
               <p class="hint">Nobody holds a role in this chapter yet — grant one under Roles first.</p>
             )}
@@ -281,15 +283,12 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
 
     <div>
       <label for="timezone">Time zone</label><br />
-      <select id="timezone" name="timezone">
-        {
-          CHAPTER_TIMEZONES.map((zone) => (
-            <option value={zone.id} selected={zone.id === chapter.timezone}>
-              {zone.label}
-            </option>
-          ))
-        }
-      </select>
+      <Combobox
+        id="timezone"
+        name="timezone"
+        value={chapter.timezone}
+        options={CHAPTER_TIMEZONES.map((zone) => ({ value: zone.id, label: zone.label }))}
+      />
       <p style="color: var(--color-text-muted); font-size: 0.85rem;">
         Event times are entered and shown in this zone.
       </p>
@@ -297,16 +296,15 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
 
     <div>
       <label for="stateCode">State</label><br />
-      <select id="stateCode" name="stateCode">
-        <option value="" selected={chapter.state_code === ""}>Not on the map</option>
-        {
-          US_STATES.map((state) => (
-            <option value={state.code} selected={state.code === chapter.state_code}>
-              {state.name}
-            </option>
-          ))
-        }
-      </select>
+      <Combobox
+        id="stateCode"
+        name="stateCode"
+        value={chapter.state_code}
+        options={[
+          { value: "", label: "Not on the map" },
+          ...US_STATES.map((state) => ({ value: state.code, label: state.name })),
+        ]}
+      />
       <p style="color: var(--color-text-muted); font-size: 0.85rem;">
         Where this chapter appears on the <Link href={mapUrl}>chapter map</Link>. Two chapters in the same
         state share its shading; the map lists them both.
@@ -319,13 +317,12 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
           <>
             <label for="level">Chapter level</label>
             <br />
-            <select id="level" name="level">
-              {CHAPTER_LEVELS.map((option) => (
-                <option value={option.key} selected={option.key === chapter.chapter_level}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <Combobox
+              id="level"
+              name="level"
+              value={chapter.chapter_level}
+              options={CHAPTER_LEVELS.map((option) => ({ value: option.key, label: option.label }))}
+            />
             <p style="color: var(--color-text-muted); font-size: 0.85rem;">
               {currentLevel.description} Chapters can see their level but only Sortition USA staff can set it.
               It shades this chapter's state on the <Link href={mapUrl}>chapter map</Link>.
@@ -352,15 +349,12 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
 
     <div>
       <label for="themeAccentKey">Accent color</label><br />
-      <select id="themeAccentKey" name="themeAccentKey">
-        {
-          BRAND_PALETTE.map((color) => (
-            <option value={color.key} selected={color.key === chapter.theme_accent_key}>
-              {color.label}
-            </option>
-          ))
-        }
-      </select>
+      <Combobox
+        id="themeAccentKey"
+        name="themeAccentKey"
+        value={chapter.theme_accent_key}
+        options={BRAND_PALETTE.map((color) => ({ value: color.key, label: color.label }))}
+      />
     </div>
 
     <Button type="submit">Save changes</Button>

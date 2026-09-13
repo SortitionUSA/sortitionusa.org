@@ -1,0 +1,28 @@
+---
+import "./datefield.css";
+
+/**
+ * A date or a time.
+ *
+ * Rendered as the native input for that type, which flatpickr takes over on
+ * load. Without the script the native picker is what's left, which is why the
+ * type is in the markup rather than applied by the enhancement.
+ */
+interface Props {
+  type: "date" | "time";
+  name: string;
+  id?: string;
+  value?: string;
+  required?: boolean;
+}
+
+const { type, name, id, value, required = false } = Astro.props;
+---
+
+<input id={id} name={name} type={type} value={value} required={required} data-datefield={type} />
+
+<script>
+  import { mountDateFields } from "../../lib/forms/datefield.client";
+
+  mountDateFields();
+</script>

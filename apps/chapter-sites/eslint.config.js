@@ -103,6 +103,8 @@ export default tseslint.config(
     ignores: [
       "src/theme/components/Link.astro",
       "src/theme/components/NavMenu.astro",
+      "src/theme/components/Combobox.astro",
+      "src/theme/components/DateField.astro",
       "src/theme/components/ChapterMap.astro",
     ],
     rules: {
@@ -124,6 +126,16 @@ export default tseslint.config(
         {
           selector: 'JSXOpeningElement > JSXIdentifier[name="nav"]',
           message: "Use <NavMenu> from src/theme/components/NavMenu.astro rather than a raw <nav>.",
+        },
+        {
+          selector: 'JSXOpeningElement > JSXIdentifier[name="select"]',
+          message: "Use <Combobox> from src/theme/components/Combobox.astro rather than a raw <select>.",
+        },
+        {
+          selector:
+            'JSXOpeningElement[name.name="input"] > JSXAttribute[name.name="type"][value.value=/^(date|time)$/]',
+          message:
+            "Use <DateField> from src/theme/components/DateField.astro rather than a raw date or time input.",
         },
       ],
     },

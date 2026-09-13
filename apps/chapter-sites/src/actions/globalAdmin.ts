@@ -1,17 +1,30 @@
 import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineGlobalAction } from "./_shared";
-import { createChapter, getChapterBySlug, setChapterStatus } from "../lib/db/chapters";
+import {
+  createChapter,
+  getChapterById,
+  getChapterBySlug,
+  setChapterDisplayName,
+  setChapterStatus,
+} from "../lib/db/chapters";
 import { grantRole, revokeRole } from "../lib/db/roles";
 import { findOrCreateUser } from "../lib/db/users";
 
 const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
 const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
 
+// What a chapter may be called, shared by the two actions that set it so that
+// adding a chapter and renaming one can't drift into different answers.
+// Trimmed before the length check, not after: a name of nothing but spaces
+// satisfies min(1) and then renders as a blank heading on the chapter's home
+// page, a blank label on the map, and a blank subject line in its emails.
+const DISPLAY_NAME = z.string().trim().min(1, "A chapter needs a name.").max(200);
+
 export const addChapter = defineGlobalAction("global.chapters.create", {
   input: z.object({
     slug: z.string().regex(SLUG_PATTERN, "Lowercase letters, numbers, hyphens only."),
-    displayName: z.string().min(1).max(200),
+    displayName: DISPLAY_NAME,
   }),
   handler: async (input, context) => {
     const database = db(context);
@@ -21,6 +34,26 @@ export const addChapter = defineGlobalAction("global.chapters.create", {
     }
     const chapter = await createChapter(database, { slug: input.slug, displayName: input.displayName });
     return { success: true as const, chapterId: chapter.id };
+  },
+});
+
+/**
+ * Renames a chapter. Only the name: the slug is left alone, because it is the
+ * chapter's address rather than its title — see setChapterDisplayName.
+ */
+export const renameChapter = defineGlobalAction("global.chapters.rename", {
+  input: z.object({ chapterId: z.string(), displayName: DISPLAY_NAME }),
+  handler: async (input, context) => {
+    const database = db(context);
+    // Without this, renaming a chapter that isn't there is an UPDATE matching
+    // no rows, which reads exactly like a rename that worked: the list comes
+    // back, simply without the change.
+    const chapter = await getChapterById(database, input.chapterId);
+    if (!chapter) {
+      throw new ActionError({ code: "NOT_FOUND", message: "That chapter no longer exists." });
+    }
+    await setChapterDisplayName(database, chapter.id, input.displayName);
+    return { success: true as const };
   },
 });
 

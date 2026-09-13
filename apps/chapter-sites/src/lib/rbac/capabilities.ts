@@ -23,7 +23,15 @@ import type { Role } from "../db/types";
  */
 export type Capability =
   // -- Global host: the chapter registry -----------------------------------
+  // Renaming is its own name because it is neither opening a chapter nor
+  // closing one: the row survives, and what changes is what the organization
+  // calls it. It sits here rather than among a chapter's own settings for the
+  // same reason `chapter.level.edit` does — the registry is the list Sortition
+  // USA keeps, and a chapter renaming itself in it is the list ceasing to be
+  // the organization's. Giving chapters a say later is a `chapter.`-prefixed
+  // capability of its own, not a widening of this one.
   | "global.chapters.create"
+  | "global.chapters.rename"
   | "global.chapters.remove"
   | "global.chapters.reactivate"
   // -- Global host: handing out authority -----------------------------------
@@ -211,9 +219,10 @@ const CHAPTER_ROLES = {
 
 export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = CHAPTER_ROLES;
 
-/** The chapter list itself: opening a chapter, closing one, reopening it. */
+/** The chapter list itself: opening a chapter, naming one, closing it, reopening it. */
 const CHAPTER_REGISTRY = [
   "global.chapters.create",
+  "global.chapters.rename",
   "global.chapters.remove",
   "global.chapters.reactivate",
 ] as const satisfies readonly Capability[];

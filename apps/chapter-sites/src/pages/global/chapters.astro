@@ -14,10 +14,27 @@ if (!isGlobalAdmin(locals.roles)) return new Response("Forbidden", { status: 403
 
 const chapters = await listChapters(env.DB, { includeRemoved: true });
 const rootDomain = env.ROOT_DOMAIN;
+
+// Both writes on this page can be refused — a subdomain already taken, a name
+// that is blank or too long, a chapter removed in another tab between the list
+// being rendered and the rename being submitted. Astro re-renders this page on
+// a failed action rather than redirecting, so without reading the result the
+// form simply comes back looking unchanged and the reason is never shown.
+const actionError =
+  Astro.getActionResult(actions.globalAdmin.addChapter)?.error ??
+  Astro.getActionResult(actions.globalAdmin.renameChapter)?.error;
 ---
 
 <GlobalLayout title="Chapters">
   <h1>Chapters</h1>
+
+  {
+    actionError && (
+      <p role="alert" class="form-error">
+        {actionError.message}
+      </p>
+    )
+  }
 
   <section style="margin-bottom: var(--space-5);">
     <h2>Add a chapter</h2>
@@ -53,6 +70,35 @@ const rootDomain = env.ROOT_DOMAIN;
               <strong>{chapter.display_name}</strong> — {chapter.slug}.{rootDomain}{" "}
               <em>({chapter.status})</em>
             </p>
+            {/*
+              Renaming and removing are separate forms rather than one with two
+              submit buttons: a form posts to a single action, and these are
+              two capabilities.
+
+              The subdomain is shown above but has no input, because it isn't
+              editable — it is where the site lives, and moving it would break
+              every link to the chapter.
+            */}
+            <form
+              method="POST"
+              action={actions.globalAdmin.renameChapter}
+              style="display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap; margin-bottom: var(--space-3);"
+            >
+              <input type="hidden" name="chapterId" value={chapter.id} />
+              <div>
+                {/* Ids have to be unique across the whole list, not just this card. */}
+                <label for={`displayName-${chapter.id}`}>Display name</label>
+                <br />
+                <input
+                  id={`displayName-${chapter.id}`}
+                  name="displayName"
+                  value={chapter.display_name}
+                  required
+                  maxlength="200"
+                />
+              </div>
+              <Button type="submit">Rename</Button>
+            </form>
             <form
               method="POST"
               action={
@@ -70,3 +116,13 @@ const rootDomain = env.ROOT_DOMAIN;
     </div>
   </section>
 </GlobalLayout>
+
+<style>
+  .form-error {
+    background: var(--color-error-surface);
+    border: 1px solid var(--color-error-border);
+    color: var(--color-error-text);
+    padding: var(--space-3);
+    border-radius: var(--radius);
+  }
+</style>

@@ -56,6 +56,27 @@ export async function createChapter(db: D1Database, input: CreateChapterInput): 
   return chapter;
 }
 
+/**
+ * Renames a chapter. The slug is deliberately not touched: it is what the
+ * `Host` header resolves to, so changing it would move the site to a different
+ * subdomain and break every link, bookmark and DNS record pointing at the old
+ * one. A name is what the chapter is called; a slug is where it lives.
+ *
+ * Any status, because the global admin's list shows removed chapters too and a
+ * removed chapter can be reactivated — a name it can't fix while closed would
+ * come back wrong.
+ */
+export async function setChapterDisplayName(
+  db: D1Database,
+  chapterId: string,
+  displayName: string,
+): Promise<void> {
+  await db
+    .prepare("UPDATE chapters SET display_name = ?, updated_at = datetime('now') WHERE id = ?")
+    .bind(displayName, chapterId)
+    .run();
+}
+
 export async function setChapterStatus(
   db: D1Database,
   chapterId: string,

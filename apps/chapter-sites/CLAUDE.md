@@ -28,14 +28,24 @@ npm run lint:fix             # eslint --fix + prettier --write
 Run `npm run ci` before calling a change done. Deploys happen in GitHub
 Actions — don't run `wrangler deploy` by hand.
 
+Work on a branch cut from `main`, in this checkout — that's the normal way to
+change this repo. A git worktree is not; if you think a change needs one, ask
+first and expect the answer to be no.
+
 ## Rules that are load-bearing
 
-**Comments explain why.** This codebase records the reasoning behind non-obvious
-choices, especially security ones, in comments next to the code. Many of those
-guards look removable until you read the comment. If you change such code,
-update the comment or explain why the reasoning no longer holds — and if you
-find yourself deleting a guard because it seems redundant, read the comment
-first; it usually names the attack.
+**Comments explain why, and there are few of them.** This codebase records the
+reasoning behind non-obvious choices, especially security ones, in comments next
+to the code. Many of those guards look removable until you read the comment. If
+you change such code, update the comment or explain why the reasoning no longer
+holds — and if you find yourself deleting a guard because it seems redundant,
+read the comment first; it usually names the attack.
+
+That is the whole budget. A comment earns its place by saying something
+surprising that the code can't say itself; if it restates the lines, delete it
+and let a better name carry the meaning. Never comment on the code's past —
+what it used to do, that something moved, why it changed. Git history holds
+that, and describing a version the reader can't see only misleads.
 
 **Never trust the client for tenancy.** The chapter comes from `locals.tenant`,
 never a form field, query parameter, or path segment. `requireChapterCapability`

@@ -1,0 +1,39 @@
+---
+import Link from "./Link.astro";
+
+/**
+ * The stack of section links in an admin sidebar.
+ *
+ * `label` is required because both shells render this next to other navigation
+ * — the account links below it — and an unnamed <nav> gives a screen reader
+ * nothing to tell them apart by.
+ */
+interface Props {
+  items: { href: string; label: string }[];
+  label: string;
+}
+
+const { items, label } = Astro.props;
+
+// aria-current only — deliberately nothing visual hangs off it yet, so this
+// changes what a screen reader announces and not what the page looks like.
+const here = Astro.url.pathname;
+---
+
+<nav aria-label={label}>
+  {
+    items.map((item) => (
+      <Link href={item.href} aria-current={item.href === here ? "page" : undefined}>
+        {item.label}
+      </Link>
+    ))
+  }
+</nav>
+
+<style>
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+</style>

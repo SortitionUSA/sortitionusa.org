@@ -20,6 +20,8 @@ import {
   MAX_GOAL_LENGTH,
   readCochair,
 } from "../../lib/chapters/cochairs";
+import Heading from "../../theme/components/Heading.astro";
+import Link from "../../theme/components/Link.astro";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.design.view");
@@ -95,7 +97,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
 ---
 
 <AdminLayout title="Design">
-  <h1>Design</h1>
+  <Heading level={1}>Design</Heading>
 
   {
     actionError && (
@@ -306,8 +308,8 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
         }
       </select>
       <p style="color: var(--color-text-muted); font-size: 0.85rem;">
-        Where this chapter appears on the <a href={mapUrl}>chapter map</a>. Two chapters in the same state
-        share its shading; the map lists them both.
+        Where this chapter appears on the <Link href={mapUrl}>chapter map</Link>. Two chapters in the same
+        state share its shading; the map lists them both.
       </p>
     </div>
 
@@ -326,7 +328,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
             </select>
             <p style="color: var(--color-text-muted); font-size: 0.85rem;">
               {currentLevel.description} Chapters can see their level but only Sortition USA staff can set it.
-              It shades this chapter's state on the <a href={mapUrl}>chapter map</a>.
+              It shades this chapter's state on the <Link href={mapUrl}>chapter map</Link>.
             </p>
           </>
         ) : (
@@ -341,7 +343,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
             <LevelBadge level={chapter.chapter_level} />
             <p style="color: var(--color-text-muted); font-size: 0.85rem;">
               {currentLevel.description} Sortition USA sets this; it shades your chapter's state on the{" "}
-              <a href={mapUrl}>chapter map</a>.
+              <Link href={mapUrl}>chapter map</Link>.
             </p>
           </>
         )

@@ -4,6 +4,8 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Card from "../../theme/components/Card.astro";
 import Button from "../../theme/components/Button.astro";
 import { getChapterBySlug } from "../../lib/db/chapters";
+import Heading from "../../theme/components/Heading.astro";
+import Link from "../../theme/components/Link.astro";
 
 if (Astro.locals.tenant.kind !== "global") {
   return new Response("Not found", { status: 404 });
@@ -25,7 +27,7 @@ const sent = Astro.url.searchParams.get("sent") === "1";
 
 <BaseLayout title={`Sign up · ${chapter.display_name}`}>
   <main class="container" style="max-width: 420px; padding: 4rem 1rem;">
-    <h1>Join {chapter.display_name}</h1>
+    <Heading level={1}>Join {chapter.display_name}</Heading>
     <p>
       {
         chapter.requires_approval
@@ -55,7 +57,7 @@ const sent = Astro.url.searchParams.get("sent") === "1";
     </form>
 
     <p style="margin-top: 1.5rem;">
-      Already a member? <a href={`/login?chapter=${chapter.slug}`}>Log in</a>
+      Already a member? <Link href={`/login?chapter=${chapter.slug}`}>Log in</Link>
     </p>
   </main>
 </BaseLayout>

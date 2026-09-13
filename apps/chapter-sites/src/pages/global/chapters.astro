@@ -6,6 +6,7 @@ import Card from "../../theme/components/Card.astro";
 import Button from "../../theme/components/Button.astro";
 import { isGlobalAdmin } from "../../lib/rbac/authorize";
 import { listChapters } from "../../lib/db/chapters";
+import Heading from "../../theme/components/Heading.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -17,10 +18,10 @@ const rootDomain = env.ROOT_DOMAIN;
 ---
 
 <GlobalLayout title="Chapters">
-  <h1>Chapters</h1>
+  <Heading level={1}>Chapters</Heading>
 
   <section style="margin-bottom: var(--space-5);">
-    <h2>Add a chapter</h2>
+    <Heading level={2}>Add a chapter</Heading>
     <form
       method="POST"
       action={actions.globalAdmin.addChapter}
@@ -44,7 +45,7 @@ const rootDomain = env.ROOT_DOMAIN;
   </section>
 
   <section>
-    <h2>All chapters</h2>
+    <Heading level={2}>All chapters</Heading>
     <div style="display: flex; flex-direction: column; gap: var(--space-3);">
       {
         chapters.map((chapter) => (

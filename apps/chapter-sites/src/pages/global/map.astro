@@ -7,6 +7,8 @@ import { listChapters } from "../../lib/db/chapters";
 import { US_STATES } from "../../lib/map/states";
 import { chapterHostname, siblingOrigin } from "../../lib/tenant/urls";
 import LevelBadge from "../../theme/components/LevelBadge.astro";
+import Heading from "../../theme/components/Heading.astro";
+import Link from "../../theme/components/Link.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -71,7 +73,7 @@ const unplaced = chapters.filter((chapter) => chapter.state_code === "");
 <BaseLayout title="Chapter map">
   <main class="container">
     <header class="hero">
-      <h1>Sortition USA local chapters</h1>
+      <Heading level={1}>Sortition USA local chapters</Heading>
       <p>Pick a state to open its chapter.</p>
       <p class="count">
         <span class="count-number">{chapters.length}</span>
@@ -82,7 +84,7 @@ const unplaced = chapters.filter((chapter) => chapter.state_code === "");
     <ChapterMap byState={byState} />
 
     <section class="chapter-list">
-      <h2>Every chapter</h2>
+      <Heading level={2}>Every chapter</Heading>
       {placed.length === 0 && unplaced.length === 0 && <p class="empty">There are no chapters yet.</p>}
       <ul>
         {
@@ -92,7 +94,7 @@ const unplaced = chapters.filter((chapter) => chapter.state_code === "");
               <span class="chapter-links">
                 {chaptersHere.map((chapter) => (
                   <span class="chapter-entry">
-                    <a href={chapter.url}>{chapter.displayName}</a>
+                    <Link href={chapter.url}>{chapter.displayName}</Link>
                     <LevelBadge level={chapter.level} />
                   </span>
                 ))}
@@ -106,9 +108,9 @@ const unplaced = chapters.filter((chapter) => chapter.state_code === "");
               <span class="state-name unplaced">No state set</span>
               <span class="chapter-links">
                 <span class="chapter-entry">
-                  <a href={siblingOrigin(Astro.url, chapterHostname(chapter.slug, env.ROOT_DOMAIN))}>
+                  <Link href={siblingOrigin(Astro.url, chapterHostname(chapter.slug, env.ROOT_DOMAIN))}>
                     {chapter.display_name}
-                  </a>
+                  </Link>
                   <LevelBadge level={chapter.chapter_level} />
                 </span>
               </span>
@@ -130,7 +132,7 @@ const unplaced = chapters.filter((chapter) => chapter.state_code === "");
     padding: var(--space-5) 0 var(--space-4);
   }
 
-  .hero h1 {
+  .hero :global(h1) {
     margin: 0 0 var(--space-2);
   }
 

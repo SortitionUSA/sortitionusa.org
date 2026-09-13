@@ -5,6 +5,8 @@ import Card from "../../theme/components/Card.astro";
 import Button from "../../theme/components/Button.astro";
 import { getChapterBySlug } from "../../lib/db/chapters";
 import { safeReturnPath } from "../../lib/tenant/urls";
+import Heading from "../../theme/components/Heading.astro";
+import Link from "../../theme/components/Link.astro";
 
 if (Astro.locals.tenant.kind !== "global") {
   return new Response("Not found", { status: 404 });
@@ -37,7 +39,9 @@ const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log i
 
 <BaseLayout title={title}>
   <main class="container" style="max-width: 420px; padding: 4rem 1rem;">
-    <h1>{activeChapter ? `Log in to ${activeChapter.display_name}` : "Log in to Global Admin"}</h1>
+    <Heading level={1}
+      >{activeChapter ? `Log in to ${activeChapter.display_name}` : "Log in to Global Admin"}</Heading
+    >
     <p>Enter your email and we'll send you a link to log in.</p>
 
     {
@@ -79,7 +83,7 @@ const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log i
     {
       activeChapter?.accepting_members && (
         <p style="margin-top: 1.5rem;">
-          New here? <a href={`/signup?chapter=${activeChapter.slug}`}>Sign up</a>
+          New here? <Link href={`/signup?chapter=${activeChapter.slug}`}>Sign up</Link>
         </p>
       )
     }

@@ -8,6 +8,7 @@ import { can, requireCapability } from "../../lib/rbac/authorize";
 import { listChapterRoleGrants } from "../../lib/db/roles";
 import { listPendingMembershipRequests } from "../../lib/db/membership";
 import { memberLabel } from "../../lib/accounts/profile";
+import Heading from "../../theme/components/Heading.astro";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.roles.view");
@@ -55,12 +56,12 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
 ---
 
 <AdminLayout title="Roles">
-  <h1>Roles</h1>
+  <Heading level={1}>Roles</Heading>
 
   {
     pending.length > 0 && (
       <section style="margin-bottom: var(--space-5);">
-        <h2>Pending membership requests</h2>
+        <Heading level={2}>Pending membership requests</Heading>
         <div style="display: flex; flex-direction: column; gap: var(--space-3);">
           {pending.map((request) => (
             <Card>
@@ -93,7 +94,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
   {
     canGrant && (
       <section style="margin-bottom: var(--space-5);">
-        <h2>Grant a role</h2>
+        <Heading level={2}>Grant a role</Heading>
         <form
           method="POST"
           action={actions.roles.grant}
@@ -120,7 +121,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
   }
 
   <section>
-    <h2>Current roles</h2>
+    <Heading level={2}>Current roles</Heading>
     <table style="width: 100%; border-collapse: collapse;">
       <thead>
         <tr>

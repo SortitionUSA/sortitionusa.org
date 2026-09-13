@@ -1,6 +1,8 @@
 ---
 import BaseLayout from "./BaseLayout.astro";
 import Button from "../theme/components/Button.astro";
+import Link from "../theme/components/Link.astro";
+import NavMenu from "../theme/components/NavMenu.astro";
 
 interface Props {
   title: string;
@@ -14,15 +16,18 @@ const { user } = Astro.locals;
   <div class="admin-shell">
     <aside class="admin-nav">
       <p class="chapter-name">Sortition USA — Global Admin</p>
-      <nav>
-        <a href="/">Dashboard</a>
-        <a href="/chapters">Chapters</a>
-        <a href="/map">Chapter map</a>
-        <a href="/roles">Global roles</a>
-      </nav>
+      <NavMenu
+        label="Global admin"
+        items={[
+          { href: "/", label: "Dashboard" },
+          { href: "/chapters", label: "Chapters" },
+          { href: "/map", label: "Chapter map" },
+          { href: "/roles", label: "Global roles" },
+        ]}
+      />
       <div class="admin-user">
         {user && <span>{user.email}</span>}
-        <a href="/account">Your account</a>
+        <Link href="/account">Your account</Link>
         <form method="post" action="/api/auth/logout">
           <Button type="submit" variant="secondary">Log out</Button>
         </form>
@@ -54,12 +59,6 @@ const { user } = Astro.locals;
   .chapter-name {
     font-weight: 600;
     margin: 0;
-  }
-
-  nav {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
   }
 
   .admin-user {

@@ -3,6 +3,8 @@ import { env } from "cloudflare:workers";
 import GlobalLayout from "../../layouts/GlobalLayout.astro";
 import { isGlobalAdmin } from "../../lib/rbac/authorize";
 import { listChapters } from "../../lib/db/chapters";
+import Heading from "../../theme/components/Heading.astro";
+import Link from "../../theme/components/Link.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -14,24 +16,24 @@ const rootDomain = env.ROOT_DOMAIN;
 ---
 
 <GlobalLayout title="Dashboard">
-  <h1>Welcome</h1>
+  <Heading level={1}>Welcome</Heading>
   <p>Manage chapters and global admin access from here.</p>
 
   <section style="margin-top: var(--space-5);">
-    <h2>Chapters</h2>
+    <Heading level={2}>Chapters</Heading>
     <ul>
       {
         chapters.map((chapter) => (
           <li>
-            <a href={`https://${chapter.slug}.${rootDomain}`} target="_blank" rel="noreferrer">
+            <Link href={`https://${chapter.slug}.${rootDomain}`} external>
               {chapter.display_name}
-            </a>
+            </Link>
             {" — "}
-            <a href={`/api/handoff/${chapter.id}`}>Manage</a>
+            <Link href={`/api/handoff/${chapter.id}`}>Manage</Link>
           </li>
         ))
       }
     </ul>
-    <p><a href="/chapters">Add or remove chapters</a></p>
+    <p><Link href="/chapters">Add or remove chapters</Link></p>
   </section>
 </GlobalLayout>

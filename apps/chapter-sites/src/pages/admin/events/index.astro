@@ -8,6 +8,7 @@ import { requireCapability } from "../../../lib/rbac/authorize";
 import { listActiveEvents } from "../../../lib/db/events";
 import { expandOccurrences } from "../../../lib/events/occurrences";
 import { resolveChapterTimezone } from "../../../lib/time/timezones";
+import Heading from "../../../theme/components/Heading.astro";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.events.view");
@@ -29,10 +30,10 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 ---
 
 <AdminLayout title="Events">
-  <h1>Events</h1>
+  <Heading level={1}>Events</Heading>
 
   <section style="margin-bottom: var(--space-5);">
-    <h2>Add an event</h2>
+    <Heading level={2}>Add an event</Heading>
     <form
       method="POST"
       action={actions.events.create}
@@ -120,12 +121,14 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
   </section>
 
   <section>
-    <h2>Scheduled events</h2>
+    <Heading level={2}>Scheduled events</Heading>
     <div style="display: flex; flex-direction: column; gap: var(--space-3);">
       {
         occurrencesByEvent.map(({ event, occurrences }) => (
           <Card>
-            <h3 style="margin-top: 0;">{event.title}</h3>
+            <Heading level={3} style="margin-top: 0;">
+              {event.title}
+            </Heading>
             <p>
               {event.recurrence_type === "none" ? "One-off" : `Repeats ${event.recurrence_type}`}
               {" · "}

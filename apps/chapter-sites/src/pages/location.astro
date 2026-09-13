@@ -3,6 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import PageHeader from "../theme/components/PageHeader.astro";
 import { parseRichTextJson } from "../lib/richtext/schema";
 import { renderRichTextDoc } from "../lib/richtext/render";
+import Link from "../theme/components/Link.astro";
 
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -31,7 +32,7 @@ const locationHtml = parsed.ok ? renderRichTextDoc(parsed.doc) : "";
         </article>
       )
     }
-    <p><a href="/">Back to home</a></p>
+    <p><Link href="/">Back to home</Link></p>
   </main>
 </BaseLayout>
 

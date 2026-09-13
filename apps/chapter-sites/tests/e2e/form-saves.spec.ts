@@ -1,0 +1,139 @@
+import { expect, test } from "@playwright/test";
+import { chapterContext, fetchAsTenant, loginAs } from "./helpers";
+
+/**
+ * Every form page answers its own POST by rendering a page, and that render
+ * has to show what was just saved.
+ *
+ * The failure this guards against looks like nothing at all: our middleware
+ * resolves the tenant and the session before Astro's action middleware runs
+ * the action, so anything a page reads out of `locals` — rather than querying
+ * for itself in frontmatter — is the row as it stood *before* the save. A
+ * second navigation refreshes all of it, which is why no test in this file
+ * navigates between saving and asserting. Doing so would pass against the bug.
+ */
+
+// Eight bytes is a whole PNG as far as the upload path is concerned: the type
+// is detected by magic number alone (src/lib/r2/imageType.ts).
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+test("Design renders the chapter it just saved", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  await page.goto("/admin/design");
+  await page.fill("#description", "Visible the moment it is saved.");
+  await page.selectOption("#themeAccentKey", "clay");
+  await page.setInputFiles("#photo", {
+    name: "group.png",
+    mimeType: "image/png",
+    buffer: PNG_SIGNATURE,
+  });
+  await page.click('button[type="submit"]:has-text("Save changes")');
+
+  await expect(page.locator("p[role=status]")).toContainText("Saved.");
+  await expect(page.locator("#description")).toHaveValue("Visible the moment it is saved.");
+
+  // The accent comes from the chapter row by way of AdminLayout, so it is the
+  // half of this a re-read in the page's own frontmatter would still miss.
+  await expect(page.locator("html")).toHaveAttribute("style", /#8c2f22/);
+
+  // An uploaded photo is the sharpest version of the bug: the previous key is
+  // deleted from R2 as the new one is written, so a stale render doesn't just
+  // show the old photo, it shows a broken image.
+  const img = page.locator('img[alt="Current group photo"]');
+  await expect(img).toHaveCount(1);
+  const res = await fetchAsTenant(context, "dc", (await img.getAttribute("src")) ?? "");
+  expect(res.status()).toBe(200);
+
+  await context.close();
+});
+
+test("Your account renders the name it just saved", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  await page.goto("/account");
+  await page.fill("#displayName", "Dana Ruiz");
+  await page.click('button[type="submit"]:has-text("Save")');
+
+  await expect(page.locator("#displayName")).toHaveValue("Dana Ruiz");
+
+  await context.close();
+});
+
+test("Roles renders the grant and the revoke it just made", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  await page.goto("/admin/roles");
+  await page.fill("#email", "render-check@example.com");
+  await page.selectOption("#role", "editor");
+  await page.click('button[type="submit"]:has-text("Grant")');
+
+  const row = page.locator("tbody tr", { hasText: "render-check@example.com" });
+  await expect(row).toContainText("editor");
+
+  await row.locator('button:has-text("Revoke")').click();
+  await expect(page.locator("tbody tr", { hasText: "render-check@example.com" })).toHaveCount(0);
+
+  await context.close();
+});
+
+test("Events renders the event it just added and the one it just cancelled", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  await page.goto("/admin/events");
+  await page.fill("#title", "Render Check Assembly");
+  await page.fill("#startDate", "2030-04-02");
+  await page.fill("#startTime", "18:30");
+  await page.click('button[type="submit"]:has-text("Add event")');
+
+  const card = page.locator(".card").filter({ hasText: "Render Check Assembly" });
+  await expect(card).toHaveCount(1);
+
+  await card.locator('button:has-text("Cancel event")').click();
+  await expect(page.locator(".card").filter({ hasText: "Render Check Assembly" })).toHaveCount(0);
+
+  await context.close();
+});
+
+test("Chapters renders the chapter it just added", async ({ browser }) => {
+  const context = await chapterContext(browser, "local");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/chapters");
+  await page.fill("#slug", "austin");
+  await page.fill("#displayName", "Austin Chapter");
+  await page.click('button[type="submit"]:has-text("Add")');
+
+  await expect(page.locator(".card").filter({ hasText: "Austin Chapter" })).toHaveCount(1);
+
+  await context.close();
+});
+
+test("Global roles renders the admin it just granted and revoked", async ({ browser }) => {
+  const context = await chapterContext(browser, "local");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/roles");
+  await page.fill("#email", "render-check-global@example.com");
+  await page.click('button[type="submit"]:has-text("Grant global admin")');
+
+  const card = page.locator(".card").filter({ hasText: "render-check-global@example.com" });
+  await expect(card).toHaveCount(1);
+
+  // Left as it was found: a lingering global admin is state every later spec
+  // in this serial run would inherit.
+  await card.locator('button:has-text("Revoke")').click();
+  await expect(page.locator(".card").filter({ hasText: "render-check-global@example.com" })).toHaveCount(0);
+
+  await context.close();
+});

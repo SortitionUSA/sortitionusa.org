@@ -26,6 +26,17 @@ const denied = requireCapability(locals, "chapter.design.view");
 if (denied) return denied;
 if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 
+// A successful save is answered with a redirect, not a render. Everything
+// below reads locals.tenant.chapter, which middleware resolved before Astro's
+// action middleware ran the action — so rendering here shows the row as it
+// stood before the save: stale field values, a group photo pointing at the
+// key the upload just deleted, and a stale name and accent in AdminLayout,
+// which reads locals.tenant for itself rather than anything this page could
+// re-read. The GET that follows resolves the tenant afresh, and a refresh no
+// longer re-POSTs the photo.
+const result = Astro.getActionResult(actions.design.updateSettings);
+if (result && !result.error) return Astro.redirect("/admin/design?saved=1");
+
 const chapter = locals.tenant.chapter;
 const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
 
@@ -33,7 +44,8 @@ const parsedDoc = parseRichTextJson(chapter.meeting_location_doc);
 const locationDocJson = parsedDoc.ok ? JSON.stringify(parsedDoc.doc) : "";
 const locationPlainText = parsedDoc.ok ? richTextToPlainText(parsedDoc.doc) : "";
 
-const actionError = Astro.getActionResult(actions.design.updateSettings)?.error;
+const actionError = result?.error;
+const saved = Astro.url.searchParams.has("saved");
 
 // The map lives on the global host, so this is a cross-host link. Built the
 // same way every other one is (src/lib/tenant/urls.ts) rather than by
@@ -92,6 +104,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
       </p>
     )
   }
+  {saved && <p role="status">Saved.</p>}
 
   <form
     method="POST"

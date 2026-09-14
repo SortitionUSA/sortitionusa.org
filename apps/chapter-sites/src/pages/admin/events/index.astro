@@ -11,6 +11,8 @@ import { resolveChapterTimezone } from "../../../lib/time/timezones";
 import Heading from "../../../theme/components/Heading.astro";
 import Combobox from "../../../theme/components/Combobox.astro";
 import DateField from "../../../theme/components/DateField.astro";
+import TextArea from "../../../theme/components/TextArea.astro";
+import TextInput from "../../../theme/components/TextInput.astro";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.events.view");
@@ -43,13 +45,13 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
     >
       <div>
         <label for="title">Title</label><br />
-        <input id="title" name="title" required style="width: 100%;" />
+        <TextInput id="title" name="title" required />
       </div>
       <div>
         <label for="description">Description</label><br />
-        <textarea id="description" name="description" rows="3" style="width: 100%;"></textarea>
+        <TextArea id="description" name="description" rows={3} />
       </div>
-      <div style="display: flex; gap: var(--space-2);">
+      <div class="field-row">
         <div>
           <label for="startDate">Date</label><br />
           <DateField id="startDate" name="startDate" type="date" required />
@@ -60,7 +62,7 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
         </div>
         <div>
           <label for="durationMinutes">Duration (min)</label><br />
-          <input id="durationMinutes" name="durationMinutes" type="number" value="60" min="1" required />
+          <TextInput id="durationMinutes" name="durationMinutes" type="number" value={60} min="1" required />
         </div>
       </div>
 
@@ -89,7 +91,7 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
         />
       </div>
 
-      <div style="display: flex; gap: var(--space-2);">
+      <div class="field-row">
         <div>
           <label for="recurrenceWeekday">Weekday (if using weekday position)</label><br />
           <Combobox
@@ -133,7 +135,7 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 
       <div>
         <label for="locationText">Custom location details</label><br />
-        <input id="locationText" name="locationText" style="width: 100%;" />
+        <TextInput id="locationText" name="locationText" />
       </div>
 
       <Button type="submit">Add event</Button>
@@ -180,3 +182,27 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
     </div>
   </section>
 </AdminLayout>
+
+<style>
+  /*
+   * Fields side by side share the row evenly. `flex: 1` and `min-width: 0`
+   * rather than letting each cell size to its contents: a control fills its
+   * column now (src/theme/components/field.css), so a cell sized to its own
+   * label put a two-word label's field at half the width of its neighbour's
+   * and dropped it a line lower when the label wrapped.
+   */
+  .field-row {
+    display: flex;
+    flex-wrap: wrap;
+    /* Bottom-aligned, so the controls sit on one line when one cell's label
+       wraps to two — which "Weekday (if using weekday position)" does at
+       every width this row is ever laid out at. */
+    align-items: end;
+    gap: var(--space-2);
+  }
+
+  .field-row > div {
+    flex: 1;
+    min-width: 8rem;
+  }
+</style>

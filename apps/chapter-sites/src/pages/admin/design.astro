@@ -23,6 +23,8 @@ import {
 import Heading from "../../theme/components/Heading.astro";
 import Link from "../../theme/components/Link.astro";
 import Combobox from "../../theme/components/Combobox.astro";
+import TextArea from "../../theme/components/TextArea.astro";
+import TextInput from "../../theme/components/TextInput.astro";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.design.view");
@@ -132,9 +134,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
 
     <div>
       <label for="description">Description</label><br />
-      <textarea id="description" name="description" rows="4" style="width: 100%;"
-        >{chapter.description}</textarea
-      >
+      <TextArea id="description" name="description" rows={4} value={chapter.description} />
     </div>
 
     <div>
@@ -148,9 +148,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
       }
       <div id="location-editor" class="rich-text-editor" data-initial-doc={locationDocJson}></div>
       <label for="meetingLocationText">Meeting location page content (plain text)</label>
-      <textarea id="meetingLocationText" name="meetingLocationText" rows="8" style="width: 100%;"
-        >{locationPlainText}</textarea
-      >
+      <TextArea id="meetingLocationText" name="meetingLocationText" rows={8} value={locationPlainText} />
       <p style="color: var(--color-text-muted); font-size: 0.85rem;">
         Describe how to get there, where to park, and anything else visitors should know.
       </p>
@@ -194,13 +192,11 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
 
     <div>
       <label for="goal">Goal</label><br />
-      <input
+      <TextInput
         id="goal"
         name="goal"
-        type="text"
         value={chapter.goal}
         maxlength={MAX_GOAL_LENGTH}
-        style="width: 100%;"
         placeholder="Local Meet Ups"
       />
       <p style="color: var(--color-text-muted); font-size: 0.85rem;">
@@ -269,8 +265,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
               />
               Someone else
             </label>
-            <input
-              type="text"
+            <TextInput
               name={`cochair${slot}Name`}
               value={current.kind === "text" ? current.name : ""}
               maxlength={MAX_COCHAIR_NAME_LENGTH}
@@ -405,7 +400,15 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
     margin-bottom: 0;
   }
 
+  /*
+   * The two controls a co-chair slot offers sit indented under the radio that
+   * selects them. `.ts-wrapper` as well as `select`: Tom Select hides the
+   * original element and puts its own in front, so a rule naming only the
+   * select indents the control nobody can see and leaves the visible one
+   * flush against the fieldset — which is what it had been doing.
+   */
   .cochair-slot select,
+  .cochair-slot :global(.ts-wrapper),
   .cochair-slot input[type="text"] {
     margin-left: 1.5rem;
     max-width: 24rem;
@@ -421,17 +424,29 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
     color: var(--color-error-text);
   }
 
+  /*
+   * The surface wears the form-control skin (src/theme/components/field.css)
+   * without being able to use it: the toolbar is a sibling the client script
+   * inserts above this box, so the two share one border between them and the
+   * radius is split across the pair. What it can match is everything else —
+   * the white ground and the accent border a focused field takes, so the thing
+   * standing in for a textarea doesn't read as a different kind of control.
+   *
+   * A border colour rather than the ring: the ring would be drawn across the
+   * toolbar sitting flush on top of it.
+   */
   .rich-text-editor :global(.ProseMirror) {
     border: 1px solid var(--color-border);
     border-radius: 0 0 var(--radius) var(--radius);
     padding: var(--space-3);
     min-height: 12rem;
-    background: var(--color-background);
+    background: var(--color-surface);
+    transition: border-color var(--transition);
   }
 
   .rich-text-editor :global(.ProseMirror:focus) {
-    outline: 2px solid var(--color-accent);
-    outline-offset: -2px;
+    border-color: var(--color-accent);
+    outline: none;
   }
 
   :global(.rich-text-toolbar) {

@@ -8,6 +8,7 @@
  * belonging to the browser rather than to us.
  */
 @import "flatpickr/dist/flatpickr.min.css";
+@import "./field.css";
 
 .flatpickr-calendar {
   background: var(--color-surface);
@@ -74,30 +75,9 @@
 }
 
 /*
- * The input itself, matched to the combobox control beside it.
- *
- * Enhancement swaps type="date" for type="text", which costs the field the
- * browser's own calendar affordance — so the border and padding are what is
- * left to say "this is a control you can open". The two sit next to each other
- * in the event form and would look like different kinds of field otherwise.
+ * The input itself is skinned in ./field.css, with the text fields and the
+ * combobox it sits beside in the event form. It needs saying because
+ * enhancement swaps type="date" for type="text", which costs the field the
+ * browser's own calendar affordance — the border and padding are then all
+ * that is left to say "this is a control you can open".
  */
-input[data-datefield] {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-text);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-base);
-  padding: 0.5rem 0.75rem;
-  transition: border-color var(--transition);
-}
-
-input[data-datefield]:hover {
-  border-color: var(--color-accent);
-}
-
-input[data-datefield]:focus {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px var(--color-accent-soft);
-  outline: none;
-}

@@ -10,6 +10,7 @@ import { listPendingMembershipRequests } from "../../lib/db/membership";
 import { memberLabel } from "../../lib/accounts/profile";
 import Heading from "../../theme/components/Heading.astro";
 import Combobox from "../../theme/components/Combobox.astro";
+import TextInput from "../../theme/components/TextInput.astro";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.roles.view");
@@ -104,7 +105,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
           <div>
             <label for="email">Email</label>
             <br />
-            <input id="email" name="email" type="email" required />
+            <TextInput id="email" name="email" type="email" required />
           </div>
           <div>
             <label for="role">Role</label>

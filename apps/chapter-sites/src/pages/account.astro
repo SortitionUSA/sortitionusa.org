@@ -6,6 +6,7 @@ import Card from "../theme/components/Card.astro";
 import { MAX_DISPLAY_NAME_LENGTH } from "../lib/accounts/profile";
 import Heading from "../theme/components/Heading.astro";
 import Link from "../theme/components/Link.astro";
+import TextInput from "../theme/components/TextInput.astro";
 
 // Deliberately not gated on a capability or a tenant kind: this page edits
 // only the signed-in user's own account, and they may reach it from whichever
@@ -47,10 +48,9 @@ const displayName = result?.data?.displayName ?? locals.user.display_name;
         style="display: flex; flex-direction: column; gap: var(--space-2);"
       >
         <label for="displayName">Your name</label>
-        <input
+        <TextInput
           id="displayName"
           name="displayName"
-          type="text"
           value={displayName}
           maxlength={MAX_DISPLAY_NAME_LENGTH}
           placeholder="Dana Ruiz"

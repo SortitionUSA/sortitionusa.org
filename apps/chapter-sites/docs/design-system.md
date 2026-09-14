@@ -221,6 +221,40 @@ to `8px`, which is what buttons and inputs want. Anything that already said
 
 ---
 
+### Form controls
+
+A text field, a combobox and a date field sit next to each other in the same
+forms and have to read as one control. None of them can share a class — two are
+elements a vendor script builds at runtime — so they share a rule set instead:
+[`src/theme/components/field.css`](../src/theme/components/field.css), one
+declaration block with three selectors, over the `--control-*` tokens.
+
+| Token                  | Value               |
+| ---------------------- | ------------------- |
+| `--control-padding-y`  | `0.5rem`            |
+| `--control-padding-x`  | `0.75rem`           |
+| `--control-min-width`  | `12rem`             |
+| `--control-focus-ring` | `0 0 0 2px` of wash |
+
+Three things the skin settles, each of which had been settled differently in
+different places before:
+
+- **Text controls fill their column**, because the combobox beside them does. A
+  native input sizes to a `size` attribute nobody set, which is the whole of
+  why the two looked like different kinds of field.
+- **Hover and focus are the accent**, never the browser default: the border
+  goes to `--color-accent`, and focus adds the ring. A ring rather than a fill,
+  so a focused control still reads as an input.
+- **A disabled control is the page's ground with muted text**, and no opacity
+  on top of it — Tom Select's own dimming would put the text below the contrast
+  floor.
+
+Reach for `<TextInput>` and `<TextArea>` rather than a raw `<input>` or
+`<textarea>`; ESLint says so too. The exceptions are the inputs that wear none
+of this — checkbox, radio, file, hidden — and the two types `<DateField>` owns.
+
+---
+
 ## 4. Elevation
 
 Shadows are wide, soft and very low-opacity — a card is lifted, not floating.

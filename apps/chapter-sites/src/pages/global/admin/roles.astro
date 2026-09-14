@@ -10,6 +10,7 @@ import { listChapters } from "../../../lib/db/chapters";
 import { adminLabelFor } from "../../../lib/accounts/profile";
 import Heading from "../../../theme/components/Heading.astro";
 import Combobox from "../../../theme/components/Combobox.astro";
+import TextInput from "../../../theme/components/TextInput.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -49,7 +50,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
     >
       <div>
         <label for="email">Email</label><br />
-        <input id="email" name="email" type="email" required />
+        <TextInput id="email" name="email" type="email" required />
       </div>
       <Button type="submit">Grant global admin</Button>
     </form>
@@ -76,7 +77,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
       </div>
       <div>
         <label for="email2">Email</label><br />
-        <input id="email2" name="email" type="email" required />
+        <TextInput id="email2" name="email" type="email" required />
       </div>
       <div>
         <label for="role">Role</label><br />

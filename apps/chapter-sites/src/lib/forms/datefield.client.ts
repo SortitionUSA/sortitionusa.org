@@ -1,4 +1,6 @@
 import flatpickr from "flatpickr";
+import type { Instance as FlatpickrInstance } from "flatpickr/dist/types/instance";
+import { TIME_STEP_MINUTES } from "./timeGranularity";
 
 /**
  * Enhances every <input data-datefield> on the page.
@@ -13,6 +15,22 @@ import flatpickr from "flatpickr";
  * (YYYY-MM-DD and 24-hour HH:MM). The actions parse exactly that, so enhancing
  * a field must not change the string that reaches them.
  */
+/** Rounds a typed time to the nearest step, leaving an empty field empty. */
+function snapToIncrement(_selected: Date[], _value: string, instance: FlatpickrInstance): void {
+  const picked = instance.selectedDates[0];
+  if (!picked) return;
+
+  const step = TIME_STEP_MINUTES;
+  const snapped = Math.round(picked.getMinutes() / step) * step;
+  if (snapped === picked.getMinutes()) return;
+
+  const corrected = new Date(picked);
+  // setMinutes carries an hour of its own accord, so 23:53 rounds up to the
+  // next day's 00:00 rather than to an impossible 24:00.
+  corrected.setMinutes(snapped, 0, 0);
+  instance.setDate(corrected, false);
+}
+
 export function mountDateFields(): void {
   // See combobox.client.ts for why this is a cast and not a generic.
   const nodes = document.querySelectorAll("input[data-datefield]");
@@ -31,6 +49,12 @@ export function mountDateFields(): void {
       enableTime: isTime,
       noCalendar: isTime,
       time_24hr: true,
+      minuteIncrement: TIME_STEP_MINUTES,
+      // The arrows and the scroll wheel step by the increment, but typing is
+      // free-form, so a time entered by hand is snapped to the same grid the
+      // picker offers. Without this the control contradicts itself: 18:07 is
+      // unreachable by clicking and perfectly acceptable by typing.
+      onClose: isTime ? [snapToIncrement] : [],
     });
   }
 }

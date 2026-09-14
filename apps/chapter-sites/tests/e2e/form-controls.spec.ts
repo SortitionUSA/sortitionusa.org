@@ -75,6 +75,32 @@ test("a date is chosen from the calendar and submits the format the action parse
   await context.close();
 });
 
+test("the time picker offers quarter hours, and snaps a typed time onto them", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  await page.goto("/admin/events");
+  await page.locator("#startTime").click();
+
+  const minutes = page.locator(".flatpickr-calendar.open .flatpickr-minute");
+  await expect(minutes).toBeVisible();
+  // No seconds: the field is a meeting time, not a stopwatch.
+  await expect(page.locator(".flatpickr-calendar.open .flatpickr-second")).toHaveCount(0);
+
+  // Stepping the minute lands on the next quarter rather than the next minute.
+  await minutes.fill("00");
+  await minutes.press("ArrowUp");
+  await expect(minutes).toHaveValue("15");
+
+  // Typing is the way around a picker, so it is held to the same grid.
+  await page.locator("#startTime").fill("18:07");
+  await page.locator("#title").click();
+  await expect(page.locator("#startTime")).toHaveValue("18:00");
+
+  await context.close();
+});
+
 test("without JavaScript the plain select and date input still save", async ({ browser }) => {
   const noJs = await browser.newContext({
     baseURL: originFor("dc"),
@@ -88,6 +114,8 @@ test("without JavaScript the plain select and date input still save", async ({ b
   // Nothing enhanced anything, so the markup is what it always was.
   await expect(page.locator(".ts-wrapper")).toHaveCount(0);
   await expect(page.locator("#startDate")).toHaveAttribute("type", "date");
+  // The same quarter-hour grid, enforced by the browser rather than by us.
+  await expect(page.locator("#startTime")).toHaveAttribute("step", "900");
 
   await page.fill("#title", "Saved with no JavaScript");
   await page.fill("#startDate", "2031-05-06");

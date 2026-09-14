@@ -1,5 +1,6 @@
 ---
 import "./datefield.css";
+import { TIME_STEP_SECONDS } from "../../lib/forms/timeGranularity";
 
 /**
  * A date or a time.
@@ -17,9 +18,13 @@ interface Props {
 }
 
 const { type, name, id, value, required = false } = Astro.props;
+
+// The native input gets the same granularity, so a browser running no scripts
+// is held to it too — and by the browser's own validation rather than on trust.
+const step = type === "time" ? TIME_STEP_SECONDS : undefined;
 ---
 
-<input id={id} name={name} type={type} value={value} required={required} data-datefield={type} />
+<input id={id} name={name} type={type} value={value} required={required} step={step} data-datefield={type} />
 
 <script>
   import { mountDateFields } from "../../lib/forms/datefield.client";

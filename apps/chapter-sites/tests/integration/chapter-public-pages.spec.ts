@@ -97,6 +97,35 @@ describe("a members-only chapter's public pages", () => {
     }
   });
 
+  /*
+   * Regression: the gate matched `CHAPTER_PUBLIC_PATHS` by exact string, and
+   * Astro's `trailingSlash` default is "ignore" — /about and /about/ both
+   * render the page, with no redirect between them. So a members-only
+   * chapter served its About, Events and Location pages, in full, to anyone
+   * who appended a slash. Confirmed against a running Worker before the fix:
+   * /about → 302, /about/ → 200 with the chapter's description in the body.
+   *
+   * The loop above can't catch this, because it walks the same list the gate
+   * reads. This one walks the spellings a browser can ask for instead.
+   */
+  it("closes the spellings that render the same page", async () => {
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "closed-slash", displayName: "Closed" },
+      { visibility: "members_only" },
+    );
+    const host = `${chapter.slug}.sortitionusa.org`;
+
+    for (const item of CHAPTER_NAV) {
+      for (const path of [`${item.href}/`, `${item.href}//`]) {
+        const { status, location, reached } = await get(host, path);
+        expect(status, path).toBe(302);
+        expect(location, path).toBe("/login");
+        expect(reached, path).toBe(false);
+      }
+    }
+  });
+
   it("covers every page the nav links to", () => {
     // The nav is what tells a visitor these URLs exist, so a nav entry outside
     // the gate is a page a members-only chapter advertises and doesn't close.

@@ -28,3 +28,26 @@ export const CHAPTER_PUBLIC_PATHS: ReadonlySet<string> = new Set([
   "/",
   ...CHAPTER_NAV.map((item) => item.href),
 ]);
+
+/**
+ * Whether a request path is one of these pages — asked here rather than with
+ * `CHAPTER_PUBLIC_PATHS.has()` at the call site, because a page answers to
+ * more than one spelling and only this module knows which.
+ *
+ * Astro's `trailingSlash` default is "ignore", so the route for /about is
+ * compiled as `^\/about\/?$` and no redirect normalizes the two: /about and
+ * /about/ both render the page. A gate matching the set by exact string
+ * therefore let /about/ straight through on a members-only chapter, serving
+ * its description, co-chairs, events and meeting location to anyone who
+ * appended a slash. `/about/.` is the same hole — WHATWG URL parsing folds
+ * the "." away before this is ever called, leaving /about/.
+ *
+ * Trailing slashes are stripped rather than added to the set: a set holding
+ * every spelling is a set someone adds a page to and gets half right.
+ */
+export function isChapterPublicPath(pathname: string): boolean {
+  // "/" is the one page whose trailing slash *is* its path, so it is left
+  // alone; every other path loses any number of them.
+  const canonical = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return CHAPTER_PUBLIC_PATHS.has(canonical === "" ? "/" : canonical);
+}

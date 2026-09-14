@@ -80,15 +80,19 @@ edge:
    - `chapter` → first, **session alignment**: if the global host has logged
      in or out since this chapter last checked, the request is bounced there
      and back (see [auth.md](auth.md#crossing-subdomains-session-alignment)).
-     Then a members-only chapter redirects visitors with no role there from
-     every public chapter page (`/`, `/about`, `/events`, `/location`) to
-     `/login`. That list is `CHAPTER_PUBLIC_PATHS` in
-     [`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts),
-     which is also what the chapter header renders as its nav — so a page
-     cannot be advertised without being gated. The match goes through
-     `isChapterPublicPath`, not the set directly: `trailingSlash` is Astro's
-     default "ignore", so `/about` and `/about/` both render and nothing
-     redirects between them.
+     Then a members-only chapter redirects visitors with no role there to
+     `/login`. The rule is **default-deny**: every page is closed except the
+     handful in `ANONYMOUS_CHAPTER_PAGES`
+     ([`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts)),
+     which are the ways a visitor stops being anonymous — `/login`,
+     `/signup`, `/signup/pending`, `/tenant-unavailable`. Requests that
+     aren't pages (`/api/`, `/media/`, `/_actions/`, `/_astro/`, `/_image`)
+     answer for themselves and are left alone.
+
+     The inverse — listing the pages to close — reads as the same rule and
+     behaves as its opposite, because a page nobody listed is public. That is
+     how `/about/` came to serve a closed chapter's About page to anyone who
+     appended a slash.
 5. **Apply the security headers** to whatever comes back — the app-wide CSP,
    `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and
    `Cross-Origin-Opener-Policy` (HSTS is set at the Cloudflare edge, not here).

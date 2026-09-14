@@ -113,7 +113,7 @@ test("a coordinator can create an event and see it listed", async ({ browser }) 
   await page.goto("/admin/events");
   await page.fill("#title", "Monthly Assembly");
   await page.fill("#startDate", "2026-09-15");
-  await page.fill("#startTime", "18:30");
+  await page.selectOption("#startTime", "18:30");
   await page.selectOption("#recurrenceType", "monthly");
   await page.selectOption("#recurrenceAnchor", "date");
   await page.click('button[type="submit"]:has-text("Add event")');
@@ -133,7 +133,7 @@ test("a created event is downloadable as an .ics file", async ({ browser }) => {
   await page.goto("/admin/events");
   await page.fill("#title", "One-off Town Hall");
   await page.fill("#startDate", "2026-10-08");
-  await page.fill("#startTime", "19:00");
+  await page.selectOption("#startTime", "19:00");
   await page.selectOption("#recurrenceType", "none");
   await page.click('button[type="submit"]:has-text("Add event")');
 
@@ -158,7 +158,7 @@ test("canceling an event removes it from the list", async ({ browser }) => {
   await page.goto("/admin/events");
   await page.fill("#title", "Event To Cancel");
   await page.fill("#startDate", "2026-11-20");
-  await page.fill("#startTime", "17:00");
+  await page.selectOption("#startTime", "17:00");
   await page.selectOption("#recurrenceType", "none");
   await page.click('button[type="submit"]:has-text("Add event")');
 

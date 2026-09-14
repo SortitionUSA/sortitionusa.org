@@ -2,6 +2,7 @@ import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineChapterAction } from "./_shared";
 import { cancelEvent, createEvent } from "../lib/db/events";
+import { isOfferedDuration } from "../lib/events/durations";
 
 export const create = defineChapterAction("chapter.events.create", {
   input: z.object({
@@ -24,6 +25,11 @@ export const create = defineChapterAction("chapter.events.create", {
     recurrenceEndDate: z.string().nullable().default(null),
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     startTime: z.string().regex(/^\d{2}:\d{2}$/),
+    // Must stay a plain number schema for the same reason recurrenceOrdinal
+    // does: Astro only coerces a form field to a number when the unwrapped
+    // validator is a ZodNumber, so a union of the twelve offered literals
+    // would receive the raw string and fail every submission. Membership of
+    // DURATION_OPTIONS is checked in the handler instead.
     durationMinutes: z
       .number()
       .int()
@@ -33,6 +39,13 @@ export const create = defineChapterAction("chapter.events.create", {
     locationText: z.string().max(500).nullable().default(null),
   }),
   handler: async (input, context, chapter) => {
+    // The form offers a fixed list, so the action accepts that list. A select
+    // narrowing what a person can pick while the action takes any number is a
+    // restriction that exists only in the browser.
+    if (!isOfferedDuration(input.durationMinutes)) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "Choose a duration from the list." });
+    }
+
     const ORDINALS = [1, 2, 3, 4, -1];
     if (input.recurrenceType !== "none" && input.recurrenceAnchor === "weekday") {
       if (

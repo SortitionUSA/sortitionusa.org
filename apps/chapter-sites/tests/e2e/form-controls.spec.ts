@@ -68,35 +68,51 @@ test("a date is chosen from the calendar and submits the format the action parse
   // YYYY-MM-DD, the same string the native input posted before it was enhanced.
   await expect(page.locator("#startDate")).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
 
-  await page.fill("#startTime", "18:30");
+  await chooseInCombobox(page, "startTime", "6:30 PM");
   await page.click('button[type="submit"]:has-text("Add event")');
   await expect(page.locator(".card").filter({ hasText: "Picked from the calendar" })).toHaveCount(1);
 
   await context.close();
 });
 
-test("the time picker offers quarter hours, and snaps a typed time onto them", async ({ browser }) => {
+test("the time field offers quarter hours and can be searched", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
   await page.goto("/admin/events");
-  await page.locator("#startTime").click();
 
-  const minutes = page.locator(".flatpickr-calendar.open .flatpickr-minute");
-  await expect(minutes).toBeVisible();
-  // No seconds: the field is a meeting time, not a stopwatch.
-  await expect(page.locator(".flatpickr-calendar.open .flatpickr-second")).toHaveCount(0);
+  // 96 quarter-hours across the day, labelled the way a chapter says them.
+  await expect(page.locator("#startTime option")).toHaveCount(96);
+  await expect(page.locator("#startTime option[value='18:30']")).toHaveText("6:30 PM");
+  // The grid is the offer now, not a rule applied after the fact — there is
+  // no 18:07 to type, so nothing has to be snapped back.
+  await expect(page.locator("#startTime option[value='18:07']")).toHaveCount(0);
 
-  // Stepping the minute lands on the next quarter rather than the next minute.
-  await minutes.fill("00");
-  await minutes.press("ArrowUp");
-  await expect(minutes).toHaveValue("15");
+  // Past eight options Combobox turns on search, which is what keeps a
+  // 96-item list faster than a clock.
+  await expect(page.locator("#startTime")).toHaveAttribute("data-search", "1");
+  await chooseInCombobox(page, "startTime", "6:30 PM");
+  await expect(page.locator("#startTime")).toHaveValue("18:30");
 
-  // Typing is the way around a picker, so it is held to the same grid.
-  await page.locator("#startTime").fill("18:07");
-  await page.locator("#title").click();
-  await expect(page.locator("#startTime")).toHaveValue("18:00");
+  await context.close();
+});
+
+test("duration offers half hours up to six, and no more", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  await page.goto("/admin/events");
+
+  await expect(page.locator("#durationMinutes option")).toHaveCount(12);
+  await expect(page.locator("#durationMinutes option[value='30']")).toHaveText("30 min");
+  await expect(page.locator("#durationMinutes option[value='90']")).toHaveText("1 hr 30 min");
+  await expect(page.locator("#durationMinutes option[value='360']")).toHaveText("6 hr");
+  // Twelve short options need no search box; ninety-six times of day do.
+  await expect(page.locator("#durationMinutes")).not.toHaveAttribute("data-search", "1");
+  // An hour is the common case, so it is what the form opens on.
+  await expect(page.locator("#durationMinutes")).toHaveValue("60");
 
   await context.close();
 });
@@ -114,12 +130,14 @@ test("without JavaScript the plain select and date input still save", async ({ b
   // Nothing enhanced anything, so the markup is what it always was.
   await expect(page.locator(".ts-wrapper")).toHaveCount(0);
   await expect(page.locator("#startDate")).toHaveAttribute("type", "date");
-  // The same quarter-hour grid, enforced by the browser rather than by us.
-  await expect(page.locator("#startTime")).toHaveAttribute("step", "900");
+  // The quarter-hour grid is the option list itself, so it survives with no
+  // script running rather than depending on one.
+  await expect(page.locator("#startTime option")).toHaveCount(96);
 
   await page.fill("#title", "Saved with no JavaScript");
   await page.fill("#startDate", "2031-05-06");
-  await page.fill("#startTime", "12:15");
+  await page.selectOption("#startTime", "12:15");
+  await page.selectOption("#durationMinutes", "90");
   await page.selectOption("#recurrenceType", "none");
   await page.click('button[type="submit"]:has-text("Add event")');
 

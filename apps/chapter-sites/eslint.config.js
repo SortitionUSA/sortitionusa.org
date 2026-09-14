@@ -86,5 +86,59 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // The visual primitives in src/theme/components are the only place these
+    // elements are spelled out, so the accent, the type scale and the spacing
+    // all come from one file — and a chapter repointing its accent moves every
+    // control with it. A raw element renders as browser chrome beside them, and
+    // nothing about that fails until someone looks at the page.
+    //
+    // Two files are deliberately outside it. Link.astro is what renders the
+    // anchor, and ChapterMap.astro's anchors wrap SVG shapes: they carry their
+    // own focus and fill treatment and are not text links. The confirmation
+    // page in src/lib/auth/accountSwitch.ts is outside it too, for a different
+    // reason — it is built as a string under a CSP that loads no stylesheet, so
+    // it restates the styling from the same tokens.
+    files: ["**/*.astro"],
+    ignores: [
+      "src/theme/components/Link.astro",
+      "src/theme/components/NavMenu.astro",
+      "src/theme/components/Combobox.astro",
+      "src/theme/components/DateField.astro",
+      "src/theme/components/ChapterMap.astro",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: 'JSXOpeningElement > JSXIdentifier[name="button"]',
+          message: "Use <Button> from src/theme/components/Button.astro rather than a raw <button>.",
+        },
+        {
+          selector: "JSXOpeningElement > JSXIdentifier[name=/^h[1-6]$/]",
+          message:
+            "Use <Heading level={n}> from src/theme/components/Heading.astro rather than a raw heading.",
+        },
+        {
+          selector: 'JSXOpeningElement > JSXIdentifier[name="a"]',
+          message: "Use <Link> from src/theme/components/Link.astro rather than a raw <a>.",
+        },
+        {
+          selector: 'JSXOpeningElement > JSXIdentifier[name="nav"]',
+          message: "Use <NavMenu> from src/theme/components/NavMenu.astro rather than a raw <nav>.",
+        },
+        {
+          selector: 'JSXOpeningElement > JSXIdentifier[name="select"]',
+          message: "Use <Combobox> from src/theme/components/Combobox.astro rather than a raw <select>.",
+        },
+        {
+          selector:
+            'JSXOpeningElement[name.name="input"] > JSXAttribute[name.name="type"][value.value=/^(date|time)$/]',
+          message:
+            "Use <DateField> from src/theme/components/DateField.astro rather than a raw date or time input.",
+        },
+      ],
+    },
+  },
   eslintConfigPrettier,
 );

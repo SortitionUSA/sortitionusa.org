@@ -1,0 +1,75 @@
+/*
+ * Tom Select, wearing the design system.
+ *
+ * The vendor sheet is imported rather than reimplemented — it carries the
+ * dropdown positioning, the virtual scrolling and the ARIA-driven states, none
+ * of which is worth rewriting. Everything below is only the skin: every value
+ * is a token, so a chapter repointing its accent moves the combobox with it,
+ * and the control is built to match the native inputs it sits beside rather
+ * than to look like a widget from somewhere else.
+ */
+@import "tom-select/dist/css/tom-select.css";
+
+.ts-wrapper {
+  min-width: 12rem;
+}
+
+.ts-control,
+.ts-wrapper.single .ts-control {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  padding: 0.5rem 0.75rem;
+  box-shadow: none;
+  transition: border-color var(--transition);
+}
+
+.ts-wrapper.single .ts-control:hover {
+  border-color: var(--color-accent);
+}
+
+/* The focus ring is the accent rather than the browser default, and it is a
+   ring rather than a fill: the control still has to read as an input. */
+.ts-wrapper.focus .ts-control {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-soft);
+}
+
+.ts-wrapper.disabled .ts-control {
+  background: var(--color-background);
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.ts-dropdown {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  margin-top: var(--space-1);
+}
+
+.ts-dropdown .option {
+  padding: var(--space-2) 0.75rem;
+}
+
+/* The wash, not the solid fill — the same distinction the secondary button
+   makes. A solid accent row under the pointer reads as already chosen. */
+.ts-dropdown .option.active {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.ts-dropdown .option[aria-selected="true"] {
+  font-weight: 600;
+}
+
+.ts-dropdown .no-results {
+  padding: var(--space-2) 0.75rem;
+  color: var(--color-text-muted);
+}

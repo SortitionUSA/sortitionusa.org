@@ -11,6 +11,8 @@ import { expandOccurrences } from "../lib/events/occurrences";
 import { resolveChapterTimezone } from "../lib/time/timezones";
 import { canAnywhere } from "../lib/rbac/authorize";
 import { globalHostname, siblingOrigin } from "../lib/tenant/urls";
+import Heading from "../theme/components/Heading.astro";
+import Link from "../theme/components/Link.astro";
 
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -83,13 +85,15 @@ const mapUrl = canAnywhere(Astro.locals.roles, "global.chapters.map.view")
     }
 
     <section>
-      <h2>Upcoming events</h2>
+      <Heading level={2}>Upcoming events</Heading>
       {upcoming.length === 0 && <p>No upcoming events scheduled yet.</p>}
       <div style="display: flex; flex-direction: column; gap: var(--space-3);">
         {
           upcoming.map(({ event, occ }) => (
             <Card>
-              <h3 style="margin-top: 0;">{event.title}</h3>
+              <Heading level={3} style="margin-top: 0;">
+                {event.title}
+              </Heading>
               <p>
                 {occ.startUtc.toLocaleString(undefined, {
                   dateStyle: "full",
@@ -101,7 +105,7 @@ const mapUrl = canAnywhere(Astro.locals.roles, "global.chapters.map.view")
                 })}
               </p>
               {event.description && <p>{event.description}</p>}
-              <a href={`/api/events/${event.id}/ics?date=${occ.date}`}>Add to calendar</a>
+              <Link href={`/api/events/${event.id}/ics?date=${occ.date}`}>Add to calendar</Link>
             </Card>
           ))
         }
@@ -109,15 +113,15 @@ const mapUrl = canAnywhere(Astro.locals.roles, "global.chapters.map.view")
     </section>
 
     <section style="margin-top: var(--space-5);">
-      <a href="/location">Meeting location &amp; directions</a>
-      {mapUrl && <a href={mapUrl}>All Sortition USA chapters</a>}
+      <Link href="/location">Meeting location &amp; directions</Link>
+      {mapUrl && <Link href={mapUrl}>All Sortition USA chapters</Link>}
     </section>
   </main>
 </BaseLayout>
 
 <style>
   /* The two links read as one row of them, not as a paragraph. */
-  section a + a {
+  section :global(a + a) {
     margin-left: var(--space-3);
   }
 

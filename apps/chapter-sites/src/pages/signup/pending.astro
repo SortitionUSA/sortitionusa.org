@@ -1,5 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import Heading from "../../theme/components/Heading.astro";
+import Link from "../../theme/components/Link.astro";
 
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -12,11 +14,11 @@ if (tenant.kind !== "chapter") {
   accentKey={tenant.chapter.theme_accent_key}
 >
   <main class="container" style="max-width: 420px; padding: 4rem 1rem;">
-    <h1>Your request is pending</h1>
+    <Heading level={1}>Your request is pending</Heading>
     <p>
       Thanks for signing up. An organizer needs to approve your membership before you have full access — we'll
       be in touch.
     </p>
-    <p><a href="/">Back to the home page</a></p>
+    <p><Link href="/">Back to the home page</Link></p>
   </main>
 </BaseLayout>

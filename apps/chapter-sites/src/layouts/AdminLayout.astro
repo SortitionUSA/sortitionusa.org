@@ -1,7 +1,10 @@
 ---
 import BaseLayout from "./BaseLayout.astro";
+import Button from "../theme/components/Button.astro";
 import { ADMIN_NAV_CAPABILITIES } from "../lib/rbac/capabilities";
 import { can } from "../lib/rbac/authorize";
+import Link from "../theme/components/Link.astro";
+import NavMenu from "../theme/components/NavMenu.astro";
 
 interface Props {
   title: string;
@@ -20,15 +23,12 @@ const navItems = chapter
   <div class="admin-shell">
     <aside class="admin-nav">
       <p class="chapter-name">{chapter?.display_name ?? "Admin"}</p>
-      <nav>
-        <a href="/admin">Dashboard</a>
-        {navItems.map((item) => <a href={item.href}>{item.label}</a>)}
-      </nav>
+      <NavMenu label="Chapter admin" items={[{ href: "/admin", label: "Dashboard" }, ...navItems]} />
       <div class="admin-user">
         {user && <span>{user.email}</span>}
-        <a href="/account">Your account</a>
+        <Link href="/account">Your account</Link>
         <form method="post" action="/api/auth/logout">
-          <button type="submit">Log out</button>
+          <Button type="submit" variant="secondary">Log out</Button>
         </form>
       </div>
     </aside>
@@ -58,12 +58,6 @@ const navItems = chapter
   .chapter-name {
     font-weight: 600;
     margin: 0;
-  }
-
-  nav {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
   }
 
   .admin-user {

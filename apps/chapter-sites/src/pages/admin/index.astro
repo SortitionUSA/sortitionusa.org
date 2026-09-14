@@ -2,6 +2,8 @@
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { ADMIN_NAV_CAPABILITIES } from "../../lib/rbac/capabilities";
 import { can } from "../../lib/rbac/authorize";
+import Heading from "../../theme/components/Heading.astro";
+import Link from "../../theme/components/Link.astro";
 
 const { user, roles, tenant } = Astro.locals;
 if (!user) return new Response(null, { status: 302, headers: { Location: "/login" } });
@@ -13,7 +15,7 @@ const accessible = ADMIN_NAV_CAPABILITIES.filter((item) =>
 ---
 
 <AdminLayout title="Dashboard">
-  <h1>Welcome</h1>
+  <Heading level={1}>Welcome</Heading>
   {
     accessible.length === 0 ? (
       <p>Your account doesn't have any admin sections available yet.</p>
@@ -21,7 +23,7 @@ const accessible = ADMIN_NAV_CAPABILITIES.filter((item) =>
       <ul>
         {accessible.map((item) => (
           <li>
-            <a href={item.href}>{item.label}</a>
+            <Link href={item.href}>{item.label}</Link>
           </li>
         ))}
       </ul>

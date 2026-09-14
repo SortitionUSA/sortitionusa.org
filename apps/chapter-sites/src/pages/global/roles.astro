@@ -8,6 +8,8 @@ import { isGlobalAdmin } from "../../lib/rbac/authorize";
 import { listGlobalAdmins } from "../../lib/db/roles";
 import { listChapters } from "../../lib/db/chapters";
 import { adminLabelFor } from "../../lib/accounts/profile";
+import Heading from "../../theme/components/Heading.astro";
+import Combobox from "../../theme/components/Combobox.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -20,10 +22,10 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
 ---
 
 <GlobalLayout title="Global roles">
-  <h1>Global roles</h1>
+  <Heading level={1}>Global roles</Heading>
 
   <section style="margin-bottom: var(--space-5);">
-    <h2>Global admins</h2>
+    <Heading level={2}>Global admins</Heading>
     <p>Global admins can manage every chapter, add or remove chapters, and grant roles anywhere.</p>
     <div style="display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3);">
       {
@@ -32,7 +34,9 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
             <span>{adminLabelFor(admin)}</span>
             <form method="POST" action={actions.globalAdmin.revokeGlobalRole} style="display: inline;">
               <input type="hidden" name="userId" value={admin.user_id} />
-              <button type="submit">Revoke</button>
+              <Button type="submit" variant="secondary">
+                Revoke
+              </Button>
             </form>
           </Card>
         ))
@@ -52,7 +56,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
   </section>
 
   <section>
-    <h2>Grant a role on a specific chapter</h2>
+    <Heading level={2}>Grant a role on a specific chapter</Heading>
     <p>
       As a global admin you can grant any chapter's roles directly. To review or revoke a chapter's existing
       roles, use "Manage" from the dashboard to jump into that chapter's own Roles page.
@@ -64,9 +68,11 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
     >
       <div>
         <label for="chapterId">Chapter</label><br />
-        <select id="chapterId" name="chapterId">
-          {chapters.map((chapter) => <option value={chapter.id}>{chapter.display_name}</option>)}
-        </select>
+        <Combobox
+          id="chapterId"
+          name="chapterId"
+          options={chapters.map((chapter) => ({ value: chapter.id, label: chapter.display_name }))}
+        />
       </div>
       <div>
         <label for="email2">Email</label><br />
@@ -74,9 +80,7 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
       </div>
       <div>
         <label for="role">Role</label><br />
-        <select id="role" name="role">
-          {ROLES.map((role) => <option value={role}>{role}</option>)}
-        </select>
+        <Combobox id="role" name="role" options={ROLES.map((role) => ({ value: role, label: role }))} />
       </div>
       <Button type="submit">Grant</Button>
     </form>

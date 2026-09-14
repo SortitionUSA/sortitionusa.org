@@ -1,4 +1,5 @@
 ---
+import Heading from "./Heading.astro";
 interface Props {
   title: string;
   subtitle?: string;
@@ -8,7 +9,7 @@ const { title, subtitle } = Astro.props;
 ---
 
 <header class="page-header">
-  <h1>{title}</h1>
+  <Heading level={1}>{title}</Heading>
   {subtitle && <p class="subtitle">{subtitle}</p>}
 </header>
 
@@ -17,7 +18,7 @@ const { title, subtitle } = Astro.props;
     padding: var(--space-5) 0 var(--space-4);
   }
 
-  h1 {
+  .page-header :global(h1) {
     margin: 0 0 var(--space-2);
   }
 

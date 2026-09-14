@@ -6,6 +6,7 @@ import Card from "../../theme/components/Card.astro";
 import Button from "../../theme/components/Button.astro";
 import { isGlobalAdmin } from "../../lib/rbac/authorize";
 import { listChapters } from "../../lib/db/chapters";
+import Heading from "../../theme/components/Heading.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -26,7 +27,7 @@ const actionError =
 ---
 
 <GlobalLayout title="Chapters">
-  <h1>Chapters</h1>
+  <Heading level={1}>Chapters</Heading>
 
   {
     actionError && (
@@ -37,7 +38,7 @@ const actionError =
   }
 
   <section style="margin-bottom: var(--space-5);">
-    <h2>Add a chapter</h2>
+    <Heading level={2}>Add a chapter</Heading>
     <form
       method="POST"
       action={actions.globalAdmin.addChapter}
@@ -61,7 +62,7 @@ const actionError =
   </section>
 
   <section>
-    <h2>All chapters</h2>
+    <Heading level={2}>All chapters</Heading>
     <div style="display: flex; flex-direction: column; gap: var(--space-3);">
       {
         chapters.map((chapter) => (
@@ -108,7 +109,9 @@ const actionError =
               }
             >
               <input type="hidden" name="chapterId" value={chapter.id} />
-              <button type="submit">{chapter.status === "active" ? "Remove" : "Reactivate"}</button>
+              <Button type="submit" variant="secondary">
+                {chapter.status === "active" ? "Remove" : "Reactivate"}
+              </Button>
             </form>
           </Card>
         ))

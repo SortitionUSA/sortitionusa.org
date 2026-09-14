@@ -1,0 +1,103 @@
+/*
+ * flatpickr, wearing the design system.
+ *
+ * As with the combobox: the vendor sheet carries the calendar's layout and
+ * positioning, and everything below is skin. The tokens matter more here than
+ * they look — the calendar is the one surface in the app that floats above the
+ * page, so its border, shadow and radius have to be the card's, or it reads as
+ * belonging to the browser rather than to us.
+ */
+@import "flatpickr/dist/flatpickr.min.css";
+
+.flatpickr-calendar {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+}
+
+.flatpickr-months .flatpickr-month,
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-weekday {
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+.flatpickr-weekday {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.flatpickr-day {
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+}
+
+.flatpickr-day:hover {
+  background: var(--color-accent-soft);
+  border-color: transparent;
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+/* Today is marked with the accent it is outlined in, not filled: filled would
+   be indistinguishable from the selected day at a glance. */
+.flatpickr-day.today:not(.selected) {
+  border-color: var(--color-accent);
+}
+
+.flatpickr-day.flatpickr-disabled,
+.flatpickr-day.prevMonthDay,
+.flatpickr-day.nextMonthDay {
+  color: var(--color-text-muted);
+}
+
+.flatpickr-time input,
+.flatpickr-time .flatpickr-time-separator,
+.flatpickr-time .flatpickr-am-pm {
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+.flatpickr-time input:hover,
+.flatpickr-time input:focus {
+  background: var(--color-accent-soft);
+}
+
+/*
+ * The input itself, matched to the combobox control beside it.
+ *
+ * Enhancement swaps type="date" for type="text", which costs the field the
+ * browser's own calendar affordance — so the border and padding are what is
+ * left to say "this is a control you can open". The two sit next to each other
+ * in the event form and would look like different kinds of field otherwise.
+ */
+input[data-datefield] {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  padding: 0.5rem 0.75rem;
+  transition: border-color var(--transition);
+}
+
+input[data-datefield]:hover {
+  border-color: var(--color-accent);
+}
+
+input[data-datefield]:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-soft);
+  outline: none;
+}

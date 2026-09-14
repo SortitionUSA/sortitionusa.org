@@ -3,6 +3,21 @@ import cloudflare from "@astrojs/cloudflare";
 
 export default defineConfig({
   output: "server",
+  /*
+   * One URL per page. The default is "ignore", which compiles every route as
+   * `^\/about\/?$` and redirects between neither spelling — so /about and
+   * /about/ are one route to the router and two strings to anything matching a
+   * path against a list, which is how a members-only chapter came to serve
+   * /about/ to anyone who appended a slash.
+   *
+   * This closes that at the source: Astro answers the slashed spelling with a
+   * redirect to the canonical one, so nothing downstream ever sees it. The
+   * canonicalizing in src/lib/tenant/paths.ts stays anyway, deliberately —
+   * an authorization rule that is only correct while a framework config says
+   * so is one config edit away from being wrong again, and nothing about
+   * flipping this line back would look like it was reopening a hole.
+   */
+  trailingSlash: "never",
   adapter: cloudflare({
     // We serve uploaded photos ourselves via src/pages/media, not through
     // Astro's <Image /> component, and don't want a Cloudflare Images

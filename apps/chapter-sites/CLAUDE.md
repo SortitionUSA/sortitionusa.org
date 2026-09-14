@@ -47,6 +47,15 @@ and let a better name carry the meaning. Never comment on the code's past —
 what it used to do, that something moved, why it changed. Git history holds
 that, and describing a version the reader can't see only misleads.
 
+**A members-only chapter is default-deny.** Every page is closed to a
+non-member except the few in `ANONYMOUS_CHAPTER_PAGES` — the ways someone
+stops being anonymous. Listing the pages to _close_ instead reads as the same
+rule and behaves as its opposite, since a page nobody listed is public. Paths
+are canonicalized (`src/lib/tenant/paths.ts`) before any match, and
+`trailingSlash: "never"` makes Astro redirect the other spelling first; the
+canonicalizing stays regardless, because an authorization rule that is only
+correct while a framework config says so is one config edit from being wrong.
+
 **Never trust the client for tenancy.** The chapter comes from `locals.tenant`,
 never a form field, query parameter, or path segment. `requireChapterCapability`
 returns the chapter row so handlers can't drift cross-tenant. Chapter-scoped

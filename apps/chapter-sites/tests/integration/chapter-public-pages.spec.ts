@@ -7,7 +7,11 @@ import { SESSION_COOKIE_NAME } from "../../src/lib/auth/session";
 import { ALIGNMENT_STAMP_COOKIE, SSO_HINT_COOKIE, nowStamp } from "../../src/lib/auth/alignment";
 import { generateToken, hashToken } from "../../src/lib/auth/tokens";
 import { createSessionRecord } from "../../src/lib/db/sessions";
-import { CHAPTER_NAV, CHAPTER_PUBLIC_PATHS } from "../../src/lib/chapters/publicPages";
+import {
+  ANONYMOUS_CHAPTER_PAGES,
+  CHAPTER_NAV,
+  CHAPTER_PUBLIC_PATHS,
+} from "../../src/lib/chapters/publicPages";
 import type { Tenant } from "../../src/lib/tenant/resolve";
 import type { UserRow } from "../../src/lib/db/types";
 
@@ -123,6 +127,48 @@ describe("a members-only chapter's public pages", () => {
         expect(location, path).toBe("/login");
         expect(reached, path).toBe(false);
       }
+    }
+  });
+
+  /*
+   * The half of default-deny that can strand someone. These four pages are
+   * how a visitor stops being anonymous, and /login is where the gate itself
+   * sends them — so closing it doesn't inconvenience anyone, it removes the
+   * only route to the access that would open the rest, and the browser
+   * volleys between the gate and its own redirect target until it gives up.
+   */
+  it("still answers the pages that are the way in", async () => {
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "closed-login", displayName: "Closed" },
+      { visibility: "members_only" },
+    );
+    const host = `${chapter.slug}.sortitionusa.org`;
+
+    for (const path of ANONYMOUS_CHAPTER_PAGES) {
+      const { reached } = await get(host, path);
+      expect(reached, path).toBe(true);
+    }
+  });
+
+  /*
+   * What the inversion bought. A page nobody added to any list is closed;
+   * under the allowlist it was open, and would have stayed open until someone
+   * noticed.
+   */
+  it("closes a page that no list mentions", async () => {
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "closed-unknown", displayName: "Closed" },
+      { visibility: "members_only" },
+    );
+    const host = `${chapter.slug}.sortitionusa.org`;
+
+    for (const path of ["/team", "/account", "/admin"]) {
+      const { status, location, reached } = await get(host, path);
+      expect(status, path).toBe(302);
+      expect(location, path).toBe("/login");
+      expect(reached, path).toBe(false);
     }
   });
 

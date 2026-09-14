@@ -16,7 +16,8 @@ import {
   stampChapterAlignment,
 } from "./lib/auth/alignment";
 import { globalHostname, siblingOrigin, tenantCspSource } from "./lib/tenant/urls";
-import { isChapterPublicPath } from "./lib/chapters/publicPages";
+import { requiresChapterAccess } from "./lib/chapters/publicPages";
+import { canonicalPath } from "./lib/tenant/paths";
 
 const GLOBAL_PAGE_PATHS = new Set(["/", "/login", "/signup", "/admin", "/admin/chapters", "/admin/roles"]);
 
@@ -215,8 +216,16 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     // remap to. Everything else (api/*, media/*, _actions/*, ...) is shared
     // infrastructure that already branches on locals.tenant.kind itself and
     // must pass through untouched.
-    if (GLOBAL_PAGE_PATHS.has(url.pathname)) {
-      const basePath = url.pathname === "/" ? "/global" : `/global${url.pathname}`;
+    // Canonicalized for the same reason the chapter gate is: /admin and
+    // /admin/ are one route to Astro and two strings to a Set. Missing the
+    // table isn't a hole here — the path falls through to the chapter route of
+    // the same name, which 404s on a host that has no chapter, and a
+    // capability asked with no chapter in scope admits only a global admin
+    // (src/lib/rbac/authorize.ts). It is a global admin typing their own
+    // admin URL with a trailing slash and being told it doesn't exist.
+    const globalPath = canonicalPath(url.pathname);
+    if (GLOBAL_PAGE_PATHS.has(globalPath)) {
+      const basePath = globalPath === "/" ? "/global" : `/global${globalPath}`;
       return next(`${basePath}${url.search}`);
     }
     return next();
@@ -249,11 +258,12 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     }
   }
 
-  // The nav and this gate read the same list, so a page that appears in a
-  // chapter's header is a page a members-only chapter closes. Asked as a
-  // function rather than a set lookup because one page answers to more than
-  // one path — see src/lib/chapters/publicPages.ts.
-  if (tenant.chapter.visibility === "members_only" && isChapterPublicPath(url.pathname)) {
+  // Default-deny: on a members-only chapter every page is closed to a
+  // non-member except the handful that are how someone stops being anonymous.
+  // Asked the other way round — a list of pages to close — the rule reads the
+  // same and behaves as its opposite, because a page nobody listed is public.
+  // See src/lib/chapters/publicPages.ts.
+  if (tenant.chapter.visibility === "members_only" && requiresChapterAccess(url.pathname)) {
     if (!hasChapterAccess(locals.roles, tenant.chapter.id)) {
       return context.redirect("/login");
     }

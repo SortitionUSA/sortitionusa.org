@@ -1,6 +1,6 @@
 import type TomSelect from "tom-select";
 import { mountComboboxes } from "./combobox.client";
-import { recurrencePatternOptions } from "../events/recurrencePattern";
+import { nearestOfferedPattern, recurrencePatternOptions } from "../events/recurrencePattern";
 
 /**
  * Keeps the repeat pattern describing the date that's actually in the form.
@@ -28,19 +28,25 @@ function syncPatternOptions(select: ComboboxSelect, date: string): void {
 
   const options = recurrencePatternOptions(date || null);
   const offered = new Set<string>(options.map((option) => option.value));
+  const chosen = String(combobox.getValue());
 
-  for (const { value, label } of options) {
-    if (combobox.options[value]) combobox.updateOption(value, { value, text: label });
-    else combobox.addOption({ value, text: label });
-  }
+  options.forEach(({ value, label }, index) => {
+    // `$order` is restated on every pass, and counts from one: the list sorts
+    // on it, and an option that left and came back would otherwise sort after
+    // the ones added while it was gone. Zero would read as "no order given".
+    const option = { value, text: label, $order: index + 1 };
+    if (combobox.options[value]) combobox.updateOption(value, option);
+    else combobox.addOption(option);
+  });
   for (const value of Object.keys(combobox.options)) {
     if (!offered.has(value)) combobox.removeOption(value);
   }
 
   // Dropping the chosen option drops the choice with it, and a control holding
-  // nothing posts nothing. Every date can repeat on its own day of the month,
-  // which is why that one leads the list.
-  if (!offered.has(String(combobox.getValue()))) combobox.setValue(options[0]!.value, true);
+  // nothing posts nothing — so the choice is re-made as near to the old one as
+  // this date allows, rather than reset to the top of the list.
+  const keep = nearestOfferedPattern(chosen, date || null);
+  if (keep !== combobox.getValue()) combobox.setValue(keep, true);
   combobox.refreshOptions(false);
 }
 

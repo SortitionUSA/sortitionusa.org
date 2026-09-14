@@ -101,6 +101,29 @@ export function recurrencePatternOptions(date: string | null): RecurrencePattern
   return options;
 }
 
+/**
+ * The pattern to hold onto when the date changes under a choice already made.
+ *
+ * Changing the date can take an answer off the table: a series repeating on the
+ * last Sunday has nothing to follow once the date is a second Monday. What it
+ * doesn't change is what the organizer meant. "Same weekday position" and "last
+ * of the month" are one intent — repeat by weekday — split only by whether the
+ * month has a fifth one, so each falls back to the other before falling back to
+ * the day of the month. Every date can follow its own day of the month, so this
+ * always lands somewhere.
+ */
+const FALLBACKS: Record<RecurrencePattern, RecurrencePattern[]> = {
+  date: ["date"],
+  weekday: ["weekday", "last", "date"],
+  last: ["last", "weekday", "date"],
+};
+
+export function nearestOfferedPattern(pattern: string, date: string | null): RecurrencePattern {
+  const offered = new Set(recurrencePatternOptions(date).map((option) => option.value));
+  const preference = FALLBACKS[pattern as RecurrencePattern] ?? ["date"];
+  return preference.find((candidate) => offered.has(candidate)) ?? "date";
+}
+
 /** Whether the form would have offered this pattern for this date. */
 export function isOfferedPattern(pattern: RecurrencePattern, date: string): boolean {
   return recurrencePatternOptions(date).some((option) => option.value === pattern);

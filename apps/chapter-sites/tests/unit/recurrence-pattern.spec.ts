@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isOfferedPattern,
+  nearestOfferedPattern,
   recurrenceFromPattern,
   recurrencePatternOptions,
 } from "../../src/lib/events/recurrencePattern";
@@ -98,5 +99,40 @@ describe("recurrenceFromPattern", () => {
       weekday: null,
       ordinal: null,
     });
+  });
+});
+
+describe("nearestOfferedPattern", () => {
+  it("keeps an answer the new date can still give", () => {
+    expect(nearestOfferedPattern("weekday", "2026-10-13")).toBe("weekday");
+    expect(nearestOfferedPattern("last", "2026-09-27")).toBe("last");
+    expect(nearestOfferedPattern("date", "2026-09-27")).toBe("date");
+  });
+
+  it("holds onto repeating by weekday when only the other spelling of it fits", () => {
+    // 29 November 2026 is a fifth Sunday: there is no fifth position to repeat
+    // on, and the last Sunday is exactly what that date is.
+    expect(nearestOfferedPattern("weekday", "2026-11-29")).toBe("last");
+    // 14 September is a second Monday with a third behind it, so the end of the
+    // month is gone — but the position it holds is not.
+    expect(nearestOfferedPattern("last", "2026-09-14")).toBe("weekday");
+  });
+
+  it("never drops a weekday answer down to the day of the month", () => {
+    // What makes the fallback above total: a position past the fourth is the
+    // last one by definition, so a date can't be missing both spellings of
+    // repeating by weekday. Every day of a full year, leap February included.
+    for (let month = 1; month <= 12; month++) {
+      for (let day = 1; day <= new Date(Date.UTC(2028, month, 0)).getUTCDate(); day++) {
+        const date = `2028-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        expect(nearestOfferedPattern("weekday", date), date).not.toBe("date");
+        expect(nearestOfferedPattern("last", date), date).not.toBe("date");
+      }
+    }
+  });
+
+  it("falls back to the day of the month, which every date has", () => {
+    expect(nearestOfferedPattern("", "2026-09-14")).toBe("date");
+    expect(nearestOfferedPattern("something-else", "2026-09-14")).toBe("date");
   });
 });

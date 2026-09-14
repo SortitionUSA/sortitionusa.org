@@ -1,16 +1,34 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { chapterContext, chooseInCombobox, loginAs, originFor } from "./helpers";
 
 /**
- * The enhanced controls, driven the way a person drives them.
+ * Picks a date through flatpickr's own instance.
  *
- * Both components render the native element and let a library take it over, so
- * every test here has a trap to avoid: Tom Select leaves the <select> in the
- * DOM and flatpickr leaves the <input>, which means a test that sets those
- * directly passes whether or not the enhancement ever loaded. These go through
- * the visible control, and the last one turns JavaScript off to check the
- * plain markup underneath still carries a save on its own.
+ * Not the trap this file warns about: setting `input.value` would pass whether
+ * or not the enhancement ever loaded, while reaching for `_flatpickr` throws
+ * the moment it hasn't. Typing into the field doesn't do — the calendar stays
+ * on whatever month it was already showing, and clicking a day of another
+ * month means walking there through the arrows.
  */
+async function pickDate(page: Page, date: string): Promise<void> {
+  await page.$eval(
+    "#startDate",
+    (input, value) => {
+      const picker = (input as HTMLInputElement & { _flatpickr?: FlatpickrHandle })._flatpickr;
+      if (!picker) throw new Error("the date field was never enhanced");
+      picker.setDate(value, true);
+      picker.close();
+    },
+    date,
+  );
+  await expect(page.locator("#startDate")).toHaveValue(date);
+}
+
+/** The two calls above, which flatpickr's own types aren't imported for. */
+interface FlatpickrHandle {
+  setDate(date: string, fireChange: boolean): void;
+  close(): void;
+}
 
 test("a combobox picks a value and the form saves it", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
@@ -207,6 +225,48 @@ test("the repeat patterns on offer describe the date that was picked", async ({ 
     "Same day of the month (the 14th)",
     "Same weekday position (2nd Monday)",
   ]);
+
+  await context.close();
+});
+
+test("changing the date restates the answer rather than losing it", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "coordinator@example.com");
+
+  await page.goto("/admin/events");
+  await pickDate(page, "2026-09-14");
+  await chooseInCombobox(page, "recurrenceType", "Monthly");
+  await chooseInCombobox(page, "recurrencePattern", "Same weekday position");
+
+  const pattern = page.locator("#recurrencePattern + .ts-wrapper");
+  // The value is read off the <select>, which is what the form posts: an
+  // answer that survives on screen and not in the submission is lost.
+  await pickDate(page, "2026-10-13");
+  await expect(page.locator("#recurrencePattern")).toHaveValue("weekday");
+  await expect(pattern).toContainText("Same weekday position (2nd Tuesday)");
+
+  // 29 November 2026 is a fifth Sunday, so there is no position left to
+  // repeat on — but the last Sunday is exactly what that date is.
+  await pickDate(page, "2026-11-29");
+  await expect(page.locator("#recurrencePattern")).toHaveValue("last");
+  await expect(pattern).toContainText("Last of the month (last Sunday)");
+
+  // Back to a date that offers all three: still repeating by weekday, and the
+  // list still in its own order rather than the order options came back in.
+  await pickDate(page, "2026-09-27");
+  await expect(page.locator("#recurrencePattern")).toHaveValue("last");
+  await pattern.locator(".ts-control").click();
+  await expect(pattern.locator(".ts-dropdown .option")).toHaveText([
+    "Same day of the month (the 27th)",
+    "Same weekday position (4th Sunday)",
+    "Last of the month (last Sunday)",
+  ]);
+  await page.keyboard.press("Escape");
+
+  // And a date with no end-of-month answer keeps the weekday, not the number.
+  await pickDate(page, "2026-09-14");
+  await expect(page.locator("#recurrencePattern")).toHaveValue("weekday");
 
   await context.close();
 });

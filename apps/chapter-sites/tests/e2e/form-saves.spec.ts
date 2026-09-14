@@ -91,7 +91,7 @@ test("Events renders the event it just added and the one it just cancelled", asy
   await page.goto("/admin/events");
   await page.fill("#title", "Render Check Assembly");
   await page.fill("#startDate", "2030-04-02");
-  await page.fill("#startTime", "18:30");
+  await page.selectOption("#startTime", "18:30");
   await page.click('button[type="submit"]:has-text("Add event")');
 
   const card = page.locator(".card").filter({ hasText: "Render Check Assembly" });

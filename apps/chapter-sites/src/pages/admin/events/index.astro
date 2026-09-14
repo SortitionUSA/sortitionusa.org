@@ -10,6 +10,8 @@ import { expandOccurrences } from "../../../lib/events/occurrences";
 import { resolveChapterTimezone } from "../../../lib/time/timezones";
 import Heading from "../../../theme/components/Heading.astro";
 import Combobox from "../../../theme/components/Combobox.astro";
+import { timeOfDayOptions } from "../../../lib/forms/timeGranularity";
+import { DEFAULT_DURATION_MINUTES, DURATION_OPTIONS } from "../../../lib/events/durations";
 import DateField from "../../../theme/components/DateField.astro";
 import TextArea from "../../../theme/components/TextArea.astro";
 import TextInput from "../../../theme/components/TextInput.astro";
@@ -31,6 +33,10 @@ const occurrencesByEvent = events.map((event) => ({
 }));
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+// Built once per render rather than inline in the markup: 96 options, and the
+// list is identical for every event form on the page.
+const TIME_OPTIONS = timeOfDayOptions();
 ---
 
 <AdminLayout title="Events">
@@ -58,11 +64,20 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
         </div>
         <div>
           <label for="startTime">Time</label><br />
-          <DateField id="startTime" name="startTime" type="time" required />
+          <Combobox id="startTime" name="startTime" value="19:00" options={TIME_OPTIONS} />
         </div>
-        <div>
-          <label for="durationMinutes">Duration (min)</label><br />
-          <TextInput id="durationMinutes" name="durationMinutes" type="number" value={60} min="1" required />
+        <div class="field-narrow">
+          <label for="durationMinutes">Duration</label><br />
+          <Combobox
+            id="durationMinutes"
+            name="durationMinutes"
+            value={String(DEFAULT_DURATION_MINUTES)}
+            searchable={false}
+            options={DURATION_OPTIONS.map((option) => ({
+              value: String(option.value),
+              label: option.label,
+            }))}
+          />
         </div>
       </div>
 
@@ -204,5 +219,18 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
   .field-row > div {
     flex: 1;
     min-width: 8rem;
+  }
+
+  /* Duration is a dozen short labels, so it sizes to its content instead of
+     taking an equal third of the row and leaving the date and time cramped
+     beside it. `min-width: 0` lets it shrink past the combobox's own
+     --control-min-width, which is a floor meant for a full-width control. */
+  .field-row > div.field-narrow {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .field-narrow :global(.ts-wrapper) {
+    min-width: 7.5rem;
   }
 </style>

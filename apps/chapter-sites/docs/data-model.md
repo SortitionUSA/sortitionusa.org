@@ -11,7 +11,7 @@ One row per chapter site. `slug` is the subdomain and is unique.
 
 | Column                        | Notes                                                                 |
 | ----------------------------- | --------------------------------------------------------------------- |
-| `slug`                        | Subdomain label; also the R2 key prefix                               |
+| `slug`                        | Subdomain label; also the R2 key prefix. Set once, at creation        |
 | `display_name`, `description` | Shown on the home page                                                |
 | `group_photo_key`             | R2 key under `chapters/<slug>/content/`, or NULL                      |
 | `timezone`                    | IANA zone; events are wall-clock in it (see below)                    |
@@ -26,6 +26,15 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`                 |
 | `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                        |
 | `status`                      | `active` \| `removed` — removal is soft                               |
+
+`display_name` and `slug` are both set when a chapter is created, and only the
+first can be changed afterwards — by a global admin, from the chapter list at
+`local.<root>/chapters`, under `global.chapters.rename`. The slug is where the
+site lives rather than what it is called: it is what the `Host` header resolves
+to and the prefix every R2 key already carries, so changing it would relocate a
+live site and orphan its uploads. Renaming is a registry capability, held by no
+chapter role, for the same reason `chapter_level` is — the list of chapters is
+the organization's.
 
 Each co-chair slot is a **pair of columns with a `CHECK` that keeps only one
 populated**: a member link or a plain name, never both. A single polymorphic

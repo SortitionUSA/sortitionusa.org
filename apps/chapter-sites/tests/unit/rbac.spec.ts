@@ -186,6 +186,40 @@ describe("canAnywhere", () => {
   });
 });
 
+describe("global.chapters.rename", () => {
+  // Renaming lives in the registry row, so it is refused to every chapter
+  // role including that chapter's own admin — the same reasoning as
+  // chapter.level.edit, one prefix up.
+  const RENAME = "global.chapters.rename";
+
+  it.each(["admin", "coordinator", "editor", "member"] as const)("is refused a chapter %s", (name) => {
+    const roles = [role({ chapter_id: "c1", role: name })];
+    expect(can(roles, RENAME, { chapterId: "c1" })).toBe(false);
+    // And not by the "anywhere" reading either, which is how the map is
+    // answered: a role in a chapter is not a foothold in the registry.
+    expect(canAnywhere(roles, RENAME)).toBe(false);
+  });
+
+  it("is held by a global admin", () => {
+    expect(can([role({ chapter_id: null, role: "admin" })], RENAME)).toBe(true);
+  });
+
+  it("is held alongside the rest of the registry, not instead of any of it", () => {
+    // Splitting rename out of "administer the registry" must not have moved
+    // an authorization: whoever could open and close chapters can still do
+    // both, and can now name one.
+    const roles = [role({ chapter_id: null, role: "admin" })];
+    for (const capability of [
+      "global.chapters.create",
+      "global.chapters.rename",
+      "global.chapters.remove",
+      "global.chapters.reactivate",
+    ] as const) {
+      expect(can(roles, capability), capability).toBe(true);
+    }
+  });
+});
+
 describe("chapter.level.edit", () => {
   // The level is Sortition USA's assessment of a chapter, so it is the one
   // chapter-scoped capability no chapter role holds. What makes that a real

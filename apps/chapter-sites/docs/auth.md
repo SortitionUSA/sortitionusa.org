@@ -405,9 +405,10 @@ diff and never an empty capability list handed to a check (`can` and the
 reason).
 
 Global `admin` holds the global capabilities — `global.chapters.create`,
-`global.chapters.remove`, `global.chapters.reactivate`, `global.admins.grant`,
-`global.admins.revoke`, `global.chapters.roles.grant`,
-`global.chapters.roles.revoke` — **and every chapter capability**, written out
+`global.chapters.rename`, `global.chapters.remove`,
+`global.chapters.reactivate`, `global.admins.grant`, `global.admins.revoke`,
+`global.chapters.roles.grant`, `global.chapters.roles.revoke` — **and every
+chapter capability**, written out
 in `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant
 is scoped to no chapter, which is what makes it global: `can` answers a
 chapter-scoped question from it whatever chapter is being asked about.

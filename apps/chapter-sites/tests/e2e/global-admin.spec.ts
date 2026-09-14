@@ -24,6 +24,35 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
   await chapterCtx.close();
 });
 
+test("a global admin can rename a chapter, and its site follows", async ({ browser }) => {
+  const context = await chapterContext(browser, "local");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/chapters");
+  await page.fill("#slug", "austin");
+  await page.fill("#displayName", "Austin Chpater");
+  await page.click('button[type="submit"]:has-text("Add")');
+
+  await page.goto("/chapters");
+  const card = page.locator(".card").filter({ hasText: "Austin Chpater" });
+  await card.locator('input[name="displayName"]').fill("Austin Chapter");
+  await card.locator('button:has-text("Rename")').click();
+
+  await page.goto("/chapters");
+  await expect(page.locator("body")).toContainText("Austin Chapter");
+
+  // The name is the chapter's heading; the subdomain it is reached at is not
+  // part of the rename, so the site is still exactly where it was.
+  const chapterCtx = await chapterContext(browser, "austin");
+  const chapterPage = await chapterCtx.newPage();
+  await chapterPage.goto("/");
+  await expect(chapterPage.locator("h1")).toContainText("Austin Chapter");
+
+  await context.close();
+  await chapterCtx.close();
+});
+
 test("a global admin can remove a chapter, taking its site offline", async ({ browser }) => {
   const context = await chapterContext(browser, "local");
   const page = await context.newPage();

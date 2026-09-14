@@ -1,0 +1,168 @@
+---
+import { actions } from "astro:actions";
+import Button from "./Button.astro";
+import Link from "./Link.astro";
+import Heading from "./Heading.astro";
+import TextInput from "./TextInput.astro";
+import { feedLinks, PUBLIC_FEED_PATH } from "../../lib/events/subscribe";
+
+/**
+ * How a visitor puts this chapter's meetings in their own calendar.
+ *
+ * Two feeds, because a subscription is fetched by Google rather than by the
+ * person subscribing, and Google carries no session:
+ *
+ *  - A public chapter has a plain URL anyone can take, shown to everyone.
+ *  - A members-only chapter has nothing to show anonymously, so a member
+ *    mints a personal URL instead (src/actions/calendarFeed.ts).
+ *
+ * The personal URL is printed exactly once, in `justMinted`, because only its
+ * hash is stored. Afterwards the panel can say a feed exists and when a
+ * calendar last fetched it, but not what it is — so the offer is to
+ * regenerate.
+ */
+interface Props {
+  /** The anonymous feed, when this chapter has one. */
+  publicFeed: boolean;
+  /** Whether this viewer may mint a personal feed here. */
+  canSubscribe: boolean;
+  /** The path of a URL minted on this request — the one chance to show it. */
+  justMinted?: string | null;
+  /** An existing personal feed, which we can describe but not reproduce. */
+  existing?: { createdAt: string; lastUsedAt: string | null } | null;
+  origin: string;
+}
+
+const { publicFeed, canSubscribe, justMinted = null, existing = null, origin } = Astro.props;
+
+const links = publicFeed ? feedLinks(origin, PUBLIC_FEED_PATH) : null;
+const minted = justMinted ? feedLinks(origin, justMinted) : null;
+
+/** The one on offer: a freshly minted personal URL wins over the public one. */
+const offered = minted ?? links;
+
+function when(value: string | null): string {
+  if (!value) return "never";
+  // Stored by SQLite as "YYYY-MM-DD HH:MM:SS" in UTC, with no zone marker —
+  // say so explicitly or the browser reads it as local time and reports a
+  // fetch that happened minutes ago as hours out.
+  return new Date(`${value.replace(" ", "T")}Z`).toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+---
+
+{
+  (offered || canSubscribe) && (
+    <section class="subscribe">
+      <Heading level={2} size={3}>
+        Subscribe to this calendar
+      </Heading>
+
+      {offered && (
+        <>
+          <p class="lede">
+            A subscribed calendar keeps itself up to date — new meetings, changed times and cancellations
+            arrive on their own, without coming back here.
+          </p>
+          <p class="actions">
+            <Button href={offered.google}>Add to Google Calendar</Button>
+            <Link href={offered.webcal}>Add to Apple Calendar or Outlook</Link>
+          </p>
+          <div class="feed-url">
+            <label for="feed-url">Or paste this address into any calendar app</label>
+            {/* Readonly rather than disabled: a disabled field can't be
+                selected, and copying this is the whole purpose of showing it. */}
+            <TextInput id="feed-url" name="feedUrl" value={offered.https} readonly />
+          </div>
+        </>
+      )}
+
+      {minted && (
+        <p class="hint hint-warning">
+          This address is personal to you and works without signing in — treat it like a password, and don't
+          share it. It is shown only now: we keep a one-way hash of it, not the address itself, so if you lose
+          it you'll need a new one.
+        </p>
+      )}
+
+      {canSubscribe && (
+        <form method="POST" action={actions.calendarFeed.create} class="mint">
+          {existing && !minted && (
+            <p class="hint">
+              You have a personal calendar address for this chapter, created {when(existing.createdAt)}. A
+              calendar app last fetched it {when(existing.lastUsedAt)}. We can't show it again — generating a
+              new one replaces it, and anything still using the old one will stop updating.
+            </p>
+          )}
+          <Button type="submit" variant={existing || minted ? "secondary" : "primary"}>
+            {existing || minted ? "Generate a new address" : "Get my calendar address"}
+          </Button>
+        </form>
+      )}
+
+      {canSubscribe && existing && (
+        <form method="POST" action={actions.calendarFeed.revoke} class="mint">
+          <Button type="submit" variant="secondary">
+            Turn off my calendar address
+          </Button>
+        </form>
+      )}
+    </section>
+  )
+}
+
+<style>
+  .subscribe {
+    margin-top: var(--space-5);
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .subscribe :global(h2) {
+    margin: 0 0 var(--space-2);
+  }
+
+  .lede {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-3);
+  }
+
+  .feed-url label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .mint {
+    margin-top: var(--space-3);
+  }
+
+  .hint {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  /* The one line on this panel that is a warning rather than an explanation:
+     it is the only moment a bearer credential is on screen. */
+  .hint-warning {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-error-border);
+    border-radius: var(--radius);
+    background: var(--color-error-surface);
+    color: var(--color-error-text);
+  }
+</style>

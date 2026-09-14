@@ -1,5 +1,6 @@
 ---
 import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
 import PublicLayout from "../layouts/PublicLayout.astro";
 import PageHeader from "../theme/components/PageHeader.astro";
 import Card from "../theme/components/Card.astro";
@@ -20,6 +21,10 @@ import {
   todayInZone,
 } from "../lib/events/calendar";
 import type { EventRow } from "../lib/db/types";
+import CalendarSubscribe from "../theme/components/CalendarSubscribe.astro";
+import { can } from "../lib/rbac/authorize";
+import { findCalendarFeedTokenFor } from "../lib/db/calendarFeeds";
+import { chapterHostname, siblingOrigin } from "../lib/tenant/urls";
 
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -87,6 +92,37 @@ function longDate(startUtc: Date): string {
 function anchorId(entry: Entry): string {
   return `event-${entry.event.id}-${entry.date}`;
 }
+
+/*
+ * The subscribe panel.
+ *
+ * A public chapter's feed needs no session, so it is offered to everyone. A
+ * personal one is offered to whoever may mint it *here* — asked with this
+ * chapter's id, so a role in a different chapter doesn't open it.
+ */
+const user = Astro.locals.user;
+const canSubscribe = can(Astro.locals.roles, "chapter.calendar.subscribe", { chapterId: chapter.id });
+const existingFeed =
+  user && canSubscribe ? await findCalendarFeedTokenFor(env.DB, user.id, chapter.id) : null;
+
+/*
+ * A URL minted by the action this POST just ran, which is the only moment it
+ * can be shown: the table holds its hash and nothing else. Read from the
+ * action result rather than from a query parameter, so the secret never
+ * reaches the URL bar, the history, or a Referer header.
+ */
+const mintResult = Astro.getActionResult(actions.calendarFeed.create);
+const justMinted = mintResult && !mintResult.error ? mintResult.data.path : null;
+
+/*
+ * Built from the chapter's own hostname rather than from `Astro.url.origin`.
+ * The incoming request is not to be believed about its scheme — with the
+ * static-assets binding in front of the Worker it arrives as http:// even
+ * when the browser asked for https (see CROSS_HOST_SCHEME). A feed address
+ * is copied into a calendar app and fetched for years afterwards, so an
+ * http:// one is a subscription that breaks the first time it is followed.
+ */
+const feedOrigin = siblingOrigin(Astro.url, chapterHostname(chapter.slug, env.ROOT_DOMAIN));
 ---
 
 <PublicLayout title={`Events · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
@@ -177,6 +213,16 @@ function anchorId(entry: Entry): string {
         }
       </div>
     </section>
+
+    <CalendarSubscribe
+      publicFeed={chapter.visibility === "public"}
+      canSubscribe={canSubscribe}
+      justMinted={justMinted}
+      existing={existingFeed
+        ? { createdAt: existingFeed.created_at, lastUsedAt: existingFeed.last_used_at }
+        : null}
+      origin={feedOrigin}
+    />
   </main>
 </PublicLayout>
 

@@ -135,6 +135,16 @@ export interface RememberedBrowserRow {
   created_at: string;
 }
 
+export interface CalendarFeedTokenRow {
+  /** sha256(raw token) — the URL's own secret is never stored. */
+  id: string;
+  user_id: string;
+  chapter_id: string;
+  created_at: string;
+  /** When a calendar client last fetched this feed; null until one does. */
+  last_used_at: string | null;
+}
+
 export interface SsoHandoffTokenRow {
   id: string;
   user_id: string;

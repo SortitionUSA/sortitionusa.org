@@ -3,16 +3,17 @@ import Link from "./Link.astro";
 import { accessibleAdminNav, isGlobalAdmin } from "../../lib/rbac/authorize";
 
 /**
- * The bar above a public page, carrying the way back to the admin side.
+ * The bar above a public page: the Sortition USA mark on the global host, and
+ * the way back to the admin side for anyone who has one.
  *
- * Every subdomain leads with what a visitor or member came for, so the admin
- * area is a link out of that rather than the page itself. The link is offered
- * only to someone an admin page would actually let in — asked the same way
- * each of those pages asks it, so the header can't advertise a 403.
+ * The admin link is offered only to someone an admin page would actually let
+ * in — asked the same way each of those pages asks it, so the header can't
+ * advertise a 403.
  *
- * Renders nothing at all otherwise, which is most of the time: an empty bar on
- * a chapter's home page would be a visible cost paid by every visitor for a
- * link almost none of them can use.
+ * On a chapter with no admin link there is nothing to put here, and the bar
+ * renders as nothing at all: an empty strip on a chapter's home page would be
+ * a visible cost paid by every visitor for a link almost none of them can use.
+ * The global host always has the mark, so it always has a bar.
  */
 const { tenant, roles, user } = Astro.locals;
 
@@ -27,26 +28,69 @@ function adminPath(): string | null {
 }
 
 const adminHref = adminPath();
+
+/*
+ * The mark is the organization's, so it belongs on the organization's host and
+ * not on a chapter's, where the chapter's own name leads the page.
+ */
+const showLogo = tenant.kind === "global";
 ---
 
 {
-  adminHref && (
+  (showLogo || adminHref) && (
     <header class="site-header">
-      <Link href={adminHref}>Admin</Link>
+      {showLogo && (
+        <Link href="/" class="site-logo">
+          {/* Intrinsic size given so the 160px-tall bar doesn't reflow once
+              the image lands; the file carries its own margin, which is why
+              the bar itself needs almost no padding. */}
+          <img src="/logo.png" alt="Sortition USA" width="1500" height="529" />
+        </Link>
+      )}
+      {adminHref && (
+        <div class="site-header-actions">
+          <Link href={adminHref}>Admin</Link>
+        </div>
+      )}
     </header>
   )
 }
 
 <style>
+  /* Sizing follows the marketing site's header (see
+     docs/design-system.md#header): a logo capped at 160px with barely any
+     padding around it, 45px once there isn't room for that. */
   .site-header {
     display: flex;
-    /* The only thing in here sits at the right end, and stays there when a
-       second link joins it. */
-    justify-content: flex-end;
+    align-items: center;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
+    padding: 0.1vw 3vw;
     background: var(--color-surface);
     border-bottom: 1px solid var(--color-border);
     font-size: var(--font-size-sm);
+  }
+
+  /* Keeps the admin link at the right end whether or not a logo precedes it. */
+  .site-header-actions {
+    margin-left: auto;
+  }
+
+  .site-logo {
+    display: block;
+    line-height: 0;
+  }
+
+  .site-logo img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 160px;
+  }
+
+  @media (max-width: 767px) {
+    .site-logo img {
+      max-height: 45px;
+    }
   }
 </style>

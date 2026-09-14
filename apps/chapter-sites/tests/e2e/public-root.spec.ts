@@ -18,8 +18,10 @@ test("the global host's root is the map, for anyone with a role anywhere", async
   expect(response!.status()).toBe(200);
   await expect(page.locator("h1")).toHaveText("Sortition USA local chapters");
 
-  // A plain member has no admin area anywhere, so they are offered no way in.
-  await expect(page.locator("header.site-header")).toHaveCount(0);
+  // The global host leads with the wordmark, but a plain member has no admin
+  // area anywhere, so they are offered no way in.
+  await expect(page.locator("header.site-header img[alt='Sortition USA']")).toBeVisible();
+  await expect(page.locator("header.site-header a:has-text('Admin')")).toHaveCount(0);
 
   await context.close();
 });

@@ -46,8 +46,11 @@ const globalOrigin = siblingOrigin(Astro.url, globalHostname(env.GLOBAL_ADMIN_SU
  * opens it. Someone signed in without a role anywhere is the one case where it
  * would answer 403, and a link that 403s is worse than no link — the same rule
  * the admin link in SiteHeader follows.
+ *
+ * On the global host the map is the page the reader is already on, so the link
+ * is dropped rather than pointing at itself.
  */
-const showMapLink = !user || canAnywhere(roles, "global.chapters.map.view");
+const showMapLink = tenant.kind !== "global" && (!user || canAnywhere(roles, "global.chapters.map.view"));
 
 /** Where a chapter's own name sits in the footer, so the band says whose site
  * this is even at the bottom of a long page. */

@@ -1,7 +1,6 @@
 ---
 import { env } from "cloudflare:workers";
-import BaseLayout from "../../layouts/BaseLayout.astro";
-import SiteHeader from "../../theme/components/SiteHeader.astro";
+import PublicLayout from "../../layouts/PublicLayout.astro";
 import ChapterMap, { type MappedChapter } from "../../theme/components/ChapterMap.astro";
 import { requireCapabilityAnywhere } from "../../lib/rbac/authorize";
 import { listChapters } from "../../lib/db/chapters";
@@ -71,8 +70,7 @@ const placed = US_STATES.flatMap((state) => {
 const unplaced = chapters.filter((chapter) => chapter.state_code === "");
 ---
 
-<BaseLayout title="Chapter map">
-  <SiteHeader />
+<PublicLayout title="Chapter map">
   <main class="container">
     <header class="hero">
       <Heading level={1}>Sortition USA local chapters</Heading>
@@ -121,7 +119,7 @@ const unplaced = chapters.filter((chapter) => chapter.state_code === "");
       </ul>
     </section>
   </main>
-</BaseLayout>
+</PublicLayout>
 
 <style>
   .container {

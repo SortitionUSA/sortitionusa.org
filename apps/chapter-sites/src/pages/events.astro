@@ -1,6 +1,6 @@
 ---
 import { env } from "cloudflare:workers";
-import ChapterLayout from "../layouts/ChapterLayout.astro";
+import PublicLayout from "../layouts/PublicLayout.astro";
 import PageHeader from "../theme/components/PageHeader.astro";
 import Card from "../theme/components/Card.astro";
 import Heading from "../theme/components/Heading.astro";
@@ -89,7 +89,7 @@ function anchorId(entry: Entry): string {
 }
 ---
 
-<ChapterLayout title={`Events · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
+<PublicLayout title={`Events · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
   <main class="container">
     <PageHeader title="Events" subtitle={`What's coming up at ${chapter.display_name}.`} />
 
@@ -178,7 +178,7 @@ function anchorId(entry: Entry): string {
       </div>
     </section>
   </main>
-</ChapterLayout>
+</PublicLayout>
 
 <style>
   .container {

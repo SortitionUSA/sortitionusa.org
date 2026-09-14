@@ -1,5 +1,5 @@
 ---
-import ChapterLayout from "../layouts/ChapterLayout.astro";
+import PublicLayout from "../layouts/PublicLayout.astro";
 import PageHeader from "../theme/components/PageHeader.astro";
 import { parseRichTextJson } from "../lib/richtext/schema";
 import { renderRichTextDoc } from "../lib/richtext/render";
@@ -19,7 +19,7 @@ const parsed = parseRichTextJson(chapter.meeting_location_doc);
 const locationHtml = parsed.ok ? renderRichTextDoc(parsed.doc) : "";
 ---
 
-<ChapterLayout title={`Meeting location · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
+<PublicLayout title={`Meeting location · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
   <main class="container">
     <PageHeader title="Meeting location" subtitle="How to get there, where to park, and what to expect." />
     {
@@ -32,7 +32,7 @@ const locationHtml = parsed.ok ? renderRichTextDoc(parsed.doc) : "";
       )
     }
   </main>
-</ChapterLayout>
+</PublicLayout>
 
 <style>
   .rich-text :global(h2),

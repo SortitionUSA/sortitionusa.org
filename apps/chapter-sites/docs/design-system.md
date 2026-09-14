@@ -297,9 +297,10 @@ finds the same things in the same places. It is a full-bleed band of
 border, at a wider 1100px column than the 840px pages above it, because four
 columns inside 840px are four narrow ones.
 
-The global host has no footer. Its root is the map and its other pages are
-admin screens, neither of which is a page a visitor arrives at from the
-marketing site.
+The chapter map on the global host closes with the same footer. Its one
+difference is the chapter-map link, which is dropped there rather than
+pointing at the page the reader is already on. The admin screens have no
+footer — nobody arrives at one from the marketing site.
 
 ---
 

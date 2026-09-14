@@ -1,6 +1,6 @@
 ---
 import { env } from "cloudflare:workers";
-import ChapterLayout from "../layouts/ChapterLayout.astro";
+import PublicLayout from "../layouts/PublicLayout.astro";
 import PageHeader from "../theme/components/PageHeader.astro";
 import Heading from "../theme/components/Heading.astro";
 import Button from "../theme/components/Button.astro";
@@ -27,7 +27,7 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
 const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
 ---
 
-<ChapterLayout title={`About · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
+<PublicLayout title={`About · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
   <main class="container">
     <PageHeader title={`About ${chapter.display_name}`} />
 
@@ -75,7 +75,7 @@ const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochai
       )
     }
   </main>
-</ChapterLayout>
+</PublicLayout>
 
 <style>
   .container {

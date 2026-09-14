@@ -22,6 +22,11 @@ test("a plain member follows the map from their chapter to another one", async (
   await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/`);
   await expect(page.locator("h1")).toContainText("Sortition USA local chapters");
 
+  // The map carries the same footer, minus the link that brought them here:
+  // it would point at the page they are on.
+  await expect(page.locator("footer.site-footer")).toBeVisible();
+  await expect(page.locator("footer >> text=See all Sortition USA chapters")).toHaveCount(0);
+
   // Every seeded chapter is drawn and listed, members-only NYC included: the
   // map says where the organization is, and the chapter's own visibility rule
   // still applies when you get there.

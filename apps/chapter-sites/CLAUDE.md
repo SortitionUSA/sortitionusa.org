@@ -116,6 +116,14 @@ anything less is undone by the next alignment.
 **Tokens are stored as SHA-256, consumed with a conditional `UPDATE`.** Never
 persist a raw token, and never read-then-write to consume one.
 
+**A bearer URL still asks the roles.** A calendar feed is fetched by Google,
+from Google's servers, with no cookie — so the token in the URL is the only
+thing identifying the caller. It says _who is asking_ and never _what they may
+have_: the route re-checks `hasChapterAccess` on every fetch, because
+cancelling someone's membership has to stop their calendar and the admin doing
+it will never think to delete a row for a URL they have not seen. The same
+reason a public feed exists only for a `public` chapter.
+
 **Timestamps are computed SQL-side** with `datetime('now', ...)`. Binding a JS
 `toISOString()` value into a comparison makes expired rows look valid.
 
@@ -153,6 +161,7 @@ file types come from magic bytes, not filenames.
 | A chapter setting   | A column, `ChapterDesignUpdate`, the action, the Design form           |
 | Domain logic        | `src/lib/<area>/`, keeping D1 access in `lib/db`                       |
 | A chapter page      | `src/pages/` + `CHAPTER_NAV` in `src/lib/chapters/publicPages.ts`      |
+| A calendar feed     | `src/lib/events/icsFeed.ts` — expand occurrences, never emit `RRULE`   |
 | A global admin page | `src/pages/global/admin/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts` |
 | Visual changes      | `src/theme/tokens.css` and `src/theme/components/`                     |
 | A form control      | `src/theme/components/field.css` — one skin, every control wears it    |

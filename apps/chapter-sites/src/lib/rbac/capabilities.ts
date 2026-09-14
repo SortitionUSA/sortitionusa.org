@@ -82,7 +82,16 @@ export type Capability =
   // is held by every chapter role, because the audience is anyone with a
   // foothold in any chapter, not the people who administer the registry. That
   // is a fact about the roles below, not about this name.
-  | "global.chapters.map.view";
+  | "global.chapters.map.view"
+  // -- Subscribing to a chapter's calendar -----------------------------------
+  // Minting yourself a personal, subscribable feed URL for a chapter. Its own
+  // capability rather than a corollary of `chapter.events.view`, because the
+  // two answer different questions: reading the calendar on the site is a
+  // session doing it, while a feed URL is a bearer credential that keeps
+  // working from Google's servers with no session at all. Every chapter role
+  // holds it, `member` included — belonging to the chapter is the whole of
+  // what it takes to put its meetings in your own calendar.
+  | "chapter.calendar.subscribe";
 
 /**
  * What a caller must hold: one capability, or several that are all required.
@@ -187,6 +196,18 @@ const LEVEL_ASSESSMENT = ["chapter.level.edit"] as const satisfies readonly Capa
 const CHAPTER_MAP = ["global.chapters.map.view"] as const satisfies readonly Capability[];
 
 /**
+ * Putting a chapter's meetings in your own calendar.
+ *
+ * Its own group for the same reason CHAPTER_MAP is one: every chapter role
+ * holds it, including `member`, so it can't live in a group built for the
+ * people who administer something. Unlike the map it *is* chapter-scoped —
+ * it is asked with `can(..., { chapterId })`, because a feed for this
+ * chapter's calendar is authority over this chapter's calendar and a role in
+ * a different one says nothing about it.
+ */
+const CALENDAR_SUBSCRIPTION = ["chapter.calendar.subscribe"] as const satisfies readonly Capability[];
+
+/**
  * Everything a chapter can be asked to do about itself.
  *
  * LEVEL_ASSESSMENT is deliberately not in here. This list is what the chapter
@@ -209,12 +230,12 @@ const ALL_CHAPTER_CAPABILITIES = [
 // exports are widened again, because a list of specific literals won't accept
 // `.includes(capability)` for an arbitrary Capability.
 const CHAPTER_ROLES = {
-  admin: [...ALL_CHAPTER_CAPABILITIES, ...CHAPTER_MAP],
-  coordinator: [...EVENT_MANAGEMENT, ...CHAPTER_MAP],
-  editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS, ...CHAPTER_MAP],
+  admin: [...ALL_CHAPTER_CAPABILITIES, ...CHAPTER_MAP, ...CALENDAR_SUBSCRIPTION],
+  coordinator: [...EVENT_MANAGEMENT, ...CHAPTER_MAP, ...CALENDAR_SUBSCRIPTION],
+  editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS, ...CHAPTER_MAP, ...CALENDAR_SUBSCRIPTION],
   // `member` is a role that grants nothing inside its own chapter and one
   // thing outside it: the map. Belonging is what the map is a picture of.
-  member: [...CHAPTER_MAP],
+  member: [...CHAPTER_MAP, ...CALENDAR_SUBSCRIPTION],
 } satisfies Record<Role, readonly Capability[]>;
 
 export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = CHAPTER_ROLES;
@@ -259,6 +280,7 @@ const GLOBAL_ROLES = {
     ...ALL_CHAPTER_CAPABILITIES,
     ...LEVEL_ASSESSMENT,
     ...CHAPTER_MAP,
+    ...CALENDAR_SUBSCRIPTION,
   ],
 } satisfies Partial<Record<Role, readonly Capability[]>>;
 

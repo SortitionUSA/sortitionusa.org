@@ -93,6 +93,12 @@ edge:
      behaves as its opposite, because a page nobody listed is public. That is
      how `/about/` came to serve a closed chapter's About page to anyone who
      appended a slash.
+     Two paths under `/api/events/` deliberately sit outside every session
+     check, because the client is Google rather than a browser:
+     `feed.ics` (a `public` chapter only; 404 on a members-only one) and
+     `feed/<token>.ics` (one person's own, authorized by the token and
+     re-checked against their role on every fetch). See migration 0009.
+
 5. **Apply the security headers** to whatever comes back — the app-wide CSP,
    `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and
    `Cross-Origin-Opener-Policy` (HSTS is set at the Cloudflare edge, not here).

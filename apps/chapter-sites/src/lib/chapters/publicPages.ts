@@ -49,8 +49,21 @@ export const CHAPTER_PUBLIC_PATHS: ReadonlySet<string> = new Set([
  * `/_astro/` and `/_image` are the built stylesheet and image bundles. A
  * closed chapter that refused its own stylesheet would render the login page
  * unstyled to everyone arriving at it.
+ *
+ * Written as roots and matched on segment boundaries rather than by
+ * `startsWith` on a prefix string. The two differ in the direction that
+ * matters: a *page* that accidentally matched a prefix would be treated as a
+ * non-page and so skip the gate entirely. `/_image` is the one with no
+ * trailing slash to protect it — Astro invokes it as `/_image?href=…`, a
+ * query rather than a path segment — so a prefix match would have let a page
+ * called `/_imagegallery` out of a closed chapter. Everything else fails the
+ * safe way round: a non-page this misses is treated as a page and gated.
  */
-const NON_PAGE_PREFIXES = ["/api/", "/media/", "/_actions/", "/_astro/", "/_image"];
+const NON_PAGE_ROOTS = ["/api", "/media", "/_actions", "/_astro", "/_image"];
+
+function isNonPageRequest(path: string): boolean {
+  return NON_PAGE_ROOTS.some((root) => path === root || path.startsWith(`${root}/`));
+}
 
 /**
  * The pages a members-only chapter answers for anyone, session or not.
@@ -83,6 +96,11 @@ export const ANONYMOUS_CHAPTER_PAGES: ReadonlySet<string> = new Set([
  * Default-deny: anything that is a page and isn't named above is closed.
  */
 export function requiresChapterAccess(pathname: string): boolean {
-  if (NON_PAGE_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return false;
-  return !ANONYMOUS_CHAPTER_PAGES.has(canonicalPath(pathname));
+  // Canonicalized once, before either question. Matching the roots against
+  // the raw path and the pages against the canonical one would be two
+  // spellings of "this path" in a four-line function, which is the seam the
+  // trailing-slash bug came through the first time.
+  const path = canonicalPath(pathname);
+  if (isNonPageRequest(path)) return false;
+  return !ANONYMOUS_CHAPTER_PAGES.has(path);
 }

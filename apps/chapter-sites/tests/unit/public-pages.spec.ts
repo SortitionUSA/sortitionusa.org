@@ -48,6 +48,19 @@ describe("requiresChapterAccess", () => {
     }
   });
 
+  /*
+   * The direction that matters. A non-page this misses is merely gated —
+   * annoying, safe. A *page* that matched would skip the gate entirely, and
+   * `/_image` is the root with no trailing slash to protect it: Astro invokes
+   * it as `/_image?href=…`, so a `startsWith("/_image")` test would have let
+   * a page called /_imagegallery out of a closed chapter.
+   */
+  it("closes a page whose name merely begins like a non-page root", () => {
+    for (const path of ["/_imagegallery", "/apifoo", "/media-kit", "/_astrology"]) {
+      expect(requiresChapterAccess(path), path).toBe(true);
+    }
+  });
+
   it("leaves the requests that authorize themselves alone", () => {
     // Each of these has its own rule, and all of them are reached without a
     // session: the SSO landing is what *creates* one, and a calendar feed is
@@ -59,7 +72,10 @@ describe("requiresChapterAccess", () => {
       "/media/content/chapter-x/photo.jpg",
       "/_actions/events.create",
       "/_astro/index.abc123.css",
-      "/_image?href=x",
+      // pathname only — the query never reaches here.
+      "/_image",
+      "/api",
+      "/api/",
     ]) {
       expect(requiresChapterAccess(path), path).toBe(false);
     }

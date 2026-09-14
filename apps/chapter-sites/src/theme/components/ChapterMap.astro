@@ -73,7 +73,6 @@ const states = US_STATES.map((state) => {
 const unclaimed = states.filter((state) => !state.href);
 const claimed = states.filter((state) => state.href);
 
-const dcChapters = byState.get("DC") ?? [];
 const dc = states.find((state) => state.code === "DC");
 
 // Where the callout sits relative to D.C. itself. Down and to the right, into
@@ -169,7 +168,6 @@ const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 46, height: 2
     ))
   }
   <span><span class="swatch off"></span>No chapter yet</span>
-  {dcChapters.length > 0 && <span>D.C. is drawn as a callout — it is too small to click.</span>}
 </p>
 
 <style>

@@ -93,44 +93,26 @@ test("a date is chosen from the calendar and submits the format the action parse
   await context.close();
 });
 
-test("the time field offers quarter hours and can be searched", async ({ browser }) => {
+test("a list long enough to need typing gets a search box, and a short one doesn't", async ({ browser }) => {
+  // Combobox decides this from the length of the list it was handed
+  // (src/theme/components/Combobox.astro), so it can only be seen on a
+  // rendered page — unlike the lists themselves, which are pinned in
+  // tests/unit/event-form-options.spec.ts.
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
   await page.goto("/admin/events");
 
-  // 96 quarter-hours across the day, labelled the way a chapter says them.
-  await expect(page.locator("#startTime option")).toHaveCount(96);
-  await expect(page.locator("#startTime option[value='18:30']")).toHaveText("6:30 PM");
-  // The grid is the offer now, not a rule applied after the fact — there is
-  // no 18:07 to type, so nothing has to be snapped back.
-  await expect(page.locator("#startTime option[value='18:07']")).toHaveCount(0);
-
-  // Past eight options Combobox turns on search, which is what keeps a
-  // 96-item list faster than a clock.
+  // Ninety-six times of day, against twelve durations: the two sides of the
+  // threshold, on one form, which is the only place they can disagree.
   await expect(page.locator("#startTime")).toHaveAttribute("data-search", "1");
+  await expect(page.locator("#durationMinutes")).not.toHaveAttribute("data-search", "1");
+
+  // And the value the enhanced control writes back is the one the native
+  // <select> posts.
   await chooseInCombobox(page, "startTime", "6:30 PM");
   await expect(page.locator("#startTime")).toHaveValue("18:30");
-
-  await context.close();
-});
-
-test("duration offers half hours up to six, and no more", async ({ browser }) => {
-  const context = await chapterContext(browser, "dc");
-  const page = await context.newPage();
-  await loginAs(page, "admin@example.com");
-
-  await page.goto("/admin/events");
-
-  await expect(page.locator("#durationMinutes option")).toHaveCount(12);
-  await expect(page.locator("#durationMinutes option[value='30']")).toHaveText("30 min");
-  await expect(page.locator("#durationMinutes option[value='90']")).toHaveText("1 hr 30 min");
-  await expect(page.locator("#durationMinutes option[value='360']")).toHaveText("6 hr");
-  // Twelve short options need no search box; ninety-six times of day do.
-  await expect(page.locator("#durationMinutes")).not.toHaveAttribute("data-search", "1");
-  // An hour is the common case, so it is what the form opens on.
-  await expect(page.locator("#durationMinutes")).toHaveValue("60");
 
   await context.close();
 });

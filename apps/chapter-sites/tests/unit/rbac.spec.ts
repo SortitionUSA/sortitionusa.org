@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { can, canAnywhere, hasChapterAccess, isGlobalAdmin } from "../../src/lib/rbac/authorize";
+import {
+  accessibleAdminNav,
+  can,
+  canAnywhere,
+  hasChapterAccess,
+  isGlobalAdmin,
+} from "../../src/lib/rbac/authorize";
+import { ADMIN_NAV_CAPABILITIES } from "../../src/lib/rbac/capabilities";
 import type { UserRoleRow } from "../../src/lib/db/types";
 
 function role(overrides: Partial<UserRoleRow>): UserRoleRow {
@@ -255,4 +262,56 @@ describe("chapter.level.edit", () => {
     }
     expect(can(roles, LEVEL, { chapterId: "c1" })).toBe(false);
   });
+});
+
+describe("accessibleAdminNav", () => {
+  // The one definition of "has an admin area here", read by AdminLayout, the
+  // /admin index and the public header alike. Its whole promise is that the
+  // link and the page agree, so the promise is what these assert: a section
+  // appears exactly when `can` would let its page open.
+  const labels = (roles: UserRoleRow[], chapterId: string) =>
+    accessibleAdminNav(roles, chapterId).map((item) => item.label);
+
+  it("offers a chapter admin every section", () => {
+    expect(labels([role({ chapter_id: "c1", role: "admin" })], "c1")).toEqual(["Roles", "Design", "Events"]);
+  });
+
+  it("offers a coordinator only the one they can open", () => {
+    expect(labels([role({ chapter_id: "c1", role: "coordinator" })], "c1")).toEqual(["Events"]);
+  });
+
+  it("offers an editor the page they edit, and nothing else", () => {
+    expect(labels([role({ chapter_id: "c1", role: "editor" })], "c1")).toEqual(["Design"]);
+  });
+
+  it("offers a plain member nothing, so they are shown no way in", () => {
+    expect(labels([role({ chapter_id: "c1", role: "member" })], "c1")).toEqual([]);
+  });
+
+  it("offers nothing on a chapter the caller's roles are not for", () => {
+    const roles = [role({ chapter_id: "c1", role: "admin" })];
+    expect(labels(roles, "c2")).toEqual([]);
+  });
+
+  it("offers a global admin every section, on a chapter they hold no role in", () => {
+    expect(labels([role({ chapter_id: null, role: "admin" })], "c9")).toEqual(["Roles", "Design", "Events"]);
+  });
+
+  // The invariant the function exists for: a header offering a page that
+  // answers 403 is worse than no header. Asserting it against `can` rather
+  // than against a list of labels is what keeps the two from drifting when a
+  // section is added or a capability is split.
+  it.each(["admin", "coordinator", "editor", "member"] as const)(
+    "never offers a chapter %s a section its page would refuse",
+    (name) => {
+      const roles = [role({ chapter_id: "c1", role: name })];
+      const offered = new Set(accessibleAdminNav(roles, "c1").map((item) => item.href));
+
+      for (const item of ADMIN_NAV_CAPABILITIES) {
+        expect(offered.has(item.href), `${name} ${item.href}`).toBe(
+          can(roles, item.capability, { chapterId: "c1" }),
+        );
+      }
+    },
+  );
 });

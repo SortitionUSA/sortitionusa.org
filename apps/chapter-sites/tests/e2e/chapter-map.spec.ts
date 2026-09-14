@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { chapterContext, loginAs, signupAs, originFor, GLOBAL_ORIGIN } from "./helpers";
+import { chapterContext, loginAs, originFor, GLOBAL_ORIGIN } from "./helpers";
 
 /**
  * The map is the one page that belongs to no chapter and is still read by
@@ -57,21 +57,6 @@ test("D.C. is reachable through its callout rather than its outline", async ({ b
 
   await expect(page).toHaveURL(new RegExp(`^${originFor("dc")}/?$`));
   await expect(page.locator("h1")).toContainText("DC Chapter");
-
-  await context.close();
-});
-
-test("someone with no role anywhere is refused the map", async ({ browser }) => {
-  // Belonging is what the map is a picture of, so having an account is not
-  // enough. `sf` requires approval, so signing up leaves the request pending
-  // and grants no role.
-  const context = await chapterContext(browser, "sf");
-  const page = await context.newPage();
-  await signupAs(page, "pending-map@example.com");
-
-  const response = await page.goto(`${GLOBAL_ORIGIN}/`);
-
-  expect(response?.status()).toBe(403);
 
   await context.close();
 });

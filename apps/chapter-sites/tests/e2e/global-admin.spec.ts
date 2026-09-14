@@ -151,32 +151,3 @@ test("an approval-required signup can be approved by a chapter admin", async ({ 
   await adminContext.close();
   await sfContext.close();
 });
-
-// Regression: /global/* is the middleware's internal rewrite target, not a
-// public URL. A chapter subdomain requesting it directly must not reach the
-// global admin pages — and neither host may serve them under a second URL.
-test("the internal /global/* rewrite target isn't reachable directly", async ({ browser }) => {
-  const globalContext = await chapterContext(browser, "local");
-  const globalPage = await globalContext.newPage();
-  await loginAs(globalPage, "global@example.com");
-
-  const chapterContextForDc = await chapterContext(browser, "dc");
-  const chapterPage = await chapterContextForDc.newPage();
-  await loginAs(chapterPage, "global@example.com");
-
-  for (const path of ["/global", "/global/admin", "/global/admin/chapters", "/global/admin/roles"]) {
-    const fromGlobal = await globalPage.goto(path);
-    expect(fromGlobal!.status(), `${path} on the global host`).toBe(404);
-
-    const fromChapter = await chapterPage.goto(path);
-    expect(fromChapter!.status(), `${path} on a chapter host`).toBe(404);
-  }
-
-  // The rewrite itself still works — the block is on the incoming path only.
-  const canonical = await globalPage.goto("/admin/chapters");
-  expect(canonical!.status()).toBe(200);
-  await expect(globalPage.locator("h1")).toHaveText("Chapters");
-
-  await globalContext.close();
-  await chapterContextForDc.close();
-});

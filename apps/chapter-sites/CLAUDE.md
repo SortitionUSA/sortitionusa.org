@@ -135,7 +135,7 @@ file types come from magic bytes, not filenames.
 | A new permission    | `src/lib/rbac/capabilities.ts`, a role that holds it, the checks       |
 | A chapter setting   | A column, `ChapterDesignUpdate`, the action, the Design form           |
 | Domain logic        | `src/lib/<area>/`, keeping D1 access in `lib/db`                       |
-| A chapter page      | `src/pages/`                                                           |
+| A chapter page      | `src/pages/` + `CHAPTER_NAV` in `src/lib/chapters/publicPages.ts`      |
 | A global admin page | `src/pages/global/admin/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts` |
 | Visual changes      | `src/theme/tokens.css` and `src/theme/components/`                     |
 | User-facing copy    | Follow [docs/design-system.md](docs/design-system.md#7-words)          |

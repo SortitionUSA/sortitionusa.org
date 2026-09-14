@@ -1,7 +1,6 @@
 ---
 import { env } from "cloudflare:workers";
-import BaseLayout from "../layouts/BaseLayout.astro";
-import SiteHeader from "../theme/components/SiteHeader.astro";
+import ChapterLayout from "../layouts/ChapterLayout.astro";
 import Hero from "../theme/components/Hero.astro";
 import Card from "../theme/components/Card.astro";
 import Button from "../theme/components/Button.astro";
@@ -10,8 +9,6 @@ import { getUsersByIds } from "../lib/db/users";
 import { cochairDisplayNames, cochairUserIds } from "../lib/chapters/cochairs";
 import { expandOccurrences } from "../lib/events/occurrences";
 import { resolveChapterTimezone } from "../lib/time/timezones";
-import { canAnywhere } from "../lib/rbac/authorize";
-import { globalHostname, siblingOrigin } from "../lib/tenant/urls";
 import Heading from "../theme/components/Heading.astro";
 import Link from "../theme/components/Link.astro";
 
@@ -37,23 +34,9 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
 // else — an unnamed member resolves to nothing rather than to their email
 // address. See src/lib/chapters/cochairs.ts.
 const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
-
-/*
- * This page is where a plain member of this chapter actually is, so it is
- * where the link to the chapter map belongs.
- *
- * Shown only to someone who holds the capability, and asked with `canAnywhere`
- * for the same reason the map page uses it: the map is not this chapter's, and
- * a role in any chapter opens it. Anonymous visitors and the merely curious
- * get no link — rendering one that 403s would be worse than rendering none.
- */
-const mapUrl = canAnywhere(Astro.locals.roles, "global.chapters.map.view")
-  ? `${siblingOrigin(Astro.url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN))}/`
-  : null;
 ---
 
-<BaseLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
-  <SiteHeader />
+<ChapterLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
   <Hero heading={chapter.display_name} imageUrl={photoUrl}>
     <p>{chapter.description}</p>
     {
@@ -111,19 +94,14 @@ const mapUrl = canAnywhere(Astro.locals.roles, "global.chapters.map.view")
           ))
         }
       </div>
-    </section>
-
-    <section style="margin-top: var(--space-5);">
-      <Link href="/location">Meeting location &amp; directions</Link>
-      {mapUrl && <Link href={mapUrl}>All Sortition USA chapters</Link>}
+      <p class="all-events"><Link href="/events">See the full calendar</Link></p>
     </section>
   </main>
-</BaseLayout>
+</ChapterLayout>
 
 <style>
-  /* The two links read as one row of them, not as a paragraph. */
-  section :global(a + a) {
-    margin-left: var(--space-3);
+  .all-events {
+    margin-top: var(--space-3);
   }
 
   .chapter-facts {

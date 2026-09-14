@@ -1,0 +1,44 @@
+---
+import BaseLayout from "./BaseLayout.astro";
+import SiteHeader from "../theme/components/SiteHeader.astro";
+import SiteFooter from "../theme/components/SiteFooter.astro";
+
+/**
+ * The shell every public chapter page shares: the nav bar above, the footer
+ * below, and the chapter's accent on the document.
+ *
+ * It exists so the four public pages can't drift apart — a page that imported
+ * SiteHeader by hand and forgot SiteFooter would be a chapter page with no way
+ * out of it.
+ */
+interface Props {
+  title: string;
+  accentKey: string;
+}
+
+const { title, accentKey } = Astro.props;
+---
+
+<BaseLayout title={title} accentKey={accentKey}>
+  <div class="chapter-shell">
+    <SiteHeader />
+    <div class="chapter-body">
+      <slot />
+    </div>
+    <SiteFooter />
+  </div>
+</BaseLayout>
+
+<style>
+  /* The footer sits at the bottom of the viewport on a short page rather than
+     halfway up it — a chapter with no events yet is exactly that page. */
+  .chapter-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .chapter-body {
+    flex: 1;
+  }
+</style>

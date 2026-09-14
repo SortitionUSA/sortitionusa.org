@@ -1,0 +1,72 @@
+import { expect, test } from "@playwright/test";
+import { chapterContext, originFor } from "./helpers";
+
+/**
+ * The nav is a cross-page journey by definition, which is what earns it a
+ * browser test: the header has to carry a visitor from the home page to each
+ * of the other three and back, and the way back is the chapter's name — which
+ * only appears once they have left the home page.
+ */
+test("an anonymous visitor walks a chapter's pages from the header", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+
+  await page.goto("/");
+
+  for (const [label, heading] of [
+    ["About", "About DC Chapter"],
+    ["Events", "Events"],
+    ["Location", "Meeting location"],
+  ] as const) {
+    await page.click(`header.site-header nav a:has-text("${label}")`);
+    await expect(page.locator("main h1")).toHaveText(heading);
+    // The bar marks where you are, so the nav can't be read as three links to
+    // somewhere else.
+    await expect(page.locator(`header.site-header nav a[aria-current="page"]`)).toHaveText(label);
+
+    await page.click("header.site-header .site-title");
+    await expect(page.locator("h1")).toHaveText("DC Chapter");
+  }
+
+  await context.close();
+});
+
+test("the calendar steps between months without JavaScript", async ({ browser }) => {
+  // The month grid is rendered on the server and paged by an ordinary link,
+  // which is the point of building it that way rather than as a client-side
+  // widget — so it is checked in a browser that runs nothing.
+  const context = await browser.newContext({
+    baseURL: originFor("dc"),
+    ignoreHTTPSErrors: true,
+    javaScriptEnabled: false,
+  });
+  const page = await context.newPage();
+
+  await page.goto("/events");
+  const heading = page.locator("#calendar-month");
+  const shown = await heading.textContent();
+
+  await page.click('.calendar-bar a[rel="next"]');
+  await expect(heading).not.toHaveText(shown!);
+  await expect(page).toHaveURL(/\/events\?month=\d{4}-\d{2}$/);
+
+  await page.click('.calendar-bar a[rel="prev"]');
+  await expect(heading).toHaveText(shown!);
+
+  await context.close();
+});
+
+test("a month that isn't one renders this month rather than an error", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+
+  const thisMonth = await (await page.goto("/events"))!.ok();
+  expect(thisMonth).toBe(true);
+  const heading = await page.locator("#calendar-month").textContent();
+
+  const response = await page.goto("/events?month=not-a-month");
+  expect(response!.status()).toBe(200);
+  await expect(page.locator("#calendar-month")).toHaveText(heading!);
+
+  await context.close();
+});

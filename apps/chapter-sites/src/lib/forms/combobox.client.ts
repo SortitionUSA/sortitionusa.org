@@ -30,7 +30,7 @@ export function mountComboboxes(): void {
     if (select.dataset.comboboxMounted === "1") continue;
     select.dataset.comboboxMounted = "1";
 
-    new TomSelect(select, {
+    const combobox = new TomSelect(select, {
       allowEmptyOption: true,
       maxOptions: null,
       create: false,
@@ -43,5 +43,15 @@ export function mountComboboxes(): void {
       // input off, and the ternary silently disabled it for every list.
       ...(select.dataset.search === "1" ? {} : { controlInput: null }),
     });
+
+    // Tom Select repoints the field's <label for> at whatever it focuses, and
+    // with the search input off that is the control <div> — a `for` may only
+    // name a labelable element, so take it off rather than leave it dangling.
+    // Nothing is lost: the library binds its own click handler to the label,
+    // and the control is named by the aria-labelledby it set alongside.
+    const focusNode: { tagName: string; id: string } = combobox.focus_node;
+    if (focusNode.tagName !== "INPUT") {
+      document.querySelector(`label[for="${focusNode.id}"]`)?.removeAttribute("for");
+    }
   }
 }

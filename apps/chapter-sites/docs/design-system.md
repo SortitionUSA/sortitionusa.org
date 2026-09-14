@@ -253,6 +253,23 @@ Reach for `<TextInput>` and `<TextArea>` rather than a raw `<input>` or
 `<textarea>`; ESLint says so too. The exceptions are the inputs that wear none
 of this — checkbox, radio, file, hidden — and the two types `<DateField>` owns.
 
+A `<Combobox>` carries a chevron at its trailing edge, drawn from two borders
+in [`combobox.css`](../src/theme/components/combobox.css) rather than an image
+the CSP would have to admit. It is the only mark separating a list from a text
+field: everything else about the two is deliberately identical.
+
+### A field asked only sometimes
+
+`<Reveal>` wraps a field that depends on another answer — a repeat pattern
+under a repeating event, a custom address under a custom location — and names
+the control it follows and the values that make it relevant. Closed means
+disabled and `inert`, not merely invisible: a form must not post an answer to a
+question it stopped asking, and the answer left in a hidden field is exactly
+the one nobody looked at.
+
+The markup renders open, and only the script closes anything, so a browser
+running none of it gets the whole form with every field answerable.
+
 ---
 
 ## 4. Elevation
@@ -340,15 +357,22 @@ footer — nobody arrives at one from the marketing site.
 
 ## 6. Motion
 
-| Token               | Value        | Applied to                    |
-| ------------------- | ------------ | ----------------------------- |
-| `--transition`      | `0.2s ease`  | hover on anything interactive |
-| `--transition-fast` | `0.12s ease` | tooltip / popover opacity     |
+| Token                 | Value               | Applied to                    |
+| --------------------- | ------------------- | ----------------------------- |
+| `--transition`        | `0.2s ease`         | hover on anything interactive |
+| `--transition-fast`   | `0.12s ease`        | tooltip / popover opacity     |
+| `--transition-reveal` | `0.24s ease-in-out` | a field opening or closing    |
 
 Hover on a card or pill moves two properties together: the border goes to
 `--color-accent` and the background to `--color-accent-soft`. Nothing scales or
 lifts on hover — the reference's only transform is a one-shot 16px `fadeUp` on
 content entering the page.
+
+The one motion that moves the page around it is `<Reveal>` (§3): a field
+becoming relevant fades and scales in over `--transition-reveal` while its row
+grows from `0fr` to `1fr`, so the fields below it travel with it rather than
+jumping once it lands. Eased at both ends because it starts and stops in view,
+and dropped entirely under `prefers-reduced-motion`.
 
 ---
 

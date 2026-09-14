@@ -152,22 +152,23 @@ file types come from magic bytes, not filenames.
 
 ## Where things go
 
-| Adding…             | Goes in                                                                |
-| ------------------- | ---------------------------------------------------------------------- |
-| SQL                 | `src/lib/db/<table>.ts` — nowhere else                                 |
-| A row shape         | `src/lib/db/types.ts`, mirroring the `CHECK` constraint                |
-| A write path        | `src/actions/`, per-field capabilities in the `changes` callback       |
-| A new permission    | `src/lib/rbac/capabilities.ts`, a role that holds it, the checks       |
-| A chapter setting   | A column, `ChapterDesignUpdate`, the action, the Design form           |
-| Domain logic        | `src/lib/<area>/`, keeping D1 access in `lib/db`                       |
-| A chapter page      | `src/pages/` + `CHAPTER_NAV` in `src/lib/chapters/publicPages.ts`      |
-| A calendar feed     | `src/lib/events/icsFeed.ts` — expand occurrences, never emit `RRULE`   |
-| A global admin page | `src/pages/global/admin/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts` |
-| Visual changes      | `src/theme/tokens.css` and `src/theme/components/`                     |
-| A form control      | `src/theme/components/field.css` — one skin, every control wears it    |
-| User-facing copy    | Follow [docs/design-system.md](docs/design-system.md#7-words)          |
-| A chapter accent    | `src/theme/palette.ts` — one entry, three values                       |
-| A schema change     | A new numbered file in `migrations/`, explaining why                   |
+| Adding…                 | Goes in                                                                |
+| ----------------------- | ---------------------------------------------------------------------- |
+| SQL                     | `src/lib/db/<table>.ts` — nowhere else                                 |
+| A row shape             | `src/lib/db/types.ts`, mirroring the `CHECK` constraint                |
+| A write path            | `src/actions/`, per-field capabilities in the `changes` callback       |
+| A new permission        | `src/lib/rbac/capabilities.ts`, a role that holds it, the checks       |
+| A chapter setting       | A column, `ChapterDesignUpdate`, the action, the Design form           |
+| Domain logic            | `src/lib/<area>/`, keeping D1 access in `lib/db`                       |
+| A chapter page          | `src/pages/` + `CHAPTER_NAV` in `src/lib/chapters/publicPages.ts`      |
+| A calendar feed         | `src/lib/events/icsFeed.ts` — expand occurrences, never emit `RRULE`   |
+| A global admin page     | `src/pages/global/admin/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts` |
+| Visual changes          | `src/theme/tokens.css` and `src/theme/components/`                     |
+| A form control          | `src/theme/components/field.css` — one skin, every control wears it    |
+| A sometimes-asked field | `<Reveal>`, naming the control it follows — closed means disabled      |
+| User-facing copy        | Follow [docs/design-system.md](docs/design-system.md#7-words)          |
+| A chapter accent        | `src/theme/palette.ts` — one entry, three values                       |
+| A schema change         | A new numbered file in `migrations/`, explaining why                   |
 
 ## Testing expectations
 

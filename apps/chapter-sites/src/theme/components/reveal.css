@@ -1,0 +1,50 @@
+/*
+ * A field that is only sometimes worth asking.
+ *
+ * Closing one is a layout change, not a fade: the fields below it come up to
+ * meet it, so the form never holds a gap where a question used to be. The row
+ * is a grid track animated between `0fr` and `1fr`, which is the only way to
+ * transition to a height nothing has measured.
+ */
+.reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--transition-reveal),
+    margin-block-start var(--transition-reveal),
+    opacity var(--transition-reveal),
+    transform var(--transition-reveal);
+}
+
+/*
+ * A track can only shrink past its contents while they're clipped, and a
+ * combobox hangs its dropdown well outside the field — so the clip is on only
+ * while the field is closed or moving, and off once it has settled open.
+ */
+.reveal.is-closed > .reveal-body,
+.reveal.is-moving > .reveal-body {
+  overflow: hidden;
+}
+
+.reveal.is-closed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: scale(0.98);
+  /* A closed field is no height and two gaps, where the form means one — so it
+     gives one back, and gives it back gradually rather than at the end. Forms
+     that stack on something other than --space-3 say so with --reveal-gap. */
+  margin-block-start: calc(var(--reveal-gap, var(--space-3)) * -1);
+}
+
+/* The first paint is a starting position, not a change anyone made: the script
+   closes what's irrelevant before this class is added, so nothing animates on
+   load. */
+.reveal:not(.is-mounted) {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    transition: none;
+  }
+}

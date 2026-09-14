@@ -3,6 +3,7 @@ import { z } from "astro:schema";
 import { db, defineChapterAction } from "./_shared";
 import { cancelEvent, createEvent } from "../lib/db/events";
 import { isOfferedDuration } from "../lib/events/durations";
+import { isOfferedPattern, recurrenceFromPattern } from "../lib/events/recurrencePattern";
 
 export const create = defineChapterAction("chapter.events.create", {
   input: z.object({
@@ -14,22 +15,18 @@ export const create = defineChapterAction("chapter.events.create", {
       .nullish()
       .transform((v) => v ?? ""),
     recurrenceType: z.enum(["none", "monthly", "quarterly"]),
-    recurrenceAnchor: z.enum(["date", "weekday"]).default("date"),
-    recurrenceWeekday: z.number().min(0).max(6).nullable().default(null),
-    // Must stay a plain number schema: Astro's form parsing only coerces a
-    // field to a number when the unwrapped validator is a ZodNumber, so a
-    // union-of-literals here would receive the raw string and always fail
-    // validation — silently killing every event submission. The exact
-    // allowed values are checked in the handler instead.
-    recurrenceOrdinal: z.coerce.number().int().min(-1).max(4).nullable().default(null),
+    // The weekday and the ordinal the row stores are not posted: the start
+    // date says both, and a form that asks for them can contradict it. See
+    // lib/events/recurrencePattern.ts.
+    recurrencePattern: z.enum(["date", "weekday", "last"]).default("date"),
     recurrenceEndDate: z.string().nullable().default(null),
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     startTime: z.string().regex(/^\d{2}:\d{2}$/),
-    // Must stay a plain number schema for the same reason recurrenceOrdinal
-    // does: Astro only coerces a form field to a number when the unwrapped
-    // validator is a ZodNumber, so a union of the twelve offered literals
-    // would receive the raw string and fail every submission. Membership of
-    // DURATION_OPTIONS is checked in the handler instead.
+    // Must stay a plain number schema: Astro only coerces a form field to a
+    // number when the unwrapped validator is a ZodNumber, so a union of the
+    // twelve offered literals would receive the raw string and fail every
+    // submission. Membership of DURATION_OPTIONS is checked in the handler
+    // instead.
     durationMinutes: z
       .number()
       .int()
@@ -46,28 +43,32 @@ export const create = defineChapterAction("chapter.events.create", {
       throw new ActionError({ code: "BAD_REQUEST", message: "Choose a duration from the list." });
     }
 
-    const ORDINALS = [1, 2, 3, 4, -1];
-    if (input.recurrenceType !== "none" && input.recurrenceAnchor === "weekday") {
-      if (
-        input.recurrenceWeekday === null ||
-        input.recurrenceOrdinal === null ||
-        !ORDINALS.includes(input.recurrenceOrdinal)
-      ) {
-        throw new ActionError({
-          code: "BAD_REQUEST",
-          message: "Weekday-based recurrence requires a weekday and a valid ordinal.",
-        });
-      }
+    // Which patterns exist depends on the date: only a date that is the last
+    // Tuesday of its month can repeat on the last Tuesday. The form offers the
+    // ones that fit, so the action accepts those and no others — a narrowing
+    // that holds only in the browser is not one.
+    const recurring = input.recurrenceType !== "none";
+    if (recurring && !isOfferedPattern(input.recurrencePattern, input.startDate)) {
+      throw new ActionError({
+        code: "BAD_REQUEST",
+        message: "Choose a repeat pattern that fits the date.",
+      });
     }
+
+    // A one-off keeps the exact date that was picked, so it stores no anchor
+    // at all — the same contract expandOccurrences reads.
+    const recurrence = recurring
+      ? recurrenceFromPattern(input.recurrencePattern, input.startDate)
+      : { anchor: "date" as const, weekday: null, ordinal: null };
 
     const event = await createEvent(db(context), {
       chapterId: chapter.id,
       title: input.title,
       description: input.description,
       recurrenceType: input.recurrenceType,
-      recurrenceAnchor: input.recurrenceAnchor,
-      recurrenceWeekday: input.recurrenceWeekday,
-      recurrenceOrdinal: input.recurrenceOrdinal,
+      recurrenceAnchor: recurrence.anchor,
+      recurrenceWeekday: recurrence.weekday,
+      recurrenceOrdinal: recurrence.ordinal,
       recurrenceEndDate: input.recurrenceEndDate,
       startDate: input.startDate,
       startTime: input.startTime,

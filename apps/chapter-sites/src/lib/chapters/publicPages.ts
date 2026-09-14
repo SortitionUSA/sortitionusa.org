@@ -42,9 +42,15 @@ export const CHAPTER_PUBLIC_PATHS: ReadonlySet<string> = new Set([
  *
  * Each of these already decides who may have it, and the decision is not the
  * one this module makes: the media route follows the chapter's visibility per
- * uploaded file (src/pages/media), actions check a capability before their
- * handler runs (src/actions/_shared.ts), and the auth endpoints are reached by
- * a browser that has no session yet — which is the whole point of them.
+ * uploaded file (src/pages/media), the event and calendar-feed routes under
+ * /api/events ask the chapter's visibility themselves, actions check a
+ * capability before their handler runs (src/actions/_shared.ts), and the auth
+ * endpoints are reached by a browser that has no session yet — which is the
+ * whole point of them.
+ *
+ * That is a claim to check when adding a route here, not a property of the
+ * prefix. The single-event ICS download sat under /api for a year *without*
+ * asking, so a closed chapter handed out any meeting whose id you had.
  *
  * `/_astro/` and `/_image` are the built stylesheet and image bundles. A
  * closed chapter that refused its own stylesheet would render the login page

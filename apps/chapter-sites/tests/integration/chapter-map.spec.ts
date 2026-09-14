@@ -14,9 +14,9 @@ const PLACEHOLDER: Tenant = { kind: "not_found", slug: "" };
 /**
  * Runs a request through the real middleware and reports where it was routed.
  *
- * `/map` is a page that only exists at src/pages/global/map.astro, so the
- * rewrite is load-bearing rather than cosmetic: without it the global host
- * looks for a chapter page of that name and finds none.
+ * The global host's root is its own page at src/pages/global/index.astro, so
+ * the rewrite is load-bearing rather than cosmetic: without it `/` on the
+ * global host renders the chapter home page, which has no chapter.
  */
 async function route(url: string): Promise<{ status: number; rewrittenTo: string | undefined }> {
   let rewrittenTo: string | undefined;
@@ -34,39 +34,45 @@ async function route(url: string): Promise<{ status: number; rewrittenTo: string
 const GLOBAL = "https://local.sortitionusa.org";
 
 describe("routing the chapter map", () => {
-  it("rewrites /map to the global page on the global host", async () => {
-    const { status, rewrittenTo } = await route(`${GLOBAL}/map`);
+  it("rewrites the global host's root to the map page", async () => {
+    const { status, rewrittenTo } = await route(`${GLOBAL}/`);
 
     expect(status).toBe(200);
-    expect(rewrittenTo).toBe("/global/map");
+    expect(rewrittenTo).toBe("/global");
   });
 
   it("carries the query string across the rewrite", async () => {
     // Every other global page depends on this — losing `?_action=` is how a
     // form POST silently re-renders instead of running its action. The map has
     // no form today, and the rewrite is shared, so pin it here too.
-    const { rewrittenTo } = await route(`${GLOBAL}/map?state=NY`);
+    const { rewrittenTo } = await route(`${GLOBAL}/?state=NY`);
 
-    expect(rewrittenTo).toBe("/global/map?state=NY");
+    expect(rewrittenTo).toBe("/global?state=NY");
   });
 
-  it("does not answer /map on a chapter host", async () => {
+  it("rewrites the global host's admin pages under /admin", async () => {
+    // The management pages moved out of the root so the root could be the
+    // public one. Each still has to reach its own file.
+    expect((await route(`${GLOBAL}/admin`)).rewrittenTo).toBe("/global/admin");
+    expect((await route(`${GLOBAL}/admin/chapters`)).rewrittenTo).toBe("/global/admin/chapters");
+    expect((await route(`${GLOBAL}/admin/roles`)).rewrittenTo).toBe("/global/admin/roles");
+  });
+
+  it("leaves a chapter host's own root alone", async () => {
     await seedChapter(env.DB, { slug: "map-chapter", displayName: "Map Chapter" });
 
-    // Chapter hosts pass through unrewritten, so this reaches Astro looking
-    // for a chapter page called /map, which doesn't exist. The map is one
-    // page on one host, not a copy per tenant.
-    const { rewrittenTo } = await route("https://map-chapter.sortitionusa.org/map");
+    // Chapter hosts pass through unrewritten, so a chapter's root reaches its
+    // own home page. The map is one page on one host, not a copy per tenant.
+    const { rewrittenTo } = await route("https://map-chapter.sortitionusa.org/");
 
     expect(rewrittenTo).toBeUndefined();
   });
 
-  it("404s /global/map asked for directly", async () => {
+  it("404s the /global rewrite target asked for directly", async () => {
     // /global/* is a rewrite target, never a URL. Reachable directly it would
     // be a second address for the same page on every tenant's host.
-    const { status } = await route(`${GLOBAL}/global/map`);
-
-    expect(status).toBe(404);
+    expect((await route(`${GLOBAL}/global`)).status).toBe(404);
+    expect((await route(`${GLOBAL}/global/admin/chapters`)).status).toBe(404);
   });
 });
 

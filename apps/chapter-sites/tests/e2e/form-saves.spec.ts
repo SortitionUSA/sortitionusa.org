@@ -108,12 +108,12 @@ test("Chapters renders the chapter it just added", async ({ browser }) => {
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto("/chapters");
-  await page.fill("#slug", "austin");
-  await page.fill("#displayName", "Austin Chapter");
+  await page.goto("/admin/chapters");
+  await page.fill("#slug", "sacramento");
+  await page.fill("#displayName", "Sacramento Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
 
-  await expect(page.locator(".card").filter({ hasText: "Austin Chapter" })).toHaveCount(1);
+  await expect(page.locator(".card").filter({ hasText: "Sacramento Chapter" })).toHaveCount(1);
 
   await context.close();
 });
@@ -123,7 +123,7 @@ test("Global roles renders the admin it just granted and revoked", async ({ brow
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto("/roles");
+  await page.goto("/admin/roles");
   await page.fill("#email", "render-check-global@example.com");
   await page.click('button[type="submit"]:has-text("Grant global admin")');
 

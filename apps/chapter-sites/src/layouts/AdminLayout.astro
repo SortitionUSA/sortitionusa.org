@@ -1,8 +1,7 @@
 ---
 import BaseLayout from "./BaseLayout.astro";
 import Button from "../theme/components/Button.astro";
-import { ADMIN_NAV_CAPABILITIES } from "../lib/rbac/capabilities";
-import { can } from "../lib/rbac/authorize";
+import { accessibleAdminNav } from "../lib/rbac/authorize";
 import Link from "../theme/components/Link.astro";
 import NavMenu from "../theme/components/NavMenu.astro";
 
@@ -14,9 +13,7 @@ const { title } = Astro.props;
 const { user, roles, tenant } = Astro.locals;
 const chapter = tenant.kind === "chapter" ? tenant.chapter : null;
 
-const navItems = chapter
-  ? ADMIN_NAV_CAPABILITIES.filter((item) => can(roles, item.capability, { chapterId: chapter.id }))
-  : [];
+const navItems = chapter ? accessibleAdminNav(roles, chapter.id) : [];
 ---
 
 <BaseLayout title={`${title} · Admin`} accentKey={chapter?.theme_accent_key}>

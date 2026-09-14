@@ -69,7 +69,7 @@ test("a global admin can jump from the dashboard into a chapter", async ({ brows
 
   // The dashboard's "Manage" link is the whole flow: mint, cross to the
   // chapter, redeem, land signed in there.
-  await page.goto("/");
+  await page.goto("/admin");
   await page.click('a[href="/api/handoff/chapter-dc"]');
 
   await expect(page).toHaveURL(`${originFor("dc")}/admin`);

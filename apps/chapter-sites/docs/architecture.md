@@ -72,8 +72,9 @@ edge:
 3. **Load the user's role grants** → `locals.roles`.
 4. **Route by tenant kind:**
    - `not_found` → `next("/tenant-unavailable")`
-   - `global` → the four global page paths (`/`, `/login`, `/chapters`,
-     `/roles`) are rewritten to their `src/pages/global/*` counterparts;
+   - `global` → the global page paths (`/`, `/login`, `/signup`, `/admin`,
+     `/admin/chapters`, `/admin/roles`) are rewritten to their
+     `src/pages/global/*` counterparts;
      everything else (API routes, media, actions) passes through and branches
      on `locals.tenant` itself.
    - `chapter` → first, **session alignment**: if the global host has logged

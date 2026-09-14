@@ -1,12 +1,12 @@
 ---
 import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
-import GlobalLayout from "../../layouts/GlobalLayout.astro";
-import Card from "../../theme/components/Card.astro";
-import Button from "../../theme/components/Button.astro";
-import { isGlobalAdmin } from "../../lib/rbac/authorize";
-import { listChapters } from "../../lib/db/chapters";
-import Heading from "../../theme/components/Heading.astro";
+import GlobalLayout from "../../../layouts/GlobalLayout.astro";
+import Card from "../../../theme/components/Card.astro";
+import Button from "../../../theme/components/Button.astro";
+import { isGlobalAdmin } from "../../../lib/rbac/authorize";
+import { listChapters } from "../../../lib/db/chapters";
+import Heading from "../../../theme/components/Heading.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });

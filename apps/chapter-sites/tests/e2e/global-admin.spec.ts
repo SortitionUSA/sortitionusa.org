@@ -6,12 +6,12 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto("/chapters");
+  await page.goto("/admin/chapters");
   await page.fill("#slug", "boston");
   await page.fill("#displayName", "Boston Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
 
-  await page.goto("/chapters");
+  await page.goto("/admin/chapters");
   await expect(page.locator("body")).toContainText("Boston Chapter");
 
   // The new chapter is immediately routable.
@@ -29,17 +29,17 @@ test("a global admin can rename a chapter, and its site follows", async ({ brows
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto("/chapters");
+  await page.goto("/admin/chapters");
   await page.fill("#slug", "austin");
   await page.fill("#displayName", "Austin Chpater");
   await page.click('button[type="submit"]:has-text("Add")');
 
-  await page.goto("/chapters");
+  await page.goto("/admin/chapters");
   const card = page.locator(".card").filter({ hasText: "Austin Chpater" });
   await card.locator('input[name="displayName"]').fill("Austin Chapter");
   await card.locator('button:has-text("Rename")').click();
 
-  await page.goto("/chapters");
+  await page.goto("/admin/chapters");
   await expect(page.locator("body")).toContainText("Austin Chapter");
 
   // The name is the chapter's heading; the subdomain it is reached at is not
@@ -58,12 +58,12 @@ test("a global admin can remove a chapter, taking its site offline", async ({ br
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto("/chapters");
+  await page.goto("/admin/chapters");
   await page.fill("#slug", "portland");
   await page.fill("#displayName", "Portland Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
 
-  await page.goto("/chapters");
+  await page.goto("/admin/chapters");
   const card = page.locator(".card").filter({ hasText: "Portland Chapter" });
   await card.locator('button:has-text("Remove")').click();
 
@@ -81,16 +81,16 @@ test("a global admin can grant and revoke global admin", async ({ browser }) => 
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto("/roles");
+  await page.goto("/admin/roles");
   await page.fill("#email", "second-root@example.com");
   await page.click('button[type="submit"]:has-text("Grant global admin")');
 
-  await page.goto("/roles");
+  await page.goto("/admin/roles");
   const card = page.locator(".card").filter({ hasText: "second-root@example.com" });
   await expect(card).toHaveCount(1);
 
   await card.locator('button:has-text("Revoke")').click();
-  await page.goto("/roles");
+  await page.goto("/admin/roles");
   await expect(page.locator(".card").filter({ hasText: "second-root@example.com" })).toHaveCount(0);
 
   await context.close();
@@ -101,7 +101,7 @@ test("a global admin can grant a role on a specific chapter", async ({ browser }
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto("/roles");
+  await page.goto("/admin/roles");
   await page.selectOption("#chapterId", { label: "DC Chapter" });
   await page.fill("#email2", "granted-from-global@example.com");
   await page.selectOption("#role", "editor");
@@ -164,7 +164,7 @@ test("the internal /global/* rewrite target isn't reachable directly", async ({ 
   const chapterPage = await chapterContextForDc.newPage();
   await loginAs(chapterPage, "global@example.com");
 
-  for (const path of ["/global", "/global/chapters", "/global/roles"]) {
+  for (const path of ["/global", "/global/admin", "/global/admin/chapters", "/global/admin/roles"]) {
     const fromGlobal = await globalPage.goto(path);
     expect(fromGlobal!.status(), `${path} on the global host`).toBe(404);
 
@@ -173,7 +173,7 @@ test("the internal /global/* rewrite target isn't reachable directly", async ({ 
   }
 
   // The rewrite itself still works — the block is on the incoming path only.
-  const canonical = await globalPage.goto("/chapters");
+  const canonical = await globalPage.goto("/admin/chapters");
   expect(canonical!.status()).toBe(200);
   await expect(globalPage.locator("h1")).toHaveText("Chapters");
 

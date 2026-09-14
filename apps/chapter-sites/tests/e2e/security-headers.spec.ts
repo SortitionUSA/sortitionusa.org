@@ -87,7 +87,7 @@ test("the global admin site is covered too", async ({ browser }) => {
   await watchCspViolations(page);
   await loginAs(page, "global@example.com");
 
-  for (const path of ["/", "/chapters", "/roles"]) {
+  for (const path of ["/", "/admin/chapters", "/admin/roles"]) {
     const res = await page.goto(path);
     expect(res!.headers()["content-security-policy"], path).toContain("script-src 'self'");
     expect(await cspViolations(page), path).toEqual([]);

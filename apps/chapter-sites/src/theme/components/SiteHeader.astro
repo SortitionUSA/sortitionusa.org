@@ -1,0 +1,52 @@
+---
+import Link from "./Link.astro";
+import { accessibleAdminNav, isGlobalAdmin } from "../../lib/rbac/authorize";
+
+/**
+ * The bar above a public page, carrying the way back to the admin side.
+ *
+ * Every subdomain leads with what a visitor or member came for, so the admin
+ * area is a link out of that rather than the page itself. The link is offered
+ * only to someone an admin page would actually let in — asked the same way
+ * each of those pages asks it, so the header can't advertise a 403.
+ *
+ * Renders nothing at all otherwise, which is most of the time: an empty bar on
+ * a chapter's home page would be a visible cost paid by every visitor for a
+ * link almost none of them can use.
+ */
+const { tenant, roles, user } = Astro.locals;
+
+/** Where this viewer's admin area is, or null if they haven't got one. */
+function adminPath(): string | null {
+  if (!user) return null;
+  if (tenant.kind === "global") return isGlobalAdmin(roles) ? "/admin" : null;
+  if (tenant.kind === "chapter") {
+    return accessibleAdminNav(roles, tenant.chapter.id).length > 0 ? "/admin" : null;
+  }
+  return null;
+}
+
+const adminHref = adminPath();
+---
+
+{
+  adminHref && (
+    <header class="site-header">
+      <Link href={adminHref}>Admin</Link>
+    </header>
+  )
+}
+
+<style>
+  .site-header {
+    display: flex;
+    /* The only thing in here sits at the right end, and stays there when a
+       second link joins it. */
+    justify-content: flex-end;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--font-size-sm);
+  }
+</style>

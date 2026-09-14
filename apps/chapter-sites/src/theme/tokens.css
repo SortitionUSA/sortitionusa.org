@@ -114,6 +114,9 @@
 
   --transition: 0.2s ease;
   --transition-fast: 0.12s ease;
+  /* Eased at both ends, and a touch longer: the one transition that moves the
+     page around it rather than repainting in place (src/theme/components/reveal.css). */
+  --transition-reveal: 0.24s ease-in-out;
 
   --max-width: 840px;
   --max-width-narrow: 640px;

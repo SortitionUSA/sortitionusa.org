@@ -13,6 +13,8 @@ import Combobox from "../../../theme/components/Combobox.astro";
 import { timeOfDayOptions } from "../../../lib/forms/timeGranularity";
 import { DEFAULT_DURATION_MINUTES, DURATION_OPTIONS } from "../../../lib/events/durations";
 import DateField from "../../../theme/components/DateField.astro";
+import Reveal from "../../../theme/components/Reveal.astro";
+import { recurrencePatternOptions } from "../../../lib/events/recurrencePattern";
 import TextArea from "../../../theme/components/TextArea.astro";
 import TextInput from "../../../theme/components/TextInput.astro";
 
@@ -32,8 +34,6 @@ const occurrencesByEvent = events.map((event) => ({
   occurrences: expandOccurrences(event, timezone, now, yearOut).slice(0, 3),
 }));
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
 // Built once per render rather than inline in the markup: 96 options, and the
 // list is identical for every event form on the page.
 const TIME_OPTIONS = timeOfDayOptions();
@@ -44,11 +44,7 @@ const TIME_OPTIONS = timeOfDayOptions();
 
   <section style="margin-bottom: var(--space-5);">
     <Heading level={2}>Add an event</Heading>
-    <form
-      method="POST"
-      action={actions.events.create}
-      style="display: flex; flex-direction: column; gap: var(--space-3); max-width: 520px;"
-    >
+    <form method="POST" action={actions.events.create} class="event-form">
       <div>
         <label for="title">Title</label><br />
         <TextInput id="title" name="title" required />
@@ -62,11 +58,11 @@ const TIME_OPTIONS = timeOfDayOptions();
           <label for="startDate">Date</label><br />
           <DateField id="startDate" name="startDate" type="date" required />
         </div>
-        <div>
+        <div class="field-fixed field-time">
           <label for="startTime">Time</label><br />
           <Combobox id="startTime" name="startTime" value="19:00" options={TIME_OPTIONS} />
         </div>
-        <div class="field-narrow">
+        <div class="field-fixed field-duration">
           <label for="durationMinutes">Duration</label><br />
           <Combobox
             id="durationMinutes"
@@ -94,47 +90,20 @@ const TIME_OPTIONS = timeOfDayOptions();
         />
       </div>
 
-      <div>
-        <label for="recurrenceAnchor">Recurrence pattern</label><br />
+      <Reveal when="recurrenceType" equals={["monthly", "quarterly"]}>
+        <label for="recurrencePattern">Recurrence pattern</label><br />
         <Combobox
-          id="recurrenceAnchor"
-          name="recurrenceAnchor"
-          options={[
-            { value: "date", label: "Same day of the month (e.g. the 14th)" },
-            { value: "weekday", label: "Same weekday position (e.g. 2nd Tuesday)" },
-          ]}
+          id="recurrencePattern"
+          name="recurrencePattern"
+          searchable={false}
+          options={recurrencePatternOptions(null)}
         />
-      </div>
+      </Reveal>
 
-      <div class="field-row">
-        <div>
-          <label for="recurrenceWeekday">Weekday (if using weekday position)</label><br />
-          <Combobox
-            id="recurrenceWeekday"
-            name="recurrenceWeekday"
-            options={WEEKDAYS.map((day, index) => ({ value: String(index), label: day }))}
-          />
-        </div>
-        <div>
-          <label for="recurrenceOrdinal">Which one</label><br />
-          <Combobox
-            id="recurrenceOrdinal"
-            name="recurrenceOrdinal"
-            options={[
-              { value: "1", label: "1st" },
-              { value: "2", label: "2nd" },
-              { value: "3", label: "3rd" },
-              { value: "4", label: "4th" },
-              { value: "-1", label: "Last" },
-            ]}
-          />
-        </div>
-      </div>
-
-      <div>
+      <Reveal when="recurrenceType" equals={["monthly", "quarterly"]}>
         <label for="recurrenceEndDate">Stop repeating after (optional)</label><br />
         <DateField id="recurrenceEndDate" name="recurrenceEndDate" type="date" />
-      </div>
+      </Reveal>
 
       <div>
         <label for="locationType">Location</label><br />
@@ -148,10 +117,10 @@ const TIME_OPTIONS = timeOfDayOptions();
         />
       </div>
 
-      <div>
+      <Reveal when="locationType" equals={["custom"]}>
         <label for="locationText">Custom location details</label><br />
         <TextInput id="locationText" name="locationText" />
-      </div>
+      </Reveal>
 
       <Button type="submit">Add event</Button>
     </form>
@@ -198,7 +167,20 @@ const TIME_OPTIONS = timeOfDayOptions();
   </section>
 </AdminLayout>
 
+<script>
+  import { mountEventForm } from "../../../lib/forms/eventForm.client";
+
+  mountEventForm();
+</script>
+
 <style>
+  .event-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-width: 520px;
+  }
+
   /*
    * Fields side by side share the row evenly. `flex: 1` and `min-width: 0`
    * rather than letting each cell size to its contents: a control fills its
@@ -221,16 +203,23 @@ const TIME_OPTIONS = timeOfDayOptions();
     min-width: 8rem;
   }
 
-  /* Duration is a dozen short labels, so it sizes to its content instead of
-     taking an equal third of the row and leaving the date and time cramped
-     beside it. `min-width: 0` lets it shrink past the combobox's own
-     --control-min-width, which is a floor meant for a full-width control. */
-  .field-row > div.field-narrow {
+  /* Time and duration are short answers — "7:00 PM", "1 hr 30 min" — so each
+     is held to a width its own labels need rather than taking a third of the
+     row and leaving the date cramped between them. `min-width: 0` lets them
+     shrink past the combobox's own --control-min-width, which is a floor meant
+     for a full-width control. */
+  .field-row > div.field-fixed {
     flex: 0 1 auto;
     min-width: 0;
   }
 
-  .field-narrow :global(.ts-wrapper) {
-    min-width: 7.5rem;
+  .field-time :global(.ts-wrapper) {
+    min-width: 9rem;
+  }
+
+  /* Room for the longest label, "5 hr 30 min", without the list having to wrap
+     it. */
+  .field-duration :global(.ts-wrapper) {
+    min-width: 8.5rem;
   }
 </style>

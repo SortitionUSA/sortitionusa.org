@@ -115,7 +115,7 @@ test("a coordinator can create an event and see it listed", async ({ browser }) 
   await page.fill("#startDate", "2026-09-15");
   await page.selectOption("#startTime", "18:30");
   await page.selectOption("#recurrenceType", "monthly");
-  await page.selectOption("#recurrenceAnchor", "date");
+  await page.selectOption("#recurrencePattern", "date");
   await page.click('button[type="submit"]:has-text("Add event")');
 
   await page.goto("/admin/events");

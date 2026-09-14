@@ -32,6 +32,18 @@ export default defineConfig({
     // src/middleware.ts.
     inlineStylesheets: "never",
   },
+  vite: {
+    build: {
+      /*
+       * And Astro inlines a *script* whose bundled chunk comes in under this
+       * limit, which `script-src 'self'` blocks just as flatly — silently, in
+       * the browser, for that one page. Zero keeps every bundle a file under
+       * /_astro/, so whether a module is served at all stops depending on how
+       * many bytes it happens to compile to.
+       */
+      assetsInlineLimit: 0,
+    },
+  },
   security: {
     checkOrigin: true,
   },

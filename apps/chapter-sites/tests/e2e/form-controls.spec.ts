@@ -117,6 +117,123 @@ test("duration offers half hours up to six, and no more", async ({ browser }) =>
   await context.close();
 });
 
+test("every label names a control the browser can follow", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  await page.goto("/admin/events");
+  await expect(page.locator("#durationMinutes + .ts-wrapper .ts-control")).toBeVisible();
+
+  // Tom Select repoints each label at the element it focuses, and for a list
+  // with no search box that is a <div> — which `for` may not name.
+  const dangling = await page.evaluate(() =>
+    [...document.querySelectorAll("label[for]")]
+      .filter((label) => {
+        const target = document.getElementById(label.getAttribute("for") ?? "");
+        return !(
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLSelectElement ||
+          target instanceof HTMLTextAreaElement
+        );
+      })
+      .map((label) => label.textContent),
+  );
+  expect(dangling).toEqual([]);
+
+  // And the label still opens the control it describes.
+  await page.locator('label:text-is("Duration")').click();
+  await expect(page.locator("#durationMinutes + .ts-wrapper")).toHaveClass(/dropdown-active/);
+
+  await context.close();
+});
+
+test("the form asks about recurrence only when the event recurs", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "coordinator@example.com");
+
+  await page.goto("/admin/events");
+
+  // A one-off has no pattern and no end, so neither is asked about. The field
+  // is the collapsing wrapper — the control inside it keeps a height of its
+  // own, clipped, which is why the state is asserted on the row that closes.
+  const pattern = page.locator(".reveal", { has: page.locator("#recurrencePattern") });
+  await expect(pattern).toBeHidden();
+  // And a field nobody was shown must not post an answer either.
+  await expect(page.locator("#recurrencePattern")).toBeDisabled();
+  await expect(page.locator("#recurrenceEndDate")).toBeDisabled();
+
+  await chooseInCombobox(page, "recurrenceType", "Monthly");
+  await expect(pattern).toBeVisible();
+  await expect(page.locator("#recurrencePattern")).toBeEnabled();
+
+  await chooseInCombobox(page, "recurrenceType", "One-off");
+  await expect(pattern).toBeHidden();
+  await expect(page.locator("#recurrencePattern")).toBeDisabled();
+
+  await context.close();
+});
+
+test("the repeat patterns on offer describe the date that was picked", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "coordinator@example.com");
+
+  await page.goto("/admin/events");
+  // Escape, because filling the field focuses it and flatpickr opens over
+  // everything below — including the control this test is about to click.
+  await page.fill("#startDate", "2026-09-27");
+  await page.keyboard.press("Escape");
+  await chooseInCombobox(page, "recurrenceType", "Monthly");
+
+  // Sunday 27 September 2026 is the fourth Sunday and the last one, so it can
+  // follow the date, the position, or the end of the month.
+  const pattern = page.locator("#recurrencePattern + .ts-wrapper");
+  await pattern.locator(".ts-control").click();
+  await expect(pattern.locator(".ts-dropdown .option")).toHaveText([
+    "Same day of the month (the 27th)",
+    "Same weekday position (4th Sunday)",
+    "Last of the month (last Sunday)",
+  ]);
+  await page.keyboard.press("Escape");
+
+  // Monday 14 September has a third Monday behind it, so the end of the month
+  // is not one of its answers.
+  await page.fill("#startDate", "2026-09-14");
+  await page.keyboard.press("Escape");
+  await pattern.locator(".ts-control").click();
+  await expect(pattern.locator(".ts-dropdown .option")).toHaveText([
+    "Same day of the month (the 14th)",
+    "Same weekday position (2nd Monday)",
+  ]);
+
+  await context.close();
+});
+
+test("a series on the last Sunday keeps landing on the last Sunday", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "coordinator@example.com");
+
+  await page.goto("/admin/events");
+  await page.fill("#title", "Last Sunday assembly");
+  await page.fill("#startDate", "2026-09-27");
+  await page.keyboard.press("Escape");
+  await chooseInCombobox(page, "recurrenceType", "Monthly");
+  await chooseInCombobox(page, "recurrencePattern", "Last of the month");
+  await page.click('button[type="submit"]:has-text("Add event")');
+
+  // Nobody typed a weekday or an ordinal; both were read off the date, and the
+  // months that follow land on their own last Sunday rather than on the 27th.
+  const card = page.locator(".card").filter({ hasText: "Last Sunday assembly" });
+  await expect(card).toContainText("Sep 27, 2026");
+  await expect(card).toContainText("Oct 25, 2026");
+  await expect(card).toContainText("Nov 29, 2026");
+
+  await context.close();
+});
+
 test("without JavaScript the plain select and date input still save", async ({ browser }) => {
   const noJs = await browser.newContext({
     baseURL: originFor("dc"),

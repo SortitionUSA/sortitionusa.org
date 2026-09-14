@@ -3,45 +3,15 @@
  *
  * The vendor sheet is imported rather than reimplemented — it carries the
  * dropdown positioning, the virtual scrolling and the ARIA-driven states, none
- * of which is worth rewriting. Everything below is only the skin: every value
- * is a token, so a chapter repointing its accent moves the combobox with it,
- * and the control is built to match the native inputs it sits beside rather
- * than to look like a widget from somewhere else.
+ * of which is worth rewriting. The control itself is skinned in ./field.css,
+ * imported after it, alongside the text inputs it has to match; what is left
+ * here is the dropdown, which nothing else has.
  */
 @import "tom-select/dist/css/tom-select.css";
+@import "./field.css";
 
 .ts-wrapper {
-  min-width: 12rem;
-}
-
-.ts-control,
-.ts-wrapper.single .ts-control {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-text);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-base);
-  padding: 0.5rem 0.75rem;
-  box-shadow: none;
-  transition: border-color var(--transition);
-}
-
-.ts-wrapper.single .ts-control:hover {
-  border-color: var(--color-accent);
-}
-
-/* The focus ring is the accent rather than the browser default, and it is a
-   ring rather than a fill: the control still has to read as an input. */
-.ts-wrapper.focus .ts-control {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px var(--color-accent-soft);
-}
-
-.ts-wrapper.disabled .ts-control {
-  background: var(--color-background);
-  color: var(--color-text-muted);
-  opacity: 1;
+  min-width: var(--control-min-width);
 }
 
 .ts-dropdown {
@@ -55,7 +25,7 @@
 }
 
 .ts-dropdown .option {
-  padding: var(--space-2) 0.75rem;
+  padding: var(--space-2) var(--control-padding-x);
 }
 
 /* The wash, not the solid fill — the same distinction the secondary button
@@ -70,6 +40,6 @@
 }
 
 .ts-dropdown .no-results {
-  padding: var(--space-2) 0.75rem;
+  padding: var(--space-2) var(--control-padding-x);
   color: var(--color-text-muted);
 }

@@ -4,7 +4,7 @@ import { chapterContext, loginAs, signupAs, originFor, GLOBAL_ORIGIN } from "./h
 /**
  * The map is the one page that belongs to no chapter and is still read by
  * people who administer none, so its journey crosses hosts twice: a member
- * finds the link on their own chapter's home page, follows it to the global
+ * finds the link in their own chapter's footer, follows it to the global
  * host, and comes back out to a different chapter. That is why it earns a
  * browser test rather than staying at the integration tier — the checks
  * themselves are pinned there (tests/integration/chapter-map.spec.ts).
@@ -17,10 +17,15 @@ test("a plain member follows the map from their chapter to another one", async (
   await loginAs(page, "member-nyc@example.com");
 
   await page.goto(`${originFor("nyc")}/`);
-  await page.click("text=All Sortition USA chapters");
+  await page.click("footer >> text=See all Sortition USA chapters");
 
   await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/`);
   await expect(page.locator("h1")).toContainText("Sortition USA local chapters");
+
+  // The map carries the same footer, minus the link that brought them here:
+  // it would point at the page they are on.
+  await expect(page.locator("footer.site-footer")).toBeVisible();
+  await expect(page.locator("footer >> text=See all Sortition USA chapters")).toHaveCount(0);
 
   // Every seeded chapter is drawn and listed, members-only NYC included: the
   // map says where the organization is, and the chapter's own visibility rule

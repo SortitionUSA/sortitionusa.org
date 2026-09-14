@@ -75,6 +75,21 @@
   --letter-spacing-heading: -0.025em;
   --letter-spacing-eyebrow: 0.14em;
 
+  /*
+   * Form controls. Three of them — a text field, Tom Select's wrapper and
+   * flatpickr's input — have to read as one control, and no two can share a
+   * class: two are elements a vendor script builds at runtime. So the values
+   * they agree on live here, and each skin in ./components/field.css reads
+   * them rather than restating a padding that then drifts by 2px.
+   */
+  --control-padding-y: 0.5rem;
+  --control-padding-x: 0.75rem;
+  --control-min-width: 12rem;
+
+  /* A ring, not a fill: a focused control still has to read as an input. The
+     wash is a var() so a chapter's accent moves the ring with it. */
+  --control-focus-ring: 0 0 0 2px var(--color-accent-soft);
+
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 1rem;

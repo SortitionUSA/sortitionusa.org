@@ -221,6 +221,40 @@ to `8px`, which is what buttons and inputs want. Anything that already said
 
 ---
 
+### Form controls
+
+A text field, a combobox and a date field sit next to each other in the same
+forms and have to read as one control. None of them can share a class — two are
+elements a vendor script builds at runtime — so they share a rule set instead:
+[`src/theme/components/field.css`](../src/theme/components/field.css), one
+declaration block with three selectors, over the `--control-*` tokens.
+
+| Token                  | Value               |
+| ---------------------- | ------------------- |
+| `--control-padding-y`  | `0.5rem`            |
+| `--control-padding-x`  | `0.75rem`           |
+| `--control-min-width`  | `12rem`             |
+| `--control-focus-ring` | `0 0 0 2px` of wash |
+
+Three things the skin settles, each of which had been settled differently in
+different places before:
+
+- **Text controls fill their column**, because the combobox beside them does. A
+  native input sizes to a `size` attribute nobody set, which is the whole of
+  why the two looked like different kinds of field.
+- **Hover and focus are the accent**, never the browser default: the border
+  goes to `--color-accent`, and focus adds the ring. A ring rather than a fill,
+  so a focused control still reads as an input.
+- **A disabled control is the page's ground with muted text**, and no opacity
+  on top of it — Tom Select's own dimming would put the text below the contrast
+  floor.
+
+Reach for `<TextInput>` and `<TextArea>` rather than a raw `<input>` or
+`<textarea>`; ESLint says so too. The exceptions are the inputs that wear none
+of this — checkbox, radio, file, hidden — and the two types `<DateField>` owns.
+
+---
+
 ## 4. Elevation
 
 Shadows are wide, soft and very low-opacity — a card is lifted, not floating.
@@ -275,8 +309,32 @@ the sizing comes from there: the logo capped at **160px** tall, **45px** below
 768px, over `0.1vw 3vw` of padding. The padding is that small on purpose; the
 image carries its own margin, and adding more stacks whitespace on whitespace.
 
-A chapter host doesn't get the mark. The chapter's own name leads its pages, and
-`SiteHeader` renders nothing there unless the viewer has an admin link.
+A chapter host doesn't get the mark — the chapter's own name leads its pages —
+and its bar is navigation instead: About, Events and Location, from the one
+list in [`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts)
+that the members-only visibility rule also reads. It sits on the page's own
+`--space-3 / --space-4` padding rather than the marketing site's, because it
+carries text rather than a 160px image.
+
+The home page's bar is the same one minus the chapter's name: the hero repeats
+it a few hundred pixels lower, and printing it twice makes the bar read as a
+title stuck to the top of the screen rather than as navigation.
+
+### Footer
+
+Public chapter pages close with the marketing site's footer, rebuilt in our own
+values: the same four groups in the same order — the mark and the
+organization's sections, the paragraph saying what Sortition USA is, the legal
+links, and how to get in touch — so a visitor who arrived from sortitionusa.org
+finds the same things in the same places. It is a full-bleed band of
+`--color-accent-soft` (so it carries the chapter's own accent) over a hairline
+border, at a wider 1100px column than the 840px pages above it, because four
+columns inside 840px are four narrow ones.
+
+The chapter map on the global host closes with the same footer. Its one
+difference is the chapter-map link, which is dropped there rather than
+pointing at the page the reader is already on. The admin screens have no
+footer — nobody arrives at one from the marketing site.
 
 ---
 

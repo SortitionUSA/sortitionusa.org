@@ -83,6 +83,10 @@ export function fakeContext(opts: FakeContextOptions) {
   return {
     request,
     url,
+    // Astro's own, reimplemented rather than stubbed away: src/middleware.ts
+    // answers several branches with it, and a context without one turns those
+    // into a TypeError that reads like a routing bug.
+    redirect: (location: string, status = 302) => new Response(null, { status, headers: { location } }),
     params: opts.params ?? {},
     cookies: opts.cookies ?? createCookieJar(),
     locals: {

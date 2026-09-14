@@ -105,6 +105,8 @@ export default tseslint.config(
       "src/theme/components/NavMenu.astro",
       "src/theme/components/Combobox.astro",
       "src/theme/components/DateField.astro",
+      "src/theme/components/TextInput.astro",
+      "src/theme/components/TextArea.astro",
       "src/theme/components/ChapterMap.astro",
     ],
     rules: {
@@ -136,6 +138,19 @@ export default tseslint.config(
             'JSXOpeningElement[name.name="input"] > JSXAttribute[name.name="type"][value.value=/^(date|time)$/]',
           message:
             "Use <DateField> from src/theme/components/DateField.astro rather than a raw date or time input.",
+        },
+        {
+          // Everything a person types into, which is every input except the
+          // ones that wear none of the control skin: a checkbox, a radio, a
+          // file picker, a hidden field, and the two types <DateField> owns.
+          // An input with no type at all is a text input, and is caught here.
+          selector:
+            'JSXOpeningElement[name.name="input"]:not(:has(JSXAttribute[name.name="type"][value.value=/^(hidden|checkbox|radio|file|date|time|submit|button|reset|image)$/]))',
+          message: "Use <TextInput> from src/theme/components/TextInput.astro rather than a raw text input.",
+        },
+        {
+          selector: 'JSXOpeningElement > JSXIdentifier[name="textarea"]',
+          message: "Use <TextArea> from src/theme/components/TextArea.astro rather than a raw <textarea>.",
         },
       ],
     },

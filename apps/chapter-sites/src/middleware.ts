@@ -16,6 +16,7 @@ import {
   stampChapterAlignment,
 } from "./lib/auth/alignment";
 import { globalHostname, siblingOrigin, tenantCspSource } from "./lib/tenant/urls";
+import { isChapterPublicPath } from "./lib/chapters/publicPages";
 
 const GLOBAL_PAGE_PATHS = new Set(["/", "/login", "/signup", "/admin", "/admin/chapters", "/admin/roles"]);
 
@@ -248,8 +249,11 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     }
   }
 
-  const isPublicPath = url.pathname === "/" || url.pathname === "/location";
-  if (tenant.chapter.visibility === "members_only" && isPublicPath) {
+  // The nav and this gate read the same list, so a page that appears in a
+  // chapter's header is a page a members-only chapter closes. Asked as a
+  // function rather than a set lookup because one page answers to more than
+  // one path — see src/lib/chapters/publicPages.ts.
+  if (tenant.chapter.visibility === "members_only" && isChapterPublicPath(url.pathname)) {
     if (!hasChapterAccess(locals.roles, tenant.chapter.id)) {
       return context.redirect("/login");
     }

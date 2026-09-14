@@ -7,6 +7,7 @@ import Button from "../../../theme/components/Button.astro";
 import { isGlobalAdmin } from "../../../lib/rbac/authorize";
 import { listChapters } from "../../../lib/db/chapters";
 import Heading from "../../../theme/components/Heading.astro";
+import TextInput from "../../../theme/components/TextInput.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -46,12 +47,12 @@ const actionError =
     >
       <div>
         <label for="slug">Subdomain</label><br />
-        <input id="slug" name="slug" placeholder="dc" required pattern="[a-z][a-z0-9-]{1,30}" />
+        <TextInput id="slug" name="slug" placeholder="dc" required pattern="[a-z][a-z0-9-]{1,30}" />
         <span>.{rootDomain}</span>
       </div>
       <div>
         <label for="displayName">Display name</label><br />
-        <input id="displayName" name="displayName" placeholder="DC Chapter" required />
+        <TextInput id="displayName" name="displayName" placeholder="DC Chapter" required />
       </div>
       <Button type="submit">Add</Button>
     </form>
@@ -90,7 +91,7 @@ const actionError =
                 {/* Ids have to be unique across the whole list, not just this card. */}
                 <label for={`displayName-${chapter.id}`}>Display name</label>
                 <br />
-                <input
+                <TextInput
                   id={`displayName-${chapter.id}`}
                   name="displayName"
                   value={chapter.display_name}

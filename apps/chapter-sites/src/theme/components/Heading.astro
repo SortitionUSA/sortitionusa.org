@@ -10,14 +10,18 @@
 interface Props {
   level: 1 | 2 | 3;
   size?: 1 | 2 | 3;
+  class?: string;
   [key: string]: unknown;
 }
 
-const { level, size = level, ...rest } = Astro.props;
+// `class` is pulled out rather than left in the spread: a spread class would
+// be emitted as a second class attribute and the browser would keep only the
+// first, silently dropping whichever of the two lost the race.
+const { level, size = level, class: className, ...rest } = Astro.props;
 const Tag = `h${level}` as const;
 ---
 
-<Tag class:list={["heading", `size-${size}`]} {...rest}>
+<Tag class:list={["heading", `size-${size}`, className]} {...rest}>
   <slot />
 </Tag>
 

@@ -265,6 +265,19 @@ expressed as tokens a media query can read:
 - **Card grids** are `repeat(auto-fill, minmax(240px, 1fr))` with a 10px gap —
   small gaps between cards, large gaps between sections.
 
+### Header
+
+The one place we follow the Squarespace chrome rather than the chapter map. The
+global host leads with the Sortition USA wordmark
+([`public/logo.png`](../public/logo.png)), and it is
+the same mark at the same size a visitor just left on the marketing site — so
+the sizing comes from there: the logo capped at **160px** tall, **45px** below
+768px, over `0.1vw 3vw` of padding. The padding is that small on purpose; the
+image carries its own margin, and adding more stacks whitespace on whitespace.
+
+A chapter host doesn't get the mark. The chapter's own name leads its pages, and
+`SiteHeader` renders nothing there unless the viewer has an admin link.
+
 ---
 
 ## 6. Motion

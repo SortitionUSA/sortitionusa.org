@@ -1,5 +1,6 @@
 import type { UserRoleRow } from "../db/types";
 import {
+  ADMIN_NAV_CAPABILITIES,
   CHAPTER_ROLE_CAPABILITIES,
   GLOBAL_ROLE_CAPABILITIES,
   type Capability,
@@ -149,4 +150,18 @@ export function requireCapabilityAnywhere(
     return new Response("Forbidden", { status: 403 });
   }
   return null;
+}
+
+/**
+ * The admin sections of a chapter this caller may open.
+ *
+ * The one definition of "has an admin area here", so the sidebar, the /admin
+ * index and the link in the public header can't disagree about who gets one —
+ * a header offering a page that answers 403 is worse than no header.
+ */
+export function accessibleAdminNav(
+  roles: UserRoleRow[],
+  chapterId: string,
+): (typeof ADMIN_NAV_CAPABILITIES)[number][] {
+  return ADMIN_NAV_CAPABILITIES.filter((item) => can(roles, item.capability, { chapterId }));
 }

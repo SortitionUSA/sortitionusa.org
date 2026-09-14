@@ -45,7 +45,7 @@ test("a global admin can set a chapter's level, and the map follows", async ({ b
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto(`${originFor("local")}/`);
+  await page.goto(`${originFor("local")}/admin`);
   await page.click('a[href="/api/handoff/chapter-sf"]');
   await page.goto(`${originFor("sf")}/admin/design`);
 
@@ -58,7 +58,7 @@ test("a global admin can set a chapter's level, and the map follows", async ({ b
   await expect(page.locator("#level")).toHaveValue("leading");
 
   // The map is the reason the column exists, so follow it there.
-  await page.goto(`${originFor("local")}/map`);
+  await page.goto(`${originFor("local")}/`);
   await expect(page.locator('svg a[aria-label*="California"]')).toHaveAttribute(
     "aria-label",
     /SF Chapter \(Leading\)/,

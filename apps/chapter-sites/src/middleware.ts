@@ -17,7 +17,7 @@ import {
 } from "./lib/auth/alignment";
 import { globalHostname, siblingOrigin, tenantCspSource } from "./lib/tenant/urls";
 
-const GLOBAL_PAGE_PATHS = new Set(["/", "/login", "/signup", "/chapters", "/roles", "/map"]);
+const GLOBAL_PAGE_PATHS = new Set(["/", "/login", "/signup", "/admin", "/admin/chapters", "/admin/roles"]);
 
 /**
  * Whether a request is one we can send somewhere else and back without the

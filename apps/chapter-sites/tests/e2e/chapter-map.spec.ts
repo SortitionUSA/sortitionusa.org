@@ -19,7 +19,7 @@ test("a plain member follows the map from their chapter to another one", async (
   await page.goto(`${originFor("nyc")}/`);
   await page.click("text=All Sortition USA chapters");
 
-  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/map`);
+  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/`);
   await expect(page.locator("h1")).toContainText("Sortition USA local chapters");
 
   // Every seeded chapter is drawn and listed, members-only NYC included: the
@@ -47,7 +47,7 @@ test("D.C. is reachable through its callout rather than its outline", async ({ b
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto(`${GLOBAL_ORIGIN}/map`);
+  await page.goto(`${GLOBAL_ORIGIN}/`);
   await page.click("svg a.dc-callout");
 
   await expect(page).toHaveURL(new RegExp(`^${originFor("dc")}/?$`));
@@ -64,7 +64,7 @@ test("someone with no role anywhere is refused the map", async ({ browser }) => 
   const page = await context.newPage();
   await signupAs(page, "pending-map@example.com");
 
-  const response = await page.goto(`${GLOBAL_ORIGIN}/map`);
+  const response = await page.goto(`${GLOBAL_ORIGIN}/`);
 
   expect(response?.status()).toBe(403);
 

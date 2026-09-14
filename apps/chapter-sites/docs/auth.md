@@ -320,7 +320,7 @@ grants on that chapter plus any global grant. The chapter map is the exception:
 its subject is the organization, and the question is whether the reader holds
 `global.chapters.map.view` **somewhere** — through a role in any chapter, or
 globally. `canAnywhere` / `requireCapabilityAnywhere` answer that, and
-`src/pages/global/map.astro` is the only caller today.
+`src/pages/global/index.astro` is the only caller today.
 
 It is a separate function rather than an option on `can`, because `can` with no
 chapter id already means something load-bearing: every chapter-scoped grant is

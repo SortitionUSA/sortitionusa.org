@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import SiteHeader from "../theme/components/SiteHeader.astro";
 import PageHeader from "../theme/components/PageHeader.astro";
 import { parseRichTextJson } from "../lib/richtext/schema";
 import { renderRichTextDoc } from "../lib/richtext/render";
@@ -21,6 +22,7 @@ const locationHtml = parsed.ok ? renderRichTextDoc(parsed.doc) : "";
 ---
 
 <BaseLayout title={`Meeting location · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
+  <SiteHeader />
   <main class="container">
     <PageHeader title="Meeting location" subtitle="How to get there, where to park, and what to expect." />
     {

@@ -1,6 +1,7 @@
 ---
 import { env } from "cloudflare:workers";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import SiteHeader from "../theme/components/SiteHeader.astro";
 import Hero from "../theme/components/Hero.astro";
 import Card from "../theme/components/Card.astro";
 import Button from "../theme/components/Button.astro";
@@ -39,8 +40,7 @@ const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochai
 
 /*
  * This page is where a plain member of this chapter actually is, so it is
- * where the link to the chapter map belongs — they never see /admin, and the
- * global host answers them with a 403 everywhere except the map itself.
+ * where the link to the chapter map belongs.
  *
  * Shown only to someone who holds the capability, and asked with `canAnywhere`
  * for the same reason the map page uses it: the map is not this chapter's, and
@@ -48,11 +48,12 @@ const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochai
  * get no link — rendering one that 403s would be worse than rendering none.
  */
 const mapUrl = canAnywhere(Astro.locals.roles, "global.chapters.map.view")
-  ? `${siblingOrigin(Astro.url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN))}/map`
+  ? `${siblingOrigin(Astro.url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN))}/`
   : null;
 ---
 
 <BaseLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
+  <SiteHeader />
   <Hero heading={chapter.display_name} imageUrl={photoUrl}>
     <p>{chapter.description}</p>
     {

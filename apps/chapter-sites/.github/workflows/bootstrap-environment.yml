@@ -63,8 +63,9 @@ jobs:
     environment:
       name: ${{ inputs.environment }}
     concurrency:
-      # Shares a group with _deploy.yml so a bootstrap and a normal deploy of
-      # the same environment can never interleave.
+      # Shares a group with deploy-staging.yml / deploy-production.yml so a
+      # bootstrap and a normal deploy of the same environment can never
+      # interleave.
       group: deploy-${{ inputs.environment }}
       cancel-in-progress: false
     env:

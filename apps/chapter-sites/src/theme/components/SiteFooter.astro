@@ -2,7 +2,6 @@
 import { env } from "cloudflare:workers";
 import Link from "./Link.astro";
 import NavMenu from "./NavMenu.astro";
-import Heading from "./Heading.astro";
 import { canAnywhere } from "../../lib/rbac/authorize";
 import { globalHostname, siblingOrigin } from "../../lib/tenant/urls";
 
@@ -67,7 +66,6 @@ const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : nu
     </div>
 
     <div class="footer-column">
-      <Heading level={2} class="eyebrow">Sortition USA</Heading>
       <NavMenu label="Sortition USA" items={ORGANIZATION_LINKS} />
     </div>
 
@@ -85,7 +83,6 @@ const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : nu
     </div>
 
     <div class="footer-column">
-      <Heading level={2} class="eyebrow">Get in touch</Heading>
       <NavMenu label="Get in touch" items={CONTACT_LINKS} />
     </div>
   </div>
@@ -129,13 +126,6 @@ const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : nu
     gap: var(--space-2);
   }
 
-  .footer-column :global(h2) {
-    /* The eyebrow class carries the whole treatment; the heading only has to
-       stop being a display-faced, heading-sized one. */
-    margin: 0 0 var(--space-1);
-    font-family: var(--font-sans);
-  }
-
   .footer-logo {
     display: block;
     line-height: 0;
@@ -150,16 +140,25 @@ const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : nu
     max-height: 72px;
   }
 
+  /* The link runs carry the footer: standing alone in a column, at this size,
+     the accent colour alone leaves them lighter than the paragraph beside
+     them. */
+  .footer-inner :global(a) {
+    font-weight: 600;
+  }
+
   .footer-about p {
     margin: 0 0 var(--space-3);
     max-width: 52ch;
   }
 
   /* Mid-sentence, colour alone isn't an affordance — see the note on a:hover
-     in tokens.css. The legal pair below is a run of links rather than prose,
-     so it keeps the quiet treatment the rest of the footer has. */
+     in tokens.css. It also declines the weight the link runs take: bolding a
+     word inside a sentence reads as emphasis rather than as a link. The legal
+     pair below is a run of links rather than prose, so it stays with them. */
   .footer-about p:not(.footer-legal) :global(a) {
     text-decoration: underline;
+    font-weight: inherit;
   }
 
   .footer-legal {

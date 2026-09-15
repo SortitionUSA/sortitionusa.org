@@ -100,9 +100,15 @@ describe("the preview machinery cannot reach another environment", () => {
   // A parse that quietly produced the wrong shape would make every assertion
   // below vacuous, so prove it found the real thing first.
   it("parsed the config it is about to make claims about", () => {
-    expect(Object.keys(parsed.env ?? {}).sort()).toEqual(["production", "staging"]);
+    expect(Object.keys(parsed.env ?? {}).sort()).toEqual(["preview", "production", "staging"]);
     expect(parsed.env?.staging?.vars?.ROOT_DOMAIN).toBe("sortitionusa.dev");
     expect(parsed.env?.production?.vars?.ROOT_DOMAIN).toBe("sortitionusa.org");
+  });
+
+  // Without this the exclusion below would pass just as happily against a
+  // config that had lost the preview environment altogether.
+  it("still has a preview environment for the exclusion to be about", () => {
+    expect(parsed.env?.preview?.vars?.PREVIEW_HOST_PREFIX).toBeTruthy();
   });
 
   it("sets no PREVIEW_* var outside a preview environment", () => {

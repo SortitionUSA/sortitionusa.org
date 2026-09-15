@@ -58,10 +58,17 @@ function namesThisPreview(claimed, env) {
   return !label.includes(".") && label.startsWith(env.PREVIEW_HOST_PREFIX.toLowerCase());
 }
 
+/**
+ * Whether this Worker is a preview at all. Absent anywhere but one, which is
+ * what makes everything below unreachable in staging and production without
+ * naming either.
+ */
+function isPreview(env) {
+  return Boolean(env.PREVIEW_SHARED_SECRET && env.PREVIEW_HOST_PREFIX && env.ROOT_DOMAIN);
+}
+
 export async function restorePreviewRequest(request, env) {
-  // Absent anywhere but a preview, which is what makes every line below
-  // unreachable in staging and production without naming them.
-  if (!env.PREVIEW_SHARED_SECRET || !env.PREVIEW_HOST_PREFIX || !env.ROOT_DOMAIN) return request;
+  if (!isPreview(env)) return request;
 
   const claimed = request.headers.get(HOST_HEADER)?.toLowerCase();
   if (!claimed) return request;
@@ -81,4 +88,34 @@ export async function restorePreviewRequest(request, env) {
   headers.delete(SECRET_HEADER);
 
   return new Request(url, { method: request.method, headers, body: request.body });
+}
+
+/**
+ * Where to send someone who opened a preview's alias URL directly.
+ *
+ * `wrangler versions upload` prints that URL and the dashboard lists it, so it
+ * is the address people actually have — and on it the app knows no tenant and
+ * every hostname it builds points somewhere else, so what it can honestly do
+ * is say where the preview really lives. Answering the branch's global admin
+ * host is the one choice that needs nothing from a URL that names no tenant.
+ *
+ * Only for a request that arrived on some other hostname: one already under
+ * the preview's own root domain is the app's to answer, whether or not it
+ * resolves to a tenant. And only for a GET or HEAD, since a redirect drops a
+ * body and silently losing a form submission is worse than refusing it.
+ */
+export function previewRedirect(request, env) {
+  if (!isPreview(env) || !env.GLOBAL_ADMIN_SUBDOMAIN) return null;
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+
+  const url = new URL(request.url);
+  const root = env.ROOT_DOMAIN.toLowerCase();
+  const host = (request.headers.get("host") ?? url.host).toLowerCase().split(":")[0];
+  if (host === root || host.endsWith(`.${root}`)) return null;
+
+  const home = `${env.PREVIEW_HOST_PREFIX.toLowerCase()}${env.GLOBAL_ADMIN_SUBDOMAIN.toLowerCase()}.${root}`;
+  return new Response(null, {
+    status: 302,
+    headers: { location: `https://${home}${url.pathname}${url.search}` },
+  });
 }

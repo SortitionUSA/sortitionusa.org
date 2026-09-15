@@ -127,6 +127,58 @@
         "GLOBAL_ADMIN_SUBDOMAIN": "local",
       },
     },
+    "preview": {
+      // Short on purpose: a branch preview is reached at
+      // `<alias>-<name>.<subdomain>.workers.dev`, where the alias and this
+      // name share one 63-character DNS label. The alias is the branch, which
+      // is the half nobody will agree to shorten.
+      "name": "lcs-preview",
+      // No `routes`. Nothing is deployed here in the sense a route means: CI
+      // *uploads* a version per branch and never promotes one, so the Worker
+      // this environment names has no traffic of its own. Every preview is
+      // reached at its version's alias URL, by the router on the previews zone
+      // (preview/README.md).
+      //
+      // Which is why this environment, alone, turns version preview URLs back
+      // on — the top level switches them off for everything else, because on a
+      // deployed Worker they serve the app on a hostname ROOT_DOMAIN does not
+      // describe.
+      "preview_urls": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          // One database behind every branch. A migration on any branch is
+          // therefore a shared event: it lands for every other preview at
+          // once, and this repo does not hold its migrations to being
+          // backward-compatible (0002 drops a column). The wipe-and-reseed
+          // workflow is the answer to that, not a promise it won't happen.
+          "database_name": "local-chapter-sites-db-preview",
+          "database_id": "REPLACE_WITH_PREVIEW_D1_DATABASE_ID",
+          "migrations_dir": "./migrations",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "CHAPTER_MEDIA",
+          "bucket_name": "local-chapter-sites-media-preview",
+        },
+      ],
+      "vars": {
+        // Sends from the staging domain rather than a third verified sender:
+        // the From domain and the link's hostname are independent, and what
+        // matters — keeping test traffic off the production sending
+        // reputation — is already satisfied by not being sortitionusa.org.
+        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.dev",
+        "RESEND_FROM_NAME": "Sortition USA (preview)",
+        "ROOT_DOMAIN": "sortitionusa-previews.dev",
+        "GLOBAL_ADMIN_SUBDOMAIN": "local",
+        // Rewritten per branch by the preview workflow before the build, which
+        // is also what tells scripts/build-preview-entry.mjs that a bundle is
+        // a preview at all. A value is kept here so the environment resolves
+        // on its own — `wrangler deploy --dry-run` in CI reads it.
+        "PREVIEW_HOST_PREFIX": "REPLACE_PER_BRANCH--",
+      },
+    },
     "production": {
       "name": "local-chapter-sites",
       // The bare apex (sortitionusa.org) is intentionally excluded — it is

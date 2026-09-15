@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { restorePreviewRequest } from "../../preview/entry/restore.mjs";
+import { previewRedirect, restorePreviewRequest } from "../../preview/entry/restore.mjs";
 
 /**
  * In workerd rather than unit, for one reason that decides whether any of this
@@ -121,5 +121,46 @@ describe("a deployment that is not a preview", () => {
     expect(new URL(restored.url).host).toBe("pr42-lcs-preview.acct.workers.dev");
     // Untouched, not merely unrestored: the request is the one that arrived.
     expect(restored.headers.get("x-preview-host")).toBe(`pr42--dc.${ROOT}`);
+  });
+});
+
+/**
+ * `wrangler versions upload` prints the alias URL, so it is the address people
+ * actually hold. Left alone the app 404s it — correctly, since it names no
+ * tenant — which reads as a broken preview rather than as the wrong door.
+ */
+describe("someone holding the alias URL", () => {
+  const withGlobal = { ...PREVIEW_ENV, GLOBAL_ADMIN_SUBDOMAIN: "local" };
+
+  it("is sent to the branch's global admin host, keeping where they were going", async () => {
+    const request = new Request("https://pr42-lcs-preview.acct.workers.dev/admin/chapters?page=2");
+
+    const response = previewRedirect(request, withGlobal);
+
+    expect(response?.status).toBe(302);
+    expect(response?.headers.get("location")).toBe(`https://pr42--local.${ROOT}/admin/chapters?page=2`);
+  });
+
+  // A redirect drops the body, so a form submission is refused rather than
+  // silently lost — it falls through to the app's own 404.
+  it("is left alone when it would lose a request body", () => {
+    const request = new Request("https://pr42-lcs-preview.acct.workers.dev/", {
+      method: "POST",
+      body: "a=1",
+    });
+
+    expect(previewRedirect(request, withGlobal)).toBeNull();
+  });
+
+  it("is left alone on a hostname the preview already serves", () => {
+    const request = new Request(`https://pr42--dc.${ROOT}/events`);
+
+    expect(previewRedirect(request, withGlobal)).toBeNull();
+  });
+
+  it("is left alone outside a preview", () => {
+    const request = new Request("https://a1b2c3-local-chapter-sites.acct.workers.dev/");
+
+    expect(previewRedirect(request, { GLOBAL_ADMIN_SUBDOMAIN: "local" })).toBeNull();
   });
 });

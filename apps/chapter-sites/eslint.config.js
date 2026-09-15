@@ -59,6 +59,7 @@ export default tseslint.config(
         crypto: "readonly",
         Headers: "readonly",
         Request: "readonly",
+        Response: "readonly",
         TextEncoder: "readonly",
         URL: "readonly",
       },

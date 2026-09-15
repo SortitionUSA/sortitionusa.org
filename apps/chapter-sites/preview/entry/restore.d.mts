@@ -8,5 +8,16 @@ export declare function restorePreviewRequest(
     ROOT_DOMAIN?: string;
     PREVIEW_HOST_PREFIX?: string;
     PREVIEW_SHARED_SECRET?: string;
+    GLOBAL_ADMIN_SUBDOMAIN?: string;
   },
 ): Promise<Request>;
+
+export declare function previewRedirect(
+  request: Request,
+  env: {
+    ROOT_DOMAIN?: string;
+    PREVIEW_HOST_PREFIX?: string;
+    PREVIEW_SHARED_SECRET?: string;
+    GLOBAL_ADMIN_SUBDOMAIN?: string;
+  },
+): Response | null;

@@ -7,11 +7,21 @@
  * environment, so no other deployment contains it.
  */
 import astro from "./entry.mjs";
-import { restorePreviewRequest } from "./preview-restore.mjs";
+import { previewRedirect, restorePreviewRequest } from "./preview-restore.mjs";
 
 export default {
   ...astro,
   async fetch(request, env, ctx) {
-    return astro.fetch(await restorePreviewRequest(request, env), env, ctx);
+    const restored = await restorePreviewRequest(request, env);
+
+    // Unchanged means the hostname could not be established — no forwarded
+    // host, or one this preview may not answer as. If the request also came in
+    // on a hostname that isn't ours, it is someone holding the alias URL.
+    if (restored === request) {
+      const redirect = previewRedirect(request, env);
+      if (redirect) return redirect;
+    }
+
+    return astro.fetch(restored, env, ctx);
   },
 };

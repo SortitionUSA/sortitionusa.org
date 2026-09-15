@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildIcsCalendar } from "../../src/lib/events/ics";
+import { buildIcsCalendar, icsEventLines } from "../../src/lib/events/ics";
+
+const TZ = "America/New_York";
+const ROOT = "sortitionusa.org";
 import type { EventRow } from "../../src/lib/db/types";
 
 const event: EventRow = {
@@ -31,20 +34,41 @@ const occurrence = {
 
 describe("buildIcsCalendar", () => {
   it("produces a valid VCALENDAR with the expected fields", () => {
-    const ics = buildIcsCalendar(event, occurrence, "123 Main St", new Date("2026-01-01T00:00:00.000Z"));
+    const ics = buildIcsCalendar({
+      event: event,
+      occurrence: occurrence,
+      timezone: TZ,
+      location: "123 Main St",
+      rootDomain: ROOT,
+      now: new Date("2026-01-01T00:00:00.000Z"),
+    });
 
     expect(ics).toContain("BEGIN:VCALENDAR");
     expect(ics).toContain("END:VCALENDAR");
     expect(ics).toContain("BEGIN:VEVENT");
-    expect(ics).toContain("UID:event-1-2026-01-14@sortitionusa.org");
-    expect(ics).toContain("DTSTART:20260114T230000Z");
-    expect(ics).toContain("DTEND:20260115T003000Z");
+    // The UID names the deployment, not the codebase: a staging feed and a
+    // production one must not collide in one person's calendar.
+    expect(ics).toContain("UID:event-1@sortitionusa.org");
+    // Local-with-TZID rather than UTC, and a duration rather than an end, so
+    // the series survives a daylight-saving change — see src/lib/events/rrule.ts.
+    expect(ics).toContain("DTSTART;TZID=America/New_York:20260114T180000");
+    expect(ics).toContain("DURATION:PT90M");
     expect(ics).toContain("DTSTAMP:20260101T000000Z");
     expect(ics).toContain("LOCATION:123 Main St");
+    // The zone the DTSTART names has to be in the document that uses it.
+    expect(ics).toContain("BEGIN:VTIMEZONE");
+    expect(ics).toContain("TZID:America/New_York");
   });
 
   it("escapes semicolons, commas, and newlines in text fields", () => {
-    const ics = buildIcsCalendar(event, occurrence, "", new Date());
+    const ics = buildIcsCalendar({
+      event: event,
+      occurrence: occurrence,
+      timezone: TZ,
+      location: "",
+      rootDomain: ROOT,
+      now: new Date(),
+    });
     expect(ics).toContain("SUMMARY:Chapter Meetup\\; Fall Session");
     expect(ics).toContain("DESCRIPTION:Bring a friend\\,\\nand an idea.");
   });
@@ -53,23 +77,27 @@ describe("buildIcsCalendar", () => {
   // carriage return mid-property, which strict RFC 5545 parsers treat as a
   // line break and reject or truncate.
   it("normalizes CRLF input so no bare carriage return survives", () => {
-    const ics = buildIcsCalendar(
-      { ...event, description: "line one\r\nline two\rline three" },
-      occurrence,
-      "",
-      new Date("2026-01-01T00:00:00.000Z"),
-    );
+    const ics = buildIcsCalendar({
+      event: { ...event, description: "line one\r\nline two\rline three" },
+      occurrence: occurrence,
+      timezone: TZ,
+      location: "",
+      rootDomain: ROOT,
+      now: new Date("2026-01-01T00:00:00.000Z"),
+    });
     const descriptionLine = ics.split("\r\n").find((l) => l.startsWith("DESCRIPTION:"))!;
     expect(descriptionLine).toBe("DESCRIPTION:line one\\nline two\\nline three");
   });
 
   it("folds content lines longer than 75 octets", () => {
-    const ics = buildIcsCalendar(
-      { ...event, description: "x".repeat(300) },
-      occurrence,
-      "",
-      new Date("2026-01-01T00:00:00.000Z"),
-    );
+    const ics = buildIcsCalendar({
+      event: { ...event, description: "x".repeat(300) },
+      occurrence: occurrence,
+      timezone: TZ,
+      location: "",
+      rootDomain: ROOT,
+      now: new Date("2026-01-01T00:00:00.000Z"),
+    });
     const lines = ics.split("\r\n");
     for (const line of lines) {
       expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
@@ -79,8 +107,33 @@ describe("buildIcsCalendar", () => {
   });
 
   it("omits DESCRIPTION and LOCATION lines when empty", () => {
-    const ics = buildIcsCalendar({ ...event, description: "" }, occurrence, "", new Date());
+    const ics = buildIcsCalendar({
+      event: { ...event, description: "" },
+      occurrence: occurrence,
+      timezone: TZ,
+      location: "",
+      rootDomain: ROOT,
+      now: new Date(),
+    });
     expect(ics).not.toContain("DESCRIPTION:");
     expect(ics).not.toContain("LOCATION:");
+  });
+});
+
+describe("icsEventLines", () => {
+  it("leaves a URL unescaped, because a URI is not TEXT", () => {
+    // Escaped, the comma reaches the calendar entry as `\,` and the link goes
+    // to an address that was never ours.
+    const lines = icsEventLines({
+      event,
+      occurrence,
+      timezone: TZ,
+      location: "",
+      now: new Date("2026-01-01T00:00:00.000Z"),
+      rootDomain: ROOT,
+      url: "https://dc.sortitionusa.org/events?month=2026-01&tag=a,b",
+    });
+
+    expect(lines).toContain("URL:https://dc.sortitionusa.org/events?month=2026-01&tag=a,b");
   });
 });

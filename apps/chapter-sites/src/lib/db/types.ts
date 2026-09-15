@@ -104,7 +104,7 @@ export interface MembershipRequestRow {
 }
 
 export type RecurrenceType = "none" | "monthly" | "quarterly";
-export type RecurrenceAnchor = "date" | "weekday";
+export type RecurrenceAnchor = "date" | "weekday" | "month_end";
 export type EventLocationType = "custom" | "meeting_location";
 export type EventStatus = "active" | "canceled";
 

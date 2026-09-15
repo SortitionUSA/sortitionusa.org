@@ -71,10 +71,14 @@ export function zonedTimeToUtc(dateStr: string, timeStr: string, timeZone: strin
 
 /**
  * Expands an event into concrete occurrences overlapping [rangeStart, rangeEnd].
- * `date` recurrence repeats on the same day-of-month (clamped at month end);
- * `weekday` recurrence repeats on the Nth (or last, ordinal -1) weekday of
- * the month. Stops at `recurrence_end_date`, the range's end, or a hard cap
- * on total occurrences considered, whichever comes first.
+ * `date` recurrence repeats on the same day-of-month, `month_end` on the last
+ * day of each month, and `weekday` on the Nth (or last, ordinal -1) weekday.
+ * Stops at `recurrence_end_date`, the range's end, or a hard cap on total
+ * occurrences considered, whichever comes first.
+ *
+ * Each of those is one RRULE and no second reading of it — see
+ * src/lib/events/rrule.ts, which the feed publishes and
+ * tests/unit/rrule.spec.ts holds to producing exactly these dates.
  */
 export function expandOccurrences(
   event: EventRow,
@@ -111,18 +115,22 @@ export function expandOccurrences(
     }
   }
 
-  // The weekday anchor only applies to recurring events; a one-off keeps the
-  // exact date the organizer picked, per the schema's contract.
+  // An anchor only applies to recurring events; a one-off keeps the exact date
+  // the organizer picked, per the schema's contract.
+  const recurring = event.recurrence_type !== "none";
   const useWeekdayAnchor =
-    event.recurrence_type !== "none" &&
+    recurring &&
     event.recurrence_anchor === "weekday" &&
     event.recurrence_weekday !== null &&
     event.recurrence_ordinal !== null;
+  // Day 31 clamped by the month's length *is* the last day of the month, so
+  // month_end needs no arithmetic of its own.
+  const useMonthEnd = recurring && event.recurrence_anchor === "month_end";
 
   for (let count = 0; count < MAX_OCCURRENCES; count++) {
     const dateStr = useWeekdayAnchor
       ? weekdayInMonth(year, month, event.recurrence_weekday!, event.recurrence_ordinal!)
-      : clampedMonthDate(year, month, startDay);
+      : clampedMonthDate(year, month, useMonthEnd ? 31 : startDay);
 
     if (event.recurrence_end_date && dateStr > event.recurrence_end_date) break;
 

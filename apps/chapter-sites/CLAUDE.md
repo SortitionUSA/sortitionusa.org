@@ -139,6 +139,25 @@ cancelling someone's membership has to stop their calendar and the admin doing
 it will never think to delete a row for a URL they have not seen. The same
 reason a public feed exists only for a `public` chapter.
 
+**A recurrence pattern the feed can't spell is a pattern we don't offer.**
+The calendar feed publishes an RRULE, so every anchor the schema stores has
+exactly one RRULE spelling in `src/lib/events/rrule.ts` and no second reading
+of it. That is why `month_end` exists and why "the 29th" doesn't:
+`BYMONTHDAY=29` skips a February the site would still be showing a meeting in,
+so `recurrencePatternOptions` stops offering a day of the month past the 28th
+rather than letting the two disagree. Adding an anchor means adding its rule
+and its case to `tests/unit/rrule.spec.ts`, which re-expands what we publish
+with a real iCalendar engine and holds it to the dates `expandOccurrences`
+renders — agreeing with ourselves proves nothing.
+
+**A DTSTART carries a TZID, and the calendar carries the VTIMEZONE.** An RRULE
+repeats a wall clock, not an instant: 18:30 in New York is 22:30Z in July and
+23:30Z in December, so a rule anchored to UTC walks every meeting an hour twice
+a year. `src/lib/time/vtimezone.ts` derives the zone's transitions from ICU
+rather than writing down the federal statute, and reaches back a year before
+the oldest DTSTART in the document — a client resolving a date earlier than
+every change in the VTIMEZONE has no rule to apply and falls back to UTC.
+
 **Timestamps are computed SQL-side** with `datetime('now', ...)`. Binding a JS
 `toISOString()` value into a comparison makes expired rows look valid.
 
@@ -176,7 +195,7 @@ file types come from magic bytes, not filenames.
 | A chapter setting       | A column, `ChapterDesignUpdate`, the action, the Design form           |
 | Domain logic            | `src/lib/<area>/`, keeping D1 access in `lib/db`                       |
 | A chapter page          | `src/pages/` + `CHAPTER_NAV` in `src/lib/chapters/publicPages.ts`      |
-| A calendar feed         | `src/lib/events/icsFeed.ts` — expand occurrences, never emit `RRULE`   |
+| A calendar feed         | `src/lib/events/icsFeed.ts` — one VEVENT per event, carrying its RRULE |
 | A global admin page     | `src/pages/global/admin/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts` |
 | Visual changes          | `src/theme/tokens.css` and `src/theme/components/`                     |
 | A form control          | `src/theme/components/field.css` — one skin, every control wears it    |

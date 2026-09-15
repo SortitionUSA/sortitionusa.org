@@ -1,27 +1,19 @@
 import type { ChapterRow, EventRow } from "../db/types";
-import { expandOccurrences, type Occurrence } from "./occurrences";
-import { escapeIcsText, foldIcsLine, formatIcsUtc, icsEventLines } from "./ics";
+import { escapeIcsCalendarText, foldIcsLine, formatIcsUtc, icsEventLines } from "./ics";
+import { vtimezoneLines } from "../time/vtimezone";
 
 /**
  * A chapter's whole calendar as one subscribable iCalendar document.
  *
- * Deliberately *not* built from RRULE. Expressing our recurrence rules as
- * RRULE means writing them a second time, and the two would not agree: a
- * monthly event on the 31st is clamped to the last day of a short month by
- * expandOccurrences (see clampedMonthDate), while `BYMONTHDAY=31` skips that
- * month entirely. The website would show a February meeting the subscribed
- * calendar didn't. So the feed expands the same occurrences the /events page
- * renders, through the same function, and there is no second implementation
- * to drift.
- *
- * What makes that safe is the refetch. A subscribed feed is polled — it is
- * the whole point of subscribing rather than downloading — so the window
- * below slides forward every time a client asks, and the series never runs
- * out. WINDOW_MONTHS_AHEAD is how far ahead a calendar is populated between
- * fetches, not how far the series goes.
+ * One VEVENT per event, carrying the RRULE for its series — so a subscribed
+ * calendar holds the rule rather than a list of dates, and a meeting three
+ * years out is there without anyone having re-fetched. What makes that safe is
+ * that every pattern the schema can store has exactly one RRULE spelling:
+ * src/lib/events/rrule.ts is the only place that decides, `month_end` exists
+ * precisely so a series on the 31st has a rule that can't skip February, and
+ * tests/unit/rrule.spec.ts re-expands what we publish and holds it to the same
+ * dates /events renders.
  */
-const WINDOW_MONTHS_BEHIND = 1;
-const WINDOW_MONTHS_AHEAD = 24;
 
 /**
  * How often a client should come back, as an RFC 7986 REFRESH-INTERVAL and
@@ -29,54 +21,34 @@ const WINDOW_MONTHS_AHEAD = 24;
  *
  * Both are hints: Google polls subscribed calendars on its own schedule
  * (hours, sometimes longer) and is documented not to promise more. We ask for
- * the shortest interval worth asking for and let it decide.
+ * the shortest interval worth asking for and let it decide. It matters less
+ * now than it did when the feed shipped dates: a client that never came back
+ * would still have the series right, only not the edits.
  */
 const REFRESH_INTERVAL = "PT6H";
 
-function addMonths(date: Date, months: number): Date {
-  const out = new Date(date);
-  out.setUTCMonth(out.getUTCMonth() + months);
-  return out;
-}
-
-export interface FeedEntry {
-  event: EventRow;
-  occurrence: Occurrence;
-}
-
 /**
- * Every occurrence of every active event inside the feed window, in time
- * order. Exported for the tests, which assert on the entries rather than on
- * the string.
- */
-export function feedEntries(events: EventRow[], timezone: string, now: Date): FeedEntry[] {
-  const rangeStart = addMonths(now, -WINDOW_MONTHS_BEHIND);
-  const rangeEnd = addMonths(now, WINDOW_MONTHS_AHEAD);
-
-  return events
-    .flatMap((event) =>
-      expandOccurrences(event, timezone, rangeStart, rangeEnd).map((occurrence) => ({
-        event,
-        occurrence,
-      })),
-    )
-    .sort((a, b) => a.occurrence.startUtc.getTime() - b.occurrence.startUtc.getTime());
-}
-
-/**
- * Where an occurrence is, as a line of text a calendar can show.
+ * Where an event is, as a line of text a calendar can show.
  *
  * A chapter's meeting location is a rich-text document, and a calendar entry
  * is a single line — so rather than flattening a document into it, the feed
  * points at the page that renders it properly. The same choice the
- * single-event route makes, kept identical on purpose: the two produce
- * VEVENTs with the same UID, and a calendar that has both should not see them
- * disagree about where the meeting is.
+ * single-event route makes, kept identical on purpose: the two produce VEVENTs
+ * with the same UID, and a calendar that has both should not see them disagree
+ * about where the meeting is.
  */
 export function feedLocation(event: EventRow, chapter: ChapterRow, origin: string): string {
   return event.location_type === "meeting_location"
     ? `${chapter.display_name} meeting location — see ${origin}/location`
     : (event.location_text ?? "");
+}
+
+/** The earliest year any DTSTART in the document will name. */
+function earliestYear(events: EventRow[], now: Date): number {
+  return events.reduce(
+    (earliest, event) => Math.min(earliest, Number(event.start_date.slice(0, 4))),
+    now.getUTCFullYear(),
+  );
 }
 
 export interface IcsFeedOptions {
@@ -85,6 +57,8 @@ export interface IcsFeedOptions {
   timezone: string;
   /** The chapter's own origin, for the links inside each entry. */
   origin: string;
+  /** The domain UIDs are minted under — this deployment's, not the code's. */
+  rootDomain: string;
   now?: Date;
 }
 
@@ -93,6 +67,7 @@ export function buildIcsFeed({
   events,
   timezone,
   origin,
+  rootDomain,
   now = new Date(),
 }: IcsFeedOptions): string {
   const lines = [
@@ -104,22 +79,27 @@ export function buildIcsFeed({
     // What the calendar is called once subscribed. Without it Google names
     // the calendar after the URL, which is either an opaque token or the word
     // "feed".
-    `X-WR-CALNAME:${escapeIcsText(chapter.display_name)}`,
-    `NAME:${escapeIcsText(chapter.display_name)}`,
-    `X-WR-CALDESC:${escapeIcsText(chapter.description)}`,
+    `X-WR-CALNAME:${escapeIcsCalendarText(chapter.display_name)}`,
+    `NAME:${escapeIcsCalendarText(chapter.display_name)}`,
+    `X-WR-CALDESC:${escapeIcsCalendarText(chapter.description)}`,
     `X-WR-TIMEZONE:${timezone}`,
     `REFRESH-INTERVAL;VALUE=DURATION:${REFRESH_INTERVAL}`,
     `X-PUBLISHED-TTL:${REFRESH_INTERVAL}`,
+    // Every DTSTART below names this zone, and an RRULE against a zone the
+    // client can't resolve is a series at the wrong hour for half the year.
+    // It has to reach back to the oldest series here, not just to today.
+    ...vtimezoneLines(timezone, earliestYear(events, now)),
   ];
 
-  for (const { event, occurrence } of feedEntries(events, timezone, now)) {
+  for (const event of events) {
     lines.push(
       ...icsEventLines({
         event,
-        occurrence,
+        timezone,
         location: feedLocation(event, chapter, origin),
         now,
-        url: `${origin}/events?month=${occurrence.date.slice(0, 7)}`,
+        rootDomain,
+        url: `${origin}/events?month=${event.start_date.slice(0, 7)}`,
       }),
     );
   }

@@ -18,7 +18,7 @@ export const create = defineChapterAction("chapter.events.create", {
     // The weekday and the ordinal the row stores are not posted: the start
     // date says both, and a form that asks for them can contradict it. See
     // lib/events/recurrencePattern.ts.
-    recurrencePattern: z.enum(["date", "weekday", "last"]).default("date"),
+    recurrencePattern: z.enum(["date", "weekday", "last", "month_end"]).default("date"),
     recurrenceEndDate: z.string().nullable().default(null),
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     startTime: z.string().regex(/^\d{2}:\d{2}$/),

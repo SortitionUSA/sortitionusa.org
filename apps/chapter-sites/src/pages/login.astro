@@ -1,6 +1,5 @@
 ---
-import { env } from "cloudflare:workers";
-import { globalHostname, safeReturnPath, siblingOrigin } from "../lib/tenant/urls";
+import { safeReturnPath } from "../lib/tenant/urls";
 
 /**
  * A chapter doesn't log anyone in; the global host does, and hands the
@@ -19,6 +18,6 @@ const params = new URLSearchParams({
 // one and bouncing the visitor back into the same failure.
 const error = Astro.url.searchParams.get("error");
 if (error) params.set("error", error);
-const origin = siblingOrigin(Astro.url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN));
+const origin = Astro.locals.origins.global();
 return Astro.redirect(`${origin}/login?${params}`, 302);
 ---

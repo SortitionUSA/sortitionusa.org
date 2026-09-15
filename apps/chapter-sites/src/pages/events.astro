@@ -24,7 +24,6 @@ import type { EventRow } from "../lib/db/types";
 import CalendarSubscribe from "../theme/components/CalendarSubscribe.astro";
 import { can } from "../lib/rbac/authorize";
 import { findCalendarFeedTokenFor } from "../lib/db/calendarFeeds";
-import { chapterHostname, siblingOrigin } from "../lib/tenant/urls";
 
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -122,7 +121,7 @@ const justMinted = mintResult && !mintResult.error ? mintResult.data.path : null
  * is copied into a calendar app and fetched for years afterwards, so an
  * http:// one is a subscription that breaks the first time it is followed.
  */
-const feedOrigin = siblingOrigin(Astro.url, chapterHostname(chapter.slug, env.ROOT_DOMAIN));
+const feedOrigin = Astro.locals.origins.chapter(chapter.slug);
 ---
 
 <PublicLayout title={`Events · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>

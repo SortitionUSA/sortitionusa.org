@@ -14,12 +14,21 @@ interface Env {
   RESEND_API_KEY: string;
   /** Test/dev-only: enables the X-Dev-Chapter-Slug tenant override header (see src/middleware.ts). */
   ENABLE_DEV_TENANT_HEADER?: string;
+  /**
+   * The label every hostname of a branch preview carries ahead of its tenant,
+   * separator included — `pr42--` serves `pr42--dc.<ROOT_DOMAIN>`. Written per
+   * version at upload time, and unset everywhere else, which is what makes
+   * staging and production parse hostnames exactly as they did before it
+   * existed. See src/lib/tenant/resolve.ts.
+   */
+  PREVIEW_HOST_PREFIX?: string;
 }
 
 declare namespace Cloudflare {
   interface Env {
     RESEND_API_KEY: string;
     ENABLE_DEV_TENANT_HEADER?: string;
+    PREVIEW_HOST_PREFIX?: string;
   }
 }
 
@@ -33,5 +42,6 @@ declare namespace App {
     user: import("./lib/db/types").UserRow | null;
     roles: import("./lib/db/types").UserRoleRow[];
     tenant: import("./lib/tenant/resolve").Tenant;
+    origins: import("./lib/tenant/urls").TenantOrigins;
   }
 }

@@ -1,10 +1,8 @@
 ---
-import { env } from "cloudflare:workers";
 import Link from "./Link.astro";
 import NavMenu from "./NavMenu.astro";
 import Heading from "./Heading.astro";
 import { canAnywhere } from "../../lib/rbac/authorize";
-import { globalHostname, siblingOrigin } from "../../lib/tenant/urls";
 
 /**
  * The band at the foot of a chapter's public pages.
@@ -35,9 +33,9 @@ const CONTACT_LINKS = [
   { href: "https://sortitionusa.org/join", label: "Join Sortition USA" },
 ];
 
-const { tenant, roles, user } = Astro.locals;
+const { tenant, roles, user, origins } = Astro.locals;
 
-const globalOrigin = siblingOrigin(Astro.url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN));
+const globalOrigin = origins.global();
 
 /*
  * The chapter map is members-only (src/pages/global/index.astro), so this link

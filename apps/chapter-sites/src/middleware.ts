@@ -3,7 +3,7 @@ import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
 import { getUserRoles } from "./lib/db/roles";
 import { loadSession } from "./lib/auth/session";
-import { isServableHost, resolveTenant } from "./lib/tenant/resolve";
+import { isServableHost, resolveTenant, tenantSlug } from "./lib/tenant/resolve";
 import { hasChapterAccess } from "./lib/rbac/authorize";
 import {
   ADMIN_ALIGNMENT_MAX_AGE_SECONDS,
@@ -15,7 +15,7 @@ import {
   shouldAlign,
   stampChapterAlignment,
 } from "./lib/auth/alignment";
-import { globalHostname, siblingOrigin, tenantCspSource } from "./lib/tenant/urls";
+import { tenantCspSource, tenantOrigins } from "./lib/tenant/urls";
 import { requiresChapterAccess } from "./lib/chapters/publicPages";
 import { canonicalPath } from "./lib/tenant/paths";
 
@@ -183,8 +183,14 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     env.ENABLE_DEV_TENANT_HEADER === "true"
       ? (request.headers.get("x-dev-chapter-slug") ?? undefined)
       : undefined;
-  const tenant = await resolveTenant(db, host, env.ROOT_DOMAIN, env.GLOBAL_ADMIN_SUBDOMAIN, devOverrideSlug);
+  const slug = devOverrideSlug ?? tenantSlug(host, env.ROOT_DOMAIN, env.PREVIEW_HOST_PREFIX);
+  const tenant = await resolveTenant(db, slug, env.GLOBAL_ADMIN_SUBDOMAIN);
   locals.tenant = tenant;
+  locals.origins = tenantOrigins(url, {
+    rootDomain: env.ROOT_DOMAIN,
+    globalSubdomain: env.GLOBAL_ADMIN_SUBDOMAIN,
+    previewPrefix: env.PREVIEW_HOST_PREFIX,
+  });
 
   const loaded = await loadSession(db, cookies, host, { waitUntil: (p) => locals.cfContext.waitUntil(p) });
   locals.user = loaded?.user ?? null;
@@ -253,7 +259,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
         return: `${url.pathname}${url.search}`,
         ticket: issueAlignmentTicket(cookies),
       });
-      const globalOrigin = siblingOrigin(url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN));
+      const globalOrigin = locals.origins.global();
       return context.redirect(`${globalOrigin}/api/auth/align?${params}`, 302);
     }
   }

@@ -3,7 +3,6 @@ import type { APIRoute } from "astro";
 import { listActiveEvents } from "../../../lib/db/events";
 import { buildIcsFeed } from "../../../lib/events/icsFeed";
 import { resolveChapterTimezone } from "../../../lib/time/timezones";
-import { chapterHostname, siblingOrigin } from "../../../lib/tenant/urls";
 
 /**
  * A public chapter's calendar, as a feed anyone may subscribe to.
@@ -22,7 +21,7 @@ import { chapterHostname, siblingOrigin } from "../../../lib/tenant/urls";
  * The 404 is deliberate over a 403: a chapter that has closed itself should
  * not confirm to an anonymous caller that it has a calendar to ask about.
  */
-export const GET: APIRoute = async ({ locals, url }) => {
+export const GET: APIRoute = async ({ locals }) => {
   const tenant = locals.tenant;
   if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 
@@ -37,7 +36,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
     // Not `url.origin`: the request reaches the Worker as http:// after the
     // static-assets hop, and these links are read inside a calendar entry
     // long after the fetch that produced them. See CROSS_HOST_SCHEME.
-    origin: siblingOrigin(url, chapterHostname(chapter.slug, env.ROOT_DOMAIN)),
+    origin: locals.origins.chapter(chapter.slug),
   });
 
   return new Response(ics, {

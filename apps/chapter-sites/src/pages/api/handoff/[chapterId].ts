@@ -3,7 +3,6 @@ import type { APIRoute } from "astro";
 import { getChapterById } from "../../../lib/db/chapters";
 import { issueSsoHandoff } from "../../../lib/auth/sso";
 import { setHandoffNonce } from "../../../lib/auth/handoffNonce";
-import { chapterHostname, siblingOrigin } from "../../../lib/tenant/urls";
 
 function redirectTo(path: string): Response {
   return new Response(null, { status: 302, headers: { Location: path } });
@@ -18,7 +17,7 @@ function redirectTo(path: string): Response {
  * authenticates nothing by itself (see ../../../lib/auth/handoffNonce.ts) and
  * exists so the resulting URL is useless in any browser but this one.
  */
-export const GET: APIRoute = async ({ params, locals, cookies, request, url }) => {
+export const GET: APIRoute = async ({ params, locals, cookies, request }) => {
   if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
   if (!locals.user) return redirectTo("/login");
 
@@ -39,7 +38,7 @@ export const GET: APIRoute = async ({ params, locals, cookies, request, url }) =
     issued.hashedToken,
   );
 
-  const origin = siblingOrigin(url, chapterHostname(chapter.slug, env.ROOT_DOMAIN));
+  const origin = locals.origins.chapter(chapter.slug);
   const query = new URLSearchParams({ token: issued.token, return: "/admin" });
   return redirectTo(`${origin}/api/auth/sso?${query}`);
 };

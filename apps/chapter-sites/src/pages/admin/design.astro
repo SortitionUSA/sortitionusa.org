@@ -11,7 +11,6 @@ import { CHAPTER_TIMEZONES } from "../../lib/time/timezones";
 import { US_STATES } from "../../lib/map/states";
 import LevelBadge from "../../theme/components/LevelBadge.astro";
 import { CHAPTER_LEVELS, getChapterLevel } from "../../lib/chapters/levels";
-import { globalHostname, siblingOrigin } from "../../lib/tenant/urls";
 import { listChapterMembers } from "../../lib/db/roles";
 import { displayNameOf, memberLabel } from "../../lib/accounts/profile";
 import {
@@ -55,7 +54,7 @@ const saved = Astro.url.searchParams.has("saved");
 // The map lives on the global host, so this is a cross-host link. Built the
 // same way every other one is (src/lib/tenant/urls.ts) rather than by
 // concatenation, so it keeps the dev server's port and pins its scheme.
-const mapUrl = `${siblingOrigin(Astro.url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN))}/`;
+const mapUrl = `${Astro.locals.origins.global()}/`;
 
 // Opening this page and reading the roster off it are separate permissions,
 // as are the names on that roster and the addresses. Every role that reaches

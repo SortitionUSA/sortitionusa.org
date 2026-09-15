@@ -7,6 +7,7 @@ import { getChapterBySlug } from "../../lib/db/chapters";
 import { safeReturnPath } from "../../lib/tenant/urls";
 import Heading from "../../theme/components/Heading.astro";
 import Link from "../../theme/components/Link.astro";
+import Field from "../../theme/components/Field.astro";
 import TextInput from "../../theme/components/TextInput.astro";
 
 if (Astro.locals.tenant.kind !== "global") {
@@ -76,8 +77,9 @@ const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log i
     >
       <input type="hidden" name="purpose" value="login" />
       {activeChapter && <input type="hidden" name="chapter" value={activeChapter.slug} />}
-      <label for="email">Email address</label>
-      <TextInput id="email" name="email" type="email" required autocomplete="email" />
+      <Field label="Email address" for="email">
+        <TextInput id="email" name="email" type="email" required autocomplete="email" />
+      </Field>
       <Button type="submit">Send sign-in link</Button>
     </form>
 

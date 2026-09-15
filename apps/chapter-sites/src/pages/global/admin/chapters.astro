@@ -7,6 +7,8 @@ import Button from "../../../theme/components/Button.astro";
 import { isGlobalAdmin } from "../../../lib/rbac/authorize";
 import { listChapters } from "../../../lib/db/chapters";
 import Heading from "../../../theme/components/Heading.astro";
+import Field from "../../../theme/components/Field.astro";
+import FieldRow from "../../../theme/components/FieldRow.astro";
 import TextInput from "../../../theme/components/TextInput.astro";
 
 const { locals } = Astro;
@@ -40,23 +42,21 @@ const actionError =
 
   <section style="margin-bottom: var(--space-5);">
     <Heading level={2}>Add a chapter</Heading>
-    <form
-      method="POST"
-      action={actions.globalAdmin.addChapter}
-      style="display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap;"
-    >
-      <div>
-        <label for="slug">Subdomain</label><br />
-        <TextInput id="slug" name="slug" placeholder="dc" required pattern="[a-z][a-z0-9-]{1,30}" />
-        <span>.{rootDomain}</span>
-      </div>
-      <div>
-        <label for="displayName">Display name</label><br />
-        <TextInput id="displayName" name="displayName" placeholder="DC Chapter" required />
-      </div>
-      <Button type="submit">Add</Button>
+    <form method="POST" action={actions.globalAdmin.addChapter}>
+      <FieldRow>
+        <Field label="Subdomain" for="slug">
+          <div class="subdomain">
+            <TextInput id="slug" name="slug" placeholder="dc" required pattern="[a-z][a-z0-9-]{1,30}" />
+            <span class="subdomain-suffix">.{rootDomain}</span>
+          </div>
+        </Field>
+        <Field label="Display name" for="displayName">
+          <TextInput id="displayName" name="displayName" placeholder="DC Chapter" required />
+        </Field>
+        <Button type="submit">Add</Button>
+      </FieldRow>
     </form>
-    <p style="color: var(--color-text-muted); font-size: 0.85rem;">
+    <p class="hint">
       Adding a chapter here creates its record. You'll still need to point DNS/routing at this Worker for the
       new subdomain in the Cloudflare dashboard.
     </p>
@@ -84,22 +84,22 @@ const actionError =
             <form
               method="POST"
               action={actions.globalAdmin.renameChapter}
-              style="display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap; margin-bottom: var(--space-3);"
+              style="margin-bottom: var(--space-3);"
             >
               <input type="hidden" name="chapterId" value={chapter.id} />
-              <div>
+              <FieldRow>
                 {/* Ids have to be unique across the whole list, not just this card. */}
-                <label for={`displayName-${chapter.id}`}>Display name</label>
-                <br />
-                <TextInput
-                  id={`displayName-${chapter.id}`}
-                  name="displayName"
-                  value={chapter.display_name}
-                  required
-                  maxlength="200"
-                />
-              </div>
-              <Button type="submit">Rename</Button>
+                <Field label="Display name" for={`displayName-${chapter.id}`}>
+                  <TextInput
+                    id={`displayName-${chapter.id}`}
+                    name="displayName"
+                    value={chapter.display_name}
+                    required
+                    maxlength="200"
+                  />
+                </Field>
+                <Button type="submit">Rename</Button>
+              </FieldRow>
             </form>
             <form
               method="POST"
@@ -128,5 +128,38 @@ const actionError =
     color: var(--color-error-text);
     padding: var(--space-3);
     border-radius: var(--radius);
+  }
+
+  .hint {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  /*
+   * The domain is part of the answer, not a note about it, so it stays on the
+   * field's own line — and unbroken, since a hostname split across two lines
+   * reads as two.
+   */
+  .subdomain {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .subdomain-suffix {
+    white-space: nowrap;
+    color: var(--color-text-muted);
+  }
+
+  /*
+   * A subdomain is a word — "dc", "sf" — so the field is sized for one. A
+   * control otherwise fills its column (theme/components/field.css), which is
+   * what had been taking the whole cell and pushing the domain beside it onto
+   * a line of its own. `flex-basis` rather than a width, because the skin has
+   * already set one; shrinkable rather than fixed, so a narrow card takes it
+   * out of the field rather than out of the hostname.
+   */
+  .subdomain > :global(.field) {
+    flex: 0 1 7rem;
   }
 </style>

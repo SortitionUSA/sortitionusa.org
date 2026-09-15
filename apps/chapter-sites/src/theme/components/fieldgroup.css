@@ -1,0 +1,77 @@
+/*
+ * How a labelled control is assembled, and how several of them share a row.
+ * ./field.css is the skin a control wears; this is the space around it.
+ *
+ * One stylesheet rather than two components' scoped styles, for the same
+ * reason field.css is one: a row has to reach inside the groups it holds to
+ * size them and to line a button up against their controls, and Astro's
+ * scoping puts a group's own class out of the row's reach.
+ *
+ * Imported by Field.astro and FieldRow.astro.
+ */
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--field-label-gap);
+}
+
+/*
+ * What a field needs saying about it — a size limit, where the answer shows
+ * up — under the control rather than beside it, small and muted so it can't
+ * be read as something already filled in.
+ */
+.field-hint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  /*
+   * The controls share a bottom edge rather than a centre line. A label that
+   * wraps to two lines makes its group taller than the ones beside it —
+   * "Stop repeating after (optional)" does at most widths — and centring the
+   * groups would drop that one's control half a line below its neighbours'.
+   */
+  align-items: end;
+  gap: var(--space-2);
+}
+
+/*
+ * Fields in a row share it evenly, sized to the row rather than to their own
+ * contents: a control fills its column (./field.css), so a cell sized to its
+ * own label leaves a two-word label's field at half the width of the one
+ * beside it. A field that wants to be narrower than its share says so for
+ * itself — see the subdomain field in src/pages/global/admin/chapters.astro.
+ */
+.field-row > .field-group {
+  flex: 1 1 0;
+  min-width: 8rem;
+}
+
+/*
+ * The opt-out: a field whose answer is short — a time, a duration — sized to
+ * what its own label and list need rather than to an equal share of the row,
+ * which would leave the long answer beside it cramped. `min-width: 0` lets it
+ * shrink past --control-min-width, a floor meant for a control filling a
+ * column.
+ */
+.field-row > .field-group.field-fixed {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/*
+ * A button in a field row answers the fields beside it, so it belongs to
+ * their line and not to the taller box the labels sit on top of. It is the
+ * taller of the two, so sharing the row's bottom edge with the controls
+ * leaves it hanging below them; half the difference back up centres it on the
+ * control instead. Both heights are tokens precisely so this can be arithmetic
+ * rather than a number someone re-measures after every change to either.
+ */
+.field-row > .btn {
+  margin-bottom: calc((var(--control-height) - var(--button-height)) / 2);
+}

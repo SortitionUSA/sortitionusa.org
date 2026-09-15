@@ -234,6 +234,9 @@ declaration block with three selectors, over the `--control-*` tokens.
 | `--control-padding-y`  | `0.5rem`            |
 | `--control-padding-x`  | `0.75rem`           |
 | `--control-min-width`  | `12rem`             |
+| `--control-height`     | `2.25rem` (36px)    |
+| `--button-height`      | `2.6875rem` (43px)  |
+| `--field-label-gap`    | `--space-1` (4px)   |
 | `--control-focus-ring` | `0 0 0 2px` of wash |
 
 Three things the skin settles, each of which had been settled differently in
@@ -257,6 +260,40 @@ A `<Combobox>` carries a chevron at its trailing edge, drawn from two borders
 in [`combobox.css`](../src/theme/components/combobox.css) rather than an image
 the CSP would have to admit. It is the only mark separating a list from a text
 field: everything else about the two is deliberately identical.
+
+### A label, and a row of them
+
+The skin settles what a control looks like;
+[`fieldgroup.css`](../src/theme/components/fieldgroup.css) settles the space
+around it, behind `<Field>` and `<FieldRow>`.
+
+`<Field>` is a label, the control it names and an optional hint, stacked
+`--field-label-gap` apart. Before it, each form wrote the pair out as a
+`<label>`, a `<br />` and whatever the label's line box happened to leave
+under it — the forms that reached for a margin instead had each picked a
+different one. ESLint refuses a `<label for>` written anywhere else, so the
+distance can't be re-decided per form. A checkbox or radio wraps its own input
+and is outside this: it wears none of the control skin either.
+
+`<FieldRow>` lays several out side by side, and settles the two alignments
+that a flex row gets wrong on its own:
+
+- **The groups line up on their controls, not on their boxes.** A label that
+  wraps to two lines makes its group taller than the ones beside it, so the
+  row shares a bottom edge rather than a centre line — otherwise that one
+  field's control sits half a line below its neighbours'.
+- **A button in the row is centred on the control line.** A button is 43px and
+  a control 36px, so the two can't share a bottom edge and look level: bottom
+  alignment leaves the button hanging below the fields it acts on. It comes
+  back up by half the difference — `calc((var(--control-height) -
+var(--button-height)) / 2)`, which is why both heights are tokens and why
+  `.btn` and the control skin are what set them. Change either and the
+  alignment follows.
+
+Fields in a row share it evenly, because a control fills its column: a cell
+sized to its own contents leaves a two-word label's field at half the width of
+the one beside it. The exception is `field-fixed`, for a field whose answer is
+short — a time, a duration — which sizes to what its own list needs.
 
 ### A field asked only sometimes
 

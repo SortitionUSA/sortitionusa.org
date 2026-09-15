@@ -93,14 +93,16 @@ export default tseslint.config(
     // control with it. A raw element renders as browser chrome beside them, and
     // nothing about that fails until someone looks at the page.
     //
-    // Two files are deliberately outside it. Link.astro is what renders the
-    // anchor, and ChapterMap.astro's anchors wrap SVG shapes: they carry their
-    // own focus and fill treatment and are not text links. The confirmation
-    // page in src/lib/auth/accountSwitch.ts is outside it too, for a different
-    // reason — it is built as a string under a CSP that loads no stylesheet, so
-    // it restates the styling from the same tokens.
+    // The exemptions are the components that render the element in question —
+    // Field.astro is the one <label for>, Link.astro the one anchor — and
+    // ChapterMap.astro, whose anchors wrap SVG shapes: they carry their own
+    // focus and fill treatment and are not text links. The confirmation page in
+    // src/lib/auth/accountSwitch.ts is outside it too, for a different reason —
+    // it is built as a string under a CSP that loads no stylesheet, so it
+    // restates the styling from the same tokens.
     files: ["**/*.astro"],
     ignores: [
+      "src/theme/components/Field.astro",
       "src/theme/components/Link.astro",
       "src/theme/components/NavMenu.astro",
       "src/theme/components/Combobox.astro",
@@ -151,6 +153,15 @@ export default tseslint.config(
         {
           selector: 'JSXOpeningElement > JSXIdentifier[name="textarea"]',
           message: "Use <TextArea> from src/theme/components/TextArea.astro rather than a raw <textarea>.",
+        },
+        {
+          // A label and the control it names are a pair, and how far apart
+          // they sit is one decision rather than each form's own. `for` is
+          // what names the shape: a checkbox or radio wraps its own input
+          // instead, wears none of the control skin, and is not what <Field>
+          // is for.
+          selector: 'JSXOpeningElement[name.name="label"] > JSXAttribute[name.name="for"]',
+          message: "Use <Field> from src/theme/components/Field.astro rather than a <label for> of your own.",
         },
       ],
     },

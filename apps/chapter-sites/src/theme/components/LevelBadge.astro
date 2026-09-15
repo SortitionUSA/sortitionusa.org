@@ -32,6 +32,11 @@ const { label } = getChapterLevel(level);
   .level-badge {
     display: inline-flex;
     align-items: center;
+    /* A pill is the width of its word wherever it lands. `inline-flex` says so
+       in flow, but as an item of a column — which is what a labelled field is
+       — it would otherwise stretch to the column's full width and stop reading
+       as a badge. */
+    align-self: start;
     gap: var(--space-1);
     padding: 0.25rem 0.75rem;
     border-radius: var(--radius-pill);

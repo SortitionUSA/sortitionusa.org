@@ -10,6 +10,8 @@ import { listChapters } from "../../../lib/db/chapters";
 import { adminLabelFor } from "../../../lib/accounts/profile";
 import Heading from "../../../theme/components/Heading.astro";
 import Combobox from "../../../theme/components/Combobox.astro";
+import Field from "../../../theme/components/Field.astro";
+import FieldRow from "../../../theme/components/FieldRow.astro";
 import TextInput from "../../../theme/components/TextInput.astro";
 
 const { locals } = Astro;
@@ -32,27 +34,26 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
       {
         globalAdmins.map((admin) => (
           <Card>
-            <span>{adminLabelFor(admin)}</span>
-            <form method="POST" action={actions.globalAdmin.revokeGlobalRole} style="display: inline;">
-              <input type="hidden" name="userId" value={admin.user_id} />
-              <Button type="submit" variant="secondary">
-                Revoke
-              </Button>
-            </form>
+            <div class="admin-entry">
+              <span>{adminLabelFor(admin)}</span>
+              <form method="POST" action={actions.globalAdmin.revokeGlobalRole}>
+                <input type="hidden" name="userId" value={admin.user_id} />
+                <Button type="submit" variant="secondary">
+                  Revoke
+                </Button>
+              </form>
+            </div>
           </Card>
         ))
       }
     </div>
-    <form
-      method="POST"
-      action={actions.globalAdmin.grantGlobalRole}
-      style="display: flex; gap: var(--space-2); align-items: end;"
-    >
-      <div>
-        <label for="email">Email</label><br />
-        <TextInput id="email" name="email" type="email" required />
-      </div>
-      <Button type="submit">Grant global admin</Button>
+    <form method="POST" action={actions.globalAdmin.grantGlobalRole}>
+      <FieldRow>
+        <Field label="Email" for="email">
+          <TextInput id="email" name="email" type="email" required />
+        </Field>
+        <Button type="submit">Grant global admin</Button>
+      </FieldRow>
     </form>
   </section>
 
@@ -62,28 +63,39 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
       As a global admin you can grant any chapter's roles directly. To review or revoke a chapter's existing
       roles, use "Manage" from the dashboard to jump into that chapter's own Roles page.
     </p>
-    <form
-      method="POST"
-      action={actions.globalAdmin.grantChapterRole}
-      style="display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap;"
-    >
-      <div>
-        <label for="chapterId">Chapter</label><br />
-        <Combobox
-          id="chapterId"
-          name="chapterId"
-          options={chapters.map((chapter) => ({ value: chapter.id, label: chapter.display_name }))}
-        />
-      </div>
-      <div>
-        <label for="email2">Email</label><br />
-        <TextInput id="email2" name="email" type="email" required />
-      </div>
-      <div>
-        <label for="role">Role</label><br />
-        <Combobox id="role" name="role" options={ROLES.map((role) => ({ value: role, label: role }))} />
-      </div>
-      <Button type="submit">Grant</Button>
+    <form method="POST" action={actions.globalAdmin.grantChapterRole}>
+      <FieldRow>
+        <Field label="Chapter" for="chapterId">
+          <Combobox
+            id="chapterId"
+            name="chapterId"
+            options={chapters.map((chapter) => ({ value: chapter.id, label: chapter.display_name }))}
+          />
+        </Field>
+        <Field label="Email" for="email2">
+          <TextInput id="email2" name="email" type="email" required />
+        </Field>
+        <Field label="Role" for="role">
+          <Combobox id="role" name="role" options={ROLES.map((role) => ({ value: role, label: role }))} />
+        </Field>
+        <Button type="submit">Grant</Button>
+      </FieldRow>
     </form>
   </section>
 </GlobalLayout>
+
+<style>
+  /*
+   * The name and the button that revokes it sit at opposite ends of the card
+   * rather than running together: with nothing between them the address reads
+   * as the button's own label. They wrap to two lines before either has to
+   * shrink, which is what a long address on a narrow card needs.
+   */
+  .admin-entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+</style>

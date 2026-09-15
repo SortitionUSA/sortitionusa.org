@@ -10,6 +10,8 @@ import { expandOccurrences } from "../../../lib/events/occurrences";
 import { resolveChapterTimezone } from "../../../lib/time/timezones";
 import Heading from "../../../theme/components/Heading.astro";
 import Combobox from "../../../theme/components/Combobox.astro";
+import Field from "../../../theme/components/Field.astro";
+import FieldRow from "../../../theme/components/FieldRow.astro";
 import { timeOfDayOptions } from "../../../lib/forms/timeGranularity";
 import { DEFAULT_DURATION_MINUTES, DURATION_OPTIONS } from "../../../lib/events/durations";
 import DateField from "../../../theme/components/DateField.astro";
@@ -45,25 +47,20 @@ const TIME_OPTIONS = timeOfDayOptions();
   <section style="margin-bottom: var(--space-5);">
     <Heading level={2}>Add an event</Heading>
     <form method="POST" action={actions.events.create} class="event-form">
-      <div>
-        <label for="title">Title</label><br />
+      <Field label="Title" for="title">
         <TextInput id="title" name="title" required />
-      </div>
-      <div>
-        <label for="description">Description</label><br />
+      </Field>
+      <Field label="Description" for="description">
         <TextArea id="description" name="description" rows={3} />
-      </div>
-      <div class="field-row">
-        <div>
-          <label for="startDate">Date</label><br />
+      </Field>
+      <FieldRow>
+        <Field label="Date" for="startDate">
           <DateField id="startDate" name="startDate" type="date" required />
-        </div>
-        <div class="field-fixed field-time">
-          <label for="startTime">Time</label><br />
+        </Field>
+        <Field label="Time" for="startTime" class="field-fixed field-time">
           <Combobox id="startTime" name="startTime" value="19:00" options={TIME_OPTIONS} />
-        </div>
-        <div class="field-fixed field-duration">
-          <label for="durationMinutes">Duration</label><br />
+        </Field>
+        <Field label="Duration" for="durationMinutes" class="field-fixed field-duration">
           <Combobox
             id="durationMinutes"
             name="durationMinutes"
@@ -74,11 +71,10 @@ const TIME_OPTIONS = timeOfDayOptions();
               label: option.label,
             }))}
           />
-        </div>
-      </div>
+        </Field>
+      </FieldRow>
 
-      <div>
-        <label for="recurrenceType">Repeats</label><br />
+      <Field label="Repeats" for="recurrenceType">
         <Combobox
           id="recurrenceType"
           name="recurrenceType"
@@ -88,25 +84,26 @@ const TIME_OPTIONS = timeOfDayOptions();
             { value: "quarterly", label: "Quarterly" },
           ]}
         />
-      </div>
+      </Field>
 
       <Reveal when="recurrenceType" equals={["monthly", "quarterly"]}>
-        <label for="recurrencePattern">Recurrence pattern</label><br />
-        <Combobox
-          id="recurrencePattern"
-          name="recurrencePattern"
-          searchable={false}
-          options={recurrencePatternOptions(null)}
-        />
+        <Field label="Recurrence pattern" for="recurrencePattern">
+          <Combobox
+            id="recurrencePattern"
+            name="recurrencePattern"
+            searchable={false}
+            options={recurrencePatternOptions(null)}
+          />
+        </Field>
       </Reveal>
 
       <Reveal when="recurrenceType" equals={["monthly", "quarterly"]}>
-        <label for="recurrenceEndDate">Stop repeating after (optional)</label><br />
-        <DateField id="recurrenceEndDate" name="recurrenceEndDate" type="date" />
+        <Field label="Stop repeating after (optional)" for="recurrenceEndDate">
+          <DateField id="recurrenceEndDate" name="recurrenceEndDate" type="date" />
+        </Field>
       </Reveal>
 
-      <div>
-        <label for="locationType">Location</label><br />
+      <Field label="Location" for="locationType">
         <Combobox
           id="locationType"
           name="locationType"
@@ -115,11 +112,12 @@ const TIME_OPTIONS = timeOfDayOptions();
             { value: "custom", label: "Custom location" },
           ]}
         />
-      </div>
+      </Field>
 
       <Reveal when="locationType" equals={["custom"]}>
-        <label for="locationText">Custom location details</label><br />
-        <TextInput id="locationText" name="locationText" />
+        <Field label="Custom location details" for="locationText">
+          <TextInput id="locationText" name="locationText" />
+        </Field>
       </Reveal>
 
       <Button type="submit">Add event</Button>
@@ -181,45 +179,18 @@ const TIME_OPTIONS = timeOfDayOptions();
     max-width: 520px;
   }
 
-  /*
-   * Fields side by side share the row evenly. `flex: 1` and `min-width: 0`
-   * rather than letting each cell size to its contents: a control fills its
-   * column now (src/theme/components/field.css), so a cell sized to its own
-   * label put a two-word label's field at half the width of its neighbour's
-   * and dropped it a line lower when the label wrapped.
-   */
-  .field-row {
-    display: flex;
-    flex-wrap: wrap;
-    /* Bottom-aligned, so the controls sit on one line when one cell's label
-       wraps to two — which "Weekday (if using weekday position)" does at
-       every width this row is ever laid out at. */
-    align-items: end;
-    gap: var(--space-2);
-  }
-
-  .field-row > div {
-    flex: 1;
-    min-width: 8rem;
-  }
-
-  /* Time and duration are short answers — "7:00 PM", "1 hr 30 min" — so each
-     is held to a width its own labels need rather than taking a third of the
-     row and leaving the date cramped between them. `min-width: 0` lets them
-     shrink past the combobox's own --control-min-width, which is a floor meant
-     for a full-width control. */
-  .field-row > div.field-fixed {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-
-  .field-time :global(.ts-wrapper) {
+  /* Time and duration carry `field-fixed` (theme/components/fieldgroup.css),
+     which sizes them to their contents; these are the widths those contents
+     need. Reached through `:global` because they name elements <Field> and Tom
+     Select render, which carry their own scope rather than this page's —
+     anchored on the form so the names stay this page's own. */
+  .event-form :global(.field-time .ts-wrapper) {
     min-width: 9rem;
   }
 
   /* Room for the longest label, "5 hr 30 min", without the list having to wrap
      it. */
-  .field-duration :global(.ts-wrapper) {
+  .event-form :global(.field-duration .ts-wrapper) {
     min-width: 8.5rem;
   }
 </style>

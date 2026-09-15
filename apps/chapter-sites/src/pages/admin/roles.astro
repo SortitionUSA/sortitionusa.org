@@ -10,6 +10,8 @@ import { listPendingMembershipRequests } from "../../lib/db/membership";
 import { memberLabel } from "../../lib/accounts/profile";
 import Heading from "../../theme/components/Heading.astro";
 import Combobox from "../../theme/components/Combobox.astro";
+import Field from "../../theme/components/Field.astro";
+import FieldRow from "../../theme/components/FieldRow.astro";
 import TextInput from "../../theme/components/TextInput.astro";
 
 const { locals } = Astro;
@@ -97,22 +99,16 @@ const ROLES = ["admin", "coordinator", "editor", "member"] as const;
     canGrant && (
       <section style="margin-bottom: var(--space-5);">
         <Heading level={2}>Grant a role</Heading>
-        <form
-          method="POST"
-          action={actions.roles.grant}
-          style="display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap;"
-        >
-          <div>
-            <label for="email">Email</label>
-            <br />
-            <TextInput id="email" name="email" type="email" required />
-          </div>
-          <div>
-            <label for="role">Role</label>
-            <br />
-            <Combobox id="role" name="role" options={ROLES.map((role) => ({ value: role, label: role }))} />
-          </div>
-          <Button type="submit">Grant</Button>
+        <form method="POST" action={actions.roles.grant}>
+          <FieldRow>
+            <Field label="Email" for="email">
+              <TextInput id="email" name="email" type="email" required />
+            </Field>
+            <Field label="Role" for="role">
+              <Combobox id="role" name="role" options={ROLES.map((role) => ({ value: role, label: role }))} />
+            </Field>
+            <Button type="submit">Grant</Button>
+          </FieldRow>
         </form>
       </section>
     )

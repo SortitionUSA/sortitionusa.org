@@ -23,6 +23,7 @@ import {
 import Heading from "../../theme/components/Heading.astro";
 import Link from "../../theme/components/Link.astro";
 import Combobox from "../../theme/components/Combobox.astro";
+import Field from "../../theme/components/Field.astro";
 import TextArea from "../../theme/components/TextArea.astro";
 import TextInput from "../../theme/components/TextInput.astro";
 
@@ -117,42 +118,34 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
     enctype="multipart/form-data"
     style="display: flex; flex-direction: column; gap: var(--space-4); max-width: 640px;"
   >
-    <div>
-      <label for="photo">Group photo</label><br />
-      {
-        photoUrl && (
-          <img
-            src={photoUrl}
-            alt="Current group photo"
-            style="max-width: 240px; display: block; margin-bottom: var(--space-2);"
-          />
-        )
-      }
+    <Field label="Group photo" for="photo">
+      {photoUrl && <img src={photoUrl} alt="Current group photo" style="max-width: 240px; display: block;" />}
       <input id="photo" name="photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
-      <p style="color: var(--color-text-muted); font-size: 0.85rem;">PNG, JPEG, WebP, or GIF, up to 5 MB.</p>
-    </div>
+      <Fragment slot="hint">PNG, JPEG, WebP, or GIF, up to 5 MB.</Fragment>
+    </Field>
 
-    <div>
-      <label for="description">Description</label><br />
+    <Field label="Description" for="description">
       <TextArea id="description" name="description" rows={4} value={chapter.description} />
-    </div>
+    </Field>
 
-    <div>
-      <span class="field-label">Meeting location page content</span>
-      {
-        /*
+    {
+      /*
         The textarea is the no-JS fallback and submits plain text. When the
         editor script loads it disables the textarea and submits a validated
         JSON document instead. Formatting is never expressed as HTML.
+
+        One label over both, because to a reader they are one field: the
+        textarea is the editor without the script, and only ever one of them
+        is on the page.
       */
-      }
+    }
+    <Field label="Meeting location page content" for="meetingLocationText">
       <div id="location-editor" class="rich-text-editor" data-initial-doc={locationDocJson}></div>
-      <label for="meetingLocationText">Meeting location page content (plain text)</label>
       <TextArea id="meetingLocationText" name="meetingLocationText" rows={8} value={locationPlainText} />
-      <p style="color: var(--color-text-muted); font-size: 0.85rem;">
+      <Fragment slot="hint">
         Describe how to get there, where to park, and anything else visitors should know.
-      </p>
-    </div>
+      </Fragment>
+    </Field>
 
     <div>
       <label>
@@ -190,8 +183,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
       </label>
     </div>
 
-    <div>
-      <label for="goal">Goal</label><br />
+    <Field label="Goal" for="goal">
       <TextInput
         id="goal"
         name="goal"
@@ -199,21 +191,21 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
         maxlength={MAX_GOAL_LENGTH}
         placeholder="Local Meet Ups"
       />
-      <p style="color: var(--color-text-muted); font-size: 0.85rem;">
+      <Fragment slot="hint">
         A short phrase describing what this chapter is working towards. Shown on the home page.
-      </p>
-    </div>
+      </Fragment>
+    </Field>
 
     <fieldset class="cochairs">
       <legend>Co-chairs</legend>
-      <p style="color: var(--color-text-muted); font-size: 0.85rem; margin-top: 0;">
+      <p class="field-hint">
         Each co-chair is either someone with a role in this chapter, or a name typed in by hand. On the home
         page a member appears by the name they set on their own account — never by their email address.
       </p>
       {
         cochairs.map(({ slot, current, unnamed }) => (
           <div class="cochair-slot">
-            <span class="field-label">Co-chair {slot}</span>
+            <span class="cochair-name">Co-chair {slot}</span>
 
             <label>
               <input
@@ -247,10 +239,12 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
               ]}
             />
             {canSeeMembers && members.length === 0 && (
-              <p class="hint">Nobody holds a role in this chapter yet — grant one under Roles first.</p>
+              <p class="field-hint indented">
+                Nobody holds a role in this chapter yet — grant one under Roles first.
+              </p>
             )}
             {unnamed && (
-              <p class="hint hint-warning">
+              <p class="field-hint indented warning">
                 This member hasn't set a name on their account yet, so nothing is shown for them on the home
                 page. Ask them to set one at /account, or type the name in below instead.
               </p>
@@ -276,21 +270,17 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
       }
     </fieldset>
 
-    <div>
-      <label for="timezone">Time zone</label><br />
+    <Field label="Time zone" for="timezone">
       <Combobox
         id="timezone"
         name="timezone"
         value={chapter.timezone}
         options={CHAPTER_TIMEZONES.map((zone) => ({ value: zone.id, label: zone.label }))}
       />
-      <p style="color: var(--color-text-muted); font-size: 0.85rem;">
-        Event times are entered and shown in this zone.
-      </p>
-    </div>
+      <Fragment slot="hint">Event times are entered and shown in this zone.</Fragment>
+    </Field>
 
-    <div>
-      <label for="stateCode">State</label><br />
+    <Field label="State" for="stateCode">
       <Combobox
         id="stateCode"
         name="stateCode"
@@ -300,57 +290,51 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
           ...US_STATES.map((state) => ({ value: state.code, label: state.name })),
         ]}
       />
-      <p style="color: var(--color-text-muted); font-size: 0.85rem;">
+      <Fragment slot="hint">
         Where this chapter appears on the <Link href={mapUrl}>chapter map</Link>. Two chapters in the same
         state share its shading; the map lists them both.
-      </p>
-    </div>
+      </Fragment>
+    </Field>
 
-    <div>
-      {
-        canEditLevel ? (
-          <>
-            <label for="level">Chapter level</label>
-            <br />
-            <Combobox
-              id="level"
-              name="level"
-              value={chapter.chapter_level}
-              options={CHAPTER_LEVELS.map((option) => ({ value: option.key, label: option.label }))}
-            />
-            <p style="color: var(--color-text-muted); font-size: 0.85rem;">
-              {currentLevel.description} Chapters can see their level but only Sortition USA staff can set it.
-              It shades this chapter's state on the <Link href={mapUrl}>chapter map</Link>.
-            </p>
-          </>
-        ) : (
-          <>
-            <span class="field-label">Chapter level</span>
-            {/*
-              No input of any kind, not a disabled one: a disabled control
-              submits nothing, which is what the action needs, but it still
-              reads as "yours, just not right now". This is not the chapter's
-              field to set at all.
-            */}
-            <LevelBadge level={chapter.chapter_level} />
-            <p style="color: var(--color-text-muted); font-size: 0.85rem;">
-              {currentLevel.description} Sortition USA sets this; it shades your chapter's state on the{" "}
-              <Link href={mapUrl}>chapter map</Link>.
-            </p>
-          </>
-        )
-      }
-    </div>
+    {
+      canEditLevel ? (
+        <Field label="Chapter level" for="level">
+          <Combobox
+            id="level"
+            name="level"
+            value={chapter.chapter_level}
+            options={CHAPTER_LEVELS.map((option) => ({ value: option.key, label: option.label }))}
+          />
+          <Fragment slot="hint">
+            {currentLevel.description} Chapters can see their level but only Sortition USA staff can set it.
+            It shades this chapter's state on the <Link href={mapUrl}>chapter map</Link>.
+          </Fragment>
+        </Field>
+      ) : (
+        <Field label="Chapter level">
+          {/*
+            No input of any kind, not a disabled one: a disabled control
+            submits nothing, which is what the action needs, but it still
+            reads as "yours, just not right now". This is not the chapter's
+            field to set at all — which is also why the label names none.
+          */}
+          <LevelBadge level={chapter.chapter_level} />
+          <Fragment slot="hint">
+            {currentLevel.description} Sortition USA sets this; it shades your chapter's state on the{" "}
+            <Link href={mapUrl}>chapter map</Link>.
+          </Fragment>
+        </Field>
+      )
+    }
 
-    <div>
-      <label for="themeAccentKey">Accent color</label><br />
+    <Field label="Accent color" for="themeAccentKey">
       <Combobox
         id="themeAccentKey"
         name="themeAccentKey"
         value={chapter.theme_accent_key}
         options={BRAND_PALETTE.map((color) => ({ value: color.key, label: color.label }))}
       />
-    </div>
+    </Field>
 
     <Button type="submit">Save changes</Button>
   </form>
@@ -375,11 +359,6 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
     border-radius: var(--radius);
   }
 
-  .field-label {
-    display: block;
-    margin-bottom: var(--space-2);
-  }
-
   .cochairs {
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
@@ -395,9 +374,8 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
     gap: var(--space-1);
   }
 
-  .cochair-slot .field-label {
+  .cochair-slot .cochair-name {
     font-weight: 600;
-    margin-bottom: 0;
   }
 
   /*
@@ -414,13 +392,13 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
     max-width: 24rem;
   }
 
-  .hint {
-    margin: 0 0 0 1.5rem;
-    font-size: 0.85rem;
-    color: var(--color-text-muted);
+  /* A note about the control above it, so it lines up with that control
+     rather than with the radio naming the pair. */
+  .indented {
+    margin-left: 1.5rem;
   }
 
-  .hint-warning {
+  .warning {
     color: var(--color-error-text);
   }
 

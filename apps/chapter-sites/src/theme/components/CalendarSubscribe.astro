@@ -3,6 +3,7 @@ import { actions } from "astro:actions";
 import Button from "./Button.astro";
 import Link from "./Link.astro";
 import Heading from "./Heading.astro";
+import Field from "./Field.astro";
 import TextInput from "./TextInput.astro";
 import { feedLinks, PUBLIC_FEED_PATH } from "../../lib/events/subscribe";
 
@@ -70,12 +71,11 @@ function when(value: string | null): string {
             <Button href={offered.google}>Add to Google Calendar</Button>
             <Link href={offered.webcal}>Add to Apple Calendar or Outlook</Link>
           </p>
-          <div class="feed-url">
-            <label for="feed-url">Or paste this address into any calendar app</label>
+          <Field label="Or paste this address into any calendar app" for="feed-url" class="feed-url">
             {/* Readonly rather than disabled: a disabled field can't be
                 selected, and copying this is the whole purpose of showing it. */}
             <TextInput id="feed-url" name="feedUrl" value={offered.https} readonly />
-          </div>
+          </Field>
         </>
       )}
 
@@ -139,9 +139,9 @@ function when(value: string | null): string {
     margin: 0 0 var(--space-3);
   }
 
-  .feed-url label {
-    display: block;
-    margin-bottom: var(--space-1);
+  /* Quieter than a form label, because this is an aside in a panel of prose
+     rather than a question being asked. */
+  :global(.feed-url label) {
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }

@@ -1,6 +1,12 @@
 ---
 import { DC_POINT, MAP_VIEWBOX, US_STATES } from "../../lib/map/states";
-import { CHAPTER_LEVELS, NO_CHAPTER_FILL, getChapterLevel, levelStyle } from "../../lib/chapters/levels";
+import {
+  CHAPTER_LEVELS,
+  NO_CHAPTER_FILL,
+  getChapterLevel,
+  levelStyle,
+  levelsAmong,
+} from "../../lib/chapters/levels";
 
 export interface MappedChapter {
   slug: string;
@@ -74,6 +80,26 @@ const unclaimed = states.filter((state) => !state.href);
 const claimed = states.filter((state) => state.href);
 
 const dc = states.find((state) => state.code === "DC");
+
+/*
+ * The legend keys the map, so it names what the map draws and stops there.
+ *
+ * It is read by looking from a colour on the map to the word beside the same
+ * colour underneath, which a swatch for a level nothing wears quietly breaks:
+ * it offers a word for a colour that is nowhere above it. With two chapters
+ * that is most of the legend, and the reader is left deciding whether they
+ * have missed a state.
+ *
+ * Taken from the shading each state ended up with rather than from the
+ * chapters, because those are two different lists: a state holding several
+ * shows only the furthest along (`shadingLevel`), so a Starting chapter
+ * sharing a state with a Leading one puts no Starting green on the map. The
+ * list below the map still names it, with its own badge.
+ *
+ * The whole scale lives on the Design form, where every entry is a choice
+ * someone can make.
+ */
+const legendLevels = levelsAmong(claimed.map((state) => state.level));
 
 // Where the callout sits relative to D.C. itself. Down and to the right, into
 // the Atlantic, which is the only empty space near it.
@@ -160,14 +186,21 @@ const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 46, height: 2
 
 <p class="legend" style={`--no-chapter-fill: ${NO_CHAPTER_FILL}`}>
   {
-    CHAPTER_LEVELS.map((level) => (
+    legendLevels.map((level) => (
       <span>
         <span class="swatch" style={levelStyle(level.key)} />
         {level.label}
       </span>
     ))
   }
-  <span><span class="swatch off"></span>No chapter yet</span>
+  {
+    unclaimed.length > 0 && (
+      <span>
+        <span class="swatch off" />
+        No chapter yet
+      </span>
+    )
+  }
 </p>
 
 <style>

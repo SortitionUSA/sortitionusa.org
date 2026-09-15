@@ -7,6 +7,7 @@ import {
   DEFAULT_CHAPTER_LEVEL,
   getChapterLevel,
   levelStyle,
+  levelsAmong,
 } from "../../src/lib/chapters/levels";
 
 const migrationPath = fileURLToPath(new URL("../../migrations/0008_chapter_level.sql", import.meta.url));
@@ -84,5 +85,31 @@ describe("levelStyle", () => {
 
   it("falls back rather than emitting an empty declaration for an unknown key", () => {
     expect(levelStyle("nonsense")).toBe(levelStyle(DEFAULT_CHAPTER_LEVEL));
+  });
+});
+
+describe("levelsAmong", () => {
+  it("keeps the scale's order rather than the order it was asked in", () => {
+    // The legend is read against the map, and a scale shuffled by which state
+    // happened to be drawn first stops being a scale.
+    expect(levelsAmong(["local_partner", "starting", "leading"]).map((l) => l.key)).toEqual([
+      "starting",
+      "leading",
+      "local_partner",
+    ]);
+  });
+
+  it("names each level once however many states wear it", () => {
+    expect(levelsAmong(["starting", "starting", "starting"]).map((l) => l.key)).toEqual(["starting"]);
+  });
+
+  it("is empty for no states, so a map with no chapters keys nothing", () => {
+    expect(levelsAmong([])).toEqual([]);
+  });
+
+  it("keys an unknown stored level by the level it is drawn in", () => {
+    // `getChapterLevel` shades a hand-edited row as the default, so that is
+    // the swatch the legend owes the reader — not a missing one.
+    expect(levelsAmong(["who-knows"]).map((l) => l.key)).toEqual([DEFAULT_CHAPTER_LEVEL]);
   });
 });

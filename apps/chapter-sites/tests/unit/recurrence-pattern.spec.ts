@@ -30,18 +30,45 @@ describe("recurrencePatternOptions", () => {
   it("offers a fifth weekday as the last one and not as a position", () => {
     // Sunday 29 November 2026. `recurrence_ordinal IN (1, 2, 3, 4, -1)` has no
     // room for a fifth, and a fifth Sunday is the last one in any case.
-    expect(values("2026-11-29")).toEqual(["date", "last"]);
-    expect(labels("2026-11-29")).toEqual([
-      "Same day of the month (the 29th)",
-      "Last of the month (last Sunday)",
-    ]);
+    expect(values("2026-11-29")).toEqual(["last"]);
+    expect(labels("2026-11-29")).toEqual(["Last of the month (last Sunday)"]);
+  });
+
+  it("does not offer a day of the month that some month hasn't got", () => {
+    // BYMONTHDAY=29 skips a February the site would still be showing a
+    // meeting in, so the 29th is not a pattern the form can produce.
+    expect(values("2026-11-29")).not.toContain("date");
+    expect(values("2026-12-31")).not.toContain("date");
+    // The 28th is the last one every month has, so it stays on offer.
+    expect(values("2026-11-28")).toContain("date");
+  });
+
+  it("offers the end of the month to a date that is one", () => {
+    // 31 December 2026 is a Thursday with no later Thursday in the month, so
+    // both ways of naming the end of it are on the table.
+    expect(values("2026-12-31")).toEqual(["last", "month_end"]);
+    expect(labels("2026-12-31")).toEqual(["Last of the month (last Thursday)", "Last day of the month"]);
+  });
+
+  it("always offers a date something", () => {
+    // Every day of a long month, in a leap year and out of one: a form with no
+    // options is a series that cannot be saved.
+    for (const year of [2026, 2028]) {
+      for (let month = 1; month <= 12; month++) {
+        for (let day = 1; day <= 31; day++) {
+          const date = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+          if (new Date(`${date}T00:00:00Z`).getUTCDate() !== day) continue;
+          expect(values(date).length, date).toBeGreaterThan(0);
+        }
+      }
+    }
   });
 
   it("falls back to examples while there is no date to describe", () => {
     // What the page renders before anything is picked, and what a browser
     // running no scripts keeps: every pattern, generically named.
     for (const date of [null, "", "not-a-date", "2026-02-30"]) {
-      expect(values(date), String(date)).toEqual(["date", "weekday", "last"]);
+      expect(values(date), String(date)).toEqual(["date", "weekday", "last", "month_end"]);
     }
     expect(labels(null)[0]).toBe("Same day of the month (e.g. the 14th)");
   });

@@ -39,7 +39,11 @@ describe("event ICS download", () => {
     const body = await res.text();
     expect(body).toContain("BEGIN:VEVENT");
     expect(body).toContain("SUMMARY:Monthly meetup");
-    expect(body).toContain(`UID:${event.id}-2026-02-14@sortitionusa.org`);
+    // The series' UID, under this deployment's own domain, plus the
+    // RECURRENCE-ID naming which occurrence this download is — so a
+    // subscriber who has both sees one meeting, not two.
+    expect(body).toContain(`UID:${event.id}@sortitionusa.org`);
+    expect(body).toContain("RECURRENCE-ID;TZID=America/New_York:20260214T180000");
   });
 
   it("404s for a date that isn't a real occurrence", async () => {

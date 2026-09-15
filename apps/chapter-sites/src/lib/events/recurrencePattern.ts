@@ -13,8 +13,14 @@ import type { RecurrenceAnchor } from "../db/types";
  * the number on the calendar, the weekday's position in the month, or the end
  * of the month. The rest is read off the date, here — the labels the form
  * renders and the anchor the action stores come from the same two functions.
+ *
+ * What is on offer is also what the calendar feed can publish. Each pattern
+ * here has one RRULE spelling in src/lib/events/rrule.ts and no second reading
+ * of it, which is why "the 29th" is not among them: BYMONTHDAY=29 skips a
+ * February that the site would still be showing a meeting in. A date that far
+ * into the month is offered the end of the month or its weekday instead.
  */
-export type RecurrencePattern = "date" | "weekday" | "last";
+export type RecurrencePattern = "date" | "weekday" | "last" | "month_end";
 
 export interface RecurrencePatternOption {
   value: RecurrencePattern;
@@ -59,6 +65,18 @@ function isLastOfItsWeekday(at: CalendarDate): boolean {
   return at.day + 7 > daysInMonth(at.year, at.month);
 }
 
+function isLastDayOfMonth(at: CalendarDate): boolean {
+  return at.day === daysInMonth(at.year, at.month);
+}
+
+/**
+ * The highest day-of-month every month has.
+ *
+ * A series anchored past this has no RRULE that keeps it: BYMONTHDAY=31 skips
+ * the months without a 31st rather than sliding to the end of them.
+ */
+const LAST_UNIVERSAL_DAY = 28;
+
 function ordinal(n: number): string {
   const teens = n % 100;
   if (teens >= 11 && teens <= 13) return `${n}th`;
@@ -84,19 +102,25 @@ export function recurrencePatternOptions(date: string | null): RecurrencePattern
       { value: "date", label: "Same day of the month (e.g. the 14th)" },
       { value: "weekday", label: "Same weekday position (e.g. 2nd Tuesday)" },
       { value: "last", label: "Last of the month (e.g. last Tuesday)" },
+      { value: "month_end", label: "Last day of the month" },
     ];
   }
 
   const weekday = WEEKDAYS[weekdayOf(at)];
   const position = positionOf(at);
-  const options: RecurrencePatternOption[] = [
-    { value: "date", label: `Same day of the month (the ${ordinal(at.day)})` },
-  ];
+  const options: RecurrencePatternOption[] = [];
+
+  if (at.day <= LAST_UNIVERSAL_DAY) {
+    options.push({ value: "date", label: `Same day of the month (the ${ordinal(at.day)})` });
+  }
   if (position <= 4) {
     options.push({ value: "weekday", label: `Same weekday position (${ordinal(position)} ${weekday})` });
   }
   if (isLastOfItsWeekday(at)) {
     options.push({ value: "last", label: `Last of the month (last ${weekday})` });
+  }
+  if (isLastDayOfMonth(at)) {
+    options.push({ value: "month_end", label: "Last day of the month" });
   }
   return options;
 }
@@ -108,20 +132,24 @@ export function recurrencePatternOptions(date: string | null): RecurrencePattern
  * last Sunday has nothing to follow once the date is a second Monday. What it
  * doesn't change is what the organizer meant. "Same weekday position" and "last
  * of the month" are one intent — repeat by weekday — split only by whether the
- * month has a fifth one, so each falls back to the other before falling back to
- * the day of the month. Every date can follow its own day of the month, so this
- * always lands somewhere.
+ * month has a fifth one, so each falls back to the other first. A day of the
+ * month past the 28th is no longer on offer at all, and the nearest thing to
+ * "the 31st" is the end of the month, so that is what it reaches for.
  */
 const FALLBACKS: Record<RecurrencePattern, RecurrencePattern[]> = {
-  date: ["date"],
-  weekday: ["weekday", "last", "date"],
-  last: ["last", "weekday", "date"],
+  date: ["date", "month_end", "last", "weekday"],
+  weekday: ["weekday", "last", "date", "month_end"],
+  last: ["last", "weekday", "date", "month_end"],
+  month_end: ["month_end", "last", "date", "weekday"],
 };
 
 export function nearestOfferedPattern(pattern: string, date: string | null): RecurrencePattern {
-  const offered = new Set(recurrencePatternOptions(date).map((option) => option.value));
-  const preference = FALLBACKS[pattern as RecurrencePattern] ?? ["date"];
-  return preference.find((candidate) => offered.has(candidate)) ?? "date";
+  const offered = recurrencePatternOptions(date);
+  const names = new Set(offered.map((option) => option.value));
+  const preference = FALLBACKS[pattern as RecurrencePattern] ?? FALLBACKS.date;
+  // Not `?? "date"`: a start date past the 28th isn't offered its own day of
+  // the month, so the last resort has to be something the form actually drew.
+  return preference.find((candidate) => names.has(candidate)) ?? offered[0]?.value ?? "date";
 }
 
 /** Whether the form would have offered this pattern for this date. */
@@ -136,6 +164,7 @@ export function recurrenceFromPattern(
 ): { anchor: RecurrenceAnchor; weekday: number | null; ordinal: number | null } {
   const at = parseDate(date);
   if (pattern === "date" || !at) return { anchor: "date", weekday: null, ordinal: null };
+  if (pattern === "month_end") return { anchor: "month_end", weekday: null, ordinal: null };
   if (pattern === "last") return { anchor: "weekday", weekday: weekdayOf(at), ordinal: -1 };
 
   const position = positionOf(at);

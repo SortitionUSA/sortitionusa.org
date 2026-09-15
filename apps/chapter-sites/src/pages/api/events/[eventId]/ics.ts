@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { getEventById } from "../../../../lib/db/events";
 import { expandOccurrences } from "../../../../lib/events/occurrences";
+import { resolveChapterTimezone } from "../../../../lib/time/timezones";
 import { buildIcsCalendar } from "../../../../lib/events/ics";
 import { hasChapterAccess } from "../../../../lib/rbac/authorize";
 
@@ -57,7 +58,13 @@ export const GET: APIRoute = async ({ params, url, locals }) => {
       ? `${tenant.chapter.display_name} meeting location — see ${url.origin}/location`
       : (event.location_text ?? "");
 
-  const ics = buildIcsCalendar(event, occurrence, location);
+  const ics = buildIcsCalendar({
+    event,
+    occurrence,
+    timezone: resolveChapterTimezone(tenant.chapter.timezone),
+    location,
+    rootDomain: env.ROOT_DOMAIN,
+  });
 
   return new Response(ics, {
     headers: {

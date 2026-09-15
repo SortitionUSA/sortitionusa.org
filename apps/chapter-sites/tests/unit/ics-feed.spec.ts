@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildIcsFeed, feedEntries } from "../../src/lib/events/icsFeed";
+import { buildIcsFeed } from "../../src/lib/events/icsFeed";
 import { buildIcsCalendar } from "../../src/lib/events/ics";
-import { expandOccurrences } from "../../src/lib/events/occurrences";
 import type { ChapterRow, EventRow } from "../../src/lib/db/types";
 
 const NOW = new Date("2026-09-14T12:00:00Z");
 const TZ = "America/New_York";
+const ROOT = "sortitionusa.org";
 
 /** What a calendar client does before reading a property: undo RFC 5545's
  * 75-octet line folding. */
@@ -64,55 +64,6 @@ function event(overrides: Partial<EventRow> = {}): EventRow {
   };
 }
 
-describe("the feed window", () => {
-  it("carries a recurring series far enough ahead to survive between fetches", () => {
-    const entries = feedEntries([event({ recurrence_type: "monthly" })], TZ, NOW);
-    // Monthly, so more than a year of them — a calendar that only ever held
-    // the current month would look empty to anyone planning ahead.
-    expect(entries.length).toBeGreaterThan(12);
-  });
-
-  it("keeps the recent past, so an event this month doesn't vanish mid-month", () => {
-    const entries = feedEntries([event({ start_date: "2026-09-01" })], TZ, NOW);
-    expect(entries.map((e) => e.occurrence.date)).toContain("2026-09-01");
-  });
-
-  it("orders every event's occurrences together, by time", () => {
-    const entries = feedEntries(
-      [event({ id: "b", start_date: "2026-10-01" }), event({ id: "a", start_date: "2026-09-20" })],
-      TZ,
-      NOW,
-    );
-    const times = entries.map((e) => e.occurrence.startUtc.getTime());
-    expect([...times].sort((x, y) => x - y)).toEqual(times);
-  });
-});
-
-describe("the feed agrees with the site", () => {
-  /*
-   * The reason the feed expands occurrences instead of emitting RRULE. A
-   * monthly event on the 31st is clamped to the last day of a short month by
-   * expandOccurrences; `RRULE:FREQ=MONTHLY;BYMONTHDAY=31` skips that month
-   * instead. Expressing our rules as RRULE would mean writing them twice, and
-   * this is the case where the two answers differ.
-   */
-  it("shows the clamped day a short month gets, as the calendar page does", () => {
-    const monthly = event({ start_date: "2026-01-31", recurrence_type: "monthly" });
-    const entries = feedEntries([monthly], TZ, new Date("2026-02-01T12:00:00Z"));
-    const dates = entries.map((e) => e.occurrence.date);
-
-    expect(dates).toContain("2026-02-28");
-    // And it is the same list the page renders, from the same function.
-    const fromPage = expandOccurrences(
-      monthly,
-      TZ,
-      new Date("2026-02-01T00:00:00Z"),
-      new Date("2026-03-01T00:00:00Z"),
-    ).map((o) => o.date);
-    expect(dates.filter((d) => fromPage.includes(d))).toEqual(fromPage);
-  });
-});
-
 describe("buildIcsFeed", () => {
   it("is a calendar a client can name and re-poll", () => {
     const ics = buildIcsFeed({
@@ -120,6 +71,7 @@ describe("buildIcsFeed", () => {
       events: [event()],
       timezone: TZ,
       origin: "https://dc.sortitionusa.org",
+      rootDomain: ROOT,
       now: NOW,
     });
 
@@ -133,44 +85,104 @@ describe("buildIcsFeed", () => {
     expect(ics).toContain("\r\n");
   });
 
-  it("gives an occurrence the same UID the single-event download does", () => {
+  it("gives the series the UID the single-occurrence download overrides", () => {
     // A person who added one occurrence by hand and later subscribed has the
-    // same meeting twice; calendars deduplicate by UID, so two spellings
-    // would show it doubled.
-    const one = event();
-    const occurrence = expandOccurrences(
-      one,
-      TZ,
-      new Date("2026-09-22T00:00:00Z"),
-      new Date("2026-09-23T00:00:00Z"),
-    )[0]!;
+    // same meeting from two sources; calendars deduplicate by UID. The
+    // download names the same series and says which instance it is, so it
+    // lands as an override rather than a second meeting.
+    const one = event({ recurrence_type: "monthly", start_date: "2026-09-22" });
+    const occurrence = {
+      date: "2026-09-22",
+      startUtc: new Date("2026-09-22T22:30:00Z"),
+      endUtc: new Date("2026-09-22T23:30:00Z"),
+    };
 
-    const single = buildIcsCalendar(one, occurrence, "Community hall", NOW);
+    const single = buildIcsCalendar({
+      event: one,
+      occurrence,
+      timezone: TZ,
+      location: "Community hall",
+      rootDomain: ROOT,
+      now: NOW,
+    });
     const feed = buildIcsFeed({
       chapter: chapter(),
       events: [one],
       timezone: TZ,
       origin: "https://dc.sortitionusa.org",
+      rootDomain: ROOT,
       now: NOW,
     });
 
-    const uid = `UID:ev-1-2026-09-22@sortitionusa.org`;
-    expect(single).toContain(uid);
-    expect(feed).toContain(uid);
+    expect(single).toContain("UID:ev-1@sortitionusa.org");
+    expect(feed).toContain("UID:ev-1@sortitionusa.org");
+    expect(single).toContain("RECURRENCE-ID;TZID=America/New_York:20260922T183000");
+    // Only the feed carries the series rule; the download is one instance of
+    // it. (Both carry the VTIMEZONE's own yearly RRULEs, hence the FREQ here.)
+    expect(feed).toContain("RRULE:FREQ=MONTHLY;BYMONTHDAY=22");
+    expect(single).not.toContain("RRULE:FREQ=MONTHLY");
+  });
+
+  it("mints UIDs under the deployment's own domain", () => {
+    const feed = buildIcsFeed({
+      chapter: chapter(),
+      events: [event()],
+      timezone: TZ,
+      origin: "https://dc.sortitionusa.dev",
+      rootDomain: "sortitionusa.dev",
+      now: NOW,
+    });
+
+    // Staging and production are different calendars, and a shared UID would
+    // let one silently overwrite the other's events in a subscriber's client.
+    expect(feed).toContain("UID:ev-1@sortitionusa.dev");
+    expect(feed).not.toContain("@sortitionusa.org");
   });
 
   it("escapes text that would otherwise break the document", () => {
     const ics = buildIcsFeed({
-      chapter: chapter({ display_name: "DC; Chapter, one" }),
+      chapter: chapter(),
       events: [event({ title: "Meet; talk, plan", description: "Line one\r\nLine two" })],
       timezone: TZ,
       origin: "https://dc.sortitionusa.org",
+      rootDomain: ROOT,
       now: NOW,
     });
 
     expect(ics).toContain("SUMMARY:Meet\\; talk\\, plan");
     expect(ics).toContain("DESCRIPTION:Line one\\nLine two");
-    expect(ics).toContain("X-WR-CALNAME:DC\\; Chapter\\, one");
+  });
+
+  it("leaves the calendar's own name and description unescaped", () => {
+    // A client unescapes a value whose type it knows, and X-WR-* is
+    // registered nowhere — so an escaped comma is what a subscriber reads the
+    // calendar as being called, backslash and all.
+    const ics = buildIcsFeed({
+      chapter: chapter({ display_name: "DC; Chapter, one", description: "Ward 1, DC; since 2026" }),
+      events: [],
+      timezone: TZ,
+      origin: "https://dc.sortitionusa.org",
+      rootDomain: ROOT,
+      now: NOW,
+    });
+
+    expect(ics).toContain("X-WR-CALNAME:DC; Chapter, one");
+    expect(ics).toContain("NAME:DC; Chapter, one");
+    expect(ics).toContain("X-WR-CALDESC:Ward 1, DC; since 2026");
+  });
+
+  it("still escapes what would break the line rather than the value", () => {
+    const ics = buildIcsFeed({
+      chapter: chapter({ display_name: "DC \\ Chapter", description: "One\r\nTwo" }),
+      events: [],
+      timezone: TZ,
+      origin: "https://dc.sortitionusa.org",
+      rootDomain: ROOT,
+      now: NOW,
+    });
+
+    expect(ics).toContain("X-WR-CALNAME:DC \\\\ Chapter");
+    expect(ics).toContain("X-WR-CALDESC:One\\nTwo");
   });
 
   it("points a meeting-location event at the page that renders it", () => {
@@ -179,6 +191,7 @@ describe("buildIcsFeed", () => {
       events: [event({ location_type: "meeting_location", location_text: null })],
       timezone: TZ,
       origin: "https://dc.sortitionusa.org",
+      rootDomain: ROOT,
       now: NOW,
     });
 
@@ -196,6 +209,7 @@ describe("buildIcsFeed", () => {
       events: [],
       timezone: TZ,
       origin: "https://dc.sortitionusa.org",
+      rootDomain: ROOT,
       now: NOW,
     });
 

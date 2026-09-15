@@ -6,6 +6,10 @@
 #
 # Callers: deploy-staging.yml, deploy-production.yml
 #
+# Callers must also carry the `deploy-<environment>` concurrency group at
+# workflow level. It cannot live on the job here: a job that asks for the
+# group its own run is already holding waits for itself forever.
+#
 # Callers must pass `secrets: inherit`, which covers CLOUDFLARE_API_TOKEN.
 # CLOUDFLARE_ACCOUNT_ID is a *variable*, not a secret: it is an account
 # identifier that appears in dashboard URLs and grants nothing without a
@@ -47,12 +51,6 @@ jobs:
     environment:
       name: ${{ inputs.environment }}
       url: ${{ inputs.url }}
-    # Deploys to one environment are serialised rather than cancelled — a run
-    # killed between `d1 migrations apply` and `wrangler deploy` would leave a
-    # migrated database in front of the previous Worker.
-    concurrency:
-      group: deploy-${{ inputs.environment }}
-      cancel-in-progress: false
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

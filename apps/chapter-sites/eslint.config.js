@@ -49,6 +49,22 @@ export default tseslint.config(
     },
   },
   {
+    // The preview entry is plain ESM rather than TypeScript because it is
+    // copied into a built bundle rather than compiled with it — see
+    // scripts/build-preview-entry.mjs — so the Workers globals it uses have to
+    // be named here, the same way scripts/ names Node's above.
+    files: ["preview/entry/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        crypto: "readonly",
+        Headers: "readonly",
+        Request: "readonly",
+        TextEncoder: "readonly",
+        URL: "readonly",
+      },
+    },
+  },
+  {
     // Every action is a mutation, and every mutation needs a capability check.
     // defineChapterAction/defineGlobalAction take the capability as a required
     // argument, so an unguarded action can't be written; raw defineAction is

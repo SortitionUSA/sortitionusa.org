@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json.schemastore.org/wrangler.json",
+  // Deployed on its own, not by the app's workflows:
+  //   npx wrangler deploy --config preview/router/wrangler.jsonc
+  //   printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --config preview/router/wrangler.jsonc
+  // It changes about as often as the zone does, which is to say never; the
+  // per-branch part of a preview is a version upload against the *app's*
+  // preview environment, and needs nothing here.
+  "name": "local-chapter-sites-preview-router",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  // The router has no hostname of its own to serve and nothing to preview.
+  "preview_urls": false,
+  // A zone of its own, so this pattern cannot overlap the app's. Needs a
+  // proxied wildcard DNS record for *.sortitionusa-previews.dev — one record
+  // covers every branch and every chapter, because each preview's tenants sit
+  // one label deep rather than nested under the branch.
+  "routes": [
+    {
+      "pattern": "*.sortitionusa-previews.dev/*",
+      "zone_name": "sortitionusa-previews.dev",
+    },
+  ],
+  "vars": {
+    "PREVIEWS_ROOT_DOMAIN": "sortitionusa-previews.dev",
+    // The app's preview Worker, whose alias URLs are `<alias>-<name>.<sub>
+    // .workers.dev`. Kept short deliberately: the alias and this name share
+    // one 63-character DNS label, and a branch name is the half nobody is
+    // going to shorten on request.
+    "PREVIEW_WORKER_NAME": "lcs-preview",
+    // The account's workers.dev subdomain — Workers & Pages → Subdomain in
+    // the dashboard.
+    "PREVIEW_WORKERS_SUBDOMAIN": "REPLACE_WITH_WORKERS_DEV_SUBDOMAIN",
+  },
+}

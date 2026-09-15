@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { requireCapability, type AuthLocals } from "../../src/lib/rbac/authorize";
+import { accessibleAdminNav, requireCapability, type AuthLocals } from "../../src/lib/rbac/authorize";
+import { ADMIN_NAV_CAPABILITIES } from "../../src/lib/rbac/capabilities";
 import type { UserRoleRow } from "../../src/lib/db/types";
 
 function role(overrides: Partial<UserRoleRow>): UserRoleRow {
@@ -105,5 +106,25 @@ describe("requireCapability", () => {
       { chapterId: "other-chapter" },
     );
     expect(result).toBeNull();
+  });
+});
+
+describe("the admin sections a page refuses are the ones the nav withheld", () => {
+  // Each admin page guards itself with the capability ADMIN_NAV_CAPABILITIES
+  // names for it, which is the only reason the sidebar can be trusted. Checked
+  // from both ends here: typing the URL of a section that wasn't offered has
+  // to 403, and every section that was offered has to open.
+  it.each(["admin", "coordinator", "editor", "member"] as const)("for a chapter %s", (name) => {
+    const roles = [role({ chapter_id: CHAPTER.id, role: name })];
+    const offered = new Set(accessibleAdminNav(roles, CHAPTER.id).map((item) => item.href));
+
+    for (const item of ADMIN_NAV_CAPABILITIES) {
+      const denied = requireCapability(locals({ roles }), item.capability);
+      if (offered.has(item.href)) {
+        expect(denied, `${name} ${item.href}`).toBeNull();
+      } else {
+        expect(denied?.status, `${name} ${item.href}`).toBe(403);
+      }
+    }
   });
 });

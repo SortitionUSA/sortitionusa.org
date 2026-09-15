@@ -31,9 +31,11 @@ capture their token instead of calling Resend.
 
 This is where the security-relevant behaviour is pinned: magic-link issuance
 and throttling, token expiry and single use, login CSRF (`login-csrf.spec.ts`),
-the SSO handoff and its nonce, session host-scoping, RBAC, membership, and
-media access control. When you fix a security bug, the regression test almost
-certainly belongs here.
+the SSO handoff and its nonce, session host-scoping, RBAC, membership, media
+access control, and the app-wide security headers
+(`security-headers.spec.ts` — the wrapper in `src/middleware.ts` runs here, so
+the header text needs no browser). When you fix a security bug, the regression
+test almost certainly belongs here.
 
 ## End-to-end (`tests/e2e/`)
 
@@ -129,3 +131,14 @@ Helpers in `tests/e2e/helpers.ts`:
   the loop.
 - A security fix → integration, always, plus e2e if the browser is part of the
   story.
+
+The question a browser test has to answer is _what does the browser do with
+this_. A response header, a status code, a capability decision and the contents
+of an option list are all the same in Chromium as they are in workerd, so
+asserting them there buys a slower copy of a test that belongs a tier down —
+which is a real cost, because the suite is serial. The rule that sorts the
+close cases: if the assertion would read identically against a `Response`
+object, it isn't an e2e test. What does earn the tier is the part only a
+browser has — cookie prefixes and `Secure`, `securitypolicyviolation` events,
+Tom Select and flatpickr, a context with `javaScriptEnabled: false`, Astro's
+own router above the middleware, and any journey that crosses hosts.

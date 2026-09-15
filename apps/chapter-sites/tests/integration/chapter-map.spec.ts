@@ -68,11 +68,29 @@ describe("routing the chapter map", () => {
     expect(rewrittenTo).toBeUndefined();
   });
 
-  it("404s the /global rewrite target asked for directly", async () => {
+  it("404s the /global rewrite target asked for directly, on either host", async () => {
     // /global/* is a rewrite target, never a URL. Reachable directly it would
-    // be a second address for the same page on every tenant's host.
-    expect((await route(`${GLOBAL}/global`)).status).toBe(404);
-    expect((await route(`${GLOBAL}/global/admin/chapters`)).status).toBe(404);
+    // be a second address for the same page on every tenant's host — so a
+    // chapter's own host has to refuse it as flatly as the global one does,
+    // and never reach the page underneath.
+    await seedChapter(env.DB, { slug: "map-global-guard", displayName: "Guard" });
+
+    for (const origin of [GLOBAL, "https://map-global-guard.sortitionusa.org"]) {
+      for (const path of ["/global", "/global/admin", "/global/admin/chapters", "/global/admin/roles"]) {
+        const { status, rewrittenTo } = await route(`${origin}${path}`);
+        expect(status, `${origin}${path}`).toBe(404);
+        expect(rewrittenTo, `${origin}${path}`).toBeUndefined();
+      }
+    }
+  });
+
+  it("still serves the pages those targets stand behind", async () => {
+    // The block is on the incoming path only: the rewrite itself is how the
+    // global admin pages are reached at all.
+    const { status, rewrittenTo } = await route(`${GLOBAL}/admin/chapters`);
+
+    expect(status).toBe(200);
+    expect(rewrittenTo).toBe("/global/admin/chapters");
   });
 });
 

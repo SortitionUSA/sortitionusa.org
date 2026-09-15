@@ -9,12 +9,13 @@ For how the CI/CD workflows themselves fit together, see
 
 ## What an environment is
 
-Two are defined, in the `env` block of `wrangler.jsonc`:
+Three are defined, in the `env` block of `wrangler.jsonc`:
 
-|            | Worker                        | D1                               | R2                                  | Root domain        |
-| ---------- | ----------------------------- | -------------------------------- | ----------------------------------- | ------------------ |
-| staging    | `local-chapter-sites-staging` | `local-chapter-sites-db-staging` | `local-chapter-sites-media-staging` | `sortitionusa.dev` |
-| production | `local-chapter-sites`         | `local-chapter-sites-db`         | `local-chapter-sites-media`         | `sortitionusa.org` |
+|            | Worker                        | D1                               | R2                                  | Root domain                 |
+| ---------- | ----------------------------- | -------------------------------- | ----------------------------------- | --------------------------- |
+| preview    | `lcs-preview`                 | `local-chapter-sites-db-preview` | `local-chapter-sites-media-preview` | `sortitionusa-previews.dev` |
+| staging    | `local-chapter-sites-staging` | `local-chapter-sites-db-staging` | `local-chapter-sites-media-staging` | `sortitionusa.dev`          |
+| production | `local-chapter-sites`         | `local-chapter-sites-db`         | `local-chapter-sites-media`         | `sortitionusa.org`          |
 
 The top level of `wrangler.jsonc` is neither — it is the local environment for
 `npm run dev`, `npm run preview` and the test suites, and deploys nothing.
@@ -180,6 +181,61 @@ zone for:
 Then log in at `https://local.<root domain>` as the admin you seeded, and add
 chapters through the Chapters page. Adding a chapter is always two steps: create
 it in the UI, then add its DNS record. No redeploy is needed for a new chapter.
+
+## Branch previews
+
+`preview` is not a deployment in the sense the other two are: nothing is ever
+promoted there, so the Worker it names has no routes and serves no traffic of
+its own. CI uploads a _version_ per pull request, and each one is reachable at
+its own set of hostnames. How that works — and why it needs a second Worker —
+is [preview/README.md](../preview/README.md).
+
+Setting it up, once:
+
+1. **A zone of its own**, `sortitionusa-previews.dev`, with a **proxied
+   wildcard** DNS record. One record covers every branch and every chapter,
+   because a preview's tenants sit one label deep rather than nested under the
+   branch — which is also what keeps them inside Universal SSL.
+2. **Enable the account's workers.dev subdomain** and note it. The preview
+   environment is the one place `preview_urls` is on, because a version's alias
+   URL is the only way the router can reach it.
+3. **Deploy the router** and give it the shared secret:
+
+   ```bash
+   npx wrangler deploy --config preview/router/wrangler.jsonc
+   printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --config preview/router/wrangler.jsonc
+   ```
+
+   Set `PREVIEW_WORKERS_SUBDOMAIN` in that config to the subdomain from step 2.
+
+4. **The same secret on the app's preview Worker**, which is what makes it
+   believe a forwarded hostname:
+
+   ```bash
+   printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --env preview
+   ```
+
+5. **Bootstrap the environment with `deploy: false`** — a preview wants the
+   database, the bucket and the Resend secret, and has nothing to deploy. Then
+   commit the `database_id` it prints, as for any other environment.
+
+A pull request from a fork gets no preview: it needs the Cloudflare token,
+which GitHub withholds from a fork's run.
+
+### The shared database
+
+Every branch reads one D1. A migration on any branch therefore lands for every
+other open preview at once, and stays after that branch is abandoned — this
+repo does not hold its migrations to being backward-compatible, so treat one as
+a shared event rather than a private change.
+
+**Reset preview data** (Actions → Run workflow) is the way back: it drops every
+table, replays the migrations as they stand on the ref you run it from, reseeds
+the fixtures the browser suite uses, and grants one email address the global
+admin role so there is a way in. It only ever touches `preview`.
+
+The alternative is a database per branch, which costs one of the ten a free
+Cloudflare account gets and needs the `database_id` patched per upload.
 
 ## Adding a third environment
 

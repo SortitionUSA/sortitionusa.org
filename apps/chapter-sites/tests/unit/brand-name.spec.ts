@@ -8,11 +8,33 @@ const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 /**
  * The name is "Sortition USA", two words — docs/design-system.md#7-words.
  * The closed-up spelling is legitimate only where a space would be illegal:
- * hostnames (sortitionusa.org, sortitionusa.test) and identifiers. Excluding a
- * following "." or "/" is what lets a URL through while still catching prose,
- * which is the only distinction that matters here.
+ * hostnames and identifiers. Excluding a following "." or "/" is what lets a
+ * URL through while still catching prose, which is the only distinction that
+ * matters here.
  */
 const CLOSED_UP = /\bSortition-?USA\b(?![./])/i;
+
+/**
+ * Except that a domain of ours may carry on past the name — the previews zone
+ * does — and then the name is followed by a hyphen, which reads exactly like
+ * prose that closed the name up and kept going.
+ *
+ * So the domains are named, and taken out of a line before it is read as
+ * prose. Widening the pattern to allow a following hyphen would have been one
+ * character, and would have let "SortitionUSA-branded" through everywhere for
+ * the sake of one zone. A list has to be added to, which is the correct amount
+ * of friction for inventing a new domain.
+ */
+const OUR_DOMAINS = [
+  "sortitionusa-previews.dev",
+  "sortitionusa.org",
+  "sortitionusa.dev",
+  "sortitionusa.test",
+];
+
+function withoutOurDomains(line: string): string {
+  return OUR_DOMAINS.reduce((rest, domain) => rest.replaceAll(domain, ""), line);
+}
 
 /**
  * Scanned as text, not as code: the wrong spelling is just as wrong in a
@@ -53,7 +75,9 @@ describe("the organization is spelled Sortition USA", () => {
     const offending = files.flatMap((file) =>
       readFileSync(join(repoRoot, file), "utf8")
         .split("\n")
-        .flatMap((line, index) => (CLOSED_UP.test(line) ? [`${file}:${index + 1}: ${line.trim()}`] : [])),
+        .flatMap((line, index) =>
+          CLOSED_UP.test(withoutOurDomains(line)) ? [`${file}:${index + 1}: ${line.trim()}`] : [],
+        ),
     );
 
     expect(offending, 'write "Sortition USA" with a space').toEqual([]);

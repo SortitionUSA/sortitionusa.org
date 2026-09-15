@@ -51,9 +51,9 @@ export interface ChapterLevel {
 }
 
 /**
- * In order. The order is the scale — the map legend and the Design form both
- * render this list as-is, so it reads from "not looked at" through the three
- * tiers, with the one non-tier standing last.
+ * In order. The order is the scale — the Design form renders this list as-is
+ * and the map's legend renders the part of it in use, so it reads from "not
+ * looked at" through the three tiers, with the one non-tier standing last.
  *
  * Every colour here is derived by the rules in docs/design-system.md and
  * checked by tests/unit/level-contrast.spec.ts, which fails on a pairing that
@@ -183,4 +183,21 @@ export function levelStyle(key: string): string {
     `--level-wash: ${level.wash}`,
     `--level-ink: ${level.ink}`,
   ].join("; ");
+}
+
+/**
+ * The levels among `keys`, in the scale's own order.
+ *
+ * The map's legend is a key to the map rather than a statement of the scale:
+ * a swatch for a level nothing on the page wears sends a reader hunting for a
+ * colour that isn't there, and on a map with two chapters that is most of the
+ * legend. The Design form is where the whole list belongs, because there every
+ * entry is a choice you can make.
+ *
+ * Keys run through `getChapterLevel` first, so a state shaded by the read-side
+ * fallback is keyed by the level it was actually drawn in.
+ */
+export function levelsAmong(keys: Iterable<string>): ChapterLevel[] {
+  const shown = new Set([...keys].map((key) => getChapterLevel(key).key));
+  return CHAPTER_LEVELS.filter((level) => shown.has(level.key));
 }

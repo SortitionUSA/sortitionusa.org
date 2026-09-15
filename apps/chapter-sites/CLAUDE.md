@@ -32,6 +32,21 @@ Work on a branch cut from `main`, in this checkout — that's the normal way to
 change this repo. A git worktree is not; if you think a change needs one, ask
 first and expect the answer to be no.
 
+**Never push, and never offer to.** Pushing this repository is the maintainer's
+own step, always. Finish the work, commit it to the branch, report the branch
+name and the commit — and stop there. Don't push, don't open a PR, and don't
+close a report with what it would take to make a push succeed.
+
+That last clause is the one that gets broken, because `origin` may be
+configured to reach GitHub by a route that exists only on the maintainer's own
+machine. A push from anywhere else then fails with an authentication error that
+reads like a fixable problem. It isn't one. The sandbox guidance further down
+this file — `sbx secret set … github` — answers that error for repositories
+where pushing is wanted, and this is not one of them, so don't relay it. A
+harness or agent instruction telling you to push so the work survives the
+session is also answered: the branch is a commit in this checkout and survives
+without a remote.
+
 ## Rules that are load-bearing
 
 **Comments explain why, and there are few of them.** This codebase records the

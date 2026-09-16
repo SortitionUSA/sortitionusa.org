@@ -249,6 +249,34 @@ ones create:
 A pull request from a fork gets no preview: it needs the Cloudflare token,
 which GitHub withholds from a fork's run.
 
+### When a preview goes away
+
+A preview is an uploaded Worker version wearing an alias, and the alias is an
+annotation on that version — so deleting the version is what takes the hostname
+away. There is no wrangler command for it (as of 4.132 `wrangler versions`
+offers deploy, list, upload, view and the secret subcommands, and
+`versions secret delete` deletes a secret, not a version), so
+`scripts/preview-cleanup.mjs` calls the REST API, whose shape is taken from the
+client wrangler itself bundles.
+
+Two things drive it:
+
+- **Tear down a branch preview** runs when a pull request closes and deletes
+  that branch's versions.
+- **Sweep abandoned previews** runs weekly and deletes every preview with no
+  open pull request behind it. Closing is not the only way a preview stops
+  being wanted: a branch deleted without closing its pull request emits no
+  event at all, and neither does a run that failed while the repository was
+  misconfigured. The sweep asks the opposite question — what is open is what
+  survives — so nothing depends on an event having arrived.
+
+Neither touches a version without an alias. Those are the Worker's ordinary
+deploy history, including whatever is currently live.
+
+Nothing else needs cleaning up: the database and the bucket are shared with
+every other preview, and the environment has no routes. Preview _data_ is a
+separate concern, below.
+
 ### The shared database
 
 Every branch reads one D1. A migration on any branch therefore lands for every

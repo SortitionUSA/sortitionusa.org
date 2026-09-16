@@ -45,7 +45,13 @@ export default tseslint.config(
     // pulled from the `globals` package, which is only here transitively.
     files: ["scripts/**/*.mjs"],
     languageOptions: {
-      globals: { Buffer: "readonly", URL: "readonly", console: "readonly", process: "readonly" },
+      globals: {
+        Buffer: "readonly",
+        URL: "readonly",
+        console: "readonly",
+        fetch: "readonly",
+        process: "readonly",
+      },
     },
   },
   {

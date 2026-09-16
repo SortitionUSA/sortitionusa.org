@@ -11,6 +11,8 @@ the workflows themselves.
 | `deploy-staging.yml`        | push to `main`                  | Validates, then deploys the `staging` environment.                            |
 | `deploy-production.yml`     | push to `env/production`        | Validates, backs up D1, then deploys the `production` environment.            |
 | `preview.yml`               | PR into `main`/`env/production` | Uploads a version per branch and comments its preview URL. Skipped for forks. |
+| `preview-teardown.yml`      | PR closed                       | Deletes the versions wearing that branch's preview alias.                     |
+| `preview-sweep.yml`         | weekly / manual                 | Deletes every preview with no open pull request behind it.                    |
 | `reset-preview-data.yml`    | manual                          | Drops, re-migrates and reseeds the shared preview database.                   |
 | `bootstrap-environment.yml` | manual                          | One-time setup of an environment: resources, first deploy, first admin.       |
 | `_validate.yml`             | called                          | **Internal.** Shared validation.                                              |

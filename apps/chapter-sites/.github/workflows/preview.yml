@@ -42,6 +42,7 @@ jobs:
       # that runs commands.
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       PREVIEWS_ROOT_DOMAIN: sortitionusa-previews.dev
+      PREVIEW_WORKER_NAME: lcs-preview
     steps:
       - uses: actions/checkout@v7
 
@@ -63,21 +64,13 @@ jobs:
             exit 1
           fi
 
-      # One label holds `<alias>-lcs-preview`, so the alias gets what is left of
-      # 63. Runs of anything that isn't a letter or digit collapse to a single
-      # hyphen, which is also what keeps a doubled hyphen out of the alias — the
-      # router splits the branch from the tenant on the first `--`, and a slug
-      # is allowed to contain one.
+      # Derived by the same script the teardown uses, so the name this run
+      # creates is the name that run looks for — see scripts/preview-alias.mjs.
       - name: Work out the alias
         id: alias
         run: |
           set -euo pipefail
-          alias=$(printf '%s' "$HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g')
-          alias=$(printf '%s' "$alias" | cut -c1-51 | sed -E 's/^-+//; s/-+$//')
-          if [ -z "$alias" ]; then
-            echo "::error::Branch '$HEAD_REF' leaves nothing usable as a preview alias."
-            exit 1
-          fi
+          alias=$(node scripts/preview-alias.mjs "$HEAD_REF" "$PREVIEW_WORKER_NAME")
           {
             echo "alias=$alias"
             echo "prefix=$alias--"

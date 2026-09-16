@@ -49,11 +49,14 @@ export function feedLocation(event: EventRow, chapter: ChapterRow, origin: strin
  * A chapter's `display_name` is often just its place — "DC" — which is clear on
  * the chapter's own site and says nothing in a sidebar next to someone's work
  * and family calendars. A name that already says Sortition USA isn't told twice.
+ * Outside production the deployment leads, because a staging subscription is
+ * otherwise the same name as the real one, sitting beside it.
  */
-export function calendarName(chapter: ChapterRow): string {
-  return /sortition usa/i.test(chapter.display_name)
+export function calendarName(chapter: ChapterRow, deployment: string): string {
+  const name = /sortition usa/i.test(chapter.display_name)
     ? chapter.display_name
-    : `${chapter.display_name} — Sortition USA`;
+    : `${chapter.display_name} · Sortition USA`;
+  return deployment === "production" ? name : `${deployment.toUpperCase()} - ${name}`;
 }
 
 /** The earliest year any DTSTART in the document will name. */
@@ -72,6 +75,8 @@ export interface IcsFeedOptions {
   origin: string;
   /** The domain UIDs are minted under — this deployment's, not the code's. */
   rootDomain: string;
+  /** `env.DEPLOYMENT`; anything but "production" labels the calendar's name. */
+  deployment: string;
   now?: Date;
 }
 
@@ -81,6 +86,7 @@ export function buildIcsFeed({
   timezone,
   origin,
   rootDomain,
+  deployment,
   now = new Date(),
 }: IcsFeedOptions): string {
   const lines = [
@@ -92,8 +98,8 @@ export function buildIcsFeed({
     // What the calendar is called once subscribed. Without it Google names
     // the calendar after the URL, which is either an opaque token or the word
     // "feed".
-    `X-WR-CALNAME:${escapeIcsCalendarText(calendarName(chapter))}`,
-    `NAME:${escapeIcsCalendarText(calendarName(chapter))}`,
+    `X-WR-CALNAME:${escapeIcsCalendarText(calendarName(chapter, deployment))}`,
+    `NAME:${escapeIcsCalendarText(calendarName(chapter, deployment))}`,
     `X-WR-CALDESC:${escapeIcsCalendarText(chapter.description)}`,
     `X-WR-TIMEZONE:${timezone}`,
     `REFRESH-INTERVAL;VALUE=DURATION:${REFRESH_INTERVAL}`,

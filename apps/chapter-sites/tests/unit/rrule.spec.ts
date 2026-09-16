@@ -77,6 +77,7 @@ function instantsFromFeed(row: EventRow, timezone: string, count: number): strin
     timezone,
     origin: "https://dc.sortitionusa.org",
     rootDomain: "sortitionusa.org",
+    deployment: "production",
     now: NOW,
   });
 

@@ -56,6 +56,12 @@
     },
   ],
   "vars": {
+    // Which deployment this is, for anything a person reads that must not pass
+    // for production when it isn't — a subscribed calendar called "DC ·
+    // Sortition USA" from staging is indistinguishable from the real one in a
+    // sidebar. Only "production" goes unlabelled, so an environment has to say
+    // so to lose the label; tests/unit/deployment.spec.ts checks each one does.
+    "DEPLOYMENT": "local",
     "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
     // The From header's display name. Per-environment on purpose: it is the
     // one part of a magic-link email a recipient reads before deciding
@@ -112,6 +118,7 @@
         },
       ],
       "vars": {
+        "DEPLOYMENT": "staging",
         // Sends from the staging domain rather than sortitionusa.org so test
         // traffic cannot touch the production sending reputation. Requires
         // sortitionusa.dev to be verified as its own Resend sending domain.
@@ -164,6 +171,7 @@
         },
       ],
       "vars": {
+        "DEPLOYMENT": "preview",
         // Its own verified sending domain, like the other two. A magic link
         // is the one email a recipient reads before deciding whether to trust
         // it, so the domain it comes from should be the one the link goes to.
@@ -205,6 +213,7 @@
         },
       ],
       "vars": {
+        "DEPLOYMENT": "production",
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
         "RESEND_FROM_NAME": "Sortition USA",
         "ROOT_DOMAIN": "sortitionusa.org",

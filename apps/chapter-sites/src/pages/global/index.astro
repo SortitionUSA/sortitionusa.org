@@ -5,7 +5,6 @@ import ChapterMap, { type MappedChapter } from "../../theme/components/ChapterMa
 import { requireCapabilityAnywhere } from "../../lib/rbac/authorize";
 import { listChapters } from "../../lib/db/chapters";
 import { US_STATES } from "../../lib/map/states";
-import { chapterHostname, siblingOrigin } from "../../lib/tenant/urls";
 import LevelBadge from "../../theme/components/LevelBadge.astro";
 import Heading from "../../theme/components/Heading.astro";
 import Link from "../../theme/components/Link.astro";
@@ -50,7 +49,7 @@ for (const chapter of chapters) {
   const entry: MappedChapter = {
     slug: chapter.slug,
     displayName: chapter.display_name,
-    url: siblingOrigin(Astro.url, chapterHostname(chapter.slug, env.ROOT_DOMAIN)),
+    url: locals.origins.chapter(chapter.slug),
     level: chapter.chapter_level,
   };
   byState.set(chapter.state_code, [...(byState.get(chapter.state_code) ?? []), entry]);
@@ -107,9 +106,7 @@ const unplaced = chapters.filter((chapter) => chapter.state_code === "");
               <span class="state-name unplaced">No state set</span>
               <span class="chapter-links">
                 <span class="chapter-entry">
-                  <Link href={siblingOrigin(Astro.url, chapterHostname(chapter.slug, env.ROOT_DOMAIN))}>
-                    {chapter.display_name}
-                  </Link>
+                  <Link href={locals.origins.chapter(chapter.slug)}>{chapter.display_name}</Link>
                   <LevelBadge level={chapter.chapter_level} />
                 </span>
               </span>

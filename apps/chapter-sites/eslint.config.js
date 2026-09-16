@@ -45,7 +45,30 @@ export default tseslint.config(
     // pulled from the `globals` package, which is only here transitively.
     files: ["scripts/**/*.mjs"],
     languageOptions: {
-      globals: { Buffer: "readonly", URL: "readonly", console: "readonly", process: "readonly" },
+      globals: {
+        Buffer: "readonly",
+        URL: "readonly",
+        console: "readonly",
+        fetch: "readonly",
+        process: "readonly",
+      },
+    },
+  },
+  {
+    // The preview entry is plain ESM rather than TypeScript because it is
+    // copied into a built bundle rather than compiled with it — see
+    // scripts/build-preview-entry.mjs — so the Workers globals it uses have to
+    // be named here, the same way scripts/ names Node's above.
+    files: ["preview/entry/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        crypto: "readonly",
+        Headers: "readonly",
+        Request: "readonly",
+        Response: "readonly",
+        TextEncoder: "readonly",
+        URL: "readonly",
+      },
     },
   },
   {

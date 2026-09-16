@@ -41,50 +41,72 @@ export function isServableHost(host: string, rootDomain: string): boolean {
 }
 
 /**
- * Derives the request's tenant from its Host header. `rootDomain` and
- * `globalSubdomain` come from wrangler vars, so the same code serves
- * production, staging and a local dev server without knowing which it is on.
+ * The tenant a Host header names: the label left of the root domain, with any
+ * preview prefix taken off — `dc` for `dc.sortitionusa.org`, and equally for
+ * `pr42--dc.<ROOT_DOMAIN>` where `PREVIEW_HOST_PREFIX` is `pr42--`.
+ *
+ * The prefix is configuration, never something found by searching the label
+ * for a separator. A slug may itself contain `--` (SLUG_PATTERN in
+ * src/actions/globalAdmin.ts is `/^[a-z][a-z0-9-]{1,30}$/`), so a search has
+ * two readings of `new--york` and picks the wrong one: the chapter `york`
+ * behind a prefix of `new--`. Stripping a prefix the deployment already knows
+ * has one reading, which is what keeps a hostname from naming a tenant other
+ * than the one it appears to.
+ *
+ * Where a prefix is configured it is also required: a label without it names
+ * nothing. Every hostname reaching a preview carries one — the router refuses
+ * the rest before they arrive — so the bare spelling is only ever a mistake,
+ * and answering it would serve a chapter under a hostname whose own redirects
+ * all lead somewhere else.
  */
-export async function resolveTenant(
-  db: D1Database,
-  host: string,
-  rootDomain: string,
-  globalSubdomain: string,
-  devOverrideSlug?: string,
-): Promise<Tenant> {
+export function tenantSlug(host: string, rootDomain: string, previewPrefix = ""): string {
   const hostname = host.split(":")[0]?.toLowerCase() ?? "";
   const rootLower = rootDomain.toLowerCase();
 
-  let slug: string;
-  if (devOverrideSlug) {
-    slug = devOverrideSlug.toLowerCase();
-  } else if (hostname === rootLower || hostname === `www.${rootLower}`) {
-    slug = "";
+  let label: string;
+  if (hostname === rootLower || hostname === `www.${rootLower}`) {
+    label = "";
   } else if (hostname.endsWith(`.${rootLower}`)) {
-    slug = hostname.slice(0, -(rootLower.length + 1));
+    label = hostname.slice(0, -(rootLower.length + 1));
   } else if (isLoopbackHost(hostname)) {
     // Local dev runs off the root domain entirely — `dc.localhost:4321` — so
     // the leftmost label stands in for the subdomain. See the README.
-    slug = hostname.split(".")[0] ?? "";
+    label = hostname.split(".")[0] ?? "";
   } else {
     // Unreachable in the app: isServableHost() 404s these in the middleware
-    // before resolution runs. Kept as an empty slug rather than a leftmost-
+    // before resolution runs. Kept as an empty label rather than a leftmost-
     // label guess so that if this is ever called directly, an unrecognized
     // host can't be talked into serving a chapter.
-    slug = "";
+    label = "";
   }
 
-  if (slug === globalSubdomain.toLowerCase()) {
+  const prefix = previewPrefix.toLowerCase();
+  if (!prefix) return label;
+  return label.startsWith(prefix) ? label.slice(prefix.length) : "";
+}
+
+/**
+ * Which tenant a slug means. `globalSubdomain` comes from a wrangler var, so
+ * the same code serves production, staging, a preview and a local dev server
+ * without knowing which it is on.
+ *
+ * The slug comes from tenantSlug() above, or — in dev and test only — from the
+ * override header the middleware gates behind ENABLE_DEV_TENANT_HEADER.
+ */
+export async function resolveTenant(db: D1Database, slug: string, globalSubdomain: string): Promise<Tenant> {
+  const wanted = slug.toLowerCase();
+
+  if (wanted === globalSubdomain.toLowerCase()) {
     return { kind: "global" };
   }
 
-  if (!slug) {
-    return { kind: "not_found", slug };
+  if (!wanted) {
+    return { kind: "not_found", slug: wanted };
   }
 
-  const chapter = await getChapterBySlug(db, slug);
+  const chapter = await getChapterBySlug(db, wanted);
   if (!chapter) {
-    return { kind: "not_found", slug };
+    return { kind: "not_found", slug: wanted };
   }
 
   return { kind: "chapter", chapter };

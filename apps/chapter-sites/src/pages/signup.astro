@@ -1,7 +1,4 @@
 ---
-import { env } from "cloudflare:workers";
-import { globalHostname, siblingOrigin } from "../lib/tenant/urls";
-
 /** Like /login: the form lives on the global host, the chapter is a pointer. */
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter" || !tenant.chapter.accepting_members) {
@@ -9,6 +6,6 @@ if (tenant.kind !== "chapter" || !tenant.chapter.accepting_members) {
 }
 
 const params = new URLSearchParams({ chapter: tenant.chapter.slug });
-const origin = siblingOrigin(Astro.url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN));
+const origin = Astro.locals.origins.global();
 return Astro.redirect(`${origin}/signup?${params}`, 302);
 ---

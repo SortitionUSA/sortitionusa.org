@@ -12,7 +12,6 @@ if (!locals.user) return new Response(null, { status: 302, headers: { Location: 
 if (!isGlobalAdmin(locals.roles)) return new Response("Forbidden", { status: 403 });
 
 const chapters = await listChapters(env.DB);
-const rootDomain = env.ROOT_DOMAIN;
 ---
 
 <GlobalLayout title="Dashboard">
@@ -25,7 +24,7 @@ const rootDomain = env.ROOT_DOMAIN;
       {
         chapters.map((chapter) => (
           <li>
-            <Link href={`https://${chapter.slug}.${rootDomain}`} external>
+            <Link href={locals.origins.chapter(chapter.slug)} external>
               {chapter.display_name}
             </Link>
             {" — "}

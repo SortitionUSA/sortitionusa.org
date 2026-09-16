@@ -3,7 +3,6 @@ import type { APIRoute } from "astro";
 import { listActiveEvents } from "../../../../lib/db/events";
 import { buildIcsFeed } from "../../../../lib/events/icsFeed";
 import { resolveChapterTimezone } from "../../../../lib/time/timezones";
-import { chapterHostname, siblingOrigin } from "../../../../lib/tenant/urls";
 import { hashToken } from "../../../../lib/auth/tokens";
 import { getCalendarFeedToken, touchCalendarFeedToken } from "../../../../lib/db/calendarFeeds";
 import { getUserRoles } from "../../../../lib/db/roles";
@@ -32,7 +31,7 @@ import { hasChapterAccess } from "../../../../lib/rbac/authorize";
  * for another chapter, or simply mistyped must be indistinguishable, or the
  * response becomes an oracle for probing which tokens exist.
  */
-export const GET: APIRoute = async ({ locals, params, url }) => {
+export const GET: APIRoute = async ({ locals, params }) => {
   const tenant = locals.tenant;
   if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 
@@ -59,7 +58,7 @@ export const GET: APIRoute = async ({ locals, params, url }) => {
     // Not `url.origin`: the request reaches the Worker as http:// after the
     // static-assets hop, and these links are read inside a calendar entry
     // long after the fetch that produced them. See CROSS_HOST_SCHEME.
-    origin: siblingOrigin(url, chapterHostname(chapter.slug, env.ROOT_DOMAIN)),
+    origin: locals.origins.chapter(chapter.slug),
   });
 
   // Recorded after the feed is built, so a fetch that failed to render isn't

@@ -15,3 +15,4 @@ worker-configuration.d.ts
 
 # Scratch space for reference material (saved pages, design references).
 temp/
+.sbx

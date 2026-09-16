@@ -9,12 +9,13 @@ For how the CI/CD workflows themselves fit together, see
 
 ## What an environment is
 
-Two are defined, in the `env` block of `wrangler.jsonc`:
+Three are defined, in the `env` block of `wrangler.jsonc`:
 
-|            | Worker                        | D1                               | R2                                  | Root domain        |
-| ---------- | ----------------------------- | -------------------------------- | ----------------------------------- | ------------------ |
-| staging    | `local-chapter-sites-staging` | `local-chapter-sites-db-staging` | `local-chapter-sites-media-staging` | `sortitionusa.dev` |
-| production | `local-chapter-sites`         | `local-chapter-sites-db`         | `local-chapter-sites-media`         | `sortitionusa.org` |
+|            | Worker                        | D1                               | R2                                  | Root domain                 |
+| ---------- | ----------------------------- | -------------------------------- | ----------------------------------- | --------------------------- |
+| preview    | `lcs-preview`                 | `local-chapter-sites-db-preview` | `local-chapter-sites-media-preview` | `sortitionusa-previews.dev` |
+| staging    | `local-chapter-sites-staging` | `local-chapter-sites-db-staging` | `local-chapter-sites-media-staging` | `sortitionusa.dev`          |
+| production | `local-chapter-sites`         | `local-chapter-sites-db`         | `local-chapter-sites-media`         | `sortitionusa.org`          |
 
 The top level of `wrangler.jsonc` is neither — it is the local environment for
 `npm run dev`, `npm run preview` and the test suites, and deploys nothing.
@@ -180,6 +181,116 @@ zone for:
 Then log in at `https://local.<root domain>` as the admin you seeded, and add
 chapters through the Chapters page. Adding a chapter is always two steps: create
 it in the UI, then add its DNS record. No redeploy is needed for a new chapter.
+
+## Branch previews
+
+`preview` is not a deployment in the sense the other two are: nothing is ever
+promoted there, so the Worker it names has no routes and serves no traffic of
+its own. CI uploads a _version_ per pull request, and each one is reachable at
+its own set of hostnames. How that works — and why it needs a second Worker —
+is [preview/README.md](../preview/README.md).
+
+Setting it up, once, in this order — the later steps need what the earlier
+ones create:
+
+1. **A zone of its own**, `sortitionusa-previews.dev` — the domain has to be
+   added to Cloudflare as a site and its nameservers pointed there, not merely
+   registered — with a **proxied wildcard** `*` DNS record. One record covers
+   every branch and every chapter, because a preview's tenants sit one label
+   deep rather than nested under the branch, which is also what keeps them
+   inside Universal SSL.
+
+2. **Enable the account's workers.dev subdomain** and note it. The preview
+   environment is the one place `preview_urls` is on, because a version's alias
+   URL is the only way the router can reach it.
+
+3. **A GitHub Environment named `preview`**, holding its own
+   `CLOUDFLARE_API_TOKEN` and `RESEND_API_KEY`. Environment secrets do not
+   inherit: a job that declares `environment: preview` sees repository-level
+   secrets and that environment's, and nothing another environment holds — so
+   a token that lives on `staging` is invisible here. Same for the
+   `CLOUDFLARE_ACCOUNT_ID` variable.
+
+   The token needs **four** of the six permissions in step 1, and neither
+   zone-scoped one: this environment declares no `routes`, so nothing it runs
+   touches the previews zone. Account → Workers Scripts:Edit (`deploy`,
+   `versions upload`, `secret put`), D1:Edit (create, migrate, seed, reset),
+   Workers R2 Storage:Edit (create the bucket), Workers KV Storage:Edit (the
+   `SESSION` namespace the adapter injects, provisioned on the first deploy).
+
+   The router is the part that needs the zone, and it is deployed by hand
+   rather than by CI — from a `wrangler login`, or a token with Zone:Read and
+   Workers Routes:Edit on `sortitionusa-previews.dev`.
+
+4. **Bootstrap the environment with `deploy: true`**, and commit the
+   `database_id` it prints, as for any other environment. The deploy is what
+   creates the Worker, which both `wrangler secret put` and `versions upload`
+   need to aim at; having no routes, what it publishes serves nothing.
+   `deploy: false` would skip the migrations, the Resend key and the admin seed
+   as well.
+
+5. **Deploy the router** and give it the shared secret. Set
+   `PREVIEW_WORKERS_SUBDOMAIN` in its config to the subdomain from step 2
+   first.
+
+   ```bash
+   npx wrangler deploy --config preview/router/wrangler.jsonc
+   printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --config preview/router/wrangler.jsonc
+   ```
+
+6. **The same secret on the app's preview Worker**, which is what makes it
+   believe a forwarded hostname. After step 4, because that is when there is a
+   Worker to put it on:
+
+   ```bash
+   printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --env preview
+   ```
+
+A pull request from a fork gets no preview: it needs the Cloudflare token,
+which GitHub withholds from a fork's run.
+
+### When a preview goes away
+
+A preview is an uploaded Worker version wearing an alias, and the alias is an
+annotation on that version — so deleting the version is what takes the hostname
+away. There is no wrangler command for it (as of 4.132 `wrangler versions`
+offers deploy, list, upload, view and the secret subcommands, and
+`versions secret delete` deletes a secret, not a version), so
+`scripts/preview-cleanup.mjs` calls the REST API, whose shape is taken from the
+client wrangler itself bundles.
+
+Two things drive it:
+
+- **Tear down a branch preview** runs when a pull request closes and deletes
+  that branch's versions.
+- **Sweep abandoned previews** runs weekly and deletes every preview with no
+  open pull request behind it. Closing is not the only way a preview stops
+  being wanted: a branch deleted without closing its pull request emits no
+  event at all, and neither does a run that failed while the repository was
+  misconfigured. The sweep asks the opposite question — what is open is what
+  survives — so nothing depends on an event having arrived.
+
+Neither touches a version without an alias. Those are the Worker's ordinary
+deploy history, including whatever is currently live.
+
+Nothing else needs cleaning up: the database and the bucket are shared with
+every other preview, and the environment has no routes. Preview _data_ is a
+separate concern, below.
+
+### The shared database
+
+Every branch reads one D1. A migration on any branch therefore lands for every
+other open preview at once, and stays after that branch is abandoned — this
+repo does not hold its migrations to being backward-compatible, so treat one as
+a shared event rather than a private change.
+
+**Reset preview data** (Actions → Run workflow) is the way back: it drops every
+table, replays the migrations as they stand on the ref you run it from, reseeds
+the fixtures the browser suite uses, and grants one email address the global
+admin role so there is a way in. It only ever touches `preview`.
+
+The alternative is a database per branch, which costs one of the ten a free
+Cloudflare account gets and needs the `database_id` patched per upload.
 
 ## Adding a third environment
 

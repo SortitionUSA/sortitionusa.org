@@ -2,7 +2,6 @@ import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { requestMagicLink } from "../../../lib/auth/magicLink";
 import { getChapterBySlug } from "../../../lib/db/chapters";
-import { globalHostname, siblingOrigin } from "../../../lib/tenant/urls";
 
 /**
  * Only reachable on the global host: all authentication happens there, so
@@ -13,7 +12,7 @@ import { globalHostname, siblingOrigin } from "../../../lib/tenant/urls";
  * isn't derived from the host, so it is resolved against the chapters table
  * and everything downstream uses the row — never the submitted string.
  */
-export const POST: APIRoute = async ({ request, locals, url }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
   if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
 
   const form = await request.formData();
@@ -40,11 +39,11 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
       chapterId: purpose === "signup" ? (activeChapter?.id ?? null) : null,
       returnChapterId: activeChapter?.id ?? null,
       chapterName: activeChapter?.display_name,
-      // Built through siblingOrigin() rather than from `url`: the request
+      // Built through locals.origins rather than from `url`: the request
       // that reaches this Worker can arrive as http:// even when the browser
       // asked for https (see crossHostScheme), and this URL is emailed — a
       // link carrying a login token must not go out over plain http.
-      verifyUrlBase: `${siblingOrigin(url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN))}/api/auth/verify`,
+      verifyUrlBase: `${locals.origins.global()}/api/auth/verify`,
     },
     {
       debugCapture:

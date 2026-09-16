@@ -8,7 +8,7 @@ import { stampGlobalAuthEvent } from "../../../lib/auth/alignment";
 import { issueSsoHandoff } from "../../../lib/auth/sso";
 import { setHandoffNonce } from "../../../lib/auth/handoffNonce";
 import { getChapterById } from "../../../lib/db/chapters";
-import { chapterHostname, siblingOrigin, tenantCspSource } from "../../../lib/tenant/urls";
+import { tenantCspSource } from "../../../lib/tenant/urls";
 
 function redirectTo(path: string): Response {
   return new Response(null, { status: 302, headers: { Location: path } });
@@ -26,7 +26,7 @@ function redirectTo(path: string): Response {
 async function chapterUrl(context: APIContext, chapterId: string, path: string): Promise<string | null> {
   const chapter = await getChapterById(env.DB, chapterId);
   if (!chapter || chapter.status !== "active") return null;
-  return `${siblingOrigin(context.url, chapterHostname(chapter.slug, env.ROOT_DOMAIN))}${path}`;
+  return `${context.locals.origins.chapter(chapter.slug)}${path}`;
 }
 
 async function handOffToChapter(
@@ -44,7 +44,7 @@ async function handOffToChapter(
   const host = context.request.headers.get("host") ?? "";
   setHandoffNonce(context.cookies, issued.nonce, host, env.ROOT_DOMAIN, issued.hashedToken);
 
-  const origin = siblingOrigin(context.url, chapterHostname(chapter.slug, env.ROOT_DOMAIN));
+  const origin = context.locals.origins.chapter(chapter.slug);
   const params = new URLSearchParams({ token: issued.token, return: path });
   return redirectTo(`${origin}/api/auth/sso?${params}`);
 }

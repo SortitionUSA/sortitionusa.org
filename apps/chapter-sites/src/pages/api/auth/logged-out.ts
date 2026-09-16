@@ -2,7 +2,6 @@ import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { getChapterBySlug } from "../../../lib/db/chapters";
 import { stampGlobalAuthEvent } from "../../../lib/auth/alignment";
-import { chapterHostname, siblingOrigin } from "../../../lib/tenant/urls";
 
 /**
  * The global host's half of a logout that started on a chapter.
@@ -23,10 +22,7 @@ export const GET: APIRoute = async ({ locals, url, cookies, request }) => {
 
   const slug = url.searchParams.get("chapter");
   const chapter = slug ? await getChapterBySlug(env.DB, slug) : null;
-  const target =
-    chapter && chapter.status === "active"
-      ? `${siblingOrigin(url, chapterHostname(chapter.slug, env.ROOT_DOMAIN))}/`
-      : "/";
+  const target = chapter && chapter.status === "active" ? `${locals.origins.chapter(chapter.slug)}/` : "/";
 
   return new Response(null, { status: 302, headers: { Location: target } });
 };

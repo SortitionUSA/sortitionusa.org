@@ -1,5 +1,7 @@
+import { env } from "cloudflare:workers";
 import type { UserRow, UserRoleRow } from "../../src/lib/db/types";
 import type { Tenant } from "../../src/lib/tenant/resolve";
+import { tenantOrigins } from "../../src/lib/tenant/urls";
 
 /**
  * A minimal stand-in for Astro's AstroCookies, covering exactly what
@@ -58,6 +60,9 @@ export interface FakeContextOptions {
   roles?: UserRoleRow[];
   cookies?: FakeCookieJar;
   params?: Record<string, string | undefined>;
+  /** Stands in for PREVIEW_HOST_PREFIX, which the middleware reads from the
+   * environment — see src/lib/tenant/resolve.ts. */
+  previewPrefix?: string;
 }
 
 /**
@@ -93,6 +98,14 @@ export function fakeContext(opts: FakeContextOptions) {
       tenant: opts.tenant,
       user: opts.user ?? null,
       roles: opts.roles ?? [],
+      // Built exactly as src/middleware.ts builds it, so a handler reached
+      // this way and one reached through the middleware address their sibling
+      // tenants the same.
+      origins: tenantOrigins(url, {
+        rootDomain: env.ROOT_DOMAIN,
+        globalSubdomain: env.GLOBAL_ADMIN_SUBDOMAIN,
+        previewPrefix: opts.previewPrefix,
+      }),
       cfContext: { waitUntil: (p: Promise<unknown>) => p },
     },
   };

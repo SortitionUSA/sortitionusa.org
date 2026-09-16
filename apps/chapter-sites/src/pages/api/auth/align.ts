@@ -3,7 +3,7 @@ import type { APIRoute } from "astro";
 import { getChapterBySlug } from "../../../lib/db/chapters";
 import { issueSsoHandoff } from "../../../lib/auth/sso";
 import { setHandoffNonce } from "../../../lib/auth/handoffNonce";
-import { chapterHostname, safeReturnPath, siblingOrigin } from "../../../lib/tenant/urls";
+import { safeReturnPath } from "../../../lib/tenant/urls";
 
 function redirectTo(url: string): Response {
   return new Response(null, { status: 302, headers: { Location: url } });
@@ -38,7 +38,7 @@ export const GET: APIRoute = async ({ locals, url, cookies, request }) => {
 
   const returnPath = safeReturnPath(url.searchParams.get("return"));
   const ticket = url.searchParams.get("ticket") ?? "";
-  const origin = siblingOrigin(url, chapterHostname(chapter.slug, env.ROOT_DOMAIN));
+  const origin = locals.origins.chapter(chapter.slug);
   const back = (params: Record<string, string>) =>
     redirectTo(`${origin}/api/auth/sso?${new URLSearchParams({ ...params, return: returnPath, ticket })}`);
 

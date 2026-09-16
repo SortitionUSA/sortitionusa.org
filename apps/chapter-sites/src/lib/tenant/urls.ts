@@ -22,17 +22,38 @@ export { safeReturnPath } from "./returnPath";
  * server puts them all on one non-default one, and dropping it would send the
  * browser to a server that isn't there.
  */
-export function siblingOrigin(currentUrl: URL, targetHostname: string): string {
+function siblingOrigin(currentUrl: URL, targetHostname: string): string {
   const port = currentUrl.port ? `:${currentUrl.port}` : "";
   return `${CROSS_HOST_SCHEME}//${targetHostname}${port}`;
 }
 
-export function chapterHostname(slug: string, rootDomain: string): string {
-  return `${slug}.${rootDomain}`;
+/**
+ * Where this deployment's tenants live, as reached from the request in hand.
+ *
+ * Bound to a request and built once per one (`locals.origins`) rather than
+ * exposed as a hostname function each caller assembles, because under a
+ * preview prefix the two spellings differ by a label: a caller that composed
+ * `<slug>.<ROOT_DOMAIN>` itself would send the visitor to a hostname no
+ * preview answers on — and would do it from whichever one of a dozen redirects
+ * was overlooked, which is not a thing review catches twice.
+ */
+export interface TenantOrigins {
+  /** A chapter's own site. */
+  chapter(slug: string): string;
+  /** The global admin site, where all authentication happens. */
+  global(): string;
 }
 
-export function globalHostname(globalSubdomain: string, rootDomain: string): string {
-  return `${globalSubdomain}.${rootDomain}`;
+export function tenantOrigins(
+  currentUrl: URL,
+  config: { rootDomain: string; globalSubdomain: string; previewPrefix?: string },
+): TenantOrigins {
+  const prefix = config.previewPrefix?.toLowerCase() ?? "";
+  const host = (label: string) => siblingOrigin(currentUrl, `${prefix}${label}.${config.rootDomain}`);
+  return {
+    chapter: (slug) => host(slug),
+    global: () => host(config.globalSubdomain),
+  };
 }
 
 /**

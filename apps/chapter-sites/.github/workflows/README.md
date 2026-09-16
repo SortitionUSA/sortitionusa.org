@@ -5,14 +5,18 @@ Cloudflare/Resend/GitHub setup is required, see
 [`docs/environments.md`](../../docs/environments.md)** — this file only covers
 the workflows themselves.
 
-| File                        | Trigger                         | What it does                                                            |
-| --------------------------- | ------------------------------- | ----------------------------------------------------------------------- |
-| `pull-request.yml`          | PR into `main`/`env/production` | Validates the branch. No credentials, so fork PRs work.                 |
-| `deploy-staging.yml`        | push to `main`                  | Validates, then deploys the `staging` environment.                      |
-| `deploy-production.yml`     | push to `env/production`        | Validates, backs up D1, then deploys the `production` environment.      |
-| `bootstrap-environment.yml` | manual                          | One-time setup of an environment: resources, first deploy, first admin. |
-| `_validate.yml`             | called                          | **Internal.** Shared validation.                                        |
-| `_deploy.yml`               | called                          | **Internal.** Shared build → migrate → deploy.                          |
+| File                        | Trigger                         | What it does                                                                  |
+| --------------------------- | ------------------------------- | ----------------------------------------------------------------------------- |
+| `pull-request.yml`          | PR into `main`/`env/production` | Validates the branch. No credentials, so fork PRs work.                       |
+| `deploy-staging.yml`        | push to `main`                  | Validates, then deploys the `staging` environment.                            |
+| `deploy-production.yml`     | push to `env/production`        | Validates, backs up D1, then deploys the `production` environment.            |
+| `preview.yml`               | PR into `main`/`env/production` | Uploads a version per branch and comments its preview URL. Skipped for forks. |
+| `preview-teardown.yml`      | PR closed                       | Deletes the versions wearing that branch's preview alias.                     |
+| `preview-sweep.yml`         | weekly / manual                 | Deletes every preview with no open pull request behind it.                    |
+| `reset-preview-data.yml`    | manual                          | Drops, re-migrates and reseeds the shared preview database.                   |
+| `bootstrap-environment.yml` | manual                          | One-time setup of an environment: resources, first deploy, first admin.       |
+| `_validate.yml`             | called                          | **Internal.** Shared validation.                                              |
+| `_deploy.yml`               | called                          | **Internal.** Shared build → migrate → deploy.                                |
 
 Files prefixed with `_` are reusable workflows invoked with `uses:` by the
 workflows above. They have no triggers of their own and are not meant to be run
@@ -20,6 +24,18 @@ directly.
 
 Promotion is a fast-forward: merge `main` into `env/production` (or open a PR
 between them) and the production deploy runs off that push.
+
+## Previews are uploads, not deploys
+
+`preview.yml` runs `wrangler versions upload`, which never changes what a
+deployed Worker serves — so it needs none of the serialisation the deploys
+below do, and a failed preview cannot affect anything. The per-PR concurrency
+group cancels superseded runs, since the alias would only be reassigned by the
+next push anyway.
+
+It shares one database with every other open preview, so it applies migrations
+where the deploy workflows would; `reset-preview-data.yml` is how that gets
+undone. See [docs/environments.md](../../docs/environments.md#branch-previews).
 
 ## How the environment is selected
 

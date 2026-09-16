@@ -2,7 +2,6 @@ import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { destroyAllSessions, destroySession } from "../../../lib/auth/session";
 import { stampChapterAlignment, stampGlobalAuthEvent } from "../../../lib/auth/alignment";
-import { globalHostname, siblingOrigin } from "../../../lib/tenant/urls";
 
 /**
  * Logging out ends every session this user holds, everywhere — see
@@ -17,7 +16,7 @@ import { globalHostname, siblingOrigin } from "../../../lib/tenant/urls";
  * it stays safely idempotent — and the global host's own now-dead cookie is
  * cleared by loadSession() on that same request.
  */
-export const POST: APIRoute = async ({ cookies, locals, url, request }) => {
+export const POST: APIRoute = async ({ cookies, locals, request }) => {
   const user = locals.user;
   if (user) {
     await destroyAllSessions(env.DB, cookies, user.id);
@@ -28,7 +27,7 @@ export const POST: APIRoute = async ({ cookies, locals, url, request }) => {
 
   if (locals.tenant.kind === "chapter") {
     stampChapterAlignment(cookies);
-    const globalOrigin = siblingOrigin(url, globalHostname(env.GLOBAL_ADMIN_SUBDOMAIN, env.ROOT_DOMAIN));
+    const globalOrigin = locals.origins.global();
     const params = new URLSearchParams({ chapter: locals.tenant.chapter.slug });
     return new Response(null, {
       status: 302,

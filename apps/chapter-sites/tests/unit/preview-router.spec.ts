@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import router from "../../preview/router/src/index";
 import { parsePreviewHost, previewHostname, previewOrigin } from "../../preview/router/src/routing";
 
 const ZONE = "previews.example.dev";
@@ -58,5 +59,75 @@ describe("where a branch's version answers", () => {
   it("names the hostname the app should believe it is serving", () => {
     const parsed = parsePreviewHost(`pr42--new--york.${ZONE}`, ZONE);
     expect(parsed && previewHostname(parsed, ZONE)).toBe(`pr42--new--york.${ZONE}`);
+  });
+});
+
+describe("what the router asks the branch's version for", () => {
+  const ENV = {
+    PREVIEWS_ROOT_DOMAIN: ZONE,
+    PREVIEW_WORKER_NAME: "lcs-preview",
+    PREVIEW_WORKERS_SUBDOMAIN: "acct",
+    PREVIEW_SHARED_SECRET: "the-real-secret",
+  };
+  const BRANCH_ORIGIN = "https://pr42-lcs-preview.acct.workers.dev";
+
+  /** Runs the handler with `fetch` stubbed, and reports what it asked for. */
+  async function forward(host: string, path: string) {
+    let asked: Request | undefined;
+    vi.stubGlobal("fetch", (input: Request) => {
+      asked = input;
+      return Promise.resolve(new Response("from the preview"));
+    });
+
+    const request = new Request(`https://${host}${path}`, {
+      // A client's own copy of the router's headers, which must not survive.
+      headers: { host, "x-preview-secret": "forged-by-the-client" },
+    });
+    const response = await router.fetch(request, ENV);
+    return { response, asked };
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps the path and the query", async () => {
+    const { asked } = await forward(`pr42--dc.${ZONE}`, "/events?page=2");
+
+    const target = new URL(asked!.url);
+    expect(target.origin).toBe(BRANCH_ORIGIN);
+    expect(target.pathname).toBe("/events");
+    expect(target.search).toBe("?page=2");
+  });
+
+  /*
+   * The path is attacker-controlled, and `//evil.example` is a scheme-relative
+   * reference rather than a path: resolving it against the branch's origin
+   * instead of setting it onto one discards the authority, and the request —
+   * carrying the shared secret — goes wherever the path says. Whatever answers
+   * is then returned as the preview's own page, on the preview's own origin.
+   */
+  it.each([
+    ["a scheme-relative path", "//evil.example/steal"],
+    ["one with an extra slash", "///evil.example/steal"],
+    ["one written with a backslash", "/\\evil.example/steal"],
+    ["one carrying credentials", "//user:pass@evil.example/x"],
+  ])("never leaves the branch's own origin for %s", async (_case, path) => {
+    const { asked } = await forward(`pr42--dc.${ZONE}`, path);
+
+    expect(new URL(asked!.url).origin).toBe(BRANCH_ORIGIN);
+  });
+
+  it("tells the preview which hostname was asked for, in the router's own words", async () => {
+    const { asked } = await forward(`pr42--new--york.${ZONE}`, "/");
+
+    expect(asked!.headers.get("x-preview-host")).toBe(`pr42--new--york.${ZONE}`);
+    // Replaced, never added to: a client cannot smuggle its own.
+    expect(asked!.headers.get("x-preview-secret")).toBe("the-real-secret");
+  });
+
+  it("asks for nothing at all when it cannot parse the hostname", async () => {
+    const { response, asked } = await forward(`dc.${ZONE}`, "/");
+
+    expect(response.status).toBe(404);
+    expect(asked).toBeUndefined();
   });
 });

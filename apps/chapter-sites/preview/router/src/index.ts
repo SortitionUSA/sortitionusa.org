@@ -52,7 +52,19 @@ export default {
     // from the target URL, and leaving this one set would contradict it.
     headers.delete("host");
 
-    const target = new URL(`${url.pathname}${url.search}`, origin);
+    // The path is set onto the origin, never resolved against it. A pathname
+    // beginning with `//` is a scheme-relative reference, so
+    // `new URL("//evil.example/x", origin)` is `https://evil.example/x` — the
+    // base's authority is discarded — and this Worker would have fetched an
+    // attacker's host with the shared secret attached, then returned whatever
+    // came back as if it were the preview's own page.
+    const target = new URL(origin);
+    target.pathname = url.pathname;
+    target.search = url.search;
+
+    // The assignments above cannot move the origin, so this only ever fires if
+    // one of them is later replaced by something that can.
+    if (target.origin !== origin) return notFound();
 
     return fetch(
       new Request(target, {

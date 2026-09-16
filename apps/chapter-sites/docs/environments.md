@@ -192,8 +192,9 @@ is [preview/README.md](../preview/README.md).
 
 Setting it up, once:
 
-1. **A zone of its own**, `sortitionusa-previews.dev`, with a **proxied
-   wildcard** DNS record. One record covers every branch and every chapter,
+1. **A zone of its own**, `sortitionusa-previews.dev` — the domain has to be
+   added to Cloudflare as a site and its nameservers pointed there, not merely
+   registered — with a **proxied wildcard** `*` DNS record. One record covers every branch and every chapter,
    because a preview's tenants sit one label deep rather than nested under the
    branch — which is also what keeps them inside Universal SSL.
 2. **Enable the account's workers.dev subdomain** and note it. The preview
@@ -215,9 +216,12 @@ Setting it up, once:
    printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --env preview
    ```
 
-5. **Bootstrap the environment with `deploy: false`** — a preview wants the
-   database, the bucket and the Resend secret, and has nothing to deploy. Then
-   commit the `database_id` it prints, as for any other environment.
+5. **Bootstrap the environment with `deploy: true`**, and commit the
+   `database_id` it prints, as for any other environment. The deploy is what
+   creates the Worker, which both `wrangler secret put` and `versions upload`
+   need to aim at; having no routes, what it publishes serves nothing.
+   `deploy: false` would skip the migrations, the Resend key and the admin
+   seed as well.
 
 A pull request from a fork gets no preview: it needs the Cloudflare token,
 which GitHub withholds from a fork's run.

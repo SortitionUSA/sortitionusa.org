@@ -35,9 +35,12 @@ on:
         options:
           - staging
           - production
-          # Previews are reached as uploaded versions rather than deployments,
-          # so bootstrap one with deploy=false: it wants the database, the
-          # bucket, the Resend secret and a seeded admin, and nothing else.
+          # Bootstrap a preview with deploy=true, despite nothing ever being
+          # promoted there. The one-off deploy is what brings the Worker into
+          # existence, and `wrangler secret put` and `versions upload` both
+          # need a Worker to aim at — and deploy=false skips the migrations,
+          # the Resend key and the admin seed along with it. Having no routes,
+          # what it publishes serves nothing.
           - preview
       admin_email:
         description: Email address to seed as the first global admin.

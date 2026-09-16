@@ -164,11 +164,10 @@
         },
       ],
       "vars": {
-        // Sends from the staging domain rather than a third verified sender:
-        // the From domain and the link's hostname are independent, and what
-        // matters — keeping test traffic off the production sending
-        // reputation — is already satisfied by not being sortitionusa.org.
-        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.dev",
+        // Its own verified sending domain, like the other two. A magic link
+        // is the one email a recipient reads before deciding whether to trust
+        // it, so the domain it comes from should be the one the link goes to.
+        "RESEND_FROM_EMAIL": "no-reply@sortitionusa-previews.dev",
         "RESEND_FROM_NAME": "Sortition USA (preview)",
         "ROOT_DOMAIN": "sortitionusa-previews.dev",
         "GLOBAL_ADMIN_SUBDOMAIN": "local",

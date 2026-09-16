@@ -43,6 +43,19 @@ export function feedLocation(event: EventRow, chapter: ChapterRow, origin: strin
     : (event.location_text ?? "");
 }
 
+/**
+ * What a subscriber's calendar list calls this feed.
+ *
+ * A chapter's `display_name` is often just its place — "DC" — which is clear on
+ * the chapter's own site and says nothing in a sidebar next to someone's work
+ * and family calendars. A name that already says Sortition USA isn't told twice.
+ */
+export function calendarName(chapter: ChapterRow): string {
+  return /sortition usa/i.test(chapter.display_name)
+    ? chapter.display_name
+    : `${chapter.display_name} — Sortition USA`;
+}
+
 /** The earliest year any DTSTART in the document will name. */
 function earliestYear(events: EventRow[], now: Date): number {
   return events.reduce(
@@ -79,8 +92,8 @@ export function buildIcsFeed({
     // What the calendar is called once subscribed. Without it Google names
     // the calendar after the URL, which is either an opaque token or the word
     // "feed".
-    `X-WR-CALNAME:${escapeIcsCalendarText(chapter.display_name)}`,
-    `NAME:${escapeIcsCalendarText(chapter.display_name)}`,
+    `X-WR-CALNAME:${escapeIcsCalendarText(calendarName(chapter))}`,
+    `NAME:${escapeIcsCalendarText(calendarName(chapter))}`,
     `X-WR-CALDESC:${escapeIcsCalendarText(chapter.description)}`,
     `X-WR-TIMEZONE:${timezone}`,
     `REFRESH-INTERVAL;VALUE=DURATION:${REFRESH_INTERVAL}`,

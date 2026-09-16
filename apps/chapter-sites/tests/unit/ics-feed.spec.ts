@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildIcsFeed } from "../../src/lib/events/icsFeed";
+import { buildIcsFeed, calendarName } from "../../src/lib/events/icsFeed";
 import { buildIcsCalendar } from "../../src/lib/events/ics";
 import type { ChapterRow, EventRow } from "../../src/lib/db/types";
 
@@ -76,7 +76,7 @@ describe("buildIcsFeed", () => {
     });
 
     expect(ics).toContain("BEGIN:VCALENDAR");
-    expect(ics).toContain("X-WR-CALNAME:DC Chapter");
+    expect(ics).toContain("X-WR-CALNAME:DC Chapter — Sortition USA");
     // The refresh hints are what a subscribing client reads to decide how
     // often to come back; without them it picks its own, much longer, interval.
     expect(ics).toContain("REFRESH-INTERVAL;VALUE=DURATION:PT6H");
@@ -166,8 +166,8 @@ describe("buildIcsFeed", () => {
       now: NOW,
     });
 
-    expect(ics).toContain("X-WR-CALNAME:DC; Chapter, one");
-    expect(ics).toContain("NAME:DC; Chapter, one");
+    expect(ics).toContain("X-WR-CALNAME:DC; Chapter, one — Sortition USA");
+    expect(ics).toContain("NAME:DC; Chapter, one — Sortition USA");
     expect(ics).toContain("X-WR-CALDESC:Ward 1, DC; since 2026");
   });
 
@@ -181,7 +181,7 @@ describe("buildIcsFeed", () => {
       now: NOW,
     });
 
-    expect(ics).toContain("X-WR-CALNAME:DC \\\\ Chapter");
+    expect(ics).toContain("X-WR-CALNAME:DC \\\\ Chapter — Sortition USA");
     expect(ics).toContain("X-WR-CALDESC:One\\nTwo");
   });
 
@@ -216,5 +216,15 @@ describe("buildIcsFeed", () => {
     expect(ics).toContain("BEGIN:VCALENDAR");
     expect(ics).not.toContain("BEGIN:VEVENT");
     expect(ics.endsWith("END:VCALENDAR")).toBe(true);
+  });
+});
+
+describe("calendarName", () => {
+  it("says whose calendar it is, since a sidebar has no chapter site around it", () => {
+    expect(calendarName(chapter({ display_name: "DC" }))).toBe("DC — Sortition USA");
+  });
+
+  it("doesn't repeat a name that already says it", () => {
+    expect(calendarName(chapter({ display_name: "Sortition USA DC" }))).toBe("Sortition USA DC");
   });
 });

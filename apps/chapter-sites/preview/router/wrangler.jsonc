@@ -30,6 +30,6 @@
     "PREVIEW_WORKER_NAME": "lcs-preview",
     // The account's workers.dev subdomain — Workers & Pages → Subdomain in
     // the dashboard.
-    "PREVIEW_WORKERS_SUBDOMAIN": "REPLACE_WITH_WORKERS_DEV_SUBDOMAIN",
+    "PREVIEW_WORKERS_SUBDOMAIN": "sortition-usa",
   },
 }

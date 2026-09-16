@@ -48,6 +48,15 @@ jobs:
       # named the alias in the first place. `set -o pipefail` matters here: if
       # the listing fails, the keep list would come out empty and the sweep
       # would read that as "nothing is open" and delete every live preview.
+      #
+      # Which is also why the two ways preview-alias.mjs can fail are told
+      # apart rather than both swallowed. Exit 1 is by design — the branch had
+      # nothing usable in it, so it never got a preview and there is nothing to
+      # keep — and it must not stop the sweep, or anyone able to open a pull
+      # request from a branch named `_` could stall the cleanup for as long as
+      # they left it open. Anything else is the script being broken, which
+      # would empty the keep list for *every* branch and turn this into a
+      # delete-everything, so it stops here instead.
       - name: Work out which previews are still wanted
         id: keep
         run: |
@@ -57,8 +66,15 @@ jobs:
           keep=""
           while IFS= read -r ref; do
             [ -n "$ref" ] || continue
-            alias=$(node scripts/preview-alias.mjs "$ref" "$PREVIEW_WORKER_NAME")
-            keep="${keep:+$keep,}$alias"
+            alias=$(node scripts/preview-alias.mjs "$ref" "$PREVIEW_WORKER_NAME") && status=0 || status=$?
+            if [ "$status" -eq 0 ]; then
+              keep="${keep:+$keep,}$alias"
+            elif [ "$status" -eq 1 ]; then
+              echo "Skipping '$ref': nothing usable as an alias, so it never had a preview."
+            else
+              echo "::error::scripts/preview-alias.mjs failed for '$ref' (exit $status)."
+              exit "$status"
+            fi
           done <<< "$refs"
           echo "aliases=$keep" >> "$GITHUB_OUTPUT"
           echo "Keeping: ${keep:-<nothing open>}"

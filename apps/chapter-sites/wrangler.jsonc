@@ -153,7 +153,7 @@
           // backward-compatible (0002 drops a column). The wipe-and-reseed
           // workflow is the answer to that, not a promise it won't happen.
           "database_name": "local-chapter-sites-db-preview",
-          "database_id": "REPLACE_WITH_PREVIEW_D1_DATABASE_ID",
+          "database_id": "e4d49c05-17ac-495f-bbf8-13c010eb371f",
           "migrations_dir": "./migrations",
         },
       ],

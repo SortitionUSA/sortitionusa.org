@@ -211,9 +211,16 @@ ones create:
    a token that lives on `staging` is invisible here. Same for the
    `CLOUDFLARE_ACCOUNT_ID` variable.
 
-   The token needs no permission on the previews zone, unlike staging's and
-   production's: this environment declares no `routes`. Its account-level
-   permissions are the same six as everywhere else.
+   The token needs **four** of the six permissions in step 1, and neither
+   zone-scoped one: this environment declares no `routes`, so nothing it runs
+   touches the previews zone. Account → Workers Scripts:Edit (`deploy`,
+   `versions upload`, `secret put`), D1:Edit (create, migrate, seed, reset),
+   Workers R2 Storage:Edit (create the bucket), Workers KV Storage:Edit (the
+   `SESSION` namespace the adapter injects, provisioned on the first deploy).
+
+   The router is the part that needs the zone, and it is deployed by hand
+   rather than by CI — from a `wrangler login`, or a token with Zone:Read and
+   Workers Routes:Edit on `sortitionusa-previews.dev`.
 
 4. **Bootstrap the environment with `deploy: true`**, and commit the
    `database_id` it prints, as for any other environment. The deploy is what

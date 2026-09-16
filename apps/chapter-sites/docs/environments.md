@@ -190,38 +190,54 @@ its own. CI uploads a _version_ per pull request, and each one is reachable at
 its own set of hostnames. How that works — and why it needs a second Worker —
 is [preview/README.md](../preview/README.md).
 
-Setting it up, once:
+Setting it up, once, in this order — the later steps need what the earlier
+ones create:
 
 1. **A zone of its own**, `sortitionusa-previews.dev` — the domain has to be
    added to Cloudflare as a site and its nameservers pointed there, not merely
-   registered — with a **proxied wildcard** `*` DNS record. One record covers every branch and every chapter,
-   because a preview's tenants sit one label deep rather than nested under the
-   branch — which is also what keeps them inside Universal SSL.
+   registered — with a **proxied wildcard** `*` DNS record. One record covers
+   every branch and every chapter, because a preview's tenants sit one label
+   deep rather than nested under the branch, which is also what keeps them
+   inside Universal SSL.
+
 2. **Enable the account's workers.dev subdomain** and note it. The preview
    environment is the one place `preview_urls` is on, because a version's alias
    URL is the only way the router can reach it.
-3. **Deploy the router** and give it the shared secret:
+
+3. **A GitHub Environment named `preview`**, holding its own
+   `CLOUDFLARE_API_TOKEN` and `RESEND_API_KEY`. Environment secrets do not
+   inherit: a job that declares `environment: preview` sees repository-level
+   secrets and that environment's, and nothing another environment holds — so
+   a token that lives on `staging` is invisible here. Same for the
+   `CLOUDFLARE_ACCOUNT_ID` variable.
+
+   The token needs no permission on the previews zone, unlike staging's and
+   production's: this environment declares no `routes`. Its account-level
+   permissions are the same six as everywhere else.
+
+4. **Bootstrap the environment with `deploy: true`**, and commit the
+   `database_id` it prints, as for any other environment. The deploy is what
+   creates the Worker, which both `wrangler secret put` and `versions upload`
+   need to aim at; having no routes, what it publishes serves nothing.
+   `deploy: false` would skip the migrations, the Resend key and the admin seed
+   as well.
+
+5. **Deploy the router** and give it the shared secret. Set
+   `PREVIEW_WORKERS_SUBDOMAIN` in its config to the subdomain from step 2
+   first.
 
    ```bash
    npx wrangler deploy --config preview/router/wrangler.jsonc
    printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --config preview/router/wrangler.jsonc
    ```
 
-   Set `PREVIEW_WORKERS_SUBDOMAIN` in that config to the subdomain from step 2.
-
-4. **The same secret on the app's preview Worker**, which is what makes it
-   believe a forwarded hostname:
+6. **The same secret on the app's preview Worker**, which is what makes it
+   believe a forwarded hostname. After step 4, because that is when there is a
+   Worker to put it on:
 
    ```bash
    printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --env preview
    ```
-
-5. **Bootstrap the environment with `deploy: true`**, and commit the
-   `database_id` it prints, as for any other environment. The deploy is what
-   creates the Worker, which both `wrangler secret put` and `versions upload`
-   need to aim at; having no routes, what it publishes serves nothing.
-   `deploy: false` would skip the migrations, the Resend key and the admin
-   seed as well.
 
 A pull request from a fork gets no preview: it needs the Cloudflare token,
 which GitHub withholds from a fork's run.

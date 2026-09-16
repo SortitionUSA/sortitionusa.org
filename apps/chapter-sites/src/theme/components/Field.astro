@@ -1,0 +1,38 @@
+---
+import "./fieldgroup.css";
+
+/**
+ * A control and the label naming it.
+ *
+ * It exists so the distance between the two is settled once. Written out at
+ * each form — a `<label>`, a `<br />`, the control — that distance is whatever
+ * the label's line box happens to leave, and the forms that reached for a
+ * margin instead had each picked a different one. Here it is
+ * `--field-label-gap`, everywhere.
+ *
+ * `for` is passed rather than derived because the control is in a slot and
+ * this component never sees its id. ESLint refuses a `<label for>` written
+ * anywhere else, which is what keeps the pair from drifting apart again.
+ *
+ * The hint is a slot rather than a string: half of them carry a link.
+ */
+interface Props {
+  label: string;
+  for?: string;
+  class?: string;
+}
+
+const { label, for: controlId, class: className } = Astro.props;
+---
+
+<div class:list={["field-group", className]}>
+  <label for={controlId}>{label}</label>
+  <slot />
+  {
+    Astro.slots.has("hint") && (
+      <p class="field-hint">
+        <slot name="hint" />
+      </p>
+    )
+  }
+</div>

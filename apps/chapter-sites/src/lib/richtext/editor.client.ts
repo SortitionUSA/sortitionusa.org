@@ -162,8 +162,11 @@ export function mountRichTextEditor(options: {
 
   // Disabled controls are omitted from the submission, so the fallback text
   // field can't race the JSON document.
+  //
+  // Its label stays: the two share one, and it names the editor that has just
+  // replaced the textarea as truly as it named the textarea. Only the `for`
+  // goes stale, pointing at something no longer on the page — which costs a
+  // click target that an editor a few pixels below answers anyway.
   textarea.disabled = true;
   textarea.hidden = true;
-  const fallbackLabel = form.querySelector<HTMLElement>(`label[for="${options.textareaId}"]`);
-  if (fallbackLabel) fallbackLabel.hidden = true;
 }

@@ -1,0 +1,24 @@
+---
+import "./fieldgroup.css";
+
+/**
+ * Several `<Field>`s side by side, and often the button that acts on them.
+ *
+ * What it settles is the vertical alignment, which each form had been
+ * settling for itself and settling wrongly: the groups line up on their
+ * controls, and a button in the row is centred on those controls rather than
+ * left sagging beneath them. ./fieldgroup.css has the arithmetic.
+ *
+ * It wraps rather than scrolls, so a row of three fields becomes a column of
+ * three on a phone with nothing to configure.
+ */
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div class:list={["field-row", className]}>
+  <slot />
+</div>

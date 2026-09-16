@@ -169,6 +169,19 @@ four sit next to each other in the same forms and two of them are elements a
 vendor script builds at runtime, so a shared class isn't available to them.
 The inputs that wear none of it — checkbox, radio, file, hidden — stay raw.
 
+**A label belongs to `<Field>`, and fields side by side to `<FieldRow>`.** The
+spacing around a control is as much a decision as the control, and written out
+per form it was being decided per form: a `<label>`, a `<br />` and whatever
+the line box left. `<Field>` puts the label, the control and its hint one
+`--field-label-gap` apart; a `<label for>` written anywhere else is an ESLint
+error, which is what keeps them from drifting apart again. `<FieldRow>` lines
+several up — on their controls' shared bottom edge, so a label wrapping to two
+lines doesn't drop its field below its neighbours' — and centres a button in
+the row on that control line, out of `--control-height` and `--button-height`.
+Both are tokens so the alignment is arithmetic rather than a measurement that
+goes stale the next time either changes. A checkbox or radio wraps its own
+input, wears none of the skin, and is not what `<Field>` is for.
+
 **No inline `<script>` or `<style>` in served HTML.** The app-wide CSP is
 `script-src 'self'` with no nonces or hashes, which only works because there's
 nothing inline to allow. Pass data to client code through `data-` attributes,
@@ -199,6 +212,7 @@ file types come from magic bytes, not filenames.
 | A global admin page     | `src/pages/global/admin/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts` |
 | Visual changes          | `src/theme/tokens.css` and `src/theme/components/`                     |
 | A form control          | `src/theme/components/field.css` — one skin, every control wears it    |
+| A labelled field        | `<Field>`, in a `<FieldRow>` if it shares a line                       |
 | A sometimes-asked field | `<Reveal>`, naming the control it follows — closed means disabled      |
 | User-facing copy        | Follow [docs/design-system.md](docs/design-system.md#7-words)          |
 | A chapter accent        | `src/theme/palette.ts` — one entry, three values                       |

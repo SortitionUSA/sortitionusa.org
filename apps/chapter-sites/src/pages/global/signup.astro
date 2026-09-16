@@ -6,6 +6,7 @@ import Button from "../../theme/components/Button.astro";
 import { getChapterBySlug } from "../../lib/db/chapters";
 import Heading from "../../theme/components/Heading.astro";
 import Link from "../../theme/components/Link.astro";
+import Field from "../../theme/components/Field.astro";
 import TextInput from "../../theme/components/TextInput.astro";
 
 if (Astro.locals.tenant.kind !== "global") {
@@ -52,8 +53,9 @@ const sent = Astro.url.searchParams.get("sent") === "1";
     >
       <input type="hidden" name="purpose" value="signup" />
       <input type="hidden" name="chapter" value={chapter.slug} />
-      <label for="email">Email address</label>
-      <TextInput id="email" name="email" type="email" required autocomplete="email" />
+      <Field label="Email address" for="email">
+        <TextInput id="email" name="email" type="email" required autocomplete="email" />
+      </Field>
       <Button type="submit">Continue</Button>
     </form>
 

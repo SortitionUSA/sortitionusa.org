@@ -86,6 +86,19 @@
   --control-padding-x: 0.75rem;
   --control-min-width: 12rem;
 
+  /* The height of a control and of a button, stated rather than left to fall
+     out of padding and whatever leading the font happens to give an input.
+     A field row has to line a button up against the controls beside it, and
+     it can only do the arithmetic if both numbers are written down. */
+  --control-height: 2.25rem;
+  --button-height: 2.6875rem;
+
+  /* A label to the control it names. The label's own line box already leaves
+     a few pixels of leading under the text, so this is the nudge on top of
+     it — enough that the words aren't resting on the field's border, little
+     enough that the pair still reads as one thing rather than two. */
+  --field-label-gap: var(--space-1);
+
   /* A ring, not a fill: a focused control still has to read as an input. The
      wash is a var() so a chapter's accent moves the ring with it. */
   --control-focus-ring: 0 0 0 2px var(--color-accent-soft);

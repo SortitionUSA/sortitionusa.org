@@ -28,6 +28,10 @@ input[data-datefield] {
   font-family: var(--font-sans);
   font-size: var(--font-size-base);
   padding: var(--control-padding-y) var(--control-padding-x);
+  /* Stated rather than left to the font's default leading, which differs
+     between a text input and the two elements a vendor script builds. A field
+     row centres a button on this height, so it has to be a fact. */
+  min-height: var(--control-height);
   box-shadow: none;
   transition: border-color var(--transition);
 }
@@ -80,4 +84,6 @@ input[data-datefield]:focus {
 textarea.field {
   line-height: var(--line-height-body);
   resize: vertical;
+  /* `rows` says how tall it is; the control floor would only ever shorten it. */
+  min-height: auto;
 }

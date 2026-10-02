@@ -49,11 +49,23 @@ describe("can", () => {
     expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(false);
   });
 
+  it("lets a coordinator and a chapter admin set the chapter's Google Calendar", () => {
+    // The whole point of putting chapter.events.calendar.edit in
+    // EVENT_MANAGEMENT: coordinator is hidden from the role picker now that
+    // there are no events to coordinate, but the capability still has to
+    // reach it in case the role comes back.
+    const coordinator = [role({ chapter_id: "c1", role: "coordinator" })];
+    const admin = [role({ chapter_id: "c1", role: "admin" })];
+    expect(can(coordinator, "chapter.events.calendar.edit", { chapterId: "c1" })).toBe(true);
+    expect(can(admin, "chapter.events.calendar.edit", { chapterId: "c1" })).toBe(true);
+  });
+
   it("restricts an editor to the page and its settings", () => {
     const roles = [role({ chapter_id: "c1", role: "editor" })];
     expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(true);
     expect(can(roles, "chapter.visibility.edit", { chapterId: "c1" })).toBe(true);
     expect(can(roles, "chapter.events.create", { chapterId: "c1" })).toBe(false);
+    expect(can(roles, "chapter.events.calendar.edit", { chapterId: "c1" })).toBe(false);
   });
 
   it("gives a member nothing inside their own chapter", () => {

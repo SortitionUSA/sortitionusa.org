@@ -2,8 +2,10 @@ import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineChapterAction } from "./_shared";
 import { cancelEvent, createEvent } from "../lib/db/events";
+import { updateChapterDesign } from "../lib/db/chapters";
 import { isOfferedDuration } from "../lib/events/durations";
 import { isOfferedPattern, recurrenceFromPattern } from "../lib/events/recurrencePattern";
+import { parseGoogleCalendarInput, verifyGoogleCalendarReachable } from "../lib/events/googleCalendar";
 
 export const create = defineChapterAction("chapter.events.create", {
   input: z.object({
@@ -86,6 +88,53 @@ export const cancel = defineChapterAction("chapter.events.cancel", {
   input: z.object({ eventId: z.string() }),
   handler: async (input, context, chapter) => {
     await cancelEvent(db(context), input.eventId, chapter.id);
+    return { success: true as const };
+  },
+});
+
+/**
+ * Sets, or clears, the Google Calendar this chapter's events live on.
+ *
+ * An empty submission clears it — the field doubles as its own "disconnect"
+ * control, which is why the schema accepts "" rather than requiring a
+ * non-empty link. A non-empty one is believed only once two things are both
+ * true: it parses to a calendar id at all (parseGoogleCalendarInput), and
+ * that id's feed is actually fetchable with no credentials
+ * (verifyGoogleCalendarReachable) — the live check that stands in for "is
+ * this calendar usable," since there is no ownership to verify with no OAuth
+ * involved, only reachability.
+ */
+export const setCalendar = defineChapterAction("chapter.events.calendar.edit", {
+  input: z.object({
+    googleCalendarUrl: z
+      .string()
+      .max(2000)
+      .nullish()
+      .transform((v) => (v ?? "").trim()),
+  }),
+  handler: async (input, context, chapter) => {
+    if (input.googleCalendarUrl === "") {
+      await updateChapterDesign(db(context), chapter.id, { googleCalendarId: null });
+      return { success: true as const };
+    }
+
+    const parsed = parseGoogleCalendarInput(input.googleCalendarUrl);
+    if (!parsed) {
+      throw new ActionError({
+        code: "BAD_REQUEST",
+        message: "That doesn't look like a Google Calendar link or id.",
+      });
+    }
+    if (!(await verifyGoogleCalendarReachable(parsed))) {
+      throw new ActionError({
+        code: "BAD_REQUEST",
+        message:
+          "Couldn't read that calendar. Make sure it's shared publicly: in Google Calendar, " +
+          'under Settings for this calendar, enable "Make available to public."',
+      });
+    }
+
+    await updateChapterDesign(db(context), chapter.id, { googleCalendarId: parsed });
     return { success: true as const };
   },
 });

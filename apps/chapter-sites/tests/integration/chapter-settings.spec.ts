@@ -90,6 +90,51 @@ describe("chapter timezone", () => {
   });
 });
 
+describe("chapter.google_calendar_id", () => {
+  it("is absent on a freshly created chapter", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "cal-default", displayName: "Default" });
+    expect(chapter.google_calendar_id).toBeNull();
+  });
+
+  it("persists a normalized id and leaves the other settings alone", async () => {
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "cal-set", displayName: "Set" },
+      { description: "Original", themeAccentKey: "teal" },
+    );
+
+    await updateChapterDesign(env.DB, chapter.id, {
+      googleCalendarId: "abc123@group.calendar.google.com",
+    });
+
+    const row = await getChapterById(env.DB, chapter.id);
+    expect(row).toMatchObject({
+      google_calendar_id: "abc123@group.calendar.google.com",
+      description: "Original",
+      theme_accent_key: "teal",
+    });
+  });
+
+  it("clears back to null, distinctly from leaving it untouched", async () => {
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "cal-clear", displayName: "Clear" },
+      { googleCalendarId: "abc123@group.calendar.google.com" },
+    );
+
+    // undefined (no key at all) must leave the column alone — the same
+    // "undefined means untouched" contract every other field here has —
+    // while an explicit null is the disconnect action actually sends.
+    await updateChapterDesign(env.DB, chapter.id, { description: "Still set" });
+    expect((await getChapterById(env.DB, chapter.id))!.google_calendar_id).toBe(
+      "abc123@group.calendar.google.com",
+    );
+
+    await updateChapterDesign(env.DB, chapter.id, { googleCalendarId: null });
+    expect((await getChapterById(env.DB, chapter.id))!.google_calendar_id).toBeNull();
+  });
+});
+
 /**
  * The Design form posts every field on every save, so what a save is allowed
  * to do is decided by what it actually changes. These run the diff against a

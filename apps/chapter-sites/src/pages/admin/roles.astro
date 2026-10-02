@@ -56,7 +56,11 @@ const canApprove = can(locals.roles, ["chapter.membership.requests.decide", "cha
 const canGrant = can(locals.roles, "chapter.roles.grant", { chapterId: chapter.id });
 const canRevoke = can(locals.roles, "chapter.roles.revoke", { chapterId: chapter.id });
 
-const ROLES = ["admin", "coordinator", "editor", "member"] as const;
+// coordinator is a real role — an existing grant still shows in the table
+// below, which reads grant.role directly rather than off this list — but it
+// has no events to coordinate now that a chapter's calendar is a linked
+// Google Calendar, so it's left off the list of roles offered here.
+const ROLES = ["admin", "editor", "member"] as const;
 ---
 
 <AdminLayout title="Roles">

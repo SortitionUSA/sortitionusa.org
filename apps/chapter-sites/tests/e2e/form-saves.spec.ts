@@ -83,7 +83,14 @@ test("Roles renders the grant and the revoke it just made", async ({ browser }) 
   await context.close();
 });
 
-test("Events renders the event it just added and the one it just cancelled", async ({ browser }) => {
+/*
+ * Skipped with the rest of the create-event form: /admin/events is now one
+ * field naming a Google Calendar, with no event of ours to add or cancel. The
+ * listing this drove is kept, unreferenced, in
+ * theme/components/InternalEventsSchedule.astro — re-point this at it if we
+ * ever render a feed ourselves again.
+ */
+test.skip("Events renders the event it just added and the one it just cancelled", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");

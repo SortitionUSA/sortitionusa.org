@@ -498,10 +498,16 @@ page that reintroduces an inline script or style still looks fine locally while
 the browser blocks it in production.
 
 The rest of the policy is `img-src`, `font-src` and `connect-src` on `'self'`,
-`frame-src 'none'`, `object-src 'none'`, `base-uri 'none'` — an injected
-`<base>` would silently repoint every relative form action and link, the login
-POST included — and `frame-ancestors 'self'` (the account-switch page narrows
-its own copy to `'none'`).
+`object-src 'none'`, `base-uri 'none'` — an injected `<base>` would silently
+repoint every relative form action and link, the login POST included — and
+`frame-ancestors 'self'` (the account-switch page narrows its own copy to
+`'none'`).
+
+`frame-src` is the one directive naming a third-party origin:
+`https://calendar.google.com`, because a chapter's events page embeds its
+linked Google Calendar (`src/lib/events/googleCalendar.ts`). Scoped to that
+exact host rather than opened generally, the same way `form-action` below is
+widened only to this app's own tenants.
 
 `form-action` is the one directive the cross-subdomain design forced open. It
 is `'self'` plus a wildcard over this deployment's own tenants, e.g.

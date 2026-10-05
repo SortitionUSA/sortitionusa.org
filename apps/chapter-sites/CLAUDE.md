@@ -230,6 +230,17 @@ file types come from magic bytes, not filenames.
 
 - Middleware rewrites must use `next(path)`, not `context.rewrite(path)`, and
   must carry `url.search` — otherwise actions never run and `?_action=` is lost.
+- **A page that handles an action must not render the `locals` snapshot.**
+  Middleware resolves the tenant and session _before_ Astro runs the action, so
+  the render answering a successful POST holds the row as it was before the
+  save — old values under a "Saved." banner, and a manual retest passes because
+  the second navigation refreshes everything. Answer success with
+  `if (result && !result.error) return Astro.redirect("…?saved=1")`, or render
+  `result?.data?.…` in preference to the snapshot (`/account` does the latter).
+  `tests/unit/stale-render.spec.ts` enumerates the action-handling pages and
+  insists on one of the two; the per-page check belongs in
+  `tests/e2e/form-saves.spec.ts`, which never navigates between saving and
+  asserting — doing so would pass against the bug.
 - Blank form fields arrive as `null`; use `.nullish().transform(v => v ?? "")`
   or clearing a field silently fails validation and the whole save no-ops.
 - Astro only coerces form fields to numbers when the unwrapped validator is a

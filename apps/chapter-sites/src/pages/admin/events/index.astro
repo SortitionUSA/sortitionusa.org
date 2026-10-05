@@ -14,12 +14,21 @@ const denied = requireCapability(locals, "chapter.events.view");
 if (denied) return denied;
 if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 
+// A successful save is answered with a redirect, not a render — the same
+// reason the Design form does it. Everything below reads
+// locals.tenant.chapter, which middleware resolved before Astro's action
+// middleware ran the action, so rendering here would show the calendar as it
+// stood before the save: the old id in the field and the old calendar in the
+// embed, with "Saved." above them. The GET that follows resolves the tenant
+// afresh.
+const result = Astro.getActionResult(actions.events.setCalendar);
+if (result && !result.error) return Astro.redirect("/admin/events?saved=1");
+
 const chapter = locals.tenant.chapter;
 const timezone = resolveChapterTimezone(chapter.timezone);
 
-const result = Astro.getActionResult(actions.events.setCalendar);
 const actionError = result?.error;
-const saved = Boolean(result && !result.error);
+const saved = Astro.url.searchParams.has("saved");
 
 // Floor for the page is chapter.events.view; this is the narrower capability
 // that decides whether the field is editable here, same pattern as

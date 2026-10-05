@@ -167,32 +167,7 @@ test("a link that isn't a calendar is refused before anything is stored", async 
   await context.close();
 });
 
-test("clearing the field disconnects the calendar", async ({ browser }) => {
-  /*
-   * On NYC rather than DC, and not put back afterwards: re-setting a calendar
-   * re-verifies it against Google, which this tier must not reach. NYC's
-   * calendar is seeded for exactly this — nothing else asserts its contents.
-   * The global admin drives it because they hold every chapter capability;
-   * NYC's own seeded member holds none of them.
-   */
-  const context = await chapterContext(browser, "nyc");
-  const page = await context.newPage();
-  await loginAs(page, "global@example.com");
-
-  await page.goto("/admin/events");
-  await expect(page.locator("#googleCalendarUrl")).toHaveValue("nyc-seed@group.calendar.google.com");
-
-  await page.fill("#googleCalendarUrl", "");
-  await page.click('button[type="submit"]:has-text("Save")');
-
-  await page.goto("/admin/events");
-  await expect(page.locator("#googleCalendarUrl")).toHaveValue("");
-  await expect(page.locator("iframe.calendar-embed")).toHaveCount(0);
-
-  // And the public page follows, rather than offering links to a calendar
-  // nobody set.
-  await page.goto("/events");
-  await expect(page.locator(".subscribe")).toHaveCount(0);
-
-  await context.close();
-});
+// Disconnecting a calendar is checked in form-saves.spec.ts instead, where
+// the assertion that matters is made without navigating away first. Only one
+// spec can do it: NYC's seeded calendar is the one chapter's nothing else
+// reads, and setting one back would have to reach Google.

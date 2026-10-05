@@ -83,12 +83,47 @@ test("Roles renders the grant and the revoke it just made", async ({ browser }) 
   await context.close();
 });
 
+test("Events renders the calendar it just disconnected", async ({ browser }) => {
+  /*
+   * Disconnecting is the only write on this page a browser test can make:
+   * setting a calendar re-verifies it against Google, which this tier must
+   * not reach, while clearing the field has nothing to verify. It is enough
+   * to catch the bug this file is about — a stale render shows the old id
+   * still in the field and the old calendar still embedded, under "Saved."
+   *
+   * On NYC because its seeded calendar is the one nothing else reads, and as
+   * the global admin because NYC's own seeded member holds no capability here.
+   */
+  const context = await chapterContext(browser, "nyc");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/admin/events");
+  await expect(page.locator("#googleCalendarUrl")).toHaveValue("nyc-seed@group.calendar.google.com");
+  await expect(page.locator("iframe.calendar-embed")).toHaveCount(1);
+
+  await page.fill("#googleCalendarUrl", "");
+  await page.click('button[type="submit"]:has-text("Save")');
+
+  // No navigation between the save and these three — that is the whole point
+  // of this file.
+  await expect(page.locator("p[role=status]")).toContainText("Saved.");
+  await expect(page.locator("#googleCalendarUrl")).toHaveValue("");
+  await expect(page.locator("iframe.calendar-embed")).toHaveCount(0);
+
+  // And the public page follows, rather than offering links to a calendar
+  // nobody set. Safe to navigate for: the render check is already done.
+  await page.goto("/events");
+  await expect(page.locator(".subscribe")).toHaveCount(0);
+
+  await context.close();
+});
+
 /*
- * Skipped with the rest of the create-event form: /admin/events is now one
- * field naming a Google Calendar, with no event of ours to add or cancel. The
- * listing this drove is kept, unreferenced, in
- * theme/components/InternalEventsSchedule.astro — re-point this at it if we
- * ever render a feed ourselves again.
+ * Skipped with the rest of the create-event form: /admin/events no longer has
+ * an event of ours to add or cancel. The listing this drove is kept,
+ * unreferenced, in theme/components/InternalEventsSchedule.astro — re-point
+ * this at it if we ever render a feed ourselves again.
  */
 test.skip("Events renders the event it just added and the one it just cancelled", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");

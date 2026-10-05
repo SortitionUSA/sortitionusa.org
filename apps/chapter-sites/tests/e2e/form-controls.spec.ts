@@ -72,14 +72,53 @@ test("a long list filters as you type", async ({ browser }) => {
   await expect(page.locator("#timezone")).toHaveValue("America/Denver");
 });
 
+test("every label names a control the browser can follow", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  // The Design form, because it carries both sides of the threshold this is
+  // about: seven accent colours get no search box, while the time zones do
+  // (Combobox.astro, >8 options). Tom Select repoints each label at the
+  // element it focuses, and for a list with no search box that is a <div> —
+  // which `for` may not name. Waiting on the no-search wrapper is what makes
+  // the scan below meaningful: before it mounts there is nothing to repoint.
+  await page.goto("/admin/design");
+  await expect(page.locator("#themeAccentKey + .ts-wrapper .ts-control")).toBeVisible();
+  await expect(page.locator("#themeAccentKey")).not.toHaveAttribute("data-search", "1");
+  await expect(page.locator("#timezone")).toHaveAttribute("data-search", "1");
+
+  const dangling = await page.evaluate(() =>
+    [...document.querySelectorAll("label[for]")]
+      .filter((label) => {
+        const target = document.getElementById(label.getAttribute("for") ?? "");
+        return !(
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLSelectElement ||
+          target instanceof HTMLTextAreaElement
+        );
+      })
+      .map((label) => label.textContent),
+  );
+  expect(dangling).toEqual([]);
+
+  // And the label still opens the control it describes.
+  await page.locator('label:text-is("Accent color")').click();
+  await expect(page.locator("#themeAccentKey + .ts-wrapper")).toHaveClass(/dropdown-active/);
+
+  await context.close();
+});
+
 /*
  * Everything from here down drove the create-event form, which /admin/events
  * no longer shows — a chapter's calendar is a linked Google Calendar now, so
- * that page is one text field. These are the only coverage of <DateField>'s
- * flatpickr enhancement, <Reveal>'s disable-when-hidden behaviour, and the
- * Combobox search-box threshold in a real browser, which is why they are
- * skipped rather than deleted: the controls themselves still exist, and the
- * next form that uses them is what these should be re-pointed at.
+ * that page is one text field. What they cover and no live page now does:
+ * <DateField>'s flatpickr enhancement, <Reveal>'s disable-when-hidden
+ * behaviour, Combobox's explicit `searchable={false}` override (the Design
+ * form only ever lets the option count decide), and the no-JS fallback for
+ * all three. They are skipped rather than deleted because every one of those
+ * components still ships; the next form to use them is what to re-point
+ * these at.
  *
  * The recurrence logic underneath them keeps direct coverage in
  * tests/unit/recurrence-pattern.spec.ts and tests/unit/rrule.spec.ts.
@@ -130,37 +169,6 @@ test.skip("a list long enough to need typing gets a search box, and a short one 
   // <select> posts.
   await chooseInCombobox(page, "startTime", "6:30 PM");
   await expect(page.locator("#startTime")).toHaveValue("18:30");
-
-  await context.close();
-});
-
-test.skip("every label names a control the browser can follow", async ({ browser }) => {
-  const context = await chapterContext(browser, "dc");
-  const page = await context.newPage();
-  await loginAs(page, "admin@example.com");
-
-  await page.goto("/admin/events");
-  await expect(page.locator("#durationMinutes + .ts-wrapper .ts-control")).toBeVisible();
-
-  // Tom Select repoints each label at the element it focuses, and for a list
-  // with no search box that is a <div> — which `for` may not name.
-  const dangling = await page.evaluate(() =>
-    [...document.querySelectorAll("label[for]")]
-      .filter((label) => {
-        const target = document.getElementById(label.getAttribute("for") ?? "");
-        return !(
-          target instanceof HTMLInputElement ||
-          target instanceof HTMLSelectElement ||
-          target instanceof HTMLTextAreaElement
-        );
-      })
-      .map((label) => label.textContent),
-  );
-  expect(dangling).toEqual([]);
-
-  // And the label still opens the control it describes.
-  await page.locator('label:text-is("Duration")').click();
-  await expect(page.locator("#durationMinutes + .ts-wrapper")).toHaveClass(/dropdown-active/);
 
   await context.close();
 });

@@ -2,13 +2,12 @@
 import { env } from "cloudflare:workers";
 import PublicLayout from "../layouts/PublicLayout.astro";
 import Hero from "../theme/components/Hero.astro";
-import Card from "../theme/components/Card.astro";
 import Button from "../theme/components/Button.astro";
-import { listActiveEvents } from "../lib/db/events";
 import { getUsersByIds } from "../lib/db/users";
 import { cochairDisplayNames, cochairUserIds } from "../lib/chapters/cochairs";
-import { expandOccurrences } from "../lib/events/occurrences";
+import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
 import { resolveChapterTimezone } from "../lib/time/timezones";
+import { TOKENS } from "../theme/tokens";
 import Heading from "../theme/components/Heading.astro";
 import Link from "../theme/components/Link.astro";
 
@@ -18,15 +17,13 @@ if (tenant.kind !== "chapter") {
 }
 const { chapter } = tenant;
 
-const events = await listActiveEvents(env.DB, chapter.id);
-const timezone = resolveChapterTimezone(chapter.timezone);
-const now = new Date();
-const sixMonthsOut = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 183);
-
-const upcoming = events
-  .flatMap((event) => expandOccurrences(event, timezone, now, sixMonthsOut).map((occ) => ({ event, occ })))
-  .sort((a, b) => a.occ.startUtc.getTime() - b.occ.startUtc.getTime())
-  .slice(0, 3);
+const agendaUrl = chapter.google_calendar_id
+  ? googleCalendarAgendaEmbedUrl(
+      chapter.google_calendar_id,
+      resolveChapterTimezone(chapter.timezone),
+      TOKENS["--color-background"],
+    )
+  : null;
 
 const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
 
@@ -70,36 +67,26 @@ const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochai
 
     <section>
       <Heading level={2}>Upcoming events</Heading>
-      {upcoming.length === 0 && <p>No upcoming events scheduled yet.</p>}
-      <div style="display: flex; flex-direction: column; gap: var(--space-3);">
-        {
-          upcoming.map(({ event, occ }) => (
-            <Card>
-              <Heading level={3} style="margin-top: 0;">
-                {event.title}
-              </Heading>
-              <p>
-                {occ.startUtc.toLocaleString(undefined, {
-                  dateStyle: "full",
-                  timeStyle: "short",
-                  // Without this the instant renders in the Worker's zone,
-                  // which is UTC — an evening meeting shows up as the small
-                  // hours of the next day.
-                  timeZone: timezone,
-                })}
-              </p>
-              {event.description && <p>{event.description}</p>}
-              <Link href={`/api/events/${event.id}/ics?date=${occ.date}`}>Add to calendar</Link>
-            </Card>
-          ))
-        }
-      </div>
+      {
+        agendaUrl ? (
+          <iframe class="agenda-embed" src={agendaUrl} title={`Upcoming events at ${chapter.display_name}`} />
+        ) : (
+          <p>No upcoming events scheduled yet.</p>
+        )
+      }
       <p class="all-events"><Link href="/events">See the full calendar</Link></p>
     </section>
   </main>
 </PublicLayout>
 
 <style>
+  .agenda-embed {
+    display: block;
+    width: 100%;
+    height: 360px;
+    border: 0;
+  }
+
   .all-events {
     margin-top: var(--space-3);
   }

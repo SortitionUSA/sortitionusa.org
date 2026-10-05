@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   googleCalendarAddUrl,
+  googleCalendarAgendaEmbedUrl,
   googleCalendarEmbedUrl,
   googleCalendarIcsUrl,
   googleCalendarWebcalUrl,
@@ -95,6 +96,18 @@ describe("the URL builders", () => {
     expect(parsed.origin + parsed.pathname).toBe("https://calendar.google.com/calendar/embed");
     expect(parsed.searchParams.get("src")).toBe(GROUP_ID);
     expect(parsed.searchParams.get("ctz")).toBe("America/New_York");
+  });
+
+  it("build the agenda embed URL on the given background, with Google's chrome off", () => {
+    const parsed = new URL(googleCalendarAgendaEmbedUrl(GROUP_ID, "America/New_York", "#faf7f2"));
+    expect(parsed.origin + parsed.pathname).toBe("https://calendar.google.com/calendar/embed");
+    expect(parsed.searchParams.get("src")).toBe(GROUP_ID);
+    expect(parsed.searchParams.get("ctz")).toBe("America/New_York");
+    expect(parsed.searchParams.get("mode")).toBe("AGENDA");
+    expect(parsed.searchParams.get("bgcolor")).toBe("#faf7f2");
+    for (const chrome of ["showTitle", "showNav", "showPrint", "showTabs", "showCalendars"]) {
+      expect(parsed.searchParams.get(chrome)).toBe("0");
+    }
   });
 });
 

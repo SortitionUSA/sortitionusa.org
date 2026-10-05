@@ -93,6 +93,30 @@ export function googleCalendarEmbedUrl(id: string, timezone: string): string {
 }
 
 /**
+ * The same embed as a bare upcoming-events list, for setting inside a page
+ * rather than standing as one. Google's frame can't be transparent, so
+ * `background` is the colour of whatever it sits on, which is the nearest it
+ * gets to belonging there; everything Google would draw around the list is
+ * switched off for the same reason.
+ */
+export function googleCalendarAgendaEmbedUrl(id: string, timezone: string, background: string): string {
+  const params = new URLSearchParams({
+    src: id,
+    ctz: timezone,
+    mode: "AGENDA",
+    bgcolor: background,
+    showTitle: "0",
+    showNav: "0",
+    showDate: "0",
+    showPrint: "0",
+    showTabs: "0",
+    showCalendars: "0",
+    showTz: "0",
+  });
+  return `https://calendar.google.com/calendar/embed?${params.toString()}`;
+}
+
+/**
  * Whether Google will actually serve this calendar's feed with no
  * credentials — i.e. whether it's shared "public" rather than merely
  * existing. The only network call in this module, and deliberately so: it

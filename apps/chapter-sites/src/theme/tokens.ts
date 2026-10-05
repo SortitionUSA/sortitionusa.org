@@ -6,6 +6,8 @@
  * strips <style>, so email needs literal values on each element) and the
  * sign-in confirmation page (built outside Astro's pipeline, so there is no
  * emitted stylesheet to link, and its CSP is `default-src 'none'` on purpose).
+ * Google's calendar embed is a third: it takes its background as a URL
+ * parameter, drawn inside a frame our stylesheet can't reach.
  *
  * Those constraints govern how a value reaches the HTML, not where it comes
  * from — so it comes from here, and tests/unit/theme-tokens.spec.ts fails if

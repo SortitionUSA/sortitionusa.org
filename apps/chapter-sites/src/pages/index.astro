@@ -80,10 +80,17 @@ const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochai
 </PublicLayout>
 
 <style>
+  /* frame-sizing only takes effect once Google's embed opts in with its own
+     <meta name="responsive-embedded-sizing">, which it doesn't yet. Until
+     then an auto height is the 150px default, so min-height is what holds
+     the frame open — and it stays a floor, not a fixed height, so a long
+     agenda can grow past it the day Google does opt in. */
   .agenda-embed {
     display: block;
     width: 100%;
-    height: 360px;
+    height: auto;
+    min-height: 360px;
+    frame-sizing: content-height;
     border: 0;
   }
 

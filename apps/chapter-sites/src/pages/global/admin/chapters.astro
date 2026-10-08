@@ -7,6 +7,7 @@ import Button from "../../../theme/components/Button.astro";
 import { isGlobalAdmin } from "../../../lib/rbac/authorize";
 import { listChapters } from "../../../lib/db/chapters";
 import Heading from "../../../theme/components/Heading.astro";
+import Link from "../../../theme/components/Link.astro";
 import Field from "../../../theme/components/Field.astro";
 import FieldRow from "../../../theme/components/FieldRow.astro";
 import TextInput from "../../../theme/components/TextInput.astro";
@@ -68,10 +69,19 @@ const actionError =
       {
         chapters.map((chapter) => (
           <Card>
-            <p>
-              <strong>{chapter.display_name}</strong> — {chapter.slug}.{rootDomain}{" "}
-              <em>({chapter.status})</em>
-            </p>
+            {chapter.status === "active" ? (
+              <p>
+                <Link href={locals.origins.chapter(chapter.slug)} external>
+                  <strong>{chapter.display_name}</strong>
+                </Link>{" "}
+                — {chapter.slug}.{rootDomain} <Link href={`/api/handoff/${chapter.id}`}>Manage</Link>
+              </p>
+            ) : (
+              <p>
+                <strong>{chapter.display_name}</strong> — {chapter.slug}.{rootDomain}{" "}
+                <em>({chapter.status})</em>
+              </p>
+            )}
             {/*
               Renaming and removing are separate forms rather than one with two
               submit buttons: a form posts to a single action, and these are

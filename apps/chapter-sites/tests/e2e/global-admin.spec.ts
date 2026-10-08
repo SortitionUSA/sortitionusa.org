@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { chapterContext, loginAs, signupAs } from "./helpers";
+import { chapterContext, loginAs, originFor, signupAs } from "./helpers";
 
 test("a global admin can add a chapter and see it listed", async ({ browser }) => {
   const context = await chapterContext(browser, "local");
@@ -74,6 +74,47 @@ test("a global admin can remove a chapter, taking its site offline", async ({ br
 
   await context.close();
   await chapterCtx.close();
+});
+
+test("an active chapter links to its site and to managing it; a removed one does neither", async ({
+  browser,
+}) => {
+  const context = await chapterContext(browser, "local");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/admin/chapters");
+  await page.fill("#slug", "denver");
+  await page.fill("#displayName", "Denver Chapter");
+  await page.click('button[type="submit"]:has-text("Add")');
+  await page.goto("/admin/chapters");
+  await page
+    .locator(".card")
+    .filter({ hasText: "Denver Chapter" })
+    .locator('button:has-text("Remove")')
+    .click();
+
+  await page.goto("/admin/chapters");
+  const removed = page.locator(".card").filter({ hasText: "Denver Chapter" });
+  await expect(removed).toContainText("(removed)");
+  await expect(removed.locator("a")).toHaveCount(0);
+
+  // The sidebar's title is the way back to the map; the menu no longer repeats it.
+  await expect(
+    page.locator(".admin-nav").getByRole("link", { name: "Sortition USA Local Chapters" }),
+  ).toHaveAttribute("href", "/");
+  await expect(page.locator(".admin-nav").getByRole("link", { name: "Chapter map" })).toHaveCount(0);
+
+  const dc = page.locator(".card").filter({ hasText: "DC Chapter" });
+  await expect(dc).not.toContainText("(active)");
+  await expect(dc.getByRole("link", { name: "DC Chapter" })).toHaveAttribute("href", originFor("dc"));
+
+  // Manage is the SSO handoff: it lands signed in on the chapter's own admin.
+  await dc.getByRole("link", { name: "Manage" }).click();
+  await expect(page).toHaveURL(`${originFor("dc")}/admin`);
+  await expect(page.locator("text=global@example.com")).toBeVisible();
+
+  await context.close();
 });
 
 test("a global admin can grant and revoke global admin", async ({ browser }) => {

@@ -1,0 +1,81 @@
+# The chapters embed on Squarespace
+
+`https://local.sortitionusa.org/embed/chapters` is the chapter map and list,
+built to be framed by the organization's Squarespace site. It shows every
+active chapter to anyone; a signed-in visitor's session reaches it, because
+the Squarespace site lives at `sortitionusa.org` and is the same _site_ as
+every host here.
+
+## What it does
+
+- **Signed in:** says so, and every chapter link opens in the top window.
+- **Signed out:** a public chapter opens in the top window. A members-only one
+  opens a sign-in panel inside the frame instead, since the login page can't be
+  framed. The panel posts to `/api/auth/magic-link` with `from=embed`, which
+  answers back on the embed rather than on `/login`.
+
+The rest is the ordinary flow: the link arrives by email, the remembered
+browser skips the confirmation, and verifying hands the visitor to the chapter.
+A browser seen in the last 30 days never needs the email at all.
+
+## The conversation with the parent page
+
+All messages are plain objects with a `type`
+(`src/lib/embed/parentMessages.ts`):
+
+| Direction    | `type`                   | Carries       |
+| ------------ | ------------------------ | ------------- |
+| embed → page | `sortition-embed:ready`  | nothing       |
+| embed → page | `sortition-embed:height` | `height` (px) |
+| page → embed | `sortition-embed:member` | `email`       |
+
+The embed accepts a message only from its own parent on one of the allowed
+origins, and only fills in an empty field. The email is a convenience: it
+pre-fills an address that still has to receive the link. Anything the
+Squarespace page knows about its viewer, it learns in their browser, where it
+can be rewritten — so it never signs anyone in.
+
+## The Squarespace side
+
+Paste into a Code Block on the Members Area page. `currentMemberEmail` is the
+part to fill in: Squarespace has no documented way to read the signed-in
+member, so take the request its own account page makes (devtools → Network,
+while signed in as a member) and return the email from it. Returning `null`
+is always safe — the field is simply left blank.
+
+```html
+<iframe
+  id="sortition-chapters"
+  src="https://local.sortitionusa.org/embed/chapters"
+  title="Sortition USA local chapters"
+  style="width: 100%; border: 0; min-height: 600px"
+></iframe>
+<script>
+  (function () {
+    var EMBED_ORIGIN = "https://local.sortitionusa.org";
+    var frame = document.getElementById("sortition-chapters");
+
+    async function currentMemberEmail() {
+      // Fill in from the Members Area's own account request. Must resolve
+      // to a string or null.
+      return null;
+    }
+
+    window.addEventListener("message", async function (event) {
+      if (event.origin !== EMBED_ORIGIN || event.source !== frame.contentWindow) return;
+      var data = event.data || {};
+      if (data.type === "sortition-embed:ready") {
+        var email = await currentMemberEmail().catch(function () {
+          return null;
+        });
+        if (email) {
+          frame.contentWindow.postMessage({ type: "sortition-embed:member", email: email }, EMBED_ORIGIN);
+        }
+      }
+      if (data.type === "sortition-embed:height" && typeof data.height === "number") {
+        frame.style.height = data.height + "px";
+      }
+    });
+  })();
+</script>
+```

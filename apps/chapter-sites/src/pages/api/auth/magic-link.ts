@@ -64,8 +64,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const params = new URLSearchParams({ sent: "1" });
   if (activeChapter) params.set("chapter", activeChapter.slug);
+  // The chapters embed asks from inside a frame on the organization's site,
+  // and /login and /signup refuse to be framed — so it is answered on itself.
+  // A fixed path chosen by a flag, never a destination read from the form.
+  const page = form.get("from") === "embed" ? "/embed/chapters" : `/${purpose}`;
   return new Response(null, {
     status: 302,
-    headers: { Location: `/${purpose}?${params}` },
+    headers: { Location: `${page}?${params}` },
   });
 };

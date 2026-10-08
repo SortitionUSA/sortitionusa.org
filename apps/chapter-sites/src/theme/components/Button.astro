@@ -3,13 +3,17 @@ interface Props {
   href?: string;
   type?: "button" | "submit";
   variant?: "primary" | "secondary";
+  /** Submitted with the form when this is the button pressed — how one form
+   * offers two outcomes without a script. */
+  name?: string;
+  value?: string;
 }
 
-const { href, type = "button", variant = "primary" } = Astro.props;
+const { href, type = "button", variant = "primary", name, value } = Astro.props;
 const Tag = href ? "a" : "button";
 ---
 
-<Tag href={href} type={href ? undefined : type} class:list={["btn", variant]}>
+<Tag href={href} type={href ? undefined : type} name={name} value={value} class:list={["btn", variant]}>
   <slot />
 </Tag>
 

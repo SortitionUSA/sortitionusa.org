@@ -63,6 +63,36 @@ describe("every routed response carries the app-wide security headers", () => {
     }
   });
 
+  it("lets the organization's site frame the chapters embed, and nothing else", async () => {
+    const headers = await headersFor("https://local.sortitionusa.org/embed/chapters");
+
+    const csp = headers.get("content-security-policy");
+    expect(csp).toContain("frame-ancestors 'self' https://sortitionusa.org https://www.sortitionusa.org;");
+    // SAMEORIGIN can't name another origin, so where it is still honoured it
+    // would refuse the parent the policy admits.
+    expect(headers.get("x-frame-options")).toBeNull();
+    // The rest of the policy is the app-wide one, unchanged.
+    expect(csp).toMatch(/script-src 'self';/);
+    expect(csp).toContain("form-action 'self'");
+  });
+
+  it("keeps every other page same-origin only, including the embed's path on a chapter", async () => {
+    // The exception is decided on the global host's rewrite. A chapter has no
+    // embed, and a trailing slash or other spelling must not be what widens it.
+    const chapter = await seedChapter(env.DB, { slug: "sh-embed", displayName: "SH Embed" });
+    for (const url of [
+      `https://${chapter.slug}.sortitionusa.org/embed/chapters`,
+      "https://local.sortitionusa.org/",
+      "https://local.sortitionusa.org/login",
+      "https://local.sortitionusa.org/embed",
+      "https://local.sortitionusa.org/admin/chapters",
+    ]) {
+      const headers = await headersFor(url);
+      expect(headers.get("content-security-policy"), url).toContain("frame-ancestors 'self';");
+      expect(headers.get("x-frame-options"), url).toBe("SAMEORIGIN");
+    }
+  });
+
   it("sets them on the responses no route produced", async () => {
     // The refusals are built inline rather than handed back from a page, and
     // they are exactly the responses an attacker sees most of.

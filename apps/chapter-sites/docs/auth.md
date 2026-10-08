@@ -503,6 +503,14 @@ repoint every relative form action and link, the login POST included — and
 `frame-ancestors 'self'` (the account-switch page narrows its own copy to
 `'none'`).
 
+One page widens it: `/embed/chapters` on the global host also admits the
+organization's own site at the root domain, with and without `www`
+(`embedParentOrigins` in `lib/tenant/urls.ts`), and drops `X-Frame-Options`,
+which can't name another origin. That parent is same-site, so `SameSite=Lax`
+sends the session into the frame — which is why the exception is one page
+chosen in middleware, and why that page's only control is a request for a
+sign-in link. See [squarespace-embed.md](squarespace-embed.md).
+
 `frame-src` is the one directive naming a third-party origin:
 `https://calendar.google.com`, because a chapter's events page embeds its
 linked Google Calendar (`src/lib/events/googleCalendar.ts`). Scoped to that

@@ -15,11 +15,25 @@ import {
   shouldAlign,
   stampChapterAlignment,
 } from "./lib/auth/alignment";
-import { tenantCspSource, tenantOrigins } from "./lib/tenant/urls";
+import { embedParentOrigins, tenantCspSource, tenantOrigins } from "./lib/tenant/urls";
 import { requiresChapterAccess } from "./lib/chapters/publicPages";
 import { canonicalPath } from "./lib/tenant/paths";
 
-const GLOBAL_PAGE_PATHS = new Set(["/", "/login", "/signup", "/admin", "/admin/chapters", "/admin/roles"]);
+/** The one page another site may frame — see embedParentOrigins(). */
+const EMBED_PATH = "/embed/chapters";
+
+const GLOBAL_PAGE_PATHS = new Set([
+  "/",
+  "/login",
+  "/signup",
+  "/admin",
+  "/admin/chapters",
+  "/admin/roles",
+  EMBED_PATH,
+]);
+
+/** Who may frame a response: `frame-ancestors`, source by source. */
+const SAME_ORIGIN_ONLY: readonly string[] = ["'self'"];
 
 /**
  * Whether a request is one we can send somewhere else and back without the
@@ -73,12 +87,17 @@ function isAlignableRequest(request: Request, url: URL): boolean {
  * same-site, so it wouldn't stop one chapter's subdomain framing another's
  * admin; CSP `'self'` is per-origin and does stop that.
  *
+ * The chapters embed is the one page framed from elsewhere, and its parent
+ * is the organization's site at the root domain — same-site, so Lax *does*
+ * send the session into that frame. That is why the exception is one page,
+ * chosen in route() below, rather than a wider policy.
+ *
  * frame-src names the one thing a chapter page now embeds: its own linked
  * Google Calendar (src/lib/events/googleCalendar.ts). Scoped to that exact
  * host rather than widened generally, the same way form-action is widened
  * only to this app's own tenants and no further.
  */
-function contentSecurityPolicy(tenantSource: string): string {
+function contentSecurityPolicy(tenantSource: string, frameAncestors: readonly string[]): string {
   return [
     "default-src 'self'",
     "script-src 'self'",
@@ -88,7 +107,7 @@ function contentSecurityPolicy(tenantSource: string): string {
     "font-src 'self'",
     "connect-src 'self'",
     "frame-src https://calendar.google.com",
-    "frame-ancestors 'self'",
+    `frame-ancestors ${frameAncestors.join(" ")}`,
     // A `<base>` injected into a page would silently repoint every relative
     // form action and link, including the login POST.
     "base-uri 'none'",
@@ -99,11 +118,15 @@ function contentSecurityPolicy(tenantSource: string): string {
   ].join("; ");
 }
 
-function securityHeaders(tenantSource: string): Record<string, string> {
+function securityHeaders(tenantSource: string, frameAncestors: readonly string[]): Record<string, string> {
+  const sameOriginOnly = frameAncestors.join(" ") === SAME_ORIGIN_ONLY.join(" ");
   return {
-    "Content-Security-Policy": contentSecurityPolicy(tenantSource),
+    "Content-Security-Policy": contentSecurityPolicy(tenantSource, frameAncestors),
     // Legacy companion for anything that predates frame-ancestors support.
-    "X-Frame-Options": "SAMEORIGIN",
+    // It has no way to name another origin, so a page another site may frame
+    // goes without it: SAMEORIGIN there would refuse the one parent the
+    // policy admits, in any browser that still reads it.
+    ...(sameOriginOnly ? { "X-Frame-Options": "SAMEORIGIN" } : {}),
     // Uploads are served back from our own origin (src/pages/media), so a file
     // whose bytes a browser might re-interpret as HTML must never be sniffed.
     // The media route sets this itself too; here it covers everything else.
@@ -132,13 +155,17 @@ function securityHeaders(tenantSource: string): Record<string, string> {
  * `Content-Security-Policy` replaces the whole policy above, so it has to
  * restate everything it still wants.
  */
-function withSecurityHeaders(response: Response, tenantSource: string): Response {
+function withSecurityHeaders(
+  response: Response,
+  tenantSource: string,
+  frameAncestors: readonly string[],
+): Response {
   // Headers on responses this Worker didn't build itself (static assets
   // served via the ASSETS binding) are immutable in the Workers runtime, so
   // copy rather than mutate in place. Null-body statuses stay null-bodied.
   const headers = new Headers(response.headers);
 
-  for (const [name, value] of Object.entries(securityHeaders(tenantSource))) {
+  for (const [name, value] of Object.entries(securityHeaders(tenantSource, frameAncestors))) {
     if (!headers.has(name)) headers.set(name, value);
   }
 
@@ -159,7 +186,11 @@ function withSecurityHeaders(response: Response, tenantSource: string): Response
  * pages. Those responses go out without these headers. They carry no
  * authenticated content — a plain-text 403 and error pages — so the gap is
  * cosmetic, but it is a gap, and it can't be closed from user middleware. */
-async function route(context: APIContext, next: MiddlewareNext): Promise<Response> {
+async function route(
+  context: APIContext,
+  next: MiddlewareNext,
+  framing: { ancestors: readonly string[] },
+): Promise<Response> {
   const { locals, request, cookies, url } = context;
   const db = env.DB;
 
@@ -236,6 +267,14 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     // admin URL with a trailing slash and being told it doesn't exist.
     const globalPath = canonicalPath(url.pathname);
     if (GLOBAL_PAGE_PATHS.has(globalPath)) {
+      // Decided here, on the canonical path of a request the global host is
+      // answering, and nowhere looser: the embed is framable because it
+      // carries nothing a click could be tricked into but asking for a
+      // sign-in link (see src/pages/global/embed/chapters.astro). A chapter
+      // page, or any other global one, keeps 'self'.
+      if (globalPath === EMBED_PATH) {
+        framing.ancestors = [...SAME_ORIGIN_ONLY, ...embedParentOrigins(env.ROOT_DOMAIN)];
+      }
       const basePath = globalPath === "/" ? "/global" : `/global${globalPath}`;
       return next(`${basePath}${url.search}`);
     }
@@ -285,5 +324,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const tenantSource = tenantCspSource(context.url, env.ROOT_DOMAIN);
-  return withSecurityHeaders(await route(context, next), tenantSource);
+  const framing = { ancestors: SAME_ORIGIN_ONLY };
+  const response = await route(context, next, framing);
+  return withSecurityHeaders(response, tenantSource, framing.ancestors);
 });

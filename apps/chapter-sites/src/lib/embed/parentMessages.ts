@@ -2,7 +2,10 @@
  * The conversation between the chapters embed and the Squarespace page that
  * frames it, as plain data so it can be tested without a browser.
  *
- * The frame says it is ready and how tall it is; the page answers with the
+ * The frame says when each of its pages is ready and when it is leaving one,
+ * so the parent can show it only while a working page is in it — a page that
+ * failed never says ready, and the parent can't look inside to tell. It also
+ * reports how tall it is, and the page answers with the
  * email of the Squarespace member viewing it. That email is a convenience and
  * nothing more — it fills in the address on a sign-in form, which still sends
  * a link to that inbox. Squarespace learns it in the visitor's own browser,
@@ -12,6 +15,7 @@
 
 export const EMBED_READY = "sortition-embed:ready";
 export const EMBED_HEIGHT = "sortition-embed:height";
+export const EMBED_LEAVING = "sortition-embed:leaving";
 export const EMBED_MEMBER = "sortition-embed:member";
 
 /** RFC 5321's limit on a forward path, which is the longest address a mail

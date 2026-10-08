@@ -23,11 +23,12 @@ A browser seen in the last 30 days never needs the email at all.
 All messages are plain objects with a `type`
 (`src/lib/embed/parentMessages.ts`):
 
-| Direction    | `type`                   | Carries       |
-| ------------ | ------------------------ | ------------- |
-| embed → page | `sortition-embed:ready`  | nothing       |
-| embed → page | `sortition-embed:height` | `height` (px) |
-| page → embed | `sortition-embed:member` | `email`       |
+| Direction    | `type`                    | Carries       |
+| ------------ | ------------------------- | ------------- |
+| embed → page | `sortition-embed:ready`   | nothing       |
+| embed → page | `sortition-embed:height`  | `height` (px) |
+| embed → page | `sortition-embed:leaving` | nothing       |
+| page → embed | `sortition-embed:member`  | `email`       |
 
 The embed accepts a message only from its own parent on one of the allowed
 origins, and only fills in an empty field. The email is a convenience: it
@@ -37,7 +38,13 @@ can be rewritten — so it never signs anyone in.
 
 ## The Squarespace side
 
-Paste into a Code Block on the Members Area page.
+Paste into a Code Block on the Members Area page. The iframe is invisible
+except while a page that has said it's ready is in it: the embed says so on
+every page it serves, and says when it's leaving one. A page that fails — the
+site down, a deploy that 404s, a browser refusing to frame it — never says
+ready, so its error page is never seen. Before the first one the frame is no
+height at all, so one that never loads takes no space. It also stays
+invisible wherever the script doesn't run, so keep the two together.
 
 `currentMemberEmail` reads the member the way Squarespace's own sign-in dialog
 does, through a page it doesn't document — so it can change without notice,
@@ -62,7 +69,7 @@ but only to a live session, and answered 401 to the same member.
   id="sortition-chapters"
   src="https://local.sortitionusa.org/embed/chapters"
   title="Sortition USA local chapters"
-  style="width: 100%; border: 0; min-height: 600px"
+  style="width: 100%; height: 0; border: 0; visibility: hidden"
 ></iframe>
 <script>
   (function () {
@@ -79,18 +86,27 @@ but only to a live session, and answered 401 to the same member.
     }
 
     window.addEventListener("message", async function (event) {
-      if (event.origin !== EMBED_ORIGIN || event.source !== frame.contentWindow) return;
+      if (event.origin !== EMBED_ORIGIN) return;
       var data = event.data || {};
+      // Sent as the frame's page goes away, so it arrives with no source to
+      // check — the sender is gone. It can only hide the frame, so the origin
+      // is enough. Everything else must come from this frame.
+      if (data.type === "sortition-embed:leaving") {
+        frame.style.visibility = "hidden";
+        return;
+      }
+      if (event.source !== frame.contentWindow) return;
+      if (data.type === "sortition-embed:height" && typeof data.height === "number" && data.height > 0) {
+        frame.style.height = data.height + "px";
+      }
       if (data.type === "sortition-embed:ready") {
+        frame.style.visibility = "visible";
         var email = await currentMemberEmail().catch(function () {
           return null;
         });
         if (email) {
           frame.contentWindow.postMessage({ type: "sortition-embed:member", email: email }, EMBED_ORIGIN);
         }
-      }
-      if (data.type === "sortition-embed:height" && typeof data.height === "number") {
-        frame.style.height = data.height + "px";
       }
     });
   })();

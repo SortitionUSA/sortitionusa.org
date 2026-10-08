@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import {
   GLOBAL_ORIGIN,
@@ -15,42 +16,35 @@ import {
  * So this stands up a page at the root domain, where Squarespace would be,
  * by answering its requests from here.
  *
- * The parent's script is the same shape as the one the Members Area page
- * carries: it waits for the frame to say it's ready, answers with the
- * member's email, and sizes the frame to the height it reports.
+ * The parent page is the snippet from docs/squarespace-embed.md, read out of
+ * the doc rather than copied, so the code someone pastes into Squarespace is
+ * the code these tests run. Only its production origin is swapped for the
+ * dev server's.
  */
 const EMBED_URL = `${GLOBAL_ORIGIN}/embed/chapters`;
 const ORGANIZATION_SITE = `https://${ROOT_DOMAIN}`;
 
-function parentPage(email: string): string {
-  return `<!doctype html>
-<html>
-  <body>
-    <iframe id="chapters" src="${EMBED_URL}" style="width: 100%; border: 0"></iframe>
-    <script>
-      window.__heights = [];
-      const frame = document.getElementById("chapters");
-      window.addEventListener("message", (event) => {
-        if (event.origin !== "${GLOBAL_ORIGIN}" || event.source !== frame.contentWindow) return;
-        if (event.data?.type === "sortition-embed:ready") {
-          frame.contentWindow.postMessage(
-            { type: "sortition-embed:member", email: ${JSON.stringify(email)} },
-            "${GLOBAL_ORIGIN}",
-          );
-        }
-        if (event.data?.type === "sortition-embed:height") {
-          window.__heights.push(event.data.height);
-          frame.style.height = event.data.height + "px";
-        }
-      });
-    </script>
-  </body>
-</html>`;
+function documentedSnippet(): string {
+  const doc = readFileSync(new URL("../../docs/squarespace-embed.md", import.meta.url), "utf8");
+  const section = doc.slice(doc.indexOf("## The Squarespace side"));
+  const snippet = /```html\n([\s\S]*?)```/.exec(section)?.[1];
+  if (!snippet) throw new Error("No html snippet under 'The Squarespace side' in docs/squarespace-embed.md");
+  return snippet.replaceAll("https://local.sortitionusa.org", GLOBAL_ORIGIN);
+}
+
+/** What Squarespace's reauthenticate dialog carries, reduced to the one block the snippet reads. */
+function reauthenticatePage(email: string): string {
+  const data = JSON.stringify({ accountEmailAddress: email });
+  return `<!doctype html><script type="application/json" id="bootstrap-data">${data}</script>`;
 }
 
 async function serveParent(context: BrowserContext, origin: string, email: string): Promise<void> {
-  await context.route(`${origin}/**`, (route) =>
-    route.fulfill({ status: 200, contentType: "text/html", body: parentPage(email) }),
+  const snippet = documentedSnippet();
+  await context.route(`${origin}/members`, (route) =>
+    route.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><body>${snippet}</body>` }),
+  );
+  await context.route(`${origin}/account/frame/login/reauthenticate`, (route) =>
+    route.fulfill({ status: 200, contentType: "text/html", body: reauthenticatePage(email) }),
   );
 }
 
@@ -66,11 +60,12 @@ test("the organization's site frames it, and the member's email fills in the sig
   const page = await context.newPage();
   await openParent(page, ORGANIZATION_SITE);
 
-  const frame = page.frameLocator("#chapters");
+  const frame = page.frameLocator("#sortition-chapters");
   await expect(frame.getByRole("heading", { level: 1, name: "Local chapters" })).toBeVisible();
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __heights: number[] }).__heights.length))
-    .toBeGreaterThan(0);
+  // Shown once it said it was ready, and sized to what it reported.
+  const iframe = page.locator("#sortition-chapters");
+  await expect(iframe).toBeVisible();
+  await expect.poll(() => iframe.evaluate((el: HTMLElement) => el.style.height)).toMatch(/^[1-9]\d*px$/);
 
   // A public chapter leaves the frame; a members-only one opens the sign-in
   // panel inside it, because the login page can't be framed.
@@ -84,6 +79,8 @@ test("the organization's site frames it, and the member's email fills in the sig
 
   await frame.getByRole("button", { name: "Email me a link" }).click();
   await expect(frame.getByText("Check your email for a link to NYC Chapter")).toBeVisible();
+  // Two pages later, each of which said it was leaving and the next ready.
+  await expect(iframe).toBeVisible();
 
   const issued = await page.request.get(
     `${LOOPBACK_ORIGIN}/api/test/last-token?email=admin%40example.com&purpose=login`,
@@ -100,7 +97,7 @@ test("never overwrites an address the visitor has started typing", async ({ brow
   const page = await context.newPage();
   await openParent(page, ORGANIZATION_SITE);
 
-  const frame = page.frameLocator("#chapters");
+  const frame = page.frameLocator("#sortition-chapters");
   await frame.locator(".chapter-list a", { hasText: "NYC Chapter" }).click();
   const field = frame.locator("#embed-email");
   await expect(field).toHaveValue("parent@example.com");
@@ -108,7 +105,7 @@ test("never overwrites an address the visitor has started typing", async ({ brow
 
   // The parent answering again — late, or because it reloaded its member.
   await page.evaluate(() => {
-    const iframe = document.getElementById("chapters") as HTMLIFrameElement;
+    const iframe = document.getElementById("sortition-chapters") as HTMLIFrameElement;
     iframe.contentWindow?.postMessage({ type: "sortition-embed:member", email: "late@example.com" }, "*");
   });
   await expect(field).toHaveValue("typed@example.com");
@@ -124,7 +121,7 @@ test("carries the visitor's session into the frame, since the parent is same-sit
   await serveParent(context, ORGANIZATION_SITE, "admin@example.com");
   await openParent(page, ORGANIZATION_SITE);
 
-  const frame = page.frameLocator("#chapters");
+  const frame = page.frameLocator("#sortition-chapters");
   await expect(frame.getByText("Logged in as admin@example.com")).toBeVisible();
   // Signed in, every chapter leaves the frame: a members-only one is the
   // chapter's own gate to answer.
@@ -148,6 +145,48 @@ test("refuses to render inside any other site", async ({ browser }) => {
 
   const embed = page.frames().find((frame) => frame !== page.mainFrame());
   expect(await embed?.locator("h1").count()).toBe(0);
+  // The parent's own script never hears from it, so never shows it.
+  await expect(page.locator("#sortition-chapters")).toBeHidden();
+
+  await context.close();
+});
+
+test("the snippet never shows a frame that fails to load", async ({ browser }) => {
+  const context = await chapterContext(browser, "local");
+  await serveParent(context, ORGANIZATION_SITE, "admin@example.com");
+  await context.route(EMBED_URL, (route) =>
+    route.fulfill({ status: 500, contentType: "text/html", body: "<h1>Internal Server Error</h1>" }),
+  );
+  const page = await context.newPage();
+  await openParent(page, ORGANIZATION_SITE);
+
+  const iframe = page.locator("#sortition-chapters");
+  // The error page is there, as far as the browser is concerned — and unseen.
+  await expect(page.frameLocator("#sortition-chapters").getByText("Internal Server Error")).toHaveCount(1);
+  await expect(iframe).toBeHidden();
+
+  await context.close();
+});
+
+test("the snippet hides a frame that fails partway through", async ({ browser }) => {
+  const context = await chapterContext(browser, "local");
+  await serveParent(context, ORGANIZATION_SITE, "admin@example.com");
+  const page = await context.newPage();
+  await openParent(page, ORGANIZATION_SITE);
+
+  const iframe = page.locator("#sortition-chapters");
+  await expect(iframe).toBeVisible();
+
+  // The sign-in panel is a navigation inside the frame; make that one fail.
+  await context.route(`${EMBED_URL}?chapter=nyc`, (route) =>
+    route.fulfill({ status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>" }),
+  );
+  await page
+    .frameLocator("#sortition-chapters")
+    .locator(".chapter-list a", { hasText: "NYC Chapter" })
+    .click();
+
+  await expect(iframe).toBeHidden();
 
   await context.close();
 });

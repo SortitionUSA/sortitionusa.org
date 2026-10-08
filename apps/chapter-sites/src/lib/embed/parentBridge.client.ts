@@ -1,4 +1,4 @@
-import { EMBED_HEIGHT, EMBED_READY, memberEmailFrom } from "./parentMessages";
+import { EMBED_HEIGHT, EMBED_LEAVING, EMBED_READY, memberEmailFrom } from "./parentMessages";
 
 /**
  * Talks to the page framing the chapters embed — see ./parentMessages.ts.
@@ -34,6 +34,9 @@ export function mountParentBridge(): void {
   new ResizeObserver(() => {
     tell({ type: EMBED_HEIGHT, height: document.documentElement.scrollHeight });
   }).observe(document.body);
+
+  // Whatever loads next has to say ready for itself, or stay unseen.
+  window.addEventListener("pagehide", () => tell({ type: EMBED_LEAVING }));
 
   tell({ type: EMBED_READY });
 }

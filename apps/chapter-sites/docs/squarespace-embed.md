@@ -51,9 +51,14 @@ address instead. Nothing breaks but the convenience.
 - `GET /api/site-users/account/profile` with that header answers with the
   member's profile, email included. It's same-origin from the Members Area
   page, so the member's own session authorizes it.
+- Failing that, `/account/frame/login/reauthenticate` — the page Squarespace
+  frames when it asks a member to sign in again — carries the address as
+  `accountEmailAddress` in a `<script type="application/json"
+id="bootstrap-data">` block. It's read as data and never run.
 
-Check the response shape once in devtools (Network, while signed in as a
-member): the snippet looks for `email` at the top level and under `profile`.
+Check the profile response's shape once in devtools (Network, while signed in
+as a member): the snippet looks for `email` or `accountEmailAddress`, at the
+top level and under `profile`.
 
 ```html
 <iframe
@@ -72,19 +77,39 @@ member): the snippet looks for `email` at the top level and under `profile`.
       return match ? decodeURIComponent(match[1]) : null;
     }
 
-    async function currentMemberEmail() {
-      var info = JSON.parse(cookie("SiteUserInfo") || "{}");
-      var crumb = cookie("siteUserCrumb");
-      if (!info.authenticated || !crumb) return null;
+    function emailIn(body) {
+      var source = (body && body.profile) || body || {};
+      var email = source.email || source.accountEmailAddress;
+      return typeof email === "string" ? email : null;
+    }
 
+    async function fromProfile(crumb) {
       var response = await fetch("/api/site-users/account/profile", {
         credentials: "same-origin",
         headers: { "x-siteuser-xsrf-token": crumb },
       });
+      return response.ok ? emailIn(await response.json()) : null;
+    }
+
+    async function fromReauthenticateFrame() {
+      var response = await fetch("/account/frame/login/reauthenticate", { credentials: "same-origin" });
       if (!response.ok) return null;
-      var body = await response.json();
-      var email = body.email || (body.profile && body.profile.email);
-      return typeof email === "string" ? email : null;
+      var page = new DOMParser().parseFromString(await response.text(), "text/html");
+      var data = page.getElementById("bootstrap-data");
+      return data ? emailIn(JSON.parse(data.textContent)) : null;
+    }
+
+    async function currentMemberEmail() {
+      var info = JSON.parse(cookie("SiteUserInfo") || "{}");
+      if (!info.authenticated) return null;
+
+      var crumb = cookie("siteUserCrumb");
+      var email = crumb
+        ? await fromProfile(crumb).catch(function () {
+            return null;
+          })
+        : null;
+      return email || fromReauthenticateFrame();
     }
 
     window.addEventListener("message", async function (event) {

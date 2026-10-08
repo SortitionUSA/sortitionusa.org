@@ -113,10 +113,11 @@ test("every label names a control the browser can follow", async ({ browser }) =
  * Everything from here down drove the create-event form, which /admin/events
  * no longer shows — a chapter's calendar is a linked Google Calendar now, so
  * that page is one text field. What they cover and no live page now does:
- * <DateField>'s flatpickr enhancement, <Reveal>'s disable-when-hidden
- * behaviour, Combobox's explicit `searchable={false}` override (the Design
- * form only ever lets the option count decide), and the no-JS fallback for
- * all three. They are skipped rather than deleted because every one of those
+ * <DateField>'s flatpickr enhancement, Combobox's explicit
+ * `searchable={false}` override (the Design form only ever lets the option
+ * count decide), and the no-JS fallback for all of these. <Reveal>'s
+ * disable-when-hidden behaviour is covered on the Design form's co-chair
+ * slots, in ./cochairs.spec.ts. They are skipped rather than deleted because every one of those
  * components still ships; the next form to use them is what to re-point
  * these at.
  *

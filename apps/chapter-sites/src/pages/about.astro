@@ -5,7 +5,7 @@ import PageHeader from "../theme/components/PageHeader.astro";
 import Heading from "../theme/components/Heading.astro";
 import Button from "../theme/components/Button.astro";
 import { getUsersByIds } from "../lib/db/users";
-import { cochairDisplayNames, cochairUserIds } from "../lib/chapters/cochairs";
+import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
 
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -22,9 +22,10 @@ const { chapter } = tenant;
 const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
 
 // A co-chair linked to a member shows that member's chosen name and nothing
-// else — an unnamed member resolves to nothing rather than to their email
+// else — an unnamed member is counted rather than shown by their email
 // address. See src/lib/chapters/cochairs.ts.
-const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
+const cochairs = describeCochairs(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
+const cochairCount = cochairs.names.length + cochairs.others;
 ---
 
 <PublicLayout title={`About · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
@@ -53,22 +54,23 @@ const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochai
     </section>
 
     <section class="cochairs">
-      <Heading level={2}>{cochairs.length === 1 ? "Co-chair" : "Co-chairs"}</Heading>
+      <Heading level={2}>{cochairCount === 1 ? "Co-chair" : "Co-chairs"}</Heading>
       {
-        cochairs.length === 0 ? (
+        cochairCount === 0 ? (
           <p class="empty">This chapter hasn't named its co-chairs yet.</p>
         ) : (
           <ul>
-            {cochairs.map((name) => (
+            {cochairs.names.map((name) => (
               <li>{name}</li>
             ))}
+            {cochairs.others > 0 && <li class="others">{othersPhrase(cochairs.others)}</li>}
           </ul>
         )
       }
     </section>
 
     {
-      chapter.accepting_members && (
+      chapter.accepting_members === 1 && (
         <section class="join">
           <Button href="/signup">Join us</Button>
         </section>
@@ -132,6 +134,14 @@ const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochai
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-pill);
+  }
+
+  /* Not a person, so not dressed as one: it reads on from the names before it. */
+  .cochairs li.others {
+    background: none;
+    border-color: transparent;
+    padding-inline: 0;
+    color: var(--color-text-muted);
   }
 
   .empty {

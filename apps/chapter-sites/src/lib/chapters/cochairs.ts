@@ -68,6 +68,47 @@ export function sameCochairs(
   return COCHAIR_SLOTS.every((slot) => sameCochair(a?.[slot] ?? empty, b?.[slot] ?? empty));
 }
 
+/**
+ * A slot as the Design form's one dropdown spells it: "none", "text" for a
+ * name typed in by hand, or "member:" and the member's id.
+ *
+ * One control for the whole choice, so that what the slot holds can't
+ * disagree with what was picked — the typed name is read only when the
+ * dropdown says to read it. The prefix keeps the two sentinels out of the id
+ * space rather than trusting no account ever to be called "text".
+ */
+export type CochairChoice = "none" | "text" | `member:${string}`;
+
+export const COCHAIR_CHOICE_NONE = "none" satisfies CochairChoice;
+export const COCHAIR_CHOICE_TEXT = "text" satisfies CochairChoice;
+const MEMBER_CHOICE_PREFIX = "member:";
+
+export function memberCochairChoice(userId: string): CochairChoice {
+  return `${MEMBER_CHOICE_PREFIX}${userId}`;
+}
+
+export function cochairChoiceOf(cochair: ChapterCochair): CochairChoice {
+  if (cochair.kind === "member") return memberCochairChoice(cochair.userId);
+  if (cochair.kind === "text") return COCHAIR_CHOICE_TEXT;
+  return COCHAIR_CHOICE_NONE;
+}
+
+/**
+ * What a submitted choice and name ask the slot to become. Anything the
+ * dropdown can't have sent, and a choice whose value is blank, reads as an
+ * empty slot. A member id is only parsed here, never trusted: the action
+ * checks it against the chapter's roles before storing it.
+ */
+export function parseCochairChoice(choice: string, name: string): ChapterCochair {
+  if (choice.startsWith(MEMBER_CHOICE_PREFIX)) {
+    const userId = choice.slice(MEMBER_CHOICE_PREFIX.length);
+    return userId === "" ? { kind: "none" } : { kind: "member", userId };
+  }
+  const trimmed = name.trim();
+  if (choice === COCHAIR_CHOICE_TEXT && trimmed !== "") return { kind: "text", name: trimmed };
+  return { kind: "none" };
+}
+
 /** The user ids a chapter's slots point at, for a single batched lookup. */
 export function cochairUserIds(chapter: ChapterRow): string[] {
   return COCHAIR_SLOTS.map((slot) => readCochair(chapter, slot))
@@ -76,26 +117,42 @@ export function cochairUserIds(chapter: ChapterRow): string[] {
 }
 
 /**
- * The names to show for a chapter's co-chairs, in slot order, skipping the
- * ones there is nothing to show for.
+ * What to show for a chapter's co-chairs: their names in slot order, and how
+ * many more there are that can't be named.
  *
  * A member-linked slot resolves to that user's `display_name` and to nothing
- * else: when they haven't set one, the slot renders as absent. Falling back
- * to their email would publish a member's address to anonymous visitors as a
- * side effect of an admin picking them from a dropdown, which is exactly what
- * linking by account instead of by name is meant to avoid. The Design form
- * says so where the admin can act on it, rather than papering over it here.
+ * else. Falling back to their email would publish a member's address to
+ * anonymous visitors as a side effect of an admin picking them from a
+ * dropdown, which is exactly what linking by account instead of by name is
+ * meant to avoid. Such a member is counted in `others` instead — "Dana Ruiz
+ * and one other" — but only beside a name: with no name to hang it on, "one
+ * other" says nothing, and the chapter reads as having named nobody. A slot
+ * whose account has gone is neither; `ON DELETE SET NULL` is retiring it.
  */
-export function cochairDisplayNames(chapter: ChapterRow, usersById: Map<string, UserRow>): string[] {
+export interface CochairListing {
+  names: string[];
+  others: number;
+}
+
+export function describeCochairs(chapter: ChapterRow, usersById: Map<string, UserRow>): CochairListing {
   const names: string[] = [];
+  let unnamed = 0;
   for (const slot of COCHAIR_SLOTS) {
     const cochair = readCochair(chapter, slot);
     if (cochair.kind === "text") {
       names.push(cochair.name);
     } else if (cochair.kind === "member") {
-      const displayName = displayNameOf(usersById.get(cochair.userId));
+      const user = usersById.get(cochair.userId);
+      const displayName = displayNameOf(user);
       if (displayName) names.push(displayName);
+      else if (user) unnamed += 1;
     }
   }
-  return names;
+  return { names, others: names.length > 0 ? unnamed : 0 };
+}
+
+/** "and one other", for the co-chairs a listing can count but not name. */
+export function othersPhrase(others: number): string {
+  if (others === 0) return "";
+  return others === 1 ? "and one other" : `and ${others} others`;
 }

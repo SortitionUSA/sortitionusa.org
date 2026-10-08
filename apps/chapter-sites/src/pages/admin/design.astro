@@ -14,15 +14,20 @@ import { CHAPTER_LEVELS, getChapterLevel } from "../../lib/chapters/levels";
 import { listChapterMembers } from "../../lib/db/roles";
 import { displayNameOf, memberLabel } from "../../lib/accounts/profile";
 import {
+  COCHAIR_CHOICE_NONE,
+  COCHAIR_CHOICE_TEXT,
   COCHAIR_SLOTS,
   MAX_COCHAIR_NAME_LENGTH,
   MAX_GOAL_LENGTH,
+  cochairChoiceOf,
+  memberCochairChoice,
   readCochair,
 } from "../../lib/chapters/cochairs";
 import Heading from "../../theme/components/Heading.astro";
 import Link from "../../theme/components/Link.astro";
 import Combobox from "../../theme/components/Combobox.astro";
 import Field from "../../theme/components/Field.astro";
+import Reveal from "../../theme/components/Reveal.astro";
 import TextArea from "../../theme/components/TextArea.astro";
 import TextInput from "../../theme/components/TextInput.astro";
 
@@ -198,72 +203,52 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
     <fieldset class="cochairs">
       <legend>Co-chairs</legend>
       <p class="field-hint">
-        Each co-chair is either someone with a role in this chapter, or a name typed in by hand. On the home
-        page a member appears by the name they set on their own account — never by their email address.
+        Each co-chair is either someone with a role in this chapter, or a name typed in by hand. A member
+        appears on the chapter's pages by the name they set on their own account — never by their email
+        address — so a member who hasn't set one isn't shown at all.
       </p>
       {
         cochairs.map(({ slot, current, unnamed }) => (
           <div class="cochair-slot">
-            <span class="cochair-name">Co-chair {slot}</span>
-
-            <label>
-              <input
-                type="radio"
-                name={`cochair${slot}Kind`}
-                value="none"
-                checked={current.kind === "none"}
+            <Field label={`Co-chair ${slot}`} for={`cochair${slot}`}>
+              <Combobox
+                id={`cochair${slot}`}
+                name={`cochair${slot}`}
+                value={cochairChoiceOf(current)}
+                options={[
+                  { value: COCHAIR_CHOICE_NONE, label: "Not set" },
+                  ...members.map((member) => ({
+                    value: memberCochairChoice(member.id),
+                    label: memberLabel(member, { withEmail: canSeeMemberEmails }),
+                  })),
+                  { value: COCHAIR_CHOICE_TEXT, label: "Name someone" },
+                ]}
               />
-              Not set
-            </label>
+              {canSeeMembers && members.length === 0 && (
+                <Fragment slot="hint">
+                  Nobody holds a role in this chapter yet — grant one under Roles to pick them here.
+                </Fragment>
+              )}
+              {unnamed && (
+                <Fragment slot="hint">
+                  <span class="warning">
+                    This member hasn't set a name on their account yet, so nothing is shown for them. Ask them
+                    to set one at /account, or choose "Name someone" and type the name instead.
+                  </span>
+                </Fragment>
+              )}
+            </Field>
 
-            <label>
-              <input
-                type="radio"
-                name={`cochair${slot}Kind`}
-                value="member"
-                checked={current.kind === "member"}
-              />
-              A member of this chapter
-            </label>
-            <Combobox
-              name={`cochair${slot}UserId`}
-              disabled={members.length === 0}
-              value={current.kind === "member" ? current.userId : ""}
-              options={[
-                { value: "", label: "Choose a member…" },
-                ...members.map((member) => ({
-                  value: member.id,
-                  label: memberLabel(member, { withEmail: canSeeMemberEmails }),
-                })),
-              ]}
-            />
-            {canSeeMembers && members.length === 0 && (
-              <p class="field-hint indented">
-                Nobody holds a role in this chapter yet — grant one under Roles first.
-              </p>
-            )}
-            {unnamed && (
-              <p class="field-hint indented warning">
-                This member hasn't set a name on their account yet, so nothing is shown for them on the home
-                page. Ask them to set one at /account, or type the name in below instead.
-              </p>
-            )}
-
-            <label>
-              <input
-                type="radio"
-                name={`cochair${slot}Kind`}
-                value="text"
-                checked={current.kind === "text"}
-              />
-              Someone else
-            </label>
-            <TextInput
-              name={`cochair${slot}Name`}
-              value={current.kind === "text" ? current.name : ""}
-              maxlength={MAX_COCHAIR_NAME_LENGTH}
-              placeholder="Name"
-            />
+            <Reveal when={`cochair${slot}`} equals={[COCHAIR_CHOICE_TEXT]}>
+              <Field label="Name" for={`cochair${slot}Name`}>
+                <TextInput
+                  id={`cochair${slot}Name`}
+                  name={`cochair${slot}Name`}
+                  value={current.kind === "text" ? current.name : ""}
+                  maxlength={MAX_COCHAIR_NAME_LENGTH}
+                />
+              </Field>
+            </Reveal>
           </div>
         ))
       }
@@ -370,31 +355,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
   .cochair-slot {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  .cochair-slot .cochair-name {
-    font-weight: 600;
-  }
-
-  /*
-   * The two controls a co-chair slot offers sit indented under the radio that
-   * selects them. `.ts-wrapper` as well as `select`: Tom Select hides the
-   * original element and puts its own in front, so a rule naming only the
-   * select indents the control nobody can see and leaves the visible one
-   * flush against the fieldset — which is what it had been doing.
-   */
-  .cochair-slot select,
-  .cochair-slot :global(.ts-wrapper),
-  .cochair-slot input[type="text"] {
-    margin-left: 1.5rem;
-    max-width: 24rem;
-  }
-
-  /* A note about the control above it, so it lines up with that control
-     rather than with the radio naming the pair. */
-  .indented {
-    margin-left: 1.5rem;
+    gap: var(--space-3);
   }
 
   .warning {

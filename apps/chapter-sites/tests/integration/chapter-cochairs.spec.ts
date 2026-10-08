@@ -6,7 +6,7 @@ import { getUserRoles, isChapterMember, listChapterMembers } from "../../src/lib
 import { can } from "../../src/lib/rbac/authorize";
 import { memberLabel } from "../../src/lib/accounts/profile";
 import { getUsersByIds, setUserDisplayName } from "../../src/lib/db/users";
-import { cochairDisplayNames, cochairUserIds, readCochairs } from "../../src/lib/chapters/cochairs";
+import { cochairUserIds, describeCochairs, readCochairs } from "../../src/lib/chapters/cochairs";
 import type { ChapterRow } from "../../src/lib/db/types";
 
 async function reload(chapterId: string): Promise<ChapterRow> {
@@ -181,19 +181,20 @@ describe("what the home page renders", () => {
     });
 
     const before = await reload(chapter.id);
-    expect(cochairDisplayNames(before, await getUsersByIds(env.DB, cochairUserIds(before)))).toEqual([
-      // Nothing for Dana yet: an unnamed member is skipped rather than
-      // rendered as their email address.
-      "Sam Patel",
-    ]);
+    // Dana is counted, not named: an unnamed member is never rendered as
+    // their email address.
+    expect(describeCochairs(before, await getUsersByIds(env.DB, cochairUserIds(before)))).toEqual({
+      names: ["Sam Patel"],
+      others: 1,
+    });
 
     await setUserDisplayName(env.DB, dana.id, "Dana Ruiz");
 
     const after = await reload(chapter.id);
-    expect(cochairDisplayNames(after, await getUsersByIds(env.DB, cochairUserIds(after)))).toEqual([
-      "Dana Ruiz",
-      "Sam Patel",
-    ]);
+    expect(describeCochairs(after, await getUsersByIds(env.DB, cochairUserIds(after)))).toEqual({
+      names: ["Dana Ruiz", "Sam Patel"],
+      others: 0,
+    });
   });
 
   it("never renders a member's email, whatever their name is set to", async () => {
@@ -204,7 +205,7 @@ describe("what the home page renders", () => {
     await setUserDisplayName(env.DB, dana.id, "Dana Ruiz");
 
     const row = await reload(chapter.id);
-    const rendered = cochairDisplayNames(row, await getUsersByIds(env.DB, cochairUserIds(row))).join(" ");
+    const rendered = describeCochairs(row, await getUsersByIds(env.DB, cochairUserIds(row))).names.join(" ");
 
     expect(rendered).not.toContain("secret@example.com");
     expect(rendered).toContain("Dana Ruiz");

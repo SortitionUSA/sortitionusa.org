@@ -24,6 +24,19 @@ test("a chapter admin can open every admin page they have capabilities for", asy
   await context.close();
 });
 
+test("the chapter's name in the admin nav leads back to its home page", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  await page.goto("/admin/events");
+  await page.click(".admin-nav .chapter-name a");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("h1")).toHaveText("DC Chapter");
+
+  await context.close();
+});
+
 test("granting a role through the Roles form persists it", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();

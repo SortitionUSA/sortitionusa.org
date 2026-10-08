@@ -19,7 +19,9 @@ const navItems = chapter ? accessibleAdminNav(roles, chapter.id) : [];
 <BaseLayout title={`${title} · Admin`} accentKey={chapter?.theme_accent_key}>
   <div class="admin-shell">
     <aside class="admin-nav">
-      <p class="chapter-name">{chapter?.display_name ?? "Admin"}</p>
+      <p class="chapter-name">
+        {chapter ? <Link href="/">{chapter.display_name}</Link> : "Admin"}
+      </p>
       <NavMenu label="Chapter admin" items={[{ href: "/admin", label: "Dashboard" }, ...navItems]} />
       <div class="admin-user">
         {user && <span>{user.email}</span>}
@@ -55,6 +57,10 @@ const navItems = chapter ? accessibleAdminNav(roles, chapter.id) : [];
   .chapter-name {
     font-weight: 600;
     margin: 0;
+  }
+
+  .chapter-name a {
+    color: var(--color-text);
   }
 
   .admin-user {

@@ -37,11 +37,23 @@ can be rewritten — so it never signs anyone in.
 
 ## The Squarespace side
 
-Paste into a Code Block on the Members Area page. `currentMemberEmail` is the
-part to fill in: Squarespace has no documented way to read the signed-in
-member, so take the request its own account page makes (devtools → Network,
-while signed in as a member) and return the email from it. Returning `null`
-is always safe — the field is simply left blank.
+Paste into a Code Block on the Members Area page.
+
+`currentMemberEmail` reads the signed-in member the way Squarespace's own
+account page does, through endpoints it doesn't document — so they can change
+without notice, and when they do it returns `null` and the visitor types their
+address instead. Nothing breaks but the convenience.
+
+- `SiteUserInfo`, a readable cookie, says whether a member is signed in. It
+  carries their id and first name but not their email.
+- `siteUserCrumb`, also readable, is the anti-forgery token Squarespace
+  expects as `x-siteuser-xsrf-token` on its site-user API.
+- `GET /api/site-users/account/profile` with that header answers with the
+  member's profile, email included. It's same-origin from the Members Area
+  page, so the member's own session authorizes it.
+
+Check the response shape once in devtools (Network, while signed in as a
+member): the snippet looks for `email` at the top level and under `profile`.
 
 ```html
 <iframe
@@ -55,10 +67,24 @@ is always safe — the field is simply left blank.
     var EMBED_ORIGIN = "https://local.sortitionusa.org";
     var frame = document.getElementById("sortition-chapters");
 
+    function cookie(name) {
+      var match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+      return match ? decodeURIComponent(match[1]) : null;
+    }
+
     async function currentMemberEmail() {
-      // Fill in from the Members Area's own account request. Must resolve
-      // to a string or null.
-      return null;
+      var info = JSON.parse(cookie("SiteUserInfo") || "{}");
+      var crumb = cookie("siteUserCrumb");
+      if (!info.authenticated || !crumb) return null;
+
+      var response = await fetch("/api/site-users/account/profile", {
+        credentials: "same-origin",
+        headers: { "x-siteuser-xsrf-token": crumb },
+      });
+      if (!response.ok) return null;
+      var body = await response.json();
+      var email = body.email || (body.profile && body.profile.email);
+      return typeof email === "string" ? email : null;
     }
 
     window.addEventListener("message", async function (event) {

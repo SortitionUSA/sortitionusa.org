@@ -273,6 +273,11 @@ Two things drive it:
 Neither touches a version without an alias. Those are the Worker's ordinary
 deploy history, including whatever is currently live.
 
+Neither touches the Worker's newest version either, because the API refuses to
+delete it. A pull request closed while its preview is the newest upload keeps
+that preview's hostname working until another branch uploads and the next
+sweep runs.
+
 Nothing else needs cleaning up: the database and the bucket are shared with
 every other preview, and the environment has no routes. Preview _data_ is a
 separate concern, below.

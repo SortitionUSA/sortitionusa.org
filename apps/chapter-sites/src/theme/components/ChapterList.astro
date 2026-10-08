@@ -1,0 +1,115 @@
+---
+import type { MappedChapter } from "./ChapterMap.astro";
+import type { PlacedChapters } from "../../lib/map/placement";
+import Heading from "./Heading.astro";
+import LevelBadge from "./LevelBadge.astro";
+import Link from "./Link.astro";
+
+/** The list under the chapter map — every chapter, grouped by state. */
+interface Props {
+  placed: PlacedChapters<MappedChapter>["placed"];
+  unplaced: MappedChapter[];
+}
+
+const { placed, unplaced } = Astro.props;
+---
+
+<section class="chapter-list">
+  <Heading level={2}>Every chapter</Heading>
+  {placed.length === 0 && unplaced.length === 0 && <p class="empty">There are no chapters yet.</p>}
+  <ul>
+    {
+      placed.map(({ state, chapters }) => (
+        <li id={`state-${state.code}`}>
+          <span class="state-name">{state.name}</span>
+          <span class="chapter-links">
+            {chapters.map((chapter) => (
+              <span class="chapter-entry">
+                <Link href={chapter.url} target={chapter.target}>
+                  {chapter.displayName}
+                </Link>
+                <LevelBadge level={chapter.level} />
+              </span>
+            ))}
+          </span>
+        </li>
+      ))
+    }
+    {
+      unplaced.map((chapter) => (
+        <li>
+          <span class="state-name unplaced">No state set</span>
+          <span class="chapter-links">
+            <span class="chapter-entry">
+              <Link href={chapter.url} target={chapter.target}>
+                {chapter.displayName}
+              </Link>
+              <LevelBadge level={chapter.level} />
+            </span>
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .chapter-list {
+    margin-top: var(--space-5);
+  }
+
+  .chapter-list ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--space-2);
+  }
+
+  .chapter-list li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+
+  /* The anchor target for a state with more than one chapter — see
+     ChapterMap.astro. Without this the heading lands under the sticky nothing
+     and the row that was jumped to is the one row you can't see. */
+  .chapter-list li:target {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+    scroll-margin-top: var(--space-4);
+  }
+
+  .state-name {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .state-name.unplaced {
+    font-style: italic;
+  }
+
+  .chapter-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  /* The name and its badge stay together when the row wraps — a badge that
+     wrapped onto its own line would read as belonging to the next chapter. */
+  .chapter-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .empty {
+    color: var(--color-text-muted);
+  }
+</style>

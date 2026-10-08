@@ -11,8 +11,17 @@ import {
 export interface MappedChapter {
   slug: string;
   displayName: string;
-  /** Absolute, because the map is on the global host and chapters aren't. */
+  /**
+   * Usually absolute, because the map is on the global host and chapters
+   * aren't. The embed sends some chapters to a sign-in panel on itself.
+   */
   url: string;
+  /**
+   * Where the link opens. The embed sets `_top` on links that leave it: a
+   * chapter page refuses to be framed, so followed inside the frame it would
+   * render as nothing.
+   */
+  target?: "_top";
   /** A key from CHAPTER_LEVELS — what shades the state. */
   level: string;
 }
@@ -56,6 +65,10 @@ function shadingLevel(chapters: MappedChapter[]): string {
 const states = US_STATES.map((state) => {
   const chapters = byState.get(state.code) ?? [];
   const href = chapters.length === 1 ? chapters[0]!.url : chapters.length > 1 ? `#state-${state.code}` : null;
+  // Only a link to the chapter itself takes its target. `#state-XX` is a jump
+  // within this document, and sent to the top window it would navigate the
+  // page around the embed instead.
+  const target = chapters.length === 1 ? chapters[0]!.target : undefined;
   const level = shadingLevel(chapters);
   const label =
     chapters.length === 0
@@ -63,7 +76,7 @@ const states = US_STATES.map((state) => {
       : `${state.name} — ${chapters
           .map((c) => `${c.displayName} (${getChapterLevel(c.level).label})`)
           .join(", ")}`;
-  return { ...state, chapters, href, level, label };
+  return { ...state, chapters, href, target, level, label };
 });
 
 /*
@@ -138,7 +151,7 @@ const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 46, height: 2
     }
     {
       claimed.map((state) => (
-        <a href={state.href!} aria-label={state.label}>
+        <a href={state.href!} target={state.target} aria-label={state.label}>
           <title>{state.label}</title>
           <path class="state on" style={levelStyle(state.level)} d={state.d} />
         </a>
@@ -165,7 +178,13 @@ const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 46, height: 2
       dc?.href && (
         <>
           <line class="dc-leader" x1={DC_POINT.x} y1={DC_POINT.y} x2={DC_BUBBLE.x} y2={DC_BUBBLE.y} />
-          <a href={dc.href} class="dc-callout" style={levelStyle(dc.level)} aria-label={dc.label}>
+          <a
+            href={dc.href}
+            target={dc.target}
+            class="dc-callout"
+            style={levelStyle(dc.level)}
+            aria-label={dc.label}
+          >
             <title>{dc.label}</title>
             <rect
               x={DC_BUBBLE.x - DC_BUBBLE.width / 2}

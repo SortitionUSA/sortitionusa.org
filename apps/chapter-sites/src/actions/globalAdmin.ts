@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineGlobalAction } from "./_shared";
@@ -10,6 +11,7 @@ import {
 } from "../lib/db/chapters";
 import { grantRole, revokeRole } from "../lib/db/roles";
 import { findOrCreateUser } from "../lib/db/users";
+import { isReservedSlug } from "../lib/chapters/reservedSlugs";
 
 const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
 const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
@@ -27,6 +29,9 @@ export const addChapter = defineGlobalAction("global.chapters.create", {
     displayName: DISPLAY_NAME,
   }),
   handler: async (input, context) => {
+    if (isReservedSlug(input.slug, env.GLOBAL_ADMIN_SUBDOMAIN)) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "That subdomain is reserved." });
+    }
     const database = db(context);
     const existing = await getChapterBySlug(database, input.slug);
     if (existing) {

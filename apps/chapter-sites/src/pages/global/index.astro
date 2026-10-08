@@ -4,10 +4,9 @@ import PublicLayout from "../../layouts/PublicLayout.astro";
 import ChapterMap, { type MappedChapter } from "../../theme/components/ChapterMap.astro";
 import { requireCapabilityAnywhere } from "../../lib/rbac/authorize";
 import { listChapters } from "../../lib/db/chapters";
-import { US_STATES } from "../../lib/map/states";
-import LevelBadge from "../../theme/components/LevelBadge.astro";
+import { placeChapters } from "../../lib/map/placement";
+import ChapterList from "../../theme/components/ChapterList.astro";
 import Heading from "../../theme/components/Heading.astro";
-import Link from "../../theme/components/Link.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -43,30 +42,12 @@ if (denied) return denied;
  */
 const chapters = await listChapters(env.DB);
 
-const byState = new Map<string, MappedChapter[]>();
-for (const chapter of chapters) {
-  if (chapter.state_code === "") continue;
-  const entry: MappedChapter = {
-    slug: chapter.slug,
-    displayName: chapter.display_name,
-    url: locals.origins.chapter(chapter.slug),
-    level: chapter.chapter_level,
-  };
-  byState.set(chapter.state_code, [...(byState.get(chapter.state_code) ?? []), entry]);
-}
-
-// The list under the map, in the map's own order (by state name) rather than
-// the chapters'. It is the map's index: a reader who has spotted a filled
-// state should find that state where they'd look for it alphabetically.
-const placed = US_STATES.flatMap((state) => {
-  const chaptersHere = byState.get(state.code) ?? [];
-  return chaptersHere.length > 0 ? [{ state, chapters: chaptersHere }] : [];
-});
-
-// Chapters nobody has given a state yet. Listed rather than dropped: a chapter
-// that exists but isn't drawn would otherwise be invisible here, and the
-// person who can fix that is whoever reads this page.
-const unplaced = chapters.filter((chapter) => chapter.state_code === "");
+const { byState, placed, unplaced } = placeChapters(chapters, (chapter): MappedChapter => ({
+  slug: chapter.slug,
+  displayName: chapter.display_name,
+  url: locals.origins.chapter(chapter.slug),
+  level: chapter.chapter_level,
+}));
 ---
 
 <PublicLayout title="Chapter map">
@@ -81,40 +62,7 @@ const unplaced = chapters.filter((chapter) => chapter.state_code === "");
 
     <ChapterMap byState={byState} />
 
-    <section class="chapter-list">
-      <Heading level={2}>Every chapter</Heading>
-      {placed.length === 0 && unplaced.length === 0 && <p class="empty">There are no chapters yet.</p>}
-      <ul>
-        {
-          placed.map(({ state, chapters: chaptersHere }) => (
-            <li id={`state-${state.code}`}>
-              <span class="state-name">{state.name}</span>
-              <span class="chapter-links">
-                {chaptersHere.map((chapter) => (
-                  <span class="chapter-entry">
-                    <Link href={chapter.url}>{chapter.displayName}</Link>
-                    <LevelBadge level={chapter.level} />
-                  </span>
-                ))}
-              </span>
-            </li>
-          ))
-        }
-        {
-          unplaced.map((chapter) => (
-            <li>
-              <span class="state-name unplaced">No state set</span>
-              <span class="chapter-links">
-                <span class="chapter-entry">
-                  <Link href={locals.origins.chapter(chapter.slug)}>{chapter.display_name}</Link>
-                  <LevelBadge level={chapter.chapter_level} />
-                </span>
-              </span>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
+    <ChapterList placed={placed} unplaced={unplaced} />
   </main>
 </PublicLayout>
 
@@ -150,64 +98,5 @@ const unplaced = chapters.filter((chapter) => chapter.state_code === "");
     font-size: 1.875rem;
     line-height: 1.1;
     color: var(--color-accent);
-  }
-
-  .chapter-list {
-    margin-top: var(--space-5);
-  }
-
-  .chapter-list ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-    gap: var(--space-2);
-  }
-
-  .chapter-list li {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-  }
-
-  /* The anchor target for a state with more than one chapter — see
-     ChapterMap.astro. Without this the heading lands under the sticky nothing
-     and the row that was jumped to is the one row you can't see. */
-  .chapter-list li:target {
-    border-color: var(--color-accent);
-    background: var(--color-accent-soft);
-    scroll-margin-top: var(--space-4);
-  }
-
-  .state-name {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
-  }
-
-  .state-name.unplaced {
-    font-style: italic;
-  }
-
-  .chapter-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-3);
-  }
-
-  /* The name and its badge stay together when the row wraps — a badge that
-     wrapped onto its own line would read as belonging to the next chapter. */
-  .chapter-entry {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .empty {
-    color: var(--color-text-muted);
   }
 </style>

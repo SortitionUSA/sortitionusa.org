@@ -73,3 +73,21 @@ export function tenantCspSource(currentUrl: URL, rootDomain: string): string {
   const port = currentUrl.port ? `:${currentUrl.port}` : "";
   return `${CROSS_HOST_SCHEME}//*.${rootDomain}${port}`;
 }
+
+/**
+ * The origins allowed to frame the chapters embed (/embed/chapters): the
+ * organization's own site at the root of this deployment's domain, which is
+ * Squarespace, with and without `www`.
+ *
+ * Derived from ROOT_DOMAIN rather than configured, because the embed only
+ * works at all from there. The root is the same *site* as every tenant, so
+ * the browser sends our `SameSite=Lax` session cookie into the frame and no
+ * third-party-cookie blocking applies; framed from anywhere else, the embed
+ * would render signed out for everyone.
+ *
+ * The same list is what the embed's script accepts messages from, so an
+ * origin allowed to frame us and an origin we listen to can't drift apart.
+ */
+export function embedParentOrigins(rootDomain: string): string[] {
+  return [`${CROSS_HOST_SCHEME}//${rootDomain}`, `${CROSS_HOST_SCHEME}//www.${rootDomain}`];
+}

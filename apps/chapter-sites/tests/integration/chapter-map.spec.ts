@@ -58,6 +58,15 @@ describe("routing the chapter map", () => {
     expect((await route(`${GLOBAL}/admin/roles`)).rewrittenTo).toBe("/global/admin/roles");
   });
 
+  it("rewrites the chapters embed to its global page, query and all", async () => {
+    // The embed's sign-in panel is chosen by `?chapter=`, and its confirmation
+    // by `?sent=1`; losing either across the rewrite loses the panel.
+    const { status, rewrittenTo } = await route(`${GLOBAL}/embed/chapters?chapter=dc&sent=1`);
+
+    expect(status).toBe(200);
+    expect(rewrittenTo).toBe("/global/embed/chapters?chapter=dc&sent=1");
+  });
+
   it("leaves a chapter host's own root alone", async () => {
     await seedChapter(env.DB, { slug: "map-chapter", displayName: "Map Chapter" });
 
@@ -76,7 +85,13 @@ describe("routing the chapter map", () => {
     await seedChapter(env.DB, { slug: "map-global-guard", displayName: "Guard" });
 
     for (const origin of [GLOBAL, "https://map-global-guard.sortitionusa.org"]) {
-      for (const path of ["/global", "/global/admin", "/global/admin/chapters", "/global/admin/roles"]) {
+      for (const path of [
+        "/global",
+        "/global/admin",
+        "/global/admin/chapters",
+        "/global/admin/roles",
+        "/global/embed/chapters",
+      ]) {
         const { status, rewrittenTo } = await route(`${origin}${path}`);
         expect(status, `${origin}${path}`).toBe(404);
         expect(rewrittenTo, `${origin}${path}`).toBeUndefined();

@@ -7,6 +7,7 @@ import {
   COCHAIR_SLOTS,
   MAX_COCHAIR_NAME_LENGTH,
   MAX_GOAL_LENGTH,
+  parseCochairChoice,
   type ChapterCochair,
   type CochairSlot,
 } from "../lib/chapters/cochairs";
@@ -41,23 +42,21 @@ function sameText(submitted: string, stored: string): boolean {
 }
 
 /**
- * One co-chair slot as three form fields: which form the slot takes, plus the
- * value for each form. Both values are always submitted — the radio decides
- * which one is read — so switching a slot back and forth doesn't lose what
- * was typed in the other half before the save.
+ * One co-chair slot as two form fields: the dropdown's choice (see
+ * CochairChoice) and the name typed in for "Name someone". The name field is
+ * disabled unless that's the choice, so it usually arrives as null.
  */
 const cochairFields = () => ({
-  kind: z.enum(["none", "member", "text"]).nullish().default("none"),
-  userId: z
+  choice: z
     .string()
-    .max(100)
+    .max(120)
     .nullish()
     .transform((v) => v ?? ""),
   name: z
     .string()
     .max(MAX_COCHAIR_NAME_LENGTH)
     .nullish()
-    .transform((v) => (v ?? "").trim()),
+    .transform((v) => v ?? ""),
 });
 
 /**
@@ -145,11 +144,9 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
       .transform((v) => (v ?? "").trim()),
     // Flattened rather than nested: this is a plain form POST, and Astro's
     // FormData parsing has no notion of nested objects.
-    cochair1Kind: cochairFields().kind,
-    cochair1UserId: cochairFields().userId,
+    cochair1: cochairFields().choice,
     cochair1Name: cochairFields().name,
-    cochair2Kind: cochairFields().kind,
-    cochair2UserId: cochairFields().userId,
+    cochair2: cochairFields().choice,
     cochair2Name: cochairFields().name,
     photo: z.instanceof(File).optional(),
   }),
@@ -167,26 +164,10 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
     // What each slot is being asked to become. Read out of the form only —
     // the ids are not checked against anything yet, because nothing has been
     // authorized yet and a lookup is a question about a real person.
-    const slots = COCHAIR_SLOTS.reduce<Record<CochairSlot, ChapterCochair>>(
-      (acc, slot) => {
-        const kind = slot === 1 ? input.cochair1Kind : input.cochair2Kind;
-        const userId = slot === 1 ? input.cochair1UserId : input.cochair2UserId;
-        const name = slot === 1 ? input.cochair1Name : input.cochair2Name;
-
-        if (kind === "member" && userId !== "") {
-          acc[slot] = { kind: "member", userId };
-        } else if (kind === "text" && name !== "") {
-          acc[slot] = { kind: "text", name };
-        } else {
-          // Covers "none" as well as a form that chose a kind but left its
-          // value blank: an empty slot is the honest reading of both, and the
-          // db layer clears the other half either way.
-          acc[slot] = { kind: "none" };
-        }
-        return acc;
-      },
-      { 1: { kind: "none" }, 2: { kind: "none" } },
-    );
+    const slots: Record<CochairSlot, ChapterCochair> = {
+      1: parseCochairChoice(input.cochair1, input.cochair1Name),
+      2: parseCochairChoice(input.cochair2, input.cochair2Name),
+    };
 
     // `undefined` leaves the stored document untouched — see below for why
     // that matters more than it looks.

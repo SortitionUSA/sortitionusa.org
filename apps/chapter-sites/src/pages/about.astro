@@ -68,7 +68,7 @@ const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochai
     </section>
 
     {
-      chapter.accepting_members && (
+      chapter.accepting_members === 1 && (
         <section class="join">
           <Button href="/signup">Join us</Button>
         </section>

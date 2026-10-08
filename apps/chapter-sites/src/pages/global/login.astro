@@ -84,7 +84,7 @@ const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log i
     </form>
 
     {
-      activeChapter?.accepting_members && (
+      activeChapter?.accepting_members === 1 && (
         <p style="margin-top: 1.5rem;">
           New here? <Link href={`/signup?chapter=${activeChapter.slug}`}>Sign up</Link>
         </p>

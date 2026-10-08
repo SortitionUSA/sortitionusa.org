@@ -68,6 +68,47 @@ export function sameCochairs(
   return COCHAIR_SLOTS.every((slot) => sameCochair(a?.[slot] ?? empty, b?.[slot] ?? empty));
 }
 
+/**
+ * A slot as the Design form's one dropdown spells it: "none", "text" for a
+ * name typed in by hand, or "member:" and the member's id.
+ *
+ * One control for the whole choice, so that what the slot holds can't
+ * disagree with what was picked — the typed name is read only when the
+ * dropdown says to read it. The prefix keeps the two sentinels out of the id
+ * space rather than trusting no account ever to be called "text".
+ */
+export type CochairChoice = "none" | "text" | `member:${string}`;
+
+export const COCHAIR_CHOICE_NONE = "none" satisfies CochairChoice;
+export const COCHAIR_CHOICE_TEXT = "text" satisfies CochairChoice;
+const MEMBER_CHOICE_PREFIX = "member:";
+
+export function memberCochairChoice(userId: string): CochairChoice {
+  return `${MEMBER_CHOICE_PREFIX}${userId}`;
+}
+
+export function cochairChoiceOf(cochair: ChapterCochair): CochairChoice {
+  if (cochair.kind === "member") return memberCochairChoice(cochair.userId);
+  if (cochair.kind === "text") return COCHAIR_CHOICE_TEXT;
+  return COCHAIR_CHOICE_NONE;
+}
+
+/**
+ * What a submitted choice and name ask the slot to become. Anything the
+ * dropdown can't have sent, and a choice whose value is blank, reads as an
+ * empty slot. A member id is only parsed here, never trusted: the action
+ * checks it against the chapter's roles before storing it.
+ */
+export function parseCochairChoice(choice: string, name: string): ChapterCochair {
+  if (choice.startsWith(MEMBER_CHOICE_PREFIX)) {
+    const userId = choice.slice(MEMBER_CHOICE_PREFIX.length);
+    return userId === "" ? { kind: "none" } : { kind: "member", userId };
+  }
+  const trimmed = name.trim();
+  if (choice === COCHAIR_CHOICE_TEXT && trimmed !== "") return { kind: "text", name: trimmed };
+  return { kind: "none" };
+}
+
 /** The user ids a chapter's slots point at, for a single batched lookup. */
 export function cochairUserIds(chapter: ChapterRow): string[] {
   return COCHAIR_SLOTS.map((slot) => readCochair(chapter, slot))

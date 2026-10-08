@@ -29,6 +29,7 @@ function chapter(overrides: Partial<ChapterRow> = {}): ChapterRow {
     state_code: "DC",
     chapter_level: "leading",
     goal: "",
+    google_calendar_id: null,
     cochair_1_user_id: null,
     cochair_1_name: "",
     cochair_2_user_id: null,

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { chapterContext, fetchAsTenant, loginAs } from "./helpers";
+import { chapterContext, loginAs } from "./helpers";
 
 /**
  * These exercise the admin forms end to end — submit, then re-read the page
@@ -105,69 +105,69 @@ test("clearing a Design text field saves rather than silently failing", async ({
   await context.close();
 });
 
-test("a coordinator can create an event and see it listed", async ({ browser }) => {
+/*
+ * The Events page is now one field: which Google Calendar this chapter's
+ * meetings live on. Setting a real one reaches calendar.google.com to check
+ * it is publicly readable, which a browser test must not depend on — so what
+ * is pinned here is everything around that fetch: who may edit the field, the
+ * refusal of input that never gets as far as a fetch, and disconnecting,
+ * which skips the check because there is nothing to verify. The fetch itself
+ * is covered against a mocked one in tests/unit/google-calendar.spec.ts.
+ */
+
+test("a coordinator can edit the chapter's calendar field", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "coordinator@example.com");
+
+  // chapter.events.calendar.edit rides with EVENT_MANAGEMENT, so the role
+  // that holds no Design capability at all still owns this one field.
+  await page.goto("/admin/events");
+  await expect(page.locator("#googleCalendarUrl")).toHaveValue("dc-seed@group.calendar.google.com");
+
+  await context.close();
+});
+
+test("the calendar is embedded read-only, with nothing to cancel", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await loginAs(page, "coordinator@example.com");
 
   await page.goto("/admin/events");
-  await page.fill("#title", "Monthly Assembly");
-  await page.fill("#startDate", "2026-09-15");
-  await page.selectOption("#startTime", "18:30");
-  await page.selectOption("#recurrenceType", "monthly");
-  await page.selectOption("#recurrencePattern", "date");
-  await page.click('button[type="submit"]:has-text("Add event")');
 
-  await page.goto("/admin/events");
-  await expect(page.locator("body")).toContainText("Monthly Assembly");
-  await expect(page.locator("body")).toContainText("Repeats monthly");
+  const embed = page.locator("iframe.calendar-embed");
+  await expect(embed).toHaveCount(1);
+  expect(await embed.getAttribute("src")).toContain(
+    `src=${encodeURIComponent("dc-seed@group.calendar.google.com")}`,
+  );
+
+  // These are Google's events, not ours: there is no per-event control to
+  // offer and nothing here that writes to the events table.
+  await expect(page.locator('button:has-text("Cancel event")')).toHaveCount(0);
+  await expect(page.locator('button:has-text("Add event")')).toHaveCount(0);
 
   await context.close();
 });
 
-test("a created event is downloadable as an .ics file", async ({ browser }) => {
+test("a link that isn't a calendar is refused before anything is stored", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await loginAs(page, "coordinator@example.com");
 
   await page.goto("/admin/events");
-  await page.fill("#title", "One-off Town Hall");
-  await page.fill("#startDate", "2026-10-08");
-  await page.selectOption("#startTime", "19:00");
-  await page.selectOption("#recurrenceType", "none");
-  await page.click('button[type="submit"]:has-text("Add event")');
+  await page.fill("#googleCalendarUrl", "https://example.com/not-a-calendar");
+  await page.click('button[type="submit"]:has-text("Save")');
 
-  await page.goto("/");
-  const icsLink = page.locator('a[href*="/ics?date="]').first();
-  await expect(icsLink).toBeVisible();
-
-  const href = await icsLink.getAttribute("href");
-  const res = await fetchAsTenant(context, "dc", href!);
-  expect(res.status()).toBe(200);
-  expect(res.headers()["content-type"]).toContain("text/calendar");
-  expect(await res.text()).toContain("BEGIN:VEVENT");
+  // Rejected by the parser, so no fetch was attempted and the stored id is
+  // untouched.
+  await expect(page.locator('[role="alert"]')).toContainText("doesn't look like a Google Calendar");
+  await page.goto("/admin/events");
+  await expect(page.locator("#googleCalendarUrl")).toHaveValue("dc-seed@group.calendar.google.com");
 
   await context.close();
 });
 
-test("canceling an event removes it from the list", async ({ browser }) => {
-  const context = await chapterContext(browser, "dc");
-  const page = await context.newPage();
-  await loginAs(page, "coordinator@example.com");
-
-  await page.goto("/admin/events");
-  await page.fill("#title", "Event To Cancel");
-  await page.fill("#startDate", "2026-11-20");
-  await page.selectOption("#startTime", "17:00");
-  await page.selectOption("#recurrenceType", "none");
-  await page.click('button[type="submit"]:has-text("Add event")');
-
-  await page.goto("/admin/events");
-  const card = page.locator(".card").filter({ hasText: "Event To Cancel" });
-  await card.locator('button:has-text("Cancel event")').click();
-
-  await page.goto("/admin/events");
-  await expect(page.locator("body")).not.toContainText("Event To Cancel");
-
-  await context.close();
-});
+// Disconnecting a calendar is checked in form-saves.spec.ts instead, where
+// the assertion that matters is made without navigating away first. Only one
+// spec can do it: NYC's seeded calendar is the one chapter's nothing else
+// reads, and setting one back would have to reach Google.

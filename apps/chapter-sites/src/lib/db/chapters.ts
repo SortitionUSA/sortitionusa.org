@@ -103,6 +103,8 @@ export interface ChapterDesignUpdate {
   /** A key from CHAPTER_LEVEL_KEYS — see src/lib/chapters/levels.ts. */
   level?: string;
   goal?: string;
+  /** See ChapterRow.google_calendar_id. `null` clears it. */
+  googleCalendarId?: string | null;
   /**
    * Co-chair slots, keyed by slot number. A slot is written whole: its member
    * id and its plain-text name always move together, so switching a slot from
@@ -164,6 +166,10 @@ export async function updateChapterDesign(
   if (update.goal !== undefined) {
     fields.push("goal = ?");
     values.push(update.goal);
+  }
+  if (update.googleCalendarId !== undefined) {
+    fields.push("google_calendar_id = ?");
+    values.push(update.googleCalendarId);
   }
   for (const slot of COCHAIR_SLOTS) {
     const cochair = update.cochairs?.[slot];

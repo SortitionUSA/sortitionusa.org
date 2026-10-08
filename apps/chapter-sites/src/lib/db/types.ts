@@ -29,6 +29,12 @@ export interface ChapterRow {
   /** Free text, e.g. "Local Meet Ups". Shown under the hero on the home page. */
   goal: string;
   /**
+   * The Google Calendar this chapter's events now live on, or null if none
+   * is configured yet. Normalized by src/lib/events/googleCalendar.ts before
+   * it's ever written here — never the raw link someone pasted.
+   */
+  google_calendar_id: string | null;
+  /**
    * Two co-chair slots. Each is *either* a member of this chapter
    * (`_user_id`, rendered from that user's display_name) or a plain name for
    * someone with no account (`_name`) — a CHECK constraint keeps both halves

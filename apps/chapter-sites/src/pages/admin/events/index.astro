@@ -1,23 +1,12 @@
 ---
-import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import AdminLayout from "../../../layouts/AdminLayout.astro";
-import Card from "../../../theme/components/Card.astro";
 import Button from "../../../theme/components/Button.astro";
-import { requireCapability } from "../../../lib/rbac/authorize";
-import { listActiveEvents } from "../../../lib/db/events";
-import { expandOccurrences } from "../../../lib/events/occurrences";
+import { can, requireCapability } from "../../../lib/rbac/authorize";
 import { resolveChapterTimezone } from "../../../lib/time/timezones";
+import { googleCalendarEmbedUrl } from "../../../lib/events/googleCalendar";
 import Heading from "../../../theme/components/Heading.astro";
-import Combobox from "../../../theme/components/Combobox.astro";
 import Field from "../../../theme/components/Field.astro";
-import FieldRow from "../../../theme/components/FieldRow.astro";
-import { timeOfDayOptions } from "../../../lib/forms/timeGranularity";
-import { DEFAULT_DURATION_MINUTES, DURATION_OPTIONS } from "../../../lib/events/durations";
-import DateField from "../../../theme/components/DateField.astro";
-import Reveal from "../../../theme/components/Reveal.astro";
-import { recurrencePatternOptions } from "../../../lib/events/recurrencePattern";
-import TextArea from "../../../theme/components/TextArea.astro";
 import TextInput from "../../../theme/components/TextInput.astro";
 
 const { locals } = Astro;
@@ -25,172 +14,106 @@ const denied = requireCapability(locals, "chapter.events.view");
 if (denied) return denied;
 if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 
+// A successful save is answered with a redirect, not a render — the same
+// reason the Design form does it. Everything below reads
+// locals.tenant.chapter, which middleware resolved before Astro's action
+// middleware ran the action, so rendering here would show the calendar as it
+// stood before the save: the old id in the field and the old calendar in the
+// embed, with "Saved." above them. The GET that follows resolves the tenant
+// afresh.
+const result = Astro.getActionResult(actions.events.setCalendar);
+if (result && !result.error) return Astro.redirect("/admin/events?saved=1");
+
 const chapter = locals.tenant.chapter;
-const events = await listActiveEvents(env.DB, chapter.id);
 const timezone = resolveChapterTimezone(chapter.timezone);
 
-const now = new Date();
-const yearOut = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 365);
-const occurrencesByEvent = events.map((event) => ({
-  event,
-  occurrences: expandOccurrences(event, timezone, now, yearOut).slice(0, 3),
-}));
+const actionError = result?.error;
+const saved = Astro.url.searchParams.has("saved");
 
-// Built once per render rather than inline in the markup: 96 options, and the
-// list is identical for every event form on the page.
-const TIME_OPTIONS = timeOfDayOptions();
+// Floor for the page is chapter.events.view; this is the narrower capability
+// that decides whether the field is editable here, same pattern as
+// canEditLevel on the Design form.
+const canEditCalendar = can(locals.roles, "chapter.events.calendar.edit", { chapterId: chapter.id });
+
+const embedUrl = chapter.google_calendar_id
+  ? googleCalendarEmbedUrl(chapter.google_calendar_id, timezone)
+  : null;
 ---
 
 <AdminLayout title="Events">
   <Heading level={1}>Events</Heading>
 
+  {
+    actionError && (
+      <p role="alert" class="form-error">
+        {actionError.message}
+      </p>
+    )
+  }
+  {saved && <p role="status">Saved.</p>}
+
   <section style="margin-bottom: var(--space-5);">
-    <Heading level={2}>Add an event</Heading>
-    <form method="POST" action={actions.events.create} class="event-form">
-      <Field label="Title" for="title">
-        <TextInput id="title" name="title" required />
-      </Field>
-      <Field label="Description" for="description">
-        <TextArea id="description" name="description" rows={3} />
-      </Field>
-      <FieldRow>
-        <Field label="Date" for="startDate">
-          <DateField id="startDate" name="startDate" type="date" required />
-        </Field>
-        <Field label="Time" for="startTime" class="field-fixed field-time">
-          <Combobox id="startTime" name="startTime" value="19:00" options={TIME_OPTIONS} />
-        </Field>
-        <Field label="Duration" for="durationMinutes" class="field-fixed field-duration">
-          <Combobox
-            id="durationMinutes"
-            name="durationMinutes"
-            value={String(DEFAULT_DURATION_MINUTES)}
-            searchable={false}
-            options={DURATION_OPTIONS.map((option) => ({
-              value: String(option.value),
-              label: option.label,
-            }))}
-          />
-        </Field>
-      </FieldRow>
-
-      <Field label="Repeats" for="recurrenceType">
-        <Combobox
-          id="recurrenceType"
-          name="recurrenceType"
-          options={[
-            { value: "none", label: "One-off" },
-            { value: "monthly", label: "Monthly" },
-            { value: "quarterly", label: "Quarterly" },
-          ]}
-        />
-      </Field>
-
-      <Reveal when="recurrenceType" equals={["monthly", "quarterly"]}>
-        <Field label="Recurrence pattern" for="recurrencePattern">
-          <Combobox
-            id="recurrencePattern"
-            name="recurrencePattern"
-            searchable={false}
-            options={recurrencePatternOptions(null)}
-          />
-        </Field>
-      </Reveal>
-
-      <Reveal when="recurrenceType" equals={["monthly", "quarterly"]}>
-        <Field label="Stop repeating after (optional)" for="recurrenceEndDate">
-          <DateField id="recurrenceEndDate" name="recurrenceEndDate" type="date" />
-        </Field>
-      </Reveal>
-
-      <Field label="Location" for="locationType">
-        <Combobox
-          id="locationType"
-          name="locationType"
-          options={[
-            { value: "meeting_location", label: "Use the chapter's meeting location page" },
-            { value: "custom", label: "Custom location" },
-          ]}
-        />
-      </Field>
-
-      <Reveal when="locationType" equals={["custom"]}>
-        <Field label="Custom location details" for="locationText">
-          <TextInput id="locationText" name="locationText" />
-        </Field>
-      </Reveal>
-
-      <Button type="submit">Add event</Button>
-    </form>
+    <Heading level={2}>Google Calendar</Heading>
+    {
+      canEditCalendar ? (
+        <form method="POST" action={actions.events.setCalendar} class="calendar-form">
+          <Field label="Calendar link or id" for="googleCalendarUrl">
+            <TextInput
+              id="googleCalendarUrl"
+              name="googleCalendarUrl"
+              value={chapter.google_calendar_id ?? ""}
+              placeholder="https://calendar.google.com/calendar/embed?src=..."
+            />
+            <Fragment slot="hint">
+              Paste the calendar's embed link, share link, or id. It must be shared publicly — under this
+              calendar's Settings in Google Calendar, enable "Make available to public." Clear this field and
+              save to disconnect it.
+            </Fragment>
+          </Field>
+          <Button type="submit">Save</Button>
+        </form>
+      ) : (
+        <p>{chapter.google_calendar_id ?? "No calendar configured."}</p>
+      )
+    }
   </section>
 
   <section>
-    <Heading level={2}>Scheduled events</Heading>
-    <div style="display: flex; flex-direction: column; gap: var(--space-3);">
-      {
-        occurrencesByEvent.map(({ event, occurrences }) => (
-          <Card>
-            <Heading level={3} style="margin-top: 0;">
-              {event.title}
-            </Heading>
-            <p>
-              {event.recurrence_type === "none" ? "One-off" : `Repeats ${event.recurrence_type}`}
-              {" · "}
-              {event.location_type === "meeting_location" ? "Chapter meeting location" : event.location_text}
-            </p>
-            <ul>
-              {occurrences.map((occ) => (
-                <li>
-                  {occ.startUtc.toLocaleString(undefined, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                    // The stored time is wall-clock in the chapter's zone;
-                    // formatting without it would echo back a different time
-                    // than the one just entered in the form above.
-                    timeZone: timezone,
-                  })}
-                </li>
-              ))}
-            </ul>
-            <form method="POST" action={actions.events.cancel}>
-              <input type="hidden" name="eventId" value={event.id} />
-              <Button type="submit" variant="secondary">
-                Cancel event
-              </Button>
-            </form>
-          </Card>
-        ))
-      }
-    </div>
+    {
+      embedUrl ? (
+        <iframe class="calendar-embed" src={embedUrl} title={`${chapter.display_name} calendar`} />
+      ) : (
+        <p class="empty">Add a calendar above to see its events here.</p>
+      )
+    }
   </section>
 </AdminLayout>
 
-<script>
-  import { mountEventForm } from "../../../lib/forms/eventForm.client";
-
-  mountEventForm();
-</script>
-
 <style>
-  .event-form {
+  .calendar-form {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     max-width: 520px;
   }
 
-  /* Time and duration carry `field-fixed` (theme/components/fieldgroup.css),
-     which sizes them to their contents; these are the widths those contents
-     need. Reached through `:global` because they name elements <Field> and Tom
-     Select render, which carry their own scope rather than this page's —
-     anchored on the form so the names stay this page's own. */
-  .event-form :global(.field-time .ts-wrapper) {
-    min-width: 9rem;
+  .calendar-embed {
+    display: block;
+    width: 100%;
+    height: 640px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
   }
 
-  /* Room for the longest label, "5 hr 30 min", without the list having to wrap
-     it. */
-  .event-form :global(.field-duration .ts-wrapper) {
-    min-width: 8.5rem;
+  .form-error {
+    background: var(--color-error-surface);
+    border: 1px solid var(--color-error-border);
+    color: var(--color-error-text);
+    padding: var(--space-3);
+    border-radius: var(--radius);
+  }
+
+  .empty {
+    color: var(--color-text-muted);
   }
 </style>

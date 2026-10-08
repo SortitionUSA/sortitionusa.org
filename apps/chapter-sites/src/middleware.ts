@@ -44,8 +44,9 @@ function isAlignableRequest(request: Request, url: URL): boolean {
  * Every directive here is enforceable because the app has nothing to grant an
  * exception to: no inline `<script>` (the one that existed passed its data
  * through a `data-` attribute instead — see src/lib/richtext/editor.client.ts),
- * no inline event handlers, no third-party origins, and no `<style>` blocks in
- * the served HTML (`build.inlineStylesheets: "never"` keeps Astro's CSS in
+ * no inline event handlers, no third-party origin but the one chapter pages
+ * frame (see frame-src below), and no `<style>` blocks in the served HTML
+ * (`build.inlineStylesheets: "never"` keeps Astro's CSS in
  * files under /_astro/). So `script-src 'self'` is the real thing rather than
  * the usual 'unsafe-inline' that makes a policy decorative — an injected
  * `<script>` or `onerror=` doesn't execute.
@@ -71,6 +72,11 @@ function isAlignableRequest(request: Request, url: URL): boolean {
  * authenticated page clickjackable. Lax also treats sibling subdomains as
  * same-site, so it wouldn't stop one chapter's subdomain framing another's
  * admin; CSP `'self'` is per-origin and does stop that.
+ *
+ * frame-src names the one thing a chapter page now embeds: its own linked
+ * Google Calendar (src/lib/events/googleCalendar.ts). Scoped to that exact
+ * host rather than widened generally, the same way form-action is widened
+ * only to this app's own tenants and no further.
  */
 function contentSecurityPolicy(tenantSource: string): string {
   return [
@@ -81,8 +87,7 @@ function contentSecurityPolicy(tenantSource: string): string {
     "img-src 'self'",
     "font-src 'self'",
     "connect-src 'self'",
-    // Nothing here embeds anything, and nothing should embed us cross-origin.
-    "frame-src 'none'",
+    "frame-src https://calendar.google.com",
     "frame-ancestors 'self'",
     // A `<base>` injected into a page would silently repoint every relative
     // form action and link, including the login POST.

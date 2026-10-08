@@ -31,7 +31,15 @@ test("an anonymous visitor walks a chapter's pages from the header", async ({ br
   await context.close();
 });
 
-test("the calendar steps between months without JavaScript", async ({ browser }) => {
+/*
+ * Both month tests below drive the server-rendered month grid, which /events
+ * no longer shows: a chapter's calendar is an embedded Google Calendar, and
+ * paging it is Google's iframe rather than our `?month=` link. The grid
+ * itself is kept, unreferenced, in theme/components/InternalEventsCalendar.astro
+ * against a pivot back to rendering a feed ourselves — so these are skipped
+ * rather than deleted, and are what to re-point at it if that happens.
+ */
+test.skip("the calendar steps between months without JavaScript", async ({ browser }) => {
   // The month grid is rendered on the server and paged by an ordinary link,
   // which is the point of building it that way rather than as a client-side
   // widget — so it is checked in a browser that runs nothing.
@@ -56,7 +64,7 @@ test("the calendar steps between months without JavaScript", async ({ browser })
   await context.close();
 });
 
-test("a month that isn't one renders this month rather than an error", async ({ browser }) => {
+test.skip("a month that isn't one renders this month rather than an error", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 

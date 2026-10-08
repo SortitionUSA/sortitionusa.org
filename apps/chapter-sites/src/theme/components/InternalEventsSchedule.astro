@@ -1,0 +1,71 @@
+---
+/**
+ * The admin "Scheduled events" listing for the internal `events` table —
+ * lifted out of src/pages/admin/events/index.astro unchanged when that page
+ * switched to a linked Google Calendar. Not imported by that page today.
+ *
+ * Kept, not deleted: if a Google Calendar embed turns out not to be what we
+ * want and we pivot to rendering Google's events ourselves, this is the UI
+ * that pivot reconnects to — fed by occurrences built from the fetched
+ * calendar instead of from this table. See InternalEventsCalendar.astro for
+ * the matching public-page piece, and the plan this shipped under for the
+ * rest of that reasoning.
+ */
+import { actions } from "astro:actions";
+import type { EventRow } from "../../lib/db/types";
+import { expandOccurrences } from "../../lib/events/occurrences";
+import Card from "./Card.astro";
+import Heading from "./Heading.astro";
+import Button from "./Button.astro";
+
+interface Props {
+  events: EventRow[];
+  timezone: string;
+}
+
+const { events, timezone } = Astro.props;
+
+const now = new Date();
+const yearOut = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 365);
+const occurrencesByEvent = events.map((event) => ({
+  event,
+  occurrences: expandOccurrences(event, timezone, now, yearOut).slice(0, 3),
+}));
+---
+
+<section>
+  <Heading level={2}>Scheduled events</Heading>
+  <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+    {
+      occurrencesByEvent.map(({ event, occurrences }) => (
+        <Card>
+          <Heading level={3} style="margin-top: 0;">
+            {event.title}
+          </Heading>
+          <p>
+            {event.recurrence_type === "none" ? "One-off" : `Repeats ${event.recurrence_type}`}
+            {" · "}
+            {event.location_type === "meeting_location" ? "Chapter meeting location" : event.location_text}
+          </p>
+          <ul>
+            {occurrences.map((occ) => (
+              <li>
+                {occ.startUtc.toLocaleString(undefined, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                  timeZone: timezone,
+                })}
+              </li>
+            ))}
+          </ul>
+          <form method="POST" action={actions.events.cancel}>
+            <input type="hidden" name="eventId" value={event.id} />
+            <Button type="submit" variant="secondary">
+              Cancel event
+            </Button>
+          </form>
+        </Card>
+      ))
+    }
+  </div>
+</section>

@@ -21,7 +21,9 @@ if (!isGlobalAdmin(locals.roles)) return new Response("Forbidden", { status: 403
 
 const db = env.DB;
 const [globalAdmins, chapters] = await Promise.all([listGlobalAdmins(db), listChapters(db)]);
-const ROLES = ["admin", "coordinator", "editor", "member"] as const;
+// See the same line in pages/admin/roles.astro: coordinator stays a real,
+// grantable-by-API role, just not one offered from this picker.
+const ROLES = ["admin", "editor", "member"] as const;
 ---
 
 <GlobalLayout title="Global roles">

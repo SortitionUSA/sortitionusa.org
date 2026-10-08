@@ -1,29 +1,9 @@
 ---
-import { env } from "cloudflare:workers";
-import { actions } from "astro:actions";
 import PublicLayout from "../layouts/PublicLayout.astro";
 import PageHeader from "../theme/components/PageHeader.astro";
-import Card from "../theme/components/Card.astro";
-import Heading from "../theme/components/Heading.astro";
-import Link from "../theme/components/Link.astro";
-import { listActiveEvents } from "../lib/db/events";
-import { expandOccurrences, zonedTimeToUtc } from "../lib/events/occurrences";
 import { resolveChapterTimezone } from "../lib/time/timezones";
-import {
-  WEEKDAY_NAMES,
-  dayOfMonth,
-  formatMonth,
-  monthBounds,
-  monthOf,
-  monthWeeks,
-  resolveMonth,
-  shiftMonth,
-  todayInZone,
-} from "../lib/events/calendar";
-import type { EventRow } from "../lib/db/types";
-import CalendarSubscribe from "../theme/components/CalendarSubscribe.astro";
-import { can } from "../lib/rbac/authorize";
-import { findCalendarFeedTokenFor } from "../lib/db/calendarFeeds";
+import { googleCalendarEmbedUrl } from "../lib/events/googleCalendar";
+import GoogleCalendarSubscribe from "../theme/components/GoogleCalendarSubscribe.astro";
 
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -32,196 +12,24 @@ if (tenant.kind !== "chapter") {
 const { chapter } = tenant;
 
 const timezone = resolveChapterTimezone(chapter.timezone);
-const today = todayInZone(new Date(), timezone);
-const month = resolveMonth(Astro.url.searchParams.get("month"), monthOf(today));
-const { first, last } = monthBounds(month);
-
-/*
- * The window is the month in the *chapter's* zone, not in UTC. An 8pm event on
- * the 1st in New York is 00:00 UTC on the 2nd, so a UTC-bounded month would
- * drop the first evening of every month on the east coast and the last one in
- * the west.
- */
-const rangeStart = zonedTimeToUtc(first, "00:00", timezone);
-const rangeEnd = zonedTimeToUtc(last, "23:59", timezone);
-
-const events = await listActiveEvents(env.DB, chapter.id);
-
-interface Entry {
-  event: EventRow;
-  date: string;
-  startUtc: Date;
-}
-
-const entries: Entry[] = events
-  .flatMap((event) =>
-    expandOccurrences(event, timezone, rangeStart, rangeEnd).map((occ) => ({
-      event,
-      date: occ.date,
-      startUtc: occ.startUtc,
-    })),
-  )
-  .sort((a, b) => a.startUtc.getTime() - b.startUtc.getTime());
-
-const byDate = new Map<string, Entry[]>();
-for (const entry of entries) {
-  byDate.set(entry.date, [...(byDate.get(entry.date) ?? []), entry]);
-}
-
-const weeks = monthWeeks(month);
-const previousMonth = shiftMonth(month, -1);
-const nextMonth = shiftMonth(month, 1);
-
-function timeOf(startUtc: Date): string {
-  return startUtc.toLocaleTimeString("en-US", {
-    // Without the chapter's zone the instant renders in the Worker's, which is
-    // UTC — an evening meeting shows up as the small hours of the next day.
-    timeZone: timezone,
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function longDate(startUtc: Date): string {
-  return startUtc.toLocaleDateString("en-US", { timeZone: timezone, dateStyle: "full" });
-}
-
-/** The id an occurrence answers to, so a calendar cell can point at its entry
- * in the list below. An event recurs, so the date is part of the identity. */
-function anchorId(entry: Entry): string {
-  return `event-${entry.event.id}-${entry.date}`;
-}
-
-/*
- * The subscribe panel.
- *
- * A public chapter's feed needs no session, so it is offered to everyone. A
- * personal one is offered to whoever may mint it *here* — asked with this
- * chapter's id, so a role in a different chapter doesn't open it.
- */
-const user = Astro.locals.user;
-const canSubscribe = can(Astro.locals.roles, "chapter.calendar.subscribe", { chapterId: chapter.id });
-const existingFeed =
-  user && canSubscribe ? await findCalendarFeedTokenFor(env.DB, user.id, chapter.id) : null;
-
-/*
- * A URL minted by the action this POST just ran, which is the only moment it
- * can be shown: the table holds its hash and nothing else. Read from the
- * action result rather than from a query parameter, so the secret never
- * reaches the URL bar, the history, or a Referer header.
- */
-const mintResult = Astro.getActionResult(actions.calendarFeed.create);
-const justMinted = mintResult && !mintResult.error ? mintResult.data.path : null;
-
-/*
- * Built from the chapter's own hostname rather than from `Astro.url.origin`.
- * The incoming request is not to be believed about its scheme — with the
- * static-assets binding in front of the Worker it arrives as http:// even
- * when the browser asked for https (see CROSS_HOST_SCHEME). A feed address
- * is copied into a calendar app and fetched for years afterwards, so an
- * http:// one is a subscription that breaks the first time it is followed.
- */
-const feedOrigin = Astro.locals.origins.chapter(chapter.slug);
+const embedUrl = chapter.google_calendar_id
+  ? googleCalendarEmbedUrl(chapter.google_calendar_id, timezone)
+  : null;
 ---
 
 <PublicLayout title={`Events · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
   <main class="container">
     <PageHeader title="Events" subtitle={`What's coming up at ${chapter.display_name}.`} />
 
-    <section class="calendar" aria-labelledby="calendar-month">
-      <div class="calendar-bar">
-        <Link href={`/events?month=${previousMonth}`} rel="prev">{formatMonth(previousMonth)}</Link>
-        <Heading level={2} size={3} id="calendar-month">{formatMonth(month)}</Heading>
-        <Link href={`/events?month=${nextMonth}`} rel="next">{formatMonth(nextMonth)}</Link>
-      </div>
+    {
+      embedUrl ? (
+        <iframe class="calendar-embed" src={embedUrl} title={`${chapter.display_name} calendar`} />
+      ) : (
+        <p class="empty">No calendar has been set up for this chapter yet.</p>
+      )
+    }
 
-      <table class="calendar-grid">
-        <caption class="visually-hidden">
-          Events at {chapter.display_name} in {formatMonth(month)}, times in the chapter's own time zone.
-        </caption>
-        <thead>
-          <tr>
-            {
-              WEEKDAY_NAMES.map((name) => (
-                <th scope="col">
-                  <abbr title={name}>{name.slice(0, 3)}</abbr>
-                </th>
-              ))
-            }
-          </tr>
-        </thead>
-        <tbody>
-          {
-            weeks.map((week) => (
-              <tr>
-                {week.map((date) => (
-                  <td class:list={[{ today: date === today, empty: date === null }]}>
-                    {date && (
-                      <>
-                        <span class="day-number">{dayOfMonth(date)}</span>
-                        {(byDate.get(date) ?? []).map((entry) => (
-                          <Link class="day-event" href={`#${anchorId(entry)}`}>
-                            <span class="day-event-time">{timeOf(entry.startUtc)}</span>
-                            <span class="day-event-title">{entry.event.title}</span>
-                          </Link>
-                        ))}
-                      </>
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
-    </section>
-
-    <section class="listing">
-      <Heading level={2}>{formatMonth(month)}</Heading>
-      {
-        entries.length === 0 && (
-          <p class="empty">
-            Nothing scheduled this month. Try{" "}
-            <Link href={`/events?month=${nextMonth}`}>{formatMonth(nextMonth)}</Link>.
-          </p>
-        )
-      }
-      <div class="listing-items">
-        {
-          entries.map((entry) => (
-            <Card>
-              <article id={anchorId(entry)}>
-                <Heading level={3} style="margin-top: 0;">
-                  {entry.event.title}
-                </Heading>
-                <p class="when">
-                  {longDate(entry.startUtc)} at {timeOf(entry.startUtc)}
-                </p>
-                <p class="where">
-                  {entry.event.location_type === "meeting_location" ? (
-                    <Link href="/location">The chapter's meeting location</Link>
-                  ) : (
-                    entry.event.location_text
-                  )}
-                </p>
-                {entry.event.description && <p>{entry.event.description}</p>}
-                <Link href={`/api/events/${entry.event.id}/ics?date=${entry.date}`}>Add to calendar</Link>
-              </article>
-            </Card>
-          ))
-        }
-      </div>
-    </section>
-
-    <CalendarSubscribe
-      publicFeed={chapter.visibility === "public"}
-      canSubscribe={canSubscribe}
-      justMinted={justMinted}
-      existing={existingFeed
-        ? { createdAt: existingFeed.created_at, lastUsedAt: existingFeed.last_used_at }
-        : null}
-      origin={feedOrigin}
-    />
+    <GoogleCalendarSubscribe googleCalendarId={chapter.google_calendar_id} />
   </main>
 </PublicLayout>
 
@@ -230,170 +38,15 @@ const feedOrigin = Astro.locals.origins.chapter(chapter.slug);
     padding-bottom: var(--space-6);
   }
 
-  /* The arrows are drawn by CSS rather than written into the link: they say
-     nothing a screen reader needs on top of "September 2026" preceded by
-     rel="prev", and as markup they were two more nodes whose whitespace the
-     formatter kept eating. */
-  .calendar-bar a[rel="prev"]::before {
-    content: "← ";
-  }
-
-  .calendar-bar a[rel="next"]::after {
-    content: " →";
-  }
-
-  .calendar-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-3);
-    margin-bottom: var(--space-3);
-    font-size: var(--font-size-sm);
-  }
-
-  .calendar-bar :global(h2) {
-    order: -1;
-    flex-basis: 100%;
-    margin: 0;
-  }
-
-  .calendar-grid {
+  .calendar-embed {
+    display: block;
     width: 100%;
-    table-layout: fixed;
-    border-collapse: collapse;
-    background: var(--color-surface);
+    height: 640px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-    /* The radius has to clip the cells, or the corner cells square it off. */
-    overflow: hidden;
-    box-shadow: var(--shadow-card);
-  }
-
-  .calendar-grid th {
-    padding: var(--space-2);
-    border-bottom: 1px solid var(--color-border);
-    font-size: var(--font-size-eyebrow);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: var(--letter-spacing-eyebrow);
-    color: var(--color-text-muted);
-  }
-
-  .calendar-grid th abbr {
-    text-decoration: none;
-  }
-
-  .calendar-grid td {
-    height: 5.5rem;
-    padding: var(--space-1);
-    border: 1px solid var(--color-border);
-    vertical-align: top;
-  }
-
-  /* A padding cell is part of no month, so it carries the page's ground rather
-     than the card's white. */
-  .calendar-grid td.empty {
-    background: var(--color-background);
-  }
-
-  .calendar-grid td.today {
-    background: var(--color-accent-soft);
-  }
-
-  .day-number {
-    display: block;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
-  }
-
-  td.today .day-number {
-    color: var(--color-accent);
-    font-weight: 700;
-  }
-
-  .day-event {
-    display: block;
-    margin-top: var(--space-1);
-    padding: 2px var(--space-1);
-    border-radius: var(--radius-sm);
-    background: var(--color-accent);
-    color: var(--color-accent-contrast);
-    font-size: var(--font-size-eyebrow);
-    line-height: 1.3;
-  }
-
-  .day-event:hover,
-  .day-event:focus {
-    background: var(--color-accent-hover);
-    text-decoration: none;
-  }
-
-  .day-event-time {
-    display: block;
-    opacity: 0.85;
-  }
-
-  .day-event-title {
-    display: block;
-    font-weight: 600;
-    /* One line per event, so a long title can't stretch a week's row to twice
-       the height of the others. */
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .listing {
-    margin-top: var(--space-5);
-  }
-
-  .listing-items {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-
-  /* The jumped-to card sits clear of the top of the window rather than flush
-     against it. */
-  .listing-items article:target {
-    scroll-margin-top: var(--space-4);
-  }
-
-  .when {
-    margin: 0;
-    font-weight: 600;
-  }
-
-  .where {
-    margin: 0 0 var(--space-2);
-    color: var(--color-text-muted);
   }
 
   .empty {
     color: var(--color-text-muted);
-  }
-
-  /* Off-screen but announced — the table's caption says what the grid is for
-     readers who can't see that it's a calendar. */
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  @media (max-width: 640px) {
-    .calendar-grid td {
-      height: 4rem;
-    }
-
-    .day-event-time {
-      display: none;
-    }
   }
 </style>

@@ -57,6 +57,7 @@ export type Capability =
   | "chapter.events.view"
   | "chapter.events.create"
   | "chapter.events.cancel"
+  | "chapter.events.calendar.edit"
   // -- A chapter's public page ----------------------------------------------
   | "chapter.design.view"
   | "chapter.content.edit"
@@ -116,11 +117,19 @@ const PEOPLE_ADMINISTRATION = [
   "chapter.membership.requests.decide",
 ] as const satisfies readonly Capability[];
 
-/** A chapter's calendar. */
+/**
+ * A chapter's calendar.
+ *
+ * `chapter.events.calendar.edit` sits in this group rather than with the
+ * Design form's settings because it's the same audience as the rest of a
+ * chapter's calendar — including `coordinator`, which holds no Design
+ * capability at all. See src/lib/events/googleCalendar.ts.
+ */
 const EVENT_MANAGEMENT = [
   "chapter.events.view",
   "chapter.events.create",
   "chapter.events.cancel",
+  "chapter.events.calendar.edit",
 ] as const satisfies readonly Capability[];
 
 /**

@@ -1,0 +1,97 @@
+---
+import Button from "./Button.astro";
+import Link from "./Link.astro";
+import Heading from "./Heading.astro";
+import Field from "./Field.astro";
+import TextInput from "./TextInput.astro";
+import {
+  googleCalendarAddUrl,
+  googleCalendarIcsUrl,
+  googleCalendarWebcalUrl,
+} from "../../lib/events/googleCalendar";
+
+/**
+ * How a visitor puts this chapter's meetings in their own calendar, now that
+ * the chapter's calendar *is* a Google Calendar.
+ *
+ * Unlike the internal-events version this replaces (CalendarSubscribe.astro,
+ * kept but no longer used — see src/pages/events.astro), every link here
+ * points straight at Google: there's no personal token to mint and nothing
+ * for this site to proxy, since the calendar has to be publicly readable for
+ * us to display it at all (see googleCalendar.ts). That's also why there's
+ * no capability check here — anyone who can reach the page this is rendered
+ * on can already see the calendar, and these links show nothing more.
+ */
+interface Props {
+  googleCalendarId: string | null;
+}
+
+const { googleCalendarId } = Astro.props;
+---
+
+{
+  googleCalendarId && (
+    <section class="subscribe">
+      <Heading level={2} size={3}>
+        Subscribe to this calendar
+      </Heading>
+      <p class="lede">
+        A subscribed calendar keeps itself up to date — new meetings, changed times and cancellations arrive
+        on their own, without coming back here.
+      </p>
+      <p class="actions">
+        <Button href={googleCalendarAddUrl(googleCalendarId)}>Add to Google Calendar</Button>
+        <Link href={googleCalendarWebcalUrl(googleCalendarId)}>Add to Apple Calendar or Outlook</Link>
+      </p>
+      <Field label="Or paste this address into any calendar app" for="feed-url" class="feed-url">
+        {/* Readonly rather than disabled: a disabled field can't be
+            selected, and copying this is the whole purpose of showing it. */}
+        <TextInput id="feed-url" name="feedUrl" value={googleCalendarIcsUrl(googleCalendarId)} readonly />
+      </Field>
+      <p class="hint">
+        This calendar is shared publicly by whoever set it up here — anyone with this address can read it,
+        whether or not they belong to this chapter.
+      </p>
+    </section>
+  )
+}
+
+<style>
+  .subscribe {
+    margin-top: var(--space-5);
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .subscribe :global(h2) {
+    margin: 0 0 var(--space-2);
+  }
+
+  .lede {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-3);
+  }
+
+  /* Quieter than a form label, because this is an aside in a panel of prose
+     rather than a question being asked. */
+  :global(.feed-url label) {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .hint {
+    margin: var(--space-3) 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+</style>

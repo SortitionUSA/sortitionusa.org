@@ -17,8 +17,8 @@ on:
 permissions:
   contents: read
 
-# Shares the upload's group so a close that lands mid-upload waits for it,
-# rather than deleting a version that is about to be replaced by a newer one.
+# Shares pull-request.yml's group so a close that lands mid-run waits for its
+# upload, rather than deleting first and leaving the upload to land after.
 concurrency:
   group: preview-${{ github.event.pull_request.number }}
   cancel-in-progress: false

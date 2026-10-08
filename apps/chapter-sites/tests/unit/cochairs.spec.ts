@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   cochairChoiceOf,
-  cochairDisplayNames,
+  describeCochairs,
+  othersPhrase,
   cochairUserIds,
   parseCochairChoice,
   readCochair,
@@ -88,7 +89,7 @@ describe("the names a chapter shows for its co-chairs", () => {
     const chapter = chapterRow({ cochair_1_user_id: "user-7" });
     const users = new Map([["user-7", userRow({ id: "user-7", display_name: "Dana Ruiz" })]]);
 
-    expect(cochairDisplayNames(chapter, users)).toEqual(["Dana Ruiz"]);
+    expect(describeCochairs(chapter, users).names).toEqual(["Dana Ruiz"]);
   });
 
   it("never falls back to a member's email address", () => {
@@ -98,24 +99,24 @@ describe("the names a chapter shows for its co-chairs", () => {
     const chapter = chapterRow({ cochair_1_user_id: "user-7" });
     const users = new Map([["user-7", userRow({ id: "user-7", display_name: "" })]]);
 
-    expect(cochairDisplayNames(chapter, users)).toEqual([]);
+    expect(describeCochairs(chapter, users).names).toEqual([]);
   });
 
   it("shows nothing for a member whose account has gone", () => {
     const chapter = chapterRow({ cochair_1_user_id: "deleted-user" });
 
-    expect(cochairDisplayNames(chapter, new Map())).toEqual([]);
+    expect(describeCochairs(chapter, new Map()).names).toEqual([]);
   });
 
   it("keeps slot order and skips the gaps", () => {
     const chapter = chapterRow({ cochair_1_user_id: "user-7", cochair_2_name: "Sam Patel" });
     const users = new Map([["user-7", userRow({ id: "user-7", display_name: "Dana Ruiz" })]]);
 
-    expect(cochairDisplayNames(chapter, users)).toEqual(["Dana Ruiz", "Sam Patel"]);
+    expect(describeCochairs(chapter, users).names).toEqual(["Dana Ruiz", "Sam Patel"]);
   });
 
   it("shows the second slot alone when the first is empty", () => {
-    expect(cochairDisplayNames(chapterRow({ cochair_2_name: "Sam Patel" }), new Map())).toEqual([
+    expect(describeCochairs(chapterRow({ cochair_2_name: "Sam Patel" }), new Map()).names).toEqual([
       "Sam Patel",
     ]);
   });
@@ -160,5 +161,33 @@ describe("the Design form's co-chair dropdown", () => {
       const name = cochair.kind === "text" ? cochair.name : "";
       expect(parseCochairChoice(cochairChoiceOf(cochair), name)).toEqual(cochair);
     }
+  });
+});
+
+describe("co-chairs who can be counted but not named", () => {
+  const unnamed = userRow({ id: "user-7", display_name: "" });
+
+  it("are counted beside a co-chair who can be named", () => {
+    const chapter = chapterRow({ cochair_1_user_id: "user-7", cochair_2_name: "Sam Patel" });
+
+    const listing = describeCochairs(chapter, new Map([["user-7", unnamed]]));
+    expect(listing).toEqual({ names: ["Sam Patel"], others: 1 });
+    expect(othersPhrase(listing.others)).toBe("and one other");
+  });
+
+  it("are not counted alone, where 'one other' would have nothing to follow", () => {
+    const chapter = chapterRow({ cochair_1_user_id: "user-7" });
+
+    expect(describeCochairs(chapter, new Map([["user-7", unnamed]]))).toEqual({ names: [], others: 0 });
+  });
+
+  it("don't include a slot whose account has gone", () => {
+    const chapter = chapterRow({ cochair_1_user_id: "deleted-user", cochair_2_name: "Sam Patel" });
+
+    expect(describeCochairs(chapter, new Map())).toEqual({ names: ["Sam Patel"], others: 0 });
+  });
+
+  it("add nothing to the line when there are none", () => {
+    expect(othersPhrase(0)).toBe("");
   });
 });

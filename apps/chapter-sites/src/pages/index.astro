@@ -4,7 +4,7 @@ import PublicLayout from "../layouts/PublicLayout.astro";
 import Hero from "../theme/components/Hero.astro";
 import Button from "../theme/components/Button.astro";
 import { getUsersByIds } from "../lib/db/users";
-import { cochairDisplayNames, cochairUserIds } from "../lib/chapters/cochairs";
+import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
 import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
 import { resolveChapterTimezone } from "../lib/time/timezones";
 import { TOKENS } from "../theme/tokens";
@@ -28,9 +28,10 @@ const agendaUrl = chapter.google_calendar_id
 const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
 
 // A co-chair linked to a member shows that member's chosen name and nothing
-// else — an unnamed member resolves to nothing rather than to their email
+// else — an unnamed member is counted rather than shown by their email
 // address. See src/lib/chapters/cochairs.ts.
-const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
+const cochairs = describeCochairs(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
+const cochairCount = cochairs.names.length + cochairs.others;
 ---
 
 <PublicLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
@@ -49,16 +50,17 @@ const cochairs = cochairDisplayNames(chapter, await getUsersByIds(env.DB, cochai
 
   <main class="container" style="padding: var(--space-5) 0;">
     {
-      (chapter.goal || cochairs.length > 0) && (
+      (chapter.goal || cochairCount > 0) && (
         <section class="chapter-facts">
           {chapter.goal && (
             <p>
               <strong>Goal:</strong> {chapter.goal}
             </p>
           )}
-          {cochairs.length > 0 && (
+          {cochairCount > 0 && (
             <p>
-              <strong>{cochairs.length === 1 ? "Co-chair" : "Co-chairs"}:</strong> {cochairs.join(", ")}
+              <strong>{cochairCount === 1 ? "Co-chair" : "Co-chairs"}:</strong>{" "}
+              {[cochairs.names.join(", "), othersPhrase(cochairs.others)].filter(Boolean).join(" ")}
             </p>
           )}
         </section>

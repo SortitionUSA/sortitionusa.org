@@ -117,26 +117,42 @@ export function cochairUserIds(chapter: ChapterRow): string[] {
 }
 
 /**
- * The names to show for a chapter's co-chairs, in slot order, skipping the
- * ones there is nothing to show for.
+ * What to show for a chapter's co-chairs: their names in slot order, and how
+ * many more there are that can't be named.
  *
  * A member-linked slot resolves to that user's `display_name` and to nothing
- * else: when they haven't set one, the slot renders as absent. Falling back
- * to their email would publish a member's address to anonymous visitors as a
- * side effect of an admin picking them from a dropdown, which is exactly what
- * linking by account instead of by name is meant to avoid. The Design form
- * says so where the admin can act on it, rather than papering over it here.
+ * else. Falling back to their email would publish a member's address to
+ * anonymous visitors as a side effect of an admin picking them from a
+ * dropdown, which is exactly what linking by account instead of by name is
+ * meant to avoid. Such a member is counted in `others` instead — "Dana Ruiz
+ * and one other" — but only beside a name: with no name to hang it on, "one
+ * other" says nothing, and the chapter reads as having named nobody. A slot
+ * whose account has gone is neither; `ON DELETE SET NULL` is retiring it.
  */
-export function cochairDisplayNames(chapter: ChapterRow, usersById: Map<string, UserRow>): string[] {
+export interface CochairListing {
+  names: string[];
+  others: number;
+}
+
+export function describeCochairs(chapter: ChapterRow, usersById: Map<string, UserRow>): CochairListing {
   const names: string[] = [];
+  let unnamed = 0;
   for (const slot of COCHAIR_SLOTS) {
     const cochair = readCochair(chapter, slot);
     if (cochair.kind === "text") {
       names.push(cochair.name);
     } else if (cochair.kind === "member") {
-      const displayName = displayNameOf(usersById.get(cochair.userId));
+      const user = usersById.get(cochair.userId);
+      const displayName = displayNameOf(user);
       if (displayName) names.push(displayName);
+      else if (user) unnamed += 1;
     }
   }
-  return names;
+  return { names, others: names.length > 0 ? unnamed : 0 };
+}
+
+/** "and one other", for the co-chairs a listing can count but not name. */
+export function othersPhrase(others: number): string {
+  if (others === 0) return "";
+  return others === 1 ? "and one other" : `and ${others} others`;
 }

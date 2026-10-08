@@ -32,8 +32,11 @@ test("a co-chair is picked from one dropdown, which asks for a name only when na
   // can't be shown — said here, where the admin can do something about it.
   await expect(page.locator(".cochair-slot").nth(1)).toContainText("hasn't set a name");
 
+  // The coordinator can't be named, but can be counted beside a name that can.
   await page.goto("/about");
-  await expect(page.locator(".cochairs li")).toHaveText(["Jane Doe"]);
+  await expect(page.locator(".cochairs li")).toHaveText(["Jane Doe", "and one other"]);
+  await page.goto("/");
+  await expect(page.locator(".chapter-facts")).toContainText("Co-chairs: Jane Doe and one other");
 
   // Leave DC as the seed made it for every test after this one.
   await page.goto("/admin/design");

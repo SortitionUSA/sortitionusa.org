@@ -15,14 +15,12 @@ const { user } = Astro.locals;
 <BaseLayout title={`${title} · Global Admin`}>
   <div class="admin-shell">
     <aside class="admin-nav">
-      <p class="chapter-name">Sortition USA — Global Admin</p>
+      <p class="chapter-name"><Link href="/">Sortition USA Local Chapters</Link></p>
       <NavMenu
         label="Global admin"
         items={[
-          { href: "/admin", label: "Dashboard" },
           { href: "/admin/chapters", label: "Chapters" },
           { href: "/admin/roles", label: "Global roles" },
-          { href: "/", label: "Chapter map" },
         ]}
       />
       <div class="admin-user">
@@ -59,6 +57,13 @@ const { user } = Astro.locals;
   .chapter-name {
     font-weight: 600;
     margin: 0;
+  }
+
+  /* The site's name, so it reads as a title that happens to lead home rather
+     than as one more link in the menu below it. `:global` because the <a> is
+     Link's, outside this file's scope. */
+  .chapter-name :global(a) {
+    color: inherit;
   }
 
   .admin-user {

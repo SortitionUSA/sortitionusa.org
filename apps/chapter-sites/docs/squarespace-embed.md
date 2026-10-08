@@ -39,26 +39,23 @@ can be rewritten — so it never signs anyone in.
 
 Paste into a Code Block on the Members Area page.
 
-`currentMemberEmail` reads the signed-in member the way Squarespace's own
-account page does, through endpoints it doesn't document — so they can change
-without notice, and when they do it returns `null` and the visitor types their
-address instead. Nothing breaks but the convenience.
+`currentMemberEmail` reads the member the way Squarespace's own sign-in dialog
+does, through a page it doesn't document — so it can change without notice,
+and when it does this returns `null` and the visitor types their address
+instead. Nothing breaks but the convenience.
 
-- `SiteUserInfo`, a readable cookie, says whether a member is signed in. It
-  carries their id and first name but not their email.
-- `siteUserCrumb`, also readable, is the anti-forgery token Squarespace
-  expects as `x-siteuser-xsrf-token` on its site-user API.
-- `GET /api/site-users/account/profile` with that header answers with the
-  member's profile, email included. It's same-origin from the Members Area
-  page, so the member's own session authorizes it.
-- Failing that, `/account/frame/login/reauthenticate` — the page Squarespace
-  frames when it asks a member to sign in again — carries the address as
-  `accountEmailAddress` in a `<script type="application/json"
-id="bootstrap-data">` block. It's read as data and never run.
+`/account/frame/login/reauthenticate` is the page Squarespace frames when it
+asks a member to sign in again. It carries their address as
+`accountEmailAddress` in a `<script type="application/json"
+id="bootstrap-data">` block, which the snippet parses as data and never runs.
+It answers even after the member's session has lapsed, since asking them to
+sign in again as themselves is its job.
 
-Check the profile response's shape once in devtools (Network, while signed in
-as a member): the snippet looks for `email` or `accountEmailAddress`, at the
-top level and under `profile`.
+Two other routes were tried and dropped. The `SiteUserInfo` cookie carries a
+member id and first name but no email, and it outlives the session: it went on
+saying `authenticated: true` after Squarespace had stopped treating the member
+as signed in. `GET /api/site-users/account/profile` returns the full profile,
+but only to a live session, and answered 401 to the same member.
 
 ```html
 <iframe
@@ -72,44 +69,13 @@ top level and under `profile`.
     var EMBED_ORIGIN = "https://local.sortitionusa.org";
     var frame = document.getElementById("sortition-chapters");
 
-    function cookie(name) {
-      var match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
-      return match ? decodeURIComponent(match[1]) : null;
-    }
-
-    function emailIn(body) {
-      var source = (body && body.profile) || body || {};
-      var email = source.email || source.accountEmailAddress;
-      return typeof email === "string" ? email : null;
-    }
-
-    async function fromProfile(crumb) {
-      var response = await fetch("/api/site-users/account/profile", {
-        credentials: "same-origin",
-        headers: { "x-siteuser-xsrf-token": crumb },
-      });
-      return response.ok ? emailIn(await response.json()) : null;
-    }
-
-    async function fromReauthenticateFrame() {
+    async function currentMemberEmail() {
       var response = await fetch("/account/frame/login/reauthenticate", { credentials: "same-origin" });
       if (!response.ok) return null;
       var page = new DOMParser().parseFromString(await response.text(), "text/html");
       var data = page.getElementById("bootstrap-data");
-      return data ? emailIn(JSON.parse(data.textContent)) : null;
-    }
-
-    async function currentMemberEmail() {
-      var info = JSON.parse(cookie("SiteUserInfo") || "{}");
-      if (!info.authenticated) return null;
-
-      var crumb = cookie("siteUserCrumb");
-      var email = crumb
-        ? await fromProfile(crumb).catch(function () {
-            return null;
-          })
-        : null;
-      return email || fromReauthenticateFrame();
+      var email = data ? JSON.parse(data.textContent).accountEmailAddress : null;
+      return typeof email === "string" ? email : null;
     }
 
     window.addEventListener("message", async function (event) {

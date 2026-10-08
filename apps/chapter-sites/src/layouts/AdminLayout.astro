@@ -22,7 +22,7 @@ const navItems = chapter ? accessibleAdminNav(roles, chapter.id) : [];
       <p class="chapter-name">
         {chapter ? <Link href="/">{chapter.display_name}</Link> : "Admin"}
       </p>
-      <NavMenu label="Chapter admin" items={[{ href: "/admin", label: "Dashboard" }, ...navItems]} />
+      <NavMenu label="Chapter admin" items={navItems} />
       <div class="admin-user">
         {user && <span>{user.email}</span>}
         <Link href="/account">Your account</Link>

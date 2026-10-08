@@ -5,6 +5,10 @@
 # hostname away. Nothing else has to be cleaned up: the database and the bucket
 # are shared with every other preview, and this environment has no routes.
 #
+# Except the Worker's newest version, which the API refuses to delete: when
+# this branch uploaded last, its preview is left for the sweep to take once
+# something newer exists.
+#
 # Closing is not the only way a preview stops being wanted — a branch deleted
 # without closing its pull request emits nothing at all — so this is paired
 # with preview-sweep.yml rather than relied on alone.

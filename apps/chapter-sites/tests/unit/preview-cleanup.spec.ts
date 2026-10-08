@@ -45,17 +45,27 @@ describe("the alias a branch gets", () => {
 describe("which versions a cleanup deletes", () => {
   const preview = (id: string, alias: string): PreviewVersion => ({
     id,
+    number: Number(id.slice(1)),
     annotations: { "workers/alias": alias, "workers/message": "an upload" },
   });
   /** The ordinary deploy history: the bootstrap's version, and anything since. */
-  const deployed = (id: string): PreviewVersion => ({ id, annotations: { "workers/message": "a deploy" } });
+  const deployed = (id: string): PreviewVersion => ({
+    id,
+    number: Number(id.slice(1)),
+    annotations: { "workers/message": "a deploy" },
+  });
 
-  const versions = [preview("v1", "pr-one"), preview("v2", "pr-two"), deployed("v3"), { id: "v4" }];
+  const versions = [
+    preview("v1", "pr-one"),
+    preview("v2", "pr-two"),
+    deployed("v3"),
+    { id: "v4", number: 4 },
+  ];
 
   it("recognizes a preview by the alias it wears", () => {
     expect(aliasOf(preview("v1", "pr-one"))).toBe("pr-one");
     expect(aliasOf(deployed("v3"))).toBeNull();
-    expect(aliasOf({ id: "v4" })).toBeNull();
+    expect(aliasOf({ id: "v4", number: 4 })).toBeNull();
   });
 
   it("takes only the named branch when tearing one down", () => {
@@ -81,5 +91,16 @@ describe("which versions a cleanup deletes", () => {
   it("never takes a version that is not a preview, even with nothing to keep", () => {
     const doomed = versionsToDelete(versions, { keep: [] });
     expect(doomed.map((v) => v.id)).toEqual(["v1", "v2"]);
+  });
+
+  /*
+   * The API refuses to delete a Worker's newest version, and the first refusal
+   * would abort every deletion queued behind it. The newest is found by number,
+   * not by position, because the listing's order is the API's to choose.
+   */
+  it("leaves the newest version, even a preview nobody wants", () => {
+    const newestFirst = [preview("v6", "pr-six"), preview("v5", "pr-five"), ...versions];
+    expect(versionsToDelete(newestFirst, { alias: "pr-six", keep: [] })).toEqual([]);
+    expect(versionsToDelete(newestFirst, { keep: [] }).map((v) => v.id)).toEqual(["v5", "v1", "v2"]);
   });
 });

@@ -21,6 +21,11 @@
  *
  * Unaliased versions are never touched. Those are the ordinary deploy history
  * of the Worker, including whatever is currently live.
+ *
+ * Nor is the newest version, whatever it wears: the API refuses to delete it
+ * (10339), and one refusal would abort every deletion after it. A preview
+ * uploaded last therefore outlives its pull request until something newer is
+ * uploaded and the weekly sweep comes round.
  */
 
 const API = "https://api.cloudflare.com/client/v4";
@@ -32,17 +37,29 @@ export function aliasOf(version) {
   return typeof alias === "string" && alias !== "" ? alias : null;
 }
 
+/** The version the API will not delete, or null if there are none. */
+export function latestVersion(versions) {
+  return versions.reduce(
+    (latest, version) => (!latest || version.number > latest.number ? version : latest),
+    null,
+  );
+}
+
+/** Whether a version is a preview the selection no longer wants. */
+export function isUnwanted(version, { alias, keep }) {
+  const worn = aliasOf(version);
+  if (!worn) return false;
+  return alias === undefined ? !keep.includes(worn) : worn === alias;
+}
+
 /**
  * Which versions to delete. Exported and pure so the rule can be tested
  * without an account: the destructive half of this script is one API call, the
  * part worth being sure about is which ids reach it.
  */
-export function versionsToDelete(versions, { alias, keep }) {
-  return versions.filter((version) => {
-    const worn = aliasOf(version);
-    if (!worn) return false;
-    return alias === undefined ? !keep.includes(worn) : worn === alias;
-  });
+export function versionsToDelete(versions, selection) {
+  const latest = latestVersion(versions);
+  return versions.filter((version) => version !== latest && isUnwanted(version, selection));
 }
 
 function parseArgs(argv) {
@@ -107,10 +124,16 @@ async function main() {
 
   const versions = await listAll(`/accounts/${account}/workers/workers/${worker.id}/versions`, options);
   const keep = (args.keep ?? "").split(",").filter(Boolean);
-  const doomed = versionsToDelete(versions, { alias: args.alias, keep: args.keep === undefined ? [] : keep });
+  const selection = { alias: args.alias, keep: args.keep === undefined ? [] : keep };
+  const doomed = versionsToDelete(versions, selection);
 
   const aliased = versions.filter(aliasOf).length;
   console.log(`${versions.length} versions, ${aliased} of them previews; ${doomed.length} to delete.`);
+
+  const latest = latestVersion(versions);
+  if (latest && isUnwanted(latest, selection)) {
+    console.log(`  keeping ${aliasOf(latest)} (${latest.id}): the newest version cannot be deleted`);
+  }
 
   for (const version of doomed) {
     console.log(`  deleting ${aliasOf(version)} (${version.id})`);

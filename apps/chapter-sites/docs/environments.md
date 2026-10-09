@@ -289,10 +289,14 @@ other open preview at once, and stays after that branch is abandoned — this
 repo does not hold its migrations to being backward-compatible, so treat one as
 a shared event rather than a private change.
 
-**Reset preview data** (Actions → Run workflow) is the way back: it drops every
-table, replays the migrations as they stand on the ref you run it from, reseeds
-the fixtures the browser suite uses, and grants one email address the global
-admin role so there is a way in. It only ever touches `preview`.
+To undo one change — a branch's migration, a reset run by mistake — run
+`npm run db:events` and pick the moment before it; see
+[the workflows README](../.github/workflows/README.md#undoing-a-database-change).
+
+**Reset preview data** (Actions → Run workflow) is the way back to a clean
+slate: it drops every table, replays the migrations as they stand on the ref
+you run it from, reseeds the fixtures the browser suite uses, and grants one
+email address the global admin role so there is a way in. It only ever touches `preview`.
 
 The alternative is a database per branch, which costs one of the ten a free
 Cloudflare account gets and needs the `database_id` patched per upload.

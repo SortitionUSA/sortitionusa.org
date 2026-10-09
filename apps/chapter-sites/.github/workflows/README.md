@@ -13,6 +13,7 @@ the workflows themselves.
 | `preview-teardown.yml`      | PR closed                | Deletes the versions wearing that branch's preview alias.                  |
 | `preview-sweep.yml`         | weekly / manual          | Deletes every preview with no open pull request behind it.                 |
 | `reset-preview-data.yml`    | manual                   | Drops, re-migrates and reseeds the shared preview database.                |
+| `restore-database.yml`      | manual / `db:events`     | Rewinds one environment's D1 to a moment in the last 30 days.              |
 | `bootstrap-environment.yml` | manual                   | One-time setup of an environment: resources, first deploy, first admin.    |
 | `_validate.yml`             | called                   | **Internal.** Shared validation.                                           |
 | `_deploy.yml`               | called                   | **Internal.** Shared build → migrate → deploy.                             |
@@ -35,8 +36,29 @@ superseded runs, since the alias would only be reassigned by the next push
 anyway; the teardown joins that group so a close waits for the run to finish.
 
 It shares one database with every other open preview, so it applies migrations
-where the deploy workflows would; `reset-preview-data.yml` is how that gets
-undone. See [docs/environments.md](../../docs/environments.md#branch-previews).
+where the deploy workflows would; `restore-database.yml` or
+`reset-preview-data.yml` is how that gets undone. See [docs/environments.md](../../docs/environments.md#branch-previews).
+
+## Undoing a database change
+
+`npm run db:events` (scripts/db-events.mjs) lists, through `gh`, the recent
+moments CI changed an environment's database: migration steps that applied
+something, preview resets, and restores. Picking one dispatches
+`restore-database.yml` with the moment that event's step started, which D1's
+Time Travel rewinds to. A restore is listed like any other event, so it can be
+undone the same way.
+
+The script finds events by step name (`Apply D1 migrations`,
+`Drop every table`, `Restore the database`), and `tests/unit/db-events.spec.ts`
+holds those names to the workflows, so renaming a step fails CI rather than
+quietly dropping it from the list. A restore keeps its environment and
+timestamp in the run's name, because the run API returns no inputs.
+
+Restoring rewinds the whole database, `d1_migrations` included, so the next
+migrating run re-applies whatever its branch still has. It doesn't roll back
+the Worker: on staging or production, deploy matching code if the schema moves
+backwards. Production's restore runs under the `production` GitHub Environment,
+so its protection rules apply.
 
 ## How the environment is selected
 

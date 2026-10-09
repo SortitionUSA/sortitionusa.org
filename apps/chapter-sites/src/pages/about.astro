@@ -4,8 +4,12 @@ import PublicLayout from "../layouts/PublicLayout.astro";
 import PageHeader from "../theme/components/PageHeader.astro";
 import Heading from "../theme/components/Heading.astro";
 import Button from "../theme/components/Button.astro";
+import Link from "../theme/components/Link.astro";
+import ChapterLinkIcon from "../theme/components/ChapterLinkIcon.astro";
 import { getUsersByIds } from "../lib/db/users";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
+import { chapterLinkName, readChapterLinks, visibleChapterLinks } from "../lib/chapters/links";
+import { hasChapterAccess } from "../lib/rbac/authorize";
 
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -26,6 +30,12 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
 // address. See src/lib/chapters/cochairs.ts.
 const cochairs = describeCochairs(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
 const cochairCount = cochairs.names.length + cochairs.others;
+
+// The same question the members-only gate in src/middleware.ts asks, so a
+// members-only link is shown to exactly the people a closed chapter would let
+// in — and on a public chapter, to nobody else.
+const isMember = hasChapterAccess(Astro.locals.roles, chapter.id);
+const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
 ---
 
 <PublicLayout title={`About · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
@@ -68,6 +78,25 @@ const cochairCount = cochairs.names.length + cochairs.others;
         )
       }
     </section>
+
+    {
+      links.length > 0 && (
+        <section class="links">
+          <Heading level={2}>Find us</Heading>
+          <ul>
+            {links.map((link) => (
+              <li>
+                <Link href={link.url} external>
+                  <ChapterLinkIcon kind={link.kind} />
+                  <span>{chapterLinkName(link)}</span>
+                  {link.membersOnly && <span class="members-only">Members only</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
     {
       chapter.accepting_members === 1 && (
@@ -145,6 +174,44 @@ const cochairCount = cochairs.names.length + cochairs.others;
   }
 
   .empty {
+    color: var(--color-text-muted);
+  }
+
+  .links {
+    margin-top: var(--space-5);
+  }
+
+  .links ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* Global, because the <a> is rendered by Link, outside this scope. */
+  .links :global(a) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: border-color var(--transition);
+  }
+
+  .links :global(a:hover),
+  .links :global(a:focus-visible) {
+    border-color: var(--color-accent);
+  }
+
+  /* Told to the member who can see it, so they know not to pass it on. */
+  .links .members-only {
+    font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }
 

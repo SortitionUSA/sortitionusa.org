@@ -23,7 +23,16 @@ import {
   memberCochairChoice,
   readCochair,
 } from "../../lib/chapters/cochairs";
+import {
+  CHAPTER_LINK_KINDS,
+  CHAPTER_LINK_KIND_INFO,
+  MAX_LINK_LABEL_LENGTH,
+  MAX_LINK_URL_LENGTH,
+  readChapterLinks,
+} from "../../lib/chapters/links";
 import Heading from "../../theme/components/Heading.astro";
+import ChapterLinkIcon from "../../theme/components/ChapterLinkIcon.astro";
+import FieldRow from "../../theme/components/FieldRow.astro";
 import Link from "../../theme/components/Link.astro";
 import Combobox from "../../theme/components/Combobox.astro";
 import Field from "../../theme/components/Field.astro";
@@ -89,6 +98,13 @@ const currentLevel = getChapterLevel(chapter.chapter_level);
 // action re-checks the submitted id against the same list — the picker is a
 // convenience, not the control.
 const members = canSeeMembers ? await listChapterMembers(env.DB, chapter.id) : [];
+
+const storedLinks = new Map(readChapterLinks(chapter).map((link) => [link.kind, link]));
+const links = CHAPTER_LINK_KINDS.map((kind) => ({
+  kind,
+  ...CHAPTER_LINK_KIND_INFO[kind],
+  stored: storedLinks.get(kind),
+}));
 
 const cochairs = COCHAIR_SLOTS.map((slot) => {
   const current = readCochair(chapter, slot);
@@ -254,6 +270,61 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
       }
     </fieldset>
 
+    <fieldset class="links">
+      <legend>Links</legend>
+      <p class="field-hint">
+        Shown on the About page. Leave a link blank to hide it. A members-only link is shown only to people
+        signed in with a role in this chapter — use it for invite links to private groups.
+      </p>
+      {
+        links.map(({ kind, label, placeholder, stored }) => (
+          <FieldRow class="link-row">
+            <span class="link-icon">
+              <ChapterLinkIcon kind={kind} size={22} />
+            </span>
+            {kind === "custom" && (
+              <Field label="Name" for="link_custom_label" class="field-fixed">
+                <TextInput
+                  id="link_custom_label"
+                  name="link_custom_label"
+                  value={stored?.label ?? ""}
+                  maxlength={MAX_LINK_LABEL_LENGTH}
+                  placeholder="Our newsletter"
+                />
+              </Field>
+            )}
+            <Field label={kind === "custom" ? "Link" : label} for={`link_${kind}_url`}>
+              {/*
+                type="text", not "url": the browser would refuse a pasted
+                "signal.group/#…" for lacking a scheme, which the action
+                accepts and fixes. inputmode still gets a phone the URL
+                keyboard.
+              */}
+              <TextInput
+                id={`link_${kind}_url`}
+                name={`link_${kind}_url`}
+                value={stored?.url ?? ""}
+                maxlength={MAX_LINK_URL_LENGTH}
+                placeholder={placeholder}
+                inputmode="url"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </Field>
+            <label class="link-members-only">
+              <input
+                type="checkbox"
+                name={`link_${kind}_members_only`}
+                value="true"
+                checked={stored?.membersOnly ?? false}
+              />
+              Members only
+            </label>
+          </FieldRow>
+        ))
+      }
+    </fieldset>
+
     <Field label="Time zone" for="timezone">
       <Combobox
         id="timezone"
@@ -360,6 +431,32 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
 
   .warning {
     color: var(--color-error-text);
+  }
+
+  .links {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  /*
+   * The logo and the checkbox are on the row's control line, not on its
+   * labels: each is a control's height tall and centres itself in it, which
+   * is the same arithmetic FieldRow does for a button.
+   */
+  .link-icon,
+  .link-members-only {
+    display: flex;
+    align-items: center;
+    height: var(--control-height);
+  }
+
+  .link-members-only {
+    gap: var(--space-1);
+    white-space: nowrap;
   }
 
   /*

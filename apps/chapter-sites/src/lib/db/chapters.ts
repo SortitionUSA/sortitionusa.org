@@ -1,6 +1,7 @@
 import { newId } from "../ids";
 import type { ChapterCochair, CochairSlot } from "../chapters/cochairs";
 import { COCHAIR_SLOTS } from "../chapters/cochairs";
+import { serializeChapterLinks, type ChapterLink } from "../chapters/links";
 import type { ChapterRow, ChapterVisibility } from "./types";
 
 export async function getChapterBySlug(db: D1Database, slug: string): Promise<ChapterRow | null> {
@@ -113,6 +114,8 @@ export interface ChapterDesignUpdate {
    * actually holds a role in this chapter — see src/actions/design.ts.
    */
   cochairs?: Partial<Record<CochairSlot, ChapterCochair>>;
+  /** The whole list, replacing what is stored. See src/lib/chapters/links.ts. */
+  links?: ChapterLink[];
 }
 
 export async function updateChapterDesign(
@@ -170,6 +173,10 @@ export async function updateChapterDesign(
   if (update.googleCalendarId !== undefined) {
     fields.push("google_calendar_id = ?");
     values.push(update.googleCalendarId);
+  }
+  if (update.links !== undefined) {
+    fields.push("links = ?");
+    values.push(serializeChapterLinks(update.links));
   }
   for (const slot of COCHAIR_SLOTS) {
     const cochair = update.cochairs?.[slot];

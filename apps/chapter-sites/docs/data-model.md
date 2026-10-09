@@ -25,6 +25,7 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `goal`                        | Short free-text aim, e.g. "Local Meet Ups"; shown on the home page    |
 | `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`                 |
 | `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                        |
+| `links`                       | JSON list of links shown on About, each public or members-only        |
 | `status`                      | `active` \| `removed` — removal is soft                               |
 
 `display_name` and `slug` are both set when a chapter is created, and only the
@@ -44,6 +45,15 @@ member form is a real foreign key. `src/lib/chapters/cochairs.ts` is the only
 place that reads the pair back into one value, and a member-linked slot renders
 from `users.display_name` alone — never from the address, which no visitor ever
 sees.
+
+`links` is one JSON column rather than a table because the Design form saves
+it, and that form's per-field authorization diffs the submission against the
+chapter row alone. `src/lib/chapters/links.ts` is the only reader: it
+re-validates every entry on read (https only, a known kind, at most one of
+each) and keeps an entry members-only unless it is plainly marked public, since
+an invite link to a private group can't be unpublished. The About page shows
+members-only links to whoever `hasChapterAccess` admits — the same people a
+closed chapter lets in.
 
 `state_code` places the chapter on the map at `local.<root>/`. `''` means
 "not on the map" — a chapter exists from the moment a global admin creates it,

@@ -44,6 +44,12 @@ export interface ChapterRow {
   cochair_1_name: string;
   cochair_2_user_id: string | null;
   cochair_2_name: string;
+  /**
+   * JSON list of the chapter's links elsewhere. Read it through
+   * src/lib/chapters/links.ts, which re-validates every URL — never render
+   * it directly.
+   */
+  links: string;
   status: ChapterStatus;
   created_at: string;
   updated_at: string;

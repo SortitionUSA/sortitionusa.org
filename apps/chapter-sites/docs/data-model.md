@@ -46,6 +46,12 @@ place that reads the pair back into one value, and a member-linked slot renders
 from `users.display_name` alone — never from the address, which no visitor ever
 sees.
 
+`accepting_members` and `visibility` have no control on the Design form: every
+chapter takes members and is public. A new chapter is created that way, and
+the save leaves both columns alone, so a chapter that closed itself before the
+controls went keeps what it set. `requires_approval` is still on the form, off
+by default.
+
 `links` is one JSON column rather than a table because the Design form saves
 it, and that form's per-field authorization diffs the submission against the
 chapter row alone. `src/lib/chapters/links.ts` is the only reader: it

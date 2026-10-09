@@ -162,7 +162,13 @@ describe("magic link auth flow", () => {
   });
 
   it("signup is rejected for a chapter that isn't accepting members", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "closed", displayName: "Closed Chapter" });
+    // New chapters take members, but one that had closed itself before the
+    // control was removed still has to turn sign-ups away.
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "closed", displayName: "Closed Chapter" },
+      { acceptingMembers: false },
+    );
 
     const res = await requestMagicLinkRoute(
       fakeContext({

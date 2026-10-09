@@ -162,9 +162,10 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
       .string()
       .nullish()
       .transform((v) => v === "1"),
-    acceptingMembers: z.coerce.boolean().optional().default(false),
+    // Whether the chapter takes members and whether it is public have no
+    // control on the form, so they aren't read here at all: see
+    // DesignIntent.acceptingMembers.
     requiresApproval: z.coerce.boolean().optional().default(false),
-    restrictToMembers: z.coerce.boolean().optional().default(false),
     themeAccentKey: z.enum(ACCENT_KEYS),
     // The column has no CHECK constraint, so this enum is the whole of the
     // validation: an id ICU doesn't know throws a RangeError inside
@@ -275,9 +276,9 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
     return designChanges(chapter, {
       description: input.description,
       meetingLocationDoc,
-      acceptingMembers: input.acceptingMembers,
+      acceptingMembers: undefined,
       requiresApproval: input.requiresApproval,
-      visibility: input.restrictToMembers ? "members_only" : "public",
+      visibility: undefined,
       themeAccentKey: input.themeAccentKey,
       timezone: input.timezone,
       stateCode: input.stateCode,

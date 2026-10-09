@@ -45,10 +45,13 @@ export interface CreateChapterInput {
 
 export async function createChapter(db: D1Database, input: CreateChapterInput): Promise<ChapterRow> {
   const id = newId();
+  // Accepting members from the start, against the column's 0 default: every
+  // chapter takes members, and the Design form no longer has a control that
+  // could open one up later.
   await db
     .prepare(
-      `INSERT INTO chapters (id, slug, display_name)
-       VALUES (?, ?, ?)`,
+      `INSERT INTO chapters (id, slug, display_name, accepting_members)
+       VALUES (?, ?, ?, 1)`,
     )
     .bind(id, input.slug, input.displayName)
     .run();

@@ -17,9 +17,15 @@ export interface DesignIntent {
    * when the textarea came back exactly as it was rendered.
    */
   meetingLocationDoc: string | undefined;
-  acceptingMembers: boolean;
+  /**
+   * `undefined` for "the form didn't offer it". Every chapter now takes
+   * members and is public, so the form has no control for either; a chapter
+   * that already set them otherwise keeps what it set.
+   */
+  acceptingMembers: boolean | undefined;
   requiresApproval: boolean;
-  visibility: ChapterVisibility;
+  /** As `acceptingMembers`. */
+  visibility: ChapterVisibility | undefined;
   themeAccentKey: string;
   timezone: string;
   /** A code from CHAPTER_STATE_CODES, or "" for "not on the map". */
@@ -79,19 +85,28 @@ export function designChanges(chapter: ChapterRow, intent: DesignIntent): Change
   // they are compared as booleans — against the integer, every save would
   // read as a change and quietly demand the capability for a toggle nobody
   // touched.
-  changes.field(
-    "acceptingMembers",
-    "chapter.membership.settings.edit",
-    chapter.accepting_members === 1,
-    intent.acceptingMembers,
-  );
+  //
+  // Two of these are skipped when the form didn't offer them, as `level` is
+  // below. An unrendered checkbox and an unticked one post the same nothing,
+  // so compared anyway, every save would close the chapter to new members
+  // and open a members-only one to everyone.
+  if (intent.acceptingMembers !== undefined) {
+    changes.field(
+      "acceptingMembers",
+      "chapter.membership.settings.edit",
+      chapter.accepting_members === 1,
+      intent.acceptingMembers,
+    );
+  }
   changes.field(
     "requiresApproval",
     "chapter.membership.settings.edit",
     chapter.requires_approval === 1,
     intent.requiresApproval,
   );
-  changes.field("visibility", "chapter.visibility.edit", chapter.visibility, intent.visibility);
+  if (intent.visibility !== undefined) {
+    changes.field("visibility", "chapter.visibility.edit", chapter.visibility, intent.visibility);
+  }
 
   changes.field("themeAccentKey", "chapter.theme.edit", chapter.theme_accent_key, intent.themeAccentKey);
   changes.field("timezone", "chapter.timezone.edit", chapter.timezone, intent.timezone);

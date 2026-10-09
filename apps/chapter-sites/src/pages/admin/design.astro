@@ -269,7 +269,16 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
                 />
               </Field>
             )}
-            <Field label={kind === "custom" ? "Link" : label} for={`link_${kind}_url`}>
+            {/*
+              The logo names the service, so its label is for screen readers
+              only. The custom link keeps both labels on screen: there are two
+              boxes beside one icon, and only the labels tell them apart.
+            */}
+            <Field
+              label={kind === "custom" ? "Link" : `${label} link`}
+              for={`link_${kind}_url`}
+              hideLabel={kind !== "custom"}
+            >
               {/*
                 type="text", not "url": the browser would refuse a pasted
                 "signal.group/#…" for lacking a scheme, which the action
@@ -293,6 +302,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
                 name={`link_${kind}_members_only`}
                 value="true"
                 checked={stored?.membersOnly ?? false}
+                aria-label={`${label}: members only`}
               />
               Members only
             </label>

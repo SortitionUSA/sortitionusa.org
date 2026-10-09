@@ -32,6 +32,7 @@ function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     cochair_1_name: "",
     cochair_2_user_id: null,
     cochair_2_name: "",
+    links: "[]",
     status: "active",
     created_at: "2026-01-01 00:00:00",
     updated_at: "2026-01-01 00:00:00",

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { seedChapter, seedUser } from "../helpers/seed";
 import { designChanges, type DesignIntent } from "../../src/lib/chapters/designChanges";
 import { readCochairs } from "../../src/lib/chapters/cochairs";
+import { readChapterLinks } from "../../src/lib/chapters/links";
 import { parseRichTextJson } from "../../src/lib/richtext/schema";
 import { getChapterById } from "../../src/lib/db/chapters";
 import type { ChapterRow } from "../../src/lib/db/types";
@@ -164,6 +165,7 @@ describe("what a Design save changes decides what it needs", () => {
       level: chapter.chapter_level,
       goal: chapter.goal,
       cochairs: readCochairs(chapter),
+      links: readChapterLinks(chapter),
       replacingPhoto: false,
       ...overrides,
     };
@@ -247,5 +249,28 @@ describe("what a Design save changes decides what it needs", () => {
       1: { kind: "member", userId: member.id },
       2: { kind: "none" },
     });
+  });
+});
+
+describe("chapter.links", () => {
+  it("starts empty, and stores a list that reads back as written", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "links-set", displayName: "Links" });
+    expect(readChapterLinks(chapter)).toEqual([]);
+
+    const links = [
+      { kind: "signal", url: "https://signal.group/#abc", label: "", membersOnly: true },
+      { kind: "custom", url: "https://example.org/", label: "Newsletter", membersOnly: false },
+    ] as const;
+    await updateChapterDesign(env.DB, chapter.id, { links: [...links] });
+    const after = (await getChapterById(env.DB, chapter.id))!;
+    expect(readChapterLinks(after)).toEqual(links);
+    expect(after.description).toBe(chapter.description);
+  });
+
+  it("refuses a value that isn't JSON at the database", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "links-check", displayName: "Check" });
+    await expect(
+      env.DB.prepare("UPDATE chapters SET links = ? WHERE id = ?").bind("not json", chapter.id).run(),
+    ).rejects.toThrow();
   });
 });

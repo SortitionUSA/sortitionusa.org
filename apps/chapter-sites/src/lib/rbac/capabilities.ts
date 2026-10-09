@@ -64,6 +64,10 @@ export type Capability =
   | "chapter.photo.manage"
   | "chapter.cochairs.assign"
   | "chapter.theme.edit"
+  // Its own name rather than part of `chapter.content.edit`, because a link
+  // can be members-only: the same edit that adds one decides whether a
+  // private group's invite is published to every visitor.
+  | "chapter.links.edit"
   // -- A chapter's settings -------------------------------------------------
   // Whether the page is public at all is its own capability: it is the only
   // setting on the Design form that decides who may read the chapter, rather
@@ -148,6 +152,7 @@ const PUBLIC_PAGE_EDITING = [
   "chapter.photo.manage",
   "chapter.cochairs.assign",
   "chapter.theme.edit",
+  "chapter.links.edit",
 ] as const satisfies readonly Capability[];
 
 /**

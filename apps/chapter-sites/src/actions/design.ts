@@ -12,6 +12,14 @@ import {
   type CochairSlot,
 } from "../lib/chapters/cochairs";
 import { designChanges } from "../lib/chapters/designChanges";
+import {
+  CHAPTER_LINK_KINDS,
+  MAX_LINK_LABEL_LENGTH,
+  MAX_LINK_URL_LENGTH,
+  parseChapterLinkSubmission,
+  type ChapterLinkKind,
+  type ChapterLinkSubmission,
+} from "../lib/chapters/links";
 import { replaceChapterPhoto } from "../lib/r2/upload";
 import {
   MAX_DOC_JSON_BYTES,
@@ -58,6 +66,50 @@ const cochairFields = () => ({
     .nullish()
     .transform((v) => v ?? ""),
 });
+
+const linkUrlField = () =>
+  z
+    .string()
+    .max(MAX_LINK_URL_LENGTH)
+    .nullish()
+    .transform((v) => v ?? "");
+const linkMembersOnlyField = () => z.coerce.boolean().optional().default(false);
+
+type LinkFieldShape = {
+  [K in ChapterLinkKind as `link_${K}_url`]: ReturnType<typeof linkUrlField>;
+} & {
+  [K in ChapterLinkKind as `link_${K}_members_only`]: ReturnType<typeof linkMembersOnlyField>;
+};
+
+/**
+ * Every link kind's fields, flattened for the same reason the co-chairs are:
+ * `link_<kind>_url` and `link_<kind>_members_only`, plus `link_custom_label`
+ * for the one kind that names itself. The URL is only length-checked here;
+ * whether it is one we will render is parseChapterLinkSubmission's call.
+ */
+const linkFields = Object.fromEntries(
+  CHAPTER_LINK_KINDS.flatMap((kind) => [
+    [`link_${kind}_url`, linkUrlField()],
+    [`link_${kind}_members_only`, linkMembersOnlyField()],
+  ]),
+) as LinkFieldShape;
+
+type LinkInput = { [K in ChapterLinkKind as `link_${K}_url`]: string } & {
+  [K in ChapterLinkKind as `link_${K}_members_only`]: boolean;
+} & { link_custom_label: string };
+
+function readLinkSubmission(input: LinkInput): Record<ChapterLinkKind, ChapterLinkSubmission> {
+  return Object.fromEntries(
+    CHAPTER_LINK_KINDS.map((kind) => [
+      kind,
+      {
+        url: input[`link_${kind}_url`],
+        label: kind === "custom" ? input.link_custom_label : "",
+        membersOnly: input[`link_${kind}_members_only`],
+      },
+    ]),
+  ) as Record<ChapterLinkKind, ChapterLinkSubmission>;
+}
 
 /**
  * The floor: being able to open the form at all.
@@ -148,6 +200,12 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
     cochair1Name: cochairFields().name,
     cochair2: cochairFields().choice,
     cochair2Name: cochairFields().name,
+    ...linkFields,
+    link_custom_label: z
+      .string()
+      .max(MAX_LINK_LABEL_LENGTH)
+      .nullish()
+      .transform((v) => v ?? ""),
     photo: z.instanceof(File).optional(),
   }),
   /**
@@ -209,6 +267,11 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
       }
     }
 
+    const links = parseChapterLinkSubmission(readLinkSubmission(input));
+    if (!links.ok) {
+      throw new ActionError({ code: "BAD_REQUEST", message: links.error });
+    }
+
     return designChanges(chapter, {
       description: input.description,
       meetingLocationDoc,
@@ -221,6 +284,7 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
       level: input.level,
       goal: input.goal,
       cochairs: slots,
+      links: links.links,
       replacingPhoto: Boolean(input.photo && input.photo.size > 0),
     });
   },

@@ -3,6 +3,7 @@ import type { ChapterRow, ChapterVisibility } from "../db/types";
 import { changeSet, type ChangeSet } from "../rbac/changes";
 import { parseRichTextJson } from "../richtext/schema";
 import { readCochairs, sameCochairs, type ChapterCochair, type CochairSlot } from "./cochairs";
+import { readChapterLinks, sameChapterLinks, type ChapterLink } from "./links";
 
 /**
  * What a submission of the Design form is asking for, once the handler has
@@ -31,6 +32,8 @@ export interface DesignIntent {
   level: string | undefined;
   goal: string;
   cochairs: Record<CochairSlot, ChapterCochair>;
+  /** Every link the form now holds, in display order. */
+  links: ChapterLink[];
   /** Whether a file came with the form. Its key isn't known until it lands. */
   replacingPhoto: boolean;
 }
@@ -113,6 +116,11 @@ export function designChanges(chapter: ChapterRow, intent: DesignIntent): Change
   // slot whole, and comparing them as a pair keeps "changed" and "written"
   // describing the same thing.
   changes.field("cochairs", "chapter.cochairs.assign", readCochairs(chapter), intent.cochairs, sameCochairs);
+
+  // The list moves as one, like the co-chairs: the column is written whole,
+  // so it is compared whole. Read through the parser, so a stored entry the
+  // reader would drop doesn't make every save look like an edit.
+  changes.field("links", "chapter.links.edit", readChapterLinks(chapter), intent.links, sameChapterLinks);
 
   // Not a field: the key exists only once the upload has succeeded, so the
   // capability is required here and the bucket write happens after the check.

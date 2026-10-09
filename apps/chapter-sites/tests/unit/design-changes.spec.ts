@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { designChanges, type DesignIntent } from "../../src/lib/chapters/designChanges";
 import { plainTextToRichTextDoc } from "../../src/lib/richtext/schema";
+import { readChapterLinks } from "../../src/lib/chapters/links";
 import type { ChapterRow } from "../../src/lib/db/types";
 
 const LOCATION = JSON.stringify(plainTextToRichTextDoc("The library, second floor"));
@@ -26,6 +27,7 @@ function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     cochair_1_name: "Dana Ruiz",
     cochair_2_user_id: null,
     cochair_2_name: "",
+    links: "[]",
     status: "active",
     created_at: "now",
     updated_at: "now",
@@ -47,6 +49,7 @@ function unchangedIntent(chapter: ChapterRow, overrides: Partial<DesignIntent> =
     level: chapter.chapter_level,
     goal: chapter.goal,
     cochairs: { 1: { kind: "text", name: chapter.cochair_1_name }, 2: { kind: "none" } },
+    links: readChapterLinks(chapter),
     replacingPhoto: false,
     ...overrides,
   };
@@ -239,5 +242,33 @@ describe("a Design form that didn't offer the level", () => {
     const chapter = chapterRow({ chapter_level: "leading" });
 
     expect(pending(chapter, { level: "leading" })).toEqual({ capabilities: [], update: {} });
+  });
+
+  it("asks for chapter.links.edit when a link is added, and writes the whole list", () => {
+    const signal = {
+      kind: "signal",
+      url: "https://signal.group/#abc",
+      label: "",
+      membersOnly: true,
+    } as const;
+    expect(pending(chapterRow(), { links: [signal] })).toEqual({
+      capabilities: ["chapter.links.edit"],
+      update: { links: [signal] },
+    });
+  });
+
+  it("counts making a link public as an edit to the links", () => {
+    const signal = {
+      kind: "signal",
+      url: "https://signal.group/#abc",
+      label: "",
+      membersOnly: true,
+    } as const;
+    const chapter = chapterRow({ links: JSON.stringify([signal]) });
+
+    expect(pending(chapter)).toEqual({ capabilities: [], update: {} });
+    expect(pending(chapter, { links: [{ ...signal, membersOnly: false }] }).capabilities).toEqual([
+      "chapter.links.edit",
+    ]);
   });
 });

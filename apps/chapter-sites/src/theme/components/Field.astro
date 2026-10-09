@@ -15,18 +15,24 @@ import "./fieldgroup.css";
  * anywhere else, which is what keeps the pair from drifting apart again.
  *
  * The hint is a slot rather than a string: half of them carry a link.
+ *
+ * `hideLabel` keeps the label for assistive technology and takes it off the
+ * screen, for a control whose purpose something beside it already shows — a
+ * logo, say. The label is still there and still `for` the control, so the
+ * control keeps its accessible name.
  */
 interface Props {
   label: string;
   for?: string;
+  hideLabel?: boolean;
   class?: string;
 }
 
-const { label, for: controlId, class: className } = Astro.props;
+const { label, for: controlId, hideLabel = false, class: className } = Astro.props;
 ---
 
 <div class:list={["field-group", className]}>
-  <label for={controlId}>{label}</label>
+  <label for={controlId} class:list={{ "field-label-hidden": hideLabel }}>{label}</label>
   <slot />
   {
     Astro.slots.has("hint") && (

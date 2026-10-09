@@ -137,40 +137,40 @@ describe("chapter.google_calendar_id", () => {
 });
 
 /**
+ * The form as rendered off this row, with nothing edited.
+ *
+ * The location is the document the editor would post back: it seeds itself
+ * from the stored one and re-serializes on submit, which is not the column
+ * byte for byte — an empty column, for instance, comes back as an empty
+ * document. That round trip is exactly what the diff has to see through.
+ */
+function asRendered(chapter: ChapterRow, overrides: Partial<DesignIntent> = {}): DesignIntent {
+  const stored = parseRichTextJson(chapter.meeting_location_doc);
+  return {
+    description: chapter.description,
+    meetingLocationDoc: stored.ok ? JSON.stringify(stored.doc) : "",
+    acceptingMembers: chapter.accepting_members === 1,
+    requiresApproval: chapter.requires_approval === 1,
+    visibility: chapter.visibility,
+    themeAccentKey: chapter.theme_accent_key,
+    timezone: chapter.timezone,
+    stateCode: chapter.state_code,
+    level: chapter.chapter_level,
+    goal: chapter.goal,
+    cochairs: readCochairs(chapter),
+    links: readChapterLinks(chapter),
+    replacingPhoto: false,
+    ...overrides,
+  };
+}
+
+/**
  * The Design form posts every field on every save, so what a save is allowed
  * to do is decided by what it actually changes. These run the diff against a
  * chapter row that has been through D1 — the column types are the thing that
  * bites, `accepting_members` being 0/1 where the form says true/false.
  */
 describe("what a Design save changes decides what it needs", () => {
-  /**
-   * The form as rendered off this row, with nothing edited.
-   *
-   * The location is the document the editor would post back: it seeds itself
-   * from the stored one and re-serializes on submit, which is not the column
-   * byte for byte — an empty column, for instance, comes back as an empty
-   * document. That round trip is exactly what the diff has to see through.
-   */
-  function asRendered(chapter: ChapterRow, overrides: Partial<DesignIntent> = {}): DesignIntent {
-    const stored = parseRichTextJson(chapter.meeting_location_doc);
-    return {
-      description: chapter.description,
-      meetingLocationDoc: stored.ok ? JSON.stringify(stored.doc) : "",
-      acceptingMembers: chapter.accepting_members === 1,
-      requiresApproval: chapter.requires_approval === 1,
-      visibility: chapter.visibility,
-      themeAccentKey: chapter.theme_accent_key,
-      timezone: chapter.timezone,
-      stateCode: chapter.state_code,
-      level: chapter.chapter_level,
-      goal: chapter.goal,
-      cochairs: readCochairs(chapter),
-      links: readChapterLinks(chapter),
-      replacingPhoto: false,
-      ...overrides,
-    };
-  }
-
   it("asks for no capability and writes no column when the form comes back as it went out", async () => {
     const chapter = await seedChapter(
       env.DB,
@@ -272,5 +272,36 @@ describe("chapter.links", () => {
     await expect(
       env.DB.prepare("UPDATE chapters SET links = ? WHERE id = ?").bind("not json", chapter.id).run(),
     ).rejects.toThrow();
+  });
+});
+
+describe("settings the Design form no longer offers", () => {
+  it("are accepting members and public on a new chapter", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "hidden-defaults", displayName: "Defaults" });
+    expect(chapter.accepting_members).toBe(1);
+    expect(chapter.visibility).toBe("public");
+    expect(chapter.requires_approval).toBe(0);
+  });
+
+  it("are left as they are by a save, on a chapter that set them otherwise", async () => {
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "hidden-kept", displayName: "Kept" },
+      { acceptingMembers: false, visibility: "members_only" },
+    );
+
+    // What the action passes now that neither control is rendered.
+    const { capabilities, update } = designChanges(chapter, {
+      ...asRendered(chapter),
+      description: "Edited",
+      acceptingMembers: undefined,
+      visibility: undefined,
+    }).pending();
+    expect(capabilities).toEqual(["chapter.content.edit"]);
+
+    await updateChapterDesign(env.DB, chapter.id, update);
+    const after = (await getChapterById(env.DB, chapter.id))!;
+    expect(after.accepting_members).toBe(0);
+    expect(after.visibility).toBe("members_only");
   });
 });

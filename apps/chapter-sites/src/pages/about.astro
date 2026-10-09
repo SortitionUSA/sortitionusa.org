@@ -89,7 +89,6 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
                 <Link href={link.url} external>
                   <ChapterLinkIcon kind={link.kind} />
                   <span>{chapterLinkName(link)}</span>
-                  {link.membersOnly && <span class="members-only">Members only</span>}
                 </Link>
               </li>
             ))}
@@ -207,12 +206,6 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
   .links :global(a:hover),
   .links :global(a:focus-visible) {
     border-color: var(--color-accent);
-  }
-
-  /* Told to the member who can see it, so they know not to pass it on. */
-  .links .members-only {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
   }
 
   .join {

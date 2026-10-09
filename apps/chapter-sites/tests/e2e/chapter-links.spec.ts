@@ -19,7 +19,6 @@ test("a members-only link is on About for a member and nowhere for a visitor", a
   const memberLinks = page.locator(".links a");
   await expect(memberLinks).toHaveCount(2);
   await expect(memberLinks.nth(0)).toHaveAttribute("href", "https://signal.group/#CjQKIAbc");
-  await expect(memberLinks.nth(0)).toContainText("Members only");
   await expect(memberLinks.nth(1)).toHaveAttribute("href", "https://bsky.app/profile/dc.bsky.social");
 
   const visitor = await chapterContext(browser, "dc");

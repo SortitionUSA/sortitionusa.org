@@ -12,6 +12,7 @@ import type { ChapterRow } from "../db/types";
 export const CHAPTER_LINK_KINDS = [
   "signal",
   "whatsapp",
+  "telegram",
   "facebook_group",
   "substack",
   "twitter",
@@ -30,6 +31,7 @@ export interface ChapterLinkKindInfo {
 export const CHAPTER_LINK_KIND_INFO: Record<ChapterLinkKind, ChapterLinkKindInfo> = {
   signal: { label: "Signal", placeholder: "https://signal.group/#CjQKIA…" },
   whatsapp: { label: "WhatsApp", placeholder: "https://chat.whatsapp.com/AbCdEfGhIjKlMnOp" },
+  telegram: { label: "Telegram", placeholder: "https://t.me/yourchapter" },
   facebook_group: { label: "Facebook group", placeholder: "https://www.facebook.com/groups/yourchapter" },
   substack: { label: "Substack", placeholder: "https://yourchapter.substack.com" },
   twitter: { label: "X (Twitter)", placeholder: "https://x.com/yourchapter" },

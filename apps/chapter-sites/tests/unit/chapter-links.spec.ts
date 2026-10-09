@@ -67,7 +67,7 @@ describe("parseChapterLinks", () => {
     // A hand-edited row: the read side is what keeps it off the page.
     const stored = JSON.stringify([
       { kind: "signal", url: "javascript:alert(1)", label: "", membersOnly: false },
-      { kind: "telegram", url: "https://t.me/dc", label: "", membersOnly: false },
+      { kind: "myspace", url: "https://myspace.com/dc", label: "", membersOnly: false },
       { kind: "custom", url: "https://example.org", label: "  ", membersOnly: false },
       BLUESKY,
     ]);

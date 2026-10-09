@@ -52,6 +52,14 @@ the save leaves both columns alone, so a chapter that closed itself before the
 controls went keeps what it set. `requires_approval` is still on the form, off
 by default.
 
+That leaves `chapter.visibility.edit` granted but never exercised: the check
+in `designChanges` is still there, and no request reaches it. If the controls
+aren't coming back, remove the capability along with the code that only serves
+it — the `visibility` and `acceptingMembers` branches in `designChanges` and
+`ChapterDesignUpdate` (`acceptingMembers` shares
+`chapter.membership.settings.edit` with `requires_approval`, so only its
+branch goes). The columns, and everything that reads them, stay.
+
 `links` is one JSON column rather than a table because the Design form saves
 it, and that form's per-field authorization diffs the submission against the
 chapter row alone. `src/lib/chapters/links.ts` is the only reader: it

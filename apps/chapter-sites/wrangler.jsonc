@@ -71,7 +71,7 @@
     // parenthesised suffix survive.
     "RESEND_FROM_NAME": "Sortition USA (local)",
     "ROOT_DOMAIN": "sortitionusa.org",
-    "GLOBAL_ADMIN_SUBDOMAIN": "local",
+    "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
   },
 
   // The top-level config above is the *local* environment: `npm run dev`,
@@ -131,7 +131,7 @@
         // lost.
         "RESEND_REPLY_TO_EMAIL": "operations@sortitionusa.dev",
         "ROOT_DOMAIN": "sortitionusa.dev",
-        "GLOBAL_ADMIN_SUBDOMAIN": "local",
+        "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
       },
     },
     "preview": {
@@ -178,7 +178,7 @@
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa-previews.dev",
         "RESEND_FROM_NAME": "Sortition USA (preview)",
         "ROOT_DOMAIN": "sortitionusa-previews.dev",
-        "GLOBAL_ADMIN_SUBDOMAIN": "local",
+        "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
         // Rewritten per branch by the preview workflow before the build, which
         // is also what tells scripts/build-preview-entry.mjs that a bundle is
         // a preview at all. A value is kept here so the environment resolves
@@ -190,7 +190,7 @@
       "name": "local-chapter-sites",
       // The bare apex (sortitionusa.org) is intentionally excluded — it is
       // the Squarespace-hosted parent org site and must not be captured by
-      // this Worker. Each chapter subdomain plus local.sortitionusa.org
+      // this Worker. Each chapter subdomain plus chapters.sortitionusa.org
       // still needs its own proxied DNS record before it resolves.
       "routes": [
         {
@@ -217,7 +217,7 @@
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
         "RESEND_FROM_NAME": "Sortition USA",
         "ROOT_DOMAIN": "sortitionusa.org",
-        "GLOBAL_ADMIN_SUBDOMAIN": "local",
+        "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
       },
     },
   },

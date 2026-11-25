@@ -122,5 +122,5 @@ jobs:
             echo "### Preview data reset"
             echo
             echo "Schema replayed from migrations on \`${{ github.ref_name }}\`, fixtures reseeded."
-            echo "Global admin: \`$ADMIN_EMAIL\` — sign in at https://<branch>--local.sortitionusa-previews.dev"
+            echo "Global admin: \`$ADMIN_EMAIL\` — sign in at https://<branch>--chapters.sortitionusa-previews.dev"
           } >> "$GITHUB_STEP_SUMMARY"

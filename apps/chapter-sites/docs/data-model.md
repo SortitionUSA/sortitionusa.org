@@ -30,7 +30,7 @@ One row per chapter site. `slug` is the subdomain and is unique.
 
 `display_name` and `slug` are both set when a chapter is created, and only the
 first can be changed afterwards — by a global admin, from the chapter list at
-`local.<root>/admin/chapters`, under `global.chapters.rename`. The slug is where the
+`chapters.<root>/admin/chapters`, under `global.chapters.rename`. The slug is where the
 site lives rather than what it is called: it is what the `Host` header resolves
 to and the prefix every R2 key already carries, so changing it would relocate a
 live site and orphan its uploads. Renaming is a registry capability, held by no
@@ -69,7 +69,7 @@ an invite link to a private group can't be unpublished. The About page shows
 members-only links to whoever `hasChapterAccess` admits — the same people a
 closed chapter lets in.
 
-`state_code` places the chapter on the map at `local.<root>/`. `''` means
+`state_code` places the chapter on the map at `chapters.<root>/`. `''` means
 "not on the map" — a chapter exists from the moment a global admin creates it,
 before anyone has said where it is, and it can be taken back off the map
 without being removed; a nullable column would spell that same absence twice.

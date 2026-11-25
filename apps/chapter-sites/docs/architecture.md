@@ -12,7 +12,7 @@ in `src/lib/tenant/resolve.ts`:
 
 | Tenant      | Host                                  | Meaning                             |
 | ----------- | ------------------------------------- | ----------------------------------- |
-| `global`    | `local.<root domain>`                 | The global admin site               |
+| `global`    | `chapters.<root domain>`              | The global admin site               |
 | `chapter`   | `<slug>.<root domain>`                | One chapter, loaded from `chapters` |
 | `not_found` | an unknown slug under the root domain | Renders `/tenant-unavailable`       |
 

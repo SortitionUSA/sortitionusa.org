@@ -19,7 +19,7 @@
 #
 # What it deliberately does NOT do, because none of it has a CLI:
 #   * verify sortitionusa.org as a Resend sending domain and add DKIM/SPF
-#   * create the proxied DNS records for local.<root domain> and each chapter
+#   * create the proxied DNS records for chapters.<root domain> and each chapter
 #     subdomain (the Worker *route* is in wrangler.jsonc and is deployed, but
 #     a hostname with no DNS record still will not resolve)
 # The job summary restates these at the end.

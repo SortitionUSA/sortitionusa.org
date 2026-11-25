@@ -26,7 +26,7 @@ export interface RequestMagicLinkInput {
    */
   returnChapterId?: string | null;
   chapterName?: string;
-  verifyUrlBase: string; // e.g. https://local.sortitionusa.org/api/auth/verify
+  verifyUrlBase: string; // e.g. https://chapters.sortitionusa.org/api/auth/verify
 }
 
 /**

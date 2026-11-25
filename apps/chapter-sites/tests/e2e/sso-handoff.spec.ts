@@ -25,7 +25,7 @@ import {
  * redirect would have stored it.
  */
 async function mintHandoff(context: BrowserContext, chapterId: string): Promise<string> {
-  const res = await fetchAsTenant(context, "local", `/api/handoff/${chapterId}`, {
+  const res = await fetchAsTenant(context, "chapters", `/api/handoff/${chapterId}`, {
     maxRedirects: 0,
   });
   expect(res.status()).toBe(302);
@@ -63,7 +63,7 @@ async function sessionCookies(context: BrowserContext, slug: string) {
 }
 
 test("a global admin can jump from the dashboard into a chapter", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -82,7 +82,7 @@ test("a global admin can jump from the dashboard into a chapter", async ({ brows
 });
 
 test("a handoff token can only be used once", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -99,7 +99,7 @@ test("a handoff token can only be used once", async ({ browser }) => {
 test("a handoff URL opened in a browser that never requested it logs nobody in", async ({ browser }) => {
   // The login-CSRF attempt: the attacker mints a handoff for their own
   // account, doesn't follow it, and gets someone else to open the URL.
-  const attackerContext = await chapterContext(browser, "local");
+  const attackerContext = await chapterContext(browser, "chapters");
   const attackerPage = await attackerContext.newPage();
   await loginAs(attackerPage, "global@example.com");
   const token = await mintHandoff(attackerContext, "chapter-dc");

@@ -84,7 +84,7 @@ jobs:
           {
             echo "alias=$alias"
             echo "prefix=$alias--"
-            echo "url=https://$alias--local.$PREVIEWS_ROOT_DOMAIN"
+            echo "url=https://$alias--chapters.$PREVIEWS_ROOT_DOMAIN"
           } >> "$GITHUB_OUTPUT"
 
       # The prefix is what every hostname of this preview carries, and what

@@ -130,7 +130,7 @@ describe("a deployment that is not a preview", () => {
  * tenant — which reads as a broken preview rather than as the wrong door.
  */
 describe("someone holding the alias URL", () => {
-  const withGlobal = { ...PREVIEW_ENV, GLOBAL_ADMIN_SUBDOMAIN: "local" };
+  const withGlobal = { ...PREVIEW_ENV, GLOBAL_ADMIN_SUBDOMAIN: "chapters" };
 
   it("is sent to the branch's global admin host, keeping where they were going", async () => {
     const request = new Request("https://pr42-lcs-preview.acct.workers.dev/admin/chapters?page=2");
@@ -138,7 +138,7 @@ describe("someone holding the alias URL", () => {
     const response = previewRedirect(request, withGlobal);
 
     expect(response?.status).toBe(302);
-    expect(response?.headers.get("location")).toBe(`https://pr42--local.${ROOT}/admin/chapters?page=2`);
+    expect(response?.headers.get("location")).toBe(`https://pr42--chapters.${ROOT}/admin/chapters?page=2`);
   });
 
   // A redirect drops the body, so a form submission is refused rather than
@@ -161,6 +161,6 @@ describe("someone holding the alias URL", () => {
   it("is left alone outside a preview", () => {
     const request = new Request("https://a1b2c3-local-chapter-sites.acct.workers.dev/");
 
-    expect(previewRedirect(request, { GLOBAL_ADMIN_SUBDOMAIN: "local" })).toBeNull();
+    expect(previewRedirect(request, { GLOBAL_ADMIN_SUBDOMAIN: "chapters" })).toBeNull();
   });
 });

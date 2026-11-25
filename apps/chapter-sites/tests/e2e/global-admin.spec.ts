@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { chapterContext, loginAs, originFor, signupAs } from "./helpers";
 
 test("a global admin can add a chapter and see it listed", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -25,7 +25,7 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
 });
 
 test("a global admin can rename a chapter, and its site follows", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -54,7 +54,7 @@ test("a global admin can rename a chapter, and its site follows", async ({ brows
 });
 
 test("a global admin can remove a chapter, taking its site offline", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -79,7 +79,7 @@ test("a global admin can remove a chapter, taking its site offline", async ({ br
 test("an active chapter links to its site and to managing it; a removed one does neither", async ({
   browser,
 }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -118,7 +118,7 @@ test("an active chapter links to its site and to managing it; a removed one does
 });
 
 test("a global admin can grant and revoke global admin", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -138,7 +138,7 @@ test("a global admin can grant and revoke global admin", async ({ browser }) => 
 });
 
 test("a global admin can grant a role on a specific chapter", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -169,7 +169,7 @@ test("an approval-required signup can be approved by a chapter admin", async ({ 
   await signupAs(applicantPage, "sf-applicant@example.com");
   await expect(applicantPage).toHaveURL(/\/signup\/pending/);
 
-  const adminContext = await chapterContext(browser, "local");
+  const adminContext = await chapterContext(browser, "chapters");
   const adminPage = await adminContext.newPage();
   await loginAs(adminPage, "global@example.com");
 

@@ -14,7 +14,7 @@ test("the global host's root is the map, for anyone with a role anywhere", async
   const page = await context.newPage();
   await loginAs(page, "member-nyc@example.com");
 
-  const response = await page.goto(`${originFor("local")}/`);
+  const response = await page.goto(`${originFor("chapters")}/`);
   expect(response!.status()).toBe(200);
   await expect(page.locator("h1")).toHaveText("Sortition USA local chapters");
 
@@ -27,14 +27,14 @@ test("the global host's root is the map, for anyone with a role anywhere", async
 });
 
 test("a global admin gets an Admin link from the map", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
   await page.goto("/");
   await page.click("header.site-header a:has-text('Admin')");
 
-  await expect(page).toHaveURL(`${originFor("local")}/admin`);
+  await expect(page).toHaveURL(`${originFor("chapters")}/admin`);
   await expect(page.locator("h1")).toHaveText("Welcome");
 
   await context.close();
@@ -69,7 +69,7 @@ test("an anonymous visitor to a chapter gets the nav and no way into admin", asy
 });
 
 test("the global host's management pages live under /admin", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 

@@ -54,7 +54,7 @@ describe("media route scopes objects to the requesting tenant", () => {
 
     const res = await mediaRoute(
       fakeContext({
-        request: new Request(`https://local.sortitionusa.org/media/${key}`),
+        request: new Request(`https://chapters.sortitionusa.org/media/${key}`),
         tenant: { kind: "global" },
         params: { key },
       }) as never,

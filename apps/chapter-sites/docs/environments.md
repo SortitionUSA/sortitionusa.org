@@ -29,7 +29,7 @@ Each deployed Worker resolves these at runtime:
 | `ASSETS`                 | Assets     | `wrangler.jsonc`, served from `dist/client`                 |
 | `SESSION`                | KV binding | injected by `@astrojs/cloudflare`; see the note below       |
 | `ROOT_DOMAIN`            | var        | `wrangler.jsonc`                                            |
-| `GLOBAL_ADMIN_SUBDOMAIN` | var        | `wrangler.jsonc` (`local`)                                  |
+| `GLOBAL_ADMIN_SUBDOMAIN` | var        | `wrangler.jsonc` (`chapters`)                               |
 | `RESEND_FROM_EMAIL`      | var        | `wrangler.jsonc`                                            |
 | `RESEND_FROM_NAME`       | var        | `wrangler.jsonc`; names the environment                     |
 | `RESEND_REPLY_TO_EMAIL`  | var        | optional; set in staging, unset elsewhere                   |
@@ -175,10 +175,10 @@ The Worker route covers the whole wildcard, but a hostname with no DNS record
 does not resolve. Add a **proxied** record (CNAME or AAAA) in the environment's
 zone for:
 
-- `local.<root domain>` — the global admin site
+- `chapters.<root domain>` — the global admin site
 - one per chapter subdomain, e.g. `dc.<root domain>`
 
-Then log in at `https://local.<root domain>` as the admin you seeded, and add
+Then log in at `https://chapters.<root domain>` as the admin you seeded, and add
 chapters through the Chapters page. Adding a chapter is always two steps: create
 it in the UI, then add its DNS record. No redeploy is needed for a new chapter.
 

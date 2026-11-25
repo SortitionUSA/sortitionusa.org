@@ -35,7 +35,7 @@ describe("the tenant a hostname names", () => {
 describe("a preview's hostnames", () => {
   it("strips the configured prefix to find the tenant", () => {
     expect(tenantSlug(`pr42--dc.${PREVIEWS}`, PREVIEWS, PREFIX)).toBe("dc");
-    expect(tenantSlug(`pr42--local.${PREVIEWS}`, PREVIEWS, PREFIX)).toBe("local");
+    expect(tenantSlug(`pr42--chapters.${PREVIEWS}`, PREVIEWS, PREFIX)).toBe("chapters");
   });
 
   /*
@@ -68,20 +68,20 @@ describe("the origins a page links to", () => {
   const url = new URL("https://dc.sortitionusa.org/events");
 
   it("addresses siblings on the root domain", () => {
-    const origins = tenantOrigins(url, { rootDomain: ROOT, globalSubdomain: "local" });
+    const origins = tenantOrigins(url, { rootDomain: ROOT, globalSubdomain: "chapters" });
     expect(origins.chapter("nyc")).toBe("https://nyc.sortitionusa.org");
-    expect(origins.global()).toBe("https://local.sortitionusa.org");
+    expect(origins.global()).toBe("https://chapters.sortitionusa.org");
   });
 
   it("carries the preview prefix onto every sibling", () => {
     const previewUrl = new URL(`https://pr42--dc.${PREVIEWS}/events`);
     const origins = tenantOrigins(previewUrl, {
       rootDomain: PREVIEWS,
-      globalSubdomain: "local",
+      globalSubdomain: "chapters",
       previewPrefix: PREFIX,
     });
     expect(origins.chapter("nyc")).toBe(`https://pr42--nyc.${PREVIEWS}`);
-    expect(origins.global()).toBe(`https://pr42--local.${PREVIEWS}`);
+    expect(origins.global()).toBe(`https://pr42--chapters.${PREVIEWS}`);
   });
 
   // The dev server puts every tenant on one non-default port. The scheme
@@ -89,8 +89,8 @@ describe("the origins a page links to", () => {
   it("keeps the port the request came in on", () => {
     const origins = tenantOrigins(new URL("http://dc.localhost:4321/"), {
       rootDomain: "localhost",
-      globalSubdomain: "local",
+      globalSubdomain: "chapters",
     });
-    expect(origins.global()).toBe("https://local.localhost:4321");
+    expect(origins.global()).toBe("https://chapters.localhost:4321");
   });
 });

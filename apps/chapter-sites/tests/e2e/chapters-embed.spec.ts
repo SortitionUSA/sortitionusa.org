@@ -29,7 +29,7 @@ function documentedSnippet(): string {
   const section = doc.slice(doc.indexOf("## The Squarespace side"));
   const snippet = /```html\n([\s\S]*?)```/.exec(section)?.[1];
   if (!snippet) throw new Error("No html snippet under 'The Squarespace side' in docs/squarespace-embed.md");
-  return snippet.replaceAll("https://local.sortitionusa.org", GLOBAL_ORIGIN);
+  return snippet.replaceAll("https://chapters.sortitionusa.org", GLOBAL_ORIGIN);
 }
 
 /** What Squarespace's reauthenticate dialog carries, reduced to the one block the snippet reads. */
@@ -55,7 +55,7 @@ async function openParent(page: Page, origin: string): Promise<void> {
 test("the organization's site frames it, and the member's email fills in the sign-in", async ({
   browser,
 }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   await serveParent(context, ORGANIZATION_SITE, "admin@example.com");
   const page = await context.newPage();
   await openParent(page, ORGANIZATION_SITE);
@@ -84,7 +84,7 @@ test("the organization's site frames it, and the member's email fills in the sig
 
   const issued = await page.request.get(
     `${LOOPBACK_ORIGIN}/api/test/last-token?email=admin%40example.com&purpose=login`,
-    { headers: hostHeaderFor("local") },
+    { headers: hostHeaderFor("chapters") },
   );
   expect(issued.ok()).toBe(true);
 
@@ -92,7 +92,7 @@ test("the organization's site frames it, and the member's email fills in the sig
 });
 
 test("never overwrites an address the visitor has started typing", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   await serveParent(context, ORGANIZATION_SITE, "parent@example.com");
   const page = await context.newPage();
   await openParent(page, ORGANIZATION_SITE);
@@ -114,7 +114,7 @@ test("never overwrites an address the visitor has started typing", async ({ brow
 });
 
 test("carries the visitor's session into the frame, since the parent is same-site", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
@@ -134,7 +134,7 @@ test("carries the visitor's session into the frame, since the parent is same-sit
 });
 
 test("refuses to render inside any other site", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const elsewhere = "https://elsewhere.example";
   await serveParent(context, elsewhere, "admin@example.com");
   const page = await context.newPage();
@@ -152,7 +152,7 @@ test("refuses to render inside any other site", async ({ browser }) => {
 });
 
 test("the snippet never shows a frame that fails to load", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   await serveParent(context, ORGANIZATION_SITE, "admin@example.com");
   await context.route(EMBED_URL, (route) =>
     route.fulfill({ status: 500, contentType: "text/html", body: "<h1>Internal Server Error</h1>" }),
@@ -169,7 +169,7 @@ test("the snippet never shows a frame that fails to load", async ({ browser }) =
 });
 
 test("the snippet hides a frame that fails partway through", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   await serveParent(context, ORGANIZATION_SITE, "admin@example.com");
   const page = await context.newPage();
   await openParent(page, ORGANIZATION_SITE);

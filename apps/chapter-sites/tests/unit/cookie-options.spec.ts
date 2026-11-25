@@ -101,7 +101,7 @@ describe("cookies a deployment issues", () => {
 
   it("scopes the two crossing cookies to the root domain", () => {
     const hint = crossSubdomainCookie({
-      host: "local.sortitionusa.org",
+      host: "chapters.sortitionusa.org",
       rootDomain: "sortitionusa.org",
       path: "/",
     });
@@ -114,7 +114,7 @@ describe("cookies a deployment issues", () => {
 
   it("keeps the handoff nonce off every request but the one that reads it", () => {
     const nonce = crossSubdomainCookie({
-      host: "local.sortitionusa.org",
+      host: "chapters.sortitionusa.org",
       rootDomain: "sortitionusa.org",
       path: "/api/auth/sso",
     });

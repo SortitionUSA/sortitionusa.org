@@ -29,7 +29,7 @@ async function isSignedInOn(page: Page, slug: string, email: string): Promise<bo
 }
 
 test("a chapter you've never visited signs you in from the global host", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -86,7 +86,7 @@ test("a chapter you have no business in refuses you, once", async ({ browser }) 
 });
 
 test("logging out of one chapter logs you out of all of them", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 

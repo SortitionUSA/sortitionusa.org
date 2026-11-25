@@ -146,7 +146,7 @@ test.skip("Events renders the event it just added and the one it just cancelled"
 });
 
 test("Chapters renders the chapter it just added", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -161,7 +161,7 @@ test("Chapters renders the chapter it just added", async ({ browser }) => {
 });
 
 test("Global roles renders the admin it just granted and revoked", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 

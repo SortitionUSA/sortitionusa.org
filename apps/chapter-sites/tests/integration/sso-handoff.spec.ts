@@ -35,7 +35,7 @@ describe("cross-subdomain SSO handoff", () => {
     const minting = createCookieJar();
     const handoffRes = await handoffRoute(
       fakeContext({
-        request: new Request(`https://local.sortitionusa.org/api/handoff/${chapter.id}`),
+        request: new Request(`https://chapters.sortitionusa.org/api/handoff/${chapter.id}`),
         tenant: { kind: "global" },
         user: globalAdmin,
         roles: [
@@ -92,7 +92,7 @@ describe("cross-subdomain SSO handoff", () => {
 
     const res = await handoffRoute(
       fakeContext({
-        request: new Request(`https://local.sortitionusa.org/api/handoff/${chapter.id}`),
+        request: new Request(`https://chapters.sortitionusa.org/api/handoff/${chapter.id}`),
         tenant: { kind: "global" },
         user: randomUser,
         roles: [],
@@ -110,7 +110,7 @@ describe("cross-subdomain SSO handoff", () => {
     const minting = createCookieJar();
     const handoffRes = await handoffRoute(
       fakeContext({
-        request: new Request(`https://local.sortitionusa.org/api/handoff/${chapter.id}`),
+        request: new Request(`https://chapters.sortitionusa.org/api/handoff/${chapter.id}`),
         tenant: { kind: "global" },
         user: globalAdmin,
         roles: [
@@ -162,7 +162,7 @@ describe("cross-subdomain SSO handoff", () => {
     const minting = createCookieJar();
     const handoffRes = await handoffRoute(
       fakeContext({
-        request: new Request(`https://local.sortitionusa.org/api/handoff/${chapter.id}`),
+        request: new Request(`https://chapters.sortitionusa.org/api/handoff/${chapter.id}`),
         tenant: { kind: "global" },
         user: arriving,
         roles: [

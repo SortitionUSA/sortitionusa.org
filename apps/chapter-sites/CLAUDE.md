@@ -7,7 +7,7 @@ what the project is; this file is about how to change it safely.
 
 A single Astro app deployed as one Cloudflare Worker, serving every Sortition USA
 local chapter from its own subdomain (`dc.sortitionusa.org`) plus a global admin
-site (`local.sortitionusa.org`). D1 for data, R2 for uploads, Resend for email,
+site (`chapters.sortitionusa.org`). D1 for data, R2 for uploads, Resend for email,
 magic links for login. Tenancy is derived from the `Host` header on every
 request. Deeper detail: [docs/architecture.md](docs/architecture.md),
 [docs/auth.md](docs/auth.md), [docs/data-model.md](docs/data-model.md),

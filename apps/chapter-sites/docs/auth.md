@@ -44,7 +44,7 @@ a stray cookie on one chapter's subdomain is not access to another's.
 ## Logging in
 
 Every authentication interaction belongs to the global host. A chapter's
-`/login` and `/signup` are redirects to `local.<root>/login?chapter=<slug>`
+`/login` and `/signup` are redirects to `chapters.<root>/login?chapter=<slug>`
 (carrying `return`, and any error), the form posts there, and the browser is
 handed back to the chapter afterwards. `/api/auth/magic-link` and
 `/api/auth/verify` 404 on a chapter host.
@@ -177,7 +177,7 @@ unless its own session cookie is present.
 POST, action, API or media request, because a redirect would discard them:
 
 ```
-dc/admin  ──▶  local/api/auth/align?chapter=dc&return=/admin&ticket=…
+dc/admin  ──▶  chapters/api/auth/align?chapter=dc&return=/admin&ticket=…
                    ├── no session here      ──▶ dc/api/auth/sso?state=signed_out&…
                    ├── not allowed there    ──▶ dc/api/auth/sso?state=denied&…
                    └── otherwise mint       ──▶ dc/api/auth/sso?token=…

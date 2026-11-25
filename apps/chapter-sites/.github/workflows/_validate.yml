@@ -101,6 +101,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # When `wrangler dev` dies mid-suite, every later test fails with
+      # ERR_CONNECTION_REFUSED and the job log shows only an empty `[ERROR]`
+      # pointing at this file, which disappears with the runner.
+      - name: Upload wrangler logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: wrangler-logs
+          path: ~/.config/.wrangler/logs/
+          if-no-files-found: ignore
+          retention-days: 1
+
   config:
     name: wrangler config (${{ matrix.environment }})
     if: inputs.run-config-check

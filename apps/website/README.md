@@ -3,13 +3,15 @@
 The main Sortition USA website: a static Astro 7 site. Not deployed yet, and
 not yet wired to [chapter-sites](../chapter-sites/)' chapter data.
 
-Needs Node 24 (see `.nvmrc`). Run commands from this directory.
+Needs Node 26.8.1 (see `.nvmrc`), the same as chapter-sites. Run commands from this directory.
 
 ```sh
 nvm use
 npm install
 npm run dev      # localhost:4321
 npm run build    # outputs to dist/
+npm run ci       # lint, typecheck and build, as CI should
+npm run lint:fix # ESLint --fix and Prettier --write
 ```
 
 ## Skins

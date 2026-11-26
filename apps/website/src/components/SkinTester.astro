@@ -54,7 +54,9 @@ import { skins, defaultSkin } from '../lib/skins';
 		apply(select.value);
 		try {
 			localStorage.setItem('skin', select.value);
-		} catch {}
+		} catch {
+			// Blocked storage only means the choice isn't remembered next visit.
+		}
 		const url = new URL(location.href);
 		url.searchParams.set('skin', select.value);
 		history.replaceState(null, '', url);

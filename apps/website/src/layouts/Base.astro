@@ -21,7 +21,9 @@ const slugs = skins.map(({ slug }) => slug);
 			let saved;
 			try {
 				saved = localStorage.getItem('skin');
-			} catch {}
+			} catch {
+				// Blocked storage only means the default skin shows.
+			}
 			const skin = [new URLSearchParams(location.search).get('skin'), saved].find((s) => slugs.includes(s));
 			if (skin) {
 				document.documentElement.dataset.skin = skin;

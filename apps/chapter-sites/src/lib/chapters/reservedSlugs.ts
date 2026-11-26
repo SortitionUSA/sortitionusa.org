@@ -81,6 +81,7 @@ const ORGANIZATION_NAMES = [
   "help",
   "status",
   "docs",
+  "wiki",
   "blog",
   "news",
   "shop",

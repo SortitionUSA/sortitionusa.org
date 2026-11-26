@@ -17,7 +17,18 @@ describe("subdomains no chapter may take", () => {
   });
 
   it("refuses mail plumbing and names that read as the organization's", () => {
-    for (const slug of ["mail", "autodiscover", "send", "admin", "login", "api", "staging", "ns1"]) {
+    for (const slug of [
+      "mail",
+      "autodiscover",
+      "send",
+      "admin",
+      "login",
+      "api",
+      "members",
+      "wiki",
+      "staging",
+      "ns1",
+    ]) {
       expect(isReservedSlug(slug, "chapters"), slug).toBe(true);
     }
   });

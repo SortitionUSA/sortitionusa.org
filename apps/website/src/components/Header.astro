@@ -1,47 +1,59 @@
 ---
-import { defaultSkin } from '../lib/skins';
+import { defaultSkin } from "../lib/skins";
 
 // Menu from the "SUSA website" proposal. Items without a page yet go to `href`.
-const links: Record<string, string> = { Leadership: '/leadership', Chapters: '/chapters' };
+const links: Record<string, string> = { Leadership: "/leadership", Chapters: "/chapters" };
 const menu = [
-	{ label: 'About', href: '/coming-soon', items: ['Organization', 'Leadership', 'Chapters'] },
-	{ label: 'Learn', href: '/coming-soon', items: ['Overview', 'Wiki'] },
-	// The proposal shows Volunteer instead of Join to signed-in members.
-	{ label: 'Act', href: '/act', items: ['Join', 'Subscribe', 'Invite', 'Shop', 'Donate'] },
+  { label: "About", href: "/coming-soon", items: ["Organization", "Leadership", "Chapters"] },
+  { label: "Learn", href: "/coming-soon", items: ["Overview", "Wiki"] },
+  // The proposal shows Volunteer instead of Join to signed-in members.
+  { label: "Act", href: "/act", items: ["Join", "Subscribe", "Invite", "Shop", "Donate"] },
 ];
 ---
 
 <header class="site-header">
-	<a href="/">
-		<img src={`/skins/${defaultSkin}/logo-horizontal.svg`} data-skin-image="logo-horizontal.svg" alt="Sortition USA home" />
-	</a>
-	<nav class="menu" aria-label="Main">
-		<ul>
-			{menu.map(({ label, href, items }) => (
-				<li>
-					<details name="menu">
-						<summary>{label}</summary>
-						<ul>{items.map((item) => <li><a href={links[item] ?? href}>{item}</a></li>)}</ul>
-					</details>
-				</li>
-			))}
-		</ul>
-	</nav>
+  <a href="/">
+    <img
+      src={`/skins/${defaultSkin}/logo-horizontal.svg`}
+      data-skin-image="logo-horizontal.svg"
+      alt="Sortition USA home"
+    />
+  </a>
+  <nav class="menu" aria-label="Main">
+    <ul>
+      {
+        menu.map(({ label, href, items }) => (
+          <li>
+            <details name="menu">
+              <summary>{label}</summary>
+              <ul>
+                {items.map((item) => (
+                  <li>
+                    <a href={links[item] ?? href}>{item}</a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
 </header>
 
 <script>
-	const open = () => document.querySelector<HTMLDetailsElement>('.menu details[open]');
+  const open = () => document.querySelector<HTMLDetailsElement>(".menu details[open]");
 
-	document.addEventListener('click', (event) => {
-		const details = open();
-		const target = event.target as Element;
-		if (details && (!details.contains(target) || target.closest('a'))) details.open = false;
-	});
+  document.addEventListener("click", (event) => {
+    const details = open();
+    const target = event.target as Element;
+    if (details && (!details.contains(target) || target.closest("a"))) details.open = false;
+  });
 
-	document.addEventListener('keydown', (event) => {
-		const details = open();
-		if (event.key !== 'Escape' || !details) return;
-		details.open = false;
-		details.querySelector('summary')?.focus();
-	});
+  document.addEventListener("keydown", (event) => {
+    const details = open();
+    if (event.key !== "Escape" || !details) return;
+    details.open = false;
+    details.querySelector("summary")?.focus();
+  });
 </script>

@@ -1,27 +1,27 @@
 [
-	{
-		"name": "Leonora Camner",
-		"role": "Executive Director",
-		"photo": "/people/leonora-camner.jpg",
-		"bio": [
-			"Leonora is a nonprofit leader with extensive experience in movement-building and organizing. She currently serves as Executive Director of Sortition USA, a sortition movement-building organization, and Director of Public Access Democracy, a democratic lottery advocacy organization based in Los Angeles. Previously, Leonora was the Executive Director of Abundant Housing LA, a pro-housing movement organization that grew from an all-volunteer group to a staffed organization of 10 under her leadership."
-		],
-		"crop": "center top"
-	},
-	{
-		"name": "Ian Troesoyer",
-		"role": "Outreach and Education Team",
-		"photo": "/people/ian-troesoyer.jpg",
-		"bio": [
-			"I'm a nurse practitioner and epidemiologist from Idaho. I'm passionate about georgism and government by sortition."
-		]
-	},
-	{
-		"name": "Ethan McCutchen",
-		"role": "Tech and Chapter Teams",
-		"photo": "/people/ethan-mccutchen.png",
-		"bio": [
-			"I still believe democracy is worth a shot. Then: open-source software developer/advocate (Decko, Wikirate...) Now: democracy reform theorist/advocate (Sortition USA, HopeForDemocracy...)"
-		]
-	}
+  {
+    "name": "Leonora Camner",
+    "role": "Executive Director",
+    "photo": "/people/leonora-camner.jpg",
+    "bio": [
+      "Leonora is a nonprofit leader with extensive experience in movement-building and organizing. She currently serves as Executive Director of Sortition USA, a sortition movement-building organization, and Director of Public Access Democracy, a democratic lottery advocacy organization based in Los Angeles. Previously, Leonora was the Executive Director of Abundant Housing LA, a pro-housing movement organization that grew from an all-volunteer group to a staffed organization of 10 under her leadership."
+    ],
+    "crop": "center top"
+  },
+  {
+    "name": "Ian Troesoyer",
+    "role": "Outreach and Education Team",
+    "photo": "/people/ian-troesoyer.jpg",
+    "bio": [
+      "I'm a nurse practitioner and epidemiologist from Idaho. I'm passionate about georgism and government by sortition."
+    ]
+  },
+  {
+    "name": "Ethan McCutchen",
+    "role": "Tech and Chapter Teams",
+    "photo": "/people/ethan-mccutchen.png",
+    "bio": [
+      "I still believe democracy is worth a shot. Then: open-source software developer/advocate (Decko, Wikirate...) Now: democracy reform theorist/advocate (Sortition USA, HopeForDemocracy...)"
+    ]
+  }
 ]

@@ -6,11 +6,19 @@
     --text-width: 44rem;
   }
 
-  *, *::before, *::after { box-sizing: border-box; }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-  body { margin: 0; }
+  body {
+    margin: 0;
+  }
 
-  img { max-width: 100%; }
+  img {
+    max-width: 100%;
+  }
 
   main {
     max-width: var(--page-width);
@@ -19,9 +27,15 @@
   }
 
   /* Content sits in a centered text column; add class="wide" to use the full page width. */
-  main > * { margin-inline: max(0px, calc((100% - var(--text-width)) / 2)); }
-  main > .wide { margin-inline: 0; }
-  main p { max-width: var(--text-width); }
+  main > * {
+    margin-inline: max(0px, calc((100% - var(--text-width)) / 2));
+  }
+  main > .wide {
+    margin-inline: 0;
+  }
+  main p {
+    max-width: var(--text-width);
+  }
 
   .site-header {
     display: flex;
@@ -33,7 +47,11 @@
     padding: 0.75rem max(1rem, calc((100% - var(--page-width)) / 2 + 1rem));
   }
 
-  .site-header img { display: block; height: 3rem; width: auto; }
+  .site-header img {
+    display: block;
+    height: 3rem;
+    width: auto;
+  }
 
   .menu > ul {
     display: flex;
@@ -42,10 +60,20 @@
     align-items: center;
   }
 
-  .menu ul { margin: 0; padding: 0; list-style: none; }
-  .menu li { position: relative; }
-  .menu summary { cursor: pointer; }
-  .menu a { text-decoration: none; }
+  .menu ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .menu li {
+    position: relative;
+  }
+  .menu summary {
+    cursor: pointer;
+  }
+  .menu a {
+    text-decoration: none;
+  }
 
   .menu ul ul {
     position: absolute;
@@ -57,9 +85,16 @@
     padding: 0.5rem 0;
   }
 
-  .menu ul ul a { display: block; padding: 0.25rem 1rem; }
+  .menu ul ul a {
+    display: block;
+    padding: 0.25rem 1rem;
+  }
 
-  .logo-large { display: block; width: 14rem; height: auto; }
+  .logo-large {
+    display: block;
+    width: 14rem;
+    height: auto;
+  }
 
   /* A photo on a dot like the ones in the logo. The dot's color is set by --dot. */
   .portrait {
@@ -80,10 +115,21 @@
     object-position: center 20%;
   }
 
-  .person { display: flex; gap: 2rem; margin-block: 2.5rem; }
-  .person h3 { margin: 0; }
-  .person h3 + p { margin-top: 0.5rem; }
-  .person .role { margin: 0.25rem 0 0; font-weight: 700; }
+  .person {
+    display: flex;
+    gap: 2rem;
+    margin-block: 2.5rem;
+  }
+  .person h3 {
+    margin: 0;
+  }
+  .person h3 + p {
+    margin-top: 0.5rem;
+  }
+  .person .role {
+    margin: 0.25rem 0 0;
+    font-weight: 700;
+  }
 
   /* Tile cartogram: one dot per state. States with chapters are active and set --dot. */
   .cartogram {
@@ -105,19 +151,52 @@
   }
 
   /* On the span because the skin's link color would override it on the link. */
-  .tile span { color: var(--graphite); }
-  .tile.active { background: var(--dot); font-weight: 700; }
-  .tile.active span { color: var(--white); }
-  .tile.active:hover, .tile:focus-visible { outline: 3px solid var(--ink); outline-offset: -1px; }
+  .tile span {
+    color: var(--graphite);
+  }
+  .tile.active {
+    background: var(--dot);
+    font-weight: 700;
+  }
+  .tile.active span {
+    color: var(--white);
+  }
+  .tile.active:hover,
+  .tile:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: -1px;
+  }
 
-  .legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding: 0; list-style: none; }
-  .legend li { display: flex; align-items: center; gap: 0.5rem; }
-  .legend i { width: 1rem; height: 1rem; border-radius: 50%; background: var(--dot, var(--mist)); }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    padding: 0;
+    list-style: none;
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .legend i {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--dot, var(--mist));
+  }
 
-  .chapter { outline: none; }
-  .chapter:not(:target) { display: none; }
+  .chapter {
+    outline: none;
+  }
+  .chapter:not(:target) {
+    display: none;
+  }
 
   @media (max-width: 40rem) {
-    .person { flex-direction: column; gap: 1rem; }
+    .person {
+      flex-direction: column;
+      gap: 1rem;
+    }
   }
 }

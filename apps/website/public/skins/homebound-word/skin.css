@@ -1,51 +1,51 @@
 /* Homebound Word (style guide G) */
 
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap");
 
 :root {
   /* Color 1: Green */
-  --color-1-dark: #2D4D44;
-  --color-1: #6A9084;
-  --color-1-light: #D8DFD7;
-  --color-1-lightest: #ECF4F1;
+  --color-1-dark: #2d4d44;
+  --color-1: #6a9084;
+  --color-1-light: #d8dfd7;
+  --color-1-lightest: #ecf4f1;
 
   /* Color 2: Blue */
-  --color-2-dark: #04567E;
-  --color-2: #00628F;
-  --color-2-light: #CFD9DE;
-  --color-2-lightest: #EAF4F9;
+  --color-2-dark: #04567e;
+  --color-2: #00628f;
+  --color-2-light: #cfd9de;
+  --color-2-lightest: #eaf4f9;
 
   /* Color 3: Orange */
-  --color-3-dark: #C0400D;
-  --color-3: #D54400;
-  --color-3-light: #FEC5B3;
-  --color-3-lightest: #FEEEE8;
+  --color-3-dark: #c0400d;
+  --color-3: #d54400;
+  --color-3-light: #fec5b3;
+  --color-3-lightest: #feeee8;
 
   /* Color 4: Slate */
-  --color-4-dark: #4B5A62;
-  --color-4: #54666F;
-  --color-4-light: #CDD6DA;
-  --color-4-lightest: #EFF2F4;
+  --color-4-dark: #4b5a62;
+  --color-4: #54666f;
+  --color-4-light: #cdd6da;
+  --color-4-lightest: #eff2f4;
 
   /* Color 5: Navy */
-  --color-5-dark: #05314A;
-  --color-5: #5E8CAD;
-  --color-5-light: #C2D8E8;
-  --color-5-lightest: #EAF3FA;
+  --color-5-dark: #05314a;
+  --color-5: #5e8cad;
+  --color-5-light: #c2d8e8;
+  --color-5-lightest: #eaf3fa;
 
   /* Grayscale */
   --ink: #111111;
   --charcoal: #333333;
-  --graphite: #5C5C5C;
-  --stone: #8A8A8A;
-  --silver: #BDBDBD;
-  --mist: #DFDFDF;
-  --fog: #F1F1F1;
-  --white: #FFFFFF;
+  --graphite: #5c5c5c;
+  --stone: #8a8a8a;
+  --silver: #bdbdbd;
+  --mist: #dfdfdf;
+  --fog: #f1f1f1;
+  --white: #ffffff;
 
   /* Type */
-  --font-head: 'Roboto', system-ui, sans-serif;
-  --font-body: 'Roboto', system-ui, sans-serif;
+  --font-head: "Roboto", system-ui, sans-serif;
+  --font-body: "Roboto", system-ui, sans-serif;
 }
 
 body {
@@ -54,7 +54,9 @@ body {
   font: 1.125rem/1.5 var(--font-body);
 }
 
-h1, h2, h3 {
+h1,
+h2,
+h3 {
   color: var(--ink);
   font-family: var(--font-head);
   font-weight: 400;
@@ -62,11 +64,19 @@ h1, h2, h3 {
   line-height: 1.1;
 }
 
-h1 { font-size: 2.5rem; }
-h2 { font-size: 1.75rem; }
-h3 { font-size: 1.25rem; }
+h1 {
+  font-size: 2.5rem;
+}
+h2 {
+  font-size: 1.75rem;
+}
+h3 {
+  font-size: 1.25rem;
+}
 
-a { color: var(--color-1-dark); }
+a {
+  color: var(--color-1-dark);
+}
 
 /* Buttons */
 .button {
@@ -101,9 +111,18 @@ a { color: var(--color-1-dark); }
   border-bottom: 1px solid var(--silver);
   background: var(--mist);
 }
-.menu summary, .menu a { color: var(--ink); }
-.menu > ul > li > a, .menu summary { font-weight: 700; }
-.menu summary:hover, .menu a:hover { color: var(--color-1-dark); }
+.menu summary,
+.menu a {
+  color: var(--ink);
+}
+.menu > ul > li > a,
+.menu summary {
+  font-weight: 700;
+}
+.menu summary:hover,
+.menu a:hover {
+  color: var(--color-1-dark);
+}
 .menu ul ul {
   border: 1px solid var(--mist);
   background: var(--white);

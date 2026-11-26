@@ -1,12 +1,22 @@
 ---
-import Base from '../layouts/Base.astro';
-import SkinSample from '../components/SkinSample.astro';
-import { defaultSkin } from '../lib/skins';
+import Base from "../layouts/Base.astro";
+import SkinSample from "../components/SkinSample.astro";
+import { defaultSkin } from "../lib/skins";
 ---
 
 <Base title="Sortition USA">
-	<img class="logo-large" src={`/skins/${defaultSkin}/logo-large.svg`} data-skin-image="logo-large.svg" alt="Sortition USA" />
-	<h1>Welcoming deep democracy</h1>
-	<p>Sortition USA (SUSA) is an open, welcoming, rapidly-growing community with chapters across America helping democracy go deep: <strong>deep representation</strong>, <strong>deep learning</strong>, and <strong>deep deliberation</strong> towards <strong>deep solutions</strong> to America’s <strong>deepest problems</strong>.</p>
-	<SkinSample />
+  <img
+    class="logo-large"
+    src={`/skins/${defaultSkin}/logo-large.svg`}
+    data-skin-image="logo-large.svg"
+    alt="Sortition USA"
+  />
+  <h1>Welcoming deep democracy</h1>
+  <p>
+    Sortition USA (SUSA) is an open, welcoming, rapidly-growing community with chapters across America helping
+    democracy go deep: <strong>deep representation</strong>, <strong>deep learning</strong>, and <strong
+      >deep deliberation</strong
+    > towards <strong>deep solutions</strong> to America’s <strong>deepest problems</strong>.
+  </p>
+  <SkinSample />
 </Base>

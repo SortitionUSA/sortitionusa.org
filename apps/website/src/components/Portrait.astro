@@ -5,5 +5,5 @@ const { photo, crop, index } = Astro.props;
 ---
 
 <div class="portrait" style={`--dot: var(--color-${(index % 5) + 1}-dark)`}>
-	{photo && <img src={photo} alt="" loading="lazy" style={crop && `object-position: ${crop}`} />}
+  {photo && <img src={photo} alt="" loading="lazy" style={crop && `object-position: ${crop}`} />}
 </div>

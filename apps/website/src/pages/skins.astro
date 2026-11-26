@@ -18,7 +18,10 @@ const guideUrl = guides as Record<string, string>;
           </a>
           <h2>{name}</h2>
           <p>
-            <a href={`/?skin=${slug}`}>View the site</a> · <a href={guideUrl[slug]}>Style guide {guide}</a>
+            <a href={`/?skin=${slug}`}>View the site</a>
+          </p>
+          <p>
+            <a href={guideUrl[slug]}>Style guide {guide}</a>
           </p>
         </li>
       ))
@@ -28,6 +31,36 @@ const guideUrl = guides as Record<string, string>;
     Style guides open as Claude artifacts, where you can download them. Some may need to be shared with you
     first.
   </p>
+
+  <h2>Submit a skin</h2>
+  <p>
+    A skin is one folder in <code>apps/website/public/skins</code> of the{" "}
+    <a href="https://github.com/SortitionUSA/sortitionusa.org">SortitionUSA/sortitionusa.org</a> repository. To
+    add one:
+  </p>
+  <ol>
+    <li>
+      Copy an existing skin's folder and give it a new name in lowercase words joined by hyphens, like{" "}
+      <code>my-skin</code>.
+    </li>
+    <li>
+      In <code>skin.css</code>, change the first line to your skin's name, like{" "}
+      <code>/* My skin (style guide J) */</code>. Then set its fonts, five color groups and button style,
+      keeping every variable name the same.
+    </li>
+    <li>
+      Recolor <code>logo-large.svg</code>, <code>logo-horizontal.svg</code> and <code>favicon.svg</code> by changing
+      their <code>fill</code> colors. The words in the logos are outlines, so a new font means redrawing them.
+    </li>
+    <li>
+      If you have a style guide, add its link to <code>apps/website/src/data/style-guides.json</code> under your
+      folder's name.
+    </li>
+    <li>
+      Run the site to try it (see <code>apps/website/README.md</code>), then open a pull request. New skins
+      appear in the banner's dropdown and on this page automatically.
+    </li>
+  </ol>
 </Base>
 
 <style>

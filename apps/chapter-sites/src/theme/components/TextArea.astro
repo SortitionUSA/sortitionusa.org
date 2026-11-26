@@ -1,0 +1,31 @@
+---
+import "./field.css";
+
+/**
+ * Several lines of typed text, wearing the same skin as <TextInput> — see
+ * ./field.css.
+ *
+ * The value is a prop rather than a slot because a textarea's content *is* its
+ * value: whitespace between the tags is submitted as typed text, so the markup
+ * below is written tight on purpose. A slot would put the call site's
+ * indentation inside the field, and most of what these fields feed is stored
+ * unmodified — a chapter's description would acquire eight leading spaces and
+ * render with them on its home page. Only the meeting-location fallback
+ * normalizes, and it is the exception rather than the safety net.
+ */
+interface Props {
+  name: string;
+  id?: string;
+  value?: string;
+  rows?: number;
+  placeholder?: string;
+  required?: boolean;
+  disabled?: boolean;
+  class?: string;
+  [key: string]: unknown;
+}
+
+const { value = "", rows = 4, class: className, ...rest } = Astro.props;
+---
+
+<textarea rows={rows} class:list={["field", className]} {...rest}>{value}</textarea>

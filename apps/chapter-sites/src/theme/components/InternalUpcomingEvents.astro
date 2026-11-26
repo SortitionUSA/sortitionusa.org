@@ -1,0 +1,60 @@
+---
+/**
+ * The home page's "next three events" cards for the internal `events` table —
+ * lifted out of src/pages/index.astro unchanged when that page switched to
+ * Google's agenda embed. Not imported by that page today.
+ *
+ * Kept, not deleted, for the reason InternalEventsSchedule.astro gives: if
+ * the embed isn't what we keep, these cards are what rendering the fetched
+ * Google feed ourselves reconnects to.
+ */
+import { env } from "cloudflare:workers";
+import { listActiveEvents } from "../../lib/db/events";
+import { expandOccurrences } from "../../lib/events/occurrences";
+import { resolveChapterTimezone } from "../../lib/time/timezones";
+import type { ChapterRow } from "../../lib/db/types";
+import Card from "./Card.astro";
+import Heading from "./Heading.astro";
+import Link from "./Link.astro";
+
+interface Props {
+  chapter: ChapterRow;
+}
+
+const { chapter } = Astro.props;
+
+const events = await listActiveEvents(env.DB, chapter.id);
+const timezone = resolveChapterTimezone(chapter.timezone);
+const now = new Date();
+const sixMonthsOut = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 183);
+
+const upcoming = events
+  .flatMap((event) => expandOccurrences(event, timezone, now, sixMonthsOut).map((occ) => ({ event, occ })))
+  .sort((a, b) => a.occ.startUtc.getTime() - b.occ.startUtc.getTime())
+  .slice(0, 3);
+---
+
+{upcoming.length === 0 && <p>No upcoming events scheduled yet.</p>}
+<div style="display: flex; flex-direction: column; gap: var(--space-3);">
+  {
+    upcoming.map(({ event, occ }) => (
+      <Card>
+        <Heading level={3} style="margin-top: 0;">
+          {event.title}
+        </Heading>
+        <p>
+          {occ.startUtc.toLocaleString(undefined, {
+            dateStyle: "full",
+            timeStyle: "short",
+            // Without this the instant renders in the Worker's zone,
+            // which is UTC — an evening meeting shows up as the small
+            // hours of the next day.
+            timeZone: timezone,
+          })}
+        </p>
+        {event.description && <p>{event.description}</p>}
+        <Link href={`/api/events/${event.id}/ics?date=${occ.date}`}>Add to calendar</Link>
+      </Card>
+    ))
+  }
+</div>

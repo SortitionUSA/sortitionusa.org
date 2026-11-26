@@ -1,0 +1,60 @@
+---
+import { getChapterLevel, levelStyle } from "../../lib/chapters/levels";
+
+interface Props {
+  /** A key from CHAPTER_LEVELS. An unknown one degrades to "Not assessed". */
+  level: string;
+}
+
+const { level } = Astro.props;
+const { label } = getChapterLevel(level);
+---
+
+{
+  /*
+  The reference's `.level-badge`: a pill in a pale wash of the level's own
+  hue, with a dot of the full-strength colour. The colours ride on a `style`
+  attribute rather than a class per level — same reasoning as the per-chapter
+  accent in BaseLayout, since `style-src 'self'` refuses an inline <style>
+  element and a build-time hash can't cover a value that varies per row.
+
+  The reference's own badge pairings are not carried over: `#5A9A8D` on
+  `#E3F0ED` is 2.6:1, which is unreadable. `ink` is each tier darkened on its
+  own hue until it clears AA on its wash — see src/lib/chapters/levels.ts.
+*/
+}
+<span class="level-badge" style={levelStyle(level)}>
+  <span class="dot"></span>
+  {label}
+</span>
+
+<style>
+  .level-badge {
+    display: inline-flex;
+    align-items: center;
+    /* A pill is the width of its word wherever it lands. `inline-flex` says so
+       in flow, but as an item of a column — which is what a labelled field is
+       — it would otherwise stretch to the column's full width and stop reading
+       as a badge. */
+    align-self: start;
+    gap: var(--space-1);
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--radius-pill);
+    background: var(--level-wash);
+    color: var(--level-ink);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    /* The full-strength tier colour, which the text can't be — the point of
+       the dot is to show the colour the map uses for this level. */
+    background: var(--level-fill);
+    flex-shrink: 0;
+  }
+</style>

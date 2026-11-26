@@ -1,0 +1,7 @@
+dist/
+.astro/
+.wrangler/
+node_modules/
+worker-configuration.d.ts
+playwright-report/
+test-results/

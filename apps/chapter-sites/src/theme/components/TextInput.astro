@@ -1,0 +1,35 @@
+---
+import "./field.css";
+
+/**
+ * A single line of typed text.
+ *
+ * It exists for the same reason Combobox does: so the control looks the same
+ * everywhere without every form remembering how. The skin is ./field.css,
+ * shared with the combobox and the date field, which is what keeps a text
+ * field and the dropdown beside it reading as one kind of control.
+ *
+ * `type` is deliberately narrow. A date or a time is <DateField>, which brings
+ * a picker with it; a choice is <Combobox>; and a checkbox, radio or hidden
+ * input isn't a text field at all and wears none of this. Those are the types
+ * this component has nothing to offer, so it doesn't accept them.
+ */
+interface Props {
+  name: string;
+  type?: "text" | "email" | "number" | "password" | "search" | "tel" | "url";
+  id?: string;
+  value?: string | number;
+  placeholder?: string;
+  required?: boolean;
+  disabled?: boolean;
+  class?: string;
+  [key: string]: unknown;
+}
+
+// `class` is pulled out of the spread rather than left in it: a spread class
+// would be emitted as a second class attribute and the browser keeps only the
+// first, which would silently drop the skin.
+const { type = "text", class: className, ...rest } = Astro.props;
+---
+
+<input type={type} class:list={["field", className]} {...rest} />

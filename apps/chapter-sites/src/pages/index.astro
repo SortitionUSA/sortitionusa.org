@@ -1,0 +1,110 @@
+---
+import { env } from "cloudflare:workers";
+import PublicLayout from "../layouts/PublicLayout.astro";
+import Hero from "../theme/components/Hero.astro";
+import Button from "../theme/components/Button.astro";
+import { getUsersByIds } from "../lib/db/users";
+import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
+import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
+import { resolveChapterTimezone } from "../lib/time/timezones";
+import { TOKENS } from "../theme/tokens";
+import Heading from "../theme/components/Heading.astro";
+import Link from "../theme/components/Link.astro";
+
+const tenant = Astro.locals.tenant;
+if (tenant.kind !== "chapter") {
+  return new Response("Not found", { status: 404 });
+}
+const { chapter } = tenant;
+
+const agendaUrl = chapter.google_calendar_id
+  ? googleCalendarAgendaEmbedUrl(
+      chapter.google_calendar_id,
+      resolveChapterTimezone(chapter.timezone),
+      TOKENS["--color-background"],
+    )
+  : null;
+
+const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
+
+// A co-chair linked to a member shows that member's chosen name and nothing
+// else — an unnamed member is counted rather than shown by their email
+// address. See src/lib/chapters/cochairs.ts.
+const cochairs = describeCochairs(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
+const cochairCount = cochairs.names.length + cochairs.others;
+---
+
+<PublicLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
+  <Hero heading={chapter.display_name} imageUrl={photoUrl}>
+    <p>{chapter.description}</p>
+    {
+      chapter.accepting_members ? (
+        <Button href="/signup">Join us</Button>
+      ) : (
+        <p>
+          <em>Not currently accepting new members.</em>
+        </p>
+      )
+    }
+  </Hero>
+
+  <main class="container" style="padding: var(--space-5) 0;">
+    {
+      (chapter.goal || cochairCount > 0) && (
+        <section class="chapter-facts">
+          {chapter.goal && (
+            <p>
+              <strong>Goal:</strong> {chapter.goal}
+            </p>
+          )}
+          {cochairCount > 0 && (
+            <p>
+              <strong>{cochairCount === 1 ? "Co-chair" : "Co-chairs"}:</strong>{" "}
+              {[cochairs.names.join(", "), othersPhrase(cochairs.others)].filter(Boolean).join(" ")}
+            </p>
+          )}
+        </section>
+      )
+    }
+
+    <section>
+      <Heading level={2}>Upcoming events</Heading>
+      {
+        agendaUrl ? (
+          <iframe class="agenda-embed" src={agendaUrl} title={`Upcoming events at ${chapter.display_name}`} />
+        ) : (
+          <p>No upcoming events scheduled yet.</p>
+        )
+      }
+      <p class="all-events"><Link href="/events">See the full calendar</Link></p>
+    </section>
+  </main>
+</PublicLayout>
+
+<style>
+  /* frame-sizing only takes effect once Google's embed opts in with its own
+     <meta name="responsive-embedded-sizing">, which it doesn't yet. Until
+     then an auto height is the 150px default, so min-height is what holds
+     the frame open — and it stays a floor, not a fixed height, so a long
+     agenda can grow past it the day Google does opt in. */
+  .agenda-embed {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 360px;
+    frame-sizing: content-height;
+    border: 0;
+  }
+
+  .all-events {
+    margin-top: var(--space-3);
+  }
+
+  .chapter-facts {
+    margin-bottom: var(--space-5);
+  }
+
+  .chapter-facts p {
+    margin: 0 0 var(--space-1);
+  }
+</style>

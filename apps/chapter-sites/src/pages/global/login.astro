@@ -1,0 +1,104 @@
+---
+import { env } from "cloudflare:workers";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Card from "../../theme/components/Card.astro";
+import Button from "../../theme/components/Button.astro";
+import { getChapterBySlug } from "../../lib/db/chapters";
+import { safeReturnPath } from "../../lib/tenant/urls";
+import Heading from "../../theme/components/Heading.astro";
+import Link from "../../theme/components/Link.astro";
+import Field from "../../theme/components/Field.astro";
+import TextInput from "../../theme/components/TextInput.astro";
+import { rememberedEmail } from "../../lib/auth/rememberedBrowser";
+
+if (Astro.locals.tenant.kind !== "global") {
+  return new Response("Not found", { status: 404 });
+}
+
+// A chapter's /login redirects here with its slug. It's a query parameter
+// rather than a host, so it's resolved against the chapters table and only
+// the row is used from here on.
+const slug = Astro.url.searchParams.get("chapter");
+const chapter = slug ? await getChapterBySlug(env.DB, slug) : null;
+const activeChapter = chapter && chapter.status === "active" ? chapter : null;
+const returnPath = safeReturnPath(Astro.url.searchParams.get("return"));
+
+const error = Astro.url.searchParams.get("error");
+
+// Already signed in and heading for a chapter: there's nothing to ask. Align
+// instead, which is the same round trip the chapter would have started itself.
+//
+// Unless the chapter sent the visitor here *because* an alignment just failed:
+// minting another handoff would send them straight back into it, and the two
+// pages would volley until the browser gave up.
+if (Astro.locals.user && activeChapter && !error) {
+  const params = new URLSearchParams({ chapter: activeChapter.slug, return: returnPath });
+  return Astro.redirect(`/api/auth/align?${params}`, 302);
+}
+
+// The address this browser last logged in as goes into the page body, so the
+// page must not outlive the visit or be readable from another origin. It is
+// never framed (frame-ancestors 'self'), but that stops embedding, not a
+// cross-site `no-cors` load or a shared cache. Set on every render, not only
+// when an address is present, so what the headers say never depends on state.
+Astro.response.headers.set("Cache-Control", "private, no-store");
+Astro.response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
+const email = await rememberedEmail(env.DB, Astro.cookies);
+
+const sent = Astro.url.searchParams.get("sent") === "1";
+const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log in · Global Admin";
+---
+
+<BaseLayout title={title}>
+  <main class="container" style="max-width: 420px; padding: 4rem 1rem;">
+    <Heading level={1}
+      >{activeChapter ? `Log in to ${activeChapter.display_name}` : "Log in to Global Admin"}</Heading
+    >
+    <p>Enter your email and we'll send you a link to log in.</p>
+
+    {
+      sent && (
+        <Card>
+          <p>Check your email for a sign-in link. It expires in 15 minutes.</p>
+        </Card>
+      )
+    }
+
+    {
+      error === "invalid_token" && (
+        <Card>
+          <p>That link is invalid or has expired. Request a new one below.</p>
+        </Card>
+      )
+    }
+
+    {
+      error === "invalid_handoff" && (
+        <Card>
+          <p>That sign-in link had already been used or expired. Log in again below.</p>
+        </Card>
+      )
+    }
+
+    <form
+      method="post"
+      action="/api/auth/magic-link"
+      style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;"
+    >
+      <input type="hidden" name="purpose" value="login" />
+      {activeChapter && <input type="hidden" name="chapter" value={activeChapter.slug} />}
+      <Field label="Email address" for="email">
+        <TextInput id="email" name="email" type="email" required autocomplete="email" value={email ?? ""} />
+      </Field>
+      <Button type="submit">Send sign-in link</Button>
+    </form>
+
+    {
+      activeChapter?.accepting_members === 1 && (
+        <p style="margin-top: 1.5rem;">
+          New here? <Link href={`/signup?chapter=${activeChapter.slug}`}>Sign up</Link>
+        </p>
+      )
+    }
+  </main>
+</BaseLayout>

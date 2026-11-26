@@ -1,0 +1,553 @@
+# Authentication and authorization
+
+There are no passwords. Identity is an email address, proven by clicking a
+link sent to it; everything else — sessions, cross-subdomain access, roles — is
+built on top of that.
+
+This document is deliberately explicit about _why_ each guard exists. Several
+of them look removable until you know the attack they close.
+
+## Identity and sessions
+
+| Thing              | Lifetime             | Stored as                          |
+| ------------------ | -------------------- | ---------------------------------- |
+| Magic-link token   | 15 minutes, one use  | SHA-256 in `magic_link_tokens`     |
+| Session            | 30 days, sliding     | SHA-256 in `sessions`, host-scoped |
+| SSO handoff token  | 60 seconds, one use  | SHA-256 in `sso_handoff_tokens`    |
+| Alignment ticket   | 180 seconds, one use | cookie only, never persisted       |
+| Remembered browser | 400 days             | SHA-256 in `remembered_browsers`   |
+
+Cookie names carry `__Host-` / `__Secure-` prefixes, which browsers enforce:
+a `__Host-` cookie is refused unless it is `Secure`, `Path=/` and carries no
+`Domain` — exactly the host-only invariant below, moved from "our code is
+careful" to "the browser will not let us be careless". Three cookies settle
+for `__Secure-`, for two different reasons: the alignment hint and the handoff
+nonce carry a `Domain` to cross between tenants, and the alignment ticket is
+path-scoped to `/api/auth/sso` — `__Host-` forbids the first and requires
+`Path=/`, ruling out the second. The ticket is still host-only, but by our own
+care rather than by the browser's enforcement.
+The rules apply to _every_ `Set-Cookie` for that name, deletions included, so
+clearing one goes through the same builder that set it
+(`lib/auth/cookieOptions.ts`).
+
+Every token is 32 random bytes, base64url-encoded (`lib/auth/tokens.ts`). Only
+its SHA-256 is ever persisted, so a database read never yields a usable
+credential. Sessions refresh their expiry at most once a day, in `waitUntil`,
+so the sliding window costs nothing on the request path.
+
+**The session cookie is host-only** — no `Domain` attribute, and the session row
+records the issuing host and is checked against it on every load. A session for
+`dc.sortitionusa.org` is inert on `nyc.sortitionusa.org`. This is the pivot the
+rest of the design hangs off: chapters do not share sessions, so a compromise or
+a stray cookie on one chapter's subdomain is not access to another's.
+
+## Logging in
+
+Every authentication interaction belongs to the global host. A chapter's
+`/login` and `/signup` are redirects to `chapters.<root>/login?chapter=<slug>`
+(carrying `return`, and any error), the form posts there, and the browser is
+handed back to the chapter afterwards. `/api/auth/magic-link` and
+`/api/auth/verify` 404 on a chapter host.
+
+That makes the chapter a query parameter rather than a Host header — the one
+place tenancy isn't derived from the host. It is resolved against the
+`chapters` table immediately, and only the row is used after that, which is
+also what keeps the return leg from being an open redirect: the origin is
+rebuilt from the row's own slug, and the path goes through `safeReturnPath`
+(`lib/tenant/urls.ts`).
+
+The chapter to come back to has to survive the email round trip — a link is
+often opened on another device — so it is recorded on the token row
+(`magic_link_tokens.return_chapter_id`), not in a cookie.
+
+1. `POST /api/auth/magic-link` with an email and a purpose (`login` or
+   `signup`), plus the chapter slug when one started the flow.
+2. `requestMagicLink` normalizes the address and returns **quietly** — sending
+   nothing — when the account doesn't exist (for `login`), when the address is
+   throttled (3 unconsumed tokens in 15 minutes), or when Resend errors. The
+   caller always renders the same "check your email" page, so the endpoint is
+   not an account-existence or throttling oracle. A provider outage that 500'd
+   here would become exactly that oracle, which is why the send error is
+   swallowed and logged.
+3. The user opens `GET /api/auth/verify?token=…`.
+4. **The GET does not establish a session.** It renders a confirmation page and
+   leaves the token unconsumed; the session is created by the POST from that
+   page.
+5. That POST establishes the session on the global host, stamps the hint, and
+   mints a handoff to the chapter the flow started from — the same round trip
+   alignment would have made a moment later.
+
+### Why the confirmation step exists
+
+Redemption is a GET carrying a bearer token, and `security.checkOrigin` doesn't
+apply to GET. So arriving with a valid token proves only that _someone_ got
+this browser to open the URL — never that the visitor is the person the link
+was mailed to. That gap is **login CSRF**: an attacker requests a link for
+their _own_ account, doesn't follow it, and gets a victim to open it. The
+victim's browser is now silently signed into the attacker's account, and
+anything they do next happens in it.
+
+Requiring a click means a session is only ever established with the visitor's
+knowledge, and it lands on a POST, where origin checking does apply. The page
+(`lib/auth/accountSwitch.ts`) reads two ways: a signed-in browser is being
+asked to give up its current account, an unrecognized one is being asked
+whether it wanted this link at all. It is rendered standalone with
+`frame-ancestors 'none'` — the whole control is a deliberate click, so a framed
+copy under a decoy button would defeat it.
+
+### Why it's usually invisible
+
+The click is skipped when the browser has already proven it belongs to the
+account on the token — either it currently holds that account's session, or it
+presents a **remembered-browser** cookie previously issued to that account.
+Neither can be arranged by an attacker for a victim's browser, so skipping is
+free, and returning users never see the prompt.
+
+`establishSession()` writes the session and the remembered-browser marker
+together, in one function, on purpose: the shortcut is only sound while "a
+browser holding a session is remembered as that session's user" holds.
+Splitting the two writes would leave that invariant one forgotten line away
+from breaking. There is exactly one call site that creates sessions.
+
+The remembered cookie holds an opaque random token, not a user id, and is
+`httpOnly` — load-bearing rather than hygiene, since this value decides whether
+a security prompt is shown. It is not a credential: presenting one only waives
+a confirmation for a specific user's link, and redemption still needs that
+user's token from that user's inbox.
+
+## Signing up
+
+A `signup` magic link carries a chapter id. On redemption the chapter must
+still be active and accepting members, then either:
+
+- `requires_approval = 0` → the user is granted the `member` role immediately, or
+- `requires_approval = 1` → a row lands in `membership_requests` and the user is
+  sent to the chapter's `/signup/pending`. A chapter admin approves it from
+  `/admin/roles`, which grants `member`.
+
+An approved signup is handed to the chapter with a handoff like any other
+login. A _pending_ one isn't: with no role yet there is no handoff to mint and
+nothing a session there would unlock, so the visitor is simply sent to the
+chapter's pending page, which is public.
+
+## Crossing subdomains: session alignment
+
+Sessions are host-scoped by design, so a chapter has no way to read the global
+host's session cookie. Every chapter nonetheless follows it, because **all
+authentication happens on the global host** and each chapter aligns itself with
+what happened there.
+
+### The two stamps
+
+| Cookie        | Scope                        | Written when                                     |
+| ------------- | ---------------------------- | ------------------------------------------------ |
+| `sso_hint`    | `Domain=<root>`, all tenants | a login or logout completes on the global host   |
+| `sso_aligned` | host-only, per chapter       | that chapter aligns — including a failed attempt |
+
+Both hold a Unix timestamp. A chapter needs to align exactly when the global
+host has had an auth event it hasn't reacted to yet, which is "the hint is
+newer than my stamp" (`lib/auth/alignmentPolicy.ts`). Everything else falls
+out of that comparison:
+
+- A browser that has never authenticated carries no hint, so public pages and
+  crawlers never leave the chapter.
+- A logout stamps the hint rather than clearing it. An _absent_ hint is the one
+  state that means "do nothing", so clearing it on logout would say the
+  opposite of what happened — the reason the hint outlives the session it
+  describes (400 days).
+- A refused or failed alignment still moves the chapter's stamp, so it cannot
+  loop.
+- Two backstops cover what the stamps can't see: a session with no hint at all
+  (evicted cookie) re-checks, and a chapter stamp older than the max alignment
+  age re-checks anyway — hourly under `/admin`, daily elsewhere. Without that,
+  a global session that simply _expired_, with no logout to stamp, would leave
+  chapter sessions alive indefinitely. Both backstops need a session to be at
+  risk, so neither fires for a signed-out visitor: there is nothing to correct,
+  and periodically bouncing every anonymous reader through the global host is
+  exactly the cost the hint comparison exists to avoid.
+
+Neither stamp is a credential, and neither is trusted for authority. Forging a
+newer chapter stamp only suppresses alignment (you stay signed out); forging a
+hint only provokes a bounce the global host answers with "nobody is signed in"
+unless its own session cookie is present.
+
+### The round trip
+
+`src/middleware.ts` bounces alignable requests — a top-level HTML GET, never a
+POST, action, API or media request, because a redirect would discard them:
+
+```
+dc/admin  ──▶  chapters/api/auth/align?chapter=dc&return=/admin&ticket=…
+                   ├── no session here      ──▶ dc/api/auth/sso?state=signed_out&…
+                   ├── not allowed there    ──▶ dc/api/auth/sso?state=denied&…
+                   └── otherwise mint       ──▶ dc/api/auth/sso?token=…
+```
+
+The chapter ends its session on either `state` answer and redeems the token on
+the third, then stamps itself and continues to `return`.
+
+`/api/auth/align` answers nothing off the global host — like `magic-link` and
+`verify` it 404s on a chapter — and 404s again unless `?chapter=` names an
+active chapter. That parameter is resolved against the `chapters` table and the
+return origin rebuilt from the row's own slug, so the query string chooses
+which of our tenants the browser goes back to and nothing beyond that.
+
+`issueSsoHandoff` (global admin, or a role on that chapter) is what stands
+between "visited a URL" and "has a session there". Alignment made that check
+the whole cross-tenant boundary — before, a handoff began with a deliberate
+click on a chapter the dashboard had already filtered.
+
+### What guards the round trip
+
+- **The handoff nonce.** As before: a 60-second single-use token plus a cookie
+  only the requesting browser has, so the redirect URL is never a standalone
+  bearer credential. It carries a `Domain` so the chapter can read what the
+  global host set — safe because it authenticates nothing alone, is `httpOnly`,
+  is path-scoped to `/api/auth/sso`, and is only ever compared against one
+  specific token's stored hash. It is keyed by that token's hash rather than by
+  chapter, because with automatic alignment two tabs on the same chapter mint
+  concurrently as a matter of course, and a shared name would let the second
+  overwrite the first.
+- **The alignment ticket.** The two `state` answers carry no token and end a
+  session, so `/api/auth/sso?state=signed_out` would otherwise be a link that
+  logs out whoever opens it. The chapter mints a ticket into a host-only
+  `httpOnly` cookie before it leaves and only honours an answer that echoes it
+  back. It lives 180 seconds and is spent by being read — the cookie is deleted
+  on every comparison, match or not, so an answer can be acted on once.
+  The token leg spends it too, when the redemption turns out to need the
+  confirmation page below: the ticket is consumed by the prompt rather than by
+  the POST it submits, because that POST is same-origin and already covered by
+  `checkOrigin` and the nonce, and holding the ticket open across a page a
+  person may sit on for minutes would only widen the window.
+- **The confirmation page.** Alignment arrives unbidden, so "is this the same
+  person?" can't only ask about a live session: a shared browser usually has
+  none by the time the handoff lands. It also compares the chapter's
+  remembered-browser marker, the same signal `/api/auth/verify` uses. Consenting
+  on the global host to becoming someone else does not consent to replacing the
+  session a chapter is still holding, so that confirmation is asked separately.
+
+`GET /api/handoff/<chapterId>` still exists for the dashboard's "Manage" link —
+the same mint, started by a click instead of a comparison.
+
+### Logging out
+
+Logout is global: `POST /api/auth/logout` deletes **every** session row for the
+user, on every host, then stamps. A chapter-scoped logout would be undone by
+the next page load, which would align straight back into a session — so with
+ambient alignment there is no such thing as logging out of one chapter.
+
+Deleting the rows rather than only the cookie also makes it a real revocation:
+every request revalidates against `sessions`, so the cookies left on other
+subdomains stop working immediately rather than whenever those hosts are next
+visited. `loadSession` clears each stale cookie when it next sees it.
+
+The mutation happens on the chapter, on a POST that `checkOrigin` covers.
+Sending the browser to the global host to _perform_ the logout would make it a
+GET that ends a session — an `<img src>` away from logout CSRF. The hop to
+`/api/auth/logged-out` afterwards only stamps the hint, which is idempotent.
+
+The chapter stamps its _own_ alignment on the way out, before that hop. It has
+just made itself agree with the logout it is about to record globally, so
+without the stamp the hint would come back newer than it and the browser would
+bounce to the global host to be told what it already did.
+
+## Roles and capabilities
+
+Grants live in `user_roles`. A `NULL` `chapter_id` means a **global** grant;
+otherwise the grant is scoped to that chapter.
+
+Capabilities are deliberately narrow: one names one action, not one job. A
+request that does several separable things is checked for all of them, which is
+why the check helpers take either a single capability or a list — a list means
+_and_, never _or_.
+
+Four roles, mapped to capabilities in `lib/rbac/capabilities.ts`:
+
+| Role          | Chapter-scoped capabilities                                                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`                                                                  |
+| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`                                                                                                                                                                                      |
+| `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.content.edit`, `chapter.photo.manage`, `chapter.cochairs.assign`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.state.edit` |
+| `member`      | nothing inside the chapter — membership itself, which is what members-only visibility checks                                                                                                                                                                 |
+
+Every one of the four also holds `global.chapters.map.view`, which is scoped to
+no chapter — see [Capabilities held anywhere](#capabilities-held-anywhere).
+
+### A capability no chapter role holds
+
+`chapter.level.edit` is the other way round from everything above: it is
+chapter-scoped and asked about a particular chapter, but it appears in the
+global-admin row and in none of the four. A chapter's level is Sortition USA's
+assessment of that chapter, so a chapter promoting itself to Leading would be
+the concept defeating its own purpose.
+
+What makes that a guarantee rather than a note on a form is that the Design
+page asks the same check the action does. A reader holding it gets a
+`<select>`; a reader without it gets the level as a badge and no control of any
+kind — not a disabled one, which would still read as theirs. And because the
+level is then absent from what that reader submits, `designChanges` skips the
+field entirely rather than reading its absence as a change; were it not
+skipped, every chapter admin saving a description would be 403'd by a control
+they were never shown.
+
+Nothing about this is a special case in the checks. Granting the capability to
+the chapter `admin` role later is one line in `capabilities.ts`, and the form
+starts offering the `<select>` with no edit of its own — what it renders is
+decided by the check, not by who the reader is.
+
+The admin row is the union of the other three plus the people capabilities.
+`capabilities.ts` composes each row from named groups — one area of a
+chapter's business each — so a role says which areas it covers, and a
+capability added to an area reaches every role that holds it.
+
+Two rules keep the list honest. **Every capability is checked somewhere** — one
+nothing asks about reads as a guarantee and enforces nothing, while whatever
+does gate that operation is the real permission under a name that claims less.
+And **splitting a capability into narrower ones does not move an
+authorization**: every role holding the name being split holds all the names
+replacing it.
+
+**Every capability is granted to some role**, and the compiler enforces it
+(`NoUngrantedCapability` in `capabilities.ts`). An orphan is not a locked door
+but a broken one: nothing grants it, so a page gated on it 403s every role
+there is, including the global admin — whose grant is spelled out in the same
+table rather than answered for ahead of it.
+
+### Capabilities held anywhere
+
+Almost everything is a question about one chapter, and `can` answers it from
+grants on that chapter plus any global grant. The chapter map is the exception:
+its subject is the organization, and the question is whether the reader holds
+`global.chapters.map.view` **somewhere** — through a role in any chapter, or
+globally. `canAnywhere` / `requireCapabilityAnywhere` answer that, and
+`src/pages/global/index.astro` is the only caller today.
+
+It is a separate function rather than an option on `can`, because `can` with no
+chapter id already means something load-bearing: every chapter-scoped grant is
+ignored. That is what makes a chapter check which forgot to name its chapter
+fail closed — it 403s the chapter's own admins, which is the failure you want.
+Were an omitted chapter id to mean "any chapter will do", every such slip would
+become a silent cross-tenant pass instead. So the wide reading has to be
+written out, and it is never what a chapter-scoped check gets by default.
+
+"Anywhere" is about _where the grant lives_, not about what it opens: it
+answers a question with no chapter in it, so nothing downstream may use it to
+read, write or render one chapter's data. The map obeys that — it renders only
+what the chapter registry already knows (name, state, subdomain), and a
+members-only chapter it links to still bounces a non-member at that chapter's
+own door.
+
+Reads are separated from writes, and from each other where they disclose
+different things. The Roles page is gated on `chapter.roles.view`; the pending
+queue on it is `chapter.membership.requests.view`, checked in the page rather
+than folded into the gate so that a reader given one and not the other sees the
+half they may see instead of a 403. The same holds for the three readings of a
+chapter's roster: `chapter.members.view` (who is here), `chapter.roles.view`
+(what they may do) and `chapter.emails.view` (the address they never chose).
+
+`chapter.emails.view` governs showing one member another member's email
+address: the co-chair picker on the Design form, and both the grants table and
+the pending-request list on Roles. It is separate from administering people
+because an address is the one piece of identity a member never chose to
+publish; that one role holds both is a fact about the role, not about the two
+capabilities.
+
+Every rendering of someone else's address goes through `memberLabel`, which
+takes the capability as an argument, so a reader without it sees the account
+name the member set (or a placeholder) and never the address. The one input
+that still names an address is the grant-by-email form: it accepts one the
+admin already knows rather than disclosing one, so there is nothing to gate.
+
+A request that does two things is checked for both, and a request that does
+two things only sometimes is checked for the second only when it does it:
+
+- `roles.decideMembership` — settling a request needs
+  `chapter.membership.requests.decide`. Approving one also grants the
+  applicant the `member` role, so that branch additionally requires
+  `chapter.roles.grant`; denying does not.
+- `design.updateSettings` — the Design form posts prose, a photo, the
+  co-chairs, the accent colour and three settings on every save, so requiring
+  the union would make the widest of them the price of touching any. Instead
+  each field names its own capability and is checked only when the submission
+  changes that field. See **Change-scoped checks** below.
+
+### Change-scoped checks
+
+`lib/rbac/changes.ts` builds a `ChangeSet`: each entry is a field of the
+update, the capability changing it needs, and the two values to compare.
+Equal values are not a change — nothing is required, and nothing is written.
+`lib/chapters/designChanges.ts` is the Design form's mapping, and it is the
+whole of what that form may touch: a field missing from it cannot be saved,
+and a field with the wrong capability there is guarded by the wrong permission.
+
+What makes it sound is that one record answers both questions. A field the
+diff calls unchanged is not written either, so a comparison that errs in the
+permissive direction skips the write it skipped the check for, rather than
+writing something nobody was authorized for. Two consequences worth keeping:
+never write a field that isn't in the set, and never widen a comparison
+without asking what it would then let through. Anything with an effect rather
+than a value — replacing the group photo, whose key exists only once the
+upload succeeds — is declared as an `effect`, and performed after the check.
+
+The check is not something a handler remembers to call.
+`defineChapterUpdateAction` takes the change set as a required argument,
+checks every capability it names before the handler body runs, and hands the
+authorized update to the handler the way `defineChapterAction` hands over the
+authorized chapter. Reading the set open inside an action is an ESLint error,
+so the values to write can only come from the far side of the check.
+
+Its `requirement` argument is the floor: what it takes to reach the form at
+all. For the Design form that is `chapter.design.view` — a caller who may not
+open the form is refused before any diff is computed. A save that changes
+nothing needs nothing beyond the floor, which is an answer computed from a
+diff and never an empty capability list handed to a check (`can` and the
+`require*` helpers only accept non-empty requirements for exactly that
+reason).
+
+Global `admin` holds the global capabilities — `global.chapters.create`,
+`global.chapters.rename`, `global.chapters.remove`,
+`global.chapters.reactivate`, `global.admins.grant`, `global.admins.revoke`,
+`global.chapters.roles.grant`, `global.chapters.roles.revoke` — **and every
+chapter capability**, written out
+in `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant
+is scoped to no chapter, which is what makes it global: `can` answers a
+chapter-scoped question from it whatever chapter is being asked about.
+Granting global admin is named apart from granting a role inside one chapter
+because it hands over every chapter at once.
+
+Nobody is exempt from the table, and that includes this account: it is the
+only thing that decides, so a capability that should not follow from global
+admin can be left out of that row — which an exception inside `can` gives no
+way to say. The chapter half of the row is derived from the same groups the
+chapter roles use, so a new capability reaches a global admin on its own;
+withholding one is a deliberate edit, and forgetting one cannot lock the
+account that administers every chapter out of all of them.
+
+`hasChapterAccess` is the exception that remains, and it is a different
+question — "is this person in this chapter at all", for members-only pages and
+stored media, not "may they do this".
+
+Three entry points, in `lib/rbac/authorize.ts` and `actions/_shared.ts`:
+
+- `requireCapability(locals, requirement)` — in page frontmatter. Returns a `Response`
+  to return immediately, or `null` to proceed. It defaults the chapter to
+  `locals.tenant`, because threading the id by hand and forgetting would
+  silently drop every chapter-scoped grant and 403 the chapter's own admins.
+- `requireChapterCapability(context, requirement)` — in actions. Throws an
+  `ActionError`, and returns the chapter row so the handler can't operate
+  cross-tenant. `defineChapterUpdateAction` calls it for the floor and again
+  for each capability the submission's changes earned.
+- `hasChapterAccess(roles, chapterId)` — "is this person in this chapter at
+  all", used for members-only pages and `content/` media (see
+  [architecture.md](architecture.md#media) for the media placement split).
+
+Admin navigation is derived from `ADMIN_NAV_CAPABILITIES`, on the view
+capability of each section rather than anything it writes, so a section a user
+can't open isn't linked — but the pages check for themselves regardless.
+
+The first global admin cannot be created through the UI (there'd be nobody to
+grant it), so the bootstrap workflow seeds one. See
+[environments.md](environments.md).
+
+## Framing and headers
+
+Middleware sets the app-wide security headers on every response it produces,
+each one only where the response didn't already set it — a route that sets a
+header owns it and isn't downgraded. That's per header, not per directive: a
+route setting its own `Content-Security-Policy` replaces the whole policy and
+has to restate everything it still wants (`lib/auth/accountSwitch.ts` does).
+
+| Header                       | Value                                                  |
+| ---------------------------- | ------------------------------------------------------ |
+| `Content-Security-Policy`    | see below                                              |
+| `X-Frame-Options`            | `SAMEORIGIN` (legacy companion to `frame-ancestors`)   |
+| `X-Content-Type-Options`     | `nosniff`                                              |
+| `Referrer-Policy`            | `strict-origin-when-cross-origin`                      |
+| `Permissions-Policy`         | camera, microphone, geolocation, payment, USB all `()` |
+| `Cross-Origin-Opener-Policy` | `same-origin`                                          |
+
+The CSP is `default-src 'self'` with `script-src 'self'` — no `'unsafe-inline'`,
+no `'unsafe-eval'`, no nonces or hashes. That's affordable because the served
+HTML contains **no inline `<script>` and no inline `<style>` element**, and
+three things keep it that way:
+
+- `build.inlineStylesheets: "never"` in `astro.config.mjs`, so Astro's CSS ends
+  up in files under `/_astro/` instead of `<style>` blocks in the head.
+- The per-chapter accent color rides on a `style` attribute on `<html>`
+  (`layouts/BaseLayout.astro`), not a `<style>` block.
+- The rich-text editor's stored document reaches the client on a `data-`
+  attribute (`lib/richtext/editor.client.ts`) rather than through an
+  `is:inline` script — which also keeps chapter-controlled JSON out of a script
+  body, where a literal `</script>` would end the element early.
+
+Nonces would add nothing here. A nonce exists to tell the inline scripts you
+wrote apart from the ones an attacker injected; with no inline scripts at all
+there's nothing to tell apart. (Astro 7 has no nonce support in any case — its
+built-in CSP emits build-time hashes in a `<meta>` tag, which can't cover
+markup that varies per request.)
+
+The one concession is `style-src-attr 'unsafe-inline'`: pages use `style="..."`
+attributes and ProseMirror sets more at runtime, and no nonce or hash can cover
+a style _attribute_. It's scoped to attributes, so `style-src` still refuses
+inline `<style>` elements. Style injection without script injection is a
+defacement risk, not code execution.
+
+`tests/e2e/security-headers.spec.ts` asserts the headers and then listens for
+the browser's own `securitypolicyviolation` events across the app, because a
+page that reintroduces an inline script or style still looks fine locally while
+the browser blocks it in production.
+
+The rest of the policy is `img-src`, `font-src` and `connect-src` on `'self'`,
+`object-src 'none'`, `base-uri 'none'` — an injected `<base>` would silently
+repoint every relative form action and link, the login POST included — and
+`frame-ancestors 'self'` (the account-switch page narrows its own copy to
+`'none'`).
+
+One page widens it: `/embed/chapters` on the global host also admits the
+organization's own site at the root domain, with and without `www`
+(`embedParentOrigins` in `lib/tenant/urls.ts`), and drops `X-Frame-Options`,
+which can't name another origin. That parent is same-site, so `SameSite=Lax`
+sends the session into the frame — which is why the exception is one page
+chosen in middleware, and why that page's only control is a request for a
+sign-in link. See [squarespace-embed.md](squarespace-embed.md).
+
+`frame-src` is the one directive naming a third-party origin:
+`https://calendar.google.com`, because a chapter's events page embeds its
+linked Google Calendar (`src/lib/events/googleCalendar.ts`). Scoped to that
+exact host rather than opened generally, the same way `form-action` below is
+widened only to this app's own tenants.
+
+`form-action` is the one directive the cross-subdomain design forced open. It
+is `'self'` plus a wildcard over this deployment's own tenants, e.g.
+`https://*.sortitionusa.org`, because browsers apply `form-action` to the
+_whole redirect chain_ a submission follows, not just its immediate target.
+Signing in and signing out both answer a POST with a redirect to a sibling
+host, so under a bare `'self'` the browser would block them as if the form had
+targeted a third party. Widening it to our own tenants keeps the directive
+doing its real work: a form injected into a page still cannot ship what the
+visitor types to an origin we don't serve. `siblingOrigin` and
+`tenantCspSource` in `lib/tenant/urls.ts` build both halves of this.
+
+`SameSite=Lax` alone is not a substitute. It happens to make a framed page
+harmless today — the session cookie isn't sent cross-site, so an embedded
+`/admin` renders logged out — but that's a side effect of a cookie attribute,
+not a framing decision; widening the cookie to `SameSite=None` for any reason
+would silently make every authenticated page clickjackable. Lax also treats
+sibling subdomains as same-site, so it wouldn't stop one chapter framing
+another's admin. CSP `'self'` is per-origin and does.
+
+## Development and test hooks
+
+Two dev-only affordances exist, both gated behind `ENABLE_DEV_TENANT_HEADER`,
+which is set only by `wrangler dev --var` in the e2e run and the integration
+test config — never in `wrangler.jsonc`, and therefore never in a deployed
+Worker:
+
+- `X-Dev-Chapter-Slug` overrides tenant resolution for a single-host dev
+  server. The e2e suite no longer uses it — alignment is a cross-host flow, so
+  the suite runs real hostnames instead (see [testing.md](testing.md)).
+- Magic-link tokens are written to `dev_magic_link_debug` instead of being
+  emailed, and read back via `GET /api/test/last-token`. That route 404s
+  unconditionally when the flag is unset.
+  Nothing else varies by environment: the dev and test servers run https and set
+  the same cookies, with the same names and attributes, that a deployment does.

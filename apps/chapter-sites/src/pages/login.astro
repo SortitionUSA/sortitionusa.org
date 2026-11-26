@@ -1,0 +1,23 @@
+---
+import { safeReturnPath } from "../lib/tenant/urls";
+
+/**
+ * A chapter doesn't log anyone in; the global host does, and hands the
+ * browser back (docs/auth.md). Keeping the URL means every existing link,
+ * bookmark and redirect to /login still works.
+ */
+const tenant = Astro.locals.tenant;
+if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
+
+const params = new URLSearchParams({
+  chapter: tenant.chapter.slug,
+  return: safeReturnPath(Astro.url.searchParams.get("return")),
+});
+// Carried across so the global host can say what went wrong — and, for a
+// failed handoff, so it offers the form instead of silently minting another
+// one and bouncing the visitor back into the same failure.
+const error = Astro.url.searchParams.get("error");
+if (error) params.set("error", error);
+const origin = Astro.locals.origins.global();
+return Astro.redirect(`${origin}/login?${params}`, 302);
+---

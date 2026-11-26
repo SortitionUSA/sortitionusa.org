@@ -1,0 +1,214 @@
+---
+import { env } from "cloudflare:workers";
+import PublicLayout from "../layouts/PublicLayout.astro";
+import PageHeader from "../theme/components/PageHeader.astro";
+import Heading from "../theme/components/Heading.astro";
+import Button from "../theme/components/Button.astro";
+import Link from "../theme/components/Link.astro";
+import ChapterLinkIcon from "../theme/components/ChapterLinkIcon.astro";
+import { getUsersByIds } from "../lib/db/users";
+import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
+import { chapterLinkName, readChapterLinks, visibleChapterLinks } from "../lib/chapters/links";
+import { hasChapterAccess } from "../lib/rbac/authorize";
+
+const tenant = Astro.locals.tenant;
+if (tenant.kind !== "chapter") {
+  return new Response("Not found", { status: 404 });
+}
+const { chapter } = tenant;
+
+/*
+ * The same photo the home page leads with, shown here as a picture rather than
+ * as a banner: this page is about the people in it, so it gets its own width,
+ * its full height and a caption, instead of being cropped to a 360px strip
+ * behind the chapter's name.
+ */
+const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
+
+// A co-chair linked to a member shows that member's chosen name and nothing
+// else — an unnamed member is counted rather than shown by their email
+// address. See src/lib/chapters/cochairs.ts.
+const cochairs = describeCochairs(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
+const cochairCount = cochairs.names.length + cochairs.others;
+
+// The same question the members-only gate in src/middleware.ts asks, so a
+// members-only link is shown to exactly the people a closed chapter would let
+// in — and on a public chapter, to nobody else.
+const isMember = hasChapterAccess(Astro.locals.roles, chapter.id);
+const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
+---
+
+<PublicLayout title={`About · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
+  <main class="container">
+    <PageHeader title={`About ${chapter.display_name}`} />
+
+    {
+      photoUrl && (
+        <figure class="group-photo">
+          <img src={photoUrl} alt={`Members of ${chapter.display_name}`} />
+          <figcaption>{chapter.display_name}</figcaption>
+        </figure>
+      )
+    }
+
+    <section>
+      <p class="description">{chapter.description}</p>
+      {
+        chapter.goal && (
+          <p class="goal">
+            <span class="eyebrow">Goal</span>
+            {chapter.goal}
+          </p>
+        )
+      }
+    </section>
+
+    <section class="cochairs">
+      <Heading level={2}>{cochairCount === 1 ? "Co-chair" : "Co-chairs"}</Heading>
+      {
+        cochairCount === 0 ? (
+          <p class="empty">This chapter hasn't named its co-chairs yet.</p>
+        ) : (
+          <ul>
+            {cochairs.names.map((name) => (
+              <li>{name}</li>
+            ))}
+            {cochairs.others > 0 && <li class="others">{othersPhrase(cochairs.others)}</li>}
+          </ul>
+        )
+      }
+    </section>
+
+    {
+      links.length > 0 && (
+        <section class="links">
+          <Heading level={2}>Find us</Heading>
+          <ul>
+            {links.map((link) => (
+              <li>
+                <Link href={link.url} external>
+                  <ChapterLinkIcon kind={link.kind} />
+                  <span>{chapterLinkName(link)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      chapter.accepting_members === 1 && (
+        <section class="join">
+          <Button href="/signup">Join us</Button>
+        </section>
+      )
+    }
+  </main>
+</PublicLayout>
+
+<style>
+  .container {
+    padding-bottom: var(--space-6);
+  }
+
+  .group-photo {
+    margin: 0 0 var(--space-5);
+  }
+
+  .group-photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-card);
+  }
+
+  .group-photo figcaption {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .description {
+    font-size: var(--font-size-lg);
+    margin: 0 0 var(--space-3);
+  }
+
+  .goal {
+    margin: 0;
+  }
+
+  .goal .eyebrow {
+    display: block;
+  }
+
+  .cochairs {
+    margin-top: var(--space-5);
+  }
+
+  .cochairs ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .cochairs li {
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+  }
+
+  /* Not a person, so not dressed as one: it reads on from the names before it. */
+  .cochairs li.others {
+    background: none;
+    border-color: transparent;
+    padding-inline: 0;
+    color: var(--color-text-muted);
+  }
+
+  .empty {
+    color: var(--color-text-muted);
+  }
+
+  .links {
+    margin-top: var(--space-5);
+  }
+
+  .links ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* Global, because the <a> is rendered by Link, outside this scope. */
+  .links :global(a) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: border-color var(--transition);
+  }
+
+  .links :global(a:hover),
+  .links :global(a:focus-visible) {
+    border-color: var(--color-accent);
+  }
+
+  .join {
+    margin-top: var(--space-5);
+  }
+</style>

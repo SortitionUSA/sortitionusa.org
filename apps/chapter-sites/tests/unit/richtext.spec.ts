@@ -1,0 +1,294 @@
+import { describe, expect, it } from "vitest";
+import {
+  EMPTY_DOC,
+  isAllowedHref,
+  parseRichTextDoc,
+  parseRichTextJson,
+  plainTextToRichTextDoc,
+  type RichTextDoc,
+} from "../../src/lib/richtext/schema";
+import { renderRichTextDoc, richTextToPlainText } from "../../src/lib/richtext/render";
+
+function render(doc: unknown): string {
+  const result = parseRichTextDoc(doc);
+  if (!result.ok) throw new Error(`expected doc to parse: ${result.error}`);
+  return renderRichTextDoc(result.doc);
+}
+
+function paragraph(text: string): RichTextDoc {
+  return { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] };
+}
+
+describe("parseRichTextDoc rejects anything outside the allow-list", () => {
+  it("rejects a non-doc root", () => {
+    expect(parseRichTextDoc({ type: "paragraph" }).ok).toBe(false);
+    expect(parseRichTextDoc("hello").ok).toBe(false);
+    expect(parseRichTextDoc(null).ok).toBe(false);
+  });
+
+  it("rejects unknown block types", () => {
+    const result = parseRichTextDoc({ type: "doc", content: [{ type: "script" }] });
+    expect(result.ok).toBe(false);
+  });
+
+  it("rejects unknown mark types", () => {
+    const result = parseRichTextDoc({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "x", marks: [{ type: "onclick" }] }] }],
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it("rejects heading levels outside 2-4", () => {
+    for (const level of [1, 5, 0, "2"]) {
+      const result = parseRichTextDoc({
+        type: "doc",
+        content: [{ type: "heading", attrs: { level }, content: [] }],
+      });
+      expect(result.ok, `level ${String(level)} should be rejected`).toBe(false);
+    }
+  });
+
+  it("drops unknown properties rather than carrying them through", () => {
+    const result = parseRichTextDoc({
+      type: "doc",
+      content: [{ type: "paragraph", content: [], onclick: "alert(1)", style: "x" }],
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.doc.content[0]).toEqual({ type: "paragraph" });
+    }
+  });
+
+  it("caps oversized JSON before parsing it", () => {
+    const huge = JSON.stringify(paragraph("x".repeat(40_000)));
+    expect(parseRichTextJson(huge)).toEqual({ ok: false, error: "content is too large" });
+  });
+
+  it("rejects malformed JSON", () => {
+    expect(parseRichTextJson("{not json").ok).toBe(false);
+  });
+
+  it("treats blank input as an empty document", () => {
+    expect(parseRichTextJson("")).toEqual({ ok: true, doc: EMPTY_DOC });
+  });
+
+  // ProseMirror's Node.toJSON() omits `content` entirely for an empty node,
+  // so the serialized form of an untouched editor is bare `{type:"doc"}`.
+  // Rejecting that shape made every Design save fail once the editor shipped.
+  it("accepts the shape an empty ProseMirror editor serializes to", () => {
+    expect(parseRichTextJson('{"type":"doc"}')).toEqual({ ok: true, doc: EMPTY_DOC });
+  });
+
+  it("accepts empty nested nodes that omit their content array", () => {
+    const result = parseRichTextDoc({
+      type: "doc",
+      content: [
+        { type: "bullet_list" },
+        { type: "blockquote" },
+        { type: "ordered_list", content: [{ type: "list_item" }] },
+      ],
+    });
+    expect(result.ok).toBe(true);
+  });
+
+  it("still rejects a content field that is present but not an array", () => {
+    expect(parseRichTextDoc({ type: "doc", content: "nope" }).ok).toBe(false);
+  });
+});
+
+describe("isAllowedHref", () => {
+  it("allows http, https, mailto, and root-relative paths", () => {
+    expect(isAllowedHref("https://example.com/x")).toBe(true);
+    expect(isAllowedHref("http://example.com")).toBe(true);
+    expect(isAllowedHref("mailto:someone@example.com")).toBe(true);
+    expect(isAllowedHref("/location")).toBe(true);
+  });
+
+  it("rejects script-bearing and protocol-relative schemes", () => {
+    for (const href of [
+      "javascript:alert(1)",
+      "JavaScript:alert(1)",
+      "  javascript:alert(1)  ",
+      "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
+      "vbscript:msgbox(1)",
+      "//evil.example.com",
+      "file:///etc/passwd",
+      "",
+    ]) {
+      expect(isAllowedHref(href), `${href} should be rejected`).toBe(false);
+    }
+  });
+
+  it("rejects hrefs with embedded control characters", () => {
+    expect(isAllowedHref("java\nscript:alert(1)")).toBe(false);
+    expect(isAllowedHref("java\tscript:alert(1)")).toBe(false);
+    expect(isAllowedHref("java\u0000script:alert(1)")).toBe(false);
+  });
+
+  it("rejects protocol-relative hrefs written with backslashes", () => {
+    // Browsers normalize `\` to `/` while parsing, so each of these resolves
+    // offsite exactly like "//evil.com" does — checking only for a literal
+    // "//" prefix lets them through as if they were site-relative paths.
+    for (const href of ["//evil.com", "/\\evil.com", "\\\\evil.com", "\\/evil.com"]) {
+      expect(isAllowedHref(href), `${href} should be rejected`).toBe(false);
+      // Guard the reasoning too: if these ever stop resolving offsite, the
+      // rejection above is no longer load-bearing and this test is stale.
+      expect(new URL(href, "https://dc.sortitionusa.org/").origin).toBe("https://evil.com");
+    }
+    // Ordinary site-relative paths must still pass.
+    expect(isAllowedHref("/location")).toBe(true);
+  });
+});
+
+describe("renderRichTextDoc escapes everything it emits", () => {
+  it("escapes HTML metacharacters in text", () => {
+    const html = render(paragraph('<script>alert("xss")</script>'));
+    expect(html).toBe("<p>&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;</p>");
+    expect(html).not.toContain("<script>");
+  });
+
+  it("escapes single quotes and ampersands", () => {
+    expect(render(paragraph("Tom & Jerry's"))).toBe("<p>Tom &amp; Jerry&#39;s</p>");
+  });
+
+  it("renders the supported block set", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Parking" }] },
+        {
+          type: "bullet_list",
+          content: [
+            {
+              type: "list_item",
+              content: [{ type: "paragraph", content: [{ type: "text", text: "Lot A" }] }],
+            },
+          ],
+        },
+        {
+          type: "blockquote",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Note" }] }],
+        },
+      ],
+    };
+    expect(render(doc)).toBe(
+      "<h2>Parking</h2><ul><li><p>Lot A</p></li></ul><blockquote><p>Note</p></blockquote>",
+    );
+  });
+
+  it("renders marks and closes them in reverse order", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "hi", marks: [{ type: "strong" }, { type: "em" }] }],
+        },
+      ],
+    };
+    expect(render(doc)).toBe("<p><strong><em>hi</em></strong></p>");
+  });
+
+  it("renders an allowed link with rel hardening and an escaped href", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "map",
+              marks: [{ type: "link", attrs: { href: "https://example.com/?a=1&b=2" } }],
+            },
+          ],
+        },
+      ],
+    };
+    expect(render(doc)).toBe(
+      '<p><a href="https://example.com/?a=1&amp;b=2" rel="nofollow noopener noreferrer">map</a></p>',
+    );
+  });
+
+  it("refuses to parse a javascript: link at all", () => {
+    const result = parseRichTextDoc({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "click",
+              marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }],
+            },
+          ],
+        },
+      ],
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it("still refuses to emit a bad href if one reaches the renderer directly", () => {
+    // Defence in depth: simulates a row written by an older build or edited
+    // out-of-band in the database, bypassing write-time validation.
+    const smuggled = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "click",
+              marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }],
+            },
+          ],
+        },
+      ],
+    } as unknown as RichTextDoc;
+
+    const html = renderRichTextDoc(smuggled);
+    expect(html).toBe("<p>click</p>");
+    expect(html).not.toContain("javascript:");
+  });
+
+  it("renders hard breaks as void tags", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "a" }, { type: "hard_break" }, { type: "text", text: "b" }],
+        },
+      ],
+    };
+    expect(render(doc)).toBe("<p>a<br />b</p>");
+  });
+});
+
+describe("plainTextToRichTextDoc", () => {
+  it("splits blank-line-separated paragraphs and keeps single newlines as breaks", () => {
+    const doc = plainTextToRichTextDoc("one\ntwo\n\nthree");
+    expect(doc.content).toHaveLength(2);
+    expect(renderRichTextDoc(doc)).toBe("<p>one<br />two</p><p>three</p>");
+  });
+
+  it("escapes markup supplied as plain text", () => {
+    const doc = plainTextToRichTextDoc("<img src=x onerror=alert(1)>");
+    expect(renderRichTextDoc(doc)).toBe("<p>&lt;img src=x onerror=alert(1)&gt;</p>");
+  });
+
+  it("round-trips through the parser", () => {
+    const doc = plainTextToRichTextDoc("hello\n\nworld");
+    expect(parseRichTextDoc(doc).ok).toBe(true);
+  });
+});
+
+describe("richTextToPlainText", () => {
+  it("flattens a document to readable text", () => {
+    const doc = plainTextToRichTextDoc("first para\n\nsecond para");
+    expect(richTextToPlainText(doc)).toBe("first para\n\nsecond para");
+  });
+});

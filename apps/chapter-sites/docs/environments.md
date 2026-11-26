@@ -1,0 +1,347 @@
+# Setting up an environment
+
+Everything needed to stand up a deployment of this app, in the order it has to
+happen. Steps 1–3 are manual account setup; step 4 is a workflow that does the
+rest.
+
+For how the CI/CD workflows themselves fit together, see
+[`.github/workflows/README.md`](../.github/workflows/README.md).
+
+## What an environment is
+
+Three are defined, in the `env` block of `wrangler.jsonc`:
+
+|            | Worker                        | D1                               | R2                                  | Root domain                 |
+| ---------- | ----------------------------- | -------------------------------- | ----------------------------------- | --------------------------- |
+| preview    | `lcs-preview`                 | `local-chapter-sites-db-preview` | `local-chapter-sites-media-preview` | `sortitionusa-previews.dev` |
+| staging    | `local-chapter-sites-staging` | `local-chapter-sites-db-staging` | `local-chapter-sites-media-staging` | `sortitionusa.dev`          |
+| production | `local-chapter-sites`         | `local-chapter-sites-db`         | `local-chapter-sites-media`         | `sortitionusa.org`          |
+
+The top level of `wrangler.jsonc` is neither — it is the local environment for
+`npm run dev`, `npm run preview` and the test suites, and deploys nothing.
+
+Each deployed Worker resolves these at runtime:
+
+| Name                     | Kind       | Set by                                                      |
+| ------------------------ | ---------- | ----------------------------------------------------------- |
+| `DB`                     | D1 binding | `wrangler.jsonc`; database created in step 4                |
+| `CHAPTER_MEDIA`          | R2 binding | `wrangler.jsonc`; bucket created in step 4                  |
+| `ASSETS`                 | Assets     | `wrangler.jsonc`, served from `dist/client`                 |
+| `SESSION`                | KV binding | injected by `@astrojs/cloudflare`; see the note below       |
+| `ROOT_DOMAIN`            | var        | `wrangler.jsonc`                                            |
+| `GLOBAL_ADMIN_SUBDOMAIN` | var        | `wrangler.jsonc` (`chapters`)                               |
+| `RESEND_FROM_EMAIL`      | var        | `wrangler.jsonc`                                            |
+| `RESEND_FROM_NAME`       | var        | `wrangler.jsonc`; names the environment                     |
+| `RESEND_REPLY_TO_EMAIL`  | var        | optional; set in staging, unset elsewhere                   |
+| `RESEND_API_KEY`         | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc` |
+
+> **The `SESSION` KV binding is not ours.** `@astrojs/cloudflare` enables Astro
+> sessions and injects a `SESSION` KV binding at build time — you will see it in
+> every deploy's binding list. This app does not use Astro's session API; logins
+> are D1-backed (`src/lib/auth/session.ts`). Wrangler provisions the namespace
+> during the first deploy, which is why the API token below needs KV access.
+
+## 1. Cloudflare
+
+- The **zone for the root domain must already exist** on the account —
+  `sortitionusa.dev` for staging, `sortitionusa.org` for production. Staging is
+  a separate zone, not a subdomain of production, so their route patterns cannot
+  overlap.
+- Note the **Account ID** from the dashboard sidebar.
+- Create an **API token** (My Profile → API Tokens → Create Token → Custom).
+  All six permissions are required; the two zone-scoped ones are easy to miss
+  and are what fail a first deploy, because both environments declare `routes`:
+
+  | Scope   | Permission              | Needed for                                 |
+  | ------- | ----------------------- | ------------------------------------------ |
+  | Account | Workers Scripts:Edit    | `wrangler deploy`                          |
+  | Account | D1:Edit                 | create the database, migrations, seeding   |
+  | Account | Workers R2 Storage:Edit | create the media bucket                    |
+  | Account | Workers KV Storage:Edit | provision the injected `SESSION` namespace |
+  | Zone    | Zone:Read               | resolve `zone_name` to a zone id           |
+  | Zone    | Workers Routes:Edit     | bind `*.<root domain>/*` to the Worker     |
+
+  Scope the zone permissions to the environment's zone, and the account
+  permissions to the account that holds it.
+
+DNS records are step 5 — they cannot be added until the Worker exists.
+
+## 2. Resend
+
+Each environment sends from its own domain, so **each one needs verifying
+separately**. Staging deliberately does not send as `sortitionusa.org`, so its
+test traffic cannot affect the production domain's sending reputation.
+
+- Verify the environment's root domain as a sending domain and add the
+  DKIM/SPF records Resend gives you.
+- **Publish a DMARC record too.** Resend's verification covers DKIM and the
+  return-path SPF; it does not ask for DMARC, and without one a message that
+  passes both still reads as unauthenticated to Gmail and Outlook, which is
+  enough on its own to land a login link in spam. DKIM signs as the From
+  domain, so the record passes from the moment it exists:
+
+  ```
+  _dmarc.<root domain>.  TXT  "v=DMARC1; p=none; rua=mailto:<inbox>"
+  ```
+
+  Start at `p=none`, read the aggregate reports, then move to `p=quarantine`.
+  A `rua` address on a _different_ domain needs that domain's permission, or
+  the reports are discarded — for `rua=mailto:dmarc@sortitionusa.org` on
+  `sortitionusa.dev`, add
+  `sortitionusa.dev._report._dmarc.sortitionusa.org. TXT "v=DMARC1"`.
+
+- **Turn off click and open tracking** for the domain in Resend. Tracking
+  rewrites every link to a Resend-owned host, so the URL a recipient sees no
+  longer matches the sender's domain — the shape filters treat as phishing,
+  and pointless here: nobody is measuring engagement on a login link.
+- `RESEND_FROM_EMAIL` in that environment's `vars` must be an address **on the
+  verified domain** — `no-reply@sortitionusa.dev` for staging,
+  `no-reply@sortitionusa.org` for production. `sendEmail` throws on a non-2xx
+  from Resend, so a mismatch surfaces as an error on the magic-link request
+  rather than a silently unsent email. Magic links are the only way to log in,
+  so this is worth getting right before the first login attempt.
+- `RESEND_FROM_NAME` is the display name beside it, and names the environment:
+  `Sortition USA (staging)` vs `Sortition USA`. A staging login link that looks
+  identical to a production one is the kind of thing someone acts on once.
+- `RESEND_REPLY_TO_EMAIL` is optional. The From address is a no-reply on a
+  domain that need not accept mail, so a reply to it bounces; where an
+  environment has a mailbox someone reads, point replies there instead.
+  Staging sets it to `operations@sortitionusa.dev`, which is only honest once
+  `sortitionusa.dev` publishes an MX and that mailbox is monitored — until
+  then a reply invites a bounce rather than no reply at all. Production sets
+  nothing yet.
+- Give the From domain an apex `A`/`AAAA` and an `MX`. A sending domain that
+  resolves to nothing and accepts no mail is a cheap negative signal, and
+  `sortitionusa.dev` has neither today — the `MX` is also what the staging
+  reply-to above depends on.
+- Create an API key for the next step.
+
+## 3. GitHub
+
+- **Environments** (Settings → Environments), named exactly `staging` and
+  `production` — the workflows reference those names. Add required reviewers to
+  `production` if deploys should be gated.
+- **Secrets**, either at repository level or per Environment. Per Environment is
+  the right choice if the two live in different Cloudflare accounts, or if you
+  want the production token unavailable to staging runs.
+
+  | Secret                 | Value       |
+  | ---------------------- | ----------- |
+  | `CLOUDFLARE_API_TOKEN` | from step 1 |
+  | `RESEND_API_KEY`       | from step 2 |
+
+- **Variables** (Settings → Secrets and variables → Actions → _Variables_), same
+  choice of repository level or per Environment.
+
+  | Variable                | Value       |
+  | ----------------------- | ----------- |
+  | `CLOUDFLARE_ACCOUNT_ID` | from step 1 |
+
+  The account id is a variable rather than a secret deliberately: it is an
+  identifier that appears in dashboard URLs and grants nothing on its own, and
+  as a secret GitHub masks it as `***` in exactly the wrangler output you need
+  when a deploy fails. If both environments share one Cloudflare account the
+  value is identical for both, so repository level is the simpler home.
+
+  A repository-level value and an Environment one of the same name both
+  resolve, with the Environment winning — so when moving one, delete the copy
+  you are moving away from rather than leaving it behind to be picked up later.
+
+- **Branch `env/production`**, off `main`. Pushes to it deploy production.
+
+## 4. Run the bootstrap workflow
+
+Actions → **Bootstrap environment** → Run workflow. Pick the environment, give
+it the first global admin's email address, and retype the environment name to
+confirm.
+
+It creates the D1 database and R2 bucket, applies the migrations, deploys the
+Worker, stores `RESEND_API_KEY` as a Worker secret, and seeds the admin user and
+role — nothing in the UI can create a global admin from an empty database.
+
+It is strictly first-time. If the D1 database already exists it aborts before
+creating, migrating or deploying anything. See
+[the workflows README](../.github/workflows/README.md#bootstrap-is-strictly-first-time)
+for what to do if a run dies partway.
+
+**Then commit the `database_id` it prints** into that environment's
+`d1_databases[0].database_id` in `wrangler.jsonc`. The run patches only its own
+checkout; every later deploy reads the committed file and refuses to run while
+the placeholder is still there.
+
+## 5. DNS
+
+The Worker route covers the whole wildcard, but a hostname with no DNS record
+does not resolve. Add a **proxied** record (CNAME or AAAA) in the environment's
+zone for:
+
+- `chapters.<root domain>` — the global admin site
+- one per chapter subdomain, e.g. `dc.<root domain>`
+
+Then log in at `https://chapters.<root domain>` as the admin you seeded, and add
+chapters through the Chapters page. Adding a chapter is always two steps: create
+it in the UI, then add its DNS record. No redeploy is needed for a new chapter.
+
+## Branch previews
+
+`preview` is not a deployment in the sense the other two are: nothing is ever
+promoted there, so the Worker it names has no routes and serves no traffic of
+its own. CI uploads a _version_ per pull request, and each one is reachable at
+its own set of hostnames. How that works — and why it needs a second Worker —
+is [preview/README.md](../preview/README.md).
+
+Setting it up, once, in this order — the later steps need what the earlier
+ones create:
+
+1. **A zone of its own**, `sortitionusa-previews.dev` — the domain has to be
+   added to Cloudflare as a site and its nameservers pointed there, not merely
+   registered — with a **proxied wildcard** `*` DNS record. One record covers
+   every branch and every chapter, because a preview's tenants sit one label
+   deep rather than nested under the branch, which is also what keeps them
+   inside Universal SSL.
+
+2. **Enable the account's workers.dev subdomain** and note it. The preview
+   environment is the one place `preview_urls` is on, because a version's alias
+   URL is the only way the router can reach it.
+
+3. **A GitHub Environment named `preview`**, holding its own
+   `CLOUDFLARE_API_TOKEN` and `RESEND_API_KEY`. Environment secrets do not
+   inherit: a job that declares `environment: preview` sees repository-level
+   secrets and that environment's, and nothing another environment holds — so
+   a token that lives on `staging` is invisible here. Same for the
+   `CLOUDFLARE_ACCOUNT_ID` variable.
+
+   The token needs **four** of the six permissions in step 1, and neither
+   zone-scoped one: this environment declares no `routes`, so nothing it runs
+   touches the previews zone. Account → Workers Scripts:Edit (`deploy`,
+   `versions upload`, `secret put`), D1:Edit (create, migrate, seed, reset),
+   Workers R2 Storage:Edit (create the bucket), Workers KV Storage:Edit (the
+   `SESSION` namespace the adapter injects, provisioned on the first deploy).
+
+   The router is the part that needs the zone, and it is deployed by hand
+   rather than by CI — from a `wrangler login`, or a token with Zone:Read and
+   Workers Routes:Edit on `sortitionusa-previews.dev`.
+
+4. **Bootstrap the environment with `deploy: true`**, and commit the
+   `database_id` it prints, as for any other environment. The deploy is what
+   creates the Worker, which both `wrangler secret put` and `versions upload`
+   need to aim at; having no routes, what it publishes serves nothing.
+   `deploy: false` would skip the migrations, the Resend key and the admin seed
+   as well.
+
+5. **Deploy the router** and give it the shared secret. Set
+   `PREVIEW_WORKERS_SUBDOMAIN` in its config to the subdomain from step 2
+   first.
+
+   ```bash
+   npx wrangler deploy --config preview/router/wrangler.jsonc
+   printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --config preview/router/wrangler.jsonc
+   ```
+
+6. **The same secret on the app's preview Worker**, which is what makes it
+   believe a forwarded hostname. After step 4, because that is when there is a
+   Worker to put it on:
+
+   ```bash
+   printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --env preview
+   ```
+
+A pull request from a fork gets no preview: it needs the Cloudflare token,
+which GitHub withholds from a fork's run.
+
+### When a preview goes away
+
+A preview is an uploaded Worker version wearing an alias, and the alias is an
+annotation on that version — so deleting the version is what takes the hostname
+away. There is no wrangler command for it (as of 4.132 `wrangler versions`
+offers deploy, list, upload, view and the secret subcommands, and
+`versions secret delete` deletes a secret, not a version), so
+`scripts/preview-cleanup.mjs` calls the REST API, whose shape is taken from the
+client wrangler itself bundles.
+
+Two things drive it:
+
+- **Tear down a branch preview** runs when a pull request closes and deletes
+  that branch's versions.
+- **Sweep abandoned previews** runs weekly and deletes every preview with no
+  open pull request behind it. Closing is not the only way a preview stops
+  being wanted: a branch deleted without closing its pull request emits no
+  event at all, and neither does a run that failed while the repository was
+  misconfigured. The sweep asks the opposite question — what is open is what
+  survives — so nothing depends on an event having arrived.
+
+Neither touches a version without an alias. Those are the Worker's ordinary
+deploy history, including whatever is currently live.
+
+Neither touches the Worker's newest version either, because the API refuses to
+delete it. A pull request closed while its preview is the newest upload keeps
+that preview's hostname working until another branch uploads and the next
+sweep runs.
+
+Nothing else needs cleaning up: the database and the bucket are shared with
+every other preview, and the environment has no routes. Preview _data_ is a
+separate concern, below.
+
+### The shared database
+
+Every branch reads one D1. A migration on any branch therefore lands for every
+other open preview at once, and stays after that branch is abandoned — this
+repo does not hold its migrations to being backward-compatible, so treat one as
+a shared event rather than a private change.
+
+To undo one change — a branch's migration, a reset run by mistake — run
+`npm run db:events` and pick the moment before it; see
+[the workflows README](../.github/workflows/README.md#undoing-a-database-change).
+
+**Reset preview data** (Actions → Run workflow) is the way back to a clean
+slate: it drops every table, replays the migrations as they stand on the ref
+you run it from, reseeds the fixtures the browser suite uses, and grants one
+email address the global admin role so there is a way in. It only ever touches `preview`.
+
+The alternative is a database per branch, which costs one of the ten a free
+Cloudflare account gets and needs the `database_id` patched per upload.
+
+## Adding a third environment
+
+The workflows take the environment name as an input and derive everything else
+from `wrangler.jsonc`, so a new environment is mostly a config change:
+
+1. Add an `env.<name>` block to `wrangler.jsonc`. `vars`, `d1_databases` and
+   `r2_buckets` are non-inheritable in Wrangler and must be restated in full;
+   `assets`, `compatibility_date` and `compatibility_flags` are inherited.
+   Use a `database_id` placeholder of exactly
+   `REPLACE_WITH_<NAME>_D1_DATABASE_ID`, uppercased — the bootstrap and deploy
+   workflows construct that string from the environment name to detect an
+   unconfigured environment.
+2. Add `<name>` to the `environment` choices in
+   `.github/workflows/bootstrap-environment.yml`, and to the `config` job's
+   matrix in `.github/workflows/_validate.yml` so PRs check its config too.
+3. Add a caller workflow modelled on `deploy-staging.yml` if it should deploy
+   automatically, or dispatch `_deploy.yml` manually.
+4. Create the matching GitHub Environment, then work through steps 1–5 above.
+
+## Local development
+
+No Cloudflare account needed — D1 and R2 are emulated by Miniflare.
+
+```bash
+nvm use                            # Node from .nvmrc
+npm install
+npm run db:migrate:local           # applies migrations to .wrangler/state
+npm run dev                        # astro dev with real bindings via Miniflare
+```
+
+`npm run preview` builds and serves through `wrangler dev`, which is closer to
+production. For the end-to-end suite you also need a browser:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+Chapter routing in local dev falls back to the leftmost hostname label, so
+`dc.localhost:4321` resolves to the `dc` chapter. The e2e suite instead sends an
+`X-Dev-Chapter-Slug` header, gated behind `ENABLE_DEV_TENANT_HEADER`, which is
+not set in `wrangler.jsonc` and so is inert in every deployed environment.
+
+`npm run ci` runs what CI runs: lint, typecheck, unit, integration, build.

@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+test-results/
+playwright-report/
+blob-report/
+coverage/
+worker-configuration.d.ts
+
+# Scratch space for reference material (saved pages, design references).
+temp/
+.sbx

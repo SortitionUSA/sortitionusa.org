@@ -1,0 +1,83 @@
+/*
+ * Tom Select, wearing the design system.
+ *
+ * The vendor sheet is imported rather than reimplemented — it carries the
+ * dropdown positioning, the virtual scrolling and the ARIA-driven states, none
+ * of which is worth rewriting. The control itself is skinned in ./field.css,
+ * imported after it, alongside the text inputs it has to match; what is left
+ * here is the dropdown, which nothing else has.
+ */
+@import "tom-select/dist/css/tom-select.css";
+@import "./field.css";
+
+.ts-wrapper {
+  min-width: var(--control-min-width);
+}
+
+/*
+ * The chevron. Tom Select's own is in a theme sheet we don't import, and
+ * without one the control is a bordered box indistinguishable from the text
+ * inputs beside it — nothing else says a click opens a list. Drawn from two
+ * borders rather than a background image, because the CSP's `img-src` has no
+ * reason to admit `data:` for the sake of one arrow.
+ */
+.ts-wrapper.single .ts-control {
+  /* The text stops before the arrow rather than running under it. */
+  padding-right: calc(var(--control-padding-x) * 2 + 0.4em);
+}
+
+.ts-wrapper.single .ts-control::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: var(--control-padding-x);
+  width: 0.4em;
+  height: 0.4em;
+  border-right: 1.5px solid var(--color-text-muted);
+  border-bottom: 1.5px solid var(--color-text-muted);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+.ts-wrapper.single.dropdown-active .ts-control::after {
+  transform: translateY(-20%) rotate(-135deg);
+}
+
+.ts-dropdown {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  margin-top: var(--space-1);
+}
+
+.ts-dropdown .option {
+  padding: var(--space-2) var(--control-padding-x);
+}
+
+/* The wash, not the solid fill — the same distinction the secondary button
+   makes. A solid accent row under the pointer reads as already chosen. */
+.ts-dropdown .option.active {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+/*
+ * Thickened glyphs rather than a heavier weight: the dropdown is exactly as
+ * wide as the control, so a 600-weight label can be too wide for the row it
+ * sits in — the duration list's "5 hr 30 min" wraps the moment it's chosen. A
+ * shadow a fraction of an em to each side darkens the text without changing a
+ * single advance width, so choosing an option can't reflow it.
+ */
+.ts-dropdown .option[aria-selected="true"] {
+  text-shadow:
+    0.03em 0 0 currentColor,
+    -0.03em 0 0 currentColor;
+}
+
+.ts-dropdown .no-results {
+  padding: var(--space-2) var(--control-padding-x);
+  color: var(--color-text-muted);
+}

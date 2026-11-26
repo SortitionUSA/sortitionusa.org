@@ -1,0 +1,110 @@
+# Rewinds one environment's D1 database to a moment in the past, using D1's
+# Time Travel. Usually dispatched by `npm run db:events`, which lists the
+# moments worth coming back to; see scripts/db-events.mjs.
+#
+# The whole database moves, every table, including d1_migrations — so the next
+# run of anything that migrates re-applies whatever migrations its branch still
+# has. On `preview` that is every branch's data at once. On staging and
+# production the Worker is *not* rolled back with it: restoring to before a
+# migration leaves code that expects the new schema running against the old
+# one, until a deploy of matching code follows.
+#
+# A restore is itself something to undo, so the step that performs it is
+# named for db-events.mjs to find, and the moment it started is the point to
+# restore to if this run turns out to be the mistake.
+name: Restore a database
+
+# The run API returns no inputs for a dispatched run, so the title carries
+# them: db-events.mjs reads the environment back out of it to list this run
+# as an event of the right database.
+run-name: Restore ${{ inputs.environment }} to ${{ inputs.timestamp }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: The environment whose database to rewind.
+        type: choice
+        options: [preview, staging, production]
+        required: true
+      timestamp:
+        description: The moment to rewind to, as UTC RFC 3339 (2026-10-09T01:12:00Z). Within the last 30 days.
+        type: string
+        required: true
+      confirm:
+        description: Type the environment's name again to confirm everything after that moment is discarded.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# The group each environment's other database writers hold, so a restore can't
+# land between a deploy's migration and its deploy, or in the middle of a
+# preview reset. Branch preview uploads each hold a group of their own and are
+# not waited for.
+concurrency:
+  group: ${{ inputs.environment == 'preview' && 'preview-data' || format('deploy-{0}', inputs.environment) }}
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    name: Restore ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The GitHub Environment, so production's protection rules apply here as
+    # they do to a production deploy.
+    environment:
+      name: ${{ inputs.environment }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+      ENVIRONMENT: ${{ inputs.environment }}
+      TIMESTAMP: ${{ inputs.timestamp }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - name: Validate inputs
+        run: |
+          set -euo pipefail
+          if [ "$CONFIRM" != "$ENVIRONMENT" ]; then
+            echo "::error::Confirmation '$CONFIRM' does not match '$ENVIRONMENT'."
+            exit 1
+          fi
+          # UTC only: a bare local time would be read in the runner's zone,
+          # which is not the zone of whoever typed it.
+          if ! printf '%s' "$TIMESTAMP" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z$'; then
+            echo "::error::'$TIMESTAMP' is not a UTC RFC 3339 timestamp like 2026-10-09T01:12:00Z."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # The step db-events.mjs lists. `--json` is what makes it run at all in
+      # CI: without it wrangler asks "OK to proceed (y/N)" and, with nobody to
+      # answer, takes the default and restores nothing.
+      - name: Restore the database
+        run: npx wrangler d1 time-travel restore DB --env "$ENVIRONMENT" --timestamp "$TIMESTAMP" --json
+
+      - name: Summarise
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "### Database restore: $ENVIRONMENT"
+            echo
+            echo "Rewound to \`$TIMESTAMP\` (${{ job.status }})."
+            echo
+            echo "To undo it, run \`npm run db:events -- --env $ENVIRONMENT\` and pick this restore."
+            if [ "$ENVIRONMENT" != "preview" ]; then
+              echo
+              echo "The Worker was not rolled back. If the database is now behind a migration the"
+              echo "live code needs, deploy code that matches it."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

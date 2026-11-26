@@ -1,0 +1,11 @@
+---
+/** Like /login: the form lives on the global host, the chapter is a pointer. */
+const tenant = Astro.locals.tenant;
+if (tenant.kind !== "chapter" || !tenant.chapter.accepting_members) {
+  return new Response("Not found", { status: 404 });
+}
+
+const params = new URLSearchParams({ chapter: tenant.chapter.slug });
+const origin = Astro.locals.origins.global();
+return Astro.redirect(`${origin}/signup?${params}`, 302);
+---

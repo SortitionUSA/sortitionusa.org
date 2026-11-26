@@ -1,0 +1,115 @@
+import { env } from "cloudflare:workers";
+import { ActionError } from "astro:actions";
+import { z } from "astro:schema";
+import { db, defineGlobalAction } from "./_shared";
+import {
+  createChapter,
+  getChapterById,
+  getChapterBySlug,
+  setChapterDisplayName,
+  setChapterStatus,
+} from "../lib/db/chapters";
+import { grantRole, revokeRole } from "../lib/db/roles";
+import { findOrCreateUser } from "../lib/db/users";
+import { isReservedSlug } from "../lib/chapters/reservedSlugs";
+
+const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
+const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
+
+// What a chapter may be called, shared by the two actions that set it so that
+// adding a chapter and renaming one can't drift into different answers.
+// Trimmed before the length check, not after: a name of nothing but spaces
+// satisfies min(1) and then renders as a blank heading on the chapter's home
+// page, a blank label on the map, and a blank subject line in its emails.
+const DISPLAY_NAME = z.string().trim().min(1, "A chapter needs a name.").max(200);
+
+export const addChapter = defineGlobalAction("global.chapters.create", {
+  input: z.object({
+    slug: z.string().regex(SLUG_PATTERN, "Lowercase letters, numbers, hyphens only."),
+    displayName: DISPLAY_NAME,
+  }),
+  handler: async (input, context) => {
+    if (isReservedSlug(input.slug, env.GLOBAL_ADMIN_SUBDOMAIN)) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "That subdomain is reserved." });
+    }
+    const database = db(context);
+    const existing = await getChapterBySlug(database, input.slug);
+    if (existing) {
+      throw new ActionError({ code: "CONFLICT", message: "That subdomain is already in use." });
+    }
+    const chapter = await createChapter(database, { slug: input.slug, displayName: input.displayName });
+    return { success: true as const, chapterId: chapter.id };
+  },
+});
+
+/**
+ * Renames a chapter. Only the name: the slug is left alone, because it is the
+ * chapter's address rather than its title — see setChapterDisplayName.
+ */
+export const renameChapter = defineGlobalAction("global.chapters.rename", {
+  input: z.object({ chapterId: z.string(), displayName: DISPLAY_NAME }),
+  handler: async (input, context) => {
+    const database = db(context);
+    // Without this, renaming a chapter that isn't there is an UPDATE matching
+    // no rows, which reads exactly like a rename that worked: the list comes
+    // back, simply without the change.
+    const chapter = await getChapterById(database, input.chapterId);
+    if (!chapter) {
+      throw new ActionError({ code: "NOT_FOUND", message: "That chapter no longer exists." });
+    }
+    await setChapterDisplayName(database, chapter.id, input.displayName);
+    return { success: true as const };
+  },
+});
+
+export const removeChapter = defineGlobalAction("global.chapters.remove", {
+  input: z.object({ chapterId: z.string() }),
+  handler: async (input, context) => {
+    await setChapterStatus(db(context), input.chapterId, "removed");
+    return { success: true as const };
+  },
+});
+
+export const reactivateChapter = defineGlobalAction("global.chapters.reactivate", {
+  input: z.object({ chapterId: z.string() }),
+  handler: async (input, context) => {
+    await setChapterStatus(db(context), input.chapterId, "active");
+    return { success: true as const };
+  },
+});
+
+export const grantGlobalRole = defineGlobalAction("global.admins.grant", {
+  input: z.object({ email: z.email() }),
+  handler: async (input, context) => {
+    const database = db(context);
+    const target = await findOrCreateUser(database, input.email);
+    await grantRole(database, target.id, null, "admin", context.locals.user!.id);
+    return { success: true as const };
+  },
+});
+
+export const revokeGlobalRole = defineGlobalAction("global.admins.revoke", {
+  input: z.object({ userId: z.string() }),
+  handler: async (input, context) => {
+    await revokeRole(db(context), input.userId, null, "admin");
+    return { success: true as const };
+  },
+});
+
+export const grantChapterRole = defineGlobalAction("global.chapters.roles.grant", {
+  input: z.object({ chapterId: z.string(), email: z.email(), role: ROLE_ENUM }),
+  handler: async (input, context) => {
+    const database = db(context);
+    const target = await findOrCreateUser(database, input.email);
+    await grantRole(database, target.id, input.chapterId, input.role, context.locals.user!.id);
+    return { success: true as const };
+  },
+});
+
+export const revokeChapterRole = defineGlobalAction("global.chapters.roles.revoke", {
+  input: z.object({ chapterId: z.string(), userId: z.string(), role: ROLE_ENUM }),
+  handler: async (input, context) => {
+    await revokeRole(db(context), input.userId, input.chapterId, input.role);
+    return { success: true as const };
+  },
+});

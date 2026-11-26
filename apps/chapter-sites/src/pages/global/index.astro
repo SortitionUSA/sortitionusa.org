@@ -1,0 +1,102 @@
+---
+import { env } from "cloudflare:workers";
+import PublicLayout from "../../layouts/PublicLayout.astro";
+import ChapterMap, { type MappedChapter } from "../../theme/components/ChapterMap.astro";
+import { requireCapabilityAnywhere } from "../../lib/rbac/authorize";
+import { listChapters } from "../../lib/db/chapters";
+import { placeChapters } from "../../lib/map/placement";
+import ChapterList from "../../theme/components/ChapterList.astro";
+import Heading from "../../theme/components/Heading.astro";
+
+const { locals } = Astro;
+if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
+
+/*
+ * `requireCapabilityAnywhere`, not `requireCapability`: this page's subject is
+ * the organization, and the question is whether the reader holds
+ * global.chapters.map.view *somewhere* — through a role in any chapter, or
+ * globally. Every chapter role carries it, `member` included.
+ *
+ * `requireCapability` would be the wrong check rather than a stricter one. On
+ * the global host there is no chapter in `locals.tenant`, so it would drop
+ * every chapter-scoped grant and admit global admins alone — see
+ * src/lib/rbac/authorize.ts on why a missing chapter id has to mean that.
+ */
+const denied = requireCapabilityAnywhere(locals, "global.chapters.map.view");
+if (denied) return denied;
+
+/*
+ * Every active chapter, and nothing about who may read one.
+ *
+ * That is deliberate and worth being explicit about, because it is the one
+ * disclosure decision on this page. A members-only chapter is listed here by
+ * name and state to someone who holds a role in a different chapter: the map
+ * says Sortition USA has a chapter in Ohio, which is what the map is for. It
+ * links to that chapter's home page, where the chapter's own visibility rule
+ * then applies — a members-only chapter bounces a non-member to login exactly
+ * as it does from anywhere else (see src/middleware.ts). Nothing a chapter
+ * chose to keep for its members — its description, photo, events, roster —
+ * is read here; only what the registry already knows.
+ *
+ * Removed chapters are not listed, which `listChapters` handles by default.
+ */
+const chapters = await listChapters(env.DB);
+
+const { byState, placed, unplaced } = placeChapters(chapters, (chapter): MappedChapter => ({
+  slug: chapter.slug,
+  displayName: chapter.display_name,
+  url: locals.origins.chapter(chapter.slug),
+  level: chapter.chapter_level,
+}));
+---
+
+<PublicLayout title="Chapter map">
+  <main class="container">
+    <header class="hero">
+      <Heading level={1}>Sortition USA local chapters</Heading>
+      <p class="count">
+        <span class="count-number">{chapters.length}</span>
+        <span class="eyebrow">{chapters.length === 1 ? "Chapter" : "Chapters"}</span>
+      </p>
+    </header>
+
+    <ChapterMap byState={byState} />
+
+    <ChapterList placed={placed} unplaced={unplaced} />
+  </main>
+</PublicLayout>
+
+<style>
+  .container {
+    padding-bottom: var(--space-6);
+  }
+
+  .hero {
+    text-align: center;
+    padding: var(--space-5) 0 var(--space-4);
+  }
+
+  .hero :global(h1) {
+    margin: 0 0 var(--space-2);
+  }
+
+  .hero p {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .count {
+    margin-top: var(--space-4);
+  }
+
+  /* The reference's stat block: a Fraunces figure in the accent over an 11px
+     uppercase label. See docs/design-system.md on the eyebrow treatment. */
+  .count-number {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 1.875rem;
+    line-height: 1.1;
+    color: var(--color-accent);
+  }
+</style>

@@ -1,0 +1,175 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import GlobalLayout from "../../../layouts/GlobalLayout.astro";
+import Card from "../../../theme/components/Card.astro";
+import Button from "../../../theme/components/Button.astro";
+import { isGlobalAdmin } from "../../../lib/rbac/authorize";
+import { listChapters } from "../../../lib/db/chapters";
+import Heading from "../../../theme/components/Heading.astro";
+import Link from "../../../theme/components/Link.astro";
+import Field from "../../../theme/components/Field.astro";
+import FieldRow from "../../../theme/components/FieldRow.astro";
+import TextInput from "../../../theme/components/TextInput.astro";
+
+const { locals } = Astro;
+if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
+if (!locals.user) return new Response(null, { status: 302, headers: { Location: "/login" } });
+if (!isGlobalAdmin(locals.roles)) return new Response("Forbidden", { status: 403 });
+
+const chapters = await listChapters(env.DB, { includeRemoved: true });
+const rootDomain = env.ROOT_DOMAIN;
+
+// Both writes on this page can be refused — a subdomain already taken, a name
+// that is blank or too long, a chapter removed in another tab between the list
+// being rendered and the rename being submitted. Astro re-renders this page on
+// a failed action rather than redirecting, so without reading the result the
+// form simply comes back looking unchanged and the reason is never shown.
+const actionError =
+  Astro.getActionResult(actions.globalAdmin.addChapter)?.error ??
+  Astro.getActionResult(actions.globalAdmin.renameChapter)?.error;
+---
+
+<GlobalLayout title="Chapters">
+  <Heading level={1}>Chapters</Heading>
+
+  {
+    actionError && (
+      <p role="alert" class="form-error">
+        {actionError.message}
+      </p>
+    )
+  }
+
+  <section style="margin-bottom: var(--space-5);">
+    <Heading level={2}>Add a chapter</Heading>
+    <form method="POST" action={actions.globalAdmin.addChapter}>
+      <FieldRow>
+        <Field label="Subdomain" for="slug">
+          <div class="subdomain">
+            <TextInput id="slug" name="slug" placeholder="dc" required pattern="[a-z][a-z0-9-]{1,30}" />
+            <span class="subdomain-suffix">.{rootDomain}</span>
+          </div>
+        </Field>
+        <Field label="Display name" for="displayName">
+          <TextInput id="displayName" name="displayName" placeholder="DC Chapter" required />
+        </Field>
+        <Button type="submit">Add</Button>
+      </FieldRow>
+    </form>
+    <p class="hint">
+      Adding a chapter here creates its record. You'll still need to point DNS/routing at this Worker for the
+      new subdomain in the Cloudflare dashboard.
+    </p>
+  </section>
+
+  <section>
+    <Heading level={2}>All chapters</Heading>
+    <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+      {
+        chapters.map((chapter) => (
+          <Card>
+            {chapter.status === "active" ? (
+              <p>
+                <Link href={locals.origins.chapter(chapter.slug)} external>
+                  <strong>{chapter.display_name}</strong>
+                </Link>{" "}
+                — {chapter.slug}.{rootDomain} <Link href={`/api/handoff/${chapter.id}`}>Manage</Link>
+              </p>
+            ) : (
+              <p>
+                <strong>{chapter.display_name}</strong> — {chapter.slug}.{rootDomain}{" "}
+                <em>({chapter.status})</em>
+              </p>
+            )}
+            {/*
+              Renaming and removing are separate forms rather than one with two
+              submit buttons: a form posts to a single action, and these are
+              two capabilities.
+
+              The subdomain is shown above but has no input, because it isn't
+              editable — it is where the site lives, and moving it would break
+              every link to the chapter.
+            */}
+            <form
+              method="POST"
+              action={actions.globalAdmin.renameChapter}
+              style="margin-bottom: var(--space-3);"
+            >
+              <input type="hidden" name="chapterId" value={chapter.id} />
+              <FieldRow>
+                {/* Ids have to be unique across the whole list, not just this card. */}
+                <Field label="Display name" for={`displayName-${chapter.id}`}>
+                  <TextInput
+                    id={`displayName-${chapter.id}`}
+                    name="displayName"
+                    value={chapter.display_name}
+                    required
+                    maxlength="200"
+                  />
+                </Field>
+                <Button type="submit">Rename</Button>
+              </FieldRow>
+            </form>
+            <form
+              method="POST"
+              action={
+                chapter.status === "active"
+                  ? actions.globalAdmin.removeChapter
+                  : actions.globalAdmin.reactivateChapter
+              }
+            >
+              <input type="hidden" name="chapterId" value={chapter.id} />
+              <Button type="submit" variant="secondary">
+                {chapter.status === "active" ? "Remove" : "Reactivate"}
+              </Button>
+            </form>
+          </Card>
+        ))
+      }
+    </div>
+  </section>
+</GlobalLayout>
+
+<style>
+  .form-error {
+    background: var(--color-error-surface);
+    border: 1px solid var(--color-error-border);
+    color: var(--color-error-text);
+    padding: var(--space-3);
+    border-radius: var(--radius);
+  }
+
+  .hint {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  /*
+   * The domain is part of the answer, not a note about it, so it stays on the
+   * field's own line — and unbroken, since a hostname split across two lines
+   * reads as two.
+   */
+  .subdomain {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .subdomain-suffix {
+    white-space: nowrap;
+    color: var(--color-text-muted);
+  }
+
+  /*
+   * A subdomain is a word — "dc", "sf" — so the field is sized for one. A
+   * control otherwise fills its column (theme/components/field.css), which is
+   * what had been taking the whole cell and pushing the domain beside it onto
+   * a line of its own. `flex-basis` rather than a width, because the skin has
+   * already set one; shrinkable rather than fixed, so a narrow card takes it
+   * out of the field rather than out of the hostname.
+   */
+  .subdomain > :global(.field) {
+    flex: 0 1 7rem;
+  }
+</style>

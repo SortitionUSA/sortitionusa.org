@@ -1,0 +1,154 @@
+# ---------------------------------------------------------------------------
+# INTERNAL — reusable workflow. The leading underscore marks files in this
+# directory that are called by other workflows via `uses:` and are never
+# triggered on their own. Do not add `push`, `pull_request` or
+# `workflow_dispatch` triggers here.
+#
+# Callers: pull-request.yml, deploy-staging.yml, deploy-production.yml
+# ---------------------------------------------------------------------------
+name: _validate (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      run-e2e:
+        description: Run the Playwright end-to-end suite alongside `npm run ci`.
+        type: boolean
+        default: true
+      run-config-check:
+        description: Build and dry-run-deploy each wrangler environment to prove its config resolves.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  # Keeps wrangler from phoning home or prompting about telemetry on a runner.
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  ci:
+    name: lint · typecheck · unit · integration · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # worker-configuration.d.ts is generated from the wrangler bindings and
+      # is gitignored, so it has to be regenerated before anything can be
+      # type-checked. `astro check` and `tsc --noEmit` both fail without it.
+      - name: Generate Worker types
+        run: npm run cf-typegen
+
+      - run: npm run ci
+
+  e2e:
+    name: end-to-end (Playwright)
+    if: inputs.run-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Generate Worker types
+        run: npm run cf-typegen
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium (browser + system deps)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      # A cache hit restores the browser binaries but not the apt packages they
+      # link against, so those still have to be installed on every run.
+      - name: Install Chromium system deps
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      # playwright.config.ts's webServer chains build → migrate → seed →
+      # `wrangler dev --local`, so there is nothing to start by hand here.
+      # It is entirely local (Miniflare); no Cloudflare credentials involved.
+      - run: npm run test:e2e
+
+      - name: Upload Playwright output
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-output
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # When `wrangler dev` dies mid-suite, every later test fails with
+      # ERR_CONNECTION_REFUSED and the job log shows only an empty `[ERROR]`
+      # pointing at this file, which disappears with the runner.
+      - name: Upload wrangler logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wrangler-logs
+          path: ~/.config/.wrangler/logs/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  config:
+    name: wrangler config (${{ matrix.environment }})
+    if: inputs.run-config-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [preview, staging, production]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Generate Worker types
+        run: npm run cf-typegen
+
+      # @astrojs/cloudflare resolves the wrangler environment at *build* time
+      # and writes the flattened result to dist/server/wrangler.json, pointing
+      # wrangler at it via .wrangler/deploy/config.json. That is why the
+      # environment is selected with CLOUDFLARE_ENV here rather than with a
+      # `--env` flag on the deploy: by deploy time the choice is already baked
+      # into the bundle.
+      - name: Build for ${{ matrix.environment }}
+        run: npm run build
+        env:
+          CLOUDFLARE_ENV: ${{ matrix.environment }}
+
+      # `--env` on the deploy is an assertion, not a selector: wrangler fails
+      # if it disagrees with the environment the bundle was built for. The
+      # dry run therefore proves both that the env block is well-formed and
+      # that the build/deploy pair agree. It needs no Cloudflare credentials.
+      - name: Dry-run deploy
+        run: npx wrangler deploy --dry-run --env "${{ matrix.environment }}"

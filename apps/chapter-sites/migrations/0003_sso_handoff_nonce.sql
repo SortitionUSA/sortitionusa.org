@@ -1,0 +1,15 @@
+-- Binds an SSO handoff token to the browser that asked for it.
+--
+-- Minting (/api/handoff/[chapterId]) now also sets a short-lived nonce cookie
+-- scoped to the root domain and stores sha256(nonce) here; redemption
+-- (/api/auth/sso) only succeeds when the redeeming browser presents the
+-- matching nonce. Without that binding the handoff URL is a bearer token that
+-- logs in *whoever* opens it, so an attacker could mint one for their own
+-- account and get a victim to open it — silently switching the victim's
+-- browser into the attacker's session (login CSRF).
+--
+-- Nullable purely so this applies to rows already in flight when it runs.
+-- Those rows expire within 60 seconds and can never satisfy the
+-- `browser_nonce = ?` comparison redemption performs, so they are dead on
+-- arrival rather than a bypass.
+ALTER TABLE sso_handoff_tokens ADD COLUMN browser_nonce TEXT;

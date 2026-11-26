@@ -1,0 +1,103 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import GlobalLayout from "../../../layouts/GlobalLayout.astro";
+import Card from "../../../theme/components/Card.astro";
+import Button from "../../../theme/components/Button.astro";
+import { isGlobalAdmin } from "../../../lib/rbac/authorize";
+import { listGlobalAdmins } from "../../../lib/db/roles";
+import { listChapters } from "../../../lib/db/chapters";
+import { adminLabelFor } from "../../../lib/accounts/profile";
+import Heading from "../../../theme/components/Heading.astro";
+import Combobox from "../../../theme/components/Combobox.astro";
+import Field from "../../../theme/components/Field.astro";
+import FieldRow from "../../../theme/components/FieldRow.astro";
+import TextInput from "../../../theme/components/TextInput.astro";
+
+const { locals } = Astro;
+if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
+if (!locals.user) return new Response(null, { status: 302, headers: { Location: "/login" } });
+if (!isGlobalAdmin(locals.roles)) return new Response("Forbidden", { status: 403 });
+
+const db = env.DB;
+const [globalAdmins, chapters] = await Promise.all([listGlobalAdmins(db), listChapters(db)]);
+// See the same line in pages/admin/roles.astro: coordinator stays a real,
+// grantable-by-API role, just not one offered from this picker.
+const ROLES = ["admin", "editor", "member"] as const;
+---
+
+<GlobalLayout title="Global roles">
+  <Heading level={1}>Global roles</Heading>
+
+  <section style="margin-bottom: var(--space-5);">
+    <Heading level={2}>Global admins</Heading>
+    <p>Global admins can manage every chapter, add or remove chapters, and grant roles anywhere.</p>
+    <div style="display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3);">
+      {
+        globalAdmins.map((admin) => (
+          <Card>
+            <div class="admin-entry">
+              <span>{adminLabelFor(admin)}</span>
+              <form method="POST" action={actions.globalAdmin.revokeGlobalRole}>
+                <input type="hidden" name="userId" value={admin.user_id} />
+                <Button type="submit" variant="secondary">
+                  Revoke
+                </Button>
+              </form>
+            </div>
+          </Card>
+        ))
+      }
+    </div>
+    <form method="POST" action={actions.globalAdmin.grantGlobalRole}>
+      <FieldRow>
+        <Field label="Email" for="email">
+          <TextInput id="email" name="email" type="email" required />
+        </Field>
+        <Button type="submit">Grant global admin</Button>
+      </FieldRow>
+    </form>
+  </section>
+
+  <section>
+    <Heading level={2}>Grant a role on a specific chapter</Heading>
+    <p>
+      As a global admin you can grant any chapter's roles directly. To review or revoke a chapter's existing
+      roles, use "Manage" on the Chapters page to jump into that chapter's own Roles page.
+    </p>
+    <form method="POST" action={actions.globalAdmin.grantChapterRole}>
+      <FieldRow>
+        <Field label="Chapter" for="chapterId">
+          <Combobox
+            id="chapterId"
+            name="chapterId"
+            options={chapters.map((chapter) => ({ value: chapter.id, label: chapter.display_name }))}
+          />
+        </Field>
+        <Field label="Email" for="email2">
+          <TextInput id="email2" name="email" type="email" required />
+        </Field>
+        <Field label="Role" for="role">
+          <Combobox id="role" name="role" options={ROLES.map((role) => ({ value: role, label: role }))} />
+        </Field>
+        <Button type="submit">Grant</Button>
+      </FieldRow>
+    </form>
+  </section>
+</GlobalLayout>
+
+<style>
+  /*
+   * The name and the button that revokes it sit at opposite ends of the card
+   * rather than running together: with nothing between them the address reads
+   * as the button's own label. They wrap to two lines before either has to
+   * shrink, which is what a long address on a narrow card needs.
+   */
+  .admin-entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+</style>

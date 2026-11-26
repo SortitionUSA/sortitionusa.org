@@ -1,0 +1,35 @@
+---
+import "./reveal.css";
+
+/**
+ * A field the form asks about only sometimes.
+ *
+ * It follows one control by id: open while that control holds one of `equals`,
+ * closed otherwise. Closed means disabled and `inert` as well as invisible, so
+ * a submission can't carry an answer to a question the form stopped asking.
+ *
+ * The markup renders open. Everything that hides a field happens in the
+ * script, which is what leaves a browser running none of it with the whole
+ * form — every field, every one of them answerable.
+ *
+ * The form it sits in is expected to stack its fields with a `gap` of
+ * `--space-3`; a form that uses another value sets `--reveal-gap` to it, so a
+ * field closing takes exactly its own share of the spacing with it.
+ */
+interface Props {
+  when: string;
+  equals: string[];
+}
+
+const { when, equals } = Astro.props;
+---
+
+<div class="reveal" data-reveal-when={when} data-reveal-equals={equals.join(" ")}>
+  <div class="reveal-body"><slot /></div>
+</div>
+
+<script>
+  import { mountReveals } from "../../lib/forms/reveal.client";
+
+  mountReveals();
+</script>

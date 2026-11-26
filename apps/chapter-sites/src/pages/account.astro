@@ -1,0 +1,86 @@
+---
+import { actions } from "astro:actions";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "../theme/components/Button.astro";
+import Card from "../theme/components/Card.astro";
+import { MAX_DISPLAY_NAME_LENGTH } from "../lib/accounts/profile";
+import Heading from "../theme/components/Heading.astro";
+import Link from "../theme/components/Link.astro";
+import Field from "../theme/components/Field.astro";
+import TextInput from "../theme/components/TextInput.astro";
+
+// Deliberately not gated on a capability or a tenant kind: this page edits
+// only the signed-in user's own account, and they may reach it from whichever
+// host they happen to be on — a member with no role anywhere still needs to
+// be able to set their name. The action enforces the same thing server-side
+// (see defineUserAction), so this check is only about what to render.
+const { locals } = Astro;
+if (!locals.user) return Astro.redirect("/login");
+
+const chapter = locals.tenant.kind === "chapter" ? locals.tenant.chapter : null;
+const result = Astro.getActionResult(actions.account.updateProfile);
+// `locals.user` was loaded by our middleware, which runs before Astro's
+// action middleware — so on the render that follows a save it still holds the
+// old name. Prefer what the action reports it wrote.
+const displayName = result?.data?.displayName ?? locals.user.display_name;
+---
+
+<BaseLayout title="Your account" accentKey={chapter?.theme_accent_key}>
+  <main class="container" style="padding: var(--space-5) 0; max-width: 640px;">
+    <Heading level={1}>Your account</Heading>
+
+    {
+      result?.error && (
+        <p role="alert" class="form-error">
+          {result.error.message}
+        </p>
+      )
+    }
+    {result?.data?.success && <p role="status">Saved.</p>}
+
+    <Card>
+      <p style="margin-top: 0;">
+        Signed in as <strong>{locals.user.email}</strong>.
+      </p>
+
+      <form
+        method="POST"
+        action={actions.account.updateProfile}
+        style="display: flex; flex-direction: column; align-items: start; gap: var(--space-3);"
+      >
+        <Field label="Your name" for="displayName" class="name-field">
+          <TextInput
+            id="displayName"
+            name="displayName"
+            value={displayName}
+            maxlength={MAX_DISPLAY_NAME_LENGTH}
+            placeholder="Dana Ruiz"
+          />
+          <Fragment slot="hint">
+            Shown wherever your chapter names you publicly — as a co-chair, for example. Your email address is
+            never shown to visitors. Leave this blank and you simply aren't named.
+          </Fragment>
+        </Field>
+        <Button type="submit">Save</Button>
+      </form>
+    </Card>
+
+    <p style="margin-top: var(--space-4);"><Link href="/">Back to the site</Link></p>
+  </main>
+</BaseLayout>
+
+<style>
+  /* The one field in a column of otherwise self-sized items, so it says for
+     itself that it wants the width. */
+  .name-field {
+    align-self: stretch;
+  }
+
+  .form-error {
+    background: var(--color-error-surface);
+    border: 1px solid var(--color-error-border);
+    color: var(--color-error-text);
+    padding: var(--space-3);
+    border-radius: var(--radius);
+  }
+</style>

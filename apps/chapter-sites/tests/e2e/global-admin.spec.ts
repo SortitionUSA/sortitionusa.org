@@ -1,0 +1,194 @@
+import { test, expect } from "@playwright/test";
+import { chapterContext, loginAs, originFor, signupAs } from "./helpers";
+
+test("a global admin can add a chapter and see it listed", async ({ browser }) => {
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/admin/chapters");
+  await page.fill("#slug", "boston");
+  await page.fill("#displayName", "Boston Chapter");
+  await page.click('button[type="submit"]:has-text("Add")');
+
+  await page.goto("/admin/chapters");
+  await expect(page.locator("body")).toContainText("Boston Chapter");
+
+  // The new chapter is immediately routable.
+  const chapterCtx = await chapterContext(browser, "boston");
+  const chapterPage = await chapterCtx.newPage();
+  await chapterPage.goto("/");
+  await expect(chapterPage.locator("h1")).toContainText("Boston Chapter");
+
+  await context.close();
+  await chapterCtx.close();
+});
+
+test("a global admin can rename a chapter, and its site follows", async ({ browser }) => {
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/admin/chapters");
+  await page.fill("#slug", "austin");
+  await page.fill("#displayName", "Austin Chpater");
+  await page.click('button[type="submit"]:has-text("Add")');
+
+  await page.goto("/admin/chapters");
+  const card = page.locator(".card").filter({ hasText: "Austin Chpater" });
+  await card.locator('input[name="displayName"]').fill("Austin Chapter");
+  await card.locator('button:has-text("Rename")').click();
+
+  await page.goto("/admin/chapters");
+  await expect(page.locator("body")).toContainText("Austin Chapter");
+
+  // The name is the chapter's heading; the subdomain it is reached at is not
+  // part of the rename, so the site is still exactly where it was.
+  const chapterCtx = await chapterContext(browser, "austin");
+  const chapterPage = await chapterCtx.newPage();
+  await chapterPage.goto("/");
+  await expect(chapterPage.locator("h1")).toContainText("Austin Chapter");
+
+  await context.close();
+  await chapterCtx.close();
+});
+
+test("a global admin can remove a chapter, taking its site offline", async ({ browser }) => {
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/admin/chapters");
+  await page.fill("#slug", "portland");
+  await page.fill("#displayName", "Portland Chapter");
+  await page.click('button[type="submit"]:has-text("Add")');
+
+  await page.goto("/admin/chapters");
+  const card = page.locator(".card").filter({ hasText: "Portland Chapter" });
+  await card.locator('button:has-text("Remove")').click();
+
+  const chapterCtx = await chapterContext(browser, "portland");
+  const chapterPage = await chapterCtx.newPage();
+  await chapterPage.goto("/");
+  await expect(chapterPage.locator("h1")).toContainText("This site isn't available");
+
+  await context.close();
+  await chapterCtx.close();
+});
+
+test("an active chapter links to its site and to managing it; a removed one does neither", async ({
+  browser,
+}) => {
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/admin/chapters");
+  await page.fill("#slug", "denver");
+  await page.fill("#displayName", "Denver Chapter");
+  await page.click('button[type="submit"]:has-text("Add")');
+  await page.goto("/admin/chapters");
+  await page
+    .locator(".card")
+    .filter({ hasText: "Denver Chapter" })
+    .locator('button:has-text("Remove")')
+    .click();
+
+  await page.goto("/admin/chapters");
+  const removed = page.locator(".card").filter({ hasText: "Denver Chapter" });
+  await expect(removed).toContainText("(removed)");
+  await expect(removed.locator("a")).toHaveCount(0);
+
+  // The sidebar's title is the way back to the map; the menu no longer repeats it.
+  await expect(
+    page.locator(".admin-nav").getByRole("link", { name: "Sortition USA Local Chapters" }),
+  ).toHaveAttribute("href", "/");
+  await expect(page.locator(".admin-nav").getByRole("link", { name: "Chapter map" })).toHaveCount(0);
+
+  const dc = page.locator(".card").filter({ hasText: "DC Chapter" });
+  await expect(dc).not.toContainText("(active)");
+  await expect(dc.getByRole("link", { name: "DC Chapter" })).toHaveAttribute("href", originFor("dc"));
+
+  // Manage is the SSO handoff: it lands signed in on the chapter's own admin.
+  await dc.getByRole("link", { name: "Manage" }).click();
+  await expect(page).toHaveURL(`${originFor("dc")}/admin`);
+  await expect(page.locator("text=global@example.com")).toBeVisible();
+
+  await context.close();
+});
+
+test("a global admin can grant and revoke global admin", async ({ browser }) => {
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/admin/roles");
+  await page.fill("#email", "second-root@example.com");
+  await page.click('button[type="submit"]:has-text("Grant global admin")');
+
+  await page.goto("/admin/roles");
+  const card = page.locator(".card").filter({ hasText: "second-root@example.com" });
+  await expect(card).toHaveCount(1);
+
+  await card.locator('button:has-text("Revoke")').click();
+  await page.goto("/admin/roles");
+  await expect(page.locator(".card").filter({ hasText: "second-root@example.com" })).toHaveCount(0);
+
+  await context.close();
+});
+
+test("a global admin can grant a role on a specific chapter", async ({ browser }) => {
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/admin/roles");
+  await page.selectOption("#chapterId", { label: "DC Chapter" });
+  await page.fill("#email2", "granted-from-global@example.com");
+  await page.selectOption("#role", "editor");
+  // Exact match: ":has-text('Grant')" would also match "Grant global admin".
+  await page.getByRole("button", { name: "Grant", exact: true }).click();
+
+  // Verify on the chapter's own roles page.
+  const dcContext = await chapterContext(browser, "dc");
+  const dcPage = await dcContext.newPage();
+  await loginAs(dcPage, "admin@example.com");
+  await dcPage.goto("/admin/roles");
+  await expect(dcPage.locator("tbody tr", { hasText: "granted-from-global@example.com" })).toContainText(
+    "editor",
+  );
+
+  await context.close();
+  await dcContext.close();
+});
+
+test("an approval-required signup can be approved by a chapter admin", async ({ browser }) => {
+  // The SF chapter is seeded with requires_approval = 1.
+  const applicantContext = await chapterContext(browser, "sf");
+  const applicantPage = await applicantContext.newPage();
+  await signupAs(applicantPage, "sf-applicant@example.com");
+  await expect(applicantPage).toHaveURL(/\/signup\/pending/);
+
+  const adminContext = await chapterContext(browser, "chapters");
+  const adminPage = await adminContext.newPage();
+  await loginAs(adminPage, "global@example.com");
+
+  // Global admins can act on any chapter's roles page via the SSO handoff.
+  const sfContext = await chapterContext(browser, "sf");
+  const sfPage = await sfContext.newPage();
+  await loginAs(sfPage, "global@example.com");
+  await sfPage.goto("/admin/roles");
+
+  const request = sfPage.locator(".card").filter({ hasText: "sf-applicant@example.com" });
+  await expect(request).toHaveCount(1);
+  await request.locator('button:has-text("Approve")').click();
+
+  await sfPage.goto("/admin/roles");
+  // Pending queue is now empty and the applicant holds the member role.
+  await expect(sfPage.locator(".card").filter({ hasText: "sf-applicant@example.com" })).toHaveCount(0);
+  await expect(sfPage.locator("tbody tr", { hasText: "sf-applicant@example.com" })).toContainText("member");
+
+  await applicantContext.close();
+  await adminContext.close();
+  await sfContext.close();
+});

@@ -1,0 +1,145 @@
+import { test, expect, type BrowserContext, type Page } from "@playwright/test";
+import {
+  ALIGNMENT_STAMP_COOKIE,
+  GLOBAL_ORIGIN,
+  SESSION_COOKIE,
+  SSO_HINT_COOKIE,
+  chapterContext,
+  loginAs,
+  originFor,
+} from "./helpers";
+
+/**
+ * Chapters take their sessions from the global host without anyone clicking
+ * anything: each one compares its own stamp against the hint the global host
+ * writes on every login and logout, and goes to ask when it's behind. See
+ * src/lib/auth/alignment.ts and docs/auth.md.
+ */
+
+async function cookieNames(context: BrowserContext, slug: string): Promise<string[]> {
+  return (await context.cookies(originFor(slug))).map((c) => c.name);
+}
+
+async function isSignedInOn(page: Page, slug: string, email: string): Promise<boolean> {
+  await page.goto(`${originFor(slug)}/admin`);
+  return (
+    page.url().startsWith(`${originFor(slug)}/admin`) &&
+    (await page.locator("body").innerText()).includes(email)
+  );
+}
+
+test("a chapter you've never visited signs you in from the global host", async ({ browser }) => {
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  // No handoff link, no click: just the chapter's own URL.
+  await page.goto(`${originFor("nyc")}/admin`);
+
+  await expect(page).toHaveURL(`${originFor("nyc")}/admin`);
+  await expect(page.locator("body")).toContainText("global@example.com");
+  expect(await cookieNames(context, "nyc")).toContain(SESSION_COOKIE);
+
+  // The hint is domain-wide; the stamp that records the alignment is not.
+  expect(await cookieNames(context, "nyc")).toContain(SSO_HINT_COOKIE);
+  expect(await cookieNames(context, "nyc")).toContain(ALIGNMENT_STAMP_COOKIE);
+  expect(await cookieNames(context, "dc")).not.toContain(ALIGNMENT_STAMP_COOKIE);
+
+  await context.close();
+});
+
+test("a visitor who has never signed in anywhere is left alone", async ({ browser }) => {
+  // The reason the hint has to be a stamp rather than a flag: with no hint at
+  // all there is nothing to sync, and public pages must not detour through the
+  // global host for every anonymous reader and crawler.
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+
+  const res = await page.goto("/");
+  expect(res!.status()).toBe(200);
+  await expect(page).toHaveURL(`${originFor("dc")}/`);
+  expect(await cookieNames(context, "dc")).toHaveLength(0);
+
+  await context.close();
+});
+
+test("a chapter you have no business in refuses you, once", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  // admin@example.com runs DC and holds nothing on SF.
+  await page.goto(`${originFor("sf")}/`);
+
+  await expect(page).toHaveURL(`${originFor("sf")}/`);
+  expect(await cookieNames(context, "sf")).not.toContain(SESSION_COOKIE);
+  // Stamped even though it was turned away — otherwise the next request would
+  // bounce straight back out, forever.
+  expect(await cookieNames(context, "sf")).toContain(ALIGNMENT_STAMP_COOKIE);
+
+  // Still refused, still no loop, and DC is untouched.
+  const again = await page.goto(`${originFor("sf")}/`);
+  expect(again!.status()).toBe(200);
+  expect(await isSignedInOn(page, "dc", "admin@example.com")).toBe(true);
+
+  await context.close();
+});
+
+test("logging out of one chapter logs you out of all of them", async ({ browser }) => {
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  // Collect sessions on two chapters by visiting them.
+  expect(await isSignedInOn(page, "dc", "global@example.com")).toBe(true);
+  expect(await isSignedInOn(page, "nyc", "global@example.com")).toBe(true);
+
+  await page.goto(`${originFor("dc")}/admin`);
+  await page.click('form[action="/api/auth/logout"] button[type="submit"]');
+
+  // The other chapter's cookie still exists, but the row behind it is gone —
+  // so the next visit finds nothing, and alignment confirms it.
+  await page.goto(`${originFor("nyc")}/admin`);
+  await expect(page).toHaveURL(new RegExp(`^${GLOBAL_ORIGIN}/login`));
+
+  // And so is the global host's own session.
+  await page.goto(`${GLOBAL_ORIGIN}/`);
+  await expect(page).toHaveURL(new RegExp(`^${GLOBAL_ORIGIN}/login`));
+
+  await context.close();
+});
+
+test("alignment asks before handing a chapter to a different account", async ({ browser }) => {
+  // The shared-browser case: this browser last used DC as one person, holds no
+  // session there now, and the global host has since signed in as someone
+  // else. Nothing was clicked on DC, so it has to ask.
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+
+  await loginAs(page, "admin@example.com");
+  await page.goto(`${originFor("dc")}/admin`);
+  await page.click('form[action="/api/auth/logout"] button[type="submit"]');
+
+  // A different person signs in on the global host.
+  await page.goto(`${GLOBAL_ORIGIN}/login`);
+  await loginAs(page, "coordinator@example.com");
+
+  await page.goto(`${originFor("dc")}/admin`);
+  await expect(page.locator("h1")).toHaveText("Confirm sign-in");
+  await expect(page.locator(".card")).toContainText("coordinator@example.com");
+  // The prompt has no session to name here, and must not fall back to the
+  // remembered browser's owner: on a shared machine that hands whoever is
+  // holding it the address of the person who used it last. Mirrors the
+  // regression test in tests/integration/sso-handoff.spec.ts. Checked against
+  // the whole page because the cancel link names them too, not just the card.
+  await expect(page.locator("body")).not.toContainText("admin@example.com");
+  expect(await cookieNames(context, "dc")).not.toContain(SESSION_COOKIE);
+
+  // Confirming completes the same handoff, and the chapter is now theirs.
+  await page.click('form[action="/api/auth/sso"] button[type="submit"]');
+  expect(await cookieNames(context, "dc")).toContain(SESSION_COOKIE);
+  await page.goto(`${originFor("dc")}/admin`);
+  await expect(page.locator("body")).toContainText("coordinator@example.com");
+
+  await context.close();
+});

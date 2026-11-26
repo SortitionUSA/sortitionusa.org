@@ -1,0 +1,144 @@
+---
+import Link from "./Link.astro";
+import NavMenu from "./NavMenu.astro";
+import { accessibleAdminNav, isGlobalAdmin } from "../../lib/rbac/authorize";
+import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
+
+/**
+ * The bar above a public page: the Sortition USA mark on the global host, a
+ * chapter's own navigation on a chapter host, and the way back to the admin
+ * side for anyone who has one.
+ *
+ * The admin link is offered only to someone an admin page would actually let
+ * in — asked the same way each of those pages asks it, so the header can't
+ * advertise a 403.
+ *
+ * The global host has no nav: its root *is* the map, and there is nowhere else
+ * on it to go. So for a viewer with no admin area its bar is the mark alone,
+ * and on the tenant-unavailable page — neither host — there is nothing to put
+ * in a bar at all, and it renders as nothing rather than as an empty strip.
+ */
+const { tenant, roles, user } = Astro.locals;
+
+/** Where this viewer's admin area is, or null if they haven't got one. */
+function adminPath(): string | null {
+  if (!user) return null;
+  if (tenant.kind === "global") return isGlobalAdmin(roles) ? "/admin" : null;
+  if (tenant.kind === "chapter") {
+    return accessibleAdminNav(roles, tenant.chapter.id).length > 0 ? "/admin" : null;
+  }
+  return null;
+}
+
+const adminHref = adminPath();
+
+/*
+ * The mark is the organization's, so it belongs on the organization's host and
+ * not on a chapter's, where the chapter's own name leads the page.
+ */
+const showLogo = tenant.kind === "global";
+
+const chapter = tenant.kind === "chapter" ? tenant.chapter : null;
+const here = Astro.url.pathname;
+
+/*
+ * The chapter's name is the way home from every page except the home page,
+ * where the hero repeats it a few hundred pixels lower down. Printing it twice
+ * is how a header stops reading as navigation and starts reading as a title
+ * that got stuck to the top of the screen.
+ */
+const showHomeLink = here !== "/";
+---
+
+{
+  (showLogo || chapter || adminHref) && (
+    <header class:list={["site-header", { "with-logo": showLogo }]}>
+      {showLogo && (
+        <Link href="/" class="site-logo">
+          {/* Intrinsic size given so the 160px-tall bar doesn't reflow once
+              the image lands; the file carries its own margin, which is why
+              the bar itself needs almost no padding. */}
+          <img src="/logo.png" alt="Sortition USA" width="1500" height="529" />
+        </Link>
+      )}
+      {chapter && (
+        <>
+          {showHomeLink && (
+            <Link href="/" class="site-title">
+              {chapter.display_name}
+            </Link>
+          )}
+          <NavMenu label="Chapter" items={CHAPTER_NAV} direction="row" />
+        </>
+      )}
+      {adminHref && (
+        <div class="site-header-actions">
+          <Link href={adminHref}>Admin</Link>
+        </div>
+      )}
+    </header>
+  )
+}
+
+<style>
+  .site-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--font-size-sm);
+    /* A chapter's bar carries text rather than a 160px image, so it takes the
+       page's own padding; only the logo bar gets the marketing site's. */
+    padding: var(--space-3) var(--space-4);
+  }
+
+  /* Sizing follows the marketing site's header (see
+     docs/design-system.md#header): a logo capped at 160px with barely any
+     padding around it, 45px once there isn't room for that. The padding is
+     that small on purpose — the image carries its own margin. */
+  .site-header.with-logo {
+    padding: 0.1vw 3vw;
+  }
+
+  /* Keeps the admin link at the right end whether or not a logo precedes it. */
+  .site-header-actions {
+    margin-left: auto;
+  }
+
+  .site-logo {
+    display: block;
+    line-height: 0;
+  }
+
+  .site-logo img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 160px;
+  }
+
+  /* The name is the chapter's own, so it is set in the display face like the
+     headings are — but at body size, because it names the site rather than the
+     page. */
+  .site-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--font-size-base);
+    letter-spacing: var(--letter-spacing-heading);
+    color: var(--color-text);
+  }
+
+  @media (max-width: 767px) {
+    .site-logo img {
+      max-height: 45px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .site-header:not(.with-logo) {
+      padding: var(--space-3);
+    }
+  }
+</style>

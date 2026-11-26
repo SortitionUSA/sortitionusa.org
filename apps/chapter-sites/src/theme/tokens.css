@@ -1,0 +1,219 @@
+/*
+ * The one place visual values live.
+ *
+ * The reference is the chapter map at sortitionusa.org/chapter-map — a warm
+ * cream page carrying white cards, a forest-green accent, DM Sans body copy and
+ * Fraunces display type. docs/design-system.md records what was taken from it,
+ * what was deliberately not, and how the derived values were derived. Restyling
+ * means editing this file (and the primitives in ./components), not hunting
+ * through every page.
+ *
+ * Colour tokens are literal hex rather than aliases into a ramp
+ * (`var(--green-700)` and friends). The magic-link email and the sign-in
+ * confirmation page build HTML as strings and can't resolve custom properties,
+ * so they read the literals out of ./tokens.ts — a token defined as a var()
+ * would put that var() into an email as text. tests/unit/theme-tokens.spec.ts
+ * enforces both halves: the mirror matches, and a mirrored value is never a
+ * var().
+ */
+:root {
+  /* Surfaces. The page is tinted and the cards are white, not the other way
+     round — this inversion is the reference's defining move, and it's what
+     lets a card separate from the ground on a 1px border alone. */
+  --color-background: #faf7f2;
+  --color-surface: #ffffff;
+
+  /* Warm neutrals, not greys: both carry the cream's yellow. A neutral grey
+     reads as dirty against #faf7f2 rather than as a lighter version of it, so
+     these two have to move with --color-background if it ever changes. */
+  --color-text: #1a1a1a;
+  --color-text-muted: #6b6560;
+  --color-border: #e5e0da;
+
+  /* The accent, in the three ways it gets used: as a fill, as a hovered fill,
+     and as a wash behind accent-coloured text. A chapter overrides all three
+     together — BaseLayout sets them from ./palette.ts, so a chapter that
+     repoints only the base would hover to the wrong green. */
+  --color-accent: #2d5f3a;
+  --color-accent-hover: #3a7a4d;
+  --color-accent-soft: #e8f0ea;
+  --color-accent-contrast: #ffffff;
+
+  /* The gold from the wordmark. A highlight, never an accent: at 2.2:1 on
+     white it can fill a badge or carry dark text, but it can never be a
+     button that says something in white — hence the paired contrast token. */
+  --color-highlight: #d4a853;
+  --color-highlight-contrast: #1a1a1a;
+
+  /* Form and action errors. Distinct from the accent because a chapter can
+     repoint --color-accent at anything in the palette, including a red, and
+     an error still has to read as one. */
+  --color-error-surface: #fdf2f2;
+  --color-error-border: #f5d5d5;
+  --color-error-text: #c0392b;
+
+  /* Both families name the real face first and fall through to what's already
+     installed. Neither is self-hosted yet, so today headings render Georgia —
+     the closest universal stand-in for Fraunces. Adding the woff2 files under
+     public/ is all it takes; the CSP already allows font-src 'self', while a
+     Google Fonts stylesheet would need style-src widened and is out. */
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+
+  /* Both headings are fluid and share a 28px floor: on a phone a page title and
+     a section title are the same size, and only the ceiling separates them. */
+  --font-size-h1: clamp(1.75rem, 5vw, 2.5rem);
+  --font-size-h2: clamp(1.75rem, 4vw, 2.125rem);
+  --font-size-h3: 1.3125rem;
+  --font-size-lg: 1.1875rem;
+  --font-size-base: 0.9375rem;
+  --font-size-sm: 0.8125rem;
+  --font-size-eyebrow: 0.6875rem;
+
+  --line-height-body: 1.6;
+  --line-height-heading: 1.15;
+  --letter-spacing-heading: -0.025em;
+  --letter-spacing-eyebrow: 0.14em;
+
+  /*
+   * Form controls. Three of them — a text field, Tom Select's wrapper and
+   * flatpickr's input — have to read as one control, and no two can share a
+   * class: two are elements a vendor script builds at runtime. So the values
+   * they agree on live here, and each skin in ./components/field.css reads
+   * them rather than restating a padding that then drifts by 2px.
+   */
+  --control-padding-y: 0.5rem;
+  --control-padding-x: 0.75rem;
+  --control-min-width: 12rem;
+
+  /* The height of a control and of a button, stated rather than left to fall
+     out of padding and whatever leading the font happens to give an input.
+     A field row has to line a button up against the controls beside it, and
+     it can only do the arithmetic if both numbers are written down. */
+  --control-height: 2.25rem;
+  --button-height: 2.6875rem;
+
+  /* A label to the control it names. The label's own line box already leaves
+     a few pixels of leading under the text, so this is the nudge on top of
+     it — enough that the words aren't resting on the field's border, little
+     enough that the pair still reads as one thing rather than two. */
+  --field-label-gap: var(--space-1);
+
+  /* A ring, not a fill: a focused control still has to read as an input. The
+     wash is a var() so a chapter's accent moves the ring with it. */
+  --control-focus-ring: 0 0 0 2px var(--color-accent-soft);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+
+  /* Radius scales with the size of the thing. --radius is the unqualified
+     default for controls; what used to be the only radius is now --radius-sm. */
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-pill: 999px;
+
+  /* Wide, soft, barely there — a card is lifted, not floating. Always paired
+     with the 1px border: on the cream ground a shadow alone leaves the top
+     edge of a card looking blurry rather than defined. */
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.07);
+  --shadow-overlay: 0 4px 12px rgba(0, 0, 0, 0.15);
+  --shadow-raised: 0 8px 30px rgba(0, 0, 0, 0.18);
+
+  --transition: 0.2s ease;
+  --transition-fast: 0.12s ease;
+  /* Eased at both ends, and a touch longer: the one transition that moves the
+     page around it rather than repainting in place (src/theme/components/reveal.css). */
+  --transition-reveal: 0.24s ease-in-out;
+
+  --max-width: 840px;
+  --max-width-narrow: 640px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-body);
+  /* The reference sets this, and at 15px DM Sans it visibly matters. */
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: var(--line-height-heading);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+}
+
+h3 {
+  font-size: var(--font-size-h3);
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+/* Underline on hover only — the reference keeps link runs quiet until pointed
+   at, relying on the accent colour to mark them the rest of the time. Anywhere
+   a link sits mid-sentence in rendered rich text, set the underline back:
+   colour alone isn't an affordance inside a paragraph. */
+a:hover,
+a:focus {
+  text-decoration: underline;
+}
+
+/*
+ * The 11px uppercase label above a stat, a card's contents or a chapter title.
+ * The reference's most identifiable typographic move, and what makes a stack of
+ * plain cards read as designed rather than as a form.
+ */
+.eyebrow {
+  font-size: var(--font-size-eyebrow);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-eyebrow);
+  color: var(--color-text-muted);
+}
+
+.container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+/* Forms and single-purpose screens sit in the narrower of the two columns. */
+.container-narrow {
+  max-width: var(--max-width-narrow);
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .container,
+  .container-narrow {
+    padding: 0 var(--space-3);
+  }
+}

@@ -1,0 +1,35 @@
+name: Deploy to staging
+
+on:
+  push:
+    branches:
+      - main
+  # Lets you redeploy the current main without an empty commit.
+  workflow_dispatch:
+
+# One deploy to staging at a time, and never cancelled: a run killed between
+# `d1 migrations apply` and `wrangler deploy` leaves a migrated database in
+# front of the previous Worker. The group covers validation too, so a slow
+# validate cannot hold an older tree back and then deploy it over a newer one
+# that overtook it. `bootstrap-environment.yml` joins the same group.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  validate:
+    name: Validate
+    uses: ./.github/workflows/_validate.yml
+
+  deploy:
+    name: Deploy
+    needs: validate
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: staging
+      url: https://chapters.sortitionusa.dev
+    secrets: inherit

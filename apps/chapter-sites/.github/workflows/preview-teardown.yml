@@ -1,0 +1,59 @@
+# Deletes a branch's preview when its pull request closes.
+#
+# A preview is an uploaded Worker version wearing an alias, and the alias is an
+# annotation on that version, so deleting the version is what takes the
+# hostname away. Nothing else has to be cleaned up: the database and the bucket
+# are shared with every other preview, and this environment has no routes.
+#
+# Except the Worker's newest version, which the API refuses to delete: when
+# this branch uploaded last, its preview is left for the sweep to take once
+# something newer exists.
+#
+# Closing is not the only way a preview stops being wanted — a branch deleted
+# without closing its pull request emits nothing at all — so this is paired
+# with preview-sweep.yml rather than relied on alone.
+name: Tear down a branch preview
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+# Shares pull-request.yml's group so a close that lands mid-run waits for its
+# upload, rather than deleting first and leaving the upload to land after.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  teardown:
+    name: Delete the preview
+    # Forks never got a preview — the upload is skipped for them — so there is
+    # nothing here to delete either.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: preview
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      PREVIEW_WORKER_NAME: lcs-preview
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # No `npm ci`: the cleanup talks to the REST API with nothing but node's
+      # own fetch, and installing the tree to delete one version is a minute
+      # spent for nothing.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Delete the versions wearing this branch's alias
+        run: |
+          set -euo pipefail
+          alias=$(node scripts/preview-alias.mjs "$HEAD_REF" "$PREVIEW_WORKER_NAME")
+          node scripts/preview-cleanup.mjs --worker "$PREVIEW_WORKER_NAME" --alias "$alias"

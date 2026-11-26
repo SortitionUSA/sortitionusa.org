@@ -12,6 +12,9 @@ import {
   type WorkflowRun,
 } from "../../scripts/db-events.mjs";
 
+/** The repository root's, not this project's: GitHub reads workflows from there only. */
+const WORKFLOWS = new URL("../../../../.github/workflows/", import.meta.url);
+
 const source = (workflow: string) => SOURCES.find((s) => s.workflow === workflow)!;
 
 function job(steps: WorkflowJob["steps"], id = 1): WorkflowJob {
@@ -35,9 +38,9 @@ describe("which steps are database events", () => {
    */
   it("names steps that exist in the workflows they name", () => {
     // A step in a reusable workflow the named one calls counts: the deploys
-    // migrate inside _deploy.yml, and the API reports its steps as theirs.
+    // migrate inside _chapter-sites-deploy.yml, and the API reports its steps as theirs.
     const withCalled = (workflow: string): string => {
-      const yaml = readFileSync(`.github/workflows/${workflow}`, "utf8");
+      const yaml = readFileSync(new URL(workflow, WORKFLOWS), "utf8");
       const called = [...yaml.matchAll(/uses: \.\/\.github\/workflows\/(\S+\.yml)/g)].map((m) => m[1]!);
       return [yaml, ...called.map(withCalled)].join("\n");
     };
@@ -47,7 +50,7 @@ describe("which steps are database events", () => {
   });
 
   it("takes the moment the step started, in UTC", () => {
-    const [event] = eventsFromRun(source("pull-request.yml"), PR_RUN, [
+    const [event] = eventsFromRun(source("chapter-sites-pull-request.yml"), PR_RUN, [
       job([
         {
           name: "Build for preview",
@@ -73,7 +76,7 @@ describe("which steps are database events", () => {
   });
 
   it("keeps a failed step, which may have got partway, and drops one that never ran", () => {
-    const failed = eventsFromRun(source("pull-request.yml"), PR_RUN, [
+    const failed = eventsFromRun(source("chapter-sites-pull-request.yml"), PR_RUN, [
       job([
         {
           name: "Apply D1 migrations",
@@ -94,13 +97,13 @@ describe("which steps are database events", () => {
       },
       { name: "Apply D1 migrations", status: "queued", conclusion: null, started_at: null },
     ]) {
-      expect(eventsFromRun(source("pull-request.yml"), PR_RUN, [job([step])])).toEqual([]);
+      expect(eventsFromRun(source("chapter-sites-pull-request.yml"), PR_RUN, [job([step])])).toEqual([]);
     }
   });
 
   it("lists every attempt of a re-run job", () => {
     const step = { name: "Apply D1 migrations", status: "completed", conclusion: "success" };
-    const events = eventsFromRun(source("pull-request.yml"), PR_RUN, [
+    const events = eventsFromRun(source("chapter-sites-pull-request.yml"), PR_RUN, [
       job([{ ...step, started_at: "2026-10-09T01:00:00Z" }], 1),
       job([{ ...step, started_at: "2026-10-09T02:00:00Z" }], 2),
     ]);
@@ -109,7 +112,7 @@ describe("which steps are database events", () => {
 });
 
 describe("a restore's environment", () => {
-  const restore: EventSource = source("restore-database.yml");
+  const restore: EventSource = source("chapter-sites-restore-database.yml");
 
   it("is read from the run's title, the only place a dispatched run keeps it", () => {
     expect(environmentOf(restore, { id: 1, display_title: "Restore staging to 2026-10-09T01:00:00Z" })).toBe(
@@ -133,8 +136,8 @@ describe("a restore's environment", () => {
     ).toEqual([]);
   });
 
-  it("matches the run-name restore-database.yml gives itself", () => {
-    const yaml = readFileSync(".github/workflows/restore-database.yml", "utf8");
+  it("matches the run-name chapter-sites-restore-database.yml gives itself", () => {
+    const yaml = readFileSync(new URL("chapter-sites-restore-database.yml", WORKFLOWS), "utf8");
     expect(yaml).toContain("run-name: Restore ${{ inputs.environment }} to ${{ inputs.timestamp }}\n");
   });
 });

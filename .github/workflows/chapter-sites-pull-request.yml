@@ -5,27 +5,58 @@
 # The preview *uploads* a version and never promotes one, so nothing here
 # changes what any deployed Worker serves. The preview environment has no
 # routes for that reason.
-name: Pull request
+name: Chapter sites · Pull request
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
 
 # Superseded pushes to the same PR are pointless to keep running, and the alias
-# would only be reassigned by the next one anyway. preview-teardown.yml joins
-# the group, so a close waits out validation as well as the upload — otherwise
-# a PR closed mid-validation is torn down first and then uploaded to.
+# would only be reassigned by the next one anyway.
+# chapter-sites-preview-teardown.yml joins the group, so a close waits out
+# validation as well as the upload — otherwise a PR closed mid-validation is
+# torn down first and then uploaded to.
 concurrency:
-  group: preview-${{ github.event.pull_request.number }}
+  group: chapter-sites-preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  # Runs on every pull request rather than filtering the trigger by path. A
+  # required check whose workflow never starts stays pending forever, so a PR
+  # touching only another project could never merge; a job skipped by `if`
+  # reports success instead. Listed through the API, which needs no checkout
+  # and no third-party action.
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - id: diff
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          if grep -qE '^(apps/chapter-sites/|\.github/workflows/_?chapter-sites-)' <<< "$files"; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing under apps/chapter-sites changed; skipping its validation and preview."
+          fi
+
   validate:
     name: Validate
-    uses: ./.github/workflows/_validate.yml
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    uses: ./.github/workflows/_chapter-sites-validate.yml
     # No `secrets: inherit` — validation is entirely local (Miniflare) and must
     # stay credential-free so it is also safe on pull requests from forks.
 
@@ -41,8 +72,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
-      name: preview
+      name: chapter-sites-preview
       url: ${{ steps.alias.outputs.url }}
+    defaults:
+      run:
+        working-directory: apps/chapter-sites
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -58,8 +92,9 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .nvmrc
+          node-version-file: apps/chapter-sites/.nvmrc
           cache: npm
+          cache-dependency-path: apps/chapter-sites/package-lock.json
 
       - run: npm ci
 

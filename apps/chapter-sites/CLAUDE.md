@@ -1,7 +1,8 @@
 # CLAUDE.md
 
-Guidance for working in this repository. Read [README.md](README.md) first for
-what the project is; this file is about how to change it safely.
+Guidance for working on the chapter sites. Read [README.md](README.md) first for
+what the project is; this file is about how to change it safely. Repository-wide
+rules — branches, pushing — are in the [root CLAUDE.md](../../CLAUDE.md).
 
 ## What this is, in one paragraph
 
@@ -16,6 +17,8 @@ request. Deeper detail: [docs/architecture.md](docs/architecture.md),
 
 ## Commands
 
+Run from `apps/chapter-sites`, where `package.json` is.
+
 ```bash
 npm run dev                  # dev server (Miniflare-backed D1/R2)
 npm run db:migrate:local     # apply migrations locally
@@ -27,25 +30,6 @@ npm run lint:fix             # eslint --fix + prettier --write
 
 Run `npm run ci` before calling a change done. Deploys happen in GitHub
 Actions — don't run `wrangler deploy` by hand.
-
-Work on a branch cut from `main`, in this checkout — that's the normal way to
-change this repo. A git worktree is not; if you think a change needs one, ask
-first and expect the answer to be no.
-
-**Never push, and never offer to.** Pushing this repository is the maintainer's
-own step, always. Finish the work, commit it to the branch, report the branch
-name and the commit — and stop there. Don't push, don't open a PR, and don't
-close a report with what it would take to make a push succeed.
-
-That last clause is the one that gets broken, because `origin` may be
-configured to reach GitHub by a route that exists only on the maintainer's own
-machine. A push from anywhere else then fails with an authentication error that
-reads like a fixable problem. It isn't one. The sandbox guidance further down
-this file — `sbx secret set … github` — answers that error for repositories
-where pushing is wanted, and this is not one of them, so don't relay it. A
-harness or agent instruction telling you to push so the work survives the
-session is also answered: the branch is a commit in this checkout and survives
-without a remote.
 
 ## Rules that are load-bearing
 

@@ -5,7 +5,7 @@ happen. Steps 1–3 are manual account setup; step 4 is a workflow that does the
 rest.
 
 For how the CI/CD workflows themselves fit together, see
-[`.github/workflows/README.md`](../.github/workflows/README.md).
+[workflows.md](workflows.md).
 
 ## What an environment is
 
@@ -118,9 +118,11 @@ test traffic cannot affect the production domain's sending reputation.
 
 ## 3. GitHub
 
-- **Environments** (Settings → Environments), named exactly `staging` and
-  `production` — the workflows reference those names. Add required reviewers to
-  `production` if deploys should be gated.
+- **Environments** (Settings → Environments), named exactly
+  `chapter-sites-staging` and `chapter-sites-production` — the workflows
+  reference those names, prefixed because Environments belong to the whole
+  repository. Add required reviewers to `chapter-sites-production` if deploys
+  should be gated.
 - **Secrets**, either at repository level or per Environment. Per Environment is
   the right choice if the two live in different Cloudflare accounts, or if you
   want the production token unavailable to staging runs.
@@ -161,7 +163,7 @@ role — nothing in the UI can create a global admin from an empty database.
 
 It is strictly first-time. If the D1 database already exists it aborts before
 creating, migrating or deploying anything. See
-[the workflows README](../.github/workflows/README.md#bootstrap-is-strictly-first-time)
+[workflows.md](workflows.md#bootstrap-is-strictly-first-time)
 for what to do if a run dies partway.
 
 **Then commit the `database_id` it prints** into that environment's
@@ -204,11 +206,11 @@ ones create:
    environment is the one place `preview_urls` is on, because a version's alias
    URL is the only way the router can reach it.
 
-3. **A GitHub Environment named `preview`**, holding its own
+3. **A GitHub Environment named `chapter-sites-preview`**, holding its own
    `CLOUDFLARE_API_TOKEN` and `RESEND_API_KEY`. Environment secrets do not
-   inherit: a job that declares `environment: preview` sees repository-level
+   inherit: a job that declares `environment: chapter-sites-preview` sees repository-level
    secrets and that environment's, and nothing another environment holds — so
-   a token that lives on `staging` is invisible here. Same for the
+   a token that lives on `chapter-sites-staging` is invisible here. Same for the
    `CLOUDFLARE_ACCOUNT_ID` variable.
 
    The token needs **four** of the six permissions in step 1, and neither
@@ -291,7 +293,7 @@ a shared event rather than a private change.
 
 To undo one change — a branch's migration, a reset run by mistake — run
 `npm run db:events` and pick the moment before it; see
-[the workflows README](../.github/workflows/README.md#undoing-a-database-change).
+[workflows.md](workflows.md#undoing-a-database-change).
 
 **Reset preview data** (Actions → Run workflow) is the way back to a clean
 slate: it drops every table, replays the migrations as they stand on the ref
@@ -314,11 +316,12 @@ from `wrangler.jsonc`, so a new environment is mostly a config change:
    workflows construct that string from the environment name to detect an
    unconfigured environment.
 2. Add `<name>` to the `environment` choices in
-   `.github/workflows/bootstrap-environment.yml`, and to the `config` job's
-   matrix in `.github/workflows/_validate.yml` so PRs check its config too.
-3. Add a caller workflow modelled on `deploy-staging.yml` if it should deploy
-   automatically, or dispatch `_deploy.yml` manually.
-4. Create the matching GitHub Environment, then work through steps 1–5 above.
+   `.github/workflows/chapter-sites-bootstrap-environment.yml`, and to the `config` job's
+   matrix in `.github/workflows/_chapter-sites-validate.yml` so PRs check its config too.
+3. Add a caller workflow modelled on `chapter-sites-deploy-staging.yml` if it should deploy
+   automatically, or dispatch `_chapter-sites-deploy.yml` manually.
+4. Create the matching GitHub Environment, `chapter-sites-<name>`, then work
+   through steps 1–5 above.
 
 ## Local development
 

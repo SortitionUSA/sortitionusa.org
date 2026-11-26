@@ -131,19 +131,21 @@ scripts/               Build-time generators (run by hand, output committed)
 migrations/            Numbered D1 migrations
 tests/                 unit / integration / e2e
 docs/                  See below
-.github/workflows/     CI, deploys, environment bootstrap
+preview/               The preview router and entry wrapper
 ```
+
+CI lives at the repository root, in `.github/workflows/*chapter-sites-*.yml`.
 
 ## Documentation
 
-| Document                                                   | Covers                                                          |
-| ---------------------------------------------------------- | --------------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md)               | Multi-tenancy, the request lifecycle, layering, content, media  |
-| [docs/auth.md](docs/auth.md)                               | Login, sessions, the SSO handoff, roles and capabilities        |
-| [docs/data-model.md](docs/data-model.md)                   | Tables, relationships, migration conventions                    |
-| [docs/testing.md](docs/testing.md)                         | The three test tiers and what belongs in each                   |
-| [docs/environments.md](docs/environments.md)               | Standing up staging/production: Cloudflare, Resend, GitHub, DNS |
-| [.github/workflows/README.md](.github/workflows/README.md) | How CI, deploys, and bootstrap fit together                     |
+| Document                                     | Covers                                                          |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md) | Multi-tenancy, the request lifecycle, layering, content, media  |
+| [docs/auth.md](docs/auth.md)                 | Login, sessions, the SSO handoff, roles and capabilities        |
+| [docs/data-model.md](docs/data-model.md)     | Tables, relationships, migration conventions                    |
+| [docs/testing.md](docs/testing.md)           | The three test tiers and what belongs in each                   |
+| [docs/environments.md](docs/environments.md) | Standing up staging/production: Cloudflare, Resend, GitHub, DNS |
+| [docs/workflows.md](docs/workflows.md)       | How CI, deploys, and bootstrap fit together                     |
 
 ## Conventions
 

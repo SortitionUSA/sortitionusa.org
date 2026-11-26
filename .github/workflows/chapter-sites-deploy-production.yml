@@ -1,9 +1,14 @@
-name: Deploy to production
+name: Chapter sites · Deploy to production
 
 on:
   push:
     branches:
       - env/production
+    paths:
+      # Only this project's code and its own workflows deploy it; another
+      # project's merge to the same branch must not.
+      - apps/chapter-sites/**
+      - .github/workflows/*chapter-sites-*
   # Lets you redeploy the current env/production without an empty commit.
   workflow_dispatch:
 
@@ -11,9 +16,9 @@ on:
 # `d1 migrations apply` and `wrangler deploy` leaves a migrated database in
 # front of the previous Worker. The group covers validation too, so a slow
 # validate cannot hold an older tree back and then deploy it over a newer one
-# that overtook it. `bootstrap-environment.yml` joins the same group.
+# that overtook it. `chapter-sites-bootstrap-environment.yml` joins the same group.
 concurrency:
-  group: deploy-production
+  group: chapter-sites-deploy-production
   cancel-in-progress: false
 
 permissions:
@@ -26,12 +31,12 @@ jobs:
   # hotfix, a resolved merge), so it is not safe to trust the earlier run.
   validate:
     name: Validate
-    uses: ./.github/workflows/_validate.yml
+    uses: ./.github/workflows/_chapter-sites-validate.yml
 
   deploy:
     name: Deploy
     needs: validate
-    uses: ./.github/workflows/_deploy.yml
+    uses: ./.github/workflows/_chapter-sites-deploy.yml
     with:
       environment: production
       url: https://chapters.sortitionusa.org

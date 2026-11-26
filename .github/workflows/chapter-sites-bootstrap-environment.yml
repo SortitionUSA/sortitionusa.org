@@ -6,7 +6,7 @@
 # Strictly first-time. If the D1 database already exists the run aborts before
 # touching anything, because an existing database means this environment was
 # already bootstrapped and the routine work — migrate, deploy — belongs to
-# deploy-staging.yml / deploy-production.yml, which gate and back up properly.
+# chapter-sites-deploy-staging.yml / chapter-sites-deploy-production.yml, which gate and back up properly.
 # Every path below therefore only ever touches a database created seconds
 # earlier in the same run, which is why nothing here needs a D1 export.
 #
@@ -23,7 +23,7 @@
 #     subdomain (the Worker *route* is in wrangler.jsonc and is deployed, but
 #     a hostname with no DNS record still will not resolve)
 # The job summary restates these at the end.
-name: Bootstrap environment
+name: Chapter sites · Bootstrap environment
 
 on:
   workflow_dispatch:
@@ -62,18 +62,24 @@ on:
 permissions:
   contents: read
 
+# Every step runs in the project's directory, which is where package.json,
+# wrangler.jsonc and the scripts the steps name all live.
+defaults:
+  run:
+    working-directory: apps/chapter-sites
+
 jobs:
   bootstrap:
     name: Bootstrap ${{ inputs.environment }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
-      name: ${{ inputs.environment }}
+      name: chapter-sites-${{ inputs.environment }}
     concurrency:
-      # Shares a group with deploy-staging.yml / deploy-production.yml so a
+      # Shares a group with chapter-sites-deploy-staging.yml / chapter-sites-deploy-production.yml so a
       # bootstrap and a normal deploy of the same environment can never
       # interleave.
-      group: deploy-${{ inputs.environment }}
+      group: chapter-sites-deploy-${{ inputs.environment }}
       cancel-in-progress: false
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -84,6 +90,8 @@ jobs:
       CONFIRM: ${{ inputs.confirm }}
     steps:
       - name: Validate inputs
+        # Runs before the checkout, so the project directory doesn't exist yet.
+        working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
           if [ "$CONFIRM" != "$ENVIRONMENT" ]; then
@@ -102,8 +110,9 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .nvmrc
+          node-version-file: apps/chapter-sites/.nvmrc
           cache: npm
+          cache-dependency-path: apps/chapter-sites/package-lock.json
 
       - run: npm ci
 
@@ -219,7 +228,7 @@ jobs:
           echo "needs_commit=true" >> "$GITHUB_OUTPUT"
           echo "::warning::wrangler.jsonc was patched in this run only. Commit database_id \"$ACTUAL_ID\" for the '$ENVIRONMENT' environment or the next deploy will fail."
 
-      # No D1 export first, unlike _deploy.yml: the step above aborts the run
+      # No D1 export first, unlike _chapter-sites-deploy.yml: the step above aborts the run
       # if the database already existed, so these migrations can only ever be
       # applying the full schema to an empty database created in this run.
       - name: Apply D1 migrations
@@ -285,7 +294,7 @@ jobs:
             if [ "${NEEDS_COMMIT:-false}" = "true" ]; then
               echo "#### ⚠️ Commit this before the next deploy"
               echo
-              echo "In \`wrangler.jsonc\`, under \`env.$ENVIRONMENT\`, set:"
+              echo "In \`apps/chapter-sites/wrangler.jsonc\`, under \`env.$ENVIRONMENT\`, set:"
               echo
               echo '```jsonc'
               echo "\"database_id\": \"$ACTUAL_ID\","

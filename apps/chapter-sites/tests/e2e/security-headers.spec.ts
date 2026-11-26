@@ -54,7 +54,7 @@ test("no page trips its own CSP, including the rich-text editor", async ({ brows
 });
 
 test("the global admin site is covered too", async ({ browser }) => {
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await watchCspViolations(page);
   await loginAs(page, "global@example.com");

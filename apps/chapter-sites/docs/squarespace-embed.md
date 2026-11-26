@@ -1,6 +1,6 @@
 # The chapters embed on Squarespace
 
-`https://local.sortitionusa.org/embed/chapters` is the chapter map and list,
+`https://chapters.sortitionusa.org/embed/chapters` is the chapter map and list,
 built to be framed by the organization's Squarespace site. It shows every
 active chapter to anyone; a signed-in visitor's session reaches it, because
 the Squarespace site lives at `sortitionusa.org` and is the same _site_ as
@@ -67,13 +67,13 @@ but only to a live session, and answered 401 to the same member.
 ```html
 <iframe
   id="sortition-chapters"
-  src="https://local.sortitionusa.org/embed/chapters"
+  src="https://chapters.sortitionusa.org/embed/chapters"
   title="Sortition USA local chapters"
   style="width: 100%; height: 0; border: 0; visibility: hidden"
 ></iframe>
 <script>
   (function () {
-    var EMBED_ORIGIN = "https://local.sortitionusa.org";
+    var EMBED_ORIGIN = "https://chapters.sortitionusa.org";
     var frame = document.getElementById("sortition-chapters");
 
     async function currentMemberEmail() {

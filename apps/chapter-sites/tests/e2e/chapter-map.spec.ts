@@ -48,7 +48,7 @@ test("a plain member follows the map from their chapter to another one", async (
 test("D.C. is reachable through its callout rather than its outline", async ({ browser }) => {
   // D.C. is about four viewBox units across — the outline is unhittable, so
   // the callout bubble is the only way onto that chapter from the map.
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 

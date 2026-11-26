@@ -60,7 +60,7 @@ users `admin@example.com`, `global@example.com`, `coordinator@example.com`,
 
 The suite serves `ROOT_DOMAIN=sortitionusa.test` over https (wrangler's
 self-signed certificate) and reaches tenants at
-`https://dc.sortitionusa.test:8787`, `https://local.sortitionusa.test:8787`,
+`https://dc.sortitionusa.test:8787`, `https://chapters.sortitionusa.test:8787`,
 and so on. Chromium resolves them with `--host-resolver-rules` (see
 `playwright.config.ts`), so this needs neither DNS nor `/etc/hosts`.
 

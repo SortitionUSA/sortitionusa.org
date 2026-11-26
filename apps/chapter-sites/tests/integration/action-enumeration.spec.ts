@@ -10,7 +10,7 @@ import type { Tenant } from "../../src/lib/tenant/resolve";
 import type { FakeCookieJar } from "../helpers/fakeContext";
 
 const PLACEHOLDER: Tenant = { kind: "not_found", slug: "" };
-const GLOBAL_HOST = "https://local.sortitionusa.org";
+const GLOBAL_HOST = "https://chapters.sortitionusa.org";
 
 async function post(path: string, cookies?: FakeCookieJar) {
   let reached = false;
@@ -32,7 +32,7 @@ async function post(path: string, cookies?: FakeCookieJar) {
 async function signedInJar(email: string): Promise<FakeCookieJar> {
   const user = await seedUser(env.DB, email);
   const raw = generateToken();
-  await createSessionRecord(env.DB, user.id, "local.sortitionusa.org", await hashToken(raw));
+  await createSessionRecord(env.DB, user.id, "chapters.sortitionusa.org", await hashToken(raw));
   return createCookieJar({ [SESSION_COOKIE_NAME]: raw });
 }
 

@@ -26,7 +26,7 @@ function deleted(cookies: FakeCookieJar, name: string): boolean {
 
 function alignRequest(chapterSlug: string, extra: Record<string, string> = {}): Request {
   const params = new URLSearchParams({ chapter: chapterSlug, ticket: "ticket-1", ...extra });
-  return new Request(`https://local.sortitionusa.org/api/auth/align?${params}`);
+  return new Request(`https://chapters.sortitionusa.org/api/auth/align?${params}`);
 }
 
 describe("the global host answers a chapter's alignment", () => {
@@ -184,7 +184,7 @@ describe("logging out ends every session everywhere", () => {
     const chapterCookies = createCookieJar();
     await establishSession(env.DB, chapterCookies as never, user.id, "al9.sortitionusa.org");
     const globalCookies = createCookieJar();
-    await establishSession(env.DB, globalCookies as never, user.id, "local.sortitionusa.org");
+    await establishSession(env.DB, globalCookies as never, user.id, "chapters.sortitionusa.org");
 
     const chapterToken = chapterCookies.writes.find((w) => w.name === SESSION_COOKIE_NAME)!.value;
     const globalToken = globalCookies.writes.find((w) => w.name === SESSION_COOKIE_NAME)!.value;
@@ -202,11 +202,13 @@ describe("logging out ends every session everywhere", () => {
     // Both rows are gone — a chapter-only logout would be undone by the next
     // alignment, which would find the global host still signed in.
     expect(await getValidSession(env.DB, await hashToken(chapterToken), "al9.sortitionusa.org")).toBeNull();
-    expect(await getValidSession(env.DB, await hashToken(globalToken), "local.sortitionusa.org")).toBeNull();
+    expect(
+      await getValidSession(env.DB, await hashToken(globalToken), "chapters.sortitionusa.org"),
+    ).toBeNull();
 
     // And the browser is sent to the global host so the hint gets stamped.
     const location = new URL(res.headers.get("location")!);
-    expect(location.origin).toBe("https://local.sortitionusa.org");
+    expect(location.origin).toBe("https://chapters.sortitionusa.org");
     expect(location.pathname).toBe("/api/auth/logged-out");
     expect(location.searchParams.get("chapter")).toBe("al9");
   });
@@ -217,7 +219,7 @@ describe("logging out ends every session everywhere", () => {
     const cookies = createCookieJar();
     const res = await loggedOutRoute(
       fakeContext({
-        request: new Request(`https://local.sortitionusa.org/api/auth/logged-out?chapter=${chapter.slug}`),
+        request: new Request(`https://chapters.sortitionusa.org/api/auth/logged-out?chapter=${chapter.slug}`),
         tenant: { kind: "global" },
         cookies,
       }) as never,
@@ -249,7 +251,7 @@ describe("the cookies alignment relies on are scoped the way it assumes", () => 
     const globalCookies = createCookieJar();
     await loggedOutRoute(
       fakeContext({
-        request: new Request(`https://local.sortitionusa.org/api/auth/logged-out?chapter=${chapter.slug}`),
+        request: new Request(`https://chapters.sortitionusa.org/api/auth/logged-out?chapter=${chapter.slug}`),
         tenant: { kind: "global" },
         cookies: globalCookies,
       }) as never,

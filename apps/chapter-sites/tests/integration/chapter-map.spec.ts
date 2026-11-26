@@ -31,7 +31,7 @@ async function route(url: string): Promise<{ status: number; rewrittenTo: string
   return { status: response.status, rewrittenTo };
 }
 
-const GLOBAL = "https://local.sortitionusa.org";
+const GLOBAL = "https://chapters.sortitionusa.org";
 
 describe("routing the chapter map", () => {
   it("rewrites the global host's root to the map page", async () => {

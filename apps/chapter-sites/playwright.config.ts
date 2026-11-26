@@ -17,7 +17,7 @@ const SETUP_AND_SERVE = [
   "npx wrangler d1 migrations apply DB --local",
   "npx wrangler d1 execute DB --local --file=./tests/e2e/seed.sql",
   // Every tenant gets a real hostname (dc.sortitionusa.test:8787,
-  // local.sortitionusa.test:8787), resolved to loopback by Chromium's
+  // chapters.sortitionusa.test:8787), resolved to loopback by Chromium's
   // --host-resolver-rules below rather than DNS or /etc/hosts. That matters
   // more than it looks: session cookies are host-only and the alignment hint
   // carries `Domain`, so on one shared hostname the suite would silently share

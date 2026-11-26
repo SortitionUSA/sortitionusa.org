@@ -56,7 +56,7 @@ describe("every routed response carries the app-wide security headers", () => {
 
   it("sets them on the global host too", async () => {
     for (const path of ["/", "/admin/chapters", "/admin/roles"]) {
-      const headers = await headersFor(`https://local.sortitionusa.org${path}`);
+      const headers = await headersFor(`https://chapters.sortitionusa.org${path}`);
 
       expect(headers.get("content-security-policy"), path).toContain("script-src 'self'");
       expect(headers.get("x-frame-options"), path).toBe("SAMEORIGIN");
@@ -64,7 +64,7 @@ describe("every routed response carries the app-wide security headers", () => {
   });
 
   it("lets the organization's site frame the chapters embed, and nothing else", async () => {
-    const headers = await headersFor("https://local.sortitionusa.org/embed/chapters");
+    const headers = await headersFor("https://chapters.sortitionusa.org/embed/chapters");
 
     const csp = headers.get("content-security-policy");
     expect(csp).toContain("frame-ancestors 'self' https://sortitionusa.org https://www.sortitionusa.org;");
@@ -82,10 +82,10 @@ describe("every routed response carries the app-wide security headers", () => {
     const chapter = await seedChapter(env.DB, { slug: "sh-embed", displayName: "SH Embed" });
     for (const url of [
       `https://${chapter.slug}.sortitionusa.org/embed/chapters`,
-      "https://local.sortitionusa.org/",
-      "https://local.sortitionusa.org/login",
-      "https://local.sortitionusa.org/embed",
-      "https://local.sortitionusa.org/admin/chapters",
+      "https://chapters.sortitionusa.org/",
+      "https://chapters.sortitionusa.org/login",
+      "https://chapters.sortitionusa.org/embed",
+      "https://chapters.sortitionusa.org/admin/chapters",
     ]) {
       const headers = await headersFor(url);
       expect(headers.get("content-security-policy"), url).toContain("frame-ancestors 'self';");

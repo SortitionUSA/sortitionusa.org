@@ -3,7 +3,7 @@
 Multi-tenant websites for Sortition USA's local chapters. One Astro app,
 deployed as a single Cloudflare Worker, serving every chapter from its own
 subdomain — `dc.sortitionusa.org`, `nyc.sortitionusa.org` — plus a global admin
-site at `local.sortitionusa.org`.
+site at `chapters.sortitionusa.org`.
 
 Adding a chapter is a row in the database and a DNS record. There is no
 per-chapter build, branch, or deploy.
@@ -25,7 +25,7 @@ per-chapter build, branch, or deploy.
 - Chapters can be public or members-only, open to sign-ups or closed, and can
   require approval for new members.
 
-**Globally (`local.sortitionusa.org`)**
+**Globally (`chapters.sortitionusa.org`)**
 
 - A map of every chapter, at `/map`, readable by anyone holding a role in any
   chapter — not just global admins. States with a chapter are shaded by that
@@ -67,7 +67,7 @@ npm run dev                # http://localhost:4321
 
 Chapter routing locally falls back to the leftmost hostname label, so
 `http://dc.localhost:4321` resolves to the `dc` chapter and
-`http://local.localhost:4321` to the global admin site. The database starts
+`http://chapters.localhost:4321` to the global admin site. The database starts
 empty; the fastest way to get something to look at is the e2e seed:
 
 ```bash

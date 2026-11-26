@@ -35,7 +35,7 @@ describe("asking for a link from the chapters embed", () => {
     for (const purpose of ["login", "signup"]) {
       const res = await requestMagicLinkRoute(
         fakeContext({
-          request: formRequest("https://local.sortitionusa.org/api/auth/magic-link", {
+          request: formRequest("https://chapters.sortitionusa.org/api/auth/magic-link", {
             email: `embed-${purpose}@example.com`,
             purpose,
             chapter: chapter.slug,
@@ -52,7 +52,7 @@ describe("asking for a link from the chapters embed", () => {
   it("takes no destination from the form beyond that one flag", async () => {
     const res = await requestMagicLinkRoute(
       fakeContext({
-        request: formRequest("https://local.sortitionusa.org/api/auth/magic-link", {
+        request: formRequest("https://chapters.sortitionusa.org/api/auth/magic-link", {
           email: "embed-elsewhere@example.com",
           purpose: "login",
           from: "https://evil.example/",
@@ -74,7 +74,7 @@ describe("magic link auth flow", () => {
 
     const loginRes = await requestMagicLinkRoute(
       fakeContext({
-        request: formRequest("https://local.sortitionusa.org/api/auth/magic-link", {
+        request: formRequest("https://chapters.sortitionusa.org/api/auth/magic-link", {
           email: "ghost@example.com",
           purpose: "login",
           chapter: chapter.slug,
@@ -88,7 +88,7 @@ describe("magic link auth flow", () => {
     const missingDebug = await lastTokenRoute(
       fakeContext({
         request: new Request(
-          "https://local.sortitionusa.org/api/test/last-token?email=ghost@example.com&purpose=login",
+          "https://chapters.sortitionusa.org/api/test/last-token?email=ghost@example.com&purpose=login",
         ),
         tenant: GLOBAL,
       }) as never,
@@ -97,7 +97,7 @@ describe("magic link auth flow", () => {
 
     const signupRes = await requestMagicLinkRoute(
       fakeContext({
-        request: formRequest("https://local.sortitionusa.org/api/auth/magic-link", {
+        request: formRequest("https://chapters.sortitionusa.org/api/auth/magic-link", {
           email: "new@example.com",
           purpose: "signup",
           chapter: chapter.slug,
@@ -111,7 +111,7 @@ describe("magic link auth flow", () => {
     const tokenRes = await lastTokenRoute(
       fakeContext({
         request: new Request(
-          "https://local.sortitionusa.org/api/test/last-token?email=new@example.com&purpose=signup",
+          "https://chapters.sortitionusa.org/api/test/last-token?email=new@example.com&purpose=signup",
         ),
         tenant: GLOBAL,
       }) as never,
@@ -124,7 +124,7 @@ describe("magic link auth flow", () => {
     const cookies = createCookieJar();
     const promptRes = await verifyRoute(
       fakeContext({
-        request: new Request(`https://local.sortitionusa.org/api/auth/verify?token=${token}`),
+        request: new Request(`https://chapters.sortitionusa.org/api/auth/verify?token=${token}`),
         tenant: GLOBAL,
         cookies,
       }) as never,
@@ -134,7 +134,7 @@ describe("magic link auth flow", () => {
 
     const verifyRes = await verifyConfirmRoute(
       fakeContext({
-        request: formRequest("https://local.sortitionusa.org/api/auth/verify", { token }),
+        request: formRequest("https://chapters.sortitionusa.org/api/auth/verify", { token }),
         tenant: GLOBAL,
         cookies,
       }) as never,
@@ -154,7 +154,7 @@ describe("magic link auth flow", () => {
     // The same token cannot be replayed.
     const replay = await verifyRoute(
       fakeContext({
-        request: new Request(`https://local.sortitionusa.org/api/auth/verify?token=${token}`),
+        request: new Request(`https://chapters.sortitionusa.org/api/auth/verify?token=${token}`),
         tenant: GLOBAL,
       }) as never,
     );
@@ -172,7 +172,7 @@ describe("magic link auth flow", () => {
 
     const res = await requestMagicLinkRoute(
       fakeContext({
-        request: formRequest("https://local.sortitionusa.org/api/auth/magic-link", {
+        request: formRequest("https://chapters.sortitionusa.org/api/auth/magic-link", {
           email: "someone@example.com",
           purpose: "signup",
           chapter: chapter.slug,
@@ -212,7 +212,7 @@ describe("magic link auth flow", () => {
   it("verify rejects an invalid token", async () => {
     const res = await verifyRoute(
       fakeContext({
-        request: new Request("https://local.sortitionusa.org/api/auth/verify?token=not-a-real-token"),
+        request: new Request("https://chapters.sortitionusa.org/api/auth/verify?token=not-a-real-token"),
         tenant: GLOBAL,
       }) as never,
     );

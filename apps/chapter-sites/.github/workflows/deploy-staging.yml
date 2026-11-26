@@ -31,5 +31,5 @@ jobs:
     uses: ./.github/workflows/_deploy.yml
     with:
       environment: staging
-      url: https://local.sortitionusa.dev
+      url: https://chapters.sortitionusa.dev
     secrets: inherit

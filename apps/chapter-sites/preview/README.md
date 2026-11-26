@@ -8,7 +8,7 @@ A preview serves every tenant of one branch, one DNS label deep:
 
 ```
 pr42--dc.sortitionusa-previews.dev      the dc chapter, on branch pr42
-pr42--local.sortitionusa-previews.dev   that branch's global admin site
+pr42--chapters.sortitionusa-previews.dev   that branch's global admin site
 ```
 
 One label, because that is what the zone's Universal SSL certificate covers.

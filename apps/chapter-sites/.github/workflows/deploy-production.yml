@@ -34,6 +34,6 @@ jobs:
     uses: ./.github/workflows/_deploy.yml
     with:
       environment: production
-      url: https://local.sortitionusa.org
+      url: https://chapters.sortitionusa.org
       backup-database: true
     secrets: inherit

@@ -9,7 +9,7 @@ function redirectTo(path: string): Response {
 }
 
 /**
- * Only reachable on local.sortitionusa.org (the global tenant). Mints a
+ * Only reachable on chapters.sortitionusa.org (the global tenant). Mints a
  * short-lived SSO handoff token and redirects straight to the target
  * chapter's own /api/auth/sso endpoint, which establishes a normal
  * host-scoped session there. No *session* cookie is ever shared across

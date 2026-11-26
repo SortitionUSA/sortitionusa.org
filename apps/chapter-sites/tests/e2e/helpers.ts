@@ -20,7 +20,7 @@ export function originFor(slug: string): string {
 }
 
 /** The global admin host, which now owns every login, signup and logout. */
-export const GLOBAL_ORIGIN = originFor("local");
+export const GLOBAL_ORIGIN = originFor("chapters");
 
 /**
  * Playwright's request contexts run in Node, which has no equivalent of the
@@ -87,7 +87,7 @@ async function fetchDebugToken(request: APIRequestContext, email: string, purpos
   // chapter — so this is addressed there explicitly.
   const res = await request.get(
     `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=${purpose}`,
-    { headers: hostHeaderFor("local") },
+    { headers: hostHeaderFor("chapters") },
   );
   if (!res.ok()) throw new Error(`No debug token found for ${email}/${purpose}`);
   const body = (await res.json()) as { token: string };

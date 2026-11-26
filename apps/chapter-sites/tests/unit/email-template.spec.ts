@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatFromHeader, magicLinkEmailHtml, magicLinkEmailText } from "../../src/lib/auth/email";
 import { TOKENS } from "../../src/theme/tokens";
 
-const LINK = "https://local.sortitionusa.org/api/auth/verify?token=abc123";
+const LINK = "https://chapters.sortitionusa.org/api/auth/verify?token=abc123";
 const render = () => magicLinkEmailHtml({ link: LINK, purpose: "login" });
 
 describe("the magic-link email", () => {

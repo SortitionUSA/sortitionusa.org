@@ -74,7 +74,7 @@ describe("hosts this Worker does serve", () => {
   });
 
   it("serves the global admin host", async () => {
-    const { reached } = await through("https://local.sortitionusa.org/");
+    const { reached } = await through("https://chapters.sortitionusa.org/");
     expect(reached).toBe(true);
   });
 

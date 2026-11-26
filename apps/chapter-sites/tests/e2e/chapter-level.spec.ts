@@ -41,11 +41,11 @@ test("a global admin can set a chapter's level, and the map follows", async ({ b
   // Global admins reach a chapter's admin area through the SSO handoff, which
   // is how this capability is exercised in practice: the grant is scoped to no
   // chapter, and it answers on whichever one they land in.
-  const context = await chapterContext(browser, "local");
+  const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto(`${originFor("local")}/admin`);
+  await page.goto(`${originFor("chapters")}/admin`);
   await page.click('a[href="/api/handoff/chapter-sf"]');
   await page.goto(`${originFor("sf")}/admin/design`);
 
@@ -58,7 +58,7 @@ test("a global admin can set a chapter's level, and the map follows", async ({ b
   await expect(page.locator("#level")).toHaveValue("leading");
 
   // The map is the reason the column exists, so follow it there.
-  await page.goto(`${originFor("local")}/`);
+  await page.goto(`${originFor("chapters")}/`);
   await expect(page.locator('svg a[aria-label*="California"]')).toHaveAttribute(
     "aria-label",
     /SF Chapter \(Leading\)/,

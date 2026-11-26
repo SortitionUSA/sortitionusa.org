@@ -23,7 +23,7 @@ function verifyUrl(token: string): string {
 async function debugToken(page: import("@playwright/test").Page, email: string): Promise<string> {
   const res = await page.request.get(
     `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=login`,
-    { headers: hostHeaderFor("local") },
+    { headers: hostHeaderFor("chapters") },
   );
   return ((await res.json()) as { token: string }).token;
 }
@@ -61,7 +61,7 @@ test("unknown email does not create a session (no debug token issued)", async ({
 
   const res = await page.request.get(
     `${LOOPBACK_ORIGIN}/api/test/last-token?email=nobody@example.com&purpose=login`,
-    { headers: hostHeaderFor("local") },
+    { headers: hostHeaderFor("chapters") },
   );
   expect(res.status()).toBe(404);
 

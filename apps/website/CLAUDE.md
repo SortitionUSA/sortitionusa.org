@@ -21,7 +21,9 @@ are in `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
   endpoint chapter-sites does not have yet), and only that file should need to
   change: pages use only `getChapters()` and the `Chapter` type.
 - **Placeholder pages.** `/act` and `/coming-soon` stand in for pages not built
-  yet; menu items point at them from `src/components/Header.astro`.
+  yet; menu items point at them from `src/components/Header.astro`. The Act
+  items (Join, Subscribe, Invite, Shop, Donate) will live on Squarespace at
+  `members.sortitionusa.org`, so they become links there rather than pages here.
 
 ## Styling rules
 

@@ -1,7 +1,8 @@
 # website
 
-The main Sortition USA website: a static Astro 7 site. Not deployed yet, and
-not yet wired to [chapter-sites](../chapter-sites/)' chapter data.
+The main Sortition USA website: a static Astro 7 site, meant to serve the bare
+domain, `sortitionusa.org`. Not deployed yet, and not yet wired to
+[chapter-sites](../chapter-sites/)' chapter data.
 
 Needs Node 26.8.1 (see `.nvmrc`), the same as chapter-sites. Run commands from this directory.
 

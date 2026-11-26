@@ -10,6 +10,12 @@ A static Astro 7 site, with no server code and no client-side framework. Pages
 are in `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON. It has no deploy or CI workflow yet.
 
+It is meant to serve the bare domain, `sortitionusa.org`. chapter-sites' route
+(`*.sortitionusa.org/*`) never matches the bare domain, but it does match
+`www`, which should redirect to the bare domain. chapter-sites already lets the
+bare domain frame its chapters embed (`embedParentOrigins` in
+`apps/chapter-sites/src/lib/tenant/urls.ts`).
+
 ## Things that are temporary
 
 - **Skins.** Each folder in `public/skins` is a complete visual theme, chosen by

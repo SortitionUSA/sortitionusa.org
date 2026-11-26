@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-44 -44 88 88" role="img" aria-label="Sortition USA">
+<title>Sortition USA</title>
+
+<circle cx="0.0" cy="-34.0" r="7" fill="#4B5A62"/>
+<circle cx="20.0" cy="-27.5" r="7" fill="#C0400D"/>
+<circle cx="32.3" cy="-10.5" r="7" fill="#04567E"/>
+<circle cx="32.3" cy="10.5" r="7" fill="#2D4D44"/>
+<circle cx="20.0" cy="27.5" r="7" fill="#04567E"/>
+<circle cx="0.0" cy="34.0" r="7" fill="#C0400D"/>
+<circle cx="-20.0" cy="27.5" r="7" fill="#4B5A62"/>
+<circle cx="-32.3" cy="10.5" r="7" fill="#05314A"/>
+<circle cx="-32.3" cy="-10.5" r="7" fill="#2D4D44"/>
+<circle cx="-20.0" cy="-27.5" r="7" fill="#05314A"/>
+</svg>

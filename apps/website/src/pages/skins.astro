@@ -1,0 +1,45 @@
+---
+// TEMPORARY: remove with the skin testing banner once a skin is chosen.
+import Base from '../layouts/Base.astro';
+import { skins } from '../lib/skins';
+import guides from '../data/style-guides.json';
+
+const guideUrl = guides as Record<string, string>;
+---
+
+<Base title="Skins | Sortition USA">
+	<h1>Skins</h1>
+	<ul class="skin-list wide">
+		{skins.map(({ slug, name, guide }) => (
+			<li>
+				<a href={`/?skin=${slug}`}>
+					<img src={`/skins/${slug}/logo-large.svg`} alt={`${name} logo`} />
+				</a>
+				<h2>{name}</h2>
+				<p>
+					<a href={`/?skin=${slug}`}>View the site</a> · <a href={guideUrl[slug]}>Style guide {guide}</a>
+				</p>
+			</li>
+		))}
+	</ul>
+	<p>Style guides open as Claude artifacts, where you can download them. Some may need to be shared with you first.</p>
+</Base>
+
+<style>
+	.skin-list {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+		gap: 2rem;
+		padding: 0;
+		list-style: none;
+	}
+
+	.skin-list img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.skin-list h2 { margin: 0.75rem 0 0; font-size: 1.25rem; }
+	.skin-list p { margin: 0.25rem 0 0; }
+</style>

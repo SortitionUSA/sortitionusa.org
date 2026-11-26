@@ -1,0 +1,14 @@
+---
+import Portrait from './Portrait.astro';
+const { person, index } = Astro.props;
+const { name, role, photo, crop, bio } = person;
+---
+
+<article class="person">
+	<Portrait photo={photo} crop={crop} index={index} />
+	<div>
+		<h3>{name}</h3>
+		{role && <p class="role">{role}</p>}
+		{bio.map((paragraph: string) => <p>{paragraph}</p>)}
+	</div>
+</article>

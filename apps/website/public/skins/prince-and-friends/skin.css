@@ -1,0 +1,110 @@
+/* Prince and friends (style guide F) */
+
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Inter:wght@400;700&display=swap');
+
+:root {
+  /* Color 1: Purple */
+  --color-1-dark: #4A1D96;
+  --color-1: #7B3FE4;
+  --color-1-light: #D4C2FA;
+  --color-1-lightest: #EEE7FD;
+
+  /* Color 2: Teal */
+  --color-2-dark: #0A6B66;
+  --color-2: #14B3A8;
+  --color-2-light: #A5EBE4;
+  --color-2-lightest: #DBF7F4;
+
+  /* Color 3: Gold */
+  --color-3-dark: #A06A00;
+  --color-3: #F7B500;
+  --color-3-light: #FFE5A0;
+  --color-3-lightest: #FFF5D9;
+
+  /* Color 4: Coral */
+  --color-4-dark: #B8321F;
+  --color-4: #F25A44;
+  --color-4-light: #FFC9BD;
+  --color-4-lightest: #FFE9E5;
+
+  /* Color 5: Lime */
+  --color-5-dark: #3E7A0A;
+  --color-5: #6CC21A;
+  --color-5-light: #CDEFA0;
+  --color-5-lightest: #EBF9D9;
+
+  /* Grayscale */
+  --ink: #111111;
+  --charcoal: #333333;
+  --graphite: #5C5C5C;
+  --stone: #8A8A8A;
+  --silver: #BDBDBD;
+  --mist: #DFDFDF;
+  --fog: #F1F1F1;
+  --white: #FFFFFF;
+
+  /* Type */
+  --font-head: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+}
+
+body {
+  background: var(--white);
+  color: var(--charcoal);
+  font: 1.125rem/1.5 var(--font-body);
+}
+
+h1, h2, h3 {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+h1 { font-size: 2.5rem; }
+h2 { font-size: 1.75rem; }
+h3 { font-size: 1.25rem; }
+
+a { color: var(--color-1-dark); }
+
+/* Buttons */
+.button {
+  display: inline-block;
+  padding: 0.6em 1.2em;
+  border: 2px solid var(--color-1-dark);
+  border-radius: 999px;
+  background: var(--color-1-dark);
+  color: var(--white);
+  font: 700 1rem/1.2 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.button.secondary {
+  background: var(--white);
+  color: var(--color-1-dark);
+}
+
+.button.secondary:hover {
+  background: var(--color-1-lightest);
+  border-color: var(--color-1-dark);
+}
+
+/* Site header */
+.site-header {
+  border-bottom: 1px solid var(--silver);
+  background: var(--mist);
+}
+.menu summary, .menu a { color: var(--ink); }
+.menu > ul > li > a, .menu summary { font-weight: 700; }
+.menu summary:hover, .menu a:hover { color: var(--color-1-dark); }
+.menu ul ul {
+  border: 1px solid var(--mist);
+  background: var(--white);
+}

@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import Person from '../components/Person.astro';
+import advisors from '../data/advisors.json';
+import team from '../data/team.json';
+---
+
+<Base title="Leadership | Sortition USA">
+	<h1>Leadership</h1>
+
+	<section>
+		<h2>Staff and team leaders</h2>
+		{team.map((person, index) => <Person person={person} index={index} />)}
+	</section>
+
+	<section>
+		<h2>Advisors</h2>
+		{advisors.map((person, index) => <Person person={person} index={index} />)}
+	</section>
+</Base>

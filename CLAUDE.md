@@ -19,6 +19,7 @@ groups prefixed the same way, since both belong to the whole repository.
 | Project                                   | What it is                                                   |
 | ----------------------------------------- | ------------------------------------------------------------ |
 | [apps/chapter-sites](apps/chapter-sites/) | Local chapter websites and the global admin site (Astro, D1) |
+| [apps/website](apps/website/)             | The main website (static Astro, not deployed yet)            |
 
 ## Branches and pushing
 

@@ -1,0 +1,110 @@
+/* Mushroom forest (style guide E) */
+
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@900&family=Source+Sans+3:wght@400;700&display=swap');
+
+:root {
+  /* Color 1: Green */
+  --color-1-dark: #0B6B3A;
+  --color-1: #17A558;
+  --color-1-light: #A9E5C4;
+  --color-1-lightest: #DDF5E7;
+
+  /* Color 2: Amber */
+  --color-2-dark: #A56300;
+  --color-2: #F5A000;
+  --color-2-light: #FFDF99;
+  --color-2-lightest: #FFF2D6;
+
+  /* Color 3: Coral */
+  --color-3-dark: #B83A1E;
+  --color-3: #F2603C;
+  --color-3-light: #FFC8B8;
+  --color-3-lightest: #FFE9E3;
+
+  /* Color 4: Violet */
+  --color-4-dark: #5B2BA6;
+  --color-4: #8A52E0;
+  --color-4-light: #D9C6F7;
+  --color-4-lightest: #F0E8FC;
+
+  /* Color 5: Blue */
+  --color-5-dark: #0B5C99;
+  --color-5: #1E8FE0;
+  --color-5-light: #B5DAF7;
+  --color-5-lightest: #E1F0FC;
+
+  /* Grayscale */
+  --ink: #111111;
+  --charcoal: #333333;
+  --graphite: #5C5C5C;
+  --stone: #8A8A8A;
+  --silver: #BDBDBD;
+  --mist: #DFDFDF;
+  --fog: #F1F1F1;
+  --white: #FFFFFF;
+
+  /* Type */
+  --font-head: 'Archivo', system-ui, sans-serif;
+  --font-body: 'Source Sans 3', system-ui, sans-serif;
+}
+
+body {
+  background: var(--white);
+  color: var(--charcoal);
+  font: 1.125rem/1.5 var(--font-body);
+}
+
+h1, h2, h3 {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+h1 { font-size: 2.5rem; }
+h2 { font-size: 1.75rem; }
+h3 { font-size: 1.25rem; }
+
+a { color: var(--color-1-dark); }
+
+/* Buttons */
+.button {
+  display: inline-block;
+  padding: 0.6em 1.2em;
+  border: 2px solid var(--color-1-dark);
+  border-radius: 0.5rem;
+  background: var(--color-1-dark);
+  color: var(--white);
+  font: 700 1rem/1.2 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.button.secondary {
+  background: var(--white);
+  color: var(--color-1-dark);
+}
+
+.button.secondary:hover {
+  background: var(--color-1-lightest);
+  border-color: var(--color-1-dark);
+}
+
+/* Site header */
+.site-header {
+  border-bottom: 1px solid var(--silver);
+  background: var(--mist);
+}
+.menu summary, .menu a { color: var(--ink); }
+.menu > ul > li > a, .menu summary { font-weight: 700; }
+.menu summary:hover, .menu a:hover { color: var(--color-1-dark); }
+.menu ul ul {
+  border: 1px solid var(--mist);
+  background: var(--white);
+}

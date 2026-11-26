@@ -189,8 +189,8 @@ Working rules:
   protect against; keep that up.
 - **Migrations run before the deploy**, not after — `0002` is not
   backward-compatible, so new code must never run against the old schema.
-  Production exports D1 to an artifact first, since D1 has no transactional DDL
-  to roll back into.
+  Production exports D1 to a private R2 bucket first, since D1 has no
+  transactional DDL to roll back into.
 - **Apply locally with `npm run db:migrate:local`.** The integration suite
   reads `migrations/` directly and applies it to a fresh in-memory D1 per run,
   so a migration that doesn't apply cleanly fails CI.

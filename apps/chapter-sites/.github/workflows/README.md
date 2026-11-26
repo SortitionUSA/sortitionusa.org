@@ -80,8 +80,18 @@ Locally the equivalents are `npm run deploy:staging` and
 Migrations run **before** the deploy: `0002` is not backward-compatible (it
 replaces `meeting_location_content` with `meeting_location_doc`), so the new
 code must never be live against the old schema. Production exports D1 to a
-30-day workflow artifact first, since D1 has no transactional DDL to roll back
+private R2 bucket first, kept 30 days, since D1 has no transactional DDL to roll back
 into and `0002` drops a column.
+
+The bucket is `<worker>-d1-backups` (`local-chapter-sites-d1-backups` for
+production), keyed by environment and run, and the run's summary names the
+object. It is never a workflow artifact, because those are downloadable by
+anyone once the repository is public. To fetch one:
+
+```bash
+npx wrangler r2 object get local-chapter-sites-d1-backups/production/<run>-<attempt>.sql \
+  --remote --file backup.sql
+```
 
 Deploys to one environment are serialised rather than cancelled — a run killed
 between `d1 migrations apply` and `wrangler deploy` would leave a migrated

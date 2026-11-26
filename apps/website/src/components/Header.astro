@@ -29,7 +29,13 @@ const menu = [
               <ul>
                 {items.map((item) => (
                   <li>
-                    <a href={links[item] ?? href}>{item}</a>
+                    {links[item] ? (
+                      <a href={links[item]}>{item}</a>
+                    ) : (
+                      <a class="pending" href={href}>
+                        <span>{item}</span>
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

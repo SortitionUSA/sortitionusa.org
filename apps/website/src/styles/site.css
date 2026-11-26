@@ -90,6 +90,17 @@
     padding: 0.25rem 1rem;
   }
 
+  /* The last menu sits at the window's right edge, so its dropdown opens leftward. */
+  .menu > ul > li:last-child ul {
+    right: 0;
+    left: auto;
+  }
+
+  /* Menu items with no page yet. On the span because each skin colors the link itself. */
+  .menu .pending span {
+    color: var(--stone);
+  }
+
   .logo-large {
     display: block;
     width: 14rem;

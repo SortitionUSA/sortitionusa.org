@@ -1,0 +1,11 @@
+# Actions are pinned to commit SHAs, which never move on their own: this is
+# what brings a pin forward, rewriting the SHA and its version comment together.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

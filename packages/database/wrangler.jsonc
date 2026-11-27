@@ -29,7 +29,7 @@
           // One database behind every branch of every project, so a migration
           // on any branch lands for every open preview at once.
           "database_name": "database-preview",
-          "database_id": "REPLACE_WITH_PREVIEW_D1_DATABASE_ID",
+          "database_id": "a42c80c0-42b2-4ccc-be56-224590abed1a",
           "migrations_dir": "./migrations",
         },
       ],

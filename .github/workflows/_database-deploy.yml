@@ -94,7 +94,7 @@ jobs:
       - name: Store the D1 backup in R2
         if: inputs.backup
         env:
-          BUCKET: local-chapter-sites-db-backups
+          BUCKET: sortitionusa-database-backups
           KEY: ${{ inputs.environment }}/${{ github.run_id }}-${{ github.run_attempt }}.sql
         run: |
           set -euo pipefail

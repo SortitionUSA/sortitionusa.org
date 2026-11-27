@@ -86,18 +86,8 @@ Locally the equivalents are `npm run deploy:staging` and
 The database deploys first, and this project after it, in one run holding one
 `deploy-<environment>` group:
 [packages/database/README.md](../../../packages/database/README.md) says why,
-and what it means for writing a migration. Production's database deploy exports
-D1 to a private R2 bucket before migrating, since D1 has no transactional DDL to
-roll back into.
-
-The bucket is `local-chapter-sites-db-backups`, keyed by environment and run, and
-the run's summary names the object. It is never a workflow artifact, because
-those are downloadable by anyone once the repository is public. To fetch one:
-
-```bash
-npx wrangler r2 object get local-chapter-sites-db-backups/production/<run>-<attempt>.sql \
-  --remote --file backup.sql
-```
+and what it means for writing a migration. Production's database deploy backs
+the database up first; the same README says where to, and how to fetch one.
 
 Deploys to one environment are serialised rather than cancelled — a run killed
 between the migrations and the deploys after them would leave a migrated

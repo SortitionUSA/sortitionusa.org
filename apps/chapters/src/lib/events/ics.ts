@@ -152,7 +152,7 @@ export function buildIcsCalendar({
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Sortition USA//Local Chapter Sites//EN",
+    "PRODID:-//Sortition USA//Chapters//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     // The TZID on DTSTART below names this, and a calendar that can't resolve

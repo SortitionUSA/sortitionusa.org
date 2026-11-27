@@ -38,7 +38,7 @@ describe("hosts nobody routed to this Worker", () => {
   it("404s a workers.dev preview URL instead of resolving a tenant", async () => {
     await seedChapter(env.DB, { slug: "hg1", displayName: "HG1" });
 
-    const { response, reached } = await through("https://a1b2c3-local-chapter-sites.someacct.workers.dev/");
+    const { response, reached } = await through("https://a1b2c3-chapters.someacct.workers.dev/");
 
     expect(response.status).toBe(404);
     expect(reached).toBe(false);

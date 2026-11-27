@@ -11,11 +11,11 @@ For how the CI/CD workflows themselves fit together, see
 
 Three are defined, in the `env` block of `wrangler.jsonc`:
 
-|            | Worker                        | D1                               | R2                                  | Root domain                 |
-| ---------- | ----------------------------- | -------------------------------- | ----------------------------------- | --------------------------- |
-| preview    | `lcs-preview`                 | `local-chapter-sites-db-preview` | `local-chapter-sites-media-preview` | `sortitionusa-previews.dev` |
-| staging    | `local-chapter-sites-staging` | `local-chapter-sites-db-staging` | `local-chapter-sites-media-staging` | `sortitionusa.dev`          |
-| production | `local-chapter-sites`         | `local-chapter-sites-db`         | `local-chapter-sites-media`         | `sortitionusa.org`          |
+|            | Worker             | D1                 | R2                       | Root domain                 |
+| ---------- | ------------------ | ------------------ | ------------------------ | --------------------------- |
+| preview    | `chapters-preview` | `database-preview` | `chapters-media-preview` | `sortitionusa-previews.dev` |
+| staging    | `chapters-staging` | `database-staging` | `chapters-media-staging` | `sortitionusa.dev`          |
+| production | `chapters`         | `database`         | `chapters-media`         | `sortitionusa.org`          |
 
 The top level of `wrangler.jsonc` is neither — it is the local environment for
 `npm run dev`, `npm run preview` and the test suites, and deploys nothing.

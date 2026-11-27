@@ -51,13 +51,13 @@ Storage:Edit, for the backup bucket).
   group. A project never migrates the database itself.
 - **Production backs up before migrating**, since D1 has no transactional DDL
   to roll back into. The export goes to the private R2 bucket
-  `sortitionusa-database-backups`, kept 30 days and keyed by environment and
+  `database-backups`, kept 30 days and keyed by environment and
   run, and the run's summary names the object. It is never a workflow
   artifact, because those are downloadable by anyone once the repository is
   public. To fetch one:
 
   ```sh
-  npx wrangler r2 object get sortitionusa-database-backups/production/<run>-<attempt>.sql \
+  npx wrangler r2 object get database-backups/production/<run>-<attempt>.sql \
     --remote --file backup.sql
   ```
 

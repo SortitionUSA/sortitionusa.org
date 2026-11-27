@@ -23,7 +23,7 @@ function forwarded(
 ) {
   const headers = new Headers({ "x-preview-secret": init.secret ?? SECRET, "x-forwarded-proto": "https" });
   if (host) headers.set("x-preview-host", host);
-  return new Request(init.url ?? "https://pr42-lcs-preview.acct.workers.dev/events?page=2", {
+  return new Request(init.url ?? "https://pr42-chapters-preview.acct.workers.dev/events?page=2", {
     method: init.method ?? "GET",
     headers,
     body: init.body,
@@ -68,7 +68,7 @@ describe("a request forwarded by the previews router", () => {
 describe("a request the app should not believe", () => {
   async function refused(request: Request, env = PREVIEW_ENV): Promise<boolean> {
     const restored = await restorePreviewRequest(request, env);
-    return new URL(restored.url).host === "pr42-lcs-preview.acct.workers.dev";
+    return new URL(restored.url).host === "pr42-chapters-preview.acct.workers.dev";
   }
 
   it("carries the wrong secret", async () => {
@@ -118,7 +118,7 @@ describe("a deployment that is not a preview", () => {
   ])("ignores the headers entirely with %s", async (_case, env) => {
     const restored = await restorePreviewRequest(forwarded(`pr42--dc.${ROOT}`), env);
 
-    expect(new URL(restored.url).host).toBe("pr42-lcs-preview.acct.workers.dev");
+    expect(new URL(restored.url).host).toBe("pr42-chapters-preview.acct.workers.dev");
     // Untouched, not merely unrestored: the request is the one that arrived.
     expect(restored.headers.get("x-preview-host")).toBe(`pr42--dc.${ROOT}`);
   });
@@ -133,7 +133,7 @@ describe("someone holding the alias URL", () => {
   const withGlobal = { ...PREVIEW_ENV, GLOBAL_ADMIN_SUBDOMAIN: "chapters" };
 
   it("is sent to the branch's global admin host, keeping where they were going", async () => {
-    const request = new Request("https://pr42-lcs-preview.acct.workers.dev/admin/chapters?page=2");
+    const request = new Request("https://pr42-chapters-preview.acct.workers.dev/admin/chapters?page=2");
 
     const response = previewRedirect(request, withGlobal);
 
@@ -144,7 +144,7 @@ describe("someone holding the alias URL", () => {
   // A redirect drops the body, so a form submission is refused rather than
   // silently lost — it falls through to the app's own 404.
   it("is left alone when it would lose a request body", () => {
-    const request = new Request("https://pr42-lcs-preview.acct.workers.dev/", {
+    const request = new Request("https://pr42-chapters-preview.acct.workers.dev/", {
       method: "POST",
       body: "a=1",
     });
@@ -159,7 +159,7 @@ describe("someone holding the alias URL", () => {
   });
 
   it("is left alone outside a preview", () => {
-    const request = new Request("https://a1b2c3-local-chapter-sites.acct.workers.dev/");
+    const request = new Request("https://a1b2c3-chapters.acct.workers.dev/");
 
     expect(previewRedirect(request, { GLOBAL_ADMIN_SUBDOMAIN: "chapters" })).toBeNull();
   });

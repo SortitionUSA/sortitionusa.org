@@ -235,5 +235,5 @@ file types come from magic bytes, not filenames.
 - `wrangler.jsonc`'s `vars`, `d1_databases` and `r2_buckets` are
   non-inheritable: every environment must restate them in full.
 - The top-level `wrangler.jsonc` config is the _local_ environment and
-  deliberately isn't named `local-chapter-sites`, so a stray `wrangler deploy`
+  deliberately isn't named `chapters`, so a stray `wrangler deploy`
   can't overwrite production.

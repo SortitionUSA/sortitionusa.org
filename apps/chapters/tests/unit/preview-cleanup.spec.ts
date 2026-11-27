@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { previewAlias } from "../../scripts/preview-alias.mjs";
 import { aliasOf, versionsToDelete, type PreviewVersion } from "../../scripts/preview-cleanup.mjs";
 
-const WORKER = "lcs-preview";
+const WORKER = "chapters-preview";
 
 describe("the alias a branch gets", () => {
   it("passes an ordinary branch name through", () => {
@@ -31,7 +31,10 @@ describe("the alias a branch gets", () => {
   });
 
   it("does not end on the hyphen a truncation landed on", () => {
-    expect(previewAlias(`${"x".repeat(50)}/thing`, WORKER)).toBe("x".repeat(50));
+    // Cut where the label runs out, which is the hyphen standing in for "/".
+    const fill = 63 - WORKER.length - 2;
+    expect(fill).toBe(45);
+    expect(previewAlias(`${"x".repeat(fill)}/thing`, WORKER)).toBe("x".repeat(fill));
     expect(previewAlias("-lead-and-trail-", WORKER)).toBe("lead-and-trail");
   });
 

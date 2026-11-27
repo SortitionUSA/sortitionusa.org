@@ -45,15 +45,17 @@ describe("the hostname a preview request arrives on", () => {
 
 describe("where a branch's version answers", () => {
   it("builds the alias URL on workers.dev", () => {
-    expect(previewOrigin("pr42", "lcs-preview", "acct")).toBe("https://pr42-lcs-preview.acct.workers.dev");
+    expect(previewOrigin("pr42", "chapters-preview", "acct")).toBe(
+      "https://pr42-chapters-preview.acct.workers.dev",
+    );
   });
 
   // The alias and the Worker name share one DNS label; past 63 characters
   // there is no hostname to fetch, so this is a 404 rather than a failed fetch.
   it("gives up when the alias and the Worker name outgrow a DNS label", () => {
-    // "lcs-preview" and its hyphen take 12 of the 63.
-    expect(previewOrigin("a".repeat(51), "lcs-preview", "acct")).not.toBeNull();
-    expect(previewOrigin("a".repeat(52), "lcs-preview", "acct")).toBeNull();
+    // "chapters-preview" and its hyphen take 17 of the 63.
+    expect(previewOrigin("a".repeat(46), "chapters-preview", "acct")).not.toBeNull();
+    expect(previewOrigin("a".repeat(47), "chapters-preview", "acct")).toBeNull();
   });
 
   it("names the hostname the app should believe it is serving", () => {
@@ -65,11 +67,11 @@ describe("where a branch's version answers", () => {
 describe("what the router asks the branch's version for", () => {
   const ENV = {
     PREVIEWS_ROOT_DOMAIN: ZONE,
-    PREVIEW_WORKER_NAME: "lcs-preview",
+    PREVIEW_WORKER_NAME: "chapters-preview",
     PREVIEW_WORKERS_SUBDOMAIN: "acct",
     PREVIEW_SHARED_SECRET: "the-real-secret",
   };
-  const BRANCH_ORIGIN = "https://pr42-lcs-preview.acct.workers.dev";
+  const BRANCH_ORIGIN = "https://pr42-chapters-preview.acct.workers.dev";
 
   /** Runs the handler with `fetch` stubbed, and reports what it asked for. */
   async function forward(host: string, path: string) {

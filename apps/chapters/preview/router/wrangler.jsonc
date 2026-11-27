@@ -6,7 +6,7 @@
   // It changes about as often as the zone does, which is to say never; the
   // per-branch part of a preview is a version upload against the *app's*
   // preview environment, and needs nothing here.
-  "name": "local-chapter-sites-preview-router",
+  "name": "chapters-preview-router",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-01",
   // The router has no hostname of its own to serve and nothing to preview.
@@ -27,7 +27,7 @@
     // .workers.dev`. Kept short deliberately: the alias and this name share
     // one 63-character DNS label, and a branch name is the half nobody is
     // going to shorten on request.
-    "PREVIEW_WORKER_NAME": "lcs-preview",
+    "PREVIEW_WORKER_NAME": "chapters-preview",
     // The account's workers.dev subdomain — Workers & Pages → Subdomain in
     // the dashboard.
     "PREVIEW_WORKERS_SUBDOMAIN": "sortition-usa",

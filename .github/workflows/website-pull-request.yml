@@ -164,7 +164,7 @@ jobs:
       # below, which is the difference between a branch name and a branch name
       # that runs commands.
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
-      PREVIEW_WORKER_NAME: web-preview
+      PREVIEW_WORKER_NAME: website-preview
       # The account's workers.dev subdomain, the same one chapters'
       # preview router names (apps/chapters/preview/router/wrangler.jsonc).
       PREVIEW_WORKERS_SUBDOMAIN: sortition-usa

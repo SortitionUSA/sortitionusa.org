@@ -97,7 +97,7 @@ describe("every routed response carries the app-wide security headers", () => {
     // The refusals are built inline rather than handed back from a page, and
     // they are exactly the responses an attacker sees most of.
     for (const url of [
-      "https://a1b2c3-local-chapter-sites.someacct.workers.dev/",
+      "https://a1b2c3-chapters.someacct.workers.dev/",
       "https://dc.sortitionusa.org/global/admin",
       "https://nosuchchapter.sortitionusa.org/",
     ]) {

@@ -92,7 +92,7 @@ export function buildIcsFeed({
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Sortition USA//Local Chapter Sites//EN",
+    "PRODID:-//Sortition USA//Chapters//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     // What the calendar is called once subscribed. Without it Google names

@@ -38,11 +38,11 @@ page renders with its skin and that nothing it loads is missing. Once those
 pass, the shared database deploys to the preview database — the one every
 preview of every project shares (`packages/database/README.md#deploying`) — and
 the preview job builds against it and uploads a version of the Worker in `wrangler.jsonc`'s `preview`
-environment (`web-preview`) under an alias named for the branch, and comments
+environment (`website-preview`) under an alias named for the branch, and comments
 the URL on the pull request:
 
 ```
-https://<branch>-web-preview.sortition-usa.workers.dev
+https://<branch>-website-preview.sortition-usa.workers.dev
 ```
 
 The Worker has no script, only `dist/`, so it reads no Host header and the
@@ -73,7 +73,7 @@ explains why it calls the REST API and why the newest version survives).
    ```
 
    Having no routes, what it deploys is reached only at
-   `web-preview.sortition-usa.workers.dev`.
+   `website-preview.sortition-usa.workers.dev`.
 
 A pull request from a fork gets no preview, because GitHub withholds the token
 from a fork's run.

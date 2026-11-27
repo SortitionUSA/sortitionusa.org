@@ -7,15 +7,16 @@
   // reads one config per Worker and imports nothing. Each project that does
   // holds its copy to this one in its tests.
   //
-  // The names say local-chapter-sites, which apps/chapters was called when it
-  // created them, and a D1 database cannot be renamed.
-  "name": "sortitionusa-database",
+  // Each deployed id is filled in by chapters' "Bootstrap environment"
+  // workflow, which creates the database and prints the id to commit here and
+  // in each project that binds it.
+  "name": "database",
   "compatibility_date": "2026-08-01",
   // Local: Miniflare never dereferences the id.
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "local-chapter-sites-db",
+      "database_name": "database",
       "database_id": "REPLACE_WITH_D1_DATABASE_ID",
       "migrations_dir": "./migrations",
     },
@@ -27,8 +28,8 @@
           "binding": "DB",
           // One database behind every branch of every project, so a migration
           // on any branch lands for every open preview at once.
-          "database_name": "local-chapter-sites-db-preview",
-          "database_id": "e4d49c05-17ac-495f-bbf8-13c010eb371f",
+          "database_name": "database-preview",
+          "database_id": "REPLACE_WITH_PREVIEW_D1_DATABASE_ID",
           "migrations_dir": "./migrations",
         },
       ],
@@ -37,8 +38,8 @@
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "local-chapter-sites-db-staging",
-          "database_id": "5e15443c-862d-419d-a602-1e611aa4b7c2",
+          "database_name": "database-staging",
+          "database_id": "REPLACE_WITH_STAGING_D1_DATABASE_ID",
           "migrations_dir": "./migrations",
         },
       ],
@@ -47,10 +48,7 @@
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "local-chapter-sites-db",
-          // Filled in by chapters' "Bootstrap environment" workflow, like
-          // the others: commit the id it prints here and in each project that
-          // binds the database.
+          "database_name": "database",
           "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
           "migrations_dir": "./migrations",
         },

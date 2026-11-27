@@ -1,8 +1,8 @@
 /*
  * Deletes the Worker versions behind branch previews.
  *
- *   node scripts/preview-cleanup.mjs --worker lcs-preview --alias pr-42
- *   node scripts/preview-cleanup.mjs --worker lcs-preview --keep a,b,c
+ *   node scripts/preview-cleanup.mjs --worker chapters-preview --alias pr-42
+ *   node scripts/preview-cleanup.mjs --worker chapters-preview --keep a,b,c
  *
  * A preview is an uploaded version wearing an alias, and the alias is an
  * annotation on that version (`workers/alias`), so deleting the version is

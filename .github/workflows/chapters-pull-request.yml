@@ -101,7 +101,7 @@ jobs:
       # that runs commands.
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       PREVIEWS_ROOT_DOMAIN: sortitionusa-previews.dev
-      PREVIEW_WORKER_NAME: lcs-preview
+      PREVIEW_WORKER_NAME: chapters-preview
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

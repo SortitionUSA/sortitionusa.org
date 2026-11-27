@@ -127,7 +127,7 @@ describe("cookies a deployment issues", () => {
     // A `Domain` the browser doesn't consider a parent of the current host
     // gets the entire cookie rejected — which on a preview or a single-host
     // dev server would break the flow that depends on it, silently.
-    for (const host of ["127.0.0.1:8787", "local-chapter-sites.workers.dev", "localhost"]) {
+    for (const host of ["127.0.0.1:8787", "chapters.workers.dev", "localhost"]) {
       const cookie = crossSubdomainCookie({
         host,
         rootDomain: "sortitionusa.org",

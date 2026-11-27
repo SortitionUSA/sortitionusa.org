@@ -12,6 +12,7 @@ on:
     paths:
       - apps/website/**
       - packages/skins/**
+      - packages/database/**
       - .github/workflows/*website-*
 
 permissions:

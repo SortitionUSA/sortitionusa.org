@@ -56,5 +56,12 @@ Logic that turns data into output gets a unit test in `tests/unit`. Run
 
 ## Content
 
+The leadership page's people are in `src/data/team.json` and `advisors.json`,
+and copied into the shared database by
+`packages/database/migrations/0013_people.sql`, which the site will read them
+from instead. Until it does, change both — `tests/unit/people.spec.ts` fails
+while they differ — and change the database with a new migration, never by
+editing 0013.
+
 Leadership bios and chapter text are copied from published sources, not
 written here. Do not write new biographical content; ask for it.

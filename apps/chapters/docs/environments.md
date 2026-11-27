@@ -124,8 +124,11 @@ test traffic cannot affect the production domain's sending reputation.
   repository. Add required reviewers to `chapters-production` if deploys
   should be gated.
 - **The database's Environments**, `database-staging` and `database-production`
-  (and `database-preview`, below), which the shared database's deploy runs under
-  before this project's ([packages/database/README.md](../../../packages/database/README.md)).
+  (and `database-preview`, below), which the shared database's deploy,
+  bootstrap, reset and restore run under
+  ([packages/database/README.md](../../../packages/database/README.md)). Gate
+  `database-production` as you gate `chapters-production`: a production restore
+  runs under it alone.
   Each needs a `CLOUDFLARE_API_TOKEN` with Account → D1:Edit, plus Workers R2
   Storage:Edit on production for its backups, and the `CLOUDFLARE_ACCOUNT_ID`
   variable. A production deploy waits on both Environments' protection rules,
@@ -164,12 +167,14 @@ Actions → **Bootstrap environment** → Run workflow. Pick the environment, gi
 it the first global admin's email address, and retype the environment name to
 confirm.
 
-It creates the D1 database and R2 bucket, applies the migrations, deploys the
-Worker, stores `RESEND_API_KEY` as a Worker secret, and seeds the admin user and
-role — nothing in the UI can create a global admin from an empty database.
+It creates the shared D1 database and applies the migrations (the database's
+part, under the `database-<environment>` GitHub Environment), then this
+project's part under `chapters-<environment>`: it creates the R2 bucket, deploys
+the Worker, stores `RESEND_API_KEY` as a Worker secret, and seeds the admin user
+and role — nothing in the UI can create a global admin from an empty database.
 
 It is strictly first-time. If the D1 database already exists it aborts before
-creating, migrating or deploying anything. See
+creating anything. See
 [workflows.md](workflows.md#bootstrap-is-strictly-first-time)
 for what to do if a run dies partway.
 
@@ -225,23 +230,22 @@ ones create:
    The token needs **four** of the six permissions in step 1, and neither
    zone-scoped one: this environment declares no `routes`, so nothing it runs
    touches the previews zone. Account → Workers Scripts:Edit (`deploy`,
-   `versions upload`, `secret put`), D1:Edit (create, migrate, seed, reset),
+   `versions upload`, `secret put`), D1:Edit (seeding the fixtures and admin),
    Workers R2 Storage:Edit (create the bucket), Workers KV Storage:Edit (the
    `SESSION` namespace the adapter injects, provisioned on the first deploy).
 
-   The shared database is migrated by a job under its own `database-preview`
-   Environment, which needs a token with Account → D1:Edit too.
+   The shared database is created, migrated, reset and restored by jobs under
+   its own `database-preview` Environment, which needs a token with Account →
+   D1:Edit too.
 
    The router is the part that needs the zone, and it is deployed by hand
    rather than by CI — from a `wrangler login`, or a token with Zone:Read and
    Workers Routes:Edit on `sortitionusa-previews.dev`.
 
-4. **Bootstrap the environment with `deploy: true`**, and commit the
-   `database_id` it prints, as for any other environment. The deploy is what
-   creates the Worker, which both `wrangler secret put` and `versions upload`
-   need to aim at; having no routes, what it publishes serves nothing.
-   `deploy: false` would skip the migrations, the Resend key and the admin seed
-   as well.
+4. **Bootstrap the environment**, and commit the `database_id` it prints, as
+   for any other environment. Its one deploy is what creates the Worker, which
+   both `wrangler secret put` and `versions upload` need to aim at; having no
+   routes, what it publishes serves nothing.
 
 5. **Deploy the router** and give it the shared secret. Set
    `PREVIEW_WORKERS_SUBDOMAIN` in its config to the subdomain from step 2
@@ -300,18 +304,19 @@ separate concern, below.
 
 Every branch reads one D1, and so does every website preview, which migrates it
 too. A migration on any branch therefore lands for every
-other open preview at once, and stays after that branch is abandoned — this
-repo does not hold its migrations to being backward-compatible, so treat one as
-a shared event rather than a private change.
+other open preview at once, and stays after that branch is abandoned, so treat
+one as a shared event rather than a private change.
 
 To undo one change — a branch's migration, a reset run by mistake — run
-`npm run db:events` and pick the moment before it; see
+`npm run db:events` in `packages/database` and pick the moment before it; see
 [workflows.md](workflows.md#undoing-a-database-change).
 
 **Reset preview data** (Actions → Run workflow) is the way back to a clean
 slate: it drops every table, replays the migrations as they stand on the ref
 you run it from, reseeds the fixtures the browser suite uses, and grants one
-email address the global admin role so there is a way in. It only ever touches `preview`.
+email address the global admin role so there is a way in. It only ever touches
+`preview`; see
+[packages/database/README.md](../../../packages/database/README.md#resetting-the-preview-data).
 
 The alternative is a database per branch, which costs one of the ten a free
 Cloudflare account gets and needs the `database_id` patched per upload.
@@ -330,7 +335,7 @@ from `wrangler.jsonc`, so a new environment is mostly a config change:
    unconfigured environment. Add the same `d1_databases` entry to
    `packages/database/wrangler.jsonc`.
 2. Add `<name>` to the `environment` choices in
-   `.github/workflows/chapters-bootstrap-environment.yml`, and to the `config` job's
+   `.github/workflows/bootstrap-environment.yml`, and to the `config` job's
    matrix in `.github/workflows/_chapters-validate.yml` so PRs check its config too.
 3. Add a deploy workflow modelled on `deploy-staging.yml` if it should deploy
    automatically: the database first, then this project.

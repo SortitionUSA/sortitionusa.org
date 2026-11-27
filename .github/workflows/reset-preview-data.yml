@@ -1,0 +1,74 @@
+# Puts the shared preview database back to a known state.
+#
+# Every branch preview of every project reads one database, so a migration on
+# any branch lands for all of them and stays there — including after that
+# branch is abandoned. That is the deliberate price of not paying for a
+# database per branch, and this is what makes it payable: drop everything,
+# re-run the migrations as they stand on the chosen ref, then let each project
+# seed its own fixtures.
+#
+# Destructive and irreversible, on purpose. It only ever touches `preview`:
+# the environment is hard-coded rather than an input, because the one thing
+# this workflow must never be is a staging or production reset that someone
+# selected from a dropdown by accident.
+name: Reset preview data
+
+on:
+  workflow_dispatch:
+    inputs:
+      admin_email:
+        description: Email address to seed as chapters' global admin.
+        type: string
+        required: true
+      confirm:
+        description: Type "preview" to confirm the database will be emptied.
+        type: string
+        required: true
+
+# Held by database-restore.yml for preview too, so a restore can't land
+# between the drop and the seed. Branch previews migrate under no group, and a
+# migration that lands mid-reset is replayed by the reset's own migrations or
+# by that branch's next push.
+concurrency:
+  group: preview-data
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ADMIN_EMAIL: ${{ inputs.admin_email }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      # Checked before anything is dropped, so a typo costs nothing.
+      - run: |
+          set -euo pipefail
+          if [ "$CONFIRM" != "preview" ]; then
+            echo "::error::Confirmation '$CONFIRM' does not match 'preview'."
+            exit 1
+          fi
+          if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
+            echo "::error::'$ADMIN_EMAIL' is not a plain email address."
+            exit 1
+          fi
+
+  database:
+    name: Database
+    needs: validate
+    uses: ./.github/workflows/_database-reset-preview.yml
+    secrets: inherit
+
+  # The website seeds nothing: the people it reads are rows the migrations
+  # insert.
+  chapters:
+    name: Chapters
+    needs: database
+    uses: ./.github/workflows/_chapters-seed-preview.yml
+    with:
+      admin_email: ${{ inputs.admin_email }}
+    secrets: inherit

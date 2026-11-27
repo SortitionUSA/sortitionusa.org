@@ -1,18 +1,18 @@
 # Rewinds one environment's D1 database to a moment in the past, using D1's
-# Time Travel. Usually dispatched by `npm run db:events`, which lists the
-# moments worth coming back to; see scripts/db-events.mjs.
+# Time Travel. Usually dispatched by `npm run db:events` in packages/database,
+# which lists the moments worth coming back to; see scripts/db-events.mjs.
 #
 # The whole database moves, every table, including d1_migrations — so the next
 # run of anything that migrates re-applies whatever migrations its branch still
 # has. On `preview` that is every branch's data at once. On staging and
-# production the Worker is *not* rolled back with it: restoring to before a
+# production no project's Worker is rolled back with it: restoring to before a
 # migration leaves code that expects the new schema running against the old
 # one, until a deploy of matching code follows.
 #
 # A restore is itself something to undo, so the step that performs it is
 # named for db-events.mjs to find, and the moment it started is the point to
 # restore to if this run turns out to be the mistake.
-name: Chapters · Restore a database
+name: Database · Restore
 
 # The run API returns no inputs for a dispatched run, so the title carries
 # them: db-events.mjs reads the environment back out of it to list this run
@@ -41,17 +41,14 @@ permissions:
 
 # The group each environment's other database writers hold, so a restore can't
 # land between a deploy's migration and its deploy, or in the middle of a
-# preview reset. Branch preview uploads each hold a group of their own and are
-# not waited for.
+# preview reset. Branch previews migrate under no group and are not waited for.
 concurrency:
-  group: ${{ inputs.environment == 'preview' && 'chapters-preview-data' || format('deploy-{0}', inputs.environment) }}
+  group: ${{ inputs.environment == 'preview' && 'preview-data' || format('deploy-{0}', inputs.environment) }}
   cancel-in-progress: false
 
-# Every step runs in the project's directory, which is where package.json,
-# wrangler.jsonc and the scripts the steps name all live.
 defaults:
   run:
-    working-directory: apps/chapters
+    working-directory: packages/database
 
 jobs:
   restore:
@@ -61,7 +58,7 @@ jobs:
     # The GitHub Environment, so production's protection rules apply here as
     # they do to a production deploy.
     environment:
-      name: chapters-${{ inputs.environment }}
+      name: database-${{ inputs.environment }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -71,7 +68,7 @@ jobs:
       CONFIRM: ${{ inputs.confirm }}
     steps:
       - name: Validate inputs
-        # Runs before the checkout, so the project directory doesn't exist yet.
+        # Runs before the checkout, so the package directory doesn't exist yet.
         working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
@@ -90,9 +87,9 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: apps/chapters/.nvmrc
+          node-version-file: packages/database/.nvmrc
           cache: npm
-          cache-dependency-path: apps/chapters/package-lock.json
+          cache-dependency-path: packages/database/package-lock.json
 
       - run: npm ci
 
@@ -110,10 +107,10 @@ jobs:
             echo
             echo "Rewound to \`$TIMESTAMP\` (${{ job.status }})."
             echo
-            echo "To undo it, run \`npm run db:events -- --env $ENVIRONMENT\` and pick this restore."
+            echo "To undo it, run \`npm run db:events -- --env $ENVIRONMENT\` in packages/database and pick this restore."
             if [ "$ENVIRONMENT" != "preview" ]; then
               echo
-              echo "The Worker was not rolled back. If the database is now behind a migration the"
-              echo "live code needs, deploy code that matches it."
+              echo "No Worker was rolled back. If the database is now behind a migration some"
+              echo "project's live code needs, deploy code that matches it."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

@@ -9,9 +9,7 @@ const files = readdirSync(dir).sort();
 // Wrangler applies in filename order and records each by name, so a gap or a
 // repeated number is a migration that runs out of the order it was written in.
 it("are numbered in order from 0001, with no gaps", () => {
-  const numbers = files.map((name) =>
-    Number(name.match(/^(\d{4})_[a-z0-9_]+\.sql$/)?.[1]),
-  );
+  const numbers = files.map((name) => Number(name.match(/^(\d{4})_[a-z0-9_]+\.sql$/)?.[1]));
   assert.deepEqual(
     numbers,
     files.map((_, i) => i + 1),
@@ -21,9 +19,6 @@ it("are numbered in order from 0001, with no gaps", () => {
 it("apply in order to an empty database", () => {
   const db = new DatabaseSync(":memory:");
   for (const name of files) {
-    assert.doesNotThrow(
-      () => db.exec(readFileSync(new URL(name, dir), "utf8")),
-      name,
-    );
+    assert.doesNotThrow(() => db.exec(readFileSync(new URL(name, dir), "utf8")), name);
   }
 });

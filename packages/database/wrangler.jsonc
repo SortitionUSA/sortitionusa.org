@@ -7,9 +7,9 @@
   // reads one config per Worker and imports nothing. Each project that does
   // holds its copy to this one in its tests.
   //
-  // Each deployed id is filled in by chapters' "Bootstrap environment"
-  // workflow, which creates the database and prints the id to commit here and
-  // in each project that binds it.
+  // Each deployed id is filled in by the "Bootstrap environment" workflow,
+  // which creates the database and prints the id to commit here and in each
+  // project that binds it.
   "name": "database",
   "compatibility_date": "2026-08-01",
   // Local: Miniflare never dereferences the id.

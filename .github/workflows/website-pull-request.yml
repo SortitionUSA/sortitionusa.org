@@ -130,7 +130,7 @@ jobs:
 
   # The shared preview database, migrated before this branch's preview reads
   # it. Every open preview of every project shares it, so this lands for all
-  # of them at once; chapters' "Reset preview data" workflow is how that gets
+  # of them at once; the "Reset preview data" workflow is how that gets
   # undone. No concurrency group, on purpose: GitHub keeps one pending run per
   # group, so a burst of pull requests would cancel each other's migrations.
   database:

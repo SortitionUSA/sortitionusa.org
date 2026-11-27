@@ -29,8 +29,8 @@ on:
 # the migrations and the deploys after them leaves a migrated database in
 # front of the previous Workers. The group covers validation too, so a slow
 # validate cannot hold an older tree back and then deploy it over a newer one
-# that overtook it. chapters-bootstrap-environment.yml and
-# chapters-restore-database.yml join the same group.
+# that overtook it. bootstrap-environment.yml and database-restore.yml join
+# the same group.
 concurrency:
   group: deploy-staging
   cancel-in-progress: false

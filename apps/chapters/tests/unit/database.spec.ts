@@ -13,7 +13,7 @@ interface D1Binding {
   binding: string;
   database_name: string;
   database_id: string;
-  migrations_dir: string;
+  migrations_dir?: string;
 }
 
 interface WranglerConfig {
@@ -49,10 +49,21 @@ describe("the DB binding", () => {
       const actual = db(Object.fromEntries(environments(app))[name]!)!;
       expect(actual.database_name).toBe(expected.database_name);
       expect(actual.database_id).toBe(expected.database_id);
-      // Relative to each file, so compared once resolved.
-      expect(fileURLToPath(new URL(actual.migrations_dir, appConfig))).toBe(
-        fileURLToPath(new URL(expected.migrations_dir, sharedConfig)),
-      );
     });
   }
+
+  it("finds the shared migrations locally", () => {
+    const local = (config: WranglerConfig, at: URL) =>
+      fileURLToPath(new URL(db(config.d1_databases)!.migrations_dir!, at));
+    expect(local(app, appConfig)).toBe(local(shared, sharedConfig));
+  });
+
+  // Only packages/database migrates a deployed database, after its backup and
+  // before every project that reads it. A migrations_dir here would let this
+  // project migrate one around that, from a script or a workflow of its own.
+  it("can't migrate a deployed database", () => {
+    for (const [name, env] of Object.entries(app.env)) {
+      expect(db(env.d1_databases)!.migrations_dir, name).toBeUndefined();
+    }
+  });
 });

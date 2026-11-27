@@ -68,7 +68,7 @@ jobs:
           set -euo pipefail
           placeholder="REPLACE_WITH_$(printf '%s' "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')_D1_DATABASE_ID"
           if grep -q "$placeholder" wrangler.jsonc; then
-            echo "::error::packages/database/wrangler.jsonc still holds $placeholder for '$ENVIRONMENT'. Run chapters' 'Bootstrap environment' workflow for '$ENVIRONMENT', then commit the database_id it prints."
+            echo "::error::packages/database/wrangler.jsonc still holds $placeholder for '$ENVIRONMENT'. Run the 'Bootstrap environment' workflow for '$ENVIRONMENT', then commit the database_id it prints."
             exit 1
           fi
 
@@ -106,7 +106,7 @@ jobs:
             --file "d1-backup-$ENVIRONMENT.sql" --content-type application/sql
           echo "D1 backup: \`r2://$BUCKET/$KEY\`" >> "$GITHUB_STEP_SUMMARY"
 
-      # The step chapters' db-events lists as a moment the database changed.
+      # The step db-events.mjs lists as a moment the database changed.
       # Wrangler no-ops when nothing is pending.
       - name: Apply D1 migrations
         run: npx wrangler d1 migrations apply DB --remote --env "$ENVIRONMENT"

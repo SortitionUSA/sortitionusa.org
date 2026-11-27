@@ -10,13 +10,15 @@ project's paths, and documents itself in the project's own docs.
 | `website-`                | [apps/website](../../apps/website/)           | [README.md](../../apps/website/README.md#ci-and-previews)  |
 | `skins-`                  | [packages/skins](../../packages/skins/)       | [README.md](../../packages/skins/README.md)                |
 | `database-`, `_database-` | [packages/database](../../packages/database/) | [README.md](../../packages/database/README.md)             |
-| `deploy-`                 | every project, per environment                | below                                                      |
+| none                      | every project, per environment                | below                                                      |
 
-The deploys are the exception to one set per project. `deploy-staging.yml` and
-`deploy-production.yml` each validate, deploy the shared database, then deploy
-every project that reads it, in one run under one concurrency group, because a
-migration must be in place before any project's code that needs it goes live.
-A project's own `_<project>-deploy.yml` builds and deploys only that project.
+The workflows that act on a whole environment are the exception to one set per
+project, and carry no prefix: `deploy-staging.yml`, `deploy-production.yml`,
+`bootstrap-environment.yml` and `reset-preview-data.yml`. Each does the shared
+database's part first, then each project's, in one run under one concurrency
+group, because the schema must be in place before any project's code or data
+that needs it. A project's own `_<project>-*.yml` does only that project's
+part, and the database's `_database-*.yml` only the database's.
 
 A leading underscore marks a reusable workflow, called with `uses:` and never
 triggered on its own.

@@ -45,6 +45,10 @@
       "database_name": "database",
       // Local only: Miniflare never dereferences the id.
       "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      // Local only, for `npm run db:migrate:local` and the test servers. The
+      // deployed environments name no migrations_dir, so a stray
+      // `wrangler d1 migrations apply --remote` from here fails, finding no
+      // migrations: only packages/database migrates a shared database.
       "migrations_dir": "../../packages/database/migrations",
     },
   ],
@@ -107,7 +111,6 @@
           // Filled in by the "Bootstrap environment" workflow, which prints
           // the id after running `wrangler d1 create`.
           "database_id": "REPLACE_WITH_STAGING_D1_DATABASE_ID",
-          "migrations_dir": "../../packages/database/migrations",
         },
       ],
       "r2_buckets": [
@@ -159,7 +162,6 @@
           // wipe-and-reseed workflow is the answer to that.
           "database_name": "database-preview",
           "database_id": "REPLACE_WITH_PREVIEW_D1_DATABASE_ID",
-          "migrations_dir": "../../packages/database/migrations",
         },
       ],
       "r2_buckets": [
@@ -201,7 +203,6 @@
           "binding": "DB",
           "database_name": "database",
           "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
-          "migrations_dir": "../../packages/database/migrations",
         },
       ],
       "r2_buckets": [

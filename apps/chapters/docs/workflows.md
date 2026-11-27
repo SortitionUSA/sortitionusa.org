@@ -5,23 +5,26 @@ Cloudflare/Resend/GitHub setup is required, see
 [environments.md](environments.md)** — this file only covers
 the workflows themselves.
 
-| File                                 | Trigger                  | What it does                                                               |
-| ------------------------------------ | ------------------------ | -------------------------------------------------------------------------- |
-| `chapters-pull-request.yml`          | any PR                   | Validates the branch, then uploads its preview. Forks get validation only. |
-| `deploy-staging.yml`                 | push to `main`           | Validates, migrates the shared database, then deploys `staging`.           |
-| `deploy-production.yml`              | push to `env/production` | Validates, backs up and migrates the database, then deploys `production`.  |
-| `chapters-preview-teardown.yml`      | PR closed                | Deletes the versions wearing that branch's preview alias.                  |
-| `chapters-preview-sweep.yml`         | weekly / manual          | Deletes every preview with no open pull request behind it.                 |
-| `chapters-reset-preview-data.yml`    | manual                   | Drops, re-migrates and reseeds the shared preview database.                |
-| `chapters-restore-database.yml`      | manual / `db:events`     | Rewinds one environment's D1 to a moment in the last 30 days.              |
-| `chapters-bootstrap-environment.yml` | manual                   | One-time setup of an environment: resources, first deploy, first admin.    |
-| `_chapters-validate.yml`             | called                   | **Internal.** Shared validation.                                           |
-| `_chapters-deploy.yml`               | called                   | **Internal.** Shared build → deploy.                                       |
+| File                            | Trigger                  | What it does                                                                             |
+| ------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
+| `chapters-pull-request.yml`     | any PR                   | Validates the branch, then uploads its preview. Forks get validation only.               |
+| `deploy-staging.yml`            | push to `main`           | Validates, migrates the shared database, then deploys `staging`.                         |
+| `deploy-production.yml`         | push to `env/production` | Validates, backs up and migrates the database, then deploys `production`.                |
+| `bootstrap-environment.yml`     | manual                   | One-time setup: creates and migrates the database, then sets this project up on it.      |
+| `reset-preview-data.yml`        | manual                   | Drops and re-migrates the shared preview database, then reseeds this project's fixtures. |
+| `chapters-preview-teardown.yml` | PR closed                | Deletes the versions wearing that branch's preview alias.                                |
+| `chapters-preview-sweep.yml`    | weekly / manual          | Deletes every preview with no open pull request behind it.                               |
+| `_chapters-validate.yml`        | called                   | **Internal.** Shared validation.                                                         |
+| `_chapters-deploy.yml`          | called                   | **Internal.** Shared build → deploy.                                                     |
+| `_chapters-bootstrap.yml`       | called                   | **Internal.** This project's part of bootstrapping an environment.                       |
+| `_chapters-seed-preview.yml`    | called                   | **Internal.** This project's part of resetting the preview data.                         |
 
-The two deploys are the repository's, not this project's
-([.github/workflows/README.md](../../../.github/workflows/README.md)): the
-database is shared, and it deploys — `_database-deploy.yml`, owned by
-`packages/database` — before every project that reads it.
+The deploys, bootstrap and the preview data reset are the repository's, not this
+project's ([.github/workflows/README.md](../../../.github/workflows/README.md)):
+the database is shared, so each does its part — owned by `packages/database` —
+before every project that reads it does its own. Restoring a database is the
+database's alone (`database-restore.yml`). All of them are documented in
+[packages/database/README.md](../../../packages/database/README.md).
 
 Files prefixed with `_` are reusable workflows invoked with `uses:` by the
 workflows above. They have no triggers of their own and are not meant to be run
@@ -41,30 +44,17 @@ superseded runs, since the alias would only be reassigned by the next push
 anyway; the teardown joins that group so a close waits for the run to finish.
 
 It shares one database with every other open preview, of every project, so the
-`database` job migrates it first, as a deploy would;
-`chapters-restore-database.yml` or
-`chapters-reset-preview-data.yml` is how that gets undone. See [environments.md](environments.md#branch-previews).
+`database` job migrates it first, as a deploy would; a restore or the preview
+data reset is how that gets undone. See
+[environments.md](environments.md#branch-previews).
 
 ## Undoing a database change
 
-`npm run db:events` (scripts/db-events.mjs) lists, through `gh`, the recent
-moments CI changed an environment's database: migration steps that applied
-something, preview resets, and restores. Picking one dispatches
-`chapters-restore-database.yml` with the moment that event's step started, which D1's
-Time Travel rewinds to. A restore is listed like any other event, so it can be
-undone the same way.
-
-The script finds events by step name (`Apply D1 migrations`,
-`Drop every table`, `Restore the database`), and `tests/unit/db-events.spec.ts`
-holds those names to the workflows, so renaming a step fails CI rather than
-quietly dropping it from the list. A restore keeps its environment and
-timestamp in the run's name, because the run API returns no inputs.
-
-Restoring rewinds the whole database, `d1_migrations` included, so the next
-migrating run re-applies whatever its branch still has. It doesn't roll back
-the Worker: on staging or production, deploy matching code if the schema moves
-backwards. Production's restore runs under the `chapters-production` GitHub Environment,
-so its protection rules apply.
+`npm run db:events` in `packages/database` lists the recent moments CI changed
+an environment's database and offers to restore it to just before one; see
+[its README](../../../packages/database/README.md#undoing-a-change). It rolls
+back no Worker: on staging or production, deploy matching code if the schema
+moves backwards.
 
 ## How the environment is selected
 
@@ -95,27 +85,14 @@ database in front of the previous Workers.
 
 ## Bootstrap is strictly first-time
 
-`chapters-bootstrap-environment.yml` aborts if the environment's D1 database already
-exists, before creating, migrating or deploying anything — an existing database
-means the environment was already bootstrapped, and migrating and deploying it
-is the deploy workflows' job. The check precedes every side effect, so an
-aborted bootstrap changes nothing.
-
-That means a bootstrap that dies partway cannot be retried. If one fails after
-creating the database:
-
-1. Commit the `database_id` from the job summary into `wrangler.jsonc` and
-   `packages/database/wrangler.jsonc`.
-2. Let the normal deploy workflow migrate and deploy.
-3. Run the two bootstrap-only steps by hand: push the Resend key, and run the
-   seed SQL from the "Seed the first global admin" step.
-
-   ```bash
-   printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY --env <env>
-   ```
-
-Or, if the environment holds nothing worth keeping, delete the D1 database in
-the Cloudflare dashboard and bootstrap again from scratch.
+`bootstrap-environment.yml` aborts if the environment's D1 database already
+exists, before creating anything; see
+[packages/database/README.md](../../../packages/database/README.md#bootstrapping-an-environment).
+This project's part, `_chapters-bootstrap.yml`, runs once the database is
+created and migrated: it creates the R2 bucket (reusing one a failed run left),
+deploys the Worker, stores `RESEND_API_KEY` and seeds the first global admin. A
+run that fails there is recovered with **Re-run failed jobs**, which runs only
+this part again against the database already created.
 
 Re-running bootstrap is also not a no-op on permissions: seeding re-grants the
 global admin role, so it would resurrect an admin revoked through the UI.

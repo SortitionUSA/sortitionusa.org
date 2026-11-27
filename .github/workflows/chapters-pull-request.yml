@@ -62,7 +62,7 @@ jobs:
 
   # The shared preview database, migrated before this branch's preview reads
   # it. Every open preview of every project shares it, so this lands for all
-  # of them at once; chapters' "Reset preview data" workflow is how that gets
+  # of them at once; the "Reset preview data" workflow is how that gets
   # undone. No concurrency group, on purpose: GitHub keeps one pending run per
   # group, so a burst of pull requests would cancel each other's migrations.
   database:
@@ -120,7 +120,7 @@ jobs:
         run: |
           set -euo pipefail
           if grep -q "REPLACE_WITH_PREVIEW_D1_DATABASE_ID" wrangler.jsonc; then
-            echo "::error::wrangler.jsonc still holds the placeholder database id for 'preview'. Run the 'Bootstrap environment' workflow for 'preview' with deploy=false, then commit the database_id it prints."
+            echo "::error::wrangler.jsonc still holds the placeholder database id for 'preview'. Run the 'Bootstrap environment' workflow for 'preview', then commit the database_id it prints."
             exit 1
           fi
 

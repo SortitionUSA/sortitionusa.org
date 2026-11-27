@@ -15,11 +15,16 @@ stays in its own code, written in whatever language it is in.
 ## Using it from a project
 
 A Worker binds the database in its own `wrangler.jsonc`, restating the entry for
-each environment from this one with its `migrations_dir` pointed back here:
-Wrangler reads one config per Worker and has no way to import another. A test in
-the project holds its copy to this file (chapters'
-`tests/unit/database.spec.ts`), so a copy that drifts fails CI rather than
-binding a different database.
+each environment from this one: Wrangler reads one config per Worker and has no
+way to import another. A test in the project holds its copy to this file
+(chapters' `tests/unit/database.spec.ts`), so a copy that drifts fails CI rather
+than binding a different database.
+
+Only the local binding names a `migrations_dir`, pointed back here, so the
+project can migrate its own local database for development and tests. The
+deployed ones name none: a deployed database is migrated from this package
+alone, by the workflows below, so a `wrangler d1 migrations apply --remote` run
+from a project fails, finding no migrations.
 
 Anything that runs `wrangler d1` against the database and doesn't bind it — a
 build reading from it, a one-off query — can point at this file instead:
@@ -32,8 +37,8 @@ npx wrangler d1 execute DB --remote --env staging --config ../../packages/databa
 Every project that reads the database lists `packages/database/**` in its
 workflows' paths, so a migration runs the checks of everything it could break.
 
-This package's own checks are `npm ci && npm run ci` here: Prettier, and that
-the migrations apply in order to an empty database. `database-pull-request.yml`
+This package's own checks are `npm ci && npm run ci` here: Prettier, that the
+migrations apply in order to an empty database, and `db-events`' tests. `database-pull-request.yml`
 runs them on every pull request touching it.
 
 ## Deploying
@@ -90,7 +95,57 @@ changed, and the header comment in each file explains why.
   rows already in flight — `0003` documents exactly why its column is nullable
   and why that isn't a bypass.
 
-Restoring, resetting the preview data and bootstrapping an environment are
-still chapters' workflows
-([docs/environments.md](../../apps/chapters/docs/environments.md)); now that
-the database has Environments of its own, they could move here.
+## Bootstrapping an environment
+
+Actions → **Bootstrap environment** (`bootstrap-environment.yml`) creates the
+environment's D1 database and applies every migration to it
+(`_database-bootstrap.yml`), then sets up each project on it — for chapters,
+its R2 bucket, its first Worker and its first global admin
+([its docs](../../apps/chapters/docs/environments.md#4-run-the-bootstrap-workflow)).
+
+It is strictly first-time. If the database already exists it aborts before
+creating anything: an existing database means the environment was already
+bootstrapped, and migrating it is the deploys' job. If a run dies after the
+database job, use **Re-run failed jobs**, which reuses the id the database job
+output rather than running it again into its own refusal.
+
+**Then commit the `database_id` it prints** into that environment's entry here
+and in each project that binds the database. The run patches only its own
+checkouts, and every deploy refuses to run while a placeholder is left.
+
+## Resetting the preview data
+
+Actions → **Reset preview data** (`reset-preview-data.yml`) is the way back to a
+clean preview: it drops every table, replays the migrations as they stand on
+the ref you run it from (`_database-reset-preview.yml`), then has each project
+seed its own fixtures — chapters' are the ones its browser suite uses, plus one
+real global admin. It only ever touches `preview`, and holds the `preview-data`
+group.
+
+## Undoing a change
+
+`npm run db:events` (`scripts/db-events.mjs`) lists, through `gh`, the recent
+moments CI changed an environment's database: migration steps that applied
+something, preview resets, and restores. Picking one dispatches
+**Database · Restore** (`database-restore.yml`) with the moment that event's
+step started, which D1's Time Travel rewinds to. A restore is listed like any
+other event, so it can be undone the same way.
+
+```sh
+npm run db:events                      # preview, last 30 days
+npm run db:events -- --env staging --days 7
+npm run db:events -- --list            # print, don't offer
+```
+
+The script finds events by step name (`Apply D1 migrations`, `Drop every table`,
+`Restore the database`), and `tests/db-events.test.mjs` holds those names to the
+workflows, so renaming a step fails CI rather than quietly dropping it from the
+list. A restore keeps its environment and timestamp in the run's name, because
+the run API returns no inputs.
+
+Restoring rewinds the whole database, `d1_migrations` included, so the next
+migrating run re-applies whatever its branch still has. It rolls back no
+project's Worker: on staging or production, deploy matching code if the schema
+moves backwards. A restore runs under the `database-<environment>` GitHub
+Environment, so production's protection rules apply, and holds the same group
+as that environment's deploy (or, on preview, its reset).

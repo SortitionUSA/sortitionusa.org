@@ -1,0 +1,186 @@
+# ---------------------------------------------------------------------------
+# INTERNAL — reusable workflow, never triggered on its own.
+#
+# Sets chapters up on an environment whose database _database-bootstrap.yml
+# has just created and migrated: its R2 bucket, its first Worker,
+# RESEND_API_KEY, and the first global admin.
+#
+# Callers: bootstrap-environment.yml, which holds the `deploy-<environment>`
+# group.
+#
+# Callers must pass `secrets: inherit` for CLOUDFLARE_API_TOKEN and
+# RESEND_API_KEY, which live on the GitHub Environment `chapters-<environment>`
+# (or at repository level).
+# ---------------------------------------------------------------------------
+name: _chapters-bootstrap (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: staging, production or preview.
+        type: string
+        required: true
+      database_id:
+        description: The id of the database _database-bootstrap.yml created.
+        type: string
+        required: true
+      admin_email:
+        description: Email address to seed as the first global admin.
+        type: string
+        required: true
+      seed_admin:
+        description: Insert the first global admin user and role.
+        type: boolean
+        default: true
+    outputs:
+      worker:
+        value: ${{ jobs.bootstrap.outputs.worker }}
+      bucket:
+        value: ${{ jobs.bootstrap.outputs.bucket }}
+      root_domain:
+        value: ${{ jobs.bootstrap.outputs.root_domain }}
+      admin_subdomain:
+        value: ${{ jobs.bootstrap.outputs.admin_subdomain }}
+
+permissions:
+  contents: read
+
+# Every step runs in the project's directory, which is where package.json,
+# wrangler.jsonc and the scripts the steps name all live.
+defaults:
+  run:
+    working-directory: apps/chapters
+
+jobs:
+  bootstrap:
+    name: Bootstrap ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: chapters-${{ inputs.environment }}
+    outputs:
+      worker: ${{ steps.config.outputs.worker }}
+      bucket: ${{ steps.config.outputs.bucket }}
+      root_domain: ${{ steps.config.outputs.root_domain }}
+      admin_subdomain: ${{ steps.config.outputs.admin_subdomain }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+      ENVIRONMENT: ${{ inputs.environment }}
+      DATABASE_ID: ${{ inputs.database_id }}
+      ADMIN_EMAIL: ${{ inputs.admin_email }}
+    steps:
+      # Both are interpolated below — the id into a sed expression, the email
+      # into a SQL string literal — so checked here as well as by the caller.
+      # Neither pattern admits a quote, backslash, `#` or semicolon.
+      - name: Validate inputs
+        # Runs before the checkout, so the project directory doesn't exist yet.
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$DATABASE_ID" | grep -Eq '^[0-9a-f-]{36}$'; then
+            echo "::error::'$DATABASE_ID' is not a D1 database id."
+            exit 1
+          fi
+          if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
+            echo "::error::'$ADMIN_EMAIL' is not a plain email address."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: apps/chapters/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/chapters/package-lock.json
+
+      - run: npm ci
+
+      - name: Generate Worker types
+        run: npm run cf-typegen
+
+      # Built first purely to make wrangler resolve the environment for us:
+      # dist/server/wrangler.json is the flattened config, so the names come
+      # from wrangler.jsonc rather than being restated here.
+      - name: Resolve the environment's configured names
+        id: config
+        run: |
+          set -euo pipefail
+          CLOUDFLARE_ENV="$ENVIRONMENT" npm run build
+          node -e '
+            const cfg = require("./dist/server/wrangler.json");
+            const out = [
+              ["worker", cfg.name],
+              ["database_id", cfg.d1_databases[0].database_id],
+              ["bucket", cfg.r2_buckets[0].bucket_name],
+              ["root_domain", cfg.vars.ROOT_DOMAIN],
+              ["admin_subdomain", cfg.vars.GLOBAL_ADMIN_SUBDOMAIN],
+            ];
+            for (const [k, v] of out) console.log(k + "=" + v);
+          ' | tee -a "$GITHUB_OUTPUT"
+
+      # Allowed to pre-exist and reused, unlike the database: the only way it
+      # is already here is a previous run that got this far and died later.
+      # Nothing in this workflow writes to or destroys R2, so adopting it is
+      # safe.
+      - name: Create the R2 bucket
+        env:
+          BUCKET_NAME: ${{ steps.config.outputs.bucket }}
+        run: |
+          set -euo pipefail
+          if npx wrangler r2 bucket info "$BUCKET_NAME" >/dev/null 2>&1; then
+            echo "R2 bucket '$BUCKET_NAME' already exists; reusing it."
+          else
+            echo "Creating R2 bucket '$BUCKET_NAME'."
+            npx wrangler r2 bucket create "$BUCKET_NAME"
+          fi
+
+      # The same patch _database-bootstrap.yml made to packages/database, made
+      # here to this project's own copy of the binding so the Worker deploys
+      # bound to the database just created. The operator commits both.
+      - name: Wire the database id into wrangler.jsonc
+        env:
+          CONFIGURED_ID: ${{ steps.config.outputs.database_id }}
+        run: |
+          set -euo pipefail
+          if [ "$CONFIGURED_ID" != "$DATABASE_ID" ]; then
+            sed -i "s#\"$CONFIGURED_ID\"#\"$DATABASE_ID\"#" wrangler.jsonc
+            # Rebuild so the flattened config carries the real id too.
+            CLOUDFLARE_ENV="$ENVIRONMENT" npm run build
+          fi
+
+      - name: Deploy Worker
+        run: npx wrangler deploy --env "$ENVIRONMENT"
+
+      # Has to follow the first deploy: `wrangler secret put` targets a Worker
+      # that already exists. RESEND_API_KEY is intentionally absent from
+      # wrangler.jsonc, so it is set here from the GitHub secret of the same
+      # name (repository-level or on this environment).
+      - name: Store RESEND_API_KEY
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RESEND_API_KEY:-}" ]; then
+            echo "::warning::No RESEND_API_KEY secret is configured for '$ENVIRONMENT'; magic-link emails will fail until you run 'npx wrangler secret put RESEND_API_KEY --env $ENVIRONMENT'."
+            exit 0
+          fi
+          printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY --env "$ENVIRONMENT"
+
+      # INSERT OR IGNORE against users.email (UNIQUE) and the partial unique
+      # index on user_roles(user_id, role) WHERE chapter_id IS NULL, so
+      # re-running neither duplicates the user nor re-grants the role.
+      # Emails are stored lower-cased everywhere in the app (src/lib/db/users.ts).
+      - name: Seed the first global admin
+        if: inputs.seed_admin
+        run: |
+          set -euo pipefail
+          email="$(printf '%s' "$ADMIN_EMAIL" | tr '[:upper:]' '[:lower:]')"
+          npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --yes --command \
+            "INSERT OR IGNORE INTO users (id, email) VALUES (lower(hex(randomblob(16))), '$email');"
+          npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --yes --command \
+            "INSERT OR IGNORE INTO user_roles (id, user_id, chapter_id, role)
+             SELECT lower(hex(randomblob(16))), id, NULL, 'admin' FROM users WHERE email = '$email';"

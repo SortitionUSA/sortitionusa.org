@@ -5,19 +5,19 @@ Cloudflare/Resend/GitHub setup is required, see
 [environments.md](environments.md)** — this file only covers
 the workflows themselves.
 
-| File                            | Trigger                  | What it does                                                                             |
-| ------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
-| `chapters-pull-request.yml`     | any PR                   | Validates the branch, then uploads its preview. Forks get validation only.               |
-| `deploy-staging.yml`            | push to `main`           | Validates, migrates the shared database, then deploys `staging`.                         |
-| `deploy-production.yml`         | push to `env/production` | Validates, backs up and migrates the database, then deploys `production`.                |
-| `bootstrap-environment.yml`     | manual                   | One-time setup: creates and migrates the database, then sets this project up on it.      |
-| `reset-preview-data.yml`        | manual                   | Drops and re-migrates the shared preview database, then reseeds this project's fixtures. |
-| `chapters-preview-teardown.yml` | PR closed                | Deletes the versions wearing that branch's preview alias.                                |
-| `chapters-preview-sweep.yml`    | weekly / manual          | Deletes every preview with no open pull request behind it.                               |
-| `_chapters-validate.yml`        | called                   | **Internal.** Shared validation.                                                         |
-| `_chapters-deploy.yml`          | called                   | **Internal.** Shared build → deploy.                                                     |
-| `_chapters-bootstrap.yml`       | called                   | **Internal.** This project's part of bootstrapping an environment.                       |
-| `_chapters-seed-preview.yml`    | called                   | **Internal.** This project's part of resetting the preview data.                         |
+| File                            | Trigger                  | What it does                                                                                 |
+| ------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------- |
+| `chapters-pull-request.yml`     | any PR                   | Validates the branch, then uploads its preview. Forks get validation only.                   |
+| `deploy-staging.yml`            | push to `main`           | Validates, migrates the shared database, then deploys chapters and the website to `staging`. |
+| `deploy-production.yml`         | push to `env/production` | Validates, backs up and migrates the database, then deploys both projects to `production`.   |
+| `bootstrap-environment.yml`     | manual                   | One-time setup: creates and migrates the database, then sets this project up on it.          |
+| `reset-preview-data.yml`        | manual                   | Drops and re-migrates the shared preview database, then reseeds this project's fixtures.     |
+| `chapters-preview-teardown.yml` | PR closed                | Deletes the versions wearing that branch's preview alias.                                    |
+| `chapters-preview-sweep.yml`    | weekly / manual          | Deletes every preview with no open pull request behind it.                                   |
+| `_chapters-validate.yml`        | called                   | **Internal.** Shared validation.                                                             |
+| `_chapters-deploy.yml`          | called                   | **Internal.** Shared build → deploy.                                                         |
+| `_chapters-bootstrap.yml`       | called                   | **Internal.** This project's part of bootstrapping an environment.                           |
+| `_chapters-seed-preview.yml`    | called                   | **Internal.** This project's part of resetting the preview data.                             |
 
 The deploys, bootstrap and the preview data reset are the repository's, not this
 project's ([.github/workflows/README.md](../../../.github/workflows/README.md)):

@@ -1,7 +1,9 @@
 # website
 
 The main Sortition USA website: a static Astro 7 site, meant to serve the bare
-domain, `sortitionusa.org`. Not deployed yet beyond per-branch previews, and not yet wired to
+domain, `sortitionusa.org`, though production is at
+`website.sortition-usa.workers.dev` until that moves off Squarespace
+([Staging and production](#staging-and-production)). Not yet wired to
 [chapters](../chapters/)' chapter data.
 
 Needs Node 26.8.1 (see `.nvmrc`), the same as chapters. Run commands from this directory.
@@ -32,8 +34,8 @@ Link to a particular skin with `/?skin=my-skin`.
 ## CI and previews
 
 `website-pull-request.yml` runs on every pull request that touches this
-directory or a `website-` workflow: `npm run ci`, a dry run of the preview
-deploy, and the Playwright suite in `tests/e2e`, which only checks that each
+directory or a `website-` workflow. It validates through `_website-validate.yml`:
+`npm run ci`, a dry run of each environment's deploy, and the Playwright suite in `tests/e2e`, which only checks that each
 page renders with its skin and that nothing it loads is missing. Once those
 pass, the shared database deploys to the preview database — the one every
 preview of every project shares (`packages/database/README.md#deploying`) — and
@@ -64,16 +66,34 @@ explains why it calls the REST API and why the newest version survives).
    chapters-preview's token is invisible here. The migrations run under
    `database-preview`, which needs its own token
    ([packages/database/README.md](../../packages/database/README.md#deploying)).
-2. Create the Worker, which `versions upload` needs to exist. From this
-   directory, signed in to the account:
-
-   ```sh
-   npm run build
-   npx wrangler deploy --env preview
-   ```
-
-   Having no routes, what it deploys is reached only at
-   `website-preview.sortition-usa.workers.dev`.
+2. Run the "Bootstrap environment" workflow for `preview`, which creates the
+   Worker that `versions upload` needs to exist. Having no routes, what it
+   deploys is reached only at `website-preview.sortition-usa.workers.dev`.
 
 A pull request from a fork gets no preview, because GitHub withholds the token
 from a fork's run.
+
+## Staging and production
+
+`deploy-staging.yml` (on a push to `main`) and `deploy-production.yml` (on a
+push to `env/production`) deploy every project per environment: they validate
+each, migrate the shared database, and then deploy chapters and this site side
+by side. `_website-deploy.yml` builds against the environment's database, which
+is why a change to the people is a deploy and not an edit here, and runs
+`wrangler deploy`. The "Bootstrap environment" workflow makes the first deploy
+the same way.
+
+| Environment | Worker            | Served at                                   |
+| ----------- | ----------------- | ------------------------------------------- |
+| staging     | `website-staging` | `https://sortitionusa.dev`                  |
+| production  | `website`         | `https://website.sortition-usa.workers.dev` |
+
+Production is on workers.dev on purpose. The bare domain is the Squarespace
+site, and a route in `wrangler.jsonc` would take it over on the next deploy;
+the comment on `env.production` there says what moving it takes.
+
+Each needs a GitHub Environment, `website-staging` and `website-production`,
+holding a `CLOUDFLARE_API_TOKEN` with Account → Workers Scripts:Edit and
+Account → D1:Edit, and a `CLOUDFLARE_ACCOUNT_ID` variable. Staging's token also
+needs Zone → Zone:Read and Zone → Workers Routes:Edit on `sortitionusa.dev`, for
+its route, and staging needs a proxied DNS record for `sortitionusa.dev` itself.

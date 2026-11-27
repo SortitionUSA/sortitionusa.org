@@ -7,7 +7,7 @@ project's paths, and documents itself in the project's own docs.
 | Prefix                    | Project                                       | Documented in                                              |
 | ------------------------- | --------------------------------------------- | ---------------------------------------------------------- |
 | `chapters-`, `_chapters-` | [apps/chapters](../../apps/chapters/)         | [docs/workflows.md](../../apps/chapters/docs/workflows.md) |
-| `website-`                | [apps/website](../../apps/website/)           | [README.md](../../apps/website/README.md#ci-and-previews)  |
+| `website-`, `_website-`   | [apps/website](../../apps/website/)           | [README.md](../../apps/website/README.md#ci-and-previews)  |
 | `skins-`                  | [packages/skins](../../packages/skins/)       | [README.md](../../packages/skins/README.md)                |
 | `database-`, `_database-` | [packages/database](../../packages/database/) | [README.md](../../packages/database/README.md)             |
 | none                      | every project, per environment                | below                                                      |

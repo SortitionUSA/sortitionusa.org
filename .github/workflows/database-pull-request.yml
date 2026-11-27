@@ -1,0 +1,68 @@
+# Checks packages/database on every pull request: its formatting, and that the
+# migrations apply in order to an empty database. Whether a project still works
+# against them is that project's own check, which a change here also runs.
+name: Database · Pull request
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: database-pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: packages/database
+
+jobs:
+  # Runs on every pull request rather than filtering the trigger by path, so
+  # that a required check on a PR touching only another project reports
+  # success instead of staying pending forever.
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      package: ${{ steps.diff.outputs.package }}
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
+    steps:
+      - id: diff
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          if grep -qE '^(packages/database/|\.github/workflows/database-)' <<< "$files"; then
+            echo "package=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "package=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing in packages/database changed; skipping its checks."
+          fi
+
+  ci:
+    name: format · migrations
+    needs: changes
+    if: needs.changes.outputs.package == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: packages/database/.nvmrc
+          cache: npm
+          cache-dependency-path: packages/database/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run ci

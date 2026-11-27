@@ -1,0 +1,25 @@
+{
+  "name": "database",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "26.8.1"
+  },
+  "scripts": {
+    "db:events": "node scripts/db-events.mjs",
+    "lint": "prettier --check .",
+    "lint:fix": "prettier --write .",
+    "test": "node --test",
+    "ci": "npm run lint && npm test"
+  },
+  "devDependencies": {
+    "jsonc-parser": "^3.3.1",
+    "prettier": "^3.9.6",
+    "wrangler": "^4.168.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "fsevents@2.3.3": true,
+    "workerd@1.20261123.1": true
+  }
+}

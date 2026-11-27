@@ -1,0 +1,37 @@
+# Skins
+
+The Sortition USA visual themes, as data any project can read: no build, no
+language. Each folder is one skin.
+
+| File               | What it holds                                                                           | Shape                                       |
+| ------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `<skin>/skin.json` | Name, style guide, fonts, heading weight, button radius, five color groups, eight grays | [skin.schema.json](skin.schema.json)        |
+| `<skin>/logo.json` | The words "Sortition USA" as outlines in the skin's heading font, for both logo layouts | [logo.schema.json](logo.schema.json)        |
+| `mark.json`        | The ring of dots every skin's logo shares, each naming a color group                    | rings of `{ x, y, color }`, innermost first |
+
+A skin holds tokens, not CSS. What a token is used for — which elements are set
+in the heading font, what a button looks like with the skin's radius — belongs
+to the project drawing it. `apps/website` renders each skin into a stylesheet
+and three SVGs (`apps/website/src/lib/skinFiles.ts`), and its unit tests check
+each skin defines everything the site reads.
+
+Logos are drawn, not stored. A dot is filled with its color group's `dark`
+shade, and a word with the gray it names, so recoloring a skin recolors its
+logo. The favicon is the innermost ring alone.
+
+## Adding a skin
+
+1. Copy a folder and rename it in lowercase words joined by hyphens, like
+   `my-skin`. The folder name is the skin's id in URLs (`/?skin=my-skin`).
+2. In `skin.json`, set its `name`, its style guide's `letter` (skins are listed
+   in letter order, one per letter) and link, and its fonts and colors. Fonts
+   are Google Fonts families; `weights` lists what to load, and is empty for a
+   family that comes in one.
+3. A new heading font means new outlines in `logo.json`: the words are paths,
+   not text, so the logo draws without the font. Keep the layout the same and
+   replace each path's `d`; for the horizontal logo, `width` is the box's width
+   once the words fit.
+4. Run `npm ci && npm run ci` here, which checks formatting and fails on a skin
+   the schemas don't accept, as `skins-pull-request.yml` does on every pull
+   request. Then run the website (`apps/website/README.md`) to
+   see it, and its unit tests.

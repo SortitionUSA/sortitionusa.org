@@ -1,0 +1,68 @@
+{
+  "$schema": "../skin.schema.json",
+  "name": "Homebound Word",
+  "styleGuide": {
+    "letter": "G",
+    "url": "https://claude.ai/artifact/1pevL8fXw8cA3aBGadAHj4",
+    "note": "From current homepage"
+  },
+  "fonts": {
+    "head": {
+      "family": "Roboto",
+      "weights": [400]
+    },
+    "body": {
+      "family": "Roboto",
+      "weights": [400, 700]
+    }
+  },
+  "headingWeight": 400,
+  "buttonRadius": "999px",
+  "colors": [
+    {
+      "name": "Green",
+      "dark": "#2d4d44",
+      "base": "#6a9084",
+      "light": "#d8dfd7",
+      "lightest": "#ecf4f1"
+    },
+    {
+      "name": "Blue",
+      "dark": "#04567e",
+      "base": "#00628f",
+      "light": "#cfd9de",
+      "lightest": "#eaf4f9"
+    },
+    {
+      "name": "Orange",
+      "dark": "#c0400d",
+      "base": "#d54400",
+      "light": "#fec5b3",
+      "lightest": "#feeee8"
+    },
+    {
+      "name": "Slate",
+      "dark": "#4b5a62",
+      "base": "#54666f",
+      "light": "#cdd6da",
+      "lightest": "#eff2f4"
+    },
+    {
+      "name": "Navy",
+      "dark": "#05314a",
+      "base": "#5e8cad",
+      "light": "#c2d8e8",
+      "lightest": "#eaf3fa"
+    }
+  ],
+  "grays": {
+    "ink": "#111111",
+    "charcoal": "#333333",
+    "graphite": "#5c5c5c",
+    "stone": "#8a8a8a",
+    "silver": "#bdbdbd",
+    "mist": "#dfdfdf",
+    "fog": "#f1f1f1",
+    "white": "#ffffff"
+  }
+}

@@ -4,9 +4,21 @@ Every project's workflows live here, because GitHub reads them from the
 repository root only. Each carries its project's name, triggers only on that
 project's paths, and documents itself in the project's own docs.
 
-| Prefix                              | Project                                         | Documented in                                                   |
-| ----------------------------------- | ----------------------------------------------- | --------------------------------------------------------------- |
-| `chapter-sites-`, `_chapter-sites-` | [apps/chapter-sites](../../apps/chapter-sites/) | [docs/workflows.md](../../apps/chapter-sites/docs/workflows.md) |
+| Prefix                    | Project                                       | Documented in                                              |
+| ------------------------- | --------------------------------------------- | ---------------------------------------------------------- |
+| `chapters-`, `_chapters-` | [apps/chapters](../../apps/chapters/)         | [docs/workflows.md](../../apps/chapters/docs/workflows.md) |
+| `website-`                | [apps/website](../../apps/website/)           | [README.md](../../apps/website/README.md#ci-and-previews)  |
+| `skins-`                  | [packages/skins](../../packages/skins/)       | [README.md](../../packages/skins/README.md)                |
+| `database-`, `_database-` | [packages/database](../../packages/database/) | [README.md](../../packages/database/README.md)             |
+| none                      | every project, per environment                | below                                                      |
+
+The workflows that act on a whole environment are the exception to one set per
+project, and carry no prefix: `deploy-staging.yml`, `deploy-production.yml`,
+`bootstrap-environment.yml` and `reset-preview-data.yml`. Each does the shared
+database's part first, then each project's, in one run under one concurrency
+group, because the schema must be in place before any project's code or data
+that needs it. A project's own `_<project>-*.yml` does only that project's
+part, and the database's `_database-*.yml` only the database's.
 
 A leading underscore marks a reusable workflow, called with `uses:` and never
 triggered on its own.
@@ -17,3 +29,8 @@ changed, rather than filtering its trigger by path: a required check whose
 workflow never starts stays pending, and blocks a PR that only touched another
 project. Push-triggered deploys have no required checks to block, so they
 filter by path directly.
+
+Each project's preview comment on a pull request starts with an HTML marker
+naming the project, and is found by it to be updated. `gh pr comment
+--edit-last` would edit whichever comment the bot left last, which on a PR
+touching two projects is the other one's.

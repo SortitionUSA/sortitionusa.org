@@ -10,16 +10,31 @@ toolchain, lockfile and commands — there is no root `package.json` or other
 shared build, because the projects need not share a language. Run a project's
 commands from its own directory.
 
+Data more than one project uses lives under `packages/`, in a form any of them
+can read — JSON with a schema beside it, rather than code in one project's
+language. A package has no build of its own; each project that uses one turns it
+into whatever it needs. A package checks itself — its formatting, and its data
+against its schemas — in its own CI, and a project checks only what it makes of
+the data.
+
+| Package                                 | What it is                                                                   |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| [packages/skins](packages/skins/)       | The visual themes: tokens, logos, and the mark                               |
+| [packages/database](packages/database/) | The shared D1 database: migrations, and which database each environment uses |
+
 The one thing every project shares is `.github/`, because GitHub reads
 workflows and `dependabot.yml` from the root only. A project's workflows carry
-its name (`chapter-sites-*.yml`, `_chapter-sites-*.yml` for the reusable ones),
+its name (`chapters-*.yml`, `_chapters-*.yml` for the reusable ones),
 trigger only on its own paths, and use GitHub Environments and concurrency
-groups prefixed the same way, since both belong to the whole repository.
+groups prefixed the same way, since both belong to the whole repository. The
+staging and production deploys are the exception: one workflow per environment
+deploys the shared database and then every project that reads it
+([.github/workflows/README.md](.github/workflows/README.md)).
 
-| Project                                   | What it is                                                   |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| [apps/chapter-sites](apps/chapter-sites/) | Local chapter websites and the global admin site (Astro, D1) |
-| [apps/website](apps/website/)             | The main website (static Astro, not deployed yet)            |
+| Project                         | What it is                                                   |
+| ------------------------------- | ------------------------------------------------------------ |
+| [apps/chapters](apps/chapters/) | Local chapter websites and the global admin site (Astro, D1) |
+| [apps/website](apps/website/)   | The main website (static Astro, not deployed yet)            |
 
 ## Branches and pushing
 

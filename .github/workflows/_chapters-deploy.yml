@@ -1,0 +1,135 @@
+# ---------------------------------------------------------------------------
+# INTERNAL — reusable workflow. The leading underscore marks files in this
+# directory that are called by other workflows via `uses:` and are never
+# triggered on their own. Do not add `push`, `pull_request` or
+# `workflow_dispatch` triggers here.
+#
+# Callers: deploy-staging.yml, deploy-production.yml
+#
+# Builds and deploys the Worker, and nothing else: the shared database is
+# migrated (and production backed up) by _database-deploy.yml, which callers
+# run first. Callers must also carry the `deploy-<environment>` concurrency
+# group at workflow level, covering both. It cannot live on the job here: a
+# job that asks for the group its own run is already holding waits for itself
+# forever.
+#
+# Callers must pass `secrets: inherit`, which covers CLOUDFLARE_API_TOKEN.
+# CLOUDFLARE_ACCOUNT_ID is a *variable*, not a secret: it is an account
+# identifier that appears in dashboard URLs and grants nothing without a
+# token, and keeping it out of the secret store stops GitHub masking it as
+# `***` in the wrangler output you need when a deploy fails. Variables need
+# no `inherit` — the `vars` context resolves from the calling repository.
+# Either may live at repository level or on the GitHub Environment
+# `chapters-<environment>`; the job below declares that environment, so
+# environment-scoped values resolve here. GitHub Environments belong to the
+# whole repository, hence the project prefix.
+# ---------------------------------------------------------------------------
+name: _chapters-deploy (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: >-
+          Name of the wrangler environment in wrangler.jsonc; the GitHub
+          Environment is the same name prefixed `chapters-`. Must be
+          "staging" or "production".
+        type: string
+        required: true
+      url:
+        description: URL recorded on the GitHub deployment for this environment.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# Every step runs in the project's directory, which is where package.json,
+# wrangler.jsonc and the scripts the steps name all live.
+defaults:
+  run:
+    working-directory: apps/chapters
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: chapters-${{ inputs.environment }}
+      url: ${{ inputs.url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+      # Passed through the environment rather than interpolated into the shell
+      # scripts below.
+      ENVIRONMENT: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: apps/chapters/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/chapters/package-lock.json
+
+      - run: npm ci
+
+      # worker-configuration.d.ts is gitignored, so regenerate it from the
+      # bindings before the build.
+      - name: Generate Worker types
+        run: npm run cf-typegen
+
+      - name: Check the environment has a real D1 database id
+        run: |
+          set -euo pipefail
+          placeholder="REPLACE_WITH_$(printf '%s' "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')_D1_DATABASE_ID"
+          if grep -q "$placeholder" wrangler.jsonc; then
+            echo "::error::wrangler.jsonc still holds $placeholder for the '$ENVIRONMENT' environment. Run the 'Bootstrap environment' workflow for '$ENVIRONMENT', then commit the database_id it prints."
+            exit 1
+          fi
+
+      # @astrojs/cloudflare resolves the wrangler environment at *build* time:
+      # it flattens wrangler.jsonc into dist/server/wrangler.json and points
+      # wrangler at that file via .wrangler/deploy/config.json. So the
+      # environment is chosen here with CLOUDFLARE_ENV, not with a flag on the
+      # deploy. `npm run deploy` no longer exists for exactly this reason.
+      - name: Build for ${{ inputs.environment }}
+        run: npm run build
+        env:
+          CLOUDFLARE_ENV: ${{ inputs.environment }}
+
+      # Read the D1/R2 names back out of the build's own resolved config so
+      # they are never duplicated between wrangler.jsonc and this workflow.
+      - name: Read resolved bindings
+        id: bindings
+        run: |
+          set -euo pipefail
+          node -e '
+            const cfg = require("./dist/server/wrangler.json");
+            const out = [
+              ["worker", cfg.name],
+              ["database", cfg.d1_databases[0].database_name],
+              ["bucket", cfg.r2_buckets[0].bucket_name],
+            ];
+            for (const [k, v] of out) console.log(k + "=" + v);
+          ' | tee -a "$GITHUB_OUTPUT"
+
+      - name: Deploy Worker
+        run: npx wrangler deploy --env "$ENVIRONMENT"
+
+      - name: Summarise
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "### Deployed to \`$ENVIRONMENT\`"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Worker | \`${{ steps.bindings.outputs.worker }}\` |"
+            echo "| D1 | \`${{ steps.bindings.outputs.database }}\` |"
+            echo "| R2 | \`${{ steps.bindings.outputs.bucket }}\` |"
+            echo "| URL | ${{ inputs.url }} |"
+            echo "| Commit | \`${{ github.sha }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

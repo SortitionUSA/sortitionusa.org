@@ -1,5 +1,5 @@
 # Language-neutral defaults every project inherits; a project's own formatter
-# (Prettier, for chapter-sites) has the final say inside its directory.
+# (Prettier, for chapters) has the final say inside its directory.
 root = true
 
 [*]

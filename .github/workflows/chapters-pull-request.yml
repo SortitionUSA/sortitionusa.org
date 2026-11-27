@@ -1,0 +1,200 @@
+# Validates every pull request, and once that passes, uploads a version of the
+# app for it and leaves it addressable at its own set of hostnames — see
+# preview/README.md for how one is reached.
+#
+# The preview *uploads* a version and never promotes one, so nothing here
+# changes what any deployed Worker serves. The preview environment has no
+# routes for that reason.
+name: Chapters · Pull request
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+# Superseded pushes to the same PR are pointless to keep running, and the alias
+# would only be reassigned by the next one anyway.
+# chapters-preview-teardown.yml joins the group, so a close waits out
+# validation as well as the upload — otherwise a PR closed mid-validation is
+# torn down first and then uploaded to.
+concurrency:
+  group: chapters-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs on every pull request rather than filtering the trigger by path. A
+  # required check whose workflow never starts stays pending forever, so a PR
+  # touching only another project could never merge; a job skipped by `if`
+  # reports success instead. Listed through the API, which needs no checkout
+  # and no third-party action.
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - id: diff
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          if grep -qE '^(apps/chapters/|packages/database/|\.github/workflows/_?(chapters|database)-)' <<< "$files"; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing chapters builds or migrates from changed; skipping its validation and preview."
+          fi
+
+  validate:
+    name: Validate
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    uses: ./.github/workflows/_chapters-validate.yml
+    # No `secrets: inherit` — validation is entirely local (Miniflare) and must
+    # stay credential-free so it is also safe on pull requests from forks.
+
+  # The shared preview database, migrated before this branch's preview reads
+  # it. Every open preview of every project shares it, so this lands for all
+  # of them at once; the "Reset preview data" workflow is how that gets
+  # undone. No concurrency group, on purpose: GitHub keeps one pending run per
+  # group, so a burst of pull requests would cancel each other's migrations.
+  database:
+    name: Database
+    needs: validate
+    # A fork's run has no Cloudflare token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/_database-deploy.yml
+    with:
+      environment: preview
+    secrets: inherit
+
+  preview:
+    name: Upload preview
+    needs: database
+    # Not run for a pull request from a fork: a preview needs the Cloudflare
+    # token, which GitHub rightly withholds from a fork's `pull_request` run.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: chapters-preview
+      url: ${{ steps.alias.outputs.url }}
+    defaults:
+      run:
+        working-directory: apps/chapters
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+      # Through the environment rather than interpolated into the scripts
+      # below, which is the difference between a branch name and a branch name
+      # that runs commands.
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      PREVIEWS_ROOT_DOMAIN: sortitionusa-previews.dev
+      PREVIEW_WORKER_NAME: chapters-preview
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: apps/chapters/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/chapters/package-lock.json
+
+      - run: npm ci
+
+      - name: Generate Worker types
+        run: npm run cf-typegen
+
+      - name: Check the preview environment has a real D1 database id
+        run: |
+          set -euo pipefail
+          if grep -q "REPLACE_WITH_PREVIEW_D1_DATABASE_ID" wrangler.jsonc; then
+            echo "::error::wrangler.jsonc still holds the placeholder database id for 'preview'. Run the 'Bootstrap environment' workflow for 'preview', then commit the database_id it prints."
+            exit 1
+          fi
+
+      # Derived by the same script the teardown uses, so the name this run
+      # creates is the name that run looks for — see scripts/preview-alias.mjs.
+      - name: Work out the alias
+        id: alias
+        run: |
+          set -euo pipefail
+          alias=$(node scripts/preview-alias.mjs "$HEAD_REF" "$PREVIEW_WORKER_NAME")
+          {
+            echo "alias=$alias"
+            echo "prefix=$alias--"
+            echo "url=https://$alias--chapters.$PREVIEWS_ROOT_DOMAIN"
+          } >> "$GITHUB_OUTPUT"
+
+      # The prefix is what every hostname of this preview carries, and what
+      # tells the build it is a preview at all. A unique placeholder rather
+      # than a structural edit, so this cannot silently match something else.
+      - name: Point the preview environment at this branch
+        run: |
+          set -euo pipefail
+          grep -q 'REPLACE_PER_BRANCH--' wrangler.jsonc
+          sed -i "s/REPLACE_PER_BRANCH--/${{ steps.alias.outputs.prefix }}/" wrangler.jsonc
+
+      - name: Build for preview
+        run: npm run build
+        env:
+          CLOUDFLARE_ENV: preview
+
+      # Puts the browser's hostname back before Astro sees the request. Refuses
+      # any bundle that wasn't built for a preview, so it cannot wrap the wrong
+      # one — see scripts/build-preview-entry.mjs.
+      - name: Wrap the entry
+        run: node scripts/build-preview-entry.mjs
+
+      - name: Upload the version
+        run: npx wrangler versions upload --env preview --preview-alias "${{ steps.alias.outputs.alias }}"
+
+      # Found by a marker rather than `gh pr comment --edit-last`, which edits
+      # whichever comment the bot left last — on a PR touching the website
+      # too, that is the other project's preview link.
+      - name: Say where it is
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          URL: ${{ steps.alias.outputs.url }}
+          ALIAS: ${{ steps.alias.outputs.alias }}
+        run: |
+          set -euo pipefail
+          marker="<!-- chapters-preview -->"
+          body=$(printf '%s\n' \
+            "$marker" \
+            "**Preview:** $URL" \
+            "" \
+            "Every chapter of this branch is at \`$ALIAS--<slug>.$PREVIEWS_ROOT_DOMAIN\`." \
+            "Commit \`${{ github.event.pull_request.head.sha }}\`.")
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body"
+          fi
+
+      - name: Summarise
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "### Preview uploaded"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Alias | \`${{ steps.alias.outputs.alias }}\` |"
+            echo "| URL | ${{ steps.alias.outputs.url }} |"
+            echo "| Commit | \`${{ github.event.pull_request.head.sha }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

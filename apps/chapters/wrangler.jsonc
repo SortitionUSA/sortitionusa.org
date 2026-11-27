@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json.schemastore.org/wrangler.json",
+  // Deliberately *not* "chapters" — that name belongs to the
+  // production environment below. Keeping the top level distinct means a
+  // stray `wrangler deploy` with no `--env` cannot overwrite production with
+  // a Worker whose D1 binding is still the placeholder id.
+  "name": "chapters-dev",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Cloudflare otherwise mints a URL for every deployed version
+  // (<hash>-<worker>.<subdomain>.workers.dev), which would serve this Worker
+  // on a hostname ROOT_DOMAIN doesn't describe: cookies for the SSO round
+  // trip are scoped to the real root domain, and every cross-tenant redirect
+  // is built from it, so a preview would bounce visitors back out to
+  // production. The middleware 404s such a host anyway (isServableHost() in
+  // src/lib/tenant/resolve.ts) — this stops the URL existing in the first
+  // place. Inheritable, so the two environments below get it too.
+  //
+  // `workers_dev` needs no such line: wrangler defaults it to false whenever
+  // an environment declares `routes`, which both of ours do.
+  "preview_urls": false,
+  // No `limits` block here on purpose. `cpu_ms` is a Workers Paid setting and
+  // the deploy API rejects it on the Free plan, so leaving it in fails every
+  // deploy instead of capping anything. Nothing is lost while we are on Free:
+  // it already stops an invocation at 10ms of CPU and bills nothing either
+  // way. Restore this on upgrading to Paid —
+  //
+  //   "limits": { "cpu_ms": 50 },
+  //
+  // set once at this level, since `limits` is inheritable unlike the bindings
+  // below it. Cloudflare sells no spend cap, so a runaway loop would otherwise
+  // bill CPU on every request until someone noticed; 50ms kills one with
+  // Error 1102 while leaving normal SSR — auth, tenancy, a few D1 queries —
+  // far below it.
+  "assets": {
+    "binding": "ASSETS",
+    // astro build's Cloudflare adapter emits static assets under
+    // dist/client (and the server entry under dist/server) — not directly
+    // under dist/.
+    "directory": "./dist/client",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "database",
+      // Local only: Miniflare never dereferences the id.
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      // Local only, for `npm run db:migrate:local` and the test servers. The
+      // deployed environments name no migrations_dir, so a stray
+      // `wrangler d1 migrations apply --remote` from here fails, finding no
+      // migrations: only packages/database migrates a shared database.
+      "migrations_dir": "../../packages/database/migrations",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "CHAPTER_MEDIA",
+      "bucket_name": "chapters-media",
+    },
+  ],
+  "vars": {
+    // Which deployment this is, for anything a person reads that must not pass
+    // for production when it isn't — a subscribed calendar called "DC ·
+    // Sortition USA" from staging is indistinguishable from the real one in a
+    // sidebar. Only "production" goes unlabelled, so an environment has to say
+    // so to lose the label; tests/unit/deployment.spec.ts checks each one does.
+    "DEPLOYMENT": "local",
+    "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
+    // The From header's display name. Per-environment on purpose: it is the
+    // one part of a magic-link email a recipient reads before deciding
+    // whether to trust it, so a staging link has to announce itself as one
+    // rather than arriving indistinguishable from production. Quoted by
+    // formatFromHeader() in src/lib/auth/email.ts, which is what lets the
+    // parenthesised suffix survive.
+    "RESEND_FROM_NAME": "Sortition USA (local)",
+    "ROOT_DOMAIN": "sortitionusa.org",
+    "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
+  },
+
+  // The top-level config above is the *local* environment: `npm run dev`,
+  // `npm run preview`, the vitest integration pool and the Playwright suite
+  // all read it, and its `database_id` is only a placeholder because
+  // Miniflare never dereferences it. Nothing deploys from it — CI always
+  // passes `--env staging` or `--env production`.
+  //
+  // `vars`, `d1_databases` and `r2_buckets` are *non-inheritable* keys in
+  // Wrangler, so each named environment below must restate them in full.
+  // `name`, `main`, `assets`, `compatibility_date`, `compatibility_flags` and
+  // `preview_urls` are inherited from the top level (we override `name`
+  // deliberately).
+  "env": {
+    "staging": {
+      "name": "chapters-staging",
+      // A separate zone from production, so the two route patterns cannot
+      // overlap and nothing here depends on Cloudflare's longest-match
+      // ordering. Needs a proxied wildcard DNS record for *.sortitionusa.dev.
+      // Chapter hostnames are one label deep (dc.sortitionusa.dev), which is
+      // what Cloudflare's Universal SSL covers — nesting staging under the
+      // production zone would have put them two deep and needed an advanced
+      // certificate.
+      "routes": [
+        {
+          "pattern": "*.sortitionusa.dev/*",
+          "zone_name": "sortitionusa.dev",
+        },
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "database-staging",
+          // Filled in by the "Bootstrap environment" workflow, which prints
+          // the id after running `wrangler d1 create`.
+          "database_id": "REPLACE_WITH_STAGING_D1_DATABASE_ID",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "CHAPTER_MEDIA",
+          "bucket_name": "chapters-media-staging",
+        },
+      ],
+      "vars": {
+        "DEPLOYMENT": "staging",
+        // Sends from the staging domain rather than sortitionusa.org so test
+        // traffic cannot touch the production sending reputation. Requires
+        // sortitionusa.dev to be verified as its own Resend sending domain.
+        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.dev",
+        "RESEND_FROM_NAME": "Sortition USA (staging)",
+        // Replies to the no-reply From address go nowhere, so point them at a
+        // monitored mailbox instead. This one only works once sortitionusa.dev
+        // publishes an MX and the mailbox is actually read — a reply-to that
+        // bounces is worse than none, because it invites a reply that is then
+        // lost.
+        "RESEND_REPLY_TO_EMAIL": "operations@sortitionusa.dev",
+        "ROOT_DOMAIN": "sortitionusa.dev",
+        "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
+      },
+    },
+    "preview": {
+      // Short on purpose: a branch preview is reached at
+      // `<alias>-<name>.<subdomain>.workers.dev`, where the alias and this
+      // name share one 63-character DNS label. The alias is the branch, which
+      // is the half nobody will agree to shorten.
+      "name": "chapters-preview",
+      // No `routes`. Nothing is deployed here in the sense a route means: CI
+      // *uploads* a version per branch and never promotes one, so the Worker
+      // this environment names has no traffic of its own. Every preview is
+      // reached at its version's alias URL, by the router on the previews zone
+      // (preview/README.md).
+      //
+      // Which is why this environment, alone, turns version preview URLs back
+      // on — the top level switches them off for everything else, because on a
+      // deployed Worker they serve the app on a hostname ROOT_DOMAIN does not
+      // describe.
+      "preview_urls": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          // One database behind every branch of every project. A migration on
+          // any branch is therefore a shared event: it lands for every other
+          // preview at once, and stays after that branch is abandoned. The
+          // wipe-and-reseed workflow is the answer to that.
+          "database_name": "database-preview",
+          "database_id": "REPLACE_WITH_PREVIEW_D1_DATABASE_ID",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "CHAPTER_MEDIA",
+          "bucket_name": "chapters-media-preview",
+        },
+      ],
+      "vars": {
+        "DEPLOYMENT": "preview",
+        // Its own verified sending domain, like the other two. A magic link
+        // is the one email a recipient reads before deciding whether to trust
+        // it, so the domain it comes from should be the one the link goes to.
+        "RESEND_FROM_EMAIL": "no-reply@sortitionusa-previews.dev",
+        "RESEND_FROM_NAME": "Sortition USA (preview)",
+        "ROOT_DOMAIN": "sortitionusa-previews.dev",
+        "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
+        // Rewritten per branch by the preview workflow before the build, which
+        // is also what tells scripts/build-preview-entry.mjs that a bundle is
+        // a preview at all. A value is kept here so the environment resolves
+        // on its own — `wrangler deploy --dry-run` in CI reads it.
+        "PREVIEW_HOST_PREFIX": "REPLACE_PER_BRANCH--",
+      },
+    },
+    "production": {
+      "name": "chapters",
+      // The bare apex (sortitionusa.org) is intentionally excluded — it is
+      // the Squarespace-hosted parent org site and must not be captured by
+      // this Worker. Each chapter subdomain plus chapters.sortitionusa.org
+      // still needs its own proxied DNS record before it resolves.
+      "routes": [
+        {
+          "pattern": "*.sortitionusa.org/*",
+          "zone_name": "sortitionusa.org",
+        },
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "database",
+          "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "CHAPTER_MEDIA",
+          "bucket_name": "chapters-media",
+        },
+      ],
+      "vars": {
+        "DEPLOYMENT": "production",
+        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
+        "RESEND_FROM_NAME": "Sortition USA",
+        "ROOT_DOMAIN": "sortitionusa.org",
+        "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
+      },
+    },
+  },
+}

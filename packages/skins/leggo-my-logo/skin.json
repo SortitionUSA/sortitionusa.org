@@ -1,0 +1,68 @@
+{
+  "$schema": "../skin.schema.json",
+  "name": "Leggo my Logo",
+  "styleGuide": {
+    "letter": "H",
+    "url": "https://claude.ai/artifact/31BioP7DETgBfvMB3RVkJM",
+    "note": "From current logo"
+  },
+  "fonts": {
+    "head": {
+      "family": "Marcellus",
+      "weights": []
+    },
+    "body": {
+      "family": "Lato",
+      "weights": [400, 700]
+    }
+  },
+  "headingWeight": 400,
+  "buttonRadius": "0.5rem",
+  "colors": [
+    {
+      "name": "Blue",
+      "dark": "#2e3192",
+      "base": "#29abe2",
+      "light": "#aedcf5",
+      "lightest": "#e4f5ff"
+    },
+    {
+      "name": "Red",
+      "dark": "#e31009",
+      "base": "#ff0000",
+      "light": "#ffc4ba",
+      "lightest": "#ffedea"
+    },
+    {
+      "name": "Orange",
+      "dark": "#a35f10",
+      "base": "#f7931e",
+      "light": "#f8caa2",
+      "lightest": "#ffeee1"
+    },
+    {
+      "name": "Green",
+      "dark": "#009245",
+      "base": "#8cc63f",
+      "light": "#c3dfa9",
+      "lightest": "#ebf6e1"
+    },
+    {
+      "name": "Purple",
+      "dark": "#662d91",
+      "base": "#a263d8",
+      "light": "#e2c7fe",
+      "lightest": "#f6eeff"
+    }
+  ],
+  "grays": {
+    "ink": "#111111",
+    "charcoal": "#333333",
+    "graphite": "#5c5c5c",
+    "stone": "#8a8a8a",
+    "silver": "#bdbdbd",
+    "mist": "#dfdfdf",
+    "fog": "#f1f1f1",
+    "white": "#ffffff"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "../skin.schema.json",
+  "name": "Mushroom forest",
+  "styleGuide": {
+    "letter": "E",
+    "url": "https://claude.ai/artifact/KL6mthKUs1QfLcCwAxvz4G",
+    "note": "From new org one-pager"
+  },
+  "fonts": {
+    "head": {
+      "family": "Archivo",
+      "weights": [900]
+    },
+    "body": {
+      "family": "Source Sans 3",
+      "weights": [400, 700]
+    }
+  },
+  "headingWeight": 900,
+  "buttonRadius": "0.5rem",
+  "colors": [
+    {
+      "name": "Green",
+      "dark": "#0b6b3a",
+      "base": "#17a558",
+      "light": "#a9e5c4",
+      "lightest": "#ddf5e7"
+    },
+    {
+      "name": "Amber",
+      "dark": "#a56300",
+      "base": "#f5a000",
+      "light": "#ffdf99",
+      "lightest": "#fff2d6"
+    },
+    {
+      "name": "Coral",
+      "dark": "#b83a1e",
+      "base": "#f2603c",
+      "light": "#ffc8b8",
+      "lightest": "#ffe9e3"
+    },
+    {
+      "name": "Violet",
+      "dark": "#5b2ba6",
+      "base": "#8a52e0",
+      "light": "#d9c6f7",
+      "lightest": "#f0e8fc"
+    },
+    {
+      "name": "Blue",
+      "dark": "#0b5c99",
+      "base": "#1e8fe0",
+      "light": "#b5daf7",
+      "lightest": "#e1f0fc"
+    }
+  ],
+  "grays": {
+    "ink": "#111111",
+    "charcoal": "#333333",
+    "graphite": "#5c5c5c",
+    "stone": "#8a8a8a",
+    "silver": "#bdbdbd",
+    "mist": "#dfdfdf",
+    "fog": "#f1f1f1",
+    "white": "#ffffff"
+  }
+}

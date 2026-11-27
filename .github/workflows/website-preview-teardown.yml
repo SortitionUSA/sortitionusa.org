@@ -1,0 +1,58 @@
+# Deletes a branch's website preview when its pull request closes.
+#
+# A preview is an uploaded Worker version wearing an alias, and deleting the
+# version is what takes the alias URL away. The Worker's newest version is the
+# exception — the API refuses to delete it — so a preview uploaded last is left
+# for website-preview-sweep.yml once something newer exists.
+name: Website · Tear down a branch preview
+
+on:
+  pull_request:
+    types: [closed]
+    paths:
+      - apps/website/**
+      - packages/skins/**
+      - packages/database/**
+      - .github/workflows/*website-*
+
+permissions:
+  contents: read
+
+# Shares website-pull-request.yml's group so a close that lands mid-run waits
+# for its upload, rather than deleting first and leaving the upload to land
+# after.
+concurrency:
+  group: website-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: apps/website
+
+jobs:
+  teardown:
+    name: Delete the preview
+    # Forks never got a preview, so there is nothing to delete.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: website-preview
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      PREVIEW_WORKER_NAME: website-preview
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # No `npm ci`: the cleanup needs nothing but node's own fetch.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: apps/website/.nvmrc
+
+      - name: Delete the versions wearing this branch's alias
+        run: |
+          set -euo pipefail
+          alias=$(node scripts/preview-alias.mjs "$HEAD_REF" "$PREVIEW_WORKER_NAME")
+          node scripts/preview-cleanup.mjs --worker "$PREVIEW_WORKER_NAME" --alias "$alias"

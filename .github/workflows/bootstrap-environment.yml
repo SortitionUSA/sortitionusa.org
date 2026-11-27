@@ -1,0 +1,149 @@
+# One-time setup for a deployment environment: creates the shared database and
+# migrates it, then sets up each project on it — for chapters, its R2 bucket,
+# its first Worker, RESEND_API_KEY and the first global admin (nothing in the
+# UI can create one from an empty database).
+#
+# Strictly first-time. If the D1 database already exists the run aborts before
+# touching anything, because an existing database means this environment was
+# already bootstrapped and the routine work — migrate, deploy — belongs to
+# deploy-staging.yml / deploy-production.yml, which gate and back up properly.
+# Every path below therefore only ever touches a database created seconds
+# earlier in the same run, which is why nothing here needs a D1 export.
+#
+# A run that dies after the database job is recovered with "Re-run failed
+# jobs": that reuses the database job's outputs rather than running it again,
+# which would refuse the database it created.
+#
+# What it deliberately does NOT do, because none of it has a CLI:
+#   * verify sortitionusa.org as a Resend sending domain and add DKIM/SPF
+#   * create the proxied DNS records for chapters.<root domain> and each chapter
+#     subdomain (the Worker *route* is in wrangler.jsonc and is deployed, but
+#     a hostname with no DNS record still will not resolve)
+# The job summary restates these at the end.
+name: Bootstrap environment
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Which environment to bootstrap.
+        type: choice
+        required: true
+        options:
+          - staging
+          - production
+          # A preview is never promoted, but chapters' one-off deploy here is
+          # what brings its preview Worker into existence: `wrangler secret
+          # put` and `versions upload` both need a Worker to aim at. Having no
+          # routes, what it publishes serves nothing.
+          - preview
+      admin_email:
+        description: Email address to seed as chapters' first global admin.
+        type: string
+        required: true
+      confirm:
+        description: Type the environment name again to confirm.
+        type: string
+        required: true
+      seed_admin:
+        description: Insert chapters' first global admin user and role.
+        type: boolean
+        default: true
+
+# Shared with deploy-staging.yml / deploy-production.yml so a bootstrap and a
+# normal deploy of the same environment can never interleave.
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      ADMIN_EMAIL: ${{ inputs.admin_email }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - run: |
+          set -euo pipefail
+          if [ "$CONFIRM" != "$ENVIRONMENT" ]; then
+            echo "::error::Confirmation '$CONFIRM' does not match the selected environment '$ENVIRONMENT'."
+            exit 1
+          fi
+          if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
+            echo "::error::'$ADMIN_EMAIL' is not a plain email address."
+            exit 1
+          fi
+
+  database:
+    name: Database
+    needs: validate
+    uses: ./.github/workflows/_database-bootstrap.yml
+    with:
+      environment: ${{ inputs.environment }}
+    secrets: inherit
+
+  chapters:
+    name: Chapters
+    needs: database
+    uses: ./.github/workflows/_chapters-bootstrap.yml
+    with:
+      environment: ${{ inputs.environment }}
+      database_id: ${{ needs.database.outputs.database_id }}
+      admin_email: ${{ inputs.admin_email }}
+      seed_admin: ${{ inputs.seed_admin }}
+    secrets: inherit
+
+  summary:
+    name: Summarise
+    needs: [database, chapters]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      ADMIN_EMAIL: ${{ inputs.admin_email }}
+      DATABASE: ${{ needs.database.outputs.database }}
+      DATABASE_ID: ${{ needs.database.outputs.database_id }}
+      NEEDS_COMMIT: ${{ needs.database.outputs.needs_commit }}
+      WORKER: ${{ needs.chapters.outputs.worker }}
+      BUCKET: ${{ needs.chapters.outputs.bucket }}
+      ROOT_DOMAIN: ${{ needs.chapters.outputs.root_domain }}
+      ADMIN_SUBDOMAIN: ${{ needs.chapters.outputs.admin_subdomain }}
+    steps:
+      - run: |
+          {
+            echo "### Bootstrapped \`$ENVIRONMENT\`"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| D1 | \`${DATABASE:-unknown}\` (\`${DATABASE_ID:-unknown}\`) |"
+            echo "| Chapters Worker | \`${WORKER:-not deployed}\` |"
+            echo "| Chapters R2 | \`${BUCKET:-not created}\` |"
+            echo
+            if [ "${NEEDS_COMMIT:-false}" = "true" ]; then
+              echo "#### ⚠️ Commit this before the next deploy"
+              echo
+              echo "In \`packages/database/wrangler.jsonc\` and \`apps/chapters/wrangler.jsonc\`, under \`env.$ENVIRONMENT\`, set:"
+              echo
+              echo '```jsonc'
+              echo "\"database_id\": \"$DATABASE_ID\","
+              echo '```'
+              echo
+              echo "This run patched both files in its own checkouts only. Deploys will fail until the id is committed."
+              echo
+            fi
+            if [ -n "${ROOT_DOMAIN:-}" ]; then
+              echo "#### Still manual (no CLI for these)"
+              echo
+              echo "1. **Resend** — verify \`$ROOT_DOMAIN\` as a sending domain and add the DKIM/SPF records it gives you. The Worker sends as \`RESEND_FROM_EMAIL\` in apps/chapters/wrangler.jsonc."
+              echo "2. **DMARC** — add \`_dmarc.$ROOT_DOMAIN TXT \"v=DMARC1; p=none; rua=mailto:<inbox>\"\`. Resend does not ask for this, and without it a magic link that passes SPF and DKIM still reads as unauthenticated and goes to spam. See apps/chapters/docs/environments.md."
+              echo "3. **DNS** — add a proxied record for \`$ADMIN_SUBDOMAIN.$ROOT_DOMAIN\`, and one per chapter subdomain. The Worker route already covers the whole wildcard, but a hostname with no DNS record does not resolve."
+              echo "4. Log in at https://$ADMIN_SUBDOMAIN.$ROOT_DOMAIN as \`$ADMIN_EMAIL\` and add chapters through the UI."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

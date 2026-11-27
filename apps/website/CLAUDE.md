@@ -8,7 +8,9 @@ repository-wide rules (branches, never pushing, commit authors) are in the
 
 A static Astro 7 site, with no server code and no client-side framework. Pages
 are in `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
-`src/data` as JSON. It is checked and previewed per pull request (README.md,
+`src/data` as JSON — except the leadership page's people, which the build reads
+from the shared D1 database (`src/lib/people.ts`), so changing one is a deploy
+of the site after a change to the database, not an edit here. It is checked and previewed per pull request (README.md,
 "CI and previews") but has no staging or production deploy yet.
 
 It is meant to serve the bare domain, `sortitionusa.org`. chapter-sites' route
@@ -56,12 +58,10 @@ Logic that turns data into output gets a unit test in `tests/unit`. Run
 
 ## Content
 
-The leadership page's people are in `src/data/team.json` and `advisors.json`,
-and copied into the shared database by
-`packages/database/migrations/0013_people.sql`, which the site will read them
-from instead. Until it does, change both — `tests/unit/people.spec.ts` fails
-while they differ — and change the database with a new migration, never by
-editing 0013.
+The leadership page's people are rows in the `people` table
+(`packages/database/migrations/0013_people.sql` says what each column holds).
+Their photos are files in `public/people`, named by each row. Until something
+edits the table, change it with a new migration, never by editing 0013.
 
 Leadership bios and chapter text are copied from published sources, not
 written here. Do not write new biographical content; ask for it.

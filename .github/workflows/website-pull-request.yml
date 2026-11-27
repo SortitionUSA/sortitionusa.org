@@ -176,7 +176,18 @@ jobs:
             echo "url=https://$alias-$PREVIEW_WORKER_NAME.$PREVIEW_WORKERS_SUBDOMAIN.workers.dev"
           } >> "$GITHUB_OUTPUT"
 
-      - run: npm run build
+      # The build reads the leadership page's people from the preview
+      # database, so a migration this branch carries has to be there first.
+      # The database is shared with every other open preview, of this project
+      # and chapter-sites, so this lands for all of them; chapter-sites'
+      # "Reset preview data" workflow is how that gets undone.
+      - name: Apply D1 migrations
+        run: npx wrangler d1 migrations apply DB --remote --env preview --config ../../packages/database/wrangler.jsonc
+
+      - name: Build against the preview database
+        run: npm run build
+        env:
+          CLOUDFLARE_ENV: preview
 
       - name: Upload the version
         run: npx wrangler versions upload --env preview --preview-alias "${{ steps.alias.outputs.alias }}"

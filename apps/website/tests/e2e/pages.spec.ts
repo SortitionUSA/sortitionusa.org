@@ -28,3 +28,10 @@ for (const path of PAGES) {
     expect(broken).toEqual([]);
   });
 }
+
+// Built from the database rather than from files in this project, so an empty
+// query renders a page that passes everything above.
+test("/leadership lists people", async ({ page }) => {
+  await page.goto("/leadership");
+  await expect(page.locator(".person").first()).toBeVisible();
+});

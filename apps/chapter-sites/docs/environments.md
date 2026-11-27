@@ -288,7 +288,8 @@ separate concern, below.
 
 ### The shared database
 
-Every branch reads one D1. A migration on any branch therefore lands for every
+Every branch reads one D1, and so does every website preview, which migrates it
+too. A migration on any branch therefore lands for every
 other open preview at once, and stays after that branch is abandoned — this
 repo does not hold its migrations to being backward-compatible, so treat one as
 a shared event rather than a private change.

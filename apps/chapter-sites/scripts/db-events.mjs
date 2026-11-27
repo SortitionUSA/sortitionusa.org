@@ -40,6 +40,13 @@ export const SOURCES = [
     kind: "migrations",
     environment: "preview",
   },
+  // The website's previews read the same database, and migrate it first.
+  {
+    workflow: "website-pull-request.yml",
+    step: "Apply D1 migrations",
+    kind: "migrations",
+    environment: "preview",
+  },
   {
     workflow: "chapter-sites-deploy-staging.yml",
     step: "Apply D1 migrations",

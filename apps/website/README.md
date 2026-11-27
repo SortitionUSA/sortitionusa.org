@@ -9,6 +9,7 @@ Needs Node 26.8.1 (see `.nvmrc`), the same as chapter-sites. Run commands from t
 ```sh
 nvm use
 npm install
+npm run db:migrate:local  # the local D1 the build reads people from; again after a migration
 npm run dev      # localhost:4321
 npm run build    # outputs to dist/
 npm run preview  # build, then serve dist/ through wrangler, as a preview does
@@ -34,7 +35,9 @@ Link to a particular skin with `/?skin=my-skin`.
 directory or a `website-` workflow: `npm run ci`, a dry run of the preview
 deploy, and the Playwright suite in `tests/e2e`, which only checks that each
 page renders with its skin and that nothing it loads is missing. Once those
-pass it uploads a version of the Worker in `wrangler.jsonc`'s `preview`
+pass it applies any pending migrations to the preview database — the one every
+preview of every project shares (`packages/database`) — builds against it, and
+uploads a version of the Worker in `wrangler.jsonc`'s `preview`
 environment (`web-preview`) under an alias named for the branch, and comments
 the URL on the pull request:
 
@@ -55,7 +58,8 @@ explains why it calls the REST API and why the newest version survives).
 ### Setting previews up, once
 
 1. A GitHub Environment named `website-preview`, holding a
-   `CLOUDFLARE_API_TOKEN` secret with Account → Workers Scripts:Edit, and a
+   `CLOUDFLARE_API_TOKEN` secret with Account → Workers Scripts:Edit and
+   Account → D1:Edit (the preview job migrates and reads the preview database), and a
    `CLOUDFLARE_ACCOUNT_ID` variable. Environment secrets do not inherit, so
    chapter-sites-preview's token is invisible here.
 2. Create the Worker, which `versions upload` needs to exist. From this

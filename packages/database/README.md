@@ -52,7 +52,8 @@ what changed, and the header comment in each file explains why.
   R2 bucket first since D1 has no transactional DDL to roll back into
   ([its workflows](../../apps/chapter-sites/docs/workflows.md)).
 - **One preview database serves every branch of every project**, so a branch's
-  migration lands for every open preview at once.
+  migration lands for every open preview at once. Both chapter-sites' and the
+  website's preview jobs apply pending migrations to it before building.
 - New columns on existing tables need a default or nullability that works for
   rows already in flight — `0003` documents exactly why its column is nullable
   and why that isn't a bypass.

@@ -1,0 +1,94 @@
+---
+// TEMPORARY: remove with the skin testing banner once a skin is chosen.
+import Base from "../layouts/Base.astro";
+import { skins } from "../lib/skins";
+import guides from "../data/style-guides.json";
+
+const guideFor = guides as Record<string, { url: string; note?: string }>;
+---
+
+<Base title="Skins | Sortition USA">
+  <h1>Skins</h1>
+  <ul class="skin-list wide">
+    {
+      skins.map(({ slug, name, guide }) => (
+        <li>
+          <a href={`/?skin=${slug}`}>
+            <img src={`/skins/${slug}/logo-large.svg`} alt={`${name} logo`} />
+          </a>
+          <h2>{name}</h2>
+          {guideFor[slug]?.note && <p class="note">{guideFor[slug].note}</p>}
+          <p>
+            <a href={`/?skin=${slug}`}>View the site</a>
+          </p>
+          <p>
+            <a href={guideFor[slug]?.url}>Style guide {guide}</a>
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+  <p>
+    Style guides open as Claude artifacts, where you can download them. Some may need to be shared with you
+    first.
+  </p>
+
+  <h2>Submit a skin</h2>
+  <p>
+    A skin is one folder in <code>apps/website/public/skins</code> of the{" "}
+    <a href="https://github.com/SortitionUSA/sortitionusa.org">SortitionUSA/sortitionusa.org</a> repository. To
+    add one:
+  </p>
+  <ol>
+    <li>
+      Copy an existing skin's folder and give it a new name in lowercase words joined by hyphens, like{" "}
+      <code>my-skin</code>.
+    </li>
+    <li>
+      In <code>skin.css</code>, change the first line to your skin's name, like{" "}
+      <code>/* My skin (style guide J) */</code>. Then set its fonts, five color groups and button style,
+      keeping every variable name the same.
+    </li>
+    <li>
+      Recolor <code>logo-large.svg</code>, <code>logo-horizontal.svg</code> and <code>favicon.svg</code> by changing
+      their <code>fill</code> colors. The words in the logos are outlines, so a new font means redrawing them.
+    </li>
+    <li>
+      If you have a style guide, add its link, and optionally a one-line note, to{" "}
+      <code>apps/website/src/data/style-guides.json</code> under your folder's name.
+    </li>
+    <li>
+      Run the site to try it (see <code>apps/website/README.md</code>), then open a pull request. New skins
+      appear in the banner's dropdown and on this page automatically.
+    </li>
+  </ol>
+</Base>
+
+<style>
+  .skin-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 2rem;
+    padding: 0;
+    list-style: none;
+    text-align: center;
+  }
+
+  .skin-list img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .skin-list h2 {
+    margin: 0.75rem 0 0;
+    font-size: 1.25rem;
+  }
+  .skin-list p {
+    margin: 0.25rem 0 0;
+  }
+  .skin-list .note {
+    margin-bottom: 0.5rem;
+    font-size: 0.9375rem;
+  }
+</style>

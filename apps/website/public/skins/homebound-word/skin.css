@@ -1,0 +1,129 @@
+/* Homebound Word (style guide G) */
+
+@import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap");
+
+:root {
+  /* Color 1: Green */
+  --color-1-dark: #2d4d44;
+  --color-1: #6a9084;
+  --color-1-light: #d8dfd7;
+  --color-1-lightest: #ecf4f1;
+
+  /* Color 2: Blue */
+  --color-2-dark: #04567e;
+  --color-2: #00628f;
+  --color-2-light: #cfd9de;
+  --color-2-lightest: #eaf4f9;
+
+  /* Color 3: Orange */
+  --color-3-dark: #c0400d;
+  --color-3: #d54400;
+  --color-3-light: #fec5b3;
+  --color-3-lightest: #feeee8;
+
+  /* Color 4: Slate */
+  --color-4-dark: #4b5a62;
+  --color-4: #54666f;
+  --color-4-light: #cdd6da;
+  --color-4-lightest: #eff2f4;
+
+  /* Color 5: Navy */
+  --color-5-dark: #05314a;
+  --color-5: #5e8cad;
+  --color-5-light: #c2d8e8;
+  --color-5-lightest: #eaf3fa;
+
+  /* Grayscale */
+  --ink: #111111;
+  --charcoal: #333333;
+  --graphite: #5c5c5c;
+  --stone: #8a8a8a;
+  --silver: #bdbdbd;
+  --mist: #dfdfdf;
+  --fog: #f1f1f1;
+  --white: #ffffff;
+
+  /* Type */
+  --font-head: "Roboto", system-ui, sans-serif;
+  --font-body: "Roboto", system-ui, sans-serif;
+}
+
+body {
+  background: var(--white);
+  color: var(--charcoal);
+  font: 1.125rem/1.5 var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+h1 {
+  font-size: 2.5rem;
+}
+h2 {
+  font-size: 1.75rem;
+}
+h3 {
+  font-size: 1.25rem;
+}
+
+a {
+  color: var(--color-1-dark);
+}
+
+/* Buttons */
+.button {
+  display: inline-block;
+  padding: 0.6em 1.2em;
+  border: 2px solid var(--color-1-dark);
+  border-radius: 999px;
+  background: var(--color-1-dark);
+  color: var(--white);
+  font: 700 1rem/1.2 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.button.secondary {
+  background: var(--white);
+  color: var(--color-1-dark);
+}
+
+.button.secondary:hover {
+  background: var(--color-1-lightest);
+  border-color: var(--color-1-dark);
+}
+
+/* Site header */
+.site-header {
+  border-bottom: 1px solid var(--silver);
+  background: var(--mist);
+}
+.menu summary,
+.menu a {
+  color: var(--ink);
+}
+.menu > ul > li > a,
+.menu summary {
+  font-weight: 700;
+}
+.menu summary:hover,
+.menu a:hover {
+  color: var(--color-1-dark);
+}
+.menu ul ul {
+  border: 1px solid var(--mist);
+  background: var(--white);
+}

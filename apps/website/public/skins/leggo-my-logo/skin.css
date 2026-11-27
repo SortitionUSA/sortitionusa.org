@@ -1,0 +1,129 @@
+/* Leggo my Logo (style guide H) */
+
+@import url("https://fonts.googleapis.com/css2?family=Marcellus&family=Lato:wght@400;700&display=swap");
+
+:root {
+  /* Color 1: Blue */
+  --color-1-dark: #2e3192;
+  --color-1: #29abe2;
+  --color-1-light: #aedcf5;
+  --color-1-lightest: #e4f5ff;
+
+  /* Color 2: Red */
+  --color-2-dark: #e31009;
+  --color-2: #ff0000;
+  --color-2-light: #ffc4ba;
+  --color-2-lightest: #ffedea;
+
+  /* Color 3: Orange */
+  --color-3-dark: #a35f10;
+  --color-3: #f7931e;
+  --color-3-light: #f8caa2;
+  --color-3-lightest: #ffeee1;
+
+  /* Color 4: Green */
+  --color-4-dark: #009245;
+  --color-4: #8cc63f;
+  --color-4-light: #c3dfa9;
+  --color-4-lightest: #ebf6e1;
+
+  /* Color 5: Purple */
+  --color-5-dark: #662d91;
+  --color-5: #a263d8;
+  --color-5-light: #e2c7fe;
+  --color-5-lightest: #f6eeff;
+
+  /* Grayscale */
+  --ink: #111111;
+  --charcoal: #333333;
+  --graphite: #5c5c5c;
+  --stone: #8a8a8a;
+  --silver: #bdbdbd;
+  --mist: #dfdfdf;
+  --fog: #f1f1f1;
+  --white: #ffffff;
+
+  /* Type */
+  --font-head: "Marcellus", system-ui, sans-serif;
+  --font-body: "Lato", system-ui, sans-serif;
+}
+
+body {
+  background: var(--white);
+  color: var(--charcoal);
+  font: 1.125rem/1.5 var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+h1 {
+  font-size: 2.5rem;
+}
+h2 {
+  font-size: 1.75rem;
+}
+h3 {
+  font-size: 1.25rem;
+}
+
+a {
+  color: var(--color-1-dark);
+}
+
+/* Buttons */
+.button {
+  display: inline-block;
+  padding: 0.6em 1.2em;
+  border: 2px solid var(--color-1-dark);
+  border-radius: 0.5rem;
+  background: var(--color-1-dark);
+  color: var(--white);
+  font: 700 1rem/1.2 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.button.secondary {
+  background: var(--white);
+  color: var(--color-1-dark);
+}
+
+.button.secondary:hover {
+  background: var(--color-1-lightest);
+  border-color: var(--color-1-dark);
+}
+
+/* Site header */
+.site-header {
+  border-bottom: 1px solid var(--silver);
+  background: var(--mist);
+}
+.menu summary,
+.menu a {
+  color: var(--ink);
+}
+.menu > ul > li > a,
+.menu summary {
+  font-weight: 700;
+}
+.menu summary:hover,
+.menu a:hover {
+  color: var(--color-1-dark);
+}
+.menu ul ul {
+  border: 1px solid var(--mist);
+  background: var(--white);
+}

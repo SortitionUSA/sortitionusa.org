@@ -1,0 +1,90 @@
+---
+import Base from "../layouts/Base.astro";
+import { getChapters, levels, type Chapter } from "../lib/chapters";
+import tileRows from "../data/state-tiles.json";
+
+const tiles = tileRows.flatMap((row, y) =>
+  row
+    .split(" ")
+    .map((state, x) => ({ state, x: x + 1, y: y + 1 }))
+    .filter(({ state }) => state !== ".."),
+);
+
+const chapters = await getChapters();
+const byState = Map.groupBy(chapters, (chapter) => chapter.state);
+const unplaced = chapters.filter(({ state }) => !tiles.some((tile) => tile.state === state));
+if (unplaced.length) throw new Error(`No tile for: ${unplaced.map(({ state }) => state).join(", ")}`);
+
+// A state takes the color of its most developed chapter; a local partner counts only if there is no chapter.
+const rank = (chapter: Chapter) => (chapter.level === "Local Partner" ? -1 : levels.indexOf(chapter.level));
+const stateLevel = (list: Chapter[]) =>
+  list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best)).level;
+const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(level) + 1}-dark)`;
+---
+
+<Base title="Chapters | Sortition USA">
+  <h1>Chapters</h1>
+  <p>Select a state to see its chapter.</p>
+
+  <!-- Sections show when targeted. States without chapters link to a section that doesn't exist, which resets the listing. -->
+  <ul class="cartogram">
+    {
+      tiles.map(({ state, x, y }) => {
+        const list = byState.get(state);
+        const position = `grid-column: ${x}; grid-row: ${y}`;
+        return (
+          <li style={position}>
+            {list ? (
+              <a
+                class="tile active"
+                href={`#${state}`}
+                style={dot(stateLevel(list))}
+                aria-label={list.map(({ name, level }) => `${name}, ${level}`).join("; ")}
+              >
+                <span>{state}</span>
+              </a>
+            ) : (
+              <a class="tile" href={`#${state}`} tabindex="-1" aria-label={`${state}, no chapter yet`}>
+                <span>{state}</span>
+              </a>
+            )}
+          </li>
+        );
+      })
+    }
+  </ul>
+
+  <ul class="legend">
+    {
+      levels.map((level) => (
+        <li>
+          <i style={dot(level)} />
+          {level}
+        </li>
+      ))
+    }
+    <li><i></i>No chapter yet</li>
+  </ul>
+
+  {
+    [...byState].map(([state, list]) => (
+      <section class="chapter" id={state} tabindex="-1">
+        {list.map(({ name, level, goal, cochairs, contact }) => (
+          <Fragment>
+            <h2>{name}</h2>
+            <h3>Level</h3>
+            <p>{level}</p>
+            {goal && <h3>Current goal</h3>}
+            {goal && <p>{goal}</p>}
+            {cochairs.length > 0 && <h3>Co-chairs</h3>}
+            {cochairs.length > 0 && <p>{cochairs.join(", ")}</p>}
+            {contact.label && <h3>Get involved</h3>}
+            {contact.label && (
+              <p>{contact.url ? <a href={contact.url}>{contact.label}</a> : contact.label}</p>
+            )}
+          </Fragment>
+        ))}
+      </section>
+    ))
+  }
+</Base>

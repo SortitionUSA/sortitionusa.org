@@ -1,0 +1,129 @@
+/* Canva Nessica Mowver (style guide I) */
+
+@import url("https://fonts.googleapis.com/css2?family=Anton&family=Antic&display=swap");
+
+:root {
+  /* Color 1: Blue */
+  --color-1-dark: #1a4590;
+  --color-1: #5084de;
+  --color-1-light: #bdd5ff;
+  --color-1-lightest: #ebf2ff;
+
+  /* Color 2: Purple */
+  --color-2-dark: #54288b;
+  --color-2: #9769de;
+  --color-2-light: #dbcaff;
+  --color-2-lightest: #f5f1f9;
+
+  /* Color 3: Green */
+  --color-3-dark: #547e15;
+  --color-3: #70a12f;
+  --color-3-light: #c6deaf;
+  --color-3-lightest: #f5f7f1;
+
+  /* Color 4: Orange */
+  --color-4-dark: #b45704;
+  --color-4: #f57b19;
+  --color-4-light: #fec7a7;
+  --color-4-lightest: #fcf7ef;
+
+  /* Color 5: Slate */
+  --color-5-dark: #3c5679;
+  --color-5: #6988b2;
+  --color-5-light: #c7d6ea;
+  --color-5-lightest: #ecf0f3;
+
+  /* Grayscale */
+  --ink: #111111;
+  --charcoal: #333333;
+  --graphite: #5c5c5c;
+  --stone: #8a8a8a;
+  --silver: #bdbdbd;
+  --mist: #dfdfdf;
+  --fog: #f1f1f1;
+  --white: #ffffff;
+
+  /* Type */
+  --font-head: "Anton", system-ui, sans-serif;
+  --font-body: "Antic", system-ui, sans-serif;
+}
+
+body {
+  background: var(--white);
+  color: var(--charcoal);
+  font: 1.125rem/1.5 var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+h1 {
+  font-size: 2.5rem;
+}
+h2 {
+  font-size: 1.75rem;
+}
+h3 {
+  font-size: 1.25rem;
+}
+
+a {
+  color: var(--color-1-dark);
+}
+
+/* Buttons */
+.button {
+  display: inline-block;
+  padding: 0.6em 1.2em;
+  border: 2px solid var(--color-1-dark);
+  border-radius: 0.5rem;
+  background: var(--color-1-dark);
+  color: var(--white);
+  font: 700 1rem/1.2 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.button.secondary {
+  background: var(--white);
+  color: var(--color-1-dark);
+}
+
+.button.secondary:hover {
+  background: var(--color-1-lightest);
+  border-color: var(--color-1-dark);
+}
+
+/* Site header */
+.site-header {
+  border-bottom: 1px solid var(--silver);
+  background: var(--mist);
+}
+.menu summary,
+.menu a {
+  color: var(--ink);
+}
+.menu > ul > li > a,
+.menu summary {
+  font-weight: 700;
+}
+.menu summary:hover,
+.menu a:hover {
+  color: var(--color-1-dark);
+}
+.menu ul ul {
+  border: 1px solid var(--mist);
+  background: var(--white);
+}

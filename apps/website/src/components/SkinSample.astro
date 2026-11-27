@@ -1,0 +1,36 @@
+---
+// TEMPORARY: shows what each skin defines, for comparison.
+const shades = ["-dark", "", "-light", "-lightest"];
+const grays = ["ink", "charcoal", "graphite", "stone", "silver", "mist", "fog", "white"];
+---
+
+<section>
+  <h2>Header 2</h2>
+  <h3>Header 3</h3>
+  <p>Body text with <strong>bold</strong> and <a href="#">a link</a>.</p>
+  <p>
+    <a class="button" href="#">Button</a>{" "}
+    <a class="button secondary" href="#">Secondary button</a>
+  </p>
+  {
+    [1, 2, 3, 4, 5].map((n) => (
+      <div class="swatches">
+        {shades.map((s) => (
+          <i style={`background: var(--color-${n}${s})`} />
+        ))}
+      </div>
+    ))
+  }
+  <div class="swatches">{grays.map((g) => <i style={`background: var(--${g})`} />)}</div>
+</section>
+
+<style>
+  .swatches {
+    display: flex;
+    margin-bottom: 0.5rem;
+  }
+  .swatches i {
+    flex: 1;
+    height: 2.5rem;
+  }
+</style>

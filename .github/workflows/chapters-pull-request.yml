@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
-          if grep -qE '^(apps/chapters/|packages/database/|\.github/workflows/_?chapters-)' <<< "$files"; then
+          if grep -qE '^(apps/chapters/|packages/database/|\.github/workflows/_?(chapters|database)-)' <<< "$files"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
@@ -60,9 +60,24 @@ jobs:
     # No `secrets: inherit` — validation is entirely local (Miniflare) and must
     # stay credential-free so it is also safe on pull requests from forks.
 
+  # The shared preview database, migrated before this branch's preview reads
+  # it. Every open preview of every project shares it, so this lands for all
+  # of them at once; chapters' "Reset preview data" workflow is how that gets
+  # undone. No concurrency group, on purpose: GitHub keeps one pending run per
+  # group, so a burst of pull requests would cancel each other's migrations.
+  database:
+    name: Database
+    needs: validate
+    # A fork's run has no Cloudflare token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/_database-deploy.yml
+    with:
+      environment: preview
+    secrets: inherit
+
   preview:
     name: Upload preview
-    needs: validate
+    needs: database
     # Not run for a pull request from a fork: a preview needs the Cloudflare
     # token, which GitHub rightly withholds from a fork's `pull_request` run.
     if: github.event.pull_request.head.repo.full_name == github.repository
@@ -141,13 +156,6 @@ jobs:
       # one — see scripts/build-preview-entry.mjs.
       - name: Wrap the entry
         run: node scripts/build-preview-entry.mjs
-
-      # Every branch shares one database, so this is not a private migration:
-      # it lands for every other open preview at the same time. That is the
-      # deliberate trade for not paying a database per branch — the
-      # wipe-and-reseed workflow is how it gets undone.
-      - name: Apply D1 migrations
-        run: npx wrangler d1 migrations apply DB --remote --env preview
 
       - name: Upload the version
         run: npx wrangler versions upload --env preview --preview-alias "${{ steps.alias.outputs.alias }}"

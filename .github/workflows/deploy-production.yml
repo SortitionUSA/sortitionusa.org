@@ -1,0 +1,65 @@
+# Deploys production: the shared database first, then every project that reads it.
+#
+# Per environment rather than per project because the database is shared. A
+# migration has to be in place before any project's code that needs it goes
+# live, and one run holding one group is what guarantees that order. Each
+# project deploying for itself would need a group shared between them, and
+# GitHub keeps only one pending run per group — a merge touching two projects
+# could cancel one of their deploys outright.
+#
+# The website is not deployed yet; its job goes beside chapters' when it is.
+name: Deploy to production
+
+on:
+  push:
+    branches:
+      - env/production
+    paths:
+      # What a project deployed here builds or migrates from. Another
+      # project's merge to the same branch does not deploy these.
+      - apps/chapters/**
+      - packages/database/**
+      - .github/workflows/*chapters-*
+      - .github/workflows/*database-*
+      - .github/workflows/deploy-production.yml
+  # Lets you redeploy the current env/production without an empty commit.
+  workflow_dispatch:
+
+# One deploy to production at a time, and never cancelled: a run killed between
+# the migrations and the deploys after them leaves a migrated database in
+# front of the previous Workers. The group covers validation too, so a slow
+# validate cannot hold an older tree back and then deploy it over a newer one
+# that overtook it. chapters-bootstrap-environment.yml and
+# chapters-restore-database.yml join the same group.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  # Re-runs the validation main already passed. The tree on env/production can
+  # differ from the tree validated on main (a hotfix, a resolved merge).
+  validate-chapters:
+    name: Validate chapters
+    uses: ./.github/workflows/_chapters-validate.yml
+
+  database:
+    name: Database
+    needs: validate-chapters
+    uses: ./.github/workflows/_database-deploy.yml
+    with:
+      environment: production
+      backup: true
+    secrets: inherit
+
+  chapters:
+    name: Chapters
+    needs: database
+    uses: ./.github/workflows/_chapters-deploy.yml
+    with:
+      environment: production
+      url: https://chapters.sortitionusa.org
+    secrets: inherit

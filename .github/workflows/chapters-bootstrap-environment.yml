@@ -6,7 +6,7 @@
 # Strictly first-time. If the D1 database already exists the run aborts before
 # touching anything, because an existing database means this environment was
 # already bootstrapped and the routine work — migrate, deploy — belongs to
-# chapters-deploy-staging.yml / chapters-deploy-production.yml, which gate and back up properly.
+# deploy-staging.yml / deploy-production.yml, which gate and back up properly.
 # Every path below therefore only ever touches a database created seconds
 # earlier in the same run, which is why nothing here needs a D1 export.
 #
@@ -76,10 +76,10 @@ jobs:
     environment:
       name: chapters-${{ inputs.environment }}
     concurrency:
-      # Shares a group with chapters-deploy-staging.yml / chapters-deploy-production.yml so a
+      # Shares a group with deploy-staging.yml / deploy-production.yml so a
       # bootstrap and a normal deploy of the same environment can never
       # interleave.
-      group: chapters-deploy-${{ inputs.environment }}
+      group: deploy-${{ inputs.environment }}
       cancel-in-progress: false
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -228,7 +228,7 @@ jobs:
           echo "needs_commit=true" >> "$GITHUB_OUTPUT"
           echo "::warning::wrangler.jsonc was patched in this run only. Commit database_id \"$ACTUAL_ID\" for the '$ENVIRONMENT' environment or the next deploy will fail."
 
-      # No D1 export first, unlike _chapters-deploy.yml: the step above aborts the run
+      # No D1 export first, unlike _database-deploy.yml: the step above aborts the run
       # if the database already existed, so these migrations can only ever be
       # applying the full schema to an empty database created in this run.
       - name: Apply D1 migrations

@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
-          if grep -qE '^(apps/website/|packages/skins/|packages/database/|\.github/workflows/_?website-)' <<< "$files"; then
+          if grep -qE '^(apps/website/|packages/skins/|packages/database/|\.github/workflows/_?(website|database)-)' <<< "$files"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
@@ -128,9 +128,24 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The shared preview database, migrated before this branch's preview reads
+  # it. Every open preview of every project shares it, so this lands for all
+  # of them at once; chapters' "Reset preview data" workflow is how that gets
+  # undone. No concurrency group, on purpose: GitHub keeps one pending run per
+  # group, so a burst of pull requests would cancel each other's migrations.
+  database:
+    name: Database
+    needs: [ci, e2e]
+    # A fork's run has no Cloudflare token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/_database-deploy.yml
+    with:
+      environment: preview
+    secrets: inherit
+
   preview:
     name: Upload preview
-    needs: [ci, e2e]
+    needs: database
     # Not run for a pull request from a fork: a preview needs the Cloudflare
     # token, which GitHub withholds from a fork's `pull_request` run.
     if: github.event.pull_request.head.repo.full_name == github.repository
@@ -175,14 +190,6 @@ jobs:
             echo "alias=$alias"
             echo "url=https://$alias-$PREVIEW_WORKER_NAME.$PREVIEW_WORKERS_SUBDOMAIN.workers.dev"
           } >> "$GITHUB_OUTPUT"
-
-      # The build reads the leadership page's people from the preview
-      # database, so a migration this branch carries has to be there first.
-      # The database is shared with every other open preview, of this project
-      # and chapters, so this lands for all of them; chapters'
-      # "Reset preview data" workflow is how that gets undone.
-      - name: Apply D1 migrations
-        run: npx wrangler d1 migrations apply DB --remote --env preview --config ../../packages/database/wrangler.jsonc
 
       - name: Build against the preview database
         run: npm run build

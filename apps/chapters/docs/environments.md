@@ -123,6 +123,13 @@ test traffic cannot affect the production domain's sending reputation.
   reference those names, prefixed because Environments belong to the whole
   repository. Add required reviewers to `chapters-production` if deploys
   should be gated.
+- **The database's Environments**, `database-staging` and `database-production`
+  (and `database-preview`, below), which the shared database's deploy runs under
+  before this project's ([packages/database/README.md](../../../packages/database/README.md)).
+  Each needs a `CLOUDFLARE_API_TOKEN` with Account → D1:Edit, plus Workers R2
+  Storage:Edit on production for its backups, and the `CLOUDFLARE_ACCOUNT_ID`
+  variable. A production deploy waits on both Environments' protection rules,
+  so required reviewers on both means approving twice.
 - **Secrets**, either at repository level or per Environment. Per Environment is
   the right choice if the two live in different Cloudflare accounts, or if you
   want the production token unavailable to staging runs.
@@ -221,6 +228,9 @@ ones create:
    `versions upload`, `secret put`), D1:Edit (create, migrate, seed, reset),
    Workers R2 Storage:Edit (create the bucket), Workers KV Storage:Edit (the
    `SESSION` namespace the adapter injects, provisioned on the first deploy).
+
+   The shared database is migrated by a job under its own `database-preview`
+   Environment, which needs a token with Account → D1:Edit too.
 
    The router is the part that needs the zone, and it is deployed by hand
    rather than by CI — from a `wrangler login`, or a token with Zone:Read and
@@ -322,9 +332,10 @@ from `wrangler.jsonc`, so a new environment is mostly a config change:
 2. Add `<name>` to the `environment` choices in
    `.github/workflows/chapters-bootstrap-environment.yml`, and to the `config` job's
    matrix in `.github/workflows/_chapters-validate.yml` so PRs check its config too.
-3. Add a caller workflow modelled on `chapters-deploy-staging.yml` if it should deploy
-   automatically, or dispatch `_chapters-deploy.yml` manually.
-4. Create the matching GitHub Environment, `chapters-<name>`, then work
+3. Add a deploy workflow modelled on `deploy-staging.yml` if it should deploy
+   automatically: the database first, then this project.
+4. Create the matching GitHub Environments, `chapters-<name>` and
+   `database-<name>`, then work
    through steps 1–5 above.
 
 ## Local development

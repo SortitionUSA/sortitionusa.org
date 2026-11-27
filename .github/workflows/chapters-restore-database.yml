@@ -44,7 +44,7 @@ permissions:
 # preview reset. Branch preview uploads each hold a group of their own and are
 # not waited for.
 concurrency:
-  group: ${{ inputs.environment == 'preview' && 'chapters-preview-data' || format('chapters-deploy-{0}', inputs.environment) }}
+  group: ${{ inputs.environment == 'preview' && 'chapters-preview-data' || format('deploy-{0}', inputs.environment) }}
   cancel-in-progress: false
 
 # Every step runs in the project's directory, which is where package.json,

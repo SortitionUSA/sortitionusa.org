@@ -38,7 +38,7 @@ describe("which steps are database events", () => {
    */
   it("names steps that exist in the workflows they name", () => {
     // A step in a reusable workflow the named one calls counts: the deploys
-    // migrate inside _chapters-deploy.yml, and the API reports its steps as theirs.
+    // migrate inside _database-deploy.yml, and the API reports its steps as theirs.
     const withCalled = (workflow: string): string => {
       const yaml = readFileSync(new URL(workflow, WORKFLOWS), "utf8");
       const called = [...yaml.matchAll(/uses: \.\/\.github\/workflows\/(\S+\.yml)/g)].map((m) => m[1]!);

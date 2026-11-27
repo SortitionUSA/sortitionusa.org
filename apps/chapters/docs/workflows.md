@@ -8,15 +8,20 @@ the workflows themselves.
 | File                                 | Trigger                  | What it does                                                               |
 | ------------------------------------ | ------------------------ | -------------------------------------------------------------------------- |
 | `chapters-pull-request.yml`          | any PR                   | Validates the branch, then uploads its preview. Forks get validation only. |
-| `chapters-deploy-staging.yml`        | push to `main`           | Validates, then deploys the `staging` environment.                         |
-| `chapters-deploy-production.yml`     | push to `env/production` | Validates, backs up D1, then deploys the `production` environment.         |
+| `deploy-staging.yml`                 | push to `main`           | Validates, migrates the shared database, then deploys `staging`.           |
+| `deploy-production.yml`              | push to `env/production` | Validates, backs up and migrates the database, then deploys `production`.  |
 | `chapters-preview-teardown.yml`      | PR closed                | Deletes the versions wearing that branch's preview alias.                  |
 | `chapters-preview-sweep.yml`         | weekly / manual          | Deletes every preview with no open pull request behind it.                 |
 | `chapters-reset-preview-data.yml`    | manual                   | Drops, re-migrates and reseeds the shared preview database.                |
 | `chapters-restore-database.yml`      | manual / `db:events`     | Rewinds one environment's D1 to a moment in the last 30 days.              |
 | `chapters-bootstrap-environment.yml` | manual                   | One-time setup of an environment: resources, first deploy, first admin.    |
 | `_chapters-validate.yml`             | called                   | **Internal.** Shared validation.                                           |
-| `_chapters-deploy.yml`               | called                   | **Internal.** Shared build → migrate → deploy.                             |
+| `_chapters-deploy.yml`               | called                   | **Internal.** Shared build → deploy.                                       |
+
+The two deploys are the repository's, not this project's
+([.github/workflows/README.md](../../../.github/workflows/README.md)): the
+database is shared, and it deploys — `_database-deploy.yml`, owned by
+`packages/database` — before every project that reads it.
 
 Files prefixed with `_` are reusable workflows invoked with `uses:` by the
 workflows above. They have no triggers of their own and are not meant to be run
@@ -35,8 +40,9 @@ preview database with its migrations. The per-PR concurrency group cancels
 superseded runs, since the alias would only be reassigned by the next push
 anyway; the teardown joins that group so a close waits for the run to finish.
 
-It shares one database with every other open preview, so it applies migrations
-where the deploy workflows would; `chapters-restore-database.yml` or
+It shares one database with every other open preview, of every project, so the
+`database` job migrates it first, as a deploy would;
+`chapters-restore-database.yml` or
 `chapters-reset-preview-data.yml` is how that gets undone. See [environments.md](environments.md#branch-previews).
 
 ## Undoing a database change
@@ -77,25 +83,25 @@ Locally the equivalents are `npm run deploy:staging` and
 
 ## Ordering inside a deploy
 
-Migrations run **before** the deploy: `0002` is not backward-compatible (it
-replaces `meeting_location_content` with `meeting_location_doc`), so the new
-code must never be live against the old schema. Production exports D1 to a
-private R2 bucket first, kept 30 days, since D1 has no transactional DDL to roll back
-into and `0002` drops a column.
+The database deploys first, and this project after it, in one run holding one
+`deploy-<environment>` group:
+[packages/database/README.md](../../../packages/database/README.md) says why,
+and what it means for writing a migration. Production's database deploy exports
+D1 to a private R2 bucket before migrating, since D1 has no transactional DDL to
+roll back into.
 
-The bucket is `<worker>-d1-backups` (`local-chapter-sites-d1-backups` for
-production), keyed by environment and run, and the run's summary names the
-object. It is never a workflow artifact, because those are downloadable by
-anyone once the repository is public. To fetch one:
+The bucket is `local-chapter-sites-db-backups`, keyed by environment and run, and
+the run's summary names the object. It is never a workflow artifact, because
+those are downloadable by anyone once the repository is public. To fetch one:
 
 ```bash
-npx wrangler r2 object get local-chapter-sites-d1-backups/production/<run>-<attempt>.sql \
+npx wrangler r2 object get local-chapter-sites-db-backups/production/<run>-<attempt>.sql \
   --remote --file backup.sql
 ```
 
 Deploys to one environment are serialised rather than cancelled — a run killed
-between `d1 migrations apply` and `wrangler deploy` would leave a migrated
-database in front of the previous Worker.
+between the migrations and the deploys after them would leave a migrated
+database in front of the previous Workers.
 
 ## Bootstrap is strictly first-time
 

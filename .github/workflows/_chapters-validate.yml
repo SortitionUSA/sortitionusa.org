@@ -4,7 +4,7 @@
 # triggered on their own. Do not add `push`, `pull_request` or
 # `workflow_dispatch` triggers here.
 #
-# Callers: chapters-pull-request.yml, chapters-deploy-staging.yml, chapters-deploy-production.yml
+# Callers: chapters-pull-request.yml, deploy-staging.yml, deploy-production.yml
 # ---------------------------------------------------------------------------
 name: _chapters-validate (reusable)
 

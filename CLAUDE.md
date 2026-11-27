@@ -26,7 +26,10 @@ The one thing every project shares is `.github/`, because GitHub reads
 workflows and `dependabot.yml` from the root only. A project's workflows carry
 its name (`chapters-*.yml`, `_chapters-*.yml` for the reusable ones),
 trigger only on its own paths, and use GitHub Environments and concurrency
-groups prefixed the same way, since both belong to the whole repository.
+groups prefixed the same way, since both belong to the whole repository. The
+staging and production deploys are the exception: one workflow per environment
+deploys the shared database and then every project that reads it
+([.github/workflows/README.md](.github/workflows/README.md)).
 
 | Project                         | What it is                                                   |
 | ------------------------------- | ------------------------------------------------------------ |

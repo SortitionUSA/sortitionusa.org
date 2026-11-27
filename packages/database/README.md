@@ -10,6 +10,7 @@ stays in its own code, written in whatever language it is in.
 | ---------------- | ---------------------------------------------------------------------------- |
 | `migrations/`    | Every table's schema, in order, each file saying why it exists               |
 | `wrangler.jsonc` | The D1 database behind each environment: local, preview, staging, production |
+| `package.json`   | Wrangler, which the database's deploy runs from here                         |
 
 ## Using it from a project
 
@@ -35,30 +36,49 @@ This package's own checks are `npm ci && npm run ci` here: Prettier, and that
 the migrations apply in order to an empty database. `database-pull-request.yml`
 runs them on every pull request touching it.
 
+## Deploying
+
+The database deploys like a project of its own, and first: applying pending
+migrations, and on production taking a backup before it. That is
+`.github/workflows/_database-deploy.yml`, run under the GitHub Environments
+`database-preview`, `database-staging` and `database-production`, each holding a
+`CLOUDFLARE_API_TOKEN` with Account → D1:Edit (production's also with Workers R2
+Storage:Edit, for the backup bucket).
+
+- **Staging and production** deploy per environment, not per project:
+  `deploy-staging.yml` and `deploy-production.yml` validate, deploy the
+  database, then deploy each project that reads it, in one run holding one
+  group. A project never migrates the database itself.
+- **Previews** share one database across every branch of every project. Each
+  project's pull request workflow deploys the database to it before uploading
+  its preview, with no concurrency group: two branches may migrate it at once,
+  and GitHub would otherwise cancel all but one queued run.
+
 ## Migrations
 
-Applied by `wrangler d1 migrations apply DB` from any project that binds the
-database. They are not listed here: the number orders them, the filename says
-what changed, and the header comment in each file explains why.
+They are not listed here: the number orders them, the filename says what
+changed, and the header comment in each file explains why.
 
+- **Every migration is backward-compatible.** It lands under every project's
+  live code, and only some of those projects redeploy after it — so a
+  migration must leave working everything the deployed code of every project
+  reads and writes. Change a schema in steps: add the new column or table,
+  move each project onto it and deploy them, and only then, in a later
+  migration, drop what nothing reads any more. `0002`, which replaced a column
+  in one step, predates the database being shared and would break this rule
+  now.
 - **Write the reason in the file.** Existing migrations explain what they
   protect against; keep that up.
 - **A migration is a change to every project at once.** Run every reading
-  project's tests before calling one done, not only the project that asked
-  for it.
-- **Migrations run before the deploy**, not after — `0002` is not
-  backward-compatible, so new code must never run against the old schema. Today
-  chapters' deploy is what applies them, exporting production to a private
-  R2 bucket first since D1 has no transactional DDL to roll back into
-  ([its workflows](../../apps/chapters/docs/workflows.md)).
-- **One preview database serves every branch of every project**, so a branch's
-  migration lands for every open preview at once. Both chapters' and the
-  website's preview jobs apply pending migrations to it before building.
+  project's tests before calling one done, not only the project that asked for
+  it.
+- **Never edit a migration that has run anywhere.** `d1_migrations` records it
+  by name, so an edit reaches only databases that haven't applied it yet.
 - New columns on existing tables need a default or nullability that works for
   rows already in flight — `0003` documents exactly why its column is nullable
   and why that isn't a bypass.
 
 Restoring, resetting the preview data and bootstrapping an environment are
-chapters' workflows for now, because they run under its GitHub
-Environments, which hold the Cloudflare tokens and production's protection
-rules ([docs/environments.md](../../apps/chapters/docs/environments.md)).
+still chapters' workflows
+([docs/environments.md](../../apps/chapters/docs/environments.md)); now that
+the database has Environments of its own, they could move here.

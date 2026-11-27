@@ -48,13 +48,13 @@ export const SOURCES = [
     environment: "preview",
   },
   {
-    workflow: "chapters-deploy-staging.yml",
+    workflow: "deploy-staging.yml",
     step: "Apply D1 migrations",
     kind: "migrations",
     environment: "staging",
   },
   {
-    workflow: "chapters-deploy-production.yml",
+    workflow: "deploy-production.yml",
     step: "Apply D1 migrations",
     kind: "migrations",
     environment: "production",

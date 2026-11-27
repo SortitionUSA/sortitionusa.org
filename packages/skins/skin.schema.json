@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "skin.schema.json",
+  "title": "Skin",
+  "description": "One visual theme: its fonts, five color groups, grays and the few component choices that vary between skins.",
+  "type": "object",
+  "required": [
+    "name",
+    "styleGuide",
+    "fonts",
+    "headingWeight",
+    "buttonRadius",
+    "colors",
+    "grays"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "minLength": 1 },
+    "styleGuide": {
+      "type": "object",
+      "required": ["letter", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "letter": {
+          "description": "Skins are listed in this order.",
+          "type": "string",
+          "pattern": "^[A-Z]$"
+        },
+        "url": { "type": "string", "pattern": "^https://" },
+        "note": {
+          "description": "One line on where the skin came from.",
+          "type": "string"
+        }
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "required": ["head", "body"],
+      "additionalProperties": false,
+      "properties": {
+        "head": { "$ref": "#/$defs/font" },
+        "body": { "$ref": "#/$defs/font" }
+      }
+    },
+    "headingWeight": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 900,
+      "multipleOf": 100
+    },
+    "buttonRadius": {
+      "description": "A CSS length.",
+      "type": "string",
+      "pattern": "^[0-9.]+(px|rem|em)$"
+    },
+    "colors": {
+      "description": "Five groups, numbered 1 to 5 in this order. The logo's dots are drawn in each group's dark shade.",
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["name", "dark", "base", "light", "lightest"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "dark": { "$ref": "#/$defs/color" },
+          "base": { "$ref": "#/$defs/color" },
+          "light": { "$ref": "#/$defs/color" },
+          "lightest": { "$ref": "#/$defs/color" }
+        }
+      }
+    },
+    "grays": {
+      "description": "Darkest to lightest. The logo's words are drawn in ink and graphite.",
+      "type": "object",
+      "required": [
+        "ink",
+        "charcoal",
+        "graphite",
+        "stone",
+        "silver",
+        "mist",
+        "fog",
+        "white"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ink": { "$ref": "#/$defs/color" },
+        "charcoal": { "$ref": "#/$defs/color" },
+        "graphite": { "$ref": "#/$defs/color" },
+        "stone": { "$ref": "#/$defs/color" },
+        "silver": { "$ref": "#/$defs/color" },
+        "mist": { "$ref": "#/$defs/color" },
+        "fog": { "$ref": "#/$defs/color" },
+        "white": { "$ref": "#/$defs/color" }
+      }
+    }
+  },
+  "$defs": {
+    "color": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+    "font": {
+      "description": "A Google Fonts family.",
+      "type": "object",
+      "required": ["family", "weights"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "type": "string", "minLength": 1 },
+        "weights": {
+          "description": "The weights to load. Empty for a family that comes in only one.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 900,
+            "multipleOf": 100
+          },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "../skin.schema.json",
+  "name": "Canva Nessica Mowver",
+  "styleGuide": {
+    "letter": "I",
+    "url": "https://claude.ai/artifact/32SJa5trKCawS56RydB4ua",
+    "note": "From Canva presentation"
+  },
+  "fonts": {
+    "head": {
+      "family": "Anton",
+      "weights": []
+    },
+    "body": {
+      "family": "Antic",
+      "weights": []
+    }
+  },
+  "headingWeight": 400,
+  "buttonRadius": "0.5rem",
+  "colors": [
+    {
+      "name": "Blue",
+      "dark": "#1a4590",
+      "base": "#5084de",
+      "light": "#bdd5ff",
+      "lightest": "#ebf2ff"
+    },
+    {
+      "name": "Purple",
+      "dark": "#54288b",
+      "base": "#9769de",
+      "light": "#dbcaff",
+      "lightest": "#f5f1f9"
+    },
+    {
+      "name": "Green",
+      "dark": "#547e15",
+      "base": "#70a12f",
+      "light": "#c6deaf",
+      "lightest": "#f5f7f1"
+    },
+    {
+      "name": "Orange",
+      "dark": "#b45704",
+      "base": "#f57b19",
+      "light": "#fec7a7",
+      "lightest": "#fcf7ef"
+    },
+    {
+      "name": "Slate",
+      "dark": "#3c5679",
+      "base": "#6988b2",
+      "light": "#c7d6ea",
+      "lightest": "#ecf0f3"
+    }
+  ],
+  "grays": {
+    "ink": "#111111",
+    "charcoal": "#333333",
+    "graphite": "#5c5c5c",
+    "stone": "#8a8a8a",
+    "silver": "#bdbdbd",
+    "mist": "#dfdfdf",
+    "fog": "#f1f1f1",
+    "white": "#ffffff"
+  }
+}

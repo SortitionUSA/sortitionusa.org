@@ -11,6 +11,7 @@ on:
     types: [closed]
     paths:
       - apps/website/**
+      - packages/skins/**
       - .github/workflows/*website-*
 
 permissions:

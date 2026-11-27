@@ -8,9 +8,9 @@ import { skins, defaultSkin } from "../lib/skins";
     TEMPORARY: skin testing
     <select id="skin-select" autocomplete="off">
       {
-        skins.map(({ slug, name }) => (
+        skins.map(({ slug, skin }) => (
           <option value={slug} selected={slug === defaultSkin}>
-            {name}
+            {skin.name}
           </option>
         ))
       }

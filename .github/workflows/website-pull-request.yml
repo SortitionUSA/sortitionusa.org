@@ -49,11 +49,11 @@ jobs:
         run: |
           set -euo pipefail
           files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
-          if grep -qE '^(apps/website/|\.github/workflows/_?website-)' <<< "$files"; then
+          if grep -qE '^(apps/website/|packages/skins/|\.github/workflows/_?website-)' <<< "$files"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
-            echo "Nothing under apps/website changed; skipping its validation and preview."
+            echo "Nothing the website builds from changed; skipping its validation and preview."
           fi
 
   ci:

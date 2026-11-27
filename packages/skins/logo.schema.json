@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "logo.schema.json",
+  "title": "Logo",
+  "description": "A skin's wordmark: the words 'Sortition USA' as outlines in its heading font, placed beside the shared mark (mark.json). Outlines rather than text, so the logo needs no font to draw; changing a skin's font means redrawing them.",
+  "type": "object",
+  "required": ["large", "horizontal"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "large": {
+      "description": "The mark above the words, in a 170 × 202 box.",
+      "type": "object",
+      "required": ["words"],
+      "additionalProperties": false,
+      "properties": { "words": { "$ref": "#/$defs/words" } }
+    },
+    "horizontal": {
+      "description": "The mark beside the words, 64 high.",
+      "type": "object",
+      "required": ["width", "markScale", "words"],
+      "additionalProperties": false,
+      "properties": {
+        "width": { "type": "number", "exclusiveMinimum": 64 },
+        "markScale": { "type": "number", "exclusiveMinimum": 0 },
+        "words": { "$ref": "#/$defs/words" }
+      }
+    }
+  },
+  "$defs": {
+    "words": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["gray", "d"],
+        "additionalProperties": false,
+        "properties": {
+          "gray": {
+            "description": "Which of the skin's grays fills this path.",
+            "enum": ["ink", "graphite"]
+          },
+          "d": {
+            "description": "SVG path data.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

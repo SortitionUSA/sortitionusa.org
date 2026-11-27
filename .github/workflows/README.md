@@ -8,6 +8,7 @@ project's paths, and documents itself in the project's own docs.
 | ----------------------------------- | ----------------------------------------------- | --------------------------------------------------------------- |
 | `chapter-sites-`, `_chapter-sites-` | [apps/chapter-sites](../../apps/chapter-sites/) | [docs/workflows.md](../../apps/chapter-sites/docs/workflows.md) |
 | `website-`                          | [apps/website](../../apps/website/)             | [README.md](../../apps/website/README.md#ci-and-previews)       |
+| `skins-`                            | [packages/skins](../../packages/skins/)         | [README.md](../../packages/skins/README.md)                     |
 
 A leading underscore marks a reusable workflow, called with `uses:` and never
 triggered on its own.

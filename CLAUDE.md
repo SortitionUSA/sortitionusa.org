@@ -10,6 +10,17 @@ toolchain, lockfile and commands — there is no root `package.json` or other
 shared build, because the projects need not share a language. Run a project's
 commands from its own directory.
 
+Data more than one project uses lives under `packages/`, in a form any of them
+can read — JSON with a schema beside it, rather than code in one project's
+language. A package has no build of its own; each project that uses one turns it
+into whatever it needs. A package checks itself — its formatting, and its data
+against its schemas — in its own CI, and a project checks only what it makes of
+the data.
+
+| Package                           | What it is                                     |
+| --------------------------------- | ---------------------------------------------- |
+| [packages/skins](packages/skins/) | The visual themes: tokens, logos, and the mark |
+
 The one thing every project shares is `.github/`, because GitHub reads
 workflows and `dependabot.yml` from the root only. A project's workflows carry
 its name (`chapter-sites-*.yml`, `_chapter-sites-*.yml` for the reusable ones),

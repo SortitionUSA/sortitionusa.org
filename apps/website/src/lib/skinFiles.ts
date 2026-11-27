@@ -1,0 +1,191 @@
+// Renders a skin's data (packages/skins) into the files the site links to. Pure, so
+// tests can render a skin without a build.
+
+export const SHADES = ["dark", "base", "light", "lightest"] as const;
+export const GRAYS = ["ink", "charcoal", "graphite", "stone", "silver", "mist", "fog", "white"] as const;
+
+export interface Font {
+  family: string;
+  // Empty for a family that comes in one weight, which Google Fonts is asked for without one.
+  weights: number[];
+}
+
+export interface Skin {
+  name: string;
+  styleGuide: { letter: string; url: string; note?: string };
+  fonts: { head: Font; body: Font };
+  headingWeight: number;
+  buttonRadius: string;
+  colors: ({ name: string } & Record<(typeof SHADES)[number], string>)[];
+  grays: Record<(typeof GRAYS)[number], string>;
+}
+
+interface Word {
+  gray: (typeof GRAYS)[number];
+  d: string;
+}
+
+export interface Logo {
+  large: { words: Word[] };
+  horizontal: { width: number; markScale: number; words: Word[] };
+}
+
+export interface Mark {
+  radius: number;
+  // Innermost first. `color` is a color group, 1 to 5, drawn in its dark shade.
+  rings: { x: number; y: number; color: number }[][];
+}
+
+export function fontsUrl({ head, body }: Skin["fonts"]): string {
+  const weights = new Map<string, Set<number>>();
+  for (const { family, weights: own } of [head, body]) {
+    weights.set(family, new Set([...(weights.get(family) ?? []), ...own]));
+  }
+  const families = [...weights].map(([family, set]) => {
+    const name = family.replaceAll(" ", "+");
+    return set.size ? `${name}:wght@${[...set].sort((a, b) => a - b).join(";")}` : name;
+  });
+  return `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f}`).join("&")}&display=swap`;
+}
+
+export function skinCss(skin: Skin): string {
+  const shadeSuffix = { dark: "-dark", base: "", light: "-light", lightest: "-lightest" };
+  const groups = skin.colors.map((group, i) =>
+    [
+      `  /* Color ${i + 1}: ${group.name} */`,
+      ...SHADES.map((shade) => `  --color-${i + 1}${shadeSuffix[shade]}: ${group[shade]};`),
+    ].join("\n"),
+  );
+  const font = (family: string) => `"${family}", system-ui, sans-serif`;
+
+  return `/* ${skin.name} (style guide ${skin.styleGuide.letter}) */
+
+@import url("${fontsUrl(skin.fonts)}");
+
+:root {
+${groups.join("\n\n")}
+
+  /* Grayscale */
+${GRAYS.map((gray) => `  --${gray}: ${skin.grays[gray]};`).join("\n")}
+
+  /* Type */
+  --font-head: ${font(skin.fonts.head.family)};
+  --font-body: ${font(skin.fonts.body.family)};
+}
+
+body {
+  background: var(--white);
+  color: var(--charcoal);
+  font: 1.125rem/1.5 var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-weight: ${skin.headingWeight};
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+h1 {
+  font-size: 2.5rem;
+}
+h2 {
+  font-size: 1.75rem;
+}
+h3 {
+  font-size: 1.25rem;
+}
+
+a {
+  color: var(--color-1-dark);
+}
+
+/* Buttons */
+.button {
+  display: inline-block;
+  padding: 0.6em 1.2em;
+  border: 2px solid var(--color-1-dark);
+  border-radius: ${skin.buttonRadius};
+  background: var(--color-1-dark);
+  color: var(--white);
+  font: 700 1rem/1.2 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.button.secondary {
+  background: var(--white);
+  color: var(--color-1-dark);
+}
+
+.button.secondary:hover {
+  background: var(--color-1-lightest);
+  border-color: var(--color-1-dark);
+}
+
+/* Site header */
+.site-header {
+  border-bottom: 1px solid var(--silver);
+  background: var(--mist);
+}
+.menu summary,
+.menu a {
+  color: var(--ink);
+}
+.menu > ul > li > a,
+.menu summary {
+  font-weight: 700;
+}
+.menu summary:hover,
+.menu a:hover {
+  color: var(--color-1-dark);
+}
+.menu ul ul {
+  border: 1px solid var(--mist);
+  background: var(--white);
+}
+`;
+}
+
+export const LOGO_FILES = ["logo-large.svg", "logo-horizontal.svg", "favicon.svg"] as const;
+export type LogoFile = (typeof LOGO_FILES)[number];
+
+// SVG fills are written in uppercase hex, as the files these replaced were.
+const hex = (color: string) => color.toUpperCase();
+
+function dots(skin: Skin, mark: Mark, rings: Mark["rings"]): string[] {
+  return rings.flat().map(({ x, y, color }) => {
+    const group = skin.colors[color - 1];
+    if (!group) throw new Error(`The mark names color group ${color}, which ${skin.name} doesn't have`);
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${mark.radius}" fill="${hex(group.dark)}"/>`;
+  });
+}
+
+export function logoSvg(file: LogoFile, skin: Skin, logo: Logo, mark: Mark): string {
+  const open = (viewBox: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="Sortition USA">\n<title>Sortition USA</title>\n`;
+
+  // The favicon is the innermost ring alone, at the scale the mark is drawn in.
+  if (file === "favicon.svg") {
+    return `${open("-44 -44 88 88")}\n${dots(skin, mark, mark.rings.slice(0, 1)).join("\n")}\n</svg>\n`;
+  }
+
+  const { viewBox, transform, words } =
+    file === "logo-large.svg"
+      ? { viewBox: "0 0 170 202", transform: "translate(85 85) scale(0.5944)", words: logo.large.words }
+      : {
+          viewBox: `0 0 ${logo.horizontal.width} 64`,
+          transform: `translate(32 32) scale(${logo.horizontal.markScale})`,
+          words: logo.horizontal.words,
+        };
+  const paths = words.map(({ gray, d }) => `<path fill="${hex(skin.grays[gray])}" d="${d}"/>`);
+  return `${open(viewBox)}<g transform="${transform}">\n${dots(skin, mark, mark.rings).join("\n")}</g>\n${paths.join("\n")}\n</svg>\n`;
+}

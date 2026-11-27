@@ -1,0 +1,67 @@
+{
+  "$schema": "../skin.schema.json",
+  "name": "Prince and friends",
+  "styleGuide": {
+    "letter": "F",
+    "url": "https://claude.ai/artifact/72VkgNp6oeBXNR15T1osUG"
+  },
+  "fonts": {
+    "head": {
+      "family": "Bricolage Grotesque",
+      "weights": [800]
+    },
+    "body": {
+      "family": "Inter",
+      "weights": [400, 700]
+    }
+  },
+  "headingWeight": 800,
+  "buttonRadius": "999px",
+  "colors": [
+    {
+      "name": "Purple",
+      "dark": "#4a1d96",
+      "base": "#7b3fe4",
+      "light": "#d4c2fa",
+      "lightest": "#eee7fd"
+    },
+    {
+      "name": "Teal",
+      "dark": "#0a6b66",
+      "base": "#14b3a8",
+      "light": "#a5ebe4",
+      "lightest": "#dbf7f4"
+    },
+    {
+      "name": "Gold",
+      "dark": "#a06a00",
+      "base": "#f7b500",
+      "light": "#ffe5a0",
+      "lightest": "#fff5d9"
+    },
+    {
+      "name": "Coral",
+      "dark": "#b8321f",
+      "base": "#f25a44",
+      "light": "#ffc9bd",
+      "lightest": "#ffe9e5"
+    },
+    {
+      "name": "Lime",
+      "dark": "#3e7a0a",
+      "base": "#6cc21a",
+      "light": "#cdefa0",
+      "lightest": "#ebf9d9"
+    }
+  ],
+  "grays": {
+    "ink": "#111111",
+    "charcoal": "#333333",
+    "graphite": "#5c5c5c",
+    "stone": "#8a8a8a",
+    "silver": "#bdbdbd",
+    "mist": "#dfdfdf",
+    "fog": "#f1f1f1",
+    "white": "#ffffff"
+  }
+}

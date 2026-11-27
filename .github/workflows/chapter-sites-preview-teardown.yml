@@ -21,6 +21,7 @@ on:
     # have been uploaded for it. Anything that slips past is the sweep's.
     paths:
       - apps/chapter-sites/**
+      - packages/database/**
       - .github/workflows/*chapter-sites-*
 
 permissions:

@@ -46,7 +46,7 @@
       // Replace with the real database id after running:
       //   wrangler d1 create local-chapter-sites-db
       "database_id": "REPLACE_WITH_D1_DATABASE_ID",
-      "migrations_dir": "./migrations",
+      "migrations_dir": "../../packages/database/migrations",
     },
   ],
   "r2_buckets": [
@@ -108,7 +108,7 @@
           // Filled in by the "Bootstrap environment" workflow, which prints
           // the id after running `wrangler d1 create`.
           "database_id": "5e15443c-862d-419d-a602-1e611aa4b7c2",
-          "migrations_dir": "./migrations",
+          "migrations_dir": "../../packages/database/migrations",
         },
       ],
       "r2_buckets": [
@@ -161,7 +161,7 @@
           // workflow is the answer to that, not a promise it won't happen.
           "database_name": "local-chapter-sites-db-preview",
           "database_id": "e4d49c05-17ac-495f-bbf8-13c010eb371f",
-          "migrations_dir": "./migrations",
+          "migrations_dir": "../../packages/database/migrations",
         },
       ],
       "r2_buckets": [
@@ -203,7 +203,7 @@
           "binding": "DB",
           "database_name": "local-chapter-sites-db",
           "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
-          "migrations_dir": "./migrations",
+          "migrations_dir": "../../packages/database/migrations",
         },
       ],
       "r2_buckets": [

@@ -167,9 +167,11 @@ creating, migrating or deploying anything. See
 for what to do if a run dies partway.
 
 **Then commit the `database_id` it prints** into that environment's
-`d1_databases[0].database_id` in `wrangler.jsonc`. The run patches only its own
-checkout; every later deploy reads the committed file and refuses to run while
-the placeholder is still there.
+`d1_databases[0].database_id`, in both `packages/database/wrangler.jsonc` — the
+database is shared, and that file is the record of which one each environment
+uses — and this project's `wrangler.jsonc`, which `tests/unit/database.spec.ts`
+holds to it. The run patches only its own checkout; every later deploy reads the
+committed file and refuses to run while the placeholder is still there.
 
 ## 5. DNS
 
@@ -314,7 +316,8 @@ from `wrangler.jsonc`, so a new environment is mostly a config change:
    Use a `database_id` placeholder of exactly
    `REPLACE_WITH_<NAME>_D1_DATABASE_ID`, uppercased — the bootstrap and deploy
    workflows construct that string from the environment name to detect an
-   unconfigured environment.
+   unconfigured environment. Add the same `d1_databases` entry to
+   `packages/database/wrangler.jsonc`.
 2. Add `<name>` to the `environment` choices in
    `.github/workflows/chapter-sites-bootstrap-environment.yml`, and to the `config` job's
    matrix in `.github/workflows/_chapter-sites-validate.yml` so PRs check its config too.

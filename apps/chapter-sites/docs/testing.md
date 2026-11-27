@@ -23,7 +23,7 @@ If a change can be tested here, test it here.
 
 `@cloudflare/vitest-pool-workers` runs these _inside_ workerd with the real
 bindings from `wrangler.jsonc`. `tests/integration/apply-migrations.ts` applies
-`migrations/` to a fresh D1 before the suite, so the schema under test is the
+`packages/database/migrations` to a fresh D1 before the suite, so the schema under test is the
 schema that ships — a migration that doesn't apply cleanly fails here.
 
 `ENABLE_DEV_TENANT_HEADER` is set for this project, so magic-link requests

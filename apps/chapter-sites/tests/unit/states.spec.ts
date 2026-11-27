@@ -6,7 +6,7 @@ import { CHAPTER_STATE_CODES, MAP_VIEWBOX, US_STATES, stateName } from "../../sr
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 const generatedPath = `${repoRoot}src/lib/map/statePaths.ts`;
-const migrationPath = `${repoRoot}migrations/0007_chapter_state.sql`;
+const migrationPath = `${repoRoot}../../packages/database/migrations/0007_chapter_state.sql`;
 const generatorPath = `${repoRoot}scripts/generate-state-paths.mjs`;
 
 describe("the map's states", () => {

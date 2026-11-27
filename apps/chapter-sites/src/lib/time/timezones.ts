@@ -31,7 +31,7 @@ export const CHAPTER_TIMEZONES: readonly ChapterTimezone[] = [
   { id: "Pacific/Pago_Pago", label: "Samoa (American Samoa)" },
 ];
 
-/** Mirrors the `DEFAULT` on `chapters.timezone` in migrations/0001_init.sql. */
+/** Mirrors the `DEFAULT` on `chapters.timezone` in packages/database/migrations/0001_init.sql. */
 export const DEFAULT_CHAPTER_TIMEZONE = "America/New_York";
 
 /**

@@ -17,9 +17,10 @@ into whatever it needs. A package checks itself — its formatting, and its data
 against its schemas — in its own CI, and a project checks only what it makes of
 the data.
 
-| Package                           | What it is                                     |
-| --------------------------------- | ---------------------------------------------- |
-| [packages/skins](packages/skins/) | The visual themes: tokens, logos, and the mark |
+| Package                                 | What it is                                                                   |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| [packages/skins](packages/skins/)       | The visual themes: tokens, logos, and the mark                               |
+| [packages/database](packages/database/) | The shared D1 database: migrations, and which database each environment uses |
 
 The one thing every project shares is `.github/`, because GitHub reads
 workflows and `dependabot.yml` from the root only. A project's workflows carry

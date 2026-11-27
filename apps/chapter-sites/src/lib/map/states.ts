@@ -9,7 +9,8 @@ export { DC_POINT, MAP_VIEWBOX, STATE_OUTLINES, type StateOutline } from "./stat
  * The 50 states plus D.C. — every Sortition USA chapter is a US local chapter,
  * and the territories have neither an outline in the projection nor a chapter.
  * Adding one means adding it to `scripts/generate-state-paths.mjs`, to
- * `migrations/0007_chapter_state.sql`'s CHECK, and finding a projection that draws it;
+ * `packages/database/migrations/0007_chapter_state.sql`'s CHECK, and finding
+ * a projection that draws it;
  * `tests/unit/states.spec.ts` fails until the first two agree.
  */
 export const US_STATES: readonly StateOutline[] = STATE_OUTLINES;

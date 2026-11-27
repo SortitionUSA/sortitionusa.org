@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json.schemastore.org/wrangler.json",
+  // Which D1 database each environment uses: the one record of it, for every
+  // Worker that binds the database and for `wrangler d1` commands run against
+  // it with `--config`. Deploys nothing; a Worker binds the database in its
+  // own config, restating the entry for its environment, because Wrangler
+  // reads one config per Worker and imports nothing. Each project that does
+  // holds its copy to this one in its tests.
+  //
+  // The names say local-chapter-sites because that project created them, and
+  // a D1 database cannot be renamed.
+  "name": "sortitionusa-database",
+  "compatibility_date": "2026-08-01",
+  // Local: Miniflare never dereferences the id.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "local-chapter-sites-db",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "./migrations",
+    },
+  ],
+  "env": {
+    "preview": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          // One database behind every branch of every project, so a migration
+          // on any branch lands for every open preview at once.
+          "database_name": "local-chapter-sites-db-preview",
+          "database_id": "e4d49c05-17ac-495f-bbf8-13c010eb371f",
+          "migrations_dir": "./migrations",
+        },
+      ],
+    },
+    "staging": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "local-chapter-sites-db-staging",
+          "database_id": "5e15443c-862d-419d-a602-1e611aa4b7c2",
+          "migrations_dir": "./migrations",
+        },
+      ],
+    },
+    "production": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "local-chapter-sites-db",
+          // Filled in by chapter-sites' "Bootstrap environment" workflow, like
+          // the others: commit the id it prints here and in each project that
+          // binds the database.
+          "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
+          "migrations_dir": "./migrations",
+        },
+      ],
+    },
+  },
+}

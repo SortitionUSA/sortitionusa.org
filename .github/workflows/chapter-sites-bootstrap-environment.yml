@@ -294,7 +294,7 @@ jobs:
             if [ "${NEEDS_COMMIT:-false}" = "true" ]; then
               echo "#### ⚠️ Commit this before the next deploy"
               echo
-              echo "In \`apps/chapter-sites/wrangler.jsonc\`, under \`env.$ENVIRONMENT\`, set:"
+              echo "In \`packages/database/wrangler.jsonc\` and \`apps/chapter-sites/wrangler.jsonc\`, under \`env.$ENVIRONMENT\`, set:"
               echo
               echo '```jsonc'
               echo "\"database_id\": \"$ACTUAL_ID\","

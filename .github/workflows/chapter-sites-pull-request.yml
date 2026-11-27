@@ -45,11 +45,11 @@ jobs:
         run: |
           set -euo pipefail
           files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
-          if grep -qE '^(apps/chapter-sites/|\.github/workflows/_?chapter-sites-)' <<< "$files"; then
+          if grep -qE '^(apps/chapter-sites/|packages/database/|\.github/workflows/_?chapter-sites-)' <<< "$files"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
-            echo "Nothing under apps/chapter-sites changed; skipping its validation and preview."
+            echo "Nothing chapter-sites builds or migrates from changed; skipping its validation and preview."
           fi
 
   validate:

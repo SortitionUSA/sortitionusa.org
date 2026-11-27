@@ -1,0 +1,17 @@
+{
+  "name": "database",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "26.8.1"
+  },
+  "scripts": {
+    "lint": "prettier --check .",
+    "lint:fix": "prettier --write .",
+    "test": "node --test",
+    "ci": "npm run lint && npm test"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.6"
+  }
+}

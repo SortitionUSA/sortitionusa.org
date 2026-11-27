@@ -10,7 +10,9 @@ import {
   levelsAmong,
 } from "../../src/lib/chapters/levels";
 
-const migrationPath = fileURLToPath(new URL("../../migrations/0008_chapter_level.sql", import.meta.url));
+const migrationPath = fileURLToPath(
+  new URL("../../../../packages/database/migrations/0008_chapter_level.sql", import.meta.url),
+);
 
 describe("the chapter level list", () => {
   it("has no duplicate keys and every level is described", () => {

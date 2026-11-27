@@ -128,7 +128,6 @@ src/
     map/               Generated US state outlines for the chapter map
   layouts/, theme/     Base/admin/global layouts, tokens, primitives
 scripts/               Build-time generators (run by hand, output committed)
-migrations/            Numbered D1 migrations
 tests/                 unit / integration / e2e
 docs/                  See below
 preview/               The preview router and entry wrapper

@@ -108,7 +108,8 @@ aborted bootstrap changes nothing.
 That means a bootstrap that dies partway cannot be retried. If one fails after
 creating the database:
 
-1. Commit the `database_id` from the job summary into `wrangler.jsonc`.
+1. Commit the `database_id` from the job summary into `wrangler.jsonc` and
+   `packages/database/wrangler.jsonc`.
 2. Let the normal deploy workflow migrate and deploy.
 3. Run the two bootstrap-only steps by hand: push the Resend key, and run the
    seed SQL from the "Seed the first global admin" step.

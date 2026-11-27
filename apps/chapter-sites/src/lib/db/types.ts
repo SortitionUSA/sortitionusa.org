@@ -16,13 +16,14 @@ export interface ChapterRow {
   theme_accent_key: string;
   /**
    * USPS two-letter code, or "" for a chapter that isn't on the chapter map
-   * yet. Mirrors the CHECK in migrations/0007_chapter_state.sql, which names
+   * yet. Mirrors the CHECK in packages/database/migrations/0007_chapter_state.sql,
+   * which names
    * the 50 states plus DC — see src/lib/map/states.ts.
    */
   state_code: string;
   /**
    * A key from CHAPTER_LEVELS — see src/lib/chapters/levels.ts, which mirrors
-   * the CHECK in migrations/0008_chapter_level.sql. Never "": 'unassessed' is
+   * the CHECK in packages/database/migrations/0008_chapter_level.sql. Never "": 'unassessed' is
    * a real member of the list, not an absent value.
    */
   chapter_level: string;

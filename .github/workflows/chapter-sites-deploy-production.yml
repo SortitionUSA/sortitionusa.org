@@ -6,8 +6,10 @@ on:
       - env/production
     paths:
       # Only this project's code and its own workflows deploy it; another
-      # project's merge to the same branch must not.
+      # project's merge to the same branch must not. A migration does: this
+      # deploy is what applies it.
       - apps/chapter-sites/**
+      - packages/database/**
       - .github/workflows/*chapter-sites-*
   # Lets you redeploy the current env/production without an empty commit.
   workflow_dispatch:

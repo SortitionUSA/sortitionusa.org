@@ -200,7 +200,7 @@ file types come from magic bytes, not filenames.
 | A sometimes-asked field | `<Reveal>`, naming the control it follows — closed means disabled      |
 | User-facing copy        | Follow [docs/design-system.md](docs/design-system.md#7-words)          |
 | A chapter accent        | `src/theme/palette.ts` — one entry, three values                       |
-| A schema change         | A new numbered file in `migrations/`, explaining why                   |
+| A schema change         | A new file in `packages/database/migrations/`, explaining why          |
 
 ## Testing expectations
 

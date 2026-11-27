@@ -1,6 +1,7 @@
 # Data model
 
-D1 (SQLite). Schema lives in `migrations/`; typed row shapes in
+D1 (SQLite), shared with the other projects. Schema lives in
+[packages/database/migrations](../../../packages/database/migrations/); typed row shapes in
 `src/lib/db/types.ts`; all SQL in `src/lib/db/*.ts`, one module per table.
 
 ## Tables
@@ -178,22 +179,8 @@ datetime('now')` so a double redemption can't slip between the two.
 
 ## Migrations
 
-Numbered files in `migrations/`, applied by
-`wrangler d1 migrations apply DB`. They are not listed here: the number orders
-them, the filename says what changed, and the header comment in each file
-explains why. A second list would only go stale.
-
-Working rules:
-
-- **Write the reason in the file.** Existing migrations explain what they
-  protect against; keep that up.
-- **Migrations run before the deploy**, not after — `0002` is not
-  backward-compatible, so new code must never run against the old schema.
-  Production exports D1 to a private R2 bucket first, since D1 has no
-  transactional DDL to roll back into.
-- **Apply locally with `npm run db:migrate:local`.** The integration suite
-  reads `migrations/` directly and applies it to a fresh in-memory D1 per run,
-  so a migration that doesn't apply cleanly fails CI.
-- New columns on existing tables need a default or nullability that works for
-  rows already in flight — `0003` documents exactly why its column is nullable
-  and why that isn't a bypass.
+Numbered files in `packages/database/migrations`, shared with every project
+that reads the database; [its README](../../../packages/database/README.md)
+holds the rules for writing one. Here, `npm run db:migrate:local` applies them
+to the local D1, and the integration suite applies them to a fresh in-memory D1
+per run, so a migration that doesn't apply cleanly fails CI.

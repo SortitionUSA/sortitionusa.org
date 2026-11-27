@@ -7,8 +7,8 @@
   // reads one config per Worker and imports nothing. Each project that does
   // holds its copy to this one in its tests.
   //
-  // The names say local-chapter-sites because that project created them, and
-  // a D1 database cannot be renamed.
+  // The names say local-chapter-sites, which apps/chapters was called when it
+  // created them, and a D1 database cannot be renamed.
   "name": "sortitionusa-database",
   "compatibility_date": "2026-08-01",
   // Local: Miniflare never dereferences the id.
@@ -48,7 +48,7 @@
         {
           "binding": "DB",
           "database_name": "local-chapter-sites-db",
-          // Filled in by chapter-sites' "Bootstrap environment" workflow, like
+          // Filled in by chapters' "Bootstrap environment" workflow, like
           // the others: commit the id it prints here and in each project that
           // binds the database.
           "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",

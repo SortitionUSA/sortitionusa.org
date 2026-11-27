@@ -12,7 +12,7 @@
 # A restore is itself something to undo, so the step that performs it is
 # named for db-events.mjs to find, and the moment it started is the point to
 # restore to if this run turns out to be the mistake.
-name: Chapter sites · Restore a database
+name: Chapters · Restore a database
 
 # The run API returns no inputs for a dispatched run, so the title carries
 # them: db-events.mjs reads the environment back out of it to list this run
@@ -44,14 +44,14 @@ permissions:
 # preview reset. Branch preview uploads each hold a group of their own and are
 # not waited for.
 concurrency:
-  group: ${{ inputs.environment == 'preview' && 'chapter-sites-preview-data' || format('chapter-sites-deploy-{0}', inputs.environment) }}
+  group: ${{ inputs.environment == 'preview' && 'chapters-preview-data' || format('chapters-deploy-{0}', inputs.environment) }}
   cancel-in-progress: false
 
 # Every step runs in the project's directory, which is where package.json,
 # wrangler.jsonc and the scripts the steps name all live.
 defaults:
   run:
-    working-directory: apps/chapter-sites
+    working-directory: apps/chapters
 
 jobs:
   restore:
@@ -61,7 +61,7 @@ jobs:
     # The GitHub Environment, so production's protection rules apply here as
     # they do to a production deploy.
     environment:
-      name: chapter-sites-${{ inputs.environment }}
+      name: chapters-${{ inputs.environment }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -90,9 +90,9 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: apps/chapter-sites/.nvmrc
+          node-version-file: apps/chapters/.nvmrc
           cache: npm
-          cache-dependency-path: apps/chapter-sites/package-lock.json
+          cache-dependency-path: apps/chapters/package-lock.json
 
       - run: npm ci
 

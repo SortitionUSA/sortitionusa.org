@@ -1,4 +1,4 @@
-# local-chapter-sites
+# chapters
 
 Multi-tenant websites for Sortition USA's local chapters. One Astro app,
 deployed as a single Cloudflare Worker, serving every chapter from its own
@@ -133,7 +133,7 @@ docs/                  See below
 preview/               The preview router and entry wrapper
 ```
 
-CI lives at the repository root, in `.github/workflows/*chapter-sites-*.yml`.
+CI lives at the repository root, in `.github/workflows/*chapters-*.yml`.
 
 ## Documentation
 

@@ -17,7 +17,7 @@ request. Deeper detail: [docs/architecture.md](docs/architecture.md),
 
 ## Commands
 
-Run from `apps/chapter-sites`, where `package.json` is.
+Run from `apps/chapters`, where `package.json` is.
 
 ```bash
 npm run dev                  # dev server (Miniflare-backed D1/R2)

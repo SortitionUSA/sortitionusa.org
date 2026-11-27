@@ -1,4 +1,4 @@
-name: Chapter sites · Deploy to staging
+name: Chapters · Deploy to staging
 
 on:
   push:
@@ -8,9 +8,9 @@ on:
       # Only this project's code and its own workflows deploy it; another
       # project's merge to the same branch must not. A migration does: this
       # deploy is what applies it.
-      - apps/chapter-sites/**
+      - apps/chapters/**
       - packages/database/**
-      - .github/workflows/*chapter-sites-*
+      - .github/workflows/*chapters-*
   # Lets you redeploy the current main without an empty commit.
   workflow_dispatch:
 
@@ -18,9 +18,9 @@ on:
 # `d1 migrations apply` and `wrangler deploy` leaves a migrated database in
 # front of the previous Worker. The group covers validation too, so a slow
 # validate cannot hold an older tree back and then deploy it over a newer one
-# that overtook it. `chapter-sites-bootstrap-environment.yml` joins the same group.
+# that overtook it. `chapters-bootstrap-environment.yml` joins the same group.
 concurrency:
-  group: chapter-sites-deploy-staging
+  group: chapters-deploy-staging
   cancel-in-progress: false
 
 permissions:
@@ -30,12 +30,12 @@ permissions:
 jobs:
   validate:
     name: Validate
-    uses: ./.github/workflows/_chapter-sites-validate.yml
+    uses: ./.github/workflows/_chapters-validate.yml
 
   deploy:
     name: Deploy
     needs: validate
-    uses: ./.github/workflows/_chapter-sites-deploy.yml
+    uses: ./.github/workflows/_chapters-deploy.yml
     with:
       environment: staging
       url: https://chapters.sortitionusa.dev

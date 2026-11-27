@@ -9,7 +9,7 @@
  *
  * Every event is a step in a workflow run, read through `gh`, and the moment
  * to restore to is when that step started: nothing in it had happened yet.
- * Picking one dispatches chapter-sites-restore-database.yml, which is itself a listed event,
+ * Picking one dispatches chapters-restore-database.yml, which is itself a listed event,
  * so a restore can be undone the same way.
  *
  * A migration step that found nothing to apply changed nothing, and isn't
@@ -26,7 +26,7 @@ import { createInterface } from "node:readline/promises";
 import { promisify } from "node:util";
 
 export const ENVIRONMENTS = ["preview", "staging", "production"];
-export const RESTORE_WORKFLOW = "chapter-sites-restore-database.yml";
+export const RESTORE_WORKFLOW = "chapters-restore-database.yml";
 
 /**
  * The workflows that change a database, and the step in each where the
@@ -35,7 +35,7 @@ export const RESTORE_WORKFLOW = "chapter-sites-restore-database.yml";
  */
 export const SOURCES = [
   {
-    workflow: "chapter-sites-pull-request.yml",
+    workflow: "chapters-pull-request.yml",
     step: "Apply D1 migrations",
     kind: "migrations",
     environment: "preview",
@@ -48,13 +48,13 @@ export const SOURCES = [
     environment: "preview",
   },
   {
-    workflow: "chapter-sites-deploy-staging.yml",
+    workflow: "chapters-deploy-staging.yml",
     step: "Apply D1 migrations",
     kind: "migrations",
     environment: "staging",
   },
   {
-    workflow: "chapter-sites-deploy-production.yml",
+    workflow: "chapters-deploy-production.yml",
     step: "Apply D1 migrations",
     kind: "migrations",
     environment: "production",
@@ -62,7 +62,7 @@ export const SOURCES = [
   // The drop, not the migrations that follow it: by then there is nothing
   // left of what the reset destroyed.
   {
-    workflow: "chapter-sites-reset-preview-data.yml",
+    workflow: "chapters-reset-preview-data.yml",
     step: "Drop every table",
     kind: "reset",
     environment: "preview",
@@ -75,7 +75,7 @@ const RESTORE_TITLE = /^Restore (\S+) to (\S+)$/;
 /** Which environment a run changed, or null if it can't be told. */
 export function environmentOf(source, run) {
   if (source.environment !== "from-title") return source.environment;
-  // chapter-sites-restore-database.yml's run-name; the run API returns no inputs.
+  // chapters-restore-database.yml's run-name; the run API returns no inputs.
   const match = RESTORE_TITLE.exec(run.display_title ?? "");
   return match && ENVIRONMENTS.includes(match[1]) ? match[1] : null;
 }
@@ -98,7 +98,7 @@ function describe(source, run) {
     case "restore":
       return run.display_title;
     default:
-      if (source.workflow === "chapter-sites-pull-request.yml") {
+      if (source.workflow === "chapters-pull-request.yml") {
         const pr = run.pull_requests?.[0]?.number;
         return `migrations from ${pr ? `PR #${pr}` : run.head_branch}: ${run.display_title}`;
       }

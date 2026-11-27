@@ -4,9 +4,9 @@
 # triggered on their own. Do not add `push`, `pull_request` or
 # `workflow_dispatch` triggers here.
 #
-# Callers: chapter-sites-deploy-staging.yml, chapter-sites-deploy-production.yml
+# Callers: chapters-deploy-staging.yml, chapters-deploy-production.yml
 #
-# Callers must also carry the `chapter-sites-deploy-<environment>` concurrency
+# Callers must also carry the `chapters-deploy-<environment>` concurrency
 # group at workflow level. It cannot live on the job here: a job that asks for
 # the group its own run is already holding waits for itself forever.
 #
@@ -17,11 +17,11 @@
 # `***` in the wrangler output you need when a deploy fails. Variables need
 # no `inherit` — the `vars` context resolves from the calling repository.
 # Either may live at repository level or on the GitHub Environment
-# `chapter-sites-<environment>`; the job below declares that environment, so
+# `chapters-<environment>`; the job below declares that environment, so
 # environment-scoped values resolve here. GitHub Environments belong to the
 # whole repository, hence the project prefix.
 # ---------------------------------------------------------------------------
-name: _chapter-sites-deploy (reusable)
+name: _chapters-deploy (reusable)
 
 on:
   workflow_call:
@@ -29,7 +29,7 @@ on:
       environment:
         description: >-
           Name of the wrangler environment in wrangler.jsonc; the GitHub
-          Environment is the same name prefixed `chapter-sites-`. Must be
+          Environment is the same name prefixed `chapters-`. Must be
           "staging" or "production".
         type: string
         required: true
@@ -49,7 +49,7 @@ permissions:
 # wrangler.jsonc and the scripts the steps name all live.
 defaults:
   run:
-    working-directory: apps/chapter-sites
+    working-directory: apps/chapters
 
 jobs:
   deploy:
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
-      name: chapter-sites-${{ inputs.environment }}
+      name: chapters-${{ inputs.environment }}
       url: ${{ inputs.url }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -71,9 +71,9 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: apps/chapter-sites/.nvmrc
+          node-version-file: apps/chapters/.nvmrc
           cache: npm
-          cache-dependency-path: apps/chapter-sites/package-lock.json
+          cache-dependency-path: apps/chapters/package-lock.json
 
       - run: npm ci
 

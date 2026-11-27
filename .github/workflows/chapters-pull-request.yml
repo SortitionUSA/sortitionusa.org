@@ -5,7 +5,7 @@
 # The preview *uploads* a version and never promotes one, so nothing here
 # changes what any deployed Worker serves. The preview environment has no
 # routes for that reason.
-name: Chapter sites · Pull request
+name: Chapters · Pull request
 
 on:
   pull_request:
@@ -13,11 +13,11 @@ on:
 
 # Superseded pushes to the same PR are pointless to keep running, and the alias
 # would only be reassigned by the next one anyway.
-# chapter-sites-preview-teardown.yml joins the group, so a close waits out
+# chapters-preview-teardown.yml joins the group, so a close waits out
 # validation as well as the upload — otherwise a PR closed mid-validation is
 # torn down first and then uploaded to.
 concurrency:
-  group: chapter-sites-preview-${{ github.event.pull_request.number }}
+  group: chapters-preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
@@ -45,18 +45,18 @@ jobs:
         run: |
           set -euo pipefail
           files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
-          if grep -qE '^(apps/chapter-sites/|packages/database/|\.github/workflows/_?chapter-sites-)' <<< "$files"; then
+          if grep -qE '^(apps/chapters/|packages/database/|\.github/workflows/_?chapters-)' <<< "$files"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
-            echo "Nothing chapter-sites builds or migrates from changed; skipping its validation and preview."
+            echo "Nothing chapters builds or migrates from changed; skipping its validation and preview."
           fi
 
   validate:
     name: Validate
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    uses: ./.github/workflows/_chapter-sites-validate.yml
+    uses: ./.github/workflows/_chapters-validate.yml
     # No `secrets: inherit` — validation is entirely local (Miniflare) and must
     # stay credential-free so it is also safe on pull requests from forks.
 
@@ -72,11 +72,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
-      name: chapter-sites-preview
+      name: chapters-preview
       url: ${{ steps.alias.outputs.url }}
     defaults:
       run:
-        working-directory: apps/chapter-sites
+        working-directory: apps/chapters
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -92,9 +92,9 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: apps/chapter-sites/.nvmrc
+          node-version-file: apps/chapters/.nvmrc
           cache: npm
-          cache-dependency-path: apps/chapter-sites/package-lock.json
+          cache-dependency-path: apps/chapters/package-lock.json
 
       - run: npm ci
 
@@ -163,7 +163,7 @@ jobs:
           ALIAS: ${{ steps.alias.outputs.alias }}
         run: |
           set -euo pipefail
-          marker="<!-- chapter-sites-preview -->"
+          marker="<!-- chapters-preview -->"
           body=$(printf '%s\n' \
             "$marker" \
             "**Preview:** $URL" \

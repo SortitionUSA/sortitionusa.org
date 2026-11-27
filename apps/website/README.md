@@ -2,9 +2,9 @@
 
 The main Sortition USA website: a static Astro 7 site, meant to serve the bare
 domain, `sortitionusa.org`. Not deployed yet beyond per-branch previews, and not yet wired to
-[chapter-sites](../chapter-sites/)' chapter data.
+[chapters](../chapters/)' chapter data.
 
-Needs Node 26.8.1 (see `.nvmrc`), the same as chapter-sites. Run commands from this directory.
+Needs Node 26.8.1 (see `.nvmrc`), the same as chapters. Run commands from this directory.
 
 ```sh
 nvm use
@@ -47,12 +47,12 @@ https://<branch>-web-preview.sortition-usa.workers.dev
 
 The Worker has no script, only `dist/`, so it reads no Host header and the
 workers.dev alias URL is the whole preview. That is why the website has nothing
-like chapter-sites' preview router.
+like chapters' preview router.
 
 `website-preview-teardown.yml` deletes a branch's versions when its pull request
 closes, and `website-preview-sweep.yml` deletes, weekly, every preview with no
 open pull request behind it. Both use `scripts/preview-cleanup.mjs`, a copy of
-chapter-sites' (`apps/chapter-sites/docs/environments.md#when-a-preview-goes-away`
+chapters' (`apps/chapters/docs/environments.md#when-a-preview-goes-away`
 explains why it calls the REST API and why the newest version survives).
 
 ### Setting previews up, once
@@ -61,7 +61,7 @@ explains why it calls the REST API and why the newest version survives).
    `CLOUDFLARE_API_TOKEN` secret with Account → Workers Scripts:Edit and
    Account → D1:Edit (the preview job migrates and reads the preview database), and a
    `CLOUDFLARE_ACCOUNT_ID` variable. Environment secrets do not inherit, so
-   chapter-sites-preview's token is invisible here.
+   chapters-preview's token is invisible here.
 2. Create the Worker, which `versions upload` needs to exist. From this
    directory, signed in to the account:
 

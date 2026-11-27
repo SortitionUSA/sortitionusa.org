@@ -119,9 +119,9 @@ test traffic cannot affect the production domain's sending reputation.
 ## 3. GitHub
 
 - **Environments** (Settings → Environments), named exactly
-  `chapter-sites-staging` and `chapter-sites-production` — the workflows
+  `chapters-staging` and `chapters-production` — the workflows
   reference those names, prefixed because Environments belong to the whole
-  repository. Add required reviewers to `chapter-sites-production` if deploys
+  repository. Add required reviewers to `chapters-production` if deploys
   should be gated.
 - **Secrets**, either at repository level or per Environment. Per Environment is
   the right choice if the two live in different Cloudflare accounts, or if you
@@ -208,11 +208,11 @@ ones create:
    environment is the one place `preview_urls` is on, because a version's alias
    URL is the only way the router can reach it.
 
-3. **A GitHub Environment named `chapter-sites-preview`**, holding its own
+3. **A GitHub Environment named `chapters-preview`**, holding its own
    `CLOUDFLARE_API_TOKEN` and `RESEND_API_KEY`. Environment secrets do not
-   inherit: a job that declares `environment: chapter-sites-preview` sees repository-level
+   inherit: a job that declares `environment: chapters-preview` sees repository-level
    secrets and that environment's, and nothing another environment holds — so
-   a token that lives on `chapter-sites-staging` is invisible here. Same for the
+   a token that lives on `chapters-staging` is invisible here. Same for the
    `CLOUDFLARE_ACCOUNT_ID` variable.
 
    The token needs **four** of the six permissions in step 1, and neither
@@ -320,11 +320,11 @@ from `wrangler.jsonc`, so a new environment is mostly a config change:
    unconfigured environment. Add the same `d1_databases` entry to
    `packages/database/wrangler.jsonc`.
 2. Add `<name>` to the `environment` choices in
-   `.github/workflows/chapter-sites-bootstrap-environment.yml`, and to the `config` job's
-   matrix in `.github/workflows/_chapter-sites-validate.yml` so PRs check its config too.
-3. Add a caller workflow modelled on `chapter-sites-deploy-staging.yml` if it should deploy
-   automatically, or dispatch `_chapter-sites-deploy.yml` manually.
-4. Create the matching GitHub Environment, `chapter-sites-<name>`, then work
+   `.github/workflows/chapters-bootstrap-environment.yml`, and to the `config` job's
+   matrix in `.github/workflows/_chapters-validate.yml` so PRs check its config too.
+3. Add a caller workflow modelled on `chapters-deploy-staging.yml` if it should deploy
+   automatically, or dispatch `_chapters-deploy.yml` manually.
+4. Create the matching GitHub Environment, `chapters-<name>`, then work
    through steps 1–5 above.
 
 ## Local development

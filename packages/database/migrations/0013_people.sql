@@ -1,6 +1,6 @@
 -- The people the main website's leadership page lists: its staff and team
 -- leaders, then its advisors. The first table no chapter owns, which is what
--- moving the database out of chapter-sites was for. See apps/website.
+-- moving the database out of apps/chapters was for. See apps/website.
 --
 -- Rows copied verbatim from apps/website/src/data/team.json and advisors.json,
 -- which the website goes on reading until this has reached every environment;

@@ -16,7 +16,7 @@ const MAX_LABEL_LENGTH = 63;
 /**
  * Runs of anything that is not a letter or digit collapse to a single hyphen,
  * because `feat/Add_Thing` is not a hostname. The same rule as
- * apps/chapter-sites/scripts/preview-alias.mjs.
+ * apps/chapters/scripts/preview-alias.mjs.
  */
 export function previewAlias(branch, workerName) {
   const budget = MAX_LABEL_LENGTH - workerName.length - 1;

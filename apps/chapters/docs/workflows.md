@@ -5,18 +5,18 @@ Cloudflare/Resend/GitHub setup is required, see
 [environments.md](environments.md)** — this file only covers
 the workflows themselves.
 
-| File                                      | Trigger                  | What it does                                                               |
-| ----------------------------------------- | ------------------------ | -------------------------------------------------------------------------- |
-| `chapter-sites-pull-request.yml`          | any PR                   | Validates the branch, then uploads its preview. Forks get validation only. |
-| `chapter-sites-deploy-staging.yml`        | push to `main`           | Validates, then deploys the `staging` environment.                         |
-| `chapter-sites-deploy-production.yml`     | push to `env/production` | Validates, backs up D1, then deploys the `production` environment.         |
-| `chapter-sites-preview-teardown.yml`      | PR closed                | Deletes the versions wearing that branch's preview alias.                  |
-| `chapter-sites-preview-sweep.yml`         | weekly / manual          | Deletes every preview with no open pull request behind it.                 |
-| `chapter-sites-reset-preview-data.yml`    | manual                   | Drops, re-migrates and reseeds the shared preview database.                |
-| `chapter-sites-restore-database.yml`      | manual / `db:events`     | Rewinds one environment's D1 to a moment in the last 30 days.              |
-| `chapter-sites-bootstrap-environment.yml` | manual                   | One-time setup of an environment: resources, first deploy, first admin.    |
-| `_chapter-sites-validate.yml`             | called                   | **Internal.** Shared validation.                                           |
-| `_chapter-sites-deploy.yml`               | called                   | **Internal.** Shared build → migrate → deploy.                             |
+| File                                 | Trigger                  | What it does                                                               |
+| ------------------------------------ | ------------------------ | -------------------------------------------------------------------------- |
+| `chapters-pull-request.yml`          | any PR                   | Validates the branch, then uploads its preview. Forks get validation only. |
+| `chapters-deploy-staging.yml`        | push to `main`           | Validates, then deploys the `staging` environment.                         |
+| `chapters-deploy-production.yml`     | push to `env/production` | Validates, backs up D1, then deploys the `production` environment.         |
+| `chapters-preview-teardown.yml`      | PR closed                | Deletes the versions wearing that branch's preview alias.                  |
+| `chapters-preview-sweep.yml`         | weekly / manual          | Deletes every preview with no open pull request behind it.                 |
+| `chapters-reset-preview-data.yml`    | manual                   | Drops, re-migrates and reseeds the shared preview database.                |
+| `chapters-restore-database.yml`      | manual / `db:events`     | Rewinds one environment's D1 to a moment in the last 30 days.              |
+| `chapters-bootstrap-environment.yml` | manual                   | One-time setup of an environment: resources, first deploy, first admin.    |
+| `_chapters-validate.yml`             | called                   | **Internal.** Shared validation.                                           |
+| `_chapters-deploy.yml`               | called                   | **Internal.** Shared build → migrate → deploy.                             |
 
 Files prefixed with `_` are reusable workflows invoked with `uses:` by the
 workflows above. They have no triggers of their own and are not meant to be run
@@ -27,7 +27,7 @@ between them) and the production deploy runs off that push.
 
 ## Previews are uploads, not deploys
 
-The preview job in `chapter-sites-pull-request.yml` runs `wrangler versions upload`, which
+The preview job in `chapters-pull-request.yml` runs `wrangler versions upload`, which
 never changes what a deployed Worker serves — so it needs none of the
 serialisation the deploys below do, and a failed preview cannot affect anything.
 It waits for validation, so a branch that fails CI never reaches the shared
@@ -36,15 +36,15 @@ superseded runs, since the alias would only be reassigned by the next push
 anyway; the teardown joins that group so a close waits for the run to finish.
 
 It shares one database with every other open preview, so it applies migrations
-where the deploy workflows would; `chapter-sites-restore-database.yml` or
-`chapter-sites-reset-preview-data.yml` is how that gets undone. See [environments.md](environments.md#branch-previews).
+where the deploy workflows would; `chapters-restore-database.yml` or
+`chapters-reset-preview-data.yml` is how that gets undone. See [environments.md](environments.md#branch-previews).
 
 ## Undoing a database change
 
 `npm run db:events` (scripts/db-events.mjs) lists, through `gh`, the recent
 moments CI changed an environment's database: migration steps that applied
 something, preview resets, and restores. Picking one dispatches
-`chapter-sites-restore-database.yml` with the moment that event's step started, which D1's
+`chapters-restore-database.yml` with the moment that event's step started, which D1's
 Time Travel rewinds to. A restore is listed like any other event, so it can be
 undone the same way.
 
@@ -57,7 +57,7 @@ timestamp in the run's name, because the run API returns no inputs.
 Restoring rewinds the whole database, `d1_migrations` included, so the next
 migrating run re-applies whatever its branch still has. It doesn't roll back
 the Worker: on staging or production, deploy matching code if the schema moves
-backwards. Production's restore runs under the `chapter-sites-production` GitHub Environment,
+backwards. Production's restore runs under the `chapters-production` GitHub Environment,
 so its protection rules apply.
 
 ## How the environment is selected
@@ -99,7 +99,7 @@ database in front of the previous Worker.
 
 ## Bootstrap is strictly first-time
 
-`chapter-sites-bootstrap-environment.yml` aborts if the environment's D1 database already
+`chapters-bootstrap-environment.yml` aborts if the environment's D1 database already
 exists, before creating, migrating or deploying anything — an existing database
 means the environment was already bootstrapped, and migrating and deploying it
 is the deploy workflows' job. The check precedes every side effect, so an

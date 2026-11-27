@@ -24,14 +24,14 @@ the data.
 
 The one thing every project shares is `.github/`, because GitHub reads
 workflows and `dependabot.yml` from the root only. A project's workflows carry
-its name (`chapter-sites-*.yml`, `_chapter-sites-*.yml` for the reusable ones),
+its name (`chapters-*.yml`, `_chapters-*.yml` for the reusable ones),
 trigger only on its own paths, and use GitHub Environments and concurrency
 groups prefixed the same way, since both belong to the whole repository.
 
-| Project                                   | What it is                                                   |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| [apps/chapter-sites](apps/chapter-sites/) | Local chapter websites and the global admin site (Astro, D1) |
-| [apps/website](apps/website/)             | The main website (static Astro, not deployed yet)            |
+| Project                         | What it is                                                   |
+| ------------------------------- | ------------------------------------------------------------ |
+| [apps/chapters](apps/chapters/) | Local chapter websites and the global admin site (Astro, D1) |
+| [apps/website](apps/website/)   | The main website (static Astro, not deployed yet)            |
 
 ## Branches and pushing
 

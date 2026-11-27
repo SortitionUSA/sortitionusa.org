@@ -11,8 +11,8 @@
 #
 # Closing is not the only way a preview stops being wanted — a branch deleted
 # without closing its pull request emits nothing at all — so this is paired
-# with chapter-sites-preview-sweep.yml rather than relied on alone.
-name: Chapter sites · Tear down a branch preview
+# with chapters-preview-sweep.yml rather than relied on alone.
+name: Chapters · Tear down a branch preview
 
 on:
   pull_request:
@@ -20,24 +20,24 @@ on:
     # The pull request's whole diff, so this fires whenever a preview could
     # have been uploaded for it. Anything that slips past is the sweep's.
     paths:
-      - apps/chapter-sites/**
+      - apps/chapters/**
       - packages/database/**
-      - .github/workflows/*chapter-sites-*
+      - .github/workflows/*chapters-*
 
 permissions:
   contents: read
 
-# Shares chapter-sites-pull-request.yml's group so a close that lands mid-run waits for its
+# Shares chapters-pull-request.yml's group so a close that lands mid-run waits for its
 # upload, rather than deleting first and leaving the upload to land after.
 concurrency:
-  group: chapter-sites-preview-${{ github.event.pull_request.number }}
+  group: chapters-preview-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 # Every step runs in the project's directory, which is where package.json,
 # wrangler.jsonc and the scripts the steps name all live.
 defaults:
   run:
-    working-directory: apps/chapter-sites
+    working-directory: apps/chapters
 
 jobs:
   teardown:
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
-      name: chapter-sites-preview
+      name: chapters-preview
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -62,7 +62,7 @@ jobs:
       # spent for nothing.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: apps/chapter-sites/.nvmrc
+          node-version-file: apps/chapters/.nvmrc
 
       - name: Delete the versions wearing this branch's alias
         run: |

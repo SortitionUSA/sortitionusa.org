@@ -4,9 +4,9 @@
 # triggered on their own. Do not add `push`, `pull_request` or
 # `workflow_dispatch` triggers here.
 #
-# Callers: chapter-sites-pull-request.yml, chapter-sites-deploy-staging.yml, chapter-sites-deploy-production.yml
+# Callers: chapters-pull-request.yml, chapters-deploy-staging.yml, chapters-deploy-production.yml
 # ---------------------------------------------------------------------------
-name: _chapter-sites-validate (reusable)
+name: _chapters-validate (reusable)
 
 on:
   workflow_call:
@@ -31,7 +31,7 @@ env:
 # wrangler.jsonc and the scripts the steps name all live.
 defaults:
   run:
-    working-directory: apps/chapter-sites
+    working-directory: apps/chapters
 
 jobs:
   ci:
@@ -43,9 +43,9 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: apps/chapter-sites/.nvmrc
+          node-version-file: apps/chapters/.nvmrc
           cache: npm
-          cache-dependency-path: apps/chapter-sites/package-lock.json
+          cache-dependency-path: apps/chapters/package-lock.json
 
       - run: npm ci
 
@@ -67,9 +67,9 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: apps/chapter-sites/.nvmrc
+          node-version-file: apps/chapters/.nvmrc
           cache: npm
-          cache-dependency-path: apps/chapter-sites/package-lock.json
+          cache-dependency-path: apps/chapters/package-lock.json
 
       - run: npm ci
 
@@ -81,7 +81,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('apps/chapter-sites/package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('apps/chapters/package-lock.json') }}
 
       - name: Install Chromium (browser + system deps)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -104,8 +104,8 @@ jobs:
         with:
           name: playwright-output
           path: |
-            apps/chapter-sites/playwright-report/
-            apps/chapter-sites/test-results/
+            apps/chapters/playwright-report/
+            apps/chapters/test-results/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -135,9 +135,9 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: apps/chapter-sites/.nvmrc
+          node-version-file: apps/chapters/.nvmrc
           cache: npm
-          cache-dependency-path: apps/chapter-sites/package-lock.json
+          cache-dependency-path: apps/chapters/package-lock.json
 
       - run: npm ci
 

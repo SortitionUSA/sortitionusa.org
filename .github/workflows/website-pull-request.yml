@@ -150,8 +150,8 @@ jobs:
       # that runs commands.
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       PREVIEW_WORKER_NAME: web-preview
-      # The account's workers.dev subdomain, the same one chapter-sites'
-      # preview router names (apps/chapter-sites/preview/router/wrangler.jsonc).
+      # The account's workers.dev subdomain, the same one chapters'
+      # preview router names (apps/chapters/preview/router/wrangler.jsonc).
       PREVIEW_WORKERS_SUBDOMAIN: sortition-usa
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -179,7 +179,7 @@ jobs:
       # The build reads the leadership page's people from the preview
       # database, so a migration this branch carries has to be there first.
       # The database is shared with every other open preview, of this project
-      # and chapter-sites, so this lands for all of them; chapter-sites'
+      # and chapters, so this lands for all of them; chapters'
       # "Reset preview data" workflow is how that gets undone.
       - name: Apply D1 migrations
         run: npx wrangler d1 migrations apply DB --remote --env preview --config ../../packages/database/wrangler.jsonc
@@ -193,7 +193,7 @@ jobs:
         run: npx wrangler versions upload --env preview --preview-alias "${{ steps.alias.outputs.alias }}"
 
       # Found by a marker rather than `gh pr comment --edit-last`, which edits
-      # whichever comment the bot left last — on a PR touching chapter-sites
+      # whichever comment the bot left last — on a PR touching chapters
       # too, that is the other project's preview link.
       - name: Say where it is
         env:

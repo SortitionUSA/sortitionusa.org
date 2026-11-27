@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/wrangler.json",
+  // The top level is the local environment, for `npm run preview` and the
+  // Playwright suite. Nothing deploys from it: CI always passes `--env`.
+  "name": "website-dev",
+  "compatibility_date": "2026-08-01",
+  // A Worker with no script of its own: it serves the static build and
+  // nothing else, so it reads no Host header and a workers.dev hostname is as
+  // good a place to serve it from as any.
+  "assets": {
+    "directory": "./dist",
+  },
+  "preview_urls": false,
+
+  "env": {
+    "preview": {
+      // Short on purpose: a branch preview is reached at
+      // `<alias>-<name>.<subdomain>.workers.dev`, and the alias and this name
+      // share one 63-character DNS label.
+      "name": "web-preview",
+      // No `routes`, so nothing here is reached through a zone. CI uploads a
+      // version per branch and never promotes one; each is reached at its own
+      // alias URL, which is what preview URLs are for.
+      "preview_urls": true,
+    },
+  },
+}

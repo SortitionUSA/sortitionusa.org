@@ -8,7 +8,8 @@ repository-wide rules (branches, never pushing, commit authors) are in the
 
 A static Astro 7 site, with no server code and no client-side framework. Pages
 are in `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
-`src/data` as JSON. It has no deploy or CI workflow yet.
+`src/data` as JSON. It is checked and previewed per pull request (README.md,
+"CI and previews") but has no staging or production deploy yet.
 
 It is meant to serve the bare domain, `sortitionusa.org`. chapter-sites' route
 (`*.sortitionusa.org/*`) never matches the bare domain, but it does match
@@ -39,6 +40,14 @@ fonts and component looks belong in each skin's `skin.css`, through the same
 variable names (`--color-1-dark` and so on) in every skin. When a style must
 beat the skin's link color, color an inner element rather than raising
 specificity (see `.tile span`).
+
+## Tests
+
+The site is static, so its content is checked by reading it, not by tests.
+`tests/e2e` only asks whether each page renders, with a skin and with nothing it
+loads missing; add a page to its list rather than asserting what a page says.
+Logic that turns data into output gets a unit test in `tests/unit`. Run
+`npm run ci` before calling a change done.
 
 ## Content
 

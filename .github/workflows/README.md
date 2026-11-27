@@ -7,6 +7,7 @@ project's paths, and documents itself in the project's own docs.
 | Prefix                              | Project                                         | Documented in                                                   |
 | ----------------------------------- | ----------------------------------------------- | --------------------------------------------------------------- |
 | `chapter-sites-`, `_chapter-sites-` | [apps/chapter-sites](../../apps/chapter-sites/) | [docs/workflows.md](../../apps/chapter-sites/docs/workflows.md) |
+| `website-`                          | [apps/website](../../apps/website/)             | [README.md](../../apps/website/README.md#ci-and-previews)       |
 
 A leading underscore marks a reusable workflow, called with `uses:` and never
 triggered on its own.
@@ -17,3 +18,8 @@ changed, rather than filtering its trigger by path: a required check whose
 workflow never starts stays pending, and blocks a PR that only touched another
 project. Push-triggered deploys have no required checks to block, so they
 filter by path directly.
+
+Each project's preview comment on a pull request starts with an HTML marker
+naming the project, and is found by it to be updated. `gh pr comment
+--edit-last` would edit whichever comment the bot left last, which on a PR
+touching two projects is the other one's.

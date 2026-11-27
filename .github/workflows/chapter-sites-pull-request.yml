@@ -152,6 +152,9 @@ jobs:
       - name: Upload the version
         run: npx wrangler versions upload --env preview --preview-alias "${{ steps.alias.outputs.alias }}"
 
+      # Found by a marker rather than `gh pr comment --edit-last`, which edits
+      # whichever comment the bot left last — on a PR touching the website
+      # too, that is the other project's preview link.
       - name: Say where it is
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -160,12 +163,20 @@ jobs:
           ALIAS: ${{ steps.alias.outputs.alias }}
         run: |
           set -euo pipefail
+          marker="<!-- chapter-sites-preview -->"
           body=$(printf '%s\n' \
+            "$marker" \
             "**Preview:** $URL" \
             "" \
             "Every chapter of this branch is at \`$ALIAS--<slug>.$PREVIEWS_ROOT_DOMAIN\`." \
             "Commit \`${{ github.event.pull_request.head.sha }}\`.")
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body "$body"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body"
+          fi
 
       - name: Summarise
         if: ${{ !cancelled() }}

@@ -2,7 +2,18 @@ import { expect, test } from "@playwright/test";
 
 // The content is static and checked by reading it; what can break unseen is
 // whether a page renders at all, with its skin and the files it points at.
-const PAGES = ["/", "/about", "/leadership", "/chapters", "/subscribe", "/skins", "/act", "/coming-soon"];
+const PAGES = [
+  "/",
+  "/about",
+  "/leadership",
+  "/chapters",
+  "/subscribe",
+  "/code-of-conduct",
+  "/privacy-policy",
+  "/skins",
+  "/act",
+  "/coming-soon",
+];
 
 for (const path of PAGES) {
   test(`${path} renders`, async ({ page, baseURL }) => {

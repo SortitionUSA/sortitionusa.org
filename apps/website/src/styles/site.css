@@ -325,4 +325,42 @@
   .purpose p {
     margin: 0;
   }
+
+  /* Long-form text. Its bullets are dots in the skin's colors, in turn, like the logo's. */
+  .prose ul {
+    padding-left: 1.5rem;
+    list-style: none;
+  }
+
+  .prose ul > li {
+    position: relative;
+  }
+
+  .prose ul > li::before {
+    content: "";
+    position: absolute;
+    top: 0.5em;
+    left: -1.25rem;
+    width: 0.6em;
+    height: 0.6em;
+    border-radius: 50%;
+    background: var(--dot, var(--color-1-dark));
+  }
+
+  .prose li + li {
+    margin-top: 0.5rem;
+  }
+
+  .prose ul > li:nth-child(5n + 2) {
+    --dot: var(--color-2-dark);
+  }
+  .prose ul > li:nth-child(5n + 3) {
+    --dot: var(--color-3-dark);
+  }
+  .prose ul > li:nth-child(5n + 4) {
+    --dot: var(--color-4-dark);
+  }
+  .prose ul > li:nth-child(5n + 5) {
+    --dot: var(--color-5-dark);
+  }
 }

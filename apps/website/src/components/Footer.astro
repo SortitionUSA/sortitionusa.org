@@ -1,0 +1,40 @@
+---
+import socialLinks from "../data/social.json";
+import { SQUARESPACE } from "../lib/squarespace";
+const legal = [
+  { label: "Code of Conduct", href: `${SQUARESPACE}/code-of-conduct` },
+  { label: "Privacy Policy", href: `${SQUARESPACE}/privacy-policy` },
+  { label: "Contact", href: `${SQUARESPACE}/contact` },
+];
+// Icons are Simple Icons (simpleicons.org, CC0) paths on a 24-unit grid. An account with no
+// href yet is left out.
+const social = socialLinks.filter((link) => link.href);
+---
+
+<footer class="site-footer">
+  <p>Sortition USA (formerly <em>Democracy Without Elections</em>) is a 501(c)(3) public charity.</p>
+  <p><a class="button" href={`${SQUARESPACE}/donate`}>Donate</a></p>
+  <p>
+    {
+      legal.map(({ label, href }, i) => (
+        <>
+          {i > 0 && " · "}
+          <a href={href}>{label}</a>
+        </>
+      ))
+    }
+  </p>
+  <ul class="social" aria-label="Sortition USA elsewhere">
+    {
+      social.map(({ label, href, icon }) => (
+        <li>
+          <a href={href} aria-label={label} title={label}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d={icon} />
+            </svg>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</footer>

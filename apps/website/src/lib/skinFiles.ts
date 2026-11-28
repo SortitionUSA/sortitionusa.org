@@ -2,7 +2,23 @@
 // tests can render a skin without a build.
 
 export const SHADES = ["dark", "base", "light", "lightest"] as const;
-export const GRAYS = ["ink", "charcoal", "graphite", "stone", "silver", "mist", "fog", "white"] as const;
+export const GRAYS = [
+  "ink",
+  "jet",
+  "charcoal",
+  "iron",
+  "graphite",
+  "pewter",
+  "stone",
+  "ash",
+  "silver",
+  "cloud",
+  "mist",
+  "pearl",
+  "fog",
+  "snow",
+  "white",
+] as const;
 
 export interface Font {
   family: string;
@@ -21,7 +37,8 @@ export interface Skin {
 }
 
 interface Word {
-  gray: (typeof GRAYS)[number];
+  // The two grays logo.schema.json allows a word.
+  gray: "ink" | "graphite";
   d: string;
 }
 
@@ -32,7 +49,8 @@ export interface Logo {
 
 export interface Mark {
   radius: number;
-  // Innermost first. `color` is a color group, 1 to 5, drawn in its dark shade.
+  // Innermost first. `color` is a color group, 1 to 5, drawn in its dark shade, or its base
+  // shade in a dark logo.
   rings: { x: number; y: number; color: number }[][];
 }
 
@@ -131,13 +149,16 @@ a {
   border-color: var(--color-1-dark);
 }
 
-/* Site header */
+/* Site header: dark, with the dark logo. Dropdowns keep a white panel and dark text. */
 .site-header {
-  border-bottom: 1px solid var(--silver);
-  background: var(--mist);
+  border-bottom: 1px solid var(--jet);
+  background: var(--charcoal);
 }
 .menu summary,
-.menu a {
+.menu > ul > li > a {
+  color: var(--white);
+}
+.menu ul ul a {
   color: var(--ink);
 }
 .menu > ul > li > a,
@@ -145,27 +166,55 @@ a {
   font-weight: 700;
 }
 .menu summary:hover,
-.menu a:hover {
+.menu > ul > li > a:hover {
+  color: var(--color-1-light);
+}
+.menu ul ul a:hover {
   color: var(--color-1-dark);
 }
 .menu ul ul {
   border: 1px solid var(--mist);
   background: var(--white);
 }
+
+/* Site footer: dark, like the header. */
+.site-footer {
+  border-top: 1px solid var(--jet);
+  background: var(--charcoal);
+  color: var(--white);
+}
+.site-footer a:not(.button) {
+  color: var(--white);
+}
+.site-footer a:not(.button):hover {
+  color: var(--color-1-light);
+}
 `;
 }
 
-export const LOGO_FILES = ["logo-large.svg", "logo-horizontal.svg", "favicon.svg"] as const;
+export const LOGO_FILES = [
+  "logo-large.svg",
+  "logo-horizontal.svg",
+  "favicon.svg",
+  "logo-large-dark.svg",
+  "logo-horizontal-dark.svg",
+] as const;
 export type LogoFile = (typeof LOGO_FILES)[number];
 
 // SVG fills are written in uppercase hex, as the files these replaced were.
 const hex = (color: string) => color.toUpperCase();
 
-function dots(skin: Skin, mark: Mark, rings: Mark["rings"]): string[] {
+// A dark logo sits on the skin's charcoal, so its dots take each group's lighter base shade and
+// its words light grays: white for ink, and silver for graphite.
+const DARK_BACKGROUND = "charcoal";
+const DARK_WORD_GRAY = { ink: "white", graphite: "silver" } as const;
+const DARK_PADDING = { large: 12, horizontal: 8 };
+
+function dots(skin: Skin, mark: Mark, rings: Mark["rings"], shade: "dark" | "base" = "dark"): string[] {
   return rings.flat().map(({ x, y, color }) => {
     const group = skin.colors[color - 1];
     if (!group) throw new Error(`The mark names color group ${color}, which ${skin.name} doesn't have`);
-    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${mark.radius}" fill="${hex(group.dark)}"/>`;
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${mark.radius}" fill="${hex(group[shade])}"/>`;
   });
 }
 
@@ -178,14 +227,29 @@ export function logoSvg(file: LogoFile, skin: Skin, logo: Logo, mark: Mark): str
     return `${open("-44 -44 88 88")}\n${dots(skin, mark, mark.rings.slice(0, 1)).join("\n")}\n</svg>\n`;
   }
 
-  const { viewBox, transform, words } =
-    file === "logo-large.svg"
-      ? { viewBox: "0 0 170 202", transform: "translate(85 85) scale(0.5944)", words: logo.large.words }
-      : {
-          viewBox: `0 0 ${logo.horizontal.width} 64`,
-          transform: `translate(32 32) scale(${logo.horizontal.markScale})`,
-          words: logo.horizontal.words,
-        };
-  const paths = words.map(({ gray, d }) => `<path fill="${hex(skin.grays[gray])}" d="${d}"/>`);
-  return `${open(viewBox)}<g transform="${transform}">\n${dots(skin, mark, mark.rings).join("\n")}</g>\n${paths.join("\n")}\n</svg>\n`;
+  const dark = file.endsWith("-dark.svg");
+  const { width, height, transform, words, pad } = file.startsWith("logo-large")
+    ? {
+        width: 170,
+        height: 202,
+        transform: "translate(85 85) scale(0.5944)",
+        words: logo.large.words,
+        pad: DARK_PADDING.large,
+      }
+    : {
+        width: logo.horizontal.width,
+        height: 64,
+        transform: `translate(32 32) scale(${logo.horizontal.markScale})`,
+        words: logo.horizontal.words,
+        pad: DARK_PADDING.horizontal,
+      };
+  const box = dark ? [-pad, -pad, width + 2 * pad, height + 2 * pad] : [0, 0, width, height];
+  const background = dark
+    ? `<rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" fill="${hex(skin.grays[DARK_BACKGROUND])}"/>\n`
+    : "";
+  const paths = words.map(
+    ({ gray, d }) => `<path fill="${hex(skin.grays[dark ? DARK_WORD_GRAY[gray] : gray])}" d="${d}"/>`,
+  );
+  const circles = dots(skin, mark, mark.rings, dark ? "base" : "dark");
+  return `${open(box.join(" "))}${background}<g transform="${transform}">\n${circles.join("\n")}</g>\n${paths.join("\n")}\n</svg>\n`;
 }

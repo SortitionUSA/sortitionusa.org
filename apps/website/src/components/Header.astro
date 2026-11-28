@@ -2,20 +2,24 @@
 import { defaultSkin } from "../lib/skins";
 
 // Menu from the "SUSA website" proposal. Items without a page yet go to `href`.
-const links: Record<string, string> = { Leadership: "/leadership", Chapters: "/chapters" };
+const links: Record<string, string> = {
+  Leadership: "/leadership",
+  Chapters: "/chapters",
+  Subscribe: "/subscribe",
+};
 const menu = [
   { label: "About", href: "/coming-soon", items: ["Organization", "Leadership", "Chapters"] },
-  { label: "Learn", href: "/coming-soon", items: ["Overview", "Wiki"] },
+  { label: "Learn", href: "/coming-soon", items: ["Overview", "Subscribe", "Wiki"] },
   // The proposal shows Volunteer instead of Join to signed-in members.
-  { label: "Act", href: "/act", items: ["Join", "Subscribe", "Invite", "Shop", "Donate"] },
+  { label: "Act", href: "/act", items: ["Join", "Invite", "Shop", "Donate"] },
 ];
 ---
 
 <header class="site-header">
   <a href="/">
     <img
-      src={`/skins/${defaultSkin}/logo-horizontal.svg`}
-      data-skin-image="logo-horizontal.svg"
+      src={`/skins/${defaultSkin}/logo-horizontal-dark.svg`}
+      data-skin-image="logo-horizontal-dark.svg"
       alt="Sortition USA home"
     />
   </a>

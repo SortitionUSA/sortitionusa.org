@@ -24,8 +24,9 @@ npm run lint:fix # ESLint --fix and Prettier --write
 
 The skins are data in [packages/skins](../../packages/skins/), shared with any
 project that wants them; that README says how to add one. This site renders each
-into `/skins/<skin>/skin.css`, `logo-large.svg`, `logo-horizontal.svg` and
-`favicon.svg` at build time (`src/pages/skins/[skin]/`), so a new folder appears
+into `/skins/<skin>/skin.css`, `logo-large.svg`, `logo-horizontal.svg`,
+`favicon.svg`, and dark versions of the two logos (`logo-large-dark.svg`,
+`logo-horizontal-dark.svg`) at build time (`src/pages/skins/[skin]/`), so a new folder appears
 in the skin testing dropdown and on `/skins` without touching anything here.
 Restart the dev server to list one.
 

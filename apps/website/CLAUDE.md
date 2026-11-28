@@ -8,9 +8,13 @@ repository-wide rules (branches, never pushing, commit authors) are in the
 
 A static Astro 7 site, with no server code and no client-side framework. Pages
 are in `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
-`src/data` as JSON — except the leadership page's people, which the build reads
-from the shared D1 database (`src/lib/people.ts`), so changing one is a deploy
-of the site after a change to the database, not an edit here. It is checked and previewed per pull request (README.md,
+`src/data` as JSON — except the leadership page's people and the chapters page's
+chapters, which the build reads from the shared D1 database (`src/lib/people.ts`,
+`src/lib/chapters.ts`, both through `src/lib/database.ts`), so changing one is a
+deploy of the site after a change to the database, not an edit here. Chapters
+are what the chapter sites themselves edit; the build shows only what chapters'
+own public map would, so a members-only chapter's goal, co-chairs and links,
+any link not marked public, and every email address stay out of it. It is checked and previewed per pull request (README.md,
 "CI and previews"), and deployed with the other projects, per environment
 (README.md, "Staging and production").
 
@@ -27,10 +31,6 @@ bare domain frame its chapters embed (`embedParentOrigins` in
   `/skins`. Once the organization picks one, the banner, `/skins`, the inline
   skin-picking script in `Base.astro`, and the unused skins go — from this site.
   Whether they leave `packages/skins` is for the other projects using them.
-- **Chapter data.** `src/lib/chapters.ts` reads a published Google Sheet at
-  build time. It will read chapters' D1 database instead (through an
-  endpoint chapters does not have yet), and only that file should need to
-  change: pages use only `getChapters()` and the `Chapter` type.
 - **Placeholder pages.** `/act` and `/coming-soon` stand in for pages not built
   yet; menu items point at them from `src/components/Header.astro`. The Act
   items (Join, Subscribe, Invite, Shop, Donate) will live on Squarespace at

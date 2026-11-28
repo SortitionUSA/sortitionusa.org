@@ -6,7 +6,9 @@ repository-wide rules (branches, never pushing, commit authors) are in the
 
 ## What this is
 
-A static Astro 7 site, with no server code and no client-side framework. Pages
+A static Astro 7 site, with no client-side framework and one route of server
+code: `worker/index.ts` serves the people's photos from the shared
+people-media bucket, and the static build is everything else. Pages
 are in `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership page's people, which the build reads
 from the shared D1 database (`src/lib/people.ts`), so changing one is a deploy
@@ -61,8 +63,11 @@ Logic that turns data into output gets a unit test in `tests/unit`. Run
 
 The leadership page's people are rows in the `people` table
 (`packages/database/migrations/0013_people.sql` says what each column holds).
-Their photos are files in `public/people`, named by each row. Until something
-edits the table, change it with a new migration, never by editing 0013.
+Their photos are objects in the shared people-media bucket, named by each row
+and served at `/people/<photo>`; the ones the migrations name start in
+`packages/database/media/` (its README, "People media"), and `npm run dev`
+serves them from there. Until something edits the table, change it with a new
+migration, never by editing 0013.
 
 Leadership bios and chapter text are copied from published sources, not
 written here. Do not write new biographical content; ask for it.

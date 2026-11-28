@@ -7,8 +7,10 @@
 # `deploy-<environment>` concurrency group at workflow level.
 #
 # Callers: deploy-staging.yml, deploy-production.yml, and
-# bootstrap-environment.yml — which is what creates `website-preview`, the
-# Worker every pull request's `versions upload` needs to exist.
+# bootstrap-environment.yml with `create_only`, which deploys only a Worker
+# that doesn't exist yet — that is what creates `website-preview`, the Worker
+# every pull request's `versions upload` needs to exist — and leaves an
+# existing one to the deploys.
 #
 # Callers must pass `secrets: inherit` for CLOUDFLARE_API_TOKEN, which lives
 # on the GitHub Environment `website-<environment>` (or at repository level).
@@ -26,6 +28,14 @@ on:
         description: URL recorded on the GitHub deployment for this environment.
         type: string
         required: true
+      create_only:
+        description: Deploy only if the Worker doesn't exist yet.
+        type: boolean
+        default: false
+    outputs:
+      deployed:
+        description: Whether this run deployed the Worker.
+        value: ${{ jobs.deploy.outputs.deployed }}
 
 permissions:
   contents: read
@@ -42,6 +52,8 @@ jobs:
     environment:
       name: website-${{ inputs.environment }}
       url: ${{ inputs.url }}
+    outputs:
+      deployed: ${{ steps.worker.outputs.deploy }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -58,16 +70,44 @@ jobs:
 
       - run: npm ci
 
+      # Asked of the API rather than of `wrangler deployments list`, whose
+      # failure for a Worker that doesn't exist looks like any other failure.
+      - name: Check for the Worker
+        id: worker
+        env:
+          CREATE_ONLY: ${{ inputs.create_only }}
+        run: |
+          set -euo pipefail
+          if [ "$CREATE_ONLY" != "true" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          worker=$(node -e '
+            const { parse } = require("jsonc-parser");
+            const config = parse(require("node:fs").readFileSync("wrangler.jsonc", "utf8"));
+            console.log(config.env[process.env.ENVIRONMENT].name);
+          ')
+          status=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$worker/settings")
+          case "$status" in
+            200) echo "Worker '$worker' already exists; leaving it to the deploys."; echo "deploy=false" >> "$GITHUB_OUTPUT" ;;
+            404) echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Checking for Worker '$worker' answered HTTP $status."; exit 1 ;;
+          esac
+
       - name: Build against the ${{ inputs.environment }} database
+        if: steps.worker.outputs.deploy == 'true'
         run: npm run build
         env:
           CLOUDFLARE_ENV: ${{ inputs.environment }}
 
       - name: Deploy Worker
+        if: steps.worker.outputs.deploy == 'true'
         run: npx wrangler deploy --env "$ENVIRONMENT"
 
       - name: Summarise
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.worker.outputs.deploy == 'true' }}
         env:
           URL: ${{ inputs.url }}
         run: |

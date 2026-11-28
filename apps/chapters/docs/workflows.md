@@ -83,16 +83,14 @@ Deploys to one environment are serialised rather than cancelled — a run killed
 between the migrations and the deploys after them would leave a migrated
 database in front of the previous Workers.
 
-## Bootstrap is strictly first-time
+## Bootstrap only ever adds
 
-`bootstrap-environment.yml` aborts if the environment's D1 database already
-exists, before creating anything; see
+`bootstrap-environment.yml` adds whatever of an environment is missing and
+modifies nothing that exists; see
 [packages/database/README.md](../../../packages/database/README.md#bootstrapping-an-environment).
-This project's part, `_chapters-bootstrap.yml`, runs once the database is
-created and migrated: it creates the R2 bucket (reusing one a failed run left),
-deploys the Worker, stores `RESEND_API_KEY` and seeds the first global admin. A
-run that fails there is recovered with **Re-run failed jobs**, which runs only
-this part again against the database already created.
-
-Re-running bootstrap is also not a no-op on permissions: seeding re-grants the
-global admin role, so it would resurrect an admin revoked through the UI.
+This project's part, `_chapters-bootstrap.yml`, runs once the database part
+has: it creates the R2 bucket if there is none, deploys the Worker only if it
+doesn't exist, stores `RESEND_API_KEY` only if the Worker has none, and seeds a
+global admin only into an environment with no global admin at all — so a
+re-run never restores one revoked through the UI. A run that dies partway is
+finished by running it again.

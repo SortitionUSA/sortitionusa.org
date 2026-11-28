@@ -1,8 +1,11 @@
 # ---------------------------------------------------------------------------
 # INTERNAL — reusable workflow, never triggered on its own.
 #
-# Creates an environment's D1 database and applies every migration to it.
-# Refuses a database that already exists: see bootstrap-environment.yml.
+# Adds whatever of the shared database's infrastructure an environment lacks:
+# the D1 database, migrated, and the people-media bucket with the photos in
+# media/. Never modifies what is already there: an existing database is
+# adopted without being migrated (the deploys own that), and an object the
+# bucket already holds is never uploaded over. See bootstrap-environment.yml.
 #
 # Callers: bootstrap-environment.yml, which holds the `deploy-<environment>`
 # group.
@@ -22,13 +25,22 @@ on:
     outputs:
       database:
         description: The database's name.
-        value: ${{ jobs.create.outputs.database }}
+        value: ${{ jobs.bootstrap.outputs.database }}
       database_id:
-        description: The id of the database created, for each project binding it.
-        value: ${{ jobs.create.outputs.database_id }}
+        description: The database's id, for each project binding it.
+        value: ${{ jobs.bootstrap.outputs.database_id }}
+      database_created:
+        description: Whether this run created the database, rather than finding it.
+        value: ${{ jobs.bootstrap.outputs.database_created }}
       needs_commit:
         description: Whether wrangler.jsonc held a different id, which the operator must now commit.
-        value: ${{ jobs.create.outputs.needs_commit }}
+        value: ${{ jobs.bootstrap.outputs.needs_commit }}
+      media_bucket:
+        description: The people-media bucket's name.
+        value: ${{ jobs.bootstrap.outputs.media_bucket }}
+      media_added:
+        description: How many of media/'s files this run added to the bucket.
+        value: ${{ jobs.bootstrap.outputs.media_added }}
 
 permissions:
   contents: read
@@ -38,8 +50,8 @@ defaults:
     working-directory: packages/database
 
 jobs:
-  create:
-    name: Create and migrate ${{ inputs.environment }}
+  bootstrap:
+    name: Bootstrap ${{ inputs.environment }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -47,7 +59,10 @@ jobs:
     outputs:
       database: ${{ steps.config.outputs.database }}
       database_id: ${{ steps.d1.outputs.database_id }}
+      database_created: ${{ steps.d1.outputs.created }}
       needs_commit: ${{ steps.wire.outputs.needs_commit }}
+      media_bucket: ${{ steps.config.outputs.media_bucket }}
+      media_added: ${{ steps.media.outputs.added }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -64,25 +79,31 @@ jobs:
 
       - run: npm ci
 
-      - name: Read the environment's database from wrangler.jsonc
+      - name: Read the environment's resources from wrangler.jsonc
         id: config
         run: |
           set -euo pipefail
           node -e '
             const { parse } = require("jsonc-parser");
             const config = parse(require("node:fs").readFileSync("wrangler.jsonc", "utf8"));
-            const [db] = config.env[process.env.ENVIRONMENT].d1_databases;
+            const env = config.env[process.env.ENVIRONMENT];
+            const db = env.d1_databases.find((d) => d.binding === "DB");
+            const media = env.r2_buckets.find((b) => b.binding === "PEOPLE_MEDIA");
             console.log("database=" + db.database_name);
             console.log("database_id=" + db.database_id);
+            console.log("media_bucket=" + media.bucket_name);
           ' | tee -a "$GITHUB_OUTPUT"
 
-      # The existence of the D1 database is the authoritative "has this
-      # environment already been bootstrapped" signal, and it is checked before
-      # anything is created, migrated or deployed.
-      - name: Create the D1 database
+      # An existing database is adopted, never re-created or migrated: it may
+      # hold data, and migrating it is the deploys' job, after their backup.
+      # The one thing refused is a committed id that names some *other*
+      # database, since adopting either would point projects somewhere the
+      # repository doesn't say.
+      - name: Create the D1 database, unless it exists
         id: d1
         env:
           DB_NAME: ${{ steps.config.outputs.database }}
+          CONFIGURED_ID: ${{ steps.config.outputs.database_id }}
         run: |
           set -euo pipefail
 
@@ -100,17 +121,24 @@ jobs:
 
           id="$(lookup_id)"
           if [ -n "$id" ]; then
-            echo "::error::D1 database '$DB_NAME' already exists ($id), so '$ENVIRONMENT' has already been bootstrapped. Refusing to run against an existing database — use the 'Deploy to $ENVIRONMENT' workflow to migrate and deploy, or delete the database in the Cloudflare dashboard to start over."
-            exit 1
-          fi
-
-          echo "Creating D1 database '$DB_NAME'."
-          npx wrangler d1 create "$DB_NAME"
-          id="$(lookup_id)"
-
-          if [ -z "$id" ]; then
-            echo "::error::Could not determine the id of the D1 database just created for '$DB_NAME'."
-            exit 1
+            case "$CONFIGURED_ID" in
+              "$id" | REPLACE_WITH_*) ;;
+              *)
+                echo "::error::D1 database '$DB_NAME' exists as $id, but wrangler.jsonc names $CONFIGURED_ID. Commit the id of the database you mean, or delete the other one."
+                exit 1
+                ;;
+            esac
+            echo "D1 database '$DB_NAME' already exists ($id); leaving it as it is."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Creating D1 database '$DB_NAME'."
+            npx wrangler d1 create "$DB_NAME"
+            id="$(lookup_id)"
+            if [ -z "$id" ]; then
+              echo "::error::Could not determine the id of the D1 database just created for '$DB_NAME'."
+              exit 1
+            fi
+            echo "created=true" >> "$GITHUB_OUTPUT"
           fi
           echo "database_id=$id" >> "$GITHUB_OUTPUT"
 
@@ -118,7 +146,8 @@ jobs:
       # first run it is still the placeholder. Patch it in the workspace so
       # this run can migrate, and have the operator commit the same edit — the
       # checkout is thrown away when the job ends, and every later deploy
-      # re-reads the committed file.
+      # re-reads the committed file. Matching on the quoted JSON value keeps
+      # the substitution to the database_id field.
       - name: Wire the database id into wrangler.jsonc
         id: wire
         env:
@@ -126,28 +155,39 @@ jobs:
           ACTUAL_ID: ${{ steps.d1.outputs.database_id }}
         run: |
           set -euo pipefail
-
           if [ "$CONFIGURED_ID" = "$ACTUAL_ID" ]; then
-            echo "wrangler.jsonc already holds the id of the database just created."
             echo "needs_commit=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-
-          # Two ways to land here: the usual first bootstrap, where the
-          # configured value is still the REPLACE_WITH_… placeholder; or a
-          # rebuild of an environment that was torn down, where a stale id is
-          # committed. The database created moments ago is authoritative in
-          # both cases — the step above guarantees no pre-existing database was
-          # adopted, so there is no risk of pointing the config at one.
-          # Matching on the quoted JSON value keeps the substitution to the
-          # database_id field.
           sed -i "s#\"$CONFIGURED_ID\"#\"$ACTUAL_ID\"#" wrangler.jsonc
           echo "needs_commit=true" >> "$GITHUB_OUTPUT"
           echo "::warning::wrangler.jsonc was patched in this run only. Commit database_id \"$ACTUAL_ID\" for the '$ENVIRONMENT' environment or the next deploy will fail."
 
-      # No D1 export first, unlike _database-deploy.yml: the step above aborts
-      # the run if the database already existed, so these migrations can only
-      # ever be applying the full schema to an empty database created in this
-      # run.
-      - name: Apply D1 migrations
+      # Only a database this run created, so only ever the full schema onto an
+      # empty database — which is why there is no D1 export first, unlike
+      # _database-deploy.yml.
+      - name: Apply D1 migrations to the new database
+        if: steps.d1.outputs.created == 'true'
         run: npx wrangler d1 migrations apply DB --remote --env "$ENVIRONMENT"
+
+      - name: Create the people-media bucket, unless it exists
+        env:
+          BUCKET: ${{ steps.config.outputs.media_bucket }}
+        run: |
+          set -euo pipefail
+          if npx wrangler r2 bucket info "$BUCKET" >/dev/null 2>&1; then
+            echo "R2 bucket '$BUCKET' already exists; leaving it as it is."
+          else
+            npx wrangler r2 bucket create "$BUCKET"
+          fi
+
+      # Adds each of media/'s files the bucket doesn't hold, and leaves every
+      # object it does hold alone, whatever it contains.
+      - name: Add the photos the bucket lacks
+        id: media
+        env:
+          BUCKET: ${{ steps.config.outputs.media_bucket }}
+        run: |
+          set -euo pipefail
+          node scripts/seed-media.mjs "$BUCKET" --remote | tee seed.log
+          echo "added=$(grep -c '^added ' seed.log || true)" >> "$GITHUB_OUTPUT"

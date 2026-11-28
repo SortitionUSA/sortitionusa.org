@@ -9,14 +9,15 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "npm run build && wrangler dev",
+    "preview": "npm run media:seed:local && npm run build && wrangler dev",
     "astro": "astro",
     "db:migrate:local": "wrangler d1 migrations apply DB --local --config ../../packages/database/wrangler.jsonc --persist-to .wrangler/state",
+    "media:seed:local": "node ../../packages/database/scripts/seed-media.mjs people-media --local --persist-to .wrangler/state",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint . --fix && prettier --write .",
-    "typecheck": "astro check && tsc --noEmit",
+    "typecheck": "astro check && tsc --noEmit && tsc --noEmit -p worker",
     "ci": "npm run lint && npm run typecheck && npm run test:unit && npm run db:migrate:local && npm run build"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
+    "@cloudflare/workers-types": "^5.20261128.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.4.0",
@@ -31,6 +33,7 @@
     "eslint": "^10.9.1",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-astro": "^3.1.0",
+    "jsonc-parser": "^3.3.1",
     "prettier": "^3.9.6",
     "prettier-plugin-astro": "^0.14.1",
     "typescript": "^6.0.3",

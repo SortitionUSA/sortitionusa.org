@@ -137,10 +137,15 @@ test traffic cannot affect the production domain's sending reputation.
   the right choice if the two live in different Cloudflare accounts, or if you
   want the production token unavailable to staging runs.
 
-  | Secret                 | Value       |
-  | ---------------------- | ----------- |
-  | `CLOUDFLARE_API_TOKEN` | from step 1 |
-  | `RESEND_API_KEY`       | from step 2 |
+  | Secret                 | Value                                                 |
+  | ---------------------- | ----------------------------------------------------- |
+  | `CLOUDFLARE_API_TOKEN` | from step 1                                           |
+  | `RESEND_API_KEY`       | from step 2                                           |
+  | `ADMIN_EMAIL`          | the address bootstrap seeds as the first global admin |
+
+  `ADMIN_EMAIL` is a secret rather than a workflow input because a public
+  repository's runs show their inputs, and their logs, to anyone. GitHub masks
+  a secret in both.
 
 - **Variables** (Settings → Secrets and variables → Actions → _Variables_), same
   choice of repository level or per Environment.
@@ -163,15 +168,16 @@ test traffic cannot affect the production domain's sending reputation.
 
 ## 4. Run the bootstrap workflow
 
-Actions → **Bootstrap environment** → Run workflow. Pick the environment, give
-it the first global admin's email address, and retype the environment name to
-confirm.
+Actions → **Bootstrap environment** → Run workflow. Pick the environment and
+retype its name to confirm. The first global admin is the `ADMIN_EMAIL` secret
+on `chapters-<environment>`, which the run checks before creating anything.
 
 It creates the shared D1 database and applies the migrations (the database's
 part, under the `database-<environment>` GitHub Environment), then this
 project's part under `chapters-<environment>`: it creates the R2 bucket, deploys
 the Worker, stores `RESEND_API_KEY` as a Worker secret, and seeds the admin user
-and role — nothing in the UI can create a global admin from an empty database.
+and role for the `ADMIN_EMAIL` secret — nothing in the UI can create a global
+admin from an empty database.
 
 It is strictly first-time. If the D1 database already exists it aborts before
 creating anything. See
@@ -221,7 +227,8 @@ ones create:
    URL is the only way the router can reach it.
 
 3. **A GitHub Environment named `chapters-preview`**, holding its own
-   `CLOUDFLARE_API_TOKEN` and `RESEND_API_KEY`. Environment secrets do not
+   `CLOUDFLARE_API_TOKEN`, `RESEND_API_KEY` and `ADMIN_EMAIL` (the global
+   admin "Reset preview data" seeds). Environment secrets do not
    inherit: a job that declares `environment: chapters-preview` sees repository-level
    secrets and that environment's, and nothing another environment holds — so
    a token that lives on `chapters-staging` is invisible here. Same for the

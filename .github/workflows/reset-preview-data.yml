@@ -16,10 +16,6 @@ name: Reset preview data
 on:
   workflow_dispatch:
     inputs:
-      admin_email:
-        description: Email address to seed as chapters' global admin.
-        type: string
-        required: true
       confirm:
         description: Type "preview" to confirm the database will be emptied.
         type: string
@@ -37,12 +33,19 @@ permissions:
   contents: read
 
 jobs:
+  # Under chapters' Environment, so the admin email the seed will use is
+  # checked before anything is dropped. A secret rather than an input:
+  # inputs, and everything a step prints, are public on a public repository's
+  # runs, and a secret is masked in both.
   validate:
     name: Validate inputs
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment:
+      name: chapters-preview
     env:
-      ADMIN_EMAIL: ${{ inputs.admin_email }}
+      GH_ENVIRONMENT: chapters-preview
+      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
       CONFIRM: ${{ inputs.confirm }}
     steps:
       # Checked before anything is dropped, so a typo costs nothing.
@@ -52,8 +55,12 @@ jobs:
             echo "::error::Confirmation '$CONFIRM' does not match 'preview'."
             exit 1
           fi
+          if [ -z "$ADMIN_EMAIL" ]; then
+            echo "::error::No ADMIN_EMAIL secret on the GitHub Environment '$GH_ENVIRONMENT'. Add one holding the address to seed as chapters' global admin."
+            exit 1
+          fi
           if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
-            echo "::error::'$ADMIN_EMAIL' is not a plain email address."
+            echo "::error::The ADMIN_EMAIL secret on '$GH_ENVIRONMENT' is not a plain email address."
             exit 1
           fi
 
@@ -69,6 +76,4 @@ jobs:
     name: Chapters
     needs: database
     uses: ./.github/workflows/_chapters-seed-preview.yml
-    with:
-      admin_email: ${{ inputs.admin_email }}
     secrets: inherit

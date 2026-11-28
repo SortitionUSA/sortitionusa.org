@@ -16,8 +16,9 @@ const byState = Map.groupBy(chapters.filter(onMap), (chapter) => chapter.state);
 // A chapter with no state set, or one the map has no tile for, is listed below the map instead.
 const unplaced = chapters.filter((chapter) => !onMap(chapter));
 
-// A state takes the color of its most developed chapter; a local partner counts only if there is
-// no chapter, and a chapter not assessed yet only if there is nothing else.
+// A state takes the color of its state chapter if it has one. Otherwise, of its most developed
+// local chapter; a local partner counts only if there is no chapter, and a chapter not assessed
+// yet only if there is nothing else. Chapters arrive state chapter first (getChapters()).
 const rank = (chapter: Chapter) =>
   chapter.level === "Not assessed"
     ? -2
@@ -25,7 +26,10 @@ const rank = (chapter: Chapter) =>
       ? -1
       : levels.indexOf(chapter.level);
 const stateLevel = (list: Chapter[]) =>
-  list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best)).level;
+  (
+    list.find((chapter) => chapter.scope === "state") ??
+    list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best))
+  ).level;
 const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(level) + 1}-dark)`;
 ---
 
@@ -93,9 +97,10 @@ const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(le
       ...unplaced.map((chapter) => ({ id: `chapter-${chapter.slug}`, list: [chapter] })),
     ].map(({ id, list }) => (
       <section class="chapter" id={id} tabindex="-1">
-        {list.map(({ name, level, membersOnly, goal, cochairs, links, site }) => (
+        {list.map(({ name, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
           <Fragment>
             <h2>{name}</h2>
+            <p>{scope === "state" ? "State chapter" : `Local chapter${locality ? ` · ${locality}` : ""}`}</p>
             <h3>Level</h3>
             <p>{level}</p>
             {goal && <h3>Current goal</h3>}

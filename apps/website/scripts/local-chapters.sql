@@ -4,23 +4,26 @@
 --
 -- Names, states, levels, goals and co-chairs are the Sheet's, co-chairs trimmed to the
 -- database's two slots. The Sheet's links are left out: they include group invite links and a
--- personal email address, which don't belong in the repository. Rerunnable: it replaces only
--- its own rows.
+-- personal email address, which don't belong in the repository. Every chapter the Sheet
+-- names is a state chapter; the two local ones at the end are made up, to show a state with
+-- local chapters too. Rerunnable: it replaces only its own rows.
 
-DELETE FROM chapters WHERE id LIKE 'sheet-%';
+DELETE FROM chapters WHERE id LIKE 'sheet-%' OR id LIKE 'sample-%';
 
-INSERT INTO chapters (id, slug, display_name, visibility, state_code, chapter_level, goal, cochair_1_name, cochair_2_name) VALUES
-  ('sheet-ca', 'ca', 'California Chapter', 'public', 'CA', 'leading', 'Charter Review Assembly (completed), Culver City Assembly, Support more asemblies', 'Wayne L', 'Alex L'),
-  ('sheet-mi', 'mi', 'Michigan Chapter', 'public', 'MI', 'starting', 'Local Meet Ups and Table at Ann Arbor Arts Fair', 'Dave T', ''),
-  ('sheet-nc', 'nc', 'North Carolina Chapter', 'public', 'NC', 'starting', 'Local Meet Ups', 'Michael R', ''),
-  ('sheet-ny', 'ny', 'New York Chapter', 'public', 'NY', 'established', 'Launch citizens assembly proposal', 'Erik C', 'Ethan M'),
-  ('sheet-wa', 'wa', 'Washington State Chapter', 'public', 'WA', 'starting', 'Local Meet Ups', 'Matthew M', 'Travis C'),
-  ('sheet-id', 'id', 'Idaho Chapter', 'public', 'ID', 'starting', 'Local Meet Ups', 'Ian T', ''),
-  ('sheet-pa', 'pa', 'Pennsylvania Chapter', 'public', 'PA', 'starting', 'Recruiting chapter leaders', 'Ethan M', ''),
-  ('sheet-dc', 'dc', 'Washington DC Chapter', 'public', 'DC', 'established', 'Local Meet Ups', 'Scott W', 'Avram'),
-  ('sheet-ma', 'ma', 'Massachusetts Chapter', 'public', 'MA', 'starting', 'Local Meet Ups', 'Jerome G', ''),
-  ('sheet-or', 'or', 'Oregon Chapter', 'public', 'OR', 'starting', 'Local Meet Ups', 'Caroline F', ''),
-  ('sheet-il', 'il', 'Illinois Chapter', 'public', 'IL', 'established', 'Chicago Charter Creation Assembly - see substack link at: https://civicreimagination.substack.com/', 'Griffin T', 'Nathan H'),
-  ('sheet-wi', 'wi', 'Wisconsin Chapter', 'public', 'WI', 'starting', 'Academic group - recruiting for new leaders', 'Chris F', ''),
-  ('sheet-az', 'az', 'Arizona Chapter', 'public', 'AZ', 'starting', 'Local Meet Ups', 'Michael M', ''),
-  ('sheet-co', 'co', 'Colorado Chapter', 'public', 'CO', 'local_partner', 'Non-advisory institutionalization of assemblies', 'Brian B', '');
+INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, locality, chapter_level, goal, cochair_1_name, cochair_2_name) VALUES
+  ('sheet-ca', 'ca', 'California Chapter', 'public', 'CA', 'state', '', 'leading', 'Charter Review Assembly (completed), Culver City Assembly, Support more asemblies', 'Wayne L', 'Alex L'),
+  ('sheet-mi', 'mi', 'Michigan Chapter', 'public', 'MI', 'state', '', 'starting', 'Local Meet Ups and Table at Ann Arbor Arts Fair', 'Dave T', ''),
+  ('sheet-nc', 'nc', 'North Carolina Chapter', 'public', 'NC', 'state', '', 'starting', 'Local Meet Ups', 'Michael R', ''),
+  ('sheet-ny', 'ny', 'New York Chapter', 'public', 'NY', 'state', '', 'established', 'Launch citizens assembly proposal', 'Erik C', 'Ethan M'),
+  ('sheet-wa', 'wa', 'Washington State Chapter', 'public', 'WA', 'state', '', 'starting', 'Local Meet Ups', 'Matthew M', 'Travis C'),
+  ('sheet-id', 'id', 'Idaho Chapter', 'public', 'ID', 'state', '', 'starting', 'Local Meet Ups', 'Ian T', ''),
+  ('sheet-pa', 'pa', 'Pennsylvania Chapter', 'public', 'PA', 'state', '', 'starting', 'Recruiting chapter leaders', 'Ethan M', ''),
+  ('sheet-dc', 'dc', 'Washington DC Chapter', 'public', 'DC', 'state', '', 'established', 'Local Meet Ups', 'Scott W', 'Avram'),
+  ('sheet-ma', 'ma', 'Massachusetts Chapter', 'public', 'MA', 'state', '', 'starting', 'Local Meet Ups', 'Jerome G', ''),
+  ('sheet-or', 'or', 'Oregon Chapter', 'public', 'OR', 'state', '', 'starting', 'Local Meet Ups', 'Caroline F', ''),
+  ('sheet-il', 'il', 'Illinois Chapter', 'public', 'IL', 'state', '', 'established', 'Chicago Charter Creation Assembly - see substack link at: https://civicreimagination.substack.com/', 'Griffin T', 'Nathan H'),
+  ('sheet-wi', 'wi', 'Wisconsin Chapter', 'public', 'WI', 'state', '', 'starting', 'Academic group - recruiting for new leaders', 'Chris F', ''),
+  ('sheet-az', 'az', 'Arizona Chapter', 'public', 'AZ', 'state', '', 'starting', 'Local Meet Ups', 'Michael M', ''),
+  ('sheet-co', 'co', 'Colorado Chapter', 'public', 'CO', 'state', '', 'local_partner', 'Non-advisory institutionalization of assemblies', 'Brian B', ''),
+  ('sample-local-la', 'la', 'Los Angeles Chapter', 'public', 'CA', 'local', 'Los Angeles', 'starting', 'Local Meet Ups', '', ''),
+  ('sample-local-nyc', 'nyc', 'New York City Chapter', 'public', 'NY', 'local', 'New York City', 'starting', 'Local Meet Ups', '', '');

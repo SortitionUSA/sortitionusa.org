@@ -5,6 +5,8 @@ const row: ChapterRow = {
   slug: "dc",
   display_name: "DC Chapter",
   state_code: "dc",
+  scope: "state",
+  locality: "",
   chapter_level: "leading",
   visibility: "public",
   goal: " Local meetups ",
@@ -24,6 +26,14 @@ describe("a chapter read from the database", () => {
     expect(chapter.state).toBe("DC");
     expect(chapter.site).toBe("https://dc.sortitionusa.org");
     expect(chapter.goal).toBe("Local meetups");
+  });
+
+  it("says whether it is a state or a local chapter, and where a local one is", () => {
+    expect(chapterFromRow(row)).toMatchObject({ scope: "state", locality: "" });
+    expect(chapterFromRow({ ...row, scope: "local", locality: " Los Angeles " })).toMatchObject({
+      scope: "local",
+      locality: "Los Angeles",
+    });
   });
 
   it("treats a level it doesn't know as not assessed", () => {

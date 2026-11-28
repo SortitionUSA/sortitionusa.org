@@ -34,6 +34,9 @@ export interface Chapter {
   name: string;
   // Two-letter code, or "" for a chapter with no state set. A state can have several chapters.
   state: string;
+  // A state has at most one state chapter, and any number of local ones, each covering a locality.
+  scope: "state" | "local";
+  locality: string;
   level: Level;
   // A members-only chapter shows only its name, level and site here, as on chapters' own
   // public map; its goal, co-chairs and links are for members.
@@ -48,6 +51,8 @@ export interface ChapterRow {
   slug: string;
   display_name: string;
   state_code: string;
+  scope: "state" | "local";
+  locality: string;
   chapter_level: string;
   visibility: "public" | "members_only";
   goal: string;
@@ -62,14 +67,14 @@ export interface ChapterRow {
 
 // A member co-chair is shown by the name they set on their account and never by their email,
 // so the query reads only display_name; one who hasn't set a name isn't listed.
-const QUERY = `SELECT c.slug, c.display_name, c.state_code, c.chapter_level, c.visibility, c.goal, c.links,
+const QUERY = `SELECT c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.goal, c.links,
   c.cochair_1_user_id, c.cochair_1_name, u1.display_name AS cochair_1_member,
   c.cochair_2_user_id, c.cochair_2_name, u2.display_name AS cochair_2_member
 FROM chapters c
 LEFT JOIN users u1 ON u1.id = c.cochair_1_user_id
 LEFT JOIN users u2 ON u2.id = c.cochair_2_user_id
 WHERE c.status = 'active'
-ORDER BY c.display_name`;
+ORDER BY c.scope = 'local', c.locality, c.display_name`;
 
 // Where the chapter sites are served for the environment being built.
 function chapterSite(slug: string): string {
@@ -107,6 +112,8 @@ export function chapterFromRow(row: ChapterRow): Chapter {
     slug: row.slug,
     name: row.display_name,
     state: row.state_code.toUpperCase(),
+    scope: row.scope === "state" ? "state" : "local",
+    locality: row.locality.trim(),
     level: LEVEL_NAMES[row.chapter_level] ?? "Not assessed",
     membersOnly,
     goal: membersOnly ? "" : row.goal.trim(),

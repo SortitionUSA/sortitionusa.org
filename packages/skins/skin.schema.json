@@ -73,7 +73,7 @@
       }
     },
     "grays": {
-      "description": "Darkest to lightest. The logo's words are drawn in ink and graphite, and its dark version's on charcoal in white and cloud.",
+      "description": "Darkest to lightest. The logo's words are drawn in ink and graphite, and its dark version's on charcoal in white and silver.",
       "type": "object",
       "required": [
         "ink",

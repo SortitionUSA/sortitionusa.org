@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { mark, skins } from "../../src/lib/skins";
-import { LOGO_FILES, fontsUrl, logoSvg, skinCss, type LogoFile, type Skin } from "../../src/lib/skinFiles";
+import { LOGO_FILES, fontsUrl, logoSvg, skinCss, type Skin } from "../../src/lib/skinFiles";
 
 const packageDir = new URL("../../../../packages/skins/", import.meta.url);
 
@@ -68,9 +68,9 @@ describe("rendering a skin", () => {
     const upper = (colors: string[]) => new Set(colors.map((c) => c.toUpperCase()));
     const light = upper([...skin.colors.map(({ dark }) => dark), skin.grays.ink, skin.grays.graphite]);
     const dark = upper([
-      ...skin.colors.map(({ dark }) => dark),
+      ...skin.colors.map(({ base }) => base),
       skin.grays.white,
-      skin.grays.cloud,
+      skin.grays.silver,
       skin.grays.charcoal,
     ]);
     for (const file of LOGO_FILES) {
@@ -81,15 +81,15 @@ describe("rendering a skin", () => {
     }
   });
 
-  it("puts a dark logo on charcoal, with the light logo's dots and light words", () => {
+  it("puts a dark logo on charcoal, with base-shade dots and light words", () => {
     const svg = logoSvg("logo-large-dark.svg", skin, logo, mark);
     expect(svg).toContain(
       `<rect x="-12" y="-12" width="194" height="226" fill="${skin.grays.charcoal.toUpperCase()}"/>`,
     );
-    const circles = (file: LogoFile) => logoSvg(file, skin, logo, mark).match(/<circle [^>]*>/g);
-    expect(circles("logo-large-dark.svg")).toEqual(circles("logo-large.svg"));
+    expect(svg).toContain(`fill="${skin.colors[0]!.base.toUpperCase()}"`);
+    expect(svg).not.toContain(`fill="${skin.colors[0]!.dark.toUpperCase()}"`);
     expect(svg).toContain(`fill="${skin.grays.white.toUpperCase()}"`);
-    expect(svg).toContain(`fill="${skin.grays.cloud.toUpperCase()}"`);
+    expect(svg).toContain(`fill="${skin.grays.silver.toUpperCase()}"`);
     expect(svg).not.toContain(`fill="${skin.grays.ink.toUpperCase()}"`);
   });
 

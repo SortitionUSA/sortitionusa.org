@@ -34,6 +34,20 @@ export function personFromRow(row: PersonRow): Person {
 
 const QUERY = "SELECT name, role, section, photo, photo_position, bio FROM people ORDER BY section, position";
 
+// In the message itself, because Astro prints a build error's message and not its cause.
+// With --json, wrangler reports a failure as JSON on stdout rather than on stderr.
+export function wranglerFailure(error: unknown): string {
+  const { stdout = "", stderr = "" } = (error ?? {}) as { stdout?: string; stderr?: string };
+  try {
+    const { error: failure } = JSON.parse(stdout.slice(stdout.indexOf("{"))) as {
+      error: { text: string; notes?: { text: string }[] };
+    };
+    return [failure.text, ...(failure.notes ?? []).map((note) => note.text)].join("\n");
+  } catch {
+    return stderr.trim() || String(error);
+  }
+}
+
 // Through wrangler rather than a binding: the site is static, so the database is read once,
 // by the build, and the build is not a Worker.
 async function query(): Promise<PersonRow[]> {
@@ -51,9 +65,10 @@ async function query(): Promise<PersonRow[]> {
     }));
   } catch (error) {
     const hint = environment ? "" : " Has `npm run db:migrate:local` been run?";
-    throw new Error(`Could not read people from the ${environment ?? "local"} database.${hint}`, {
-      cause: error,
-    });
+    throw new Error(
+      `Could not read people from the ${environment ?? "local"} database.${hint}\n${wranglerFailure(error)}`,
+      { cause: error },
+    );
   }
   // Wrangler can print a banner ahead of the JSON.
   const [result] = JSON.parse(stdout.slice(stdout.indexOf("["))) as [{ results: PersonRow[] }];

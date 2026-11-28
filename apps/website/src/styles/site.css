@@ -283,18 +283,11 @@
 
   /* The vision and mission icons. Each skin sets --vision-color and --mission-color. */
   .icon {
-    --icon-outline: var(--ink);
+    --icon-pupil: var(--ink);
     --icon-ground: var(--white);
     flex: none;
     width: 4rem;
     height: 4rem;
-  }
-
-  .vision-icon .eye {
-    fill: var(--icon-ground);
-    stroke: var(--icon-outline);
-    stroke-width: 3;
-    stroke-linejoin: round;
   }
 
   .vision-icon .iris {
@@ -302,34 +295,16 @@
   }
 
   .vision-icon .pupil {
-    fill: var(--icon-outline);
+    fill: var(--icon-pupil);
   }
 
-  .vision-icon .glint {
+  .vision-icon .glint,
+  .mission-icon .gap {
     fill: var(--icon-ground);
   }
 
   .mission-icon .ring {
     fill: var(--mission-color);
-  }
-
-  .mission-icon .gap {
-    fill: var(--icon-ground);
-  }
-
-  .mission-icon .shaft,
-  .mission-icon .fletching {
-    fill: none;
-    stroke: var(--icon-outline);
-    stroke-linecap: round;
-  }
-
-  .mission-icon .shaft {
-    stroke-width: 3;
-  }
-
-  .mission-icon .fletching {
-    stroke-width: 2;
   }
 
   .purpose {

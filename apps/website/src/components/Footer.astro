@@ -1,9 +1,6 @@
 ---
 import socialLinks from "../data/social.json";
-
-// These pages are on Squarespace, which moves from the bare domain to members.sortitionusa.org
-// when this site takes the bare domain; change SQUARESPACE then.
-const SQUARESPACE = "https://sortitionusa.org";
+import { SQUARESPACE } from "../lib/squarespace";
 const legal = [
   { label: "Code of Conduct", href: `${SQUARESPACE}/code-of-conduct` },
   { label: "Privacy Policy", href: `${SQUARESPACE}/privacy-policy` },
@@ -11,9 +8,7 @@ const legal = [
 ];
 // Icons are Simple Icons (simpleicons.org, CC0) paths on a 24-unit grid. An account with no
 // href yet is left out.
-const social = (socialLinks as { label: string; href: string | null; icon: string }[]).filter(
-  (link): link is { label: string; href: string; icon: string } => link.href !== null,
-);
+const social = socialLinks.filter((link) => link.href);
 ---
 
 <footer class="site-footer">

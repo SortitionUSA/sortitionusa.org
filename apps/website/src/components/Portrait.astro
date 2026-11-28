@@ -1,9 +1,10 @@
 ---
 // `index` picks the dot's color, cycling through the skin's five color groups.
 // `crop` optionally overrides which part of the photo shows, as an object-position value.
+// With no photo, whatever is passed in (an icon, say) sits on the dot instead.
 const { photo, crop, index } = Astro.props;
 ---
 
 <div class="portrait" style={`--dot: var(--color-${(index % 5) + 1}-dark)`}>
-  {photo && <img src={photo} alt="" loading="lazy" style={crop && `object-position: ${crop}`} />}
+  {photo ? <img src={photo} alt="" loading="lazy" style={crop && `object-position: ${crop}`} /> : <slot />}
 </div>

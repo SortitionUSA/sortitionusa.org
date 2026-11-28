@@ -1,4 +1,6 @@
 ---
+import socialLinks from "../data/social.json";
+
 // These pages are on Squarespace, which moves from the bare domain to members.sortitionusa.org
 // when this site takes the bare domain; change SQUARESPACE then.
 const SQUARESPACE = "https://sortitionusa.org";
@@ -7,16 +9,15 @@ const legal = [
   { label: "Privacy Policy", href: `${SQUARESPACE}/privacy-policy` },
   { label: "Contact", href: `${SQUARESPACE}/contact` },
 ];
-const social = [
-  { label: "TikTok", href: "https://www.tiktok.com/@sortitionusa" },
-  { label: "Instagram", href: "https://www.instagram.com/sortitionusa" },
-  { label: "YouTube", href: "https://www.youtube.com/@sortitionusa" },
-  { label: "Substack", href: "https://sortitionusa.substack.com" },
-];
+// Icons are Simple Icons (simpleicons.org, CC0) paths on a 24-unit grid. An account with no
+// href yet is left out.
+const social = (socialLinks as { label: string; href: string | null; icon: string }[]).filter(
+  (link): link is { label: string; href: string; icon: string } => link.href !== null,
+);
 ---
 
 <footer class="site-footer">
-  <p>Sortition USA (formerly <em>Democracy Without Elections</em>) is a 501(c)(3) charity.</p>
+  <p>Sortition USA (formerly <em>Democracy Without Elections</em>) is a 501(c)(3) public charity.</p>
   <p><a class="button" href={`${SQUARESPACE}/donate`}>Donate</a></p>
   <p>
     {
@@ -30,9 +31,13 @@ const social = [
   </p>
   <ul class="social" aria-label="Sortition USA elsewhere">
     {
-      social.map(({ label, href }) => (
+      social.map(({ label, href, icon }) => (
         <li>
-          <a href={href}>{label}</a>
+          <a href={href} aria-label={label} title={label}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d={icon} />
+            </svg>
+          </a>
         </li>
       ))
     }

@@ -236,9 +236,20 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.5rem 1.5rem;
+    gap: 0.5rem 1.25rem;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .site-footer .social a {
+    display: block;
+    padding: 0.25rem;
+  }
+
+  .site-footer .social svg {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
   }
 }

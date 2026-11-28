@@ -129,8 +129,8 @@ test traffic cannot affect the production domain's sending reputation.
   ([packages/database/README.md](../../../packages/database/README.md)). Gate
   `database-production` as you gate `chapters-production`: a production restore
   runs under it alone.
-  Each needs a `CLOUDFLARE_API_TOKEN` with Account → D1:Edit, plus Workers R2
-  Storage:Edit on production for its backups, and the `CLOUDFLARE_ACCOUNT_ID`
+  Each needs a `CLOUDFLARE_API_TOKEN` with Account → D1:Edit and Workers R2
+  Storage:Edit (the people-media bucket, and production's backups), and the `CLOUDFLARE_ACCOUNT_ID`
   variable. A production deploy waits on both Environments' protection rules,
   so required reviewers on both means approving twice.
 - **Secrets**, either at repository level or per Environment. Per Environment is
@@ -179,10 +179,9 @@ the Worker, stores `RESEND_API_KEY` as a Worker secret, and seeds the admin user
 and role for the `ADMIN_EMAIL` secret — nothing in the UI can create a global
 admin from an empty database.
 
-It is strictly first-time. If the D1 database already exists it aborts before
-creating anything. See
-[workflows.md](workflows.md#bootstrap-is-strictly-first-time)
-for what to do if a run dies partway.
+It only ever adds: each part is created only if it is missing, and nothing that
+exists is modified, so running it again is safe and finishes a run that died
+partway. See [workflows.md](workflows.md#bootstrap-only-ever-adds).
 
 **Then commit the `database_id` it prints** into that environment's
 `d1_databases[0].database_id`, in both `packages/database/wrangler.jsonc` — the
@@ -243,7 +242,7 @@ ones create:
 
    The shared database is created, migrated, reset and restored by jobs under
    its own `database-preview` Environment, which needs a token with Account →
-   D1:Edit too.
+   D1:Edit and Workers R2 Storage:Edit too.
 
    The router is the part that needs the zone, and it is deployed by hand
    rather than by CI — from a `wrangler login`, or a token with Zone:Read and

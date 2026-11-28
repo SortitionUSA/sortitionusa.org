@@ -4,17 +4,24 @@
   // Playwright suite. Nothing deploys from it: CI always passes `--env`.
   "name": "website-dev",
   "compatibility_date": "2026-08-01",
-  // A Worker with no script of its own: it serves the static build and
-  // nothing else, so it reads no Host header and a workers.dev hostname is as
-  // good a place to serve it from as any.
+  // The static build, with one Worker route in front of it: /people/ is the
+  // people's photos, served from the shared bucket (worker/index.ts). Nothing
+  // else runs any code, and no response depends on the Host header, so a
+  // workers.dev hostname is as good a place to serve the site from as any.
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/people/*"],
   },
   "preview_urls": false,
 
-  // No bindings in any environment: the build reads the shared database
-  // through packages/database/wrangler.jsonc (src/lib/people.ts), and what it
-  // deploys is files.
+  // PEOPLE_MEDIA restates packages/database/wrangler.jsonc's bucket for each
+  // environment, which tests/unit/media.spec.ts checks, and is
+  // non-inheritable, so each environment names it again. There is no D1
+  // binding: only the build reads the database, through that same config
+  // (src/lib/people.ts).
+  "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
   "env": {
     "staging": {
       "name": "website-staging",
@@ -27,6 +34,7 @@
           "zone_name": "sortitionusa.dev",
         },
       ],
+      "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-staging" }],
     },
     "preview": {
       // Short on purpose: a branch preview is reached at
@@ -37,6 +45,7 @@
       // version per branch and never promotes one; each is reached at its own
       // alias URL, which is what preview URLs are for.
       "preview_urls": true,
+      "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-preview" }],
     },
     "production": {
       "name": "website",
@@ -50,6 +59,7 @@
       //
       // which chapters' `*.sortitionusa.org/*` never matches.
       "workers_dev": true,
+      "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
     },
   },
 }

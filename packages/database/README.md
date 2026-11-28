@@ -47,8 +47,9 @@ The database deploys like a project of its own, and first: applying pending
 migrations, and on production taking a backup before it. That is
 `.github/workflows/_database-deploy.yml`, run under the GitHub Environments
 `database-preview`, `database-staging` and `database-production`, each holding a
-`CLOUDFLARE_API_TOKEN` with Account → D1:Edit (production's also with Workers R2
-Storage:Edit, for the backup bucket).
+`CLOUDFLARE_API_TOKEN` with Account → D1:Edit and Workers R2 Storage:Edit (for
+the people-media bucket bootstrap creates, and on production the backup
+bucket).
 
 - **Staging and production** deploy per environment, not per project:
   `deploy-staging.yml` and `deploy-production.yml` validate, deploy the
@@ -97,21 +98,46 @@ changed, and the header comment in each file explains why.
 
 ## Bootstrapping an environment
 
-Actions → **Bootstrap environment** (`bootstrap-environment.yml`) creates the
-environment's D1 database and applies every migration to it
-(`_database-bootstrap.yml`), then sets up each project on it — for chapters,
-its R2 bucket, its first Worker and its first global admin
-([its docs](../../apps/chapters/docs/environments.md#4-run-the-bootstrap-workflow)).
+Actions → **Bootstrap environment** (`bootstrap-environment.yml`) adds whatever
+of an environment's infrastructure is missing. This package's part
+(`_database-bootstrap.yml`) is the D1 database, migrated, and the people-media
+bucket; then each project adds its own — for chapters, its R2 bucket, its
+Worker and its first global admin
+([its docs](../../apps/chapters/docs/environments.md#4-run-the-bootstrap-workflow)),
+and for the website, its Worker.
 
-It is strictly first-time. If the database already exists it aborts before
-creating anything: an existing database means the environment was already
-bootstrapped, and migrating it is the deploys' job. If a run dies after the
-database job, use **Re-run failed jobs**, which reuses the id the database job
-output rather than running it again into its own refusal.
+It only ever adds. Each part is created only if it doesn't exist, and what does
+exist is left exactly as it is: an existing database is adopted without being
+migrated, since migrating it is the deploys' job, after their backup; an
+existing Worker isn't redeployed; and no stored secret, bucket object or admin
+is replaced. So running it again is how something new reaches an environment
+that is already set up — and how a run that died partway is finished. The one
+thing it refuses is a database that exists under the configured name while
+`wrangler.jsonc` commits some other id.
+
+Terraform was the other way to do this, and isn't used: it converges on its
+configuration, modifying or replacing whatever has drifted — the opposite of
+adding only — and needs a state backend and an import of everything that
+already exists, while the Workers, migrations and admin it would manage beside
+wrangler are wrangler's and the app's anyway.
 
 **Then commit the `database_id` it prints** into that environment's entry here
 and in each project that binds the database. The run patches only its own
 checkouts, and every deploy refuses to run while a placeholder is left.
+
+## People media
+
+The photos the `people` table's `photo` column names live in the
+`PEOPLE_MEDIA` bucket each environment's entry in `wrangler.jsonc` names, at
+`people/<photo>`, and the website serves them at `/people/<photo>`. `media/`
+holds the ones the migrations' rows name. Bootstrap adds each to the bucket
+under its path in `media/`, skipping any key the bucket already holds
+(`scripts/seed-media.mjs`), so a photo replaced in the bucket stays replaced.
+A project serving them binds the bucket in its own config, restating this
+one's, and holds the copy to it in its tests, as with the database.
+
+To add a photo for a new row, put it in `media/people/`, and run bootstrap for
+each environment once the migration naming it is merged.
 
 ## Resetting the preview data
 

@@ -2,7 +2,23 @@
 // tests can render a skin without a build.
 
 export const SHADES = ["dark", "base", "light", "lightest"] as const;
-export const GRAYS = ["ink", "charcoal", "graphite", "stone", "silver", "mist", "fog", "white"] as const;
+export const GRAYS = [
+  "ink",
+  "jet",
+  "charcoal",
+  "iron",
+  "graphite",
+  "pewter",
+  "stone",
+  "ash",
+  "silver",
+  "cloud",
+  "mist",
+  "pearl",
+  "fog",
+  "snow",
+  "white",
+] as const;
 
 export interface Font {
   family: string;
@@ -33,8 +49,7 @@ export interface Logo {
 
 export interface Mark {
   radius: number;
-  // Innermost first. `color` is a color group, 1 to 5, drawn in its dark shade, or its base
-  // shade in a dark logo.
+  // Innermost first. `color` is a color group, 1 to 5, drawn in its dark shade.
   rings: { x: number; y: number; color: number }[][];
 }
 
@@ -169,16 +184,17 @@ export type LogoFile = (typeof LOGO_FILES)[number];
 // SVG fills are written in uppercase hex, as the files these replaced were.
 const hex = (color: string) => color.toUpperCase();
 
-// A dark logo sits on the skin's graphite, so its words take the grays that mirror the light
-// logo's: white for ink, and mist (third lightest) for graphite (third darkest).
-const DARK_WORD_GRAY = { ink: "white", graphite: "mist" } as const;
+// A dark logo sits on the skin's charcoal, so its words are light: white for ink, and cloud for
+// graphite. Its dots are the light logo's.
+const DARK_BACKGROUND = "charcoal";
+const DARK_WORD_GRAY = { ink: "white", graphite: "cloud" } as const;
 const DARK_PADDING = { large: 12, horizontal: 8 };
 
-function dots(skin: Skin, mark: Mark, rings: Mark["rings"], shade: "dark" | "base" = "dark"): string[] {
+function dots(skin: Skin, mark: Mark, rings: Mark["rings"]): string[] {
   return rings.flat().map(({ x, y, color }) => {
     const group = skin.colors[color - 1];
     if (!group) throw new Error(`The mark names color group ${color}, which ${skin.name} doesn't have`);
-    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${mark.radius}" fill="${hex(group[shade])}"/>`;
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${mark.radius}" fill="${hex(group.dark)}"/>`;
   });
 }
 
@@ -209,11 +225,11 @@ export function logoSvg(file: LogoFile, skin: Skin, logo: Logo, mark: Mark): str
       };
   const box = dark ? [-pad, -pad, width + 2 * pad, height + 2 * pad] : [0, 0, width, height];
   const background = dark
-    ? `<rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" fill="${hex(skin.grays.graphite)}"/>\n`
+    ? `<rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" fill="${hex(skin.grays[DARK_BACKGROUND])}"/>\n`
     : "";
   const paths = words.map(
     ({ gray, d }) => `<path fill="${hex(skin.grays[dark ? DARK_WORD_GRAY[gray] : gray])}" d="${d}"/>`,
   );
-  const circles = dots(skin, mark, mark.rings, dark ? "base" : "dark");
+  const circles = dots(skin, mark, mark.rings);
   return `${open(box.join(" "))}${background}<g transform="${transform}">\n${circles.join("\n")}</g>\n${paths.join("\n")}\n</svg>\n`;
 }

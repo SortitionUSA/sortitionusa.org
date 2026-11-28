@@ -73,27 +73,41 @@
       }
     },
     "grays": {
-      "description": "Darkest to lightest. The logo's words are drawn in ink and graphite.",
+      "description": "Darkest to lightest. The logo's words are drawn in ink and graphite, and its dark version's on charcoal in white and cloud.",
       "type": "object",
       "required": [
         "ink",
+        "jet",
         "charcoal",
+        "iron",
         "graphite",
+        "pewter",
         "stone",
+        "ash",
         "silver",
+        "cloud",
         "mist",
+        "pearl",
         "fog",
+        "snow",
         "white"
       ],
       "additionalProperties": false,
       "properties": {
         "ink": { "$ref": "#/$defs/color" },
+        "jet": { "$ref": "#/$defs/color" },
         "charcoal": { "$ref": "#/$defs/color" },
+        "iron": { "$ref": "#/$defs/color" },
         "graphite": { "$ref": "#/$defs/color" },
+        "pewter": { "$ref": "#/$defs/color" },
         "stone": { "$ref": "#/$defs/color" },
+        "ash": { "$ref": "#/$defs/color" },
         "silver": { "$ref": "#/$defs/color" },
+        "cloud": { "$ref": "#/$defs/color" },
         "mist": { "$ref": "#/$defs/color" },
+        "pearl": { "$ref": "#/$defs/color" },
         "fog": { "$ref": "#/$defs/color" },
+        "snow": { "$ref": "#/$defs/color" },
         "white": { "$ref": "#/$defs/color" }
       }
     }

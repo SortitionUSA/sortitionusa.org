@@ -19,9 +19,8 @@ Logos are drawn, not stored. A dot is filled with its color group's `dark`
 shade, and a word with the gray it names, so recoloring a skin recolors its
 logo. The favicon is the innermost ring alone.
 
-Each logo also has a dark version, on a box of the skin's `graphite`: its dots
-take each group's `base` shade, and its words `white` for `ink` and `mist` for
-`graphite`.
+Each logo also has a dark version, on a box of the skin's `charcoal`, with the
+same dots and its words in `white` for `ink` and `cloud` for `graphite`.
 
 ## Adding a skin
 

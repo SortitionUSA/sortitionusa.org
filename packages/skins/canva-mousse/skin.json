@@ -57,12 +57,19 @@
   ],
   "grays": {
     "ink": "#111111",
+    "jet": "#222222",
     "charcoal": "#333333",
+    "iron": "#474747",
     "graphite": "#5c5c5c",
+    "pewter": "#737373",
     "stone": "#8a8a8a",
+    "ash": "#a4a4a4",
     "silver": "#bdbdbd",
+    "cloud": "#cecece",
     "mist": "#dfdfdf",
+    "pearl": "#e8e8e8",
     "fog": "#f1f1f1",
+    "snow": "#f8f8f8",
     "white": "#ffffff"
   }
 }

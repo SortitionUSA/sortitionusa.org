@@ -1,56 +1,146 @@
-// TEMPORARY SOURCE: chapters will soon come from a relational database instead of this Google Sheet.
-// Pages only use `Chapter` and `getChapters`, so only the rest of this file should need replacing.
+import { readDatabase } from "./database";
 
-export const levels = ["Starting", "Established", "Leading", "Local Partner"] as const;
+// Chapters, read from the shared database when the site is built, the same data the chapter
+// sites and their global map show. Pages use only `getChapters()`, `Chapter` and `levels`.
+
+// In the order the map legend shows them, as chapters (apps/chapters/src/lib/chapters/levels.ts)
+// names them.
+export const levels = ["Starting", "Established", "Leading", "Local Partner", "Not assessed"] as const;
+export type Level = (typeof levels)[number];
+
+const LEVEL_NAMES: Record<string, Level> = {
+  starting: "Starting",
+  established: "Established",
+  leading: "Leading",
+  local_partner: "Local Partner",
+  unassessed: "Not assessed",
+};
+
+// The labels chapters gives each kind of link (apps/chapters/src/lib/chapters/links.ts).
+const LINK_LABELS: Record<string, string> = {
+  signal: "Signal",
+  whatsapp: "WhatsApp",
+  telegram: "Telegram",
+  facebook_group: "Facebook group",
+  substack: "Substack",
+  twitter: "X (Twitter)",
+  bluesky: "Bluesky",
+  mastodon: "Mastodon",
+  upscrolled: "UpScrolled",
+};
 
 export interface Chapter {
-  state: string; // two-letter code; a state can have more than one chapter
+  slug: string;
   name: string;
-  level: (typeof levels)[number];
+  // Two-letter code, or "" for a chapter with no state set. A state can have several chapters.
+  state: string;
+  // A state has at most one state chapter, and any number of local ones, each covering a locality.
+  scope: "state" | "local";
+  locality: string;
+  level: Level;
+  // A members-only chapter shows only its name, level and site here, as on chapters' own
+  // public map; its goal, co-chairs and links are for members.
+  membersOnly: boolean;
   goal: string;
-  cochairs: string[];
-  contact: { label: string; url: string | null };
+  // A member co-chair linked to a person on the leadership page carries that person's photo.
+  cochairs: { name: string; photo: string | null }[];
+  links: { label: string; url: string }[];
+  site: string;
 }
 
-const SHEET_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vTzMNemg8wBIAywq8-nGjZX50-zg9GtBqiywQrSbNrnyxK04FEsEeNgydHtrX4JPOMluCqgrAMqZIGR/pub?output=csv";
-
-export async function getChapters(): Promise<Chapter[]> {
-  const response = await fetch(SHEET_URL, { signal: AbortSignal.timeout(20000) });
-  if (!response.ok) throw new Error(`Could not load chapters: ${response.status}`);
-
-  const [header, ...rows] = parseCsv(await response.text());
-  if (!header?.includes("state_code")) throw new Error("Chapter sheet has no state_code column");
-
-  return rows
-    .map((row) => Object.fromEntries(header.map((key, i) => [key, (row[i] ?? "").trim()])))
-    .filter((row) => row.state_code)
-    .map((row) => ({
-      state: row.state_code.toUpperCase(),
-      name: row.state_name,
-      level: levels[parseInt(row.chapter_level) - 1] ?? "Starting",
-      goal: row.goal,
-      cochairs: row.cochairs
-        .split(",")
-        .map((name) => name.trim())
-        .filter(Boolean),
-      contact: { label: row.platform, url: safeUrl(row.platform_url) },
-    }));
+export interface ChapterRow {
+  slug: string;
+  display_name: string;
+  state_code: string;
+  scope: "state" | "local";
+  locality: string;
+  chapter_level: string;
+  visibility: "public" | "members_only";
+  goal: string;
+  links: string;
+  cochair_1_user_id: string | null;
+  cochair_1_name: string;
+  cochair_1_member: string | null;
+  cochair_1_person: string | null;
+  cochair_1_photo: string | null;
+  cochair_2_user_id: string | null;
+  cochair_2_name: string;
+  cochair_2_member: string | null;
+  cochair_2_person: string | null;
+  cochair_2_photo: string | null;
 }
 
-function safeUrl(url: string) {
-  return /^(https?:\/\/|mailto:)/i.test(url) ? url : null;
+// A member co-chair is shown by the name they set on their account, or else the name of the
+// person their account is linked to (people.user_id), and never by their email, so the query
+// reads no email; one with neither name isn't listed.
+const QUERY = `SELECT c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.goal, c.links,
+  c.cochair_1_user_id, c.cochair_1_name, u1.display_name AS cochair_1_member,
+  p1.name AS cochair_1_person, p1.photo AS cochair_1_photo,
+  c.cochair_2_user_id, c.cochair_2_name, u2.display_name AS cochair_2_member,
+  p2.name AS cochair_2_person, p2.photo AS cochair_2_photo
+FROM chapters c
+LEFT JOIN users u1 ON u1.id = c.cochair_1_user_id
+LEFT JOIN users u2 ON u2.id = c.cochair_2_user_id
+LEFT JOIN people p1 ON p1.user_id = c.cochair_1_user_id
+LEFT JOIN people p2 ON p2.user_id = c.cochair_2_user_id
+WHERE c.status = 'active'
+ORDER BY c.scope = 'local', c.locality, c.display_name`;
+
+// Where the chapter sites are served for the environment being built.
+function chapterSite(slug: string): string {
+  const root = process.env.CLOUDFLARE_ENV === "staging" ? "sortitionusa.dev" : "sortitionusa.org";
+  return `https://${slug}.${root}`;
 }
 
-function parseCsv(text: string) {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  // Each match is one field, quoted or not, and the comma, line break, or end that follows it.
-  for (const [, quoted, plain, end] of text.matchAll(/(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r?\n|$)/g)) {
-    row.push(quoted?.replaceAll('""', '"') ?? plain);
-    if (end === ",") continue;
-    if (row.some(Boolean)) rows.push(row);
-    row = [];
+function cochair(row: ChapterRow, slot: 1 | 2): Chapter["cochairs"][number] | null {
+  const userId = row[`cochair_${slot}_user_id`];
+  const photo = row[`cochair_${slot}_photo`];
+  const name = userId
+    ? row[`cochair_${slot}_member`]?.trim() || row[`cochair_${slot}_person`]?.trim()
+    : row[`cochair_${slot}_name`].trim();
+  if (!name) return null;
+  return { name, photo: userId && photo ? `/people/${photo}` : null };
+}
+
+// Only links a chapter has marked public, and only https ones: anything unclear stays private,
+// as chapters itself treats it.
+function publicLinks(json: string): Chapter["links"] {
+  let entries: unknown;
+  try {
+    entries = JSON.parse(json);
+  } catch {
+    return [];
   }
-  return rows;
+  if (!Array.isArray(entries)) return [];
+  return entries.flatMap((entry) => {
+    const { kind, url, label, membersOnly } = (entry ?? {}) as Record<string, unknown>;
+    if (membersOnly !== false || typeof url !== "string" || !url.startsWith("https://")) return [];
+    const name =
+      kind === "custom" ? (typeof label === "string" ? label.trim() : "") : LINK_LABELS[String(kind)];
+    return name ? [{ label: name, url }] : [];
+  });
+}
+
+export function chapterFromRow(row: ChapterRow): Chapter {
+  const membersOnly = row.visibility !== "public";
+  return {
+    slug: row.slug,
+    name: row.display_name,
+    state: row.state_code.toUpperCase(),
+    scope: row.scope === "state" ? "state" : "local",
+    locality: row.locality.trim(),
+    level: LEVEL_NAMES[row.chapter_level] ?? "Not assessed",
+    membersOnly,
+    goal: membersOnly ? "" : row.goal.trim(),
+    cochairs: membersOnly ? [] : [cochair(row, 1), cochair(row, 2)].filter((person) => person !== null),
+    links: membersOnly ? [] : publicLinks(row.links),
+    site: chapterSite(row.slug),
+  };
+}
+
+let chapters: Promise<Chapter[]> | undefined;
+
+export function getChapters(): Promise<Chapter[]> {
+  chapters ??= readDatabase<ChapterRow>(QUERY, "chapters").then((rows) => rows.map(chapterFromRow));
+  return chapters;
 }

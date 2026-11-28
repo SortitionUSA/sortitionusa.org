@@ -12,6 +12,7 @@
     "preview": "npm run media:seed:local && npm run build && wrangler dev",
     "astro": "astro",
     "db:migrate:local": "wrangler d1 migrations apply DB --local --config ../../packages/database/wrangler.jsonc --persist-to .wrangler/state",
+    "db:seed:local": "wrangler d1 execute DB --local --config ../../packages/database/wrangler.jsonc --persist-to .wrangler/state --file scripts/local-chapters.sql",
     "media:seed:local": "node ../../packages/database/scripts/seed-media.mjs people-media --local --persist-to .wrangler/state",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",

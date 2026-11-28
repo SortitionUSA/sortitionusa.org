@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { personFromRow, wranglerFailure, type PersonRow } from "../../src/lib/people";
+import { wranglerFailure } from "../../src/lib/database";
+import { personFromRow, type PersonRow } from "../../src/lib/people";
 
 const row: PersonRow = {
   name: "Ada Example",

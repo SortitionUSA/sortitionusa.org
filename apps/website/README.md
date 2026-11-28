@@ -3,15 +3,17 @@
 The main Sortition USA website: a static Astro 7 site, meant to serve the bare
 domain, `sortitionusa.org`, though production is at
 `website.sortition-usa.workers.dev` until that moves off Squarespace
-([Staging and production](#staging-and-production)). Not yet wired to
-[chapters](../chapters/)' chapter data.
+([Staging and production](#staging-and-production)). Its leadership and
+chapters pages are built from the shared database that [chapters](../chapters/)
+also uses.
 
 Needs Node 26.8.1 (see `.nvmrc`), the same as chapters. Run commands from this directory.
 
 ```sh
 nvm use
 npm install
-npm run db:migrate:local  # the local D1 the build reads people from; again after a migration
+npm run db:migrate:local  # the local D1 the build reads people and chapters from; again after a migration
+npm run db:seed:local     # optional: sample chapters, from the Google Sheet the site used to read
 npm run dev      # localhost:4321
 npm run build    # outputs to dist/
 npm run preview  # build, then serve dist/ through wrangler, as a preview does

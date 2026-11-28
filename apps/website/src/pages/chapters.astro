@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import Portrait from "../components/Portrait.astro";
 import { getChapters, levels, type Chapter } from "../lib/chapters";
 import tileRows from "../data/state-tiles.json";
 
@@ -11,14 +12,25 @@ const tiles = tileRows.flatMap((row, y) =>
 );
 
 const chapters = await getChapters();
-const byState = Map.groupBy(chapters, (chapter) => chapter.state);
-const unplaced = chapters.filter(({ state }) => !tiles.some((tile) => tile.state === state));
-if (unplaced.length) throw new Error(`No tile for: ${unplaced.map(({ state }) => state).join(", ")}`);
+const onMap = (chapter: Chapter) => tiles.some((tile) => tile.state === chapter.state);
+const byState = Map.groupBy(chapters.filter(onMap), (chapter) => chapter.state);
+// A chapter with no state set, or one the map has no tile for, is listed below the map instead.
+const unplaced = chapters.filter((chapter) => !onMap(chapter));
 
-// A state takes the color of its most developed chapter; a local partner counts only if there is no chapter.
-const rank = (chapter: Chapter) => (chapter.level === "Local Partner" ? -1 : levels.indexOf(chapter.level));
+// A state takes the color of its state chapter if it has one. Otherwise, of its most developed
+// local chapter; a local partner counts only if there is no chapter, and a chapter not assessed
+// yet only if there is nothing else. Chapters arrive state chapter first (getChapters()).
+const rank = (chapter: Chapter) =>
+  chapter.level === "Not assessed"
+    ? -2
+    : chapter.level === "Local Partner"
+      ? -1
+      : levels.indexOf(chapter.level);
 const stateLevel = (list: Chapter[]) =>
-  list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best)).level;
+  (
+    list.find((chapter) => chapter.scope === "state") ??
+    list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best))
+  ).level;
 const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(level) + 1}-dark)`;
 ---
 
@@ -67,21 +79,55 @@ const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(le
   </ul>
 
   {
-    [...byState].map(([state, list]) => (
-      <section class="chapter" id={state} tabindex="-1">
-        {list.map(({ name, level, goal, cochairs, contact }) => (
+    unplaced.length > 0 && (
+      <p>
+        Not on the map:{" "}
+        {unplaced.map(({ slug, name }, i) => (
+          <>
+            {i > 0 && ", "}
+            <a href={`#chapter-${slug}`}>{name}</a>
+          </>
+        ))}
+      </p>
+    )
+  }
+
+  {
+    [
+      ...[...byState].map(([state, list]) => ({ id: state, list })),
+      ...unplaced.map((chapter) => ({ id: `chapter-${chapter.slug}`, list: [chapter] })),
+    ].map(({ id, list }) => (
+      <section class="chapter" id={id} tabindex="-1">
+        {list.map(({ name, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
           <Fragment>
             <h2>{name}</h2>
+            <p>{scope === "state" ? "State chapter" : `Local chapter${locality ? ` · ${locality}` : ""}`}</p>
             <h3>Level</h3>
             <p>{level}</p>
             {goal && <h3>Current goal</h3>}
             {goal && <p>{goal}</p>}
             {cochairs.length > 0 && <h3>Co-chairs</h3>}
-            {cochairs.length > 0 && <p>{cochairs.join(", ")}</p>}
-            {contact.label && <h3>Get involved</h3>}
-            {contact.label && (
-              <p>{contact.url ? <a href={contact.url}>{contact.label}</a> : contact.label}</p>
+            {cochairs.length > 0 && (
+              <ul class="cochairs">
+                {cochairs.map(({ name, photo }, index) => (
+                  <li>
+                    <Portrait photo={photo} index={index} small />
+                    {name}
+                  </li>
+                ))}
+              </ul>
             )}
+            <h3>Get involved</h3>
+            {membersOnly && <p>This chapter shares its details with members only.</p>}
+            <p>
+              <a href={site}>Visit the chapter's site</a>
+              {links.map(({ label, url }) => (
+                <>
+                  {" · "}
+                  <a href={url}>{label}</a>
+                </>
+              ))}
+            </p>
           </Fragment>
         ))}
       </section>

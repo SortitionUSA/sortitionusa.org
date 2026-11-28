@@ -176,6 +176,19 @@ a {
   border: 1px solid var(--mist);
   background: var(--white);
 }
+
+/* Site footer: dark, like the header. */
+.site-footer {
+  border-top: 1px solid var(--jet);
+  background: var(--charcoal);
+  color: var(--white);
+}
+.site-footer a:not(.button) {
+  color: var(--white);
+}
+.site-footer a:not(.button):hover {
+  color: var(--color-1-light);
+}
 `;
 }
 

@@ -11,7 +11,8 @@ are in `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership page's people, which the build reads
 from the shared D1 database (`src/lib/people.ts`), so changing one is a deploy
 of the site after a change to the database, not an edit here. It is checked and previewed per pull request (README.md,
-"CI and previews") but has no staging or production deploy yet.
+"CI and previews"), and deployed with the other projects, per environment
+(README.md, "Staging and production").
 
 It is meant to serve the bare domain, `sortitionusa.org`. chapters' route
 (`*.sortitionusa.org/*`) never matches the bare domain, but it does match

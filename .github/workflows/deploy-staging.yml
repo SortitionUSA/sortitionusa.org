@@ -6,8 +6,6 @@
 # project deploying for itself would need a group shared between them, and
 # GitHub keeps only one pending run per group — a merge touching two projects
 # could cancel one of their deploys outright.
-#
-# The website is not deployed yet; its job goes beside chapters' when it is.
 name: Deploy to staging
 
 on:
@@ -15,12 +13,16 @@ on:
     branches:
       - main
     paths:
-      # What a project deployed here builds or migrates from. Another
-      # project's merge to the same branch does not deploy these.
+      # What any project deployed here builds or migrates from. Every
+      # project deploys on every run, so a run that follows a failed one
+      # leaves none of them behind.
       - apps/chapters/**
+      - apps/website/**
       - packages/database/**
+      - packages/skins/**
       - .github/workflows/*chapters-*
       - .github/workflows/*database-*
+      - .github/workflows/*website-*
       - .github/workflows/deploy-staging.yml
   # Lets you redeploy the current main without an empty commit.
   workflow_dispatch:
@@ -44,9 +46,13 @@ jobs:
     name: Validate chapters
     uses: ./.github/workflows/_chapters-validate.yml
 
+  validate-website:
+    name: Validate website
+    uses: ./.github/workflows/_website-validate.yml
+
   database:
     name: Database
-    needs: validate-chapters
+    needs: [validate-chapters, validate-website]
     uses: ./.github/workflows/_database-deploy.yml
     with:
       environment: staging
@@ -59,4 +65,15 @@ jobs:
     with:
       environment: staging
       url: https://chapters.sortitionusa.dev
+    secrets: inherit
+
+  # Beside chapters rather than after it: neither reads the other, only the
+  # database, and the website's build reads it already migrated.
+  website:
+    name: Website
+    needs: database
+    uses: ./.github/workflows/_website-deploy.yml
+    with:
+      environment: staging
+      url: https://sortitionusa.dev
     secrets: inherit

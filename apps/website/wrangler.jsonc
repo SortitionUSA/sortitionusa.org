@@ -12,7 +12,22 @@
   },
   "preview_urls": false,
 
+  // No bindings in any environment: the build reads the shared database
+  // through packages/database/wrangler.jsonc (src/lib/people.ts), and what it
+  // deploys is files.
   "env": {
+    "staging": {
+      "name": "website-staging",
+      // The bare domain only. chapters-staging's `*.sortitionusa.dev/*`
+      // never matches it, so the two Workers' routes cannot overlap. Needs a
+      // proxied DNS record for sortitionusa.dev itself.
+      "routes": [
+        {
+          "pattern": "sortitionusa.dev/*",
+          "zone_name": "sortitionusa.dev",
+        },
+      ],
+    },
     "preview": {
       // Short on purpose: a branch preview is reached at
       // `<alias>-<name>.<subdomain>.workers.dev`, and the alias and this name
@@ -22,6 +37,19 @@
       // version per branch and never promotes one; each is reached at its own
       // alias URL, which is what preview URLs are for.
       "preview_urls": true,
+    },
+    "production": {
+      "name": "website",
+      // Served at website.sortition-usa.workers.dev, not sortitionusa.org:
+      // the bare domain is the Squarespace site until someone decides it
+      // isn't, and a route here would take it over on the next deploy. To
+      // move it, delete the bare domain's Squarespace DNS records, add a
+      // proxied one, and replace this with
+      //
+      //   "routes": [{ "pattern": "sortitionusa.org/*", "zone_name": "sortitionusa.org" }],
+      //
+      // which chapters' `*.sortitionusa.org/*` never matches.
+      "workers_dev": true,
     },
   },
 }

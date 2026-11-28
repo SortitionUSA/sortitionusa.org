@@ -161,7 +161,7 @@
           // preview at once, and stays after that branch is abandoned. The
           // wipe-and-reseed workflow is the answer to that.
           "database_name": "database-preview",
-          "database_id": "REPLACE_WITH_PREVIEW_D1_DATABASE_ID",
+          "database_id": "a42c80c0-42b2-4ccc-be56-224590abed1a",
         },
       ],
       "r2_buckets": [

@@ -39,7 +39,7 @@
         {
           "binding": "DB",
           "database_name": "database-staging",
-          "database_id": "REPLACE_WITH_STAGING_D1_DATABASE_ID",
+          "database_id": "30865147-0bc5-49ab-b94b-d02f4182f94b",
           "migrations_dir": "./migrations",
         },
       ],

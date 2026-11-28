@@ -43,3 +43,18 @@ it("allow at most one active state chapter per state, and any number of local on
   add("unplaced-1", "state", "active", "");
   add("unplaced-2", "state", "active", "");
 });
+
+it("link a person to at most one account, and unlink them when it goes", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec("PRAGMA foreign_keys = ON");
+  for (const name of files) db.exec(readFileSync(new URL(name, dir), "utf8"));
+  db.prepare("INSERT INTO users (id, email) VALUES ('u1', 'a@example.org')").run();
+  const link = (id) => db.prepare("UPDATE people SET user_id = 'u1' WHERE id = ?").run(id);
+  const userOf = (id) => db.prepare("SELECT user_id FROM people WHERE id = ?").get(id).user_id;
+
+  link("ethan-mccutchen");
+  assert.throws(() => link("ian-troesoyer"), /UNIQUE/);
+
+  db.prepare("DELETE FROM users WHERE id = 'u1'").run();
+  assert.equal(userOf("ethan-mccutchen"), null);
+});

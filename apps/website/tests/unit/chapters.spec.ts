@@ -14,9 +14,13 @@ const row: ChapterRow = {
   cochair_1_user_id: null,
   cochair_1_name: "",
   cochair_1_member: null,
+  cochair_1_person: null,
+  cochair_1_photo: null,
   cochair_2_user_id: null,
   cochair_2_name: "",
   cochair_2_member: null,
+  cochair_2_person: null,
+  cochair_2_photo: null,
 };
 
 describe("a chapter read from the database", () => {
@@ -49,10 +53,36 @@ describe("a chapter read from the database", () => {
       cochair_1_member: "Ada Example",
       cochair_2_name: " Grace H ",
     });
-    expect(chapter.cochairs).toEqual(["Ada Example", "Grace H"]);
+    expect(chapter.cochairs).toEqual([
+      { name: "Ada Example", photo: null },
+      { name: "Grace H", photo: null },
+    ]);
   });
 
-  it("leaves out a member co-chair who hasn't set a name", () => {
+  it("gives a member co-chair linked to a person that person's photo, and their name if the account has none", () => {
+    const chapter = chapterFromRow({
+      ...row,
+      cochair_1_user_id: "user-1",
+      cochair_1_member: "Ada Example",
+      cochair_1_person: "Ada Lovelace Example",
+      cochair_1_photo: "ada-example.jpg",
+      cochair_2_user_id: "user-2",
+      cochair_2_member: "",
+      cochair_2_person: "Grace Hopper Example",
+      cochair_2_photo: null,
+    });
+    expect(chapter.cochairs).toEqual([
+      { name: "Ada Example", photo: "/people/ada-example.jpg" },
+      { name: "Grace Hopper Example", photo: null },
+    ]);
+  });
+
+  it("never gives a typed co-chair a photo", () => {
+    const chapter = chapterFromRow({ ...row, cochair_1_name: "Grace H", cochair_1_photo: "stray.jpg" });
+    expect(chapter.cochairs).toEqual([{ name: "Grace H", photo: null }]);
+  });
+
+  it("leaves out a member co-chair with no name set and no linked person", () => {
     const chapter = chapterFromRow({ ...row, cochair_1_user_id: "user-1", cochair_1_member: "  " });
     expect(chapter.cochairs).toEqual([]);
   });

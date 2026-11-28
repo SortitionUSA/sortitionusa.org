@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import Portrait from "../components/Portrait.astro";
 import { getChapters, levels, type Chapter } from "../lib/chapters";
 import tileRows from "../data/state-tiles.json";
 
@@ -106,7 +107,16 @@ const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(le
             {goal && <h3>Current goal</h3>}
             {goal && <p>{goal}</p>}
             {cochairs.length > 0 && <h3>Co-chairs</h3>}
-            {cochairs.length > 0 && <p>{cochairs.join(", ")}</p>}
+            {cochairs.length > 0 && (
+              <ul class="cochairs">
+                {cochairs.map(({ name, photo }, index) => (
+                  <li>
+                    <Portrait photo={photo} index={index} small />
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            )}
             <h3>Get involved</h3>
             {membersOnly && <p>This chapter shares its details with members only.</p>}
             <p>

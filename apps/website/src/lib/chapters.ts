@@ -42,7 +42,8 @@ export interface Chapter {
   // public map; its goal, co-chairs and links are for members.
   membersOnly: boolean;
   goal: string;
-  cochairs: string[];
+  // A member co-chair linked to a person on the leadership page carries that person's photo.
+  cochairs: { name: string; photo: string | null }[];
   links: { label: string; url: string }[];
   site: string;
 }
@@ -60,19 +61,28 @@ export interface ChapterRow {
   cochair_1_user_id: string | null;
   cochair_1_name: string;
   cochair_1_member: string | null;
+  cochair_1_person: string | null;
+  cochair_1_photo: string | null;
   cochair_2_user_id: string | null;
   cochair_2_name: string;
   cochair_2_member: string | null;
+  cochair_2_person: string | null;
+  cochair_2_photo: string | null;
 }
 
-// A member co-chair is shown by the name they set on their account and never by their email,
-// so the query reads only display_name; one who hasn't set a name isn't listed.
+// A member co-chair is shown by the name they set on their account, or else the name of the
+// person their account is linked to (people.user_id), and never by their email, so the query
+// reads no email; one with neither name isn't listed.
 const QUERY = `SELECT c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.goal, c.links,
   c.cochair_1_user_id, c.cochair_1_name, u1.display_name AS cochair_1_member,
-  c.cochair_2_user_id, c.cochair_2_name, u2.display_name AS cochair_2_member
+  p1.name AS cochair_1_person, p1.photo AS cochair_1_photo,
+  c.cochair_2_user_id, c.cochair_2_name, u2.display_name AS cochair_2_member,
+  p2.name AS cochair_2_person, p2.photo AS cochair_2_photo
 FROM chapters c
 LEFT JOIN users u1 ON u1.id = c.cochair_1_user_id
 LEFT JOIN users u2 ON u2.id = c.cochair_2_user_id
+LEFT JOIN people p1 ON p1.user_id = c.cochair_1_user_id
+LEFT JOIN people p2 ON p2.user_id = c.cochair_2_user_id
 WHERE c.status = 'active'
 ORDER BY c.scope = 'local', c.locality, c.display_name`;
 
@@ -82,9 +92,14 @@ function chapterSite(slug: string): string {
   return `https://${slug}.${root}`;
 }
 
-function cochair(userId: string | null, member: string | null, typed: string): string | null {
-  const name = (userId ? member : typed)?.trim();
-  return name || null;
+function cochair(row: ChapterRow, slot: 1 | 2): Chapter["cochairs"][number] | null {
+  const userId = row[`cochair_${slot}_user_id`];
+  const photo = row[`cochair_${slot}_photo`];
+  const name = userId
+    ? row[`cochair_${slot}_member`]?.trim() || row[`cochair_${slot}_person`]?.trim()
+    : row[`cochair_${slot}_name`].trim();
+  if (!name) return null;
+  return { name, photo: userId && photo ? `/people/${photo}` : null };
 }
 
 // Only links a chapter has marked public, and only https ones: anything unclear stays private,
@@ -117,12 +132,7 @@ export function chapterFromRow(row: ChapterRow): Chapter {
     level: LEVEL_NAMES[row.chapter_level] ?? "Not assessed",
     membersOnly,
     goal: membersOnly ? "" : row.goal.trim(),
-    cochairs: membersOnly
-      ? []
-      : [
-          cochair(row.cochair_1_user_id, row.cochair_1_member, row.cochair_1_name),
-          cochair(row.cochair_2_user_id, row.cochair_2_member, row.cochair_2_name),
-        ].filter((name): name is string => name !== null),
+    cochairs: membersOnly ? [] : [cochair(row, 1), cochair(row, 2)].filter((person) => person !== null),
     links: membersOnly ? [] : publicLinks(row.links),
     site: chapterSite(row.slug),
   };

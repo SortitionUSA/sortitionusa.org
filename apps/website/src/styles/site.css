@@ -125,6 +125,26 @@
     background: var(--dot);
   }
 
+  .portrait.small {
+    width: 3rem;
+    height: 3rem;
+    padding: 0.25rem;
+  }
+
+  .cochairs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cochairs li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
   .portrait svg {
     display: block;
     width: 100%;

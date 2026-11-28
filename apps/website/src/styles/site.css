@@ -280,4 +280,74 @@
     width: 1.5rem;
     height: 1.5rem;
   }
+
+  /* The vision and mission icons. Each skin sets --vision-color and --mission-color. */
+  .icon {
+    --icon-outline: var(--ink);
+    --icon-ground: var(--white);
+    flex: none;
+    width: 4rem;
+    height: 4rem;
+  }
+
+  .vision-icon .eye {
+    fill: var(--icon-ground);
+    stroke: var(--icon-outline);
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+
+  .vision-icon .iris {
+    fill: var(--vision-color);
+  }
+
+  .vision-icon .pupil {
+    fill: var(--icon-outline);
+  }
+
+  .vision-icon .glint {
+    fill: var(--icon-ground);
+  }
+
+  .mission-icon .ring {
+    fill: var(--mission-color);
+  }
+
+  .mission-icon .gap {
+    fill: var(--icon-ground);
+  }
+
+  .mission-icon .shaft,
+  .mission-icon .fletching {
+    fill: none;
+    stroke: var(--icon-outline);
+    stroke-linecap: round;
+  }
+
+  .mission-icon .shaft {
+    stroke-width: 3;
+  }
+
+  .mission-icon .fletching {
+    stroke-width: 2;
+  }
+
+  .purpose {
+    display: grid;
+    gap: 2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .purpose li {
+    display: flex;
+    gap: 1.25rem;
+    align-items: center;
+  }
+
+  .purpose h2,
+  .purpose p {
+    margin: 0;
+  }
 }

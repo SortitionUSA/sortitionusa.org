@@ -56,77 +56,13 @@ jobs:
             echo "Nothing the website builds from changed; skipping its validation and preview."
           fi
 
-  ci:
-    name: lint · typecheck · unit · build
+  validate:
+    name: Validate
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: apps/website/.nvmrc
-          cache: npm
-          cache-dependency-path: apps/website/package-lock.json
-
-      - run: npm ci
-
-      - run: npm run ci
-
-      # Needs no Cloudflare credentials: it only proves the preview
-      # environment resolves against the build.
-      - name: Dry-run the preview deploy
-        run: npx wrangler deploy --dry-run --env preview
-
-  e2e:
-    name: end-to-end (Playwright)
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: apps/website/.nvmrc
-          cache: npm
-          cache-dependency-path: apps/website/package-lock.json
-
-      - run: npm ci
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('apps/website/package-lock.json') }}
-
-      - name: Install Chromium (browser + system deps)
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-
-      # A cache hit restores the browser binaries but not the apt packages they
-      # link against.
-      - name: Install Chromium system deps
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-
-      # playwright.config.ts builds and serves the site itself.
-      - run: npm run test:e2e
-
-      - name: Upload Playwright output
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: website-playwright-output
-          path: |
-            apps/website/playwright-report/
-            apps/website/test-results/
-          if-no-files-found: ignore
-          retention-days: 7
+    uses: ./.github/workflows/_website-validate.yml
+    # No `secrets: inherit`: validation is entirely local, so it stays safe
+    # on a fork's pull request.
 
   # The shared preview database, migrated before this branch's preview reads
   # it. Every open preview of every project shares it, so this lands for all
@@ -135,7 +71,7 @@ jobs:
   # group, so a burst of pull requests would cancel each other's migrations.
   database:
     name: Database
-    needs: [ci, e2e]
+    needs: validate
     # A fork's run has no Cloudflare token.
     if: github.event.pull_request.head.repo.full_name == github.repository
     uses: ./.github/workflows/_database-deploy.yml

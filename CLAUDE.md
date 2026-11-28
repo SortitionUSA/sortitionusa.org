@@ -34,7 +34,7 @@ deploys the shared database and then every project that reads it
 | Project                         | What it is                                                   |
 | ------------------------------- | ------------------------------------------------------------ |
 | [apps/chapters](apps/chapters/) | Local chapter websites and the global admin site (Astro, D1) |
-| [apps/website](apps/website/)   | The main website (static Astro, not deployed yet)            |
+| [apps/website](apps/website/)   | The main website (static Astro)                              |
 
 ## Branches and pushing
 

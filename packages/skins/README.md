@@ -12,12 +12,16 @@ language. Each folder is one skin.
 A skin holds tokens, not CSS. What a token is used for — which elements are set
 in the heading font, what a button looks like with the skin's radius — belongs
 to the project drawing it. `apps/website` renders each skin into a stylesheet
-and three SVGs (`apps/website/src/lib/skinFiles.ts`), and its unit tests check
+and five SVGs (`apps/website/src/lib/skinFiles.ts`), and its unit tests check
 each skin defines everything the site reads.
 
 Logos are drawn, not stored. A dot is filled with its color group's `dark`
 shade, and a word with the gray it names, so recoloring a skin recolors its
 logo. The favicon is the innermost ring alone.
+
+Each logo also has a dark version, on a box of the skin's `graphite`: its dots
+take each group's `base` shade, and its words `white` for `ink` and `mist` for
+`graphite`.
 
 ## Adding a skin
 

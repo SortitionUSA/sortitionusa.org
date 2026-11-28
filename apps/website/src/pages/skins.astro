@@ -10,8 +10,9 @@ import { skins } from "../lib/skins";
     {
       skins.map(({ slug, skin: { name, styleGuide } }) => (
         <li>
-          <a href={`/?skin=${slug}`}>
+          <a class="logos" href={`/?skin=${slug}`}>
             <img src={`/skins/${slug}/logo-large.svg`} alt={`${name} logo`} />
+            <img src={`/skins/${slug}/logo-large-dark.svg`} alt={`${name} logo, dark version`} />
           </a>
           <h2>{name}</h2>
           {styleGuide.note && <p class="note">{styleGuide.note}</p>}
@@ -59,17 +60,29 @@ import { skins } from "../lib/skins";
 <style>
   .skin-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
     gap: 2rem;
     padding: 0;
     list-style: none;
     text-align: center;
   }
 
-  .skin-list img {
+  .logos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .logos img {
     display: block;
     width: 100%;
     height: auto;
+  }
+
+  /* The dark logo carries a 12-unit margin of graphite around its 170-unit width (skinFiles.ts),
+     so the light one gets the same margin of page to sit at the same size. */
+  .logos img:first-child {
+    padding: calc(100% * 12 / 194);
   }
 
   .skin-list h2 {

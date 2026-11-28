@@ -65,16 +65,31 @@ describe("rendering a skin", () => {
   });
 
   it.each(skins)("draws $slug's logos in its own colors and no others", ({ skin, logo }) => {
-    const palette = new Set(
-      [...skin.colors.map(({ dark }) => dark), skin.grays.ink, skin.grays.graphite].map((c) =>
-        c.toUpperCase(),
-      ),
-    );
+    const upper = (colors: string[]) => new Set(colors.map((c) => c.toUpperCase()));
+    const light = upper([...skin.colors.map(({ dark }) => dark), skin.grays.ink, skin.grays.graphite]);
+    const dark = upper([
+      ...skin.colors.map(({ base }) => base),
+      skin.grays.white,
+      skin.grays.mist,
+      skin.grays.graphite,
+    ]);
     for (const file of LOGO_FILES) {
+      const palette = file.endsWith("-dark.svg") ? dark : light;
       const fills = [...logoSvg(file, skin, logo, mark).matchAll(/fill="([^"]+)"/g)].map(([, fill]) => fill);
       expect(fills.length).toBeGreaterThan(0);
       expect(fills.filter((fill) => !palette.has(fill!))).toEqual([]);
     }
+  });
+
+  it("puts a dark logo on graphite, with base-shade dots and light words", () => {
+    const svg = logoSvg("logo-large-dark.svg", skin, logo, mark);
+    expect(svg).toContain(
+      `<rect x="-12" y="-12" width="194" height="226" fill="${skin.grays.graphite.toUpperCase()}"/>`,
+    );
+    expect(svg).toContain(`fill="${skin.colors[0]!.base.toUpperCase()}"`);
+    expect(svg).not.toContain(`fill="${skin.colors[0]!.dark.toUpperCase()}"`);
+    expect(svg).toContain(`fill="${skin.grays.white.toUpperCase()}"`);
+    expect(svg).not.toContain(`fill="${skin.grays.ink.toUpperCase()}"`);
   });
 
   it("makes the favicon of the innermost ring alone", () => {

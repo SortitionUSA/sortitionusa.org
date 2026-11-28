@@ -50,9 +50,10 @@ the URL on the pull request:
 https://<branch>-website-preview.sortition-usa.workers.dev
 ```
 
-The Worker has no script, only `dist/`, so it reads no Host header and the
-workers.dev alias URL is the whole preview. That is why the website has nothing
-like chapters' preview router.
+The Worker's only code serves `/people/` from the shared people-media bucket
+(`worker/index.ts`); everything else is `dist/`. Nothing reads the Host header,
+so the workers.dev alias URL is the whole preview, which is why the website has
+nothing like chapters' preview router.
 
 `website-preview-teardown.yml` deletes a branch's versions when its pull request
 closes, and `website-preview-sweep.yml` deletes, weekly, every preview with no

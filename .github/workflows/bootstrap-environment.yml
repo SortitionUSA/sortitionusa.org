@@ -1,19 +1,19 @@
-# One-time setup for a deployment environment: creates the shared database and
-# migrates it, then sets up each project on it — for chapters, its R2 bucket,
-# its first Worker, RESEND_API_KEY and the first global admin (nothing in the
-# UI can create one from an empty database); for the website, its first
-# Worker.
+# Adds whatever an environment's infrastructure lacks: the shared database,
+# migrated, and the people-media bucket with media/'s photos; then each
+# project's — for chapters, its R2 bucket, its Worker, RESEND_API_KEY and a
+# first global admin (nothing in the UI can create one from an empty
+# database); for the website, its Worker.
 #
-# Strictly first-time. If the D1 database already exists the run aborts before
-# touching anything, because an existing database means this environment was
-# already bootstrapped and the routine work — migrate, deploy — belongs to
-# deploy-staging.yml / deploy-production.yml, which gate and back up properly.
-# Every path below therefore only ever touches a database created seconds
-# earlier in the same run, which is why nothing here needs a D1 export.
+# Additive only, so it is safe to run again against an environment it has
+# already set up, and that is how something new reaches one: add it here, then
+# run this. Each part is created only if it doesn't exist, and nothing that
+# does exist is modified — no existing database is migrated, no existing
+# Worker redeployed, no stored secret or bucket object replaced, and no admin
+# added to an environment that has one. Changing what exists is
+# deploy-staging.yml / deploy-production.yml's work, which gate and back up
+# properly; deleting it is a person's, in the dashboard.
 #
-# A run that dies after the database job is recovered with "Re-run failed
-# jobs": that reuses the database job's outputs rather than running it again,
-# which would refuse the database it created.
+# A run that dies partway is recovered by running it again.
 #
 # What it deliberately does NOT do, because none of it has a CLI:
 #   * verify sortitionusa.org as a Resend sending domain and add DKIM/SPF
@@ -40,16 +40,12 @@ on:
           # Having no routes, chapters' serves nothing; the website's serves
           # this build at website-preview's own workers.dev hostname.
           - preview
-      admin_email:
-        description: Email address to seed as chapters' first global admin.
-        type: string
-        required: true
       confirm:
         description: Type the environment name again to confirm.
         type: string
         required: true
       seed_admin:
-        description: Insert chapters' first global admin user and role.
+        description: Insert chapters' first global admin, the ADMIN_EMAIL secret on chapters-<environment>.
         type: boolean
         default: true
 
@@ -63,13 +59,21 @@ permissions:
   contents: read
 
 jobs:
+  # Under chapters' Environment, so the admin email it reads is the one the
+  # chapters job will seed, checked before the database job creates anything.
+  # A secret rather than an input: inputs, and everything a step prints, are
+  # public on a public repository's runs, and a secret is masked in both.
   validate:
     name: Validate inputs
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment:
+      name: chapters-${{ inputs.environment }}
     env:
       ENVIRONMENT: ${{ inputs.environment }}
-      ADMIN_EMAIL: ${{ inputs.admin_email }}
+      GH_ENVIRONMENT: chapters-${{ inputs.environment }}
+      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+      SEED_ADMIN: ${{ inputs.seed_admin }}
       CONFIRM: ${{ inputs.confirm }}
     steps:
       - run: |
@@ -78,8 +82,13 @@ jobs:
             echo "::error::Confirmation '$CONFIRM' does not match the selected environment '$ENVIRONMENT'."
             exit 1
           fi
+          [ "$SEED_ADMIN" = "true" ] || exit 0
+          if [ -z "$ADMIN_EMAIL" ]; then
+            echo "::error::No ADMIN_EMAIL secret on the GitHub Environment '$GH_ENVIRONMENT'. Add one holding the address to seed as chapters' global admin."
+            exit 1
+          fi
           if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
-            echo "::error::'$ADMIN_EMAIL' is not a plain email address."
+            echo "::error::The ADMIN_EMAIL secret on '$GH_ENVIRONMENT' is not a plain email address."
             exit 1
           fi
 
@@ -98,16 +107,18 @@ jobs:
     with:
       environment: ${{ inputs.environment }}
       database_id: ${{ needs.database.outputs.database_id }}
-      admin_email: ${{ inputs.admin_email }}
       seed_admin: ${{ inputs.seed_admin }}
     secrets: inherit
 
+  # Needs the database job for the people-media bucket the Worker binds, and
+  # for the database its build reads.
   website:
     name: Website
     needs: database
     uses: ./.github/workflows/_website-deploy.yml
     with:
       environment: ${{ inputs.environment }}
+      create_only: true
       url: ${{ fromJSON('{"staging":"https://sortitionusa.dev","production":"https://website.sortition-usa.workers.dev","preview":"https://website-preview.sortition-usa.workers.dev"}')[inputs.environment] }}
     secrets: inherit
 
@@ -119,26 +130,29 @@ jobs:
     timeout-minutes: 5
     env:
       ENVIRONMENT: ${{ inputs.environment }}
-      ADMIN_EMAIL: ${{ inputs.admin_email }}
       DATABASE: ${{ needs.database.outputs.database }}
       DATABASE_ID: ${{ needs.database.outputs.database_id }}
+      DATABASE_CREATED: ${{ needs.database.outputs.database_created }}
+      MEDIA_BUCKET: ${{ needs.database.outputs.media_bucket }}
+      MEDIA_ADDED: ${{ needs.database.outputs.media_added }}
       NEEDS_COMMIT: ${{ needs.database.outputs.needs_commit }}
       WORKER: ${{ needs.chapters.outputs.worker }}
       BUCKET: ${{ needs.chapters.outputs.bucket }}
       ROOT_DOMAIN: ${{ needs.chapters.outputs.root_domain }}
       ADMIN_SUBDOMAIN: ${{ needs.chapters.outputs.admin_subdomain }}
-      WEBSITE: ${{ needs.website.result }}
+      WEBSITE_DEPLOYED: ${{ needs.website.outputs.deployed }}
     steps:
       - run: |
           {
             echo "### Bootstrapped \`$ENVIRONMENT\`"
             echo
-            echo "| | |"
-            echo "|---|---|"
-            echo "| D1 | \`${DATABASE:-unknown}\` (\`${DATABASE_ID:-unknown}\`) |"
-            echo "| Chapters Worker | \`${WORKER:-not deployed}\` |"
-            echo "| Chapters R2 | \`${BUCKET:-not created}\` |"
-            echo "| Website | ${WEBSITE:-not run} |"
+            found() { case "$1" in true) echo "created" ;; false) echo "already there" ;; *) echo "not reached" ;; esac; }
+            echo "| | | |"
+            echo "|---|---|---|"
+            echo "| D1 | \`${DATABASE:-unknown}\` (\`${DATABASE_ID:-unknown}\`) | $(found "$DATABASE_CREATED") |"
+            echo "| People media | \`${MEDIA_BUCKET:-unknown}\` | ${MEDIA_ADDED:-no} photos added |"
+            echo "| Chapters Worker and R2 | \`${WORKER:-unknown}\`, \`${BUCKET:-unknown}\` | see the Chapters job |"
+            echo "| Website Worker | | $(found "$WEBSITE_DEPLOYED") |"
             echo
             if [ "${NEEDS_COMMIT:-false}" = "true" ]; then
               echo "#### ⚠️ Commit this before the next deploy"
@@ -161,6 +175,6 @@ jobs:
               if [ "$ENVIRONMENT" = "staging" ]; then
                 echo "4. **DNS** — add a proxied record for \`$ROOT_DOMAIN\` itself, which the website's route serves."
               fi
-              echo "5. Log in at https://$ADMIN_SUBDOMAIN.$ROOT_DOMAIN as \`$ADMIN_EMAIL\` and add chapters through the UI."
+              echo "5. Log in at https://$ADMIN_SUBDOMAIN.$ROOT_DOMAIN as the \`ADMIN_EMAIL\` secret's address and add chapters through the UI."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

@@ -1,16 +1,19 @@
 # ---------------------------------------------------------------------------
 # INTERNAL — reusable workflow, never triggered on its own.
 #
-# Sets chapters up on an environment whose database _database-bootstrap.yml
-# has just created and migrated: its R2 bucket, its first Worker,
-# RESEND_API_KEY, and the first global admin.
+# Adds whatever of chapters' infrastructure an environment lacks, once
+# _database-bootstrap.yml has seen to the database: its R2 bucket, its Worker,
+# RESEND_API_KEY, and a first global admin. Each is added only if it is
+# missing, and nothing already there is modified: an existing Worker is not
+# redeployed (the deploys own that), a stored key is not replaced, and an
+# environment with any global admin gets no other.
 #
 # Callers: bootstrap-environment.yml, which holds the `deploy-<environment>`
 # group.
 #
-# Callers must pass `secrets: inherit` for CLOUDFLARE_API_TOKEN and
-# RESEND_API_KEY, which live on the GitHub Environment `chapters-<environment>`
-# (or at repository level).
+# Callers must pass `secrets: inherit` for CLOUDFLARE_API_TOKEN, RESEND_API_KEY
+# and ADMIN_EMAIL (the first global admin), which live on the GitHub
+# Environment `chapters-<environment>` (or at repository level).
 # ---------------------------------------------------------------------------
 name: _chapters-bootstrap (reusable)
 
@@ -23,10 +26,6 @@ on:
         required: true
       database_id:
         description: The id of the database _database-bootstrap.yml created.
-        type: string
-        required: true
-      admin_email:
-        description: Email address to seed as the first global admin.
         type: string
         required: true
       seed_admin:
@@ -70,7 +69,8 @@ jobs:
       WRANGLER_SEND_METRICS: "false"
       ENVIRONMENT: ${{ inputs.environment }}
       DATABASE_ID: ${{ inputs.database_id }}
-      ADMIN_EMAIL: ${{ inputs.admin_email }}
+      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+      SEED_ADMIN: ${{ inputs.seed_admin }}
     steps:
       # Both are interpolated below — the id into a sed expression, the email
       # into a SQL string literal — so checked here as well as by the caller.
@@ -84,8 +84,9 @@ jobs:
             echo "::error::'$DATABASE_ID' is not a D1 database id."
             exit 1
           fi
+          [ "$SEED_ADMIN" = "true" ] || exit 0
           if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
-            echo "::error::'$ADMIN_EMAIL' is not a plain email address."
+            echo "::error::The ADMIN_EMAIL secret on 'chapters-$ENVIRONMENT' is missing or not a plain email address."
             exit 1
           fi
 
@@ -122,17 +123,13 @@ jobs:
             for (const [k, v] of out) console.log(k + "=" + v);
           ' | tee -a "$GITHUB_OUTPUT"
 
-      # Allowed to pre-exist and reused, unlike the database: the only way it
-      # is already here is a previous run that got this far and died later.
-      # Nothing in this workflow writes to or destroys R2, so adopting it is
-      # safe.
-      - name: Create the R2 bucket
+      - name: Create the R2 bucket, unless it exists
         env:
           BUCKET_NAME: ${{ steps.config.outputs.bucket }}
         run: |
           set -euo pipefail
           if npx wrangler r2 bucket info "$BUCKET_NAME" >/dev/null 2>&1; then
-            echo "R2 bucket '$BUCKET_NAME' already exists; reusing it."
+            echo "R2 bucket '$BUCKET_NAME' already exists; leaving it as it is."
           else
             echo "Creating R2 bucket '$BUCKET_NAME'."
             npx wrangler r2 bucket create "$BUCKET_NAME"
@@ -152,33 +149,71 @@ jobs:
             CLOUDFLARE_ENV="$ENVIRONMENT" npm run build
           fi
 
-      - name: Deploy Worker
+      # Asked of the API rather than of `wrangler deployments list`, whose
+      # failure for a Worker that doesn't exist looks like any other failure.
+      - name: Check for the Worker
+        id: worker
+        env:
+          WORKER: ${{ steps.config.outputs.worker }}
+        run: |
+          set -euo pipefail
+          status=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER/settings")
+          case "$status" in
+            200) echo "Worker '$WORKER' already exists; leaving it to the deploys."; echo "exists=true" >> "$GITHUB_OUTPUT" ;;
+            404) echo "exists=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Checking for Worker '$WORKER' answered HTTP $status."; exit 1 ;;
+          esac
+
+      - name: Deploy the Worker
+        if: steps.worker.outputs.exists == 'false'
         run: npx wrangler deploy --env "$ENVIRONMENT"
 
-      # Has to follow the first deploy: `wrangler secret put` targets a Worker
-      # that already exists. RESEND_API_KEY is intentionally absent from
-      # wrangler.jsonc, so it is set here from the GitHub secret of the same
-      # name (repository-level or on this environment).
-      - name: Store RESEND_API_KEY
+      # RESEND_API_KEY is intentionally absent from wrangler.jsonc, so it is
+      # set here from the GitHub secret of the same name, and only when the
+      # Worker holds none: a stored key may since have been rotated on
+      # purpose. A Worker whose newest version was only uploaded — preview's,
+      # once a branch has uploaded one — takes it as a new version, since
+      # `secret put` would deploy that version, and the uploads after it
+      # carry it forward.
+      - name: Store RESEND_API_KEY, unless the Worker has one
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: |
           set -euo pipefail
+          if npx wrangler secret list --env "$ENVIRONMENT" --format json \
+            | sed -n '/^\[/,$p' | jq -e 'any(.[]; .name == "RESEND_API_KEY")' >/dev/null; then
+            echo "The Worker already has RESEND_API_KEY; leaving it as it is."
+            exit 0
+          fi
           if [ -z "${RESEND_API_KEY:-}" ]; then
             echo "::warning::No RESEND_API_KEY secret is configured for '$ENVIRONMENT'; magic-link emails will fail until you run 'npx wrangler secret put RESEND_API_KEY --env $ENVIRONMENT'."
             exit 0
           fi
-          printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY --env "$ENVIRONMENT"
+          if [ "$ENVIRONMENT" = "preview" ]; then
+            printf '%s' "$RESEND_API_KEY" | npx wrangler versions secret put RESEND_API_KEY --env "$ENVIRONMENT"
+          else
+            printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY --env "$ENVIRONMENT"
+          fi
 
-      # INSERT OR IGNORE against users.email (UNIQUE) and the partial unique
-      # index on user_roles(user_id, role) WHERE chapter_id IS NULL, so
-      # re-running neither duplicates the user nor re-grants the role.
+      # Only into an environment with no global admin at all, so a re-run
+      # never grants a second one, nor restores one revoked through the UI.
       # Emails are stored lower-cased everywhere in the app (src/lib/db/users.ts).
-      - name: Seed the first global admin
+      - name: Seed the first global admin, unless there is one
         if: inputs.seed_admin
         run: |
           set -euo pipefail
+          admins=$(npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --json --command \
+            "SELECT count(*) AS n FROM user_roles WHERE chapter_id IS NULL AND role = 'admin';" \
+            | sed -n '/^\[/,$p' | jq -r '.[0].results[0].n')
+          if [ "$admins" != "0" ]; then
+            echo "'$ENVIRONMENT' already has $admins global admin(s); seeding none."
+            exit 0
+          fi
           email="$(printf '%s' "$ADMIN_EMAIL" | tr '[:upper:]' '[:lower:]')"
+          # GitHub masks the secret as written, not this lower-cased copy.
+          echo "::add-mask::$email"
           npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --yes --command \
             "INSERT OR IGNORE INTO users (id, email) VALUES (lower(hex(randomblob(16))), '$email');"
           npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --yes --command \

@@ -6,18 +6,14 @@
 #
 # Callers: reset-preview-data.yml
 #
-# Callers must pass `secrets: inherit` for CLOUDFLARE_API_TOKEN, which lives
-# on the GitHub Environment `chapters-preview` (or at repository level).
+# Callers must pass `secrets: inherit` for CLOUDFLARE_API_TOKEN and
+# ADMIN_EMAIL (the global admin to seed), which live on the GitHub
+# Environment `chapters-preview` (or at repository level).
 # ---------------------------------------------------------------------------
 name: _chapters-seed-preview (reusable)
 
 on:
   workflow_call:
-    inputs:
-      admin_email:
-        description: Email address to seed as the global admin.
-        type: string
-        required: true
 
 permissions:
   contents: read
@@ -37,7 +33,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: "false"
-      ADMIN_EMAIL: ${{ inputs.admin_email }}
+      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
     steps:
       # Interpolated into a SQL string literal below, so checked here as well
       # as by the caller. This pattern admits no quotes, backslashes or
@@ -47,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
-            echo "::error::'$ADMIN_EMAIL' is not a plain email address."
+            echo "::error::The ADMIN_EMAIL secret on 'chapters-preview' is missing or not a plain email address."
             exit 1
           fi
 
@@ -75,11 +71,15 @@ jobs:
       - name: Seed a global admin who can actually log in
         run: |
           set -euo pipefail
+          # Stored lower-cased, as everywhere in the app (src/lib/db/users.ts),
+          # and masked, since GitHub masks the secret only as written.
+          email="$(printf '%s' "$ADMIN_EMAIL" | tr '[:upper:]' '[:lower:]')"
+          echo "::add-mask::$email"
           npx wrangler d1 execute DB --remote --env preview --yes --command "
-            INSERT INTO users (id, email) VALUES ('preview-admin', '$ADMIN_EMAIL')
+            INSERT INTO users (id, email) VALUES ('preview-admin', '$email')
               ON CONFLICT(email) DO NOTHING;
             INSERT INTO user_roles (id, user_id, chapter_id, role)
-              SELECT 'preview-admin-role', id, NULL, 'admin' FROM users WHERE email = '$ADMIN_EMAIL';
+              SELECT 'preview-admin-role', id, NULL, 'admin' FROM users WHERE email = '$email';
           "
 
       - name: Summarise
@@ -89,5 +89,5 @@ jobs:
             echo "### Preview data reset"
             echo
             echo "Schema replayed from migrations on \`${{ github.ref_name }}\`, chapters' fixtures reseeded."
-            echo "Global admin: \`$ADMIN_EMAIL\` — sign in at https://<branch>--chapters.sortitionusa-previews.dev"
+            echo "Global admin: the \`ADMIN_EMAIL\` secret's address — sign in at https://<branch>--chapters.sortitionusa-previews.dev"
           } >> "$GITHUB_STEP_SUMMARY"

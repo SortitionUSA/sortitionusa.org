@@ -8,8 +8,8 @@
 # Callers: bootstrap-environment.yml, which holds the `deploy-<environment>`
 # group.
 #
-# Callers must pass `secrets: inherit` for CLOUDFLARE_API_TOKEN and
-# RESEND_API_KEY, which live on the GitHub Environment `chapters-<environment>`
+# Callers must pass `secrets: inherit` for CLOUDFLARE_API_TOKEN, RESEND_API_KEY
+# and ADMIN_EMAIL (the first global admin), which live on the GitHub Environment `chapters-<environment>`
 # (or at repository level).
 # ---------------------------------------------------------------------------
 name: _chapters-bootstrap (reusable)
@@ -23,10 +23,6 @@ on:
         required: true
       database_id:
         description: The id of the database _database-bootstrap.yml created.
-        type: string
-        required: true
-      admin_email:
-        description: Email address to seed as the first global admin.
         type: string
         required: true
       seed_admin:
@@ -70,7 +66,8 @@ jobs:
       WRANGLER_SEND_METRICS: "false"
       ENVIRONMENT: ${{ inputs.environment }}
       DATABASE_ID: ${{ inputs.database_id }}
-      ADMIN_EMAIL: ${{ inputs.admin_email }}
+      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+      SEED_ADMIN: ${{ inputs.seed_admin }}
     steps:
       # Both are interpolated below — the id into a sed expression, the email
       # into a SQL string literal — so checked here as well as by the caller.
@@ -84,8 +81,9 @@ jobs:
             echo "::error::'$DATABASE_ID' is not a D1 database id."
             exit 1
           fi
+          [ "$SEED_ADMIN" = "true" ] || exit 0
           if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
-            echo "::error::'$ADMIN_EMAIL' is not a plain email address."
+            echo "::error::The ADMIN_EMAIL secret on 'chapters-$ENVIRONMENT' is missing or not a plain email address."
             exit 1
           fi
 
@@ -179,6 +177,8 @@ jobs:
         run: |
           set -euo pipefail
           email="$(printf '%s' "$ADMIN_EMAIL" | tr '[:upper:]' '[:lower:]')"
+          # GitHub masks the secret as written, not this lower-cased copy.
+          echo "::add-mask::$email"
           npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --yes --command \
             "INSERT OR IGNORE INTO users (id, email) VALUES (lower(hex(randomblob(16))), '$email');"
           npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --yes --command \

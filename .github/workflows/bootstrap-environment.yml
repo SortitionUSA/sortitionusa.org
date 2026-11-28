@@ -40,16 +40,12 @@ on:
           # Having no routes, chapters' serves nothing; the website's serves
           # this build at website-preview's own workers.dev hostname.
           - preview
-      admin_email:
-        description: Email address to seed as chapters' first global admin.
-        type: string
-        required: true
       confirm:
         description: Type the environment name again to confirm.
         type: string
         required: true
       seed_admin:
-        description: Insert chapters' first global admin user and role.
+        description: Insert chapters' first global admin, the ADMIN_EMAIL secret on chapters-<environment>.
         type: boolean
         default: true
 
@@ -63,13 +59,21 @@ permissions:
   contents: read
 
 jobs:
+  # Under chapters' Environment, so the admin email it reads is the one the
+  # chapters job will seed, checked before the database job creates anything.
+  # A secret rather than an input: inputs, and everything a step prints, are
+  # public on a public repository's runs, and a secret is masked in both.
   validate:
     name: Validate inputs
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment:
+      name: chapters-${{ inputs.environment }}
     env:
       ENVIRONMENT: ${{ inputs.environment }}
-      ADMIN_EMAIL: ${{ inputs.admin_email }}
+      GH_ENVIRONMENT: chapters-${{ inputs.environment }}
+      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+      SEED_ADMIN: ${{ inputs.seed_admin }}
       CONFIRM: ${{ inputs.confirm }}
     steps:
       - run: |
@@ -78,8 +82,13 @@ jobs:
             echo "::error::Confirmation '$CONFIRM' does not match the selected environment '$ENVIRONMENT'."
             exit 1
           fi
+          [ "$SEED_ADMIN" = "true" ] || exit 0
+          if [ -z "$ADMIN_EMAIL" ]; then
+            echo "::error::No ADMIN_EMAIL secret on the GitHub Environment '$GH_ENVIRONMENT'. Add one holding the address to seed as chapters' global admin."
+            exit 1
+          fi
           if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
-            echo "::error::'$ADMIN_EMAIL' is not a plain email address."
+            echo "::error::The ADMIN_EMAIL secret on '$GH_ENVIRONMENT' is not a plain email address."
             exit 1
           fi
 
@@ -98,7 +107,6 @@ jobs:
     with:
       environment: ${{ inputs.environment }}
       database_id: ${{ needs.database.outputs.database_id }}
-      admin_email: ${{ inputs.admin_email }}
       seed_admin: ${{ inputs.seed_admin }}
     secrets: inherit
 
@@ -119,7 +127,6 @@ jobs:
     timeout-minutes: 5
     env:
       ENVIRONMENT: ${{ inputs.environment }}
-      ADMIN_EMAIL: ${{ inputs.admin_email }}
       DATABASE: ${{ needs.database.outputs.database }}
       DATABASE_ID: ${{ needs.database.outputs.database_id }}
       NEEDS_COMMIT: ${{ needs.database.outputs.needs_commit }}
@@ -161,6 +168,6 @@ jobs:
               if [ "$ENVIRONMENT" = "staging" ]; then
                 echo "4. **DNS** — add a proxied record for \`$ROOT_DOMAIN\` itself, which the website's route serves."
               fi
-              echo "5. Log in at https://$ADMIN_SUBDOMAIN.$ROOT_DOMAIN as \`$ADMIN_EMAIL\` and add chapters through the UI."
+              echo "5. Log in at https://$ADMIN_SUBDOMAIN.$ROOT_DOMAIN as the \`ADMIN_EMAIL\` secret's address and add chapters through the UI."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

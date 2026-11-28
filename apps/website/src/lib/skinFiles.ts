@@ -149,13 +149,16 @@ a {
   border-color: var(--color-1-dark);
 }
 
-/* Site header */
+/* Site header: dark, with the dark logo. Dropdowns keep a white panel and dark text. */
 .site-header {
-  border-bottom: 1px solid var(--silver);
-  background: var(--mist);
+  border-bottom: 1px solid var(--jet);
+  background: var(--charcoal);
 }
 .menu summary,
-.menu a {
+.menu > ul > li > a {
+  color: var(--white);
+}
+.menu ul ul a {
   color: var(--ink);
 }
 .menu > ul > li > a,
@@ -163,7 +166,10 @@ a {
   font-weight: 700;
 }
 .menu summary:hover,
-.menu a:hover {
+.menu > ul > li > a:hover {
+  color: var(--color-1-light);
+}
+.menu ul ul a:hover {
   color: var(--color-1-dark);
 }
 .menu ul ul {

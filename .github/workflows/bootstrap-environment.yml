@@ -2,7 +2,7 @@
 # migrated, and the people-media bucket with media/'s photos; then each
 # project's — for chapters, its R2 bucket, its Worker, RESEND_API_KEY and a
 # first global admin (nothing in the UI can create one from an empty
-# database); for the website, its Worker.
+# database); for the website, its Worker and, on staging, the `www` redirect.
 #
 # Additive only, so it is safe to run again against an environment it has
 # already set up, and that is how something new reaches one: add it here, then
@@ -21,6 +21,9 @@
 #     subdomain, and on staging the bare domain the website serves (the Worker
 #     *routes* are in each wrangler.jsonc and are deployed, but a hostname
 #     with no DNS record still will not resolve)
+# The one DNS record it does add is staging's `www`, with the rule that
+# redirects it to the bare domain (_website-www-redirect.yml), because both are
+# plain API calls and `www` is matched by chapters' wildcard route.
 # The job summary restates these at the end.
 name: Bootstrap environment
 
@@ -122,9 +125,21 @@ jobs:
       url: ${{ fromJSON('{"staging":"https://sortitionusa.dev","production":"https://website.sortition-usa.workers.dev","preview":"https://website-preview.sortition-usa.workers.dev"}')[inputs.environment] }}
     secrets: inherit
 
+  # Staging only: production's `www` is Squarespace's until its website moves.
+  # After chapters, whose output names the zone.
+  www:
+    name: www redirect
+    if: ${{ inputs.environment == 'staging' }}
+    needs: chapters
+    uses: ./.github/workflows/_website-www-redirect.yml
+    with:
+      environment: ${{ inputs.environment }}
+      root_domain: ${{ needs.chapters.outputs.root_domain }}
+    secrets: inherit
+
   summary:
     name: Summarise
-    needs: [database, chapters, website]
+    needs: [database, chapters, website, www]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

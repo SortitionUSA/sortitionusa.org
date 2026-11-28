@@ -98,3 +98,10 @@ holding a `CLOUDFLARE_API_TOKEN` with Account → Workers Scripts:Edit and
 Account → D1:Edit, and a `CLOUDFLARE_ACCOUNT_ID` variable. Staging's token also
 needs Zone → Zone:Read and Zone → Workers Routes:Edit on `sortitionusa.dev`, for
 its route, and staging needs a proxied DNS record for `sortitionusa.dev` itself.
+
+`www.sortitionusa.dev` redirects to the bare domain. chapters' `*.sortitionusa.dev/*`
+route matches `www`, so the redirect is a Single Redirect rule on the zone, which
+runs before either Worker. The Bootstrap workflow adds it, with a proxied `www`
+DNS record, if either is missing (`_website-www-redirect.yml`), which needs
+Zone → DNS:Edit and Zone → Single Redirect:Edit on staging's token as well.
+Production is skipped: its `www` is Squarespace's until the website moves.

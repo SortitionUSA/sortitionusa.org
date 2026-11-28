@@ -1,0 +1,121 @@
+# ---------------------------------------------------------------------------
+# INTERNAL — reusable workflow, never triggered on its own.
+#
+# Adds what makes `www.<root domain>` redirect to the bare domain, each only if
+# it is missing: a proxied DNS record for `www`, and a Single Redirect rule on
+# the zone. chapters' `*.<root domain>/*` route matches `www` and would serve
+# its own root there, and the website's route is the bare domain only, so
+# neither Worker can answer; a redirect rule runs at the edge before both.
+#
+# Nothing that exists is modified. An existing `www` record, of any type, is
+# left alone (it may point somewhere on purpose), and a rule is recognised by
+# its `ref`, so one an operator has edited is never put back.
+#
+# Callers: bootstrap-environment.yml, for staging only. Production's bare
+# domain is the Squarespace site and its `www` is Squarespace's too; a rule
+# here would take it over, so production gets this when its website moves
+# (see env.production in apps/website/wrangler.jsonc).
+#
+# Callers must pass `secrets: inherit` for CLOUDFLARE_API_TOKEN, which lives on
+# the GitHub Environment `website-<environment>`, with Zone → Zone:Read,
+# Zone → DNS:Edit and Zone → Single Redirect:Edit on the root domain's zone.
+# ---------------------------------------------------------------------------
+name: _website-www-redirect (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: The environment whose root domain's `www` is redirected.
+        type: string
+        required: true
+      root_domain:
+        description: The zone's name, which is the domain the site is served at.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  redirect:
+    name: Redirect www on ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: website-${{ inputs.environment }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ROOT_DOMAIN: ${{ inputs.root_domain }}
+    steps:
+      - name: Add the www record and redirect rule
+        run: |
+          set -euo pipefail
+          api=https://api.cloudflare.com/client/v4
+          cf() {
+            curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"
+          }
+          # `success` is false for an error that still answers HTTP 200.
+          ok() { jq -e '.success == true' > /dev/null <<< "$1" || { echo "::error::Cloudflare said: $(jq -c '.errors' <<< "$1")"; exit 1; }; }
+
+          zone=$(cf "$api/zones?name=$ROOT_DOMAIN")
+          ok "$zone"
+          zone_id=$(jq -r '.result[0].id // empty' <<< "$zone")
+          [ -n "$zone_id" ] || { echo "::error::No zone named $ROOT_DOMAIN on this account."; exit 1; }
+
+          www="www.$ROOT_DOMAIN"
+          records=$(cf "$api/zones/$zone_id/dns_records?name=$www")
+          ok "$records"
+          if [ "$(jq '.result | length' <<< "$records")" -gt 0 ]; then
+            echo "A DNS record for $www already exists; leaving it."
+            dns=existing
+          else
+            # Proxied, so the rule sees the request; the target is never
+            # reached, only the zone's own name that the proxied record needs.
+            created=$(cf -X POST "$api/zones/$zone_id/dns_records" \
+              -d "$(jq -n --arg name "$www" --arg target "$ROOT_DOMAIN" '{type:"CNAME",name:$name,content:$target,proxied:true}')")
+            ok "$created"
+            dns=added
+          fi
+
+          rule=$(jq -n --arg host "$www" --arg root "$ROOT_DOMAIN" '{
+            ref: "www-to-root",
+            description: "www to the bare domain",
+            expression: "(http.host eq \"\($host)\")",
+            action: "redirect",
+            action_parameters: { from_value: {
+              status_code: 301,
+              preserve_query_string: true,
+              target_url: { expression: "concat(\"https://\($root)\", http.request.uri.path)" }
+            } }
+          }')
+
+          # 404 until the zone has any single-redirect rule.
+          entry=$(cf "$api/zones/$zone_id/rulesets/phases/http_request_dynamic_redirect/entrypoint")
+          if jq -e '.success == true' > /dev/null <<< "$entry"; then
+            if jq -e '.result.rules // [] | any(.ref == "www-to-root")' > /dev/null <<< "$entry"; then
+              echo "The www-to-root rule already exists; leaving it."
+              redirect=existing
+            else
+              ruleset_id=$(jq -r '.result.id' <<< "$entry")
+              added=$(cf -X POST "$api/zones/$zone_id/rulesets/$ruleset_id/rules" -d "$rule")
+              ok "$added"
+              redirect=added
+            fi
+          elif jq -e '.errors | any(.code == 10003)' > /dev/null <<< "$entry"; then
+            created=$(cf -X PUT "$api/zones/$zone_id/rulesets/phases/http_request_dynamic_redirect/entrypoint" \
+              -d "$(jq -n --argjson rule "$rule" '{rules: [$rule]}')")
+            ok "$created"
+            redirect=added
+          else
+            ok "$entry"
+          fi
+
+          {
+            echo "### www redirect on \`$ROOT_DOMAIN\`"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| DNS record for \`$www\` | $dns |"
+            echo "| Redirect rule | $redirect |"
+          } >> "$GITHUB_STEP_SUMMARY"

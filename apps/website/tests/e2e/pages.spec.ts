@@ -8,6 +8,7 @@ const PAGES = [
   "/leadership",
   "/chapters",
   "/subscribe",
+  "/donate",
   "/code-of-conduct",
   "/privacy-policy",
   "/skins",

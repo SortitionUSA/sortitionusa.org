@@ -1,0 +1,369 @@
+---
+// The donation form, built to be copied into a Squarespace code block: its styles and script are
+// inline and global, every class starts with "donate-", and colors fall back to fixed values where
+// a skin's variables aren't defined. Chapters are listed as they are at build time.
+import { getChapters } from "../lib/chapters";
+
+const chapters = (await getChapters())
+  .filter((chapter) => chapter.level !== "Local Partner")
+  .map((chapter) => chapter.name)
+  .sort((a, b) => a.localeCompare(b));
+const amounts = [10, 25, 42, 100];
+---
+
+<form class="donate-form" novalidate>
+  <ol class="donate-steps">
+    <li>
+      <fieldset>
+        <legend>What you're funding</legend>
+        <label class="donate-choice">
+          <input type="radio" name="fund" value="general" checked />
+          <span class="donate-choice-title">Where it's needed most</span>
+          <span class="donate-tag">Most flexible</span>
+          <span class="donate-choice-desc">Placed where it goes furthest.</span>
+        </label>
+        <label class="donate-choice">
+          <input type="radio" name="fund" value="chapter" />
+          <span class="donate-choice-title">A specific chapter</span>
+          <span class="donate-choice-desc">Support one chapter's events, outreach and leaders.</span>
+        </label>
+        <label class="donate-field" data-show="fund=chapter" hidden>
+          Chapter
+          <select name="chapter">
+            {chapters.map((name) => <option>{name}</option>)}
+          </select>
+        </label>
+      </fieldset>
+    </li>
+
+    <li>
+      <fieldset>
+        <legend>How to list your gift</legend>
+        <label class="donate-choice">
+          <input type="radio" name="listing" value="named" checked />
+          <span class="donate-choice-title">Use my name</span>
+        </label>
+        <label class="donate-choice">
+          <input type="radio" name="listing" value="anon" />
+          <span class="donate-choice-title">Keep me anonymous</span>
+        </label>
+        <label class="donate-choice">
+          <input type="radio" name="listing" value="tribute" />
+          <span class="donate-choice-title">Give in someone else's name</span>
+        </label>
+        <label class="donate-field" data-show="listing=named">
+          Name to show (optional)
+          <input type="text" name="display" placeholder="Same as your name" autocomplete="off" />
+        </label>
+        <div class="donate-pair" data-show="listing=tribute" hidden>
+          <label class="donate-field">
+            This gift is
+            <select name="tributeType">
+              <option>In honor of</option>
+              <option>In memory of</option>
+              <option>On behalf of</option>
+            </select>
+          </label>
+          <label class="donate-field">
+            Their name
+            <input type="text" name="tributeName" autocomplete="off" />
+          </label>
+        </div>
+      </fieldset>
+    </li>
+
+    <li>
+      <fieldset>
+        <legend>How much</legend>
+        <div class="donate-chips">
+          {
+            amounts.map((amount, i) => (
+              <label class="donate-chip">
+                <input type="radio" name="amount" value={amount} checked={i === 2} />
+                <span>${amount}</span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+    </li>
+
+    <li>
+      <fieldset>
+        <legend>How often</legend>
+        <div class="donate-chips">
+          <label class="donate-chip">
+            <input type="radio" name="frequency" value="monthly" checked />
+            <span>Monthly</span>
+          </label>
+          <label class="donate-chip">
+            <input type="radio" name="frequency" value="once" />
+            <span>One time</span>
+          </label>
+        </div>
+      </fieldset>
+    </li>
+
+    <li>
+      <fieldset>
+        <legend>Your details</legend>
+        <label class="donate-field">
+          Full name
+          <input type="text" name="donorName" autocomplete="name" required />
+        </label>
+        <label class="donate-field">
+          Email
+          <input type="email" name="email" autocomplete="email" required />
+          <small>We use this for your receipt. It's never shown publicly.</small>
+        </label>
+      </fieldset>
+    </li>
+  </ol>
+
+  <p class="donate-error" role="alert" hidden></p>
+  <button type="submit" class="donate-submit">Continue to payment</button>
+  <p class="donate-fine">
+    Sortition USA is a 501(c)(3) nonprofit. Your gift is tax-deductible to the extent allowed by law.
+  </p>
+</form>
+
+<style is:global>
+  .donate-form {
+    --donate-ink: var(--ink, #1a1a1a);
+    --donate-line: var(--silver, #c8c8c8);
+    --donate-ground: var(--white, #fff);
+    --donate-accent: var(--color-1-dark, #0b6b3a);
+    max-width: 36rem;
+  }
+
+  .donate-steps {
+    display: grid;
+    gap: 2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: donate-step;
+  }
+
+  /* Each step's number sits in a dot of the next theme color, like the logo's. */
+  .donate-steps > li {
+    position: relative;
+    padding-left: 3rem;
+    counter-increment: donate-step;
+  }
+
+  .donate-steps > li::before {
+    content: counter(donate-step);
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--donate-dot);
+    color: var(--donate-ground);
+    font-weight: 700;
+  }
+
+  .donate-steps > li:nth-child(1) {
+    --donate-dot: var(--color-1-dark, #0b6b3a);
+  }
+  .donate-steps > li:nth-child(2) {
+    --donate-dot: var(--color-2-dark, #a56300);
+  }
+  .donate-steps > li:nth-child(3) {
+    --donate-dot: var(--color-3-dark, #b83a1e);
+  }
+  .donate-steps > li:nth-child(4) {
+    --donate-dot: var(--color-4-dark, #5b2ba6);
+  }
+  .donate-steps > li:nth-child(5) {
+    --donate-dot: var(--color-5-dark, #0b5c99);
+  }
+
+  .donate-form fieldset {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .donate-form legend {
+    margin-bottom: 0.75rem;
+    padding: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 2rem;
+  }
+
+  .donate-choice {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.25rem 0.75rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--donate-line);
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+
+  .donate-choice:has(input:checked) {
+    border-color: var(--donate-accent);
+    box-shadow: inset 0 0 0 1px var(--donate-accent);
+  }
+
+  .donate-choice-title {
+    font-weight: 600;
+  }
+
+  .donate-choice-desc {
+    grid-column: 2 / -1;
+  }
+
+  .donate-tag {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .donate-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .donate-chip input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  .donate-chip span {
+    display: block;
+    min-width: 4.5rem;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--donate-line);
+    border-radius: 999px;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .donate-chip input:checked + span {
+    border-color: var(--donate-accent);
+    background: var(--donate-accent);
+    color: var(--donate-ground);
+  }
+
+  .donate-chip input:focus-visible + span {
+    outline: 2px solid var(--donate-ink);
+    outline-offset: 2px;
+  }
+
+  .donate-field {
+    display: grid;
+    gap: 0.25rem;
+    font-weight: 600;
+  }
+
+  .donate-field input,
+  .donate-field select {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--donate-line);
+    border-radius: 0.375rem;
+    font: inherit;
+    font-weight: 400;
+  }
+
+  .donate-field small {
+    font-weight: 400;
+  }
+
+  .donate-pair {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+  }
+
+  .donate-form [hidden] {
+    display: none;
+  }
+
+  .donate-submit {
+    margin-top: 2rem;
+    padding: 0.8rem 1.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--donate-accent);
+    color: var(--donate-ground);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .donate-error {
+    margin: 1.5rem 0 0;
+    font-weight: 600;
+  }
+
+  .donate-fine {
+    font-size: 0.875rem;
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const form = document.querySelector(".donate-form");
+    const value = function (name) {
+      const field = form.elements[name];
+      return field && field.value ? field.value.trim() : "";
+    };
+
+    // Show each step's follow-up fields only for the choice they belong to.
+    function sync() {
+      form.querySelectorAll("[data-show]").forEach(function (el) {
+        const rule = el.getAttribute("data-show").split("=");
+        el.hidden = value(rule[0]) !== rule[1];
+      });
+    }
+    form.addEventListener("change", sync);
+    sync();
+
+    // Everything the form asks for, as one gift.
+    function gift() {
+      const listing = value("listing");
+      return {
+        for: value("fund") === "chapter" ? value("chapter") : "Where it's needed most",
+        listedAs:
+          listing === "anon"
+            ? "Anonymous"
+            : listing === "tribute"
+              ? value("tributeType") + " " + value("tributeName")
+              : value("display") || value("donorName"),
+        amount: Number(value("amount")),
+        frequency: value("frequency"),
+        name: value("donorName"),
+        email: value("email"),
+      };
+    }
+
+    function problem(g) {
+      if (value("listing") === "tribute" && !value("tributeName")) return "Add the name you're giving in.";
+      if (!g.name) return "Add your full name.";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.email)) return "Add a valid email.";
+      return "";
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const g = gift();
+      const error = form.querySelector(".donate-error");
+      error.textContent = problem(g) || "Payments aren't connected yet.";
+      error.hidden = false;
+      // Where the gift goes next is still to be decided: see the options for handling the data
+      // Squarespace doesn't store.
+    });
+  })();
+</script>

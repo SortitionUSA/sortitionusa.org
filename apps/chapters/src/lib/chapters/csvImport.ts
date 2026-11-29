@@ -25,6 +25,7 @@ export interface ImportedChapter {
   line: number;
   /** The state code, lowercased: `ca`, `dc`. */
   slug: string;
+  /** A state chapter is called by its state: the sheet's state_name, or the state's own. */
   displayName: string;
   stateCode: string;
   goal: string;
@@ -223,11 +224,10 @@ export function parseChapterCsv(text: string): CsvImport {
       }
     }
 
-    const name = cell(cells, "state_name") || stateName(stateCode)!;
     chapters.push({
       line,
       slug: stateCode.toLowerCase(),
-      displayName: `${name} Chapter`,
+      displayName: cell(cells, "state_name") || stateName(stateCode)!,
       stateCode,
       goal,
       level,

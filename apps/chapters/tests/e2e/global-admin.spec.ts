@@ -43,13 +43,13 @@ test("a global admin can import chapters from a spreadsheet", async ({ browser }
   });
   await page.click('button[type="submit"]:has-text("Import")');
 
-  await expect(page.getByRole("status")).toContainText("Added Wyoming Chapter, Montana Chapter.");
+  await expect(page.getByRole("status")).toContainText("Added Wyoming, Montana.");
   await expect(page.getByRole("status")).toContainText("Cat C was left out");
 
   const chapterCtx = await chapterContext(browser, "wy");
   const chapterPage = await chapterCtx.newPage();
   await chapterPage.goto("/");
-  await expect(chapterPage.locator("h1")).toContainText("Wyoming Chapter");
+  await expect(chapterPage.locator("h1")).toContainText("Wyoming");
 
   await context.close();
   await chapterCtx.close();

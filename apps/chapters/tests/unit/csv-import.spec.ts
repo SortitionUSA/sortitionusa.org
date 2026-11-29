@@ -70,7 +70,7 @@ describe("parseChapterCsv", () => {
     expect(chapter).toEqual({
       line: 2,
       slug: "ca",
-      displayName: "California Chapter",
+      displayName: "California",
       stateCode: "CA",
       goal: "Culver City Assembly",
       level: "leading",
@@ -117,7 +117,7 @@ describe("parseChapterCsv", () => {
     const chapter = only("chapter_level,state_code\n,dc");
     expect(chapter).toMatchObject({
       slug: "dc",
-      displayName: "Washington, D.C. Chapter",
+      displayName: "Washington, D.C.",
       level: "unassessed",
     });
     expect(chapter.timezone).toBe("America/New_York");

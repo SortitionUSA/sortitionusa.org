@@ -30,9 +30,9 @@ describe("importing chapters from the sheet", () => {
       "chapters",
     );
 
-    expect(result).toEqual({ ok: true, created: ["Wyoming Chapter", "Montana Chapter"], updated: [] });
+    expect(result).toEqual({ ok: true, created: ["Wyoming", "Montana"], updated: [] });
     expect(await chapter("wy")).toMatchObject({
-      display_name: "Wyoming Chapter",
+      display_name: "Wyoming",
       state_code: "WY",
       scope: "state",
       chapter_level: "starting",
@@ -93,7 +93,7 @@ describe("importing chapters from the sheet", () => {
     expect(await applyChapterImport(env.DB, sheet, "chapters")).toEqual({
       ok: true,
       created: [],
-      updated: ["Vermont Chapter"],
+      updated: ["Vermont"],
     });
   });
 

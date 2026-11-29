@@ -34,6 +34,9 @@ export type Capability =
   | "global.chapters.rename"
   | "global.chapters.remove"
   | "global.chapters.reactivate"
+  // Filling the registry from a spreadsheet: it opens chapters and sets what
+  // only the organization sets about them (state, level), in one request.
+  | "global.chapters.import"
   // -- Global host: handing out authority -----------------------------------
   // Granting global admin is the most consequential write in the system — it
   // hands over every chapter at once — so it is named apart from granting a
@@ -260,6 +263,7 @@ const CHAPTER_REGISTRY = [
   "global.chapters.rename",
   "global.chapters.remove",
   "global.chapters.reactivate",
+  "global.chapters.import",
 ] as const satisfies readonly Capability[];
 
 /** Handing out authority, which only the global host does. */

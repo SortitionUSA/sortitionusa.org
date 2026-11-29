@@ -22,6 +22,14 @@ export interface ChapterRow {
    */
   state_code: string;
   /**
+   * Whether the chapter covers its whole state or a place within one —
+   * packages/database/migrations/0015_chapter_scope.sql. A state has at most
+   * one active state chapter.
+   */
+  scope: "state" | "local";
+  /** The place a local chapter covers, or "" for a state chapter. */
+  locality: string;
+  /**
    * A key from CHAPTER_LEVELS — see src/lib/chapters/levels.ts, which mirrors
    * the CHECK in packages/database/migrations/0008_chapter_level.sql. Never "": 'unassessed' is
    * a real member of the list, not an absent value.

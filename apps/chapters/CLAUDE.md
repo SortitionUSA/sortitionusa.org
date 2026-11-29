@@ -1,8 +1,7 @@
 # CLAUDE.md
 
-Guidance for working on the chapter sites. Read [README.md](README.md) first for
-what the project is; this file is about how to change it safely. Repository-wide
-rules — branches, pushing — are in the [root CLAUDE.md](../../CLAUDE.md).
+What is true of the chapter sites alone; read the [root CLAUDE.md](../../CLAUDE.md)
+first, and [README.md](README.md) for what the project is.
 
 ## What this is, in one paragraph
 
@@ -10,10 +9,20 @@ A single Astro app deployed as one Cloudflare Worker, serving every Sortition US
 local chapter from its own subdomain (`dc.sortitionusa.org`) plus a global admin
 site (`chapters.sortitionusa.org`). D1 for data, R2 for uploads, Resend for email,
 magic links for login. Tenancy is derived from the `Host` header on every
-request. Deeper detail: [docs/architecture.md](docs/architecture.md),
-[docs/auth.md](docs/auth.md), [docs/data-model.md](docs/data-model.md),
-[docs/design-system.md](docs/design-system.md),
-[docs/testing.md](docs/testing.md).
+request.
+
+## Docs
+
+| Read                                                   | When the task involves                                           |
+| ------------------------------------------------------ | ---------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md)           | Tenancy, the request lifecycle, layering, content, media, events |
+| [docs/auth.md](docs/auth.md)                           | Login, sessions, the SSO handoff, roles, capabilities, headers   |
+| [docs/data-model.md](docs/data-model.md)               | Tables, relationships, migration conventions                     |
+| [docs/design-system.md](docs/design-system.md)         | Anything visual: tokens, controls, layout, motion                |
+| [docs/testing.md](docs/testing.md)                     | The three test tiers and what belongs in each                    |
+| [docs/environments.md](docs/environments.md)           | Standing up an environment, previews, local development          |
+| [docs/workflows.md](docs/workflows.md)                 | CI, deploys and bootstrap for this project                       |
+| [docs/squarespace-embed.md](docs/squarespace-embed.md) | The chapter map embedded on the Squarespace site                 |
 
 ## Commands
 
@@ -28,23 +37,11 @@ npm run test:e2e             # needs: npx playwright install chromium
 npm run lint:fix             # eslint --fix + prettier --write
 ```
 
-Run `npm run ci` before calling a change done. Deploys happen in GitHub
+`npm run ci` and `npm run test:e2e` are this project's checks
+([docs/dev-workflow.md](../../docs/dev-workflow.md)). Deploys happen in GitHub
 Actions — don't run `wrangler deploy` by hand.
 
 ## Rules that are load-bearing
-
-**Comments explain why, and there are few of them.** This codebase records the
-reasoning behind non-obvious choices, especially security ones, in comments next
-to the code. Many of those guards look removable until you read the comment. If
-you change such code, update the comment or explain why the reasoning no longer
-holds — and if you find yourself deleting a guard because it seems redundant,
-read the comment first; it usually names the attack.
-
-That is the whole budget. A comment earns its place by saying something
-surprising that the code can't say itself; if it restates the lines, delete it
-and let a better name carry the meaning. Never comment on the code's past —
-what it used to do, that something moved, why it changed. Git history holds
-that, and describing a version the reader can't see only misleads.
 
 **A members-only chapter is default-deny.** Every page is closed to a
 non-member except the few in `ANONYMOUS_CHAPTER_PAGES` — the ways someone
@@ -198,7 +195,7 @@ file types come from magic bytes, not filenames.
 | A form control          | `src/theme/components/field.css` — one skin, every control wears it    |
 | A labelled field        | `<Field>`, in a `<FieldRow>` if it shares a line                       |
 | A sometimes-asked field | `<Reveal>`, naming the control it follows — closed means disabled      |
-| User-facing copy        | Follow [docs/design-system.md](docs/design-system.md#7-words)          |
+| User-facing copy        | Follow [docs/writing.md](../../docs/writing.md)                        |
 | A chapter accent        | `src/theme/palette.ts` — one entry, three values                       |
 | A schema change         | A new file in `packages/database/migrations/`, explaining why          |
 

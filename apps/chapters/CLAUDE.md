@@ -154,11 +154,11 @@ The inputs that wear none of it — checkbox, radio, file, hidden — stay raw.
 spacing around a control is as much a decision as the control, and written out
 per form it was being decided per form: a `<label>`, a `<br />` and whatever
 the line box left. `<Field>` puts the label, the control and its hint one
-`--field-label-gap` apart; a `<label for>` written anywhere else is an ESLint
+`--control-label-gap` apart; a `<label for>` written anywhere else is an ESLint
 error, which is what keeps them from drifting apart again. `<FieldRow>` lines
 several up — on their controls' shared bottom edge, so a label wrapping to two
 lines doesn't drop its field below its neighbours' — and centres a button in
-the row on that control line, out of `--control-height` and `--button-height`.
+the row on that control line, out of `--control-height` and `--control-button-height`.
 Both are tokens so the alignment is arithmetic rather than a measurement that
 goes stale the next time either changes. A checkbox or radio wraps its own
 input, wears none of the skin, and is not what `<Field>` is for.

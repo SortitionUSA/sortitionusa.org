@@ -20,6 +20,8 @@ function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     meeting_location_doc: LOCATION,
     theme_accent_key: "teal",
     state_code: "DC",
+    scope: "local",
+    locality: "",
     chapter_level: "established",
     goal: "Local Meet Ups",
     google_calendar_id: null,

@@ -1,45 +1,27 @@
 ---
 import Link from "./Link.astro";
-import { DEFAULT_SKIN } from "../tokens";
 import NavMenu from "./NavMenu.astro";
-import { accessibleAdminNav, isGlobalAdmin } from "../../lib/rbac/authorize";
+import { accessibleAdminNav } from "../../lib/rbac/authorize";
 import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
 
 /**
- * The bar above a public page: the Sortition USA mark on the global host, a
- * chapter's own navigation on a chapter host, and the way back to the admin
- * side for anyone who has one.
+ * The bar above a chapter's public page: the chapter's own navigation, and the
+ * way back to the admin side for anyone who has one.
  *
  * The admin link is offered only to someone an admin page would actually let
  * in — asked the same way each of those pages asks it, so the header can't
  * advertise a 403.
  *
- * The global host has no nav: its root *is* the map, and there is nowhere else
- * on it to go. So for a viewer with no admin area its bar is the mark alone,
- * and on the tenant-unavailable page — neither host — there is nothing to put
- * in a bar at all, and it renders as nothing rather than as an empty strip.
+ * The global host has no public page to put it on — its root is the admin
+ * dashboard — so on anything but a chapter it renders as nothing rather than
+ * as an empty strip.
  */
 const { tenant, roles, user } = Astro.locals;
 
-/** Where this viewer's admin area is, or null if they haven't got one. */
-function adminPath(): string | null {
-  if (!user) return null;
-  if (tenant.kind === "global") return isGlobalAdmin(roles) ? "/admin" : null;
-  if (tenant.kind === "chapter") {
-    return accessibleAdminNav(roles, tenant.chapter.id).length > 0 ? "/admin" : null;
-  }
-  return null;
-}
-
-const adminHref = adminPath();
-
-/*
- * The mark is the organization's, so it belongs on the organization's host and
- * not on a chapter's, where the chapter's own name leads the page.
- */
-const showLogo = tenant.kind === "global";
-
 const chapter = tenant.kind === "chapter" ? tenant.chapter : null;
+
+/** Where this viewer's admin area is, or null if they haven't got one. */
+const adminHref = user && chapter && accessibleAdminNav(roles, chapter.id).length > 0 ? "/admin" : null;
 const here = Astro.url.pathname;
 
 /*
@@ -52,31 +34,14 @@ const showHomeLink = here !== "/";
 ---
 
 {
-  (showLogo || chapter || adminHref) && (
-    <header class:list={["site-header", { "with-logo": showLogo }]}>
-      {showLogo && (
-        <Link href="/" class="site-logo">
-          {/* Intrinsic size given so the bar doesn't reflow once the image
-              lands. data-skin-image lets the skin tester swap in its skin's. */}
-          <img
-            src={`/skins/${DEFAULT_SKIN}/logo-horizontal.svg`}
-            data-skin-image="logo-horizontal.svg"
-            alt="Sortition USA"
-            width="312"
-            height="64"
-          />
+  chapter && (
+    <header class="site-header">
+      {showHomeLink && (
+        <Link href="/" class="site-title">
+          {chapter.display_name}
         </Link>
       )}
-      {chapter && (
-        <>
-          {showHomeLink && (
-            <Link href="/" class="site-title">
-              {chapter.display_name}
-            </Link>
-          )}
-          <NavMenu label="Chapter" items={CHAPTER_NAV} direction="row" />
-        </>
-      )}
+      <NavMenu label="Chapter" items={CHAPTER_NAV} direction="row" />
       {adminHref && (
         <div class="site-header-actions">
           <Link href={adminHref}>Admin</Link>
@@ -97,23 +62,9 @@ const showHomeLink = here !== "/";
     padding: var(--space-3) var(--space-4);
   }
 
-  /* Keeps the admin link at the right end whether or not a logo precedes it. */
+  /* Keeps the admin link at the right end */
   .site-header-actions {
     margin-left: auto;
-  }
-
-  .site-logo {
-    display: block;
-    line-height: 0;
-  }
-
-  /* A height of its own, because the logo is an SVG with a viewBox and no
-     size: left to `auto` in a flex row it shrinks to nothing. */
-  .site-logo img {
-    display: block;
-    width: auto;
-    height: 3rem;
-    max-width: 100%;
   }
 
   /* The name is the chapter's own, so it is set in the display face like the
@@ -128,7 +79,7 @@ const showHomeLink = here !== "/";
   }
 
   @media (max-width: 640px) {
-    .site-header:not(.with-logo) {
+    .site-header {
       padding: var(--space-3);
     }
   }

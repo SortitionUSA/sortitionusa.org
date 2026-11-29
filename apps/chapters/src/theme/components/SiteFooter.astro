@@ -2,7 +2,6 @@
 import Link from "./Link.astro";
 import NavMenu from "./NavMenu.astro";
 import { DEFAULT_SKIN } from "../tokens";
-import { canAnywhere } from "../../lib/rbac/authorize";
 
 /**
  * The band at the foot of a chapter's public pages.
@@ -33,22 +32,11 @@ const CONTACT_LINKS = [
   { href: "https://sortitionusa.org/join", label: "Join Sortition USA" },
 ];
 
-const { tenant, roles, user, origins } = Astro.locals;
+const { tenant, origins } = Astro.locals;
 
-const globalOrigin = origins.global();
-
-/*
- * The chapter map is members-only (src/pages/global/index.astro), so this link
- * is offered to the two people it works for: a visitor with no session, whom
- * it lands on the login page that leads there, and someone whose role already
- * opens it. Someone signed in without a role anywhere is the one case where it
- * would answer 403, and a link that 403s is worse than no link — the same rule
- * the admin link in SiteHeader follows.
- *
- * On the global host the map is the page the reader is already on, so the link
- * is dropped rather than pointing at itself.
- */
-const showMapLink = tenant.kind !== "global" && (!user || canAnywhere(roles, "global.chapters.map.view"));
+/* The chapter map is the main website's, and public, so every reader gets the
+ * link. */
+const mapUrl = `${origins.website()}/chapters`;
 
 /** Where a chapter's own name sits in the footer, so the band says whose site
  * this is even at the bottom of a long page. */
@@ -67,7 +55,7 @@ const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : nu
           height="64"
         />
       </Link>
-      {showMapLink && <Link href={`${globalOrigin}/`}>See all Sortition USA chapters</Link>}
+      <Link href={mapUrl}>See all Sortition USA chapters</Link>
     </div>
 
     <div class="footer-column">

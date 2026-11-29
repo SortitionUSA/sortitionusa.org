@@ -8,11 +8,6 @@ DELETE FROM user_roles;
 DELETE FROM users;
 DELETE FROM chapters;
 
--- The three chapters carry state codes so the chapter map has something to
--- draw: D.C. exercises the callout (it is too small to click), and NYC being
--- members-only exercises the map listing a chapter it will then make the
--- visitor log in to read.
---
 -- DC carries a google_calendar_id and SF deliberately doesn't, so the two
 -- halves of the events page — an embedded calendar with its subscribe links,
 -- and the "nothing set up yet" state — are both reachable without a test

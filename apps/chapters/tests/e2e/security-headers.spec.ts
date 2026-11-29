@@ -59,7 +59,7 @@ test("the global admin site is covered too", async ({ browser }) => {
   await watchCspViolations(page);
   await loginAs(page, "global@example.com");
 
-  for (const path of ["/", "/admin/chapters", "/admin/roles", "/embed/chapters?chapter=nyc"]) {
+  for (const path of ["/", "/admin/chapters", "/admin/roles"]) {
     await page.goto(path);
     expect(await cspViolations(page), path).toEqual([]);
   }

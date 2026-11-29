@@ -33,7 +33,7 @@ a subdomain there, which is what makes `dc.localhost:4321` work in development,
 and no deployed hostname can end in `.localhost`.
 
 The apex (`sortitionusa.org`) is deliberately **not** routed to this Worker —
-it is the Squarespace-hosted parent org site. See the route patterns in
+it is the main website ([apps/website](../../website/)). See the route patterns in
 `wrangler.jsonc`.
 
 Adding a chapter is two steps and no deploy: create it in the global admin UI,

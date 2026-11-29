@@ -330,6 +330,16 @@ const amounts = [10, 25, 42, 100];
         el.hidden = value(rule[0]) !== rule[1];
       });
     }
+    // A link can choose the chapter: ?chapter=Michigan, as the chapters page's Sponsor buttons do.
+    const chapter = new URLSearchParams(location.search).get("chapter");
+    const option = [...form.elements.chapter.options].find(function (o) {
+      return o.value === chapter;
+    });
+    if (option) {
+      form.elements.fund.value = "chapter";
+      form.elements.chapter.value = option.value;
+    }
+
     form.addEventListener("change", sync);
     sync();
 

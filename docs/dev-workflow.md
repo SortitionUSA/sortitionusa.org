@@ -9,10 +9,9 @@ command needs installed — is in that project's CLAUDE.md and README.
 1. Cut a branch from `main`, in this checkout. Not a git worktree; ask first if
    you think a change needs one, and expect the answer to be no.
 2. Make the change, then run its checks and reviews (below) until they pass.
-3. Commit, authored as `631812+hitsthings@users.noreply.github.com`. The
-   history carries no personal address, and an environment's
-   `GIT_AUTHOR_EMAIL` overrides the repository's git config, so check
-   `git log -1 --format='%ae %ce'` after committing.
+3. Commit, authored with a GitHub noreply address
+   (`<id>+<username>@users.noreply.github.com`) so no personal email is
+   published in the history.
 4. Report the branch and the commit, and stop. Pushing is the maintainer's
    step; see [CLAUDE.md](../CLAUDE.md#never-push).
 

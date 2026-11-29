@@ -10,9 +10,8 @@ CLAUDE.md holds only what is true of that project.
 - Cut a branch from `main` in this checkout, run every check the change can
   affect, and run `/simplify`, `/code-review` and `/security-review` on
   anything non-trivial — [docs/dev-workflow.md](docs/dev-workflow.md).
-- Commits are authored as `631812+hitsthings@users.noreply.github.com`; check
-  `git log -1 --format='%ae %ce'`, because an environment's `GIT_AUTHOR_EMAIL`
-  overrides the repository's git config.
+- Commits are authored with a GitHub noreply address, so no personal email is
+  published in the history.
 - Styles come from design tokens, and tokens are data in `packages/skins`.
 
 ### Never push

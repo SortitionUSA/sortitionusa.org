@@ -14,17 +14,18 @@ are in `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 chapters, which the build reads from the shared D1 database (`src/lib/people.ts`,
 `src/lib/chapters.ts`, both through `src/lib/database.ts`), so changing one is a
 deploy of the site after a change to the database, not an edit here. Chapters
-are what the chapter sites themselves edit; the build shows only what chapters'
-own public map would, so a members-only chapter's goal, co-chairs and links,
-any link not marked public, and every email address stay out of it. It is checked and previewed per pull request (README.md,
+are what the chapter sites themselves edit, and this site's chapters page is
+the organization's one chapter map: chapters has none of its own. The build
+shows only what a chapter makes public, so a members-only chapter's goal,
+co-chairs and links, any link not marked public, and every email address stay
+out of it. The map's state outlines are generated, by
+`scripts/generate-state-paths.mjs` into `src/lib/statePaths.ts`. It is checked and previewed per pull request (README.md,
 "CI and previews"), and deployed with the other projects, per environment
 (README.md, "Staging and production").
 
 It is meant to serve the bare domain, `sortitionusa.org`. chapters' route
 (`*.sortitionusa.org/*`) never matches the bare domain, but it does match
-`www`, which should redirect to the bare domain. chapters already lets the
-bare domain frame its chapters embed (`embedParentOrigins` in
-`apps/chapters/src/lib/tenant/urls.ts`).
+`www`, which should redirect to the bare domain.
 
 ## Things that are temporary
 
@@ -49,7 +50,7 @@ variable names (`--color-1-dark` and so on) for every skin. Something only one
 skin should look like is a new field in `skin.schema.json`, not a branch in the
 template. When a style must
 beat the skin's link color, color an inner element rather than raising
-specificity (see `.tile span`).
+specificity.
 
 ## Tests
 

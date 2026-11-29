@@ -1,19 +1,15 @@
 /*
- * Regenerates src/lib/map/statePaths.ts — the projected outline of every US
+ * Regenerates src/lib/statePaths.ts — the projected outline of every US
  * state, as SVG path data.
  *
  *   node scripts/generate-state-paths.mjs
  *
- * Why generated and committed rather than computed at request time: the map
- * page is server-rendered on a Worker, and projecting 51 TopoJSON features on
- * every request would mean shipping d3-geo and a 115 kB topology into the
- * Worker bundle to produce the same bytes each time. Why not computed in the
- * browser either: `script-src 'self'` (src/middleware.ts) refuses the CDN
- * <script> tags the reference page uses, and self-hosting d3 to redraw a
- * static outline would trade a CSP we can keep for a page that needs
- * JavaScript to show anything at all.
+ * Why generated and committed rather than computed when the site is built: the
+ * outline doesn't change, so projecting 51 TopoJSON features on every build
+ * would produce the same bytes each time, and computing it in the browser would
+ * make a page that otherwise needs no JavaScript need it to show anything.
  *
- * So the geometry is a build input, not a runtime one. `us-atlas` and
+ * So the geometry is an input to the build, not a step in it. `us-atlas` and
  * `topojson-client` are devDependencies for that reason: nothing under src/
  * imports them.
  *
@@ -30,7 +26,7 @@ import { format } from "prettier";
 import { feature } from "topojson-client";
 
 const require = createRequire(import.meta.url);
-const destination = fileURLToPath(new URL("../src/lib/map/statePaths.ts", import.meta.url));
+const destination = fileURLToPath(new URL("../src/lib/statePaths.ts", import.meta.url));
 
 /**
  * How much room to leave around the outermost coastline, in viewBox units.
@@ -268,8 +264,7 @@ const banner = `/*
  *
  *   node scripts/generate-state-paths.mjs
  *
- * Consumers should import from ./states, which pairs this geometry with the
- * codes the database stores.
+ * Drawn by src/components/ChapterMap.astro.
  */`;
 
 const unformatted = [
@@ -316,6 +311,6 @@ writeFileSync(destination, source);
 
 const bytes = Buffer.byteLength(source);
 console.log(
-  `wrote src/lib/map/statePaths.ts — ${states.length} states, ${(bytes / 1024).toFixed(1)} kB, ` +
+  `wrote src/lib/statePaths.ts — ${states.length} states, ${(bytes / 1024).toFixed(1)} kB, ` +
     `viewBox "${viewBox.minX} ${viewBox.minY} ${viewBox.width} ${viewBox.height}"`,
 );

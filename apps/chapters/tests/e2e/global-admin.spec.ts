@@ -99,7 +99,8 @@ test("an active chapter links to its site and to managing it; a removed one does
   await expect(removed).toContainText("(removed)");
   await expect(removed.locator("a")).toHaveCount(0);
 
-  // The sidebar's title is the way back to the map; the menu no longer repeats it.
+  // The sidebar's title is the way back to the dashboard, which is the global
+  // host's root.
   await expect(
     page.locator(".admin-nav").getByRole("link", { name: "Sortition USA Local Chapters" }),
   ).toHaveAttribute("href", "/");

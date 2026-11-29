@@ -189,7 +189,7 @@
     "production": {
       "name": "chapters",
       // The bare apex (sortitionusa.org) is intentionally excluded — it is
-      // the Squarespace-hosted parent org site and must not be captured by
+      // the main website (apps/website) and must not be captured by
       // this Worker. Each chapter subdomain plus chapters.sortitionusa.org
       // still needs its own proxied DNS record before it resolves.
       "routes": [

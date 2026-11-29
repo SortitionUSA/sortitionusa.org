@@ -24,46 +24,6 @@ function formRequest(url: string, fields: Record<string, string>): Request {
   });
 }
 
-describe("asking for a link from the chapters embed", () => {
-  it("answers on the embed, because the login and signup pages can't be framed", async () => {
-    const chapter = await seedChapter(
-      env.DB,
-      { slug: "embed-ask", displayName: "Embed Ask" },
-      { acceptingMembers: true },
-    );
-
-    for (const purpose of ["login", "signup"]) {
-      const res = await requestMagicLinkRoute(
-        fakeContext({
-          request: formRequest("https://chapters.sortitionusa.org/api/auth/magic-link", {
-            email: `embed-${purpose}@example.com`,
-            purpose,
-            chapter: chapter.slug,
-            from: "embed",
-          }),
-          tenant: GLOBAL,
-        }) as never,
-      );
-      expect(res.status, purpose).toBe(302);
-      expect(res.headers.get("location"), purpose).toBe("/embed/chapters?sent=1&chapter=embed-ask");
-    }
-  });
-
-  it("takes no destination from the form beyond that one flag", async () => {
-    const res = await requestMagicLinkRoute(
-      fakeContext({
-        request: formRequest("https://chapters.sortitionusa.org/api/auth/magic-link", {
-          email: "embed-elsewhere@example.com",
-          purpose: "login",
-          from: "https://evil.example/",
-        }),
-        tenant: GLOBAL,
-      }) as never,
-    );
-    expect(res.headers.get("location")).toBe("/login?sent=1");
-  });
-});
-
 describe("magic link auth flow", () => {
   it("login is a no-op for an unknown email, signup creates a user and grants member", async () => {
     const chapter = await seedChapter(

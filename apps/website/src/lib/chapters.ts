@@ -138,6 +138,22 @@ export function chapterFromRow(row: ChapterRow): Chapter {
   };
 }
 
+// The level a state's chapters shade it with on the map. Its state chapter's, if it has one.
+// Otherwise, its most developed local chapter's; a local partner counts only if there is no
+// chapter, and a chapter not assessed yet only if there is nothing else.
+export function stateLevel(list: Chapter[]): Level {
+  const rank = (chapter: Chapter) =>
+    chapter.level === "Not assessed"
+      ? -2
+      : chapter.level === "Local Partner"
+        ? -1
+        : levels.indexOf(chapter.level);
+  return (
+    list.find((chapter) => chapter.scope === "state") ??
+    list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best))
+  ).level;
+}
+
 let chapters: Promise<Chapter[]> | undefined;
 
 export function getChapters(): Promise<Chapter[]> {

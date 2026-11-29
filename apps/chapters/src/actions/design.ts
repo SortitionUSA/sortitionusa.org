@@ -30,7 +30,7 @@ import {
 import { richTextToPlainText } from "../lib/richtext/render";
 import { BRAND_PALETTE } from "../theme/palette";
 import { CHAPTER_TIMEZONE_IDS } from "../lib/time/timezones";
-import { CHAPTER_STATE_CODES } from "../lib/map/states";
+import { CHAPTER_STATE_CODES } from "../lib/chapters/states";
 import { CHAPTER_LEVEL_KEYS } from "../lib/chapters/levels";
 
 const ACCENT_KEYS = BRAND_PALETTE.map((c) => c.key) as [string, ...string[]];

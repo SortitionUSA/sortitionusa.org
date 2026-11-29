@@ -71,6 +71,7 @@ describe("the origins a page links to", () => {
     const origins = tenantOrigins(url, { rootDomain: ROOT, globalSubdomain: "chapters" });
     expect(origins.chapter("nyc")).toBe("https://nyc.sortitionusa.org");
     expect(origins.global()).toBe("https://chapters.sortitionusa.org");
+    expect(origins.website()).toBe("https://sortitionusa.org");
   });
 
   it("carries the preview prefix onto every sibling", () => {
@@ -82,6 +83,8 @@ describe("the origins a page links to", () => {
     });
     expect(origins.chapter("nyc")).toBe(`https://pr42--nyc.${PREVIEWS}`);
     expect(origins.global()).toBe(`https://pr42--chapters.${PREVIEWS}`);
+    // The website isn't this app, so a preview of this app doesn't have one.
+    expect(origins.website()).toBe(`https://${PREVIEWS}`);
   });
 
   // The dev server puts every tenant on one non-default port. The scheme

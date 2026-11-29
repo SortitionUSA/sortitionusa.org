@@ -8,14 +8,14 @@
 
 /**
  * Names this app already gives a meaning. `www` resolves to the root
- * (src/lib/tenant/resolve.ts), which is the organization's Squarespace site
- * and the parent the chapters embed trusts (embedParentOrigins) — a chapter
- * there would be unreachable, and a record pointing it at us would hand
- * Squarespace's address to a chapter. The global host's own label is passed
- * in rather than listed, because it is configuration.
+ * (src/lib/tenant/resolve.ts), which is the organization's main website
+ * (apps/website) — a chapter there would be unreachable, and a record
+ * pointing it at us would hand the website's address to a chapter. The global
+ * host's own label is passed in rather than listed, because it is
+ * configuration.
  *
- * `local` is listed because bookmarks, sent emails and pasted embed snippets
- * name it as the global host. A chapter there would receive visitors expecting
+ * `local` is listed because bookmarks and sent emails name it as the global
+ * host. A chapter there would receive visitors expecting
  * Sortition USA's admin site and sign-in.
  */
 const APP_NAMES = ["www", "local"];

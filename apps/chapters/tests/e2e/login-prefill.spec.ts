@@ -35,13 +35,3 @@ test("the login page cannot be cached or loaded by another origin", async ({ bro
   expect(headers["content-security-policy"]).toContain("frame-ancestors 'self'");
   expect(headers["x-frame-options"]).toBe("SAMEORIGIN");
 });
-
-test("the embed's sign-in form does not borrow the remembered address", async ({ browser }) => {
-  const context = await chapterContext(browser, "dc");
-  const page = await context.newPage();
-  await loginAs(page, "admin@example.com");
-  await page.context().clearCookies({ name: "__Host-session" });
-
-  await page.goto(`${GLOBAL_ORIGIN}/embed/chapters?chapter=nyc`);
-  await expect(page.locator("[data-embed-email]")).toHaveValue("");
-});

@@ -59,13 +59,6 @@ export default defineConfig({
         // what the fixtures and helpers document, and this flag is browser-wide
         // housekeeping, not a substitute.
         "--ignore-certificate-errors",
-        // Local Network Access refuses a public page reaching a loopback
-        // address. Every tenant here is loopback, and the one "public" page is
-        // the stand-in for the organization's site that frames the chapters
-        // embed (tests/e2e/chapters-embed.spec.ts), served by the test itself.
-        // In production both ends are public, so the check has nothing to say
-        // about the thing under test — only about the test's topology.
-        "--disable-features=LocalNetworkAccessChecks",
       ],
     },
   },

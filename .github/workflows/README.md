@@ -9,6 +9,7 @@ project's paths, and documents itself in the project's own docs.
 | `chapters-`, `_chapters-` | [apps/chapters](../../apps/chapters/)         | [docs/workflows.md](../../apps/chapters/docs/workflows.md) |
 | `website-`, `_website-`   | [apps/website](../../apps/website/)           | [README.md](../../apps/website/README.md#ci-and-previews)  |
 | `skins-`                  | [packages/skins](../../packages/skins/)       | [README.md](../../packages/skins/README.md)                |
+| `astro-`                  | [packages/astro](../../packages/astro/)       | [README.md](../../packages/astro/README.md)                |
 | `database-`, `_database-` | [packages/database](../../packages/database/) | [README.md](../../packages/database/README.md)             |
 | none                      | every project, per environment                | below                                                      |
 

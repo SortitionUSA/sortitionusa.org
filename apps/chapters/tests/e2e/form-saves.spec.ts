@@ -37,7 +37,8 @@ test("Design renders the chapter it just saved", async ({ browser }) => {
 
   // The accent comes from the chapter row by way of AdminLayout, so it is the
   // half of this a re-read in the page's own frontmatter would still miss.
-  await expect(page.locator("html")).toHaveAttribute("style", /#8c2f22/);
+  // Clay is the skin's fourth color group.
+  await expect(page.locator("html")).toHaveAttribute("style", /--color-accent: var\(--color-4-dark\)/);
 
   // An uploaded photo is the sharpest version of the bug: the previous key is
   // deleted from R2 as the new one is written, so a stale render doesn't just

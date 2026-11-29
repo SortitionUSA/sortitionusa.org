@@ -4,6 +4,7 @@
   "exclude": ["dist"],
   "compilerOptions": {
     "strict": true,
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+    "paths": { "@sortitionusa/astro/*": ["../../packages/astro/src/*"] }
   }
 }

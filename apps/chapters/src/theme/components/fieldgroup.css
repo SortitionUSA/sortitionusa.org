@@ -13,7 +13,7 @@
 .field-group {
   display: flex;
   flex-direction: column;
-  gap: var(--field-label-gap);
+  gap: var(--control-label-gap);
 }
 
 /*
@@ -88,5 +88,5 @@
  * rather than a number someone re-measures after every change to either.
  */
 .field-row > .btn {
-  margin-bottom: calc((var(--control-height) - var(--button-height)) / 2);
+  margin-bottom: calc((var(--control-height) - var(--control-button-height)) / 2);
 }

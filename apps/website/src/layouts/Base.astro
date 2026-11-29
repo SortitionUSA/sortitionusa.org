@@ -1,12 +1,13 @@
 ---
+import "@sortitionusa/astro/styles/base.css";
 import "../styles/site.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
-import SkinTester from "../components/SkinTester.astro";
-import { skins, defaultSkin } from "../lib/skins";
+import SkinHead from "@sortitionusa/astro/skins/SkinHead.astro";
+import SkinTester from "@sortitionusa/astro/skins/SkinTester.astro";
+import { defaultSkin } from "../lib/skins";
 
 const { title } = Astro.props;
-const slugs = skins.map(({ slug }) => slug);
 ---
 
 <!doctype html>
@@ -15,25 +16,10 @@ const slugs = skins.map(({ slug }) => slug);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <title>{title}</title>
-    <link id="skin-icon" rel="icon" type="image/svg+xml" href={`/skins/${defaultSkin}/favicon.svg`} />
-    <link id="skin-css" rel="stylesheet" href={`/skins/${defaultSkin}/skin.css`} />
-    <!-- TEMPORARY, for skin testing: use ?skin=, then the last skin picked, before first paint. -->
-    <script is:inline define:vars={{ slugs }}>
-      let saved;
-      try {
-        saved = localStorage.getItem("skin");
-      } catch {
-        // Blocked storage only means the default skin shows.
-      }
-      const skin = [new URLSearchParams(location.search).get("skin"), saved].find((s) => slugs.includes(s));
-      if (skin) {
-        document.documentElement.dataset.skin = skin;
-        document.getElementById("skin-css").href = `/skins/${skin}/skin.css`;
-      }
-    </script>
+    <SkinHead skin={defaultSkin} />
   </head>
   <body>
-    <SkinTester />
+    <SkinTester skin={defaultSkin} />
     <Header />
     <main>
       <slot />

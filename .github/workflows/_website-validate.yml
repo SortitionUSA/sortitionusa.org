@@ -34,9 +34,16 @@ jobs:
         with:
           node-version-file: apps/website/.nvmrc
           cache: npm
-          cache-dependency-path: apps/website/package-lock.json
+          cache-dependency-path: |
+            apps/website/package-lock.json
+            packages/astro/package-lock.json
 
       - run: npm ci
+
+      # The components the app imports from packages/astro are typechecked
+      # against that package's own astro, so it needs installing too.
+      - run: npm ci
+        working-directory: packages/astro
 
       - run: npm run ci
 

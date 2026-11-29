@@ -497,7 +497,12 @@ the browser's own `securitypolicyviolation` events across the app, because a
 page that reintroduces an inline script or style still looks fine locally while
 the browser blocks it in production.
 
-The rest of the policy is `img-src`, `font-src` and `connect-src` on `'self'`,
+`style-src` and `font-src` each admit one other host, because the skins name
+Google Fonts families and a skin's stylesheet imports them:
+`https://fonts.googleapis.com` for the stylesheet and `https://fonts.gstatic.com`
+for the files. Neither can run script.
+
+The rest of the policy is `img-src` and `connect-src` on `'self'`,
 `object-src 'none'`, `base-uri 'none'` — an injected `<base>` would silently
 repoint every relative form action and link, the login POST included — and
 `frame-ancestors 'self'` (the account-switch page narrows its own copy to

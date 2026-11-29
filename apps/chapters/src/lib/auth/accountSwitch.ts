@@ -61,9 +61,7 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
   // for style attributes, where the font stack's quotes would end the
   // attribute. getBrandColor falls back to the default for an unknown key,
   // the same resolution BaseLayout does.
-  const theme = prompt.accentKey ? getBrandColor(prompt.accentKey) : null;
-  const accent = theme?.hex ?? TOKENS["--color-accent"];
-  const accentHover = theme?.hoverHex ?? TOKENS["--color-accent-hover"];
+  const accent = prompt.accentKey ? getBrandColor(prompt.accentKey).hex : TOKENS["--color-accent"];
   const html = `<!doctype html>
 <html lang="en">
   <head>
@@ -76,25 +74,26 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
         margin: 0;
         background: ${TOKENS["--color-background"]};
         color: ${TOKENS["--color-text"]};
-        font-family: ${TOKENS["--font-sans"]};
+        font-family: ${TOKENS["--font-body"]};
         line-height: ${TOKENS["--line-height-body"]};
         -webkit-font-smoothing: antialiased;
       }
-      main { max-width: 420px; margin: 0 auto; padding: 4rem 1rem; }
+      main { max-width: 420px; margin: 0 auto; padding: ${TOKENS["--space-6"]} ${TOKENS["--space-3"]}; }
       h1 {
-        font-family: ${TOKENS["--font-display"]};
-        font-size: 1.5rem;
-        line-height: 1.15;
-        letter-spacing: -0.025em;
+        color: ${TOKENS["--color-heading"]};
+        font-family: ${TOKENS["--font-head"]};
+        font-size: ${TOKENS["--font-size-h2"]};
+        line-height: ${TOKENS["--line-height-heading"]};
+        letter-spacing: ${TOKENS["--letter-spacing-heading"]};
       }
       .card {
         background: ${TOKENS["--color-surface"]};
         border: 1px solid ${TOKENS["--color-border"]};
         border-radius: ${TOKENS["--radius-lg"]};
-        padding: 1rem;
+        padding: ${TOKENS["--space-3"]};
       }
       .email { font-weight: 600; overflow-wrap: anywhere; }
-      form { margin-top: 1.5rem; }
+      form { margin-top: ${TOKENS["--space-4"]}; }
       button {
         font: inherit;
         padding: 0.6rem 1.2rem;
@@ -104,8 +103,8 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
         color: ${TOKENS["--color-accent-contrast"]};
         cursor: pointer;
       }
-      button:hover { background: ${accentHover}; }
-      .cancel { display: inline-block; margin-top: 1rem; color: ${accent}; }
+      button:hover { background: ${TOKENS["--color-accent-hover"]}; }
+      .cancel { display: inline-block; margin-top: ${TOKENS["--space-3"]}; color: ${accent}; }
     </style>
   </head>
   <body>

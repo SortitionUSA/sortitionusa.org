@@ -29,11 +29,11 @@ bare domain frame its chapters embed (`embedParentOrigins` in
 
 ## Things that are temporary
 
-- **Skins.** Each folder in `packages/skins` is a complete visual theme, chosen
-  by the yellow testing banner (`src/components/SkinTester.astro`) and listed on
-  `/skins`. Once the organization picks one, the banner, `/skins`, the inline
-  skin-picking script in `Base.astro`, and the unused skins go — from this site.
-  Whether they leave `packages/skins` is for the other projects using them.
+- **Skin testing.** Each folder in `packages/skins` is a complete visual theme,
+  chosen by the yellow testing banner (`packages/astro`'s `SkinTester.astro`)
+  and listed on `/skins`, `SkinSample.astro` showing each. Once the
+  organization picks one, the banner, `/skins` and the unused skins go, from
+  every site that tests them.
 - **Placeholder pages.** `/act` and `/coming-soon` stand in for pages not built
   yet; menu items point at them from `src/components/Header.astro`. The Act
   items (Join, Subscribe, Invite, Shop, Donate) will live on Squarespace at
@@ -41,16 +41,12 @@ bare domain frame its chapters embed (`embedParentOrigins` in
 
 ## Styling rules
 
-`src/styles/site.css` holds layout shared by every skin, inside
-`@layer site` so any skin rule wins without needing more specificity. A skin is
-data (`packages/skins`), rendered into its stylesheet by `skinCss()` in
-`src/lib/skinFiles.ts`: the colors and fonts come from the skin, and the
-component looks drawn from them are written once there, through the same
-variable names (`--color-1-dark` and so on) for every skin. Something only one
-skin should look like is a new field in `skin.schema.json`, not a branch in the
-template. When a style must
-beat the skin's link color, color an inner element rather than raising
-specificity (see `.tile span`).
+Every value is a token from the skin, per the repository's
+[design system](../../docs/design-system.md). `src/styles/site.css` holds this
+site's layout and components, in `@layer site`, after `packages/astro`'s
+`base.css`. The default skin is `src/lib/skins.ts`. When a style must beat a
+link's color, color an inner element rather than raising specificity (see
+`.tile span`).
 
 ## Tests
 

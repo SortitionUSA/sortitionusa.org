@@ -1,6 +1,10 @@
 ---
-import "../theme/tokens.css";
+import "@sortitionusa/astro/styles/base.css";
+import "../theme/global.css";
+import SkinHead from "@sortitionusa/astro/skins/SkinHead.astro";
+import SkinTester from "@sortitionusa/astro/skins/SkinTester.astro";
 import { accentStyle } from "../theme/palette";
+import { DEFAULT_SKIN } from "../theme/tokens";
 
 interface Props {
   title: string;
@@ -17,17 +21,18 @@ const accent = accentKey ? accentStyle(accentKey) : undefined;
   app-wide `style-src 'self'` (src/middleware.ts) refuses inline <style>
   elements. Attributes are HTML-escaped, unlike the `set:html` this replaced.
 
-  accentStyle() emits all three accent properties together — base, hover and
-  soft wash. Overriding only the base leaves a themed chapter hovering to the
-  default green, which is the kind of thing nobody notices until a screenshot.
+  accentStyle() emits all three accent properties together, each pointing at
+  the skin's own color group, so the accent follows the skin being shown.
 -->
-<html lang="en" style={accent}>
+<html lang="en" style={accent} data-skin={DEFAULT_SKIN}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
+    <SkinHead skin={DEFAULT_SKIN} />
   </head>
   <body>
+    <SkinTester skin={DEFAULT_SKIN} />
     <slot />
   </body>
 </html>

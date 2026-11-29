@@ -1,43 +1,43 @@
+import { groupVariable, skinNamed } from "@sortitionusa/astro/skins/index";
+import { DEFAULT_SKIN } from "./tokens";
+
 /**
- * The accent colours a chapter can choose between. Admins/Editors pick one key
- * per chapter (chapters.theme_accent_key); everything else in the visual theme
- * (src/theme/tokens.css) stays fixed. Adding an entry here is the whole change
- * — it appears in the Design admin page, in BaseLayout, and on the sign-in
- * confirmation page with no other edit.
+ * The accents a chapter can choose between. Admins/Editors pick one key per
+ * chapter (chapters.theme_accent_key); everything else in the visual theme
+ * comes from the skin. An accent is one of the skin's color groups, so a
+ * chapter's choice follows whichever skin is showing, and the default skin's
+ * first four groups are the four accents the chapter sites have always
+ * offered. The keys are what the database stores, so they outlive the labels.
  *
- * Three values per accent, not one, because the accent is used three ways: as a
- * fill, as a hovered fill, and as a wash behind accent-coloured text. A chapter
- * that overrode only the base would hover to the default green.
- *
- * The values come from sortitionusa.org/chapter-map — see
- * docs/design-system.md. `default` is the reference's own hand-picked accent;
- * the rest follow the rule that reproduces it: hover is the base at +8 points
- * of HSL lightness, soft is the base's hue at 92.5% lightness with saturation
- * capped at 30%.
- *
- * Every base clears 4.5:1 against --color-accent-contrast (white), which is
- * what makes it safe for a handler to use any of them as a button fill without
- * checking. tests/unit/theme-contrast.spec.ts enforces that, so the map's
- * lighter tiering colours and the gold from the wordmark can't be added here
- * by mistake — gold is --color-highlight and carries dark text instead.
+ * Every offered group's dark shade clears 4.5:1 under white text on the
+ * default skin, which is what makes it safe for a handler to use any of them
+ * as a button fill without checking. tests/unit/theme-contrast.spec.ts
+ * enforces that.
  */
+const ACCENT_GROUPS = [
+  ["default", 1],
+  ["pine", 2],
+  ["teal", 3],
+  ["clay", 4],
+] as const;
+
 export interface BrandColor {
   key: string;
   label: string;
-  /** Fills, link text, active states. */
+  /** The skin's color group, 1 to 5. */
+  group: number;
+  /** Fills, link text, active states, on the default skin. */
   hex: string;
-  /** The same fill, hovered. */
-  hoverHex: string;
-  /** A pale wash of the same hue, for tags and hovered rows. */
+  /** A pale wash of the same hue, for tags and hovered rows, on the default skin. */
   softHex: string;
 }
 
-export const BRAND_PALETTE: BrandColor[] = [
-  { key: "default", label: "Chapter Green", hex: "#2d5f3a", hoverHex: "#3a7a4d", softHex: "#e8f0ea" },
-  { key: "pine", label: "Deep Pine", hex: "#2d4d44", hoverHex: "#3c675b", softHex: "#e7f1ee" },
-  { key: "teal", label: "Civic Teal", hex: "#1b5e6e", hoverHex: "#237a8f", softHex: "#e6eff2" },
-  { key: "clay", label: "Clay", hex: "#8c2f22", hoverHex: "#ad3a2a", softHex: "#f2e8e6" },
-];
+const { skin } = skinNamed(DEFAULT_SKIN);
+
+export const BRAND_PALETTE: BrandColor[] = ACCENT_GROUPS.map(([key, group]) => {
+  const colors = skin.colors[group - 1]!;
+  return { key, label: colors.name, group, hex: colors.dark, softHex: colors.lightest };
+});
 
 export function getBrandColor(key: string): BrandColor {
   return BRAND_PALETTE.find((c) => c.key === key) ?? BRAND_PALETTE[0]!;
@@ -46,17 +46,16 @@ export function getBrandColor(key: string): BrandColor {
 /**
  * The chapter accent as declarations for a `style` attribute on <html>.
  *
- * All three properties travel together for the reason above, and they travel
- * from one place so BaseLayout and the sign-in confirmation page — which is
- * built outside Astro and never sees BaseLayout — can't drift into overriding
- * different subsets. Hex literals only, so there is nothing here that needs
- * escaping before it reaches an attribute.
+ * Each points at the skin's own variable rather than a hex, so the accent
+ * follows the skin. All three travel together, from one place, so a chapter
+ * that repoints the accent can't keep the default's wash. Nothing here comes
+ * from input, so there is nothing to escape before it reaches an attribute.
  */
 export function accentStyle(key: string): string {
-  const accent = getBrandColor(key);
+  const { group } = getBrandColor(key);
   return [
-    `--color-accent: ${accent.hex}`,
-    `--color-accent-hover: ${accent.hoverHex}`,
-    `--color-accent-soft: ${accent.softHex}`,
+    `--color-accent: var(${groupVariable(group, "dark")})`,
+    `--color-accent-light: var(${groupVariable(group, "light")})`,
+    `--color-accent-soft: var(${groupVariable(group, "lightest")})`,
   ].join("; ");
 }

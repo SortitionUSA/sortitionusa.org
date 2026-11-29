@@ -1,6 +1,7 @@
 ---
 import Link from "./Link.astro";
 import NavMenu from "./NavMenu.astro";
+import { DEFAULT_SKIN } from "../tokens";
 import { canAnywhere } from "../../lib/rbac/authorize";
 
 /**
@@ -58,7 +59,13 @@ const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : nu
   <div class="footer-inner">
     <div class="footer-brand">
       <Link href="https://sortitionusa.org" class="footer-logo">
-        <img src="/logo.png" alt="Sortition USA" width="1500" height="529" />
+        <img
+          src={`/skins/${DEFAULT_SKIN}/logo-horizontal.svg`}
+          data-skin-image="logo-horizontal.svg"
+          alt="Sortition USA"
+          width="312"
+          height="64"
+        />
       </Link>
       {showMapLink && <Link href={`${globalOrigin}/`}>See all Sortition USA chapters</Link>}
     </div>
@@ -104,11 +111,11 @@ const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : nu
   }
 
   /*
-    Wider than --max-width: the reference runs its footer to the full page
-    gutter, and four columns inside an 840px column would be four narrow ones.
+    Wider than --width-text: the reference runs its footer to the full page
+    gutter, and four columns inside the text column would be four narrow ones.
   */
   .footer-inner {
-    max-width: 1100px;
+    max-width: var(--width-page);
     margin: 0 auto;
     display: grid;
     grid-template-columns: 1fr 1fr 2fr 1fr;
@@ -130,12 +137,12 @@ const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : nu
     margin-bottom: var(--space-2);
   }
 
+  /* A height of its own: the logo is an SVG with a viewBox and no size. */
   .footer-logo img {
     display: block;
     width: auto;
-    height: auto;
+    height: 3rem;
     max-width: 100%;
-    max-height: 72px;
   }
 
   /* The link runs carry the footer: standing alone in a column, at this size,
@@ -150,8 +157,7 @@ const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : nu
     max-width: 52ch;
   }
 
-  /* Mid-sentence, colour alone isn't an affordance — see the note on a:hover
-     in tokens.css. It also declines the weight the link runs take: bolding a
+  /* Mid-sentence, colour alone isn't an affordance. It also declines the weight the link runs take: bolding a
      word inside a sentence reads as emphasis rather than as a link. The legal
      pair below is a run of links rather than prose, so it stays with them. */
   .footer-about p:not(.footer-legal) :global(a) {
@@ -166,7 +172,7 @@ const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : nu
   }
 
   .footer-chapter {
-    max-width: 1100px;
+    max-width: var(--width-page);
     margin: var(--space-5) auto 0;
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-border);

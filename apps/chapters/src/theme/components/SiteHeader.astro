@@ -1,5 +1,6 @@
 ---
 import Link from "./Link.astro";
+import { DEFAULT_SKIN } from "../tokens";
 import NavMenu from "./NavMenu.astro";
 import { accessibleAdminNav, isGlobalAdmin } from "../../lib/rbac/authorize";
 import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
@@ -55,10 +56,15 @@ const showHomeLink = here !== "/";
     <header class:list={["site-header", { "with-logo": showLogo }]}>
       {showLogo && (
         <Link href="/" class="site-logo">
-          {/* Intrinsic size given so the 160px-tall bar doesn't reflow once
-              the image lands; the file carries its own margin, which is why
-              the bar itself needs almost no padding. */}
-          <img src="/logo.png" alt="Sortition USA" width="1500" height="529" />
+          {/* Intrinsic size given so the bar doesn't reflow once the image
+              lands. data-skin-image lets the skin tester swap in its skin's. */}
+          <img
+            src={`/skins/${DEFAULT_SKIN}/logo-horizontal.svg`}
+            data-skin-image="logo-horizontal.svg"
+            alt="Sortition USA"
+            width="312"
+            height="64"
+          />
         </Link>
       )}
       {chapter && (
@@ -88,17 +94,7 @@ const showHomeLink = here !== "/";
     background: var(--color-surface);
     border-bottom: 1px solid var(--color-border);
     font-size: var(--font-size-sm);
-    /* A chapter's bar carries text rather than a 160px image, so it takes the
-       page's own padding; only the logo bar gets the marketing site's. */
     padding: var(--space-3) var(--space-4);
-  }
-
-  /* Sizing follows the marketing site's header (see
-     docs/design-system.md#header): a logo capped at 160px with barely any
-     padding around it, 45px once there isn't room for that. The padding is
-     that small on purpose — the image carries its own margin. */
-  .site-header.with-logo {
-    padding: 0.1vw 3vw;
   }
 
   /* Keeps the admin link at the right end whether or not a logo precedes it. */
@@ -111,29 +107,24 @@ const showHomeLink = here !== "/";
     line-height: 0;
   }
 
+  /* A height of its own, because the logo is an SVG with a viewBox and no
+     size: left to `auto` in a flex row it shrinks to nothing. */
   .site-logo img {
     display: block;
     width: auto;
-    height: auto;
+    height: 3rem;
     max-width: 100%;
-    max-height: 160px;
   }
 
   /* The name is the chapter's own, so it is set in the display face like the
      headings are — but at body size, because it names the site rather than the
      page. */
   .site-title {
-    font-family: var(--font-display);
+    font-family: var(--font-head);
     font-weight: 700;
     font-size: var(--font-size-base);
     letter-spacing: var(--letter-spacing-heading);
     color: var(--color-text);
-  }
-
-  @media (max-width: 767px) {
-    .site-logo img {
-      max-height: 45px;
-    }
   }
 
   @media (max-width: 640px) {

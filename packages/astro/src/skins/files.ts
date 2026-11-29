@@ -1,4 +1,4 @@
-// Renders a skin's data (packages/skins) into the files the site links to. Pure, so
+// Renders a skin's data (packages/skins) into the files a site links to. Pure, so
 // tests can render a skin without a build.
 
 export const SHADES = ["dark", "base", "light", "lightest"] as const;
@@ -20,6 +20,9 @@ export const GRAYS = [
   "white",
 ] as const;
 
+type Shade = (typeof SHADES)[number];
+type Gray = (typeof GRAYS)[number];
+
 export interface Font {
   family: string;
   // Empty for a family that comes in one weight, which Google Fonts is asked for without one.
@@ -32,9 +35,12 @@ export interface Skin {
   fonts: { head: Font; body: Font };
   headingWeight: number;
   buttonRadius: string;
-  colors: ({ name: string } & Record<(typeof SHADES)[number], string>)[];
-  grays: Record<(typeof GRAYS)[number], string>;
+  colors: ({ name: string } & Record<Shade, string>)[];
+  grays: Record<Gray, string>;
 }
+
+// packages/skins/tokens.json: groups of values, nested at most one level further.
+export type Tokens = Record<string, Record<string, string | Record<string, string>>>;
 
 interface Word {
   // The two grays logo.schema.json allows a word.
@@ -54,6 +60,86 @@ export interface Mark {
   rings: { x: number; y: number; color: number }[][];
 }
 
+/*
+ * What each part of a page is drawn in, the same for every skin. Components read these names
+ * wherever one fits, so a skin restyles a page through its palette alone. The page is tinted
+ * and its cards white, so a card separates from the ground on a 1px border. Hovering the
+ * accent goes to ink, because a skin's lighter shades are too light to carry white text. The
+ * chrome is the dark band a site's header and footer sit on.
+ */
+type Ref = Gray | [group: number, shade: Shade];
+export const ROLES: Record<string, Ref> = {
+  "--color-background": "snow",
+  "--color-surface": "white",
+  "--color-text": "charcoal",
+  "--color-heading": "ink",
+  "--color-text-muted": "graphite",
+  "--color-border": "mist",
+  "--color-accent": [1, "dark"],
+  "--color-accent-hover": "ink",
+  "--color-accent-light": [1, "light"],
+  "--color-accent-soft": [1, "lightest"],
+  "--color-accent-contrast": "white",
+  "--color-chrome": "charcoal",
+  "--color-chrome-border": "jet",
+  "--color-chrome-text": "white",
+};
+
+export const groupVariable = (group: number, shade: Shade) =>
+  `--color-${group}${shade === "base" ? "" : `-${shade}`}`;
+
+const refVariable = (ref: Ref) => (typeof ref === "string" ? `--${ref}` : groupVariable(...ref));
+
+function refValue(skin: Skin, ref: Ref): string {
+  if (typeof ref === "string") return skin.grays[ref];
+  const [group, shade] = ref;
+  const colors = skin.colors[group - 1];
+  if (!colors) throw new Error(`${skin.name} has no color group ${group}`);
+  return colors[shade];
+}
+
+const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+// Each token's custom property is its path in kebab case, with a key of `default` dropped:
+// fontSize.h1 is --font-size-h1, radius.default is --radius.
+export function tokenVariables(tokens: Tokens): [name: string, value: string][] {
+  const walk = (path: string[], value: unknown): [string, string][] =>
+    typeof value === "string"
+      ? [
+          [
+            `--${path
+              .filter((key) => key !== "default")
+              .map(kebab)
+              .join("-")}`,
+            value,
+          ],
+        ]
+      : Object.entries(value as object).flatMap(([key, inner]) => walk([...path, key], inner));
+  return Object.entries(tokens).flatMap(([group, values]) => walk([group], values));
+}
+
+const fontStack = (family: string) => `"${family}", system-ui, sans-serif`;
+
+// Every custom property a skin defines besides its palette, as literal values, for HTML
+// built as a string where a var() can't resolve: email, and pages outside Astro's pipeline.
+export function literalTheme(skin: Skin, tokens: Tokens): Record<string, string> {
+  const theme: Record<string, string> = {
+    ...Object.fromEntries(Object.entries(ROLES).map(([name, ref]) => [name, refValue(skin, ref)])),
+    ...Object.fromEntries(tokenVariables(tokens)),
+    "--font-head": fontStack(skin.fonts.head.family),
+    "--font-body": fontStack(skin.fonts.body.family),
+    "--heading-weight": String(skin.headingWeight),
+    "--button-radius": skin.buttonRadius,
+  };
+  // A token may be written over a role, like the focus ring over the accent's wash.
+  return Object.fromEntries(
+    Object.entries(theme).map(([name, value]) => [
+      name,
+      value.replace(/var\((--[a-z0-9-]+)\)/g, (written, inner: string) => theme[inner] ?? written),
+    ]),
+  );
+}
+
 export function fontsUrl({ head, body }: Skin["fonts"]): string {
   const weights = new Map<string, Set<number>>();
   for (const { family, weights: own } of [head, body]) {
@@ -66,15 +152,17 @@ export function fontsUrl({ head, body }: Skin["fonts"]): string {
   return `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f}`).join("&")}&display=swap`;
 }
 
-export function skinCss(skin: Skin): string {
-  const shadeSuffix = { dark: "-dark", base: "", light: "-light", lightest: "-lightest" };
+// Only custom properties: what an element looks like is written once, over these names,
+// in ../styles/base.css and the components.
+export function skinCss(skin: Skin, tokens: Tokens): string {
   const groups = skin.colors.map((group, i) =>
     [
       `  /* Color ${i + 1}: ${group.name} */`,
-      ...SHADES.map((shade) => `  --color-${i + 1}${shadeSuffix[shade]}: ${group[shade]};`),
+      ...SHADES.map((shade) => `  ${groupVariable(i + 1, shade)}: ${group[shade]};`),
     ].join("\n"),
   );
-  const font = (family: string) => `"${family}", system-ui, sans-serif`;
+  const declarations = (entries: [string, string][]) =>
+    entries.map(([name, value]) => `  ${name}: ${value};`).join("\n");
 
   return `/* ${skin.name} (style guide ${skin.styleGuide.letter}) */
 
@@ -86,108 +174,17 @@ ${groups.join("\n\n")}
   /* Grayscale */
 ${GRAYS.map((gray) => `  --${gray}: ${skin.grays[gray]};`).join("\n")}
 
-  /* Type */
-  --font-head: ${font(skin.fonts.head.family)};
-  --font-body: ${font(skin.fonts.body.family)};
-}
+  /* Type and shape */
+  --font-head: ${fontStack(skin.fonts.head.family)};
+  --font-body: ${fontStack(skin.fonts.body.family)};
+  --heading-weight: ${skin.headingWeight};
+  --button-radius: ${skin.buttonRadius};
 
-body {
-  background: var(--white);
-  color: var(--charcoal);
-  font: 1.125rem/1.5 var(--font-body);
-}
+  /* Roles */
+${declarations(Object.entries(ROLES).map(([name, ref]) => [name, `var(${refVariable(ref)})`]))}
 
-h1,
-h2,
-h3 {
-  color: var(--ink);
-  font-family: var(--font-head);
-  font-weight: ${skin.headingWeight};
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-h1 {
-  font-size: 2.5rem;
-}
-h2 {
-  font-size: 1.75rem;
-}
-h3 {
-  font-size: 1.25rem;
-}
-
-a {
-  color: var(--color-1-dark);
-}
-
-/* Buttons */
-.button {
-  display: inline-block;
-  padding: 0.6em 1.2em;
-  border: 2px solid var(--color-1-dark);
-  border-radius: ${skin.buttonRadius};
-  background: var(--color-1-dark);
-  color: var(--white);
-  font: 700 1rem/1.2 var(--font-body);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.button:hover {
-  border-color: var(--ink);
-  background: var(--ink);
-}
-
-.button.secondary {
-  background: var(--white);
-  color: var(--color-1-dark);
-}
-
-.button.secondary:hover {
-  background: var(--color-1-lightest);
-  border-color: var(--color-1-dark);
-}
-
-/* Site header: dark, with the dark logo. Dropdowns keep a white panel and dark text. */
-.site-header {
-  border-bottom: 1px solid var(--jet);
-  background: var(--charcoal);
-}
-.menu summary,
-.menu > ul > li > a {
-  color: var(--white);
-}
-.menu ul ul a {
-  color: var(--ink);
-}
-.menu > ul > li > a,
-.menu summary {
-  font-weight: 700;
-}
-.menu summary:hover,
-.menu > ul > li > a:hover {
-  color: var(--color-1-light);
-}
-.menu ul ul a:hover {
-  color: var(--color-1-dark);
-}
-.menu ul ul {
-  border: 1px solid var(--mist);
-  background: var(--white);
-}
-
-/* Site footer: dark, like the header. */
-.site-footer {
-  border-top: 1px solid var(--jet);
-  background: var(--charcoal);
-  color: var(--white);
-}
-.site-footer a:not(.button) {
-  color: var(--white);
-}
-.site-footer a:not(.button):hover {
-  color: var(--color-1-light);
+  /* Tokens */
+${declarations(tokenVariables(tokens))}
 }
 `;
 }

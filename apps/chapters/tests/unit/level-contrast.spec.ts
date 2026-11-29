@@ -65,7 +65,7 @@ describe("every level badge is readable", () => {
  * signal. See ChapterMap.astro.
  */
 describe("the map says whether a state has a chapter at all", () => {
-  const outline = TOKENS["--color-text"];
+  const outline = TOKENS["--color-heading"];
 
   it("outlines a chapter state clearly against the no-chapter grey", () => {
     expect(contrast(outline, NO_CHAPTER_FILL)).toBeGreaterThanOrEqual(NON_TEXT);

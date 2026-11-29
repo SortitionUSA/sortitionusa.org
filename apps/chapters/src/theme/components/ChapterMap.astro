@@ -282,7 +282,7 @@ const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 46, height: 2
    * labelled badge on every chapter in the list below.
    */
   .state.on {
-    stroke: var(--color-text);
+    stroke: var(--color-heading);
     /* Heavier than the 1.2 hairline it replaces, and it has to be: a stroke
        straddles its path, so at the widths this map is read at 1.2 leaves
        about half a pixel of outline on each side and washes out to nothing
@@ -305,7 +305,7 @@ const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 46, height: 2
   }
 
   a:focus-visible .state.on {
-    stroke: var(--color-text);
+    stroke: var(--color-heading);
     /* Clear of the 1.8 every chapter state already carries, or focus would be
        indistinguishable from the presence outline. */
     stroke-width: 3.5;
@@ -335,8 +335,8 @@ const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 46, height: 2
      each level names the ink that clears AA on its own fill. */
   .dc-callout text {
     fill: var(--level-on-fill);
-    font-family: var(--font-sans);
-    font-size: 11px;
+    font-family: var(--font-body);
+    font-size: var(--font-size-eyebrow);
     font-weight: 700;
   }
 

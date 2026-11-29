@@ -21,12 +21,12 @@ describe("the magic-link email", () => {
   it("doesn't let the font stack's quotes close a style attribute", () => {
     const html = render();
 
-    // --font-sans contains "Segoe UI" double-quoted, as a stylesheet would.
+    // --font-body contains "DM Sans" double-quoted, as a stylesheet would.
     // Interpolated raw into style="..." that ends the attribute and spills
     // the rest of the declaration into the tag as bare attributes — which
     // renders as an unstyled email rather than an error anyone would notice.
-    expect(html).not.toContain('"Segoe UI"');
-    expect(html).toContain("'Segoe UI'");
+    expect(html).not.toContain('"DM Sans"');
+    expect(html).toContain("'DM Sans'");
   });
 
   it("shows the destination as the text of the link that points to it", () => {

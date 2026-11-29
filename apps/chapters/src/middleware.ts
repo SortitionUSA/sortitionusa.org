@@ -92,6 +92,11 @@ function isAlignableRequest(request: Request, url: URL): boolean {
  * send the session into that frame. That is why the exception is one page,
  * chosen in route() below, rather than a wider policy.
  *
+ * The skins (packages/skins) name Google Fonts families, and a skin's
+ * stylesheet imports them from Google: style-src admits that one stylesheet
+ * host and font-src the one host it serves the files from. Neither can run
+ * script, so script-src stays 'self' alone.
+ *
  * frame-src names the one thing a chapter page now embeds: its own linked
  * Google Calendar (src/lib/events/googleCalendar.ts). Scoped to that exact
  * host rather than widened generally, the same way form-action is widened
@@ -101,10 +106,10 @@ function contentSecurityPolicy(tenantSource: string, frameAncestors: readonly st
   return [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self'",
+    "style-src 'self' https://fonts.googleapis.com",
     "style-src-attr 'unsafe-inline'",
     "img-src 'self'",
-    "font-src 'self'",
+    "font-src 'self' https://fonts.gstatic.com",
     "connect-src 'self'",
     "frame-src https://calendar.google.com",
     `frame-ancestors ${frameAncestors.join(" ")}`,
@@ -323,6 +328,11 @@ async function route(
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
+  // A prerendered route is a file built once and served as a static asset,
+  // which never reaches the Worker, so it has no tenant, session or headers
+  // to give it. This runs only at build time: at request time no route is
+  // prerendered.
+  if (context.isPrerendered) return next();
   const tenantSource = tenantCspSource(context.url, env.ROOT_DOMAIN);
   const framing = { ancestors: SAME_ORIGIN_ONLY };
   const response = await route(context, next, framing);

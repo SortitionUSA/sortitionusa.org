@@ -12,7 +12,8 @@ CLAUDE.md holds only what is true of that project.
   anything non-trivial — [docs/dev-workflow.md](docs/dev-workflow.md).
 - Commits are authored with a GitHub noreply address, so no personal email is
   published in the history.
-- Styles come from design tokens, and tokens are data in `packages/skins`.
+- Every visual value is a design token, and tokens are data in
+  `packages/skins` — [docs/design-system.md](docs/design-system.md).
 
 ### Never push
 
@@ -27,10 +28,12 @@ close a report with what it would take to make a push succeed.
 | ---------------------------------------------------------- | -------------------------------------------------------------------- |
 | [docs/dev-workflow.md](docs/dev-workflow.md)               | Any change: branches, which checks to run, reviews, keeping it small |
 | [docs/code-style.md](docs/code-style.md)                   | Writing code or docs: comments, where shared rules go                |
+| [docs/design-system.md](docs/design-system.md)             | Anything visual: skins, tokens, roles, base styles                   |
 | [docs/writing.md](docs/writing.md)                         | Any text a person reads: the name, sentence case, auth verbs         |
 | [docs/repository.md](docs/repository.md)                   | Where a project, package or workflow goes                            |
 | [apps/chapters/CLAUDE.md](apps/chapters/CLAUDE.md)         | The chapter sites and global admin; indexes their docs               |
 | [apps/website/CLAUDE.md](apps/website/CLAUDE.md)           | The main website                                                     |
 | [packages/skins/README.md](packages/skins/README.md)       | Visual themes, tokens, logos                                         |
+| [packages/astro/README.md](packages/astro/README.md)       | Shared Astro source, and how an app imports it                       |
 | [packages/database/README.md](packages/database/README.md) | Migrations, environments' databases, people media, restores          |
 | [.github/workflows/README.md](.github/workflows/README.md) | CI, previews, deploys                                                |

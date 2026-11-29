@@ -9,8 +9,8 @@
  *
  * and exempts the files that render the element in question — the components themselves.
  */
-const use = (component, instead) =>
-  `Use <${component}> from @sortitionusa/astro/components/${component.split(" ")[0]}.astro rather than ${instead}.`;
+const use = (component, instead, usage = component) =>
+  `Use <${usage}> from @sortitionusa/astro/components/${component}.astro rather than ${instead}.`;
 
 export const PRIMITIVES = [
   {
@@ -19,7 +19,7 @@ export const PRIMITIVES = [
   },
   {
     selector: "JSXOpeningElement > JSXIdentifier[name=/^h[1-6]$/]",
-    message: use("Heading level={n}", "a raw heading"),
+    message: use("Heading", "a raw heading", "Heading level={n}"),
   },
   {
     selector: 'JSXOpeningElement > JSXIdentifier[name="a"]',

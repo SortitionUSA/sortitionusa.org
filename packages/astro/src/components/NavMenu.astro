@@ -25,14 +25,16 @@ interface Props {
   label: string;
   direction?: "row" | "column";
   class?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
 }
 
-const { items, label, direction = "column", class: className } = Astro.props;
+const { items, label, direction = "column", class: className, ...rest } = Astro.props;
 
 const here = Astro.url.pathname;
 ---
 
-<nav aria-label={label} class:list={["nav-menu", direction, className]}>
+<nav aria-label={label} class:list={["nav-menu", direction, className]} {...rest}>
   <ul>
     {
       items.map((item) => (
@@ -79,8 +81,6 @@ const here = Astro.url.pathname;
 </script>
 
 <style>
-  /* Anchors and their spans are Link's elements, so they're reached with :global,
-     still only under this nav. */
   ul {
     display: flex;
     flex-direction: column;
@@ -103,10 +103,10 @@ const here = Astro.url.pathname;
     position: relative;
   }
 
-  .nav-menu :global(a) {
+  a {
     text-decoration: none;
   }
-  .nav-menu :global(a:hover) {
+  a:hover {
     text-decoration: underline;
   }
 
@@ -116,7 +116,7 @@ const here = Astro.url.pathname;
 
   /* The page you're already on isn't a link you'd press, so it stops looking
      like one. */
-  .nav-menu :global(a[aria-current="page"]) {
+  a[aria-current="page"] {
     color: inherit;
     font-weight: 700;
   }
@@ -134,12 +134,12 @@ const here = Astro.url.pathname;
     background: var(--color-surface);
   }
 
-  .dropdown :global(a) {
+  .dropdown a {
     display: block;
     padding: var(--space-1) var(--space-3);
     color: var(--color-heading);
   }
-  .dropdown :global(a:hover) {
+  .dropdown a:hover {
     color: var(--color-accent);
   }
 
@@ -150,7 +150,7 @@ const here = Astro.url.pathname;
   }
 
   /* On the span because the link sets its own color. */
-  .dropdown :global(.pending span) {
+  .dropdown .pending span {
     color: var(--color-text-muted);
   }
 </style>

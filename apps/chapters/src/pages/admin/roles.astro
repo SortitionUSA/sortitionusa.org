@@ -13,7 +13,7 @@ import Combobox from "../../theme/components/Combobox.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
-
+import Table from "@sortitionusa/astro/components/Table.astro";
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.roles.view");
 if (denied) return denied;
@@ -61,7 +61,6 @@ const canRevoke = can(locals.roles, "chapter.roles.revoke", { chapterId: chapter
 // has no events to coordinate now that a chapter's calendar is a linked
 // Google Calendar, so it's left off the list of roles offered here.
 const ROLES = ["admin", "editor", "member"] as const;
-import Table from "@sortitionusa/astro/components/Table.astro";
 ---
 
 <AdminLayout title="Roles">

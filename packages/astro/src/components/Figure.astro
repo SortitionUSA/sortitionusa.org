@@ -15,13 +15,15 @@ interface Props {
   width?: number;
   height?: number;
   class?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
 }
 
-const { src, alt, caption, ratio, width, height, class: className } = Astro.props;
+const { src, alt, caption, ratio, width, height, class: className, ...rest } = Astro.props;
 const hasCaption = caption || Astro.slots.has("caption");
 ---
 
-<figure class:list={["figure", className]}>
+<figure class:list={["figure", className]} {...rest}>
   <img
     src={src}
     alt={alt}

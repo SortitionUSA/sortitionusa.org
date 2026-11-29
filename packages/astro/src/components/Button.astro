@@ -17,9 +17,11 @@ interface Props {
   name?: string;
   value?: string;
   class?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
 }
 
-const { href, type = "button", variant = "primary", name, value, class: className } = Astro.props;
+const { href, type = "button", variant = "primary", name, value, class: className, ...rest } = Astro.props;
 const Tag = href ? "a" : "button";
 ---
 
@@ -29,6 +31,7 @@ const Tag = href ? "a" : "button";
   name={name}
   value={value}
   class:list={["button", { secondary: variant === "secondary" }, className]}
+  {...rest}
 >
   <slot />
 </Tag>

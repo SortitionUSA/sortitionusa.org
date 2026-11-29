@@ -98,8 +98,9 @@ the HTML document with the skin's stylesheet and the base styles. A layout
 takes its header and footer in slots, so a site fills them with its own links
 without restyling them.
 
-A component used by one site only stays in that site until a second one needs
-it; then it moves here, rather than being copied.
+A generic building block belongs here even while one site uses it, so the
+other reaches for it rather than writing its own. A component that knows about
+one site's data — chapters' map, the website's people — stays in that site.
 
 ## Type
 

@@ -3,7 +3,8 @@ import Base from "../layouts/Base.astro";
 import Portrait from "../components/Portrait.astro";
 import { getChapters, levels, type Chapter } from "../lib/chapters";
 import tileRows from "../data/state-tiles.json";
-
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 const tiles = tileRows.flatMap((row, y) =>
   row
     .split(" ")
@@ -32,8 +33,6 @@ const stateLevel = (list: Chapter[]) =>
     list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best))
   ).level;
 const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(level) + 1}-dark)`;
-import Heading from "@sortitionusa/astro/components/Heading.astro";
-import Link from "@sortitionusa/astro/components/Link.astro";
 ---
 
 <Base title="Chapters | Sortition USA">

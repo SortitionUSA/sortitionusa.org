@@ -8,12 +8,14 @@ interface Props {
   size?: "sm" | "base" | "lg";
   muted?: boolean;
   class?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
 }
 
-const { size = "base", muted = false, class: className } = Astro.props;
+const { size = "base", muted = false, class: className, ...rest } = Astro.props;
 ---
 
-<p class:list={["text", size, { muted }, className]}><slot /></p>
+<p class:list={["text", size, { muted }, className]} {...rest}><slot /></p>
 
 <style>
   .sm {

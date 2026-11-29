@@ -10,12 +10,14 @@ interface Props {
   min?: string;
   as?: "div" | "ul";
   class?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
 }
 
-const { min = "15rem", as: Tag = "div", class: className } = Astro.props;
+const { min = "15rem", as: Tag = "div", class: className, ...rest } = Astro.props;
 ---
 
-<Tag class:list={["grid", className]} style={`--grid-min: ${min}`}>
+<Tag class:list={["grid", className]} style={`--grid-min: ${min}`} {...rest}>
   <slot />
 </Tag>
 

@@ -1,4 +1,3 @@
-import "../theme/global.css";
 import type { DocumentProps } from "@sortitionusa/astro/layouts/document";
 import { accentStyle } from "../theme/palette";
 import { DEFAULT_SKIN } from "../theme/tokens";

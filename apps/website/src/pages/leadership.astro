@@ -2,9 +2,8 @@
 import Base from "../layouts/Base.astro";
 import Person from "../components/Person.astro";
 import { getPeople } from "../lib/people";
-
-const { staff, advisor } = await getPeople();
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+const { staff, advisor } = await getPeople();
 ---
 
 <Base title="Leadership | Sortition USA">

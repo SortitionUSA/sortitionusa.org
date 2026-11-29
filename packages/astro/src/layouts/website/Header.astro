@@ -1,9 +1,10 @@
 ---
 /**
  * The website style's header: a dark band, the skin's dark logo linking home,
- * and whatever the page puts beside it — a <NavMenu direction="row">, and any
- * links or forms after it. The band runs full width; its contents line up with
- * the page's.
+ * the site's own name when it has one (`title`, linking to `titleHref`), and
+ * whatever the page puts after them — a <NavMenu direction="row">, and any
+ * links or forms. The band runs full width; its contents line up with the
+ * page's.
  */
 import Link from "../../components/Link.astro";
 import SkinLogo from "../../skins/SkinLogo.astro";
@@ -12,9 +13,11 @@ interface Props {
   skin: string;
   home?: string;
   homeLabel?: string;
+  title?: string;
+  titleHref?: string;
 }
 
-const { skin, home = "/", homeLabel = "Sortition USA home" } = Astro.props;
+const { skin, home = "/", homeLabel = "Sortition USA home", title, titleHref = "/" } = Astro.props;
 ---
 
 <header class="site-header">
@@ -22,6 +25,13 @@ const { skin, home = "/", homeLabel = "Sortition USA home" } = Astro.props;
     <SkinLogo skin={skin} file="logo-horizontal-dark.svg" alt={homeLabel} />
   </Link>
   <div class="site-header-content">
+    {
+      title && (
+        <Link href={titleHref} class="site-title">
+          {title}
+        </Link>
+      )
+    }
     <slot />
   </div>
 </header>
@@ -49,19 +59,30 @@ const { skin, home = "/", homeLabel = "Sortition USA home" } = Astro.props;
     gap: var(--space-2) var(--space-4);
   }
 
-  /* Text on the band, and the links in a nav or beside it, in the band's own
-     colors; a dropdown's panel keeps its own. */
-  .site-header-content > :global(*),
+  /* The band's links — its own, and a nav's top level — in the band's colors.
+     A dropdown's panel keeps its own. */
+  .site-header-content > :global(a),
   .site-header :global(.nav-menu > ul > li > a),
-  .site-header :global(.nav-menu summary),
-  .site-header-content > :global(a) {
+  .site-header :global(.nav-menu summary) {
     color: var(--color-chrome-text);
     font-weight: 700;
     text-decoration: none;
   }
+  .site-header-content > :global(a:hover),
   .site-header :global(.nav-menu > ul > li > a:hover),
-  .site-header :global(.nav-menu summary:hover),
-  .site-header-content > :global(a:hover) {
+  .site-header :global(.nav-menu summary:hover) {
     color: var(--color-accent-light);
+  }
+
+  /* The page you're on, marked in the header's own accent. */
+  .site-header :global(.nav-menu a[aria-current="page"]) {
+    color: var(--color-accent-light);
+  }
+
+  /* The site's own name is set in the head face, like a heading, at body size:
+     it names the site rather than the page. */
+  .site-title {
+    font-family: var(--font-head);
+    letter-spacing: var(--letter-spacing-heading);
   }
 </style>

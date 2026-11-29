@@ -7,12 +7,14 @@
 interface Props {
   caption?: string;
   class?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
 }
 
-const { caption, class: className } = Astro.props;
+const { caption, class: className, ...rest } = Astro.props;
 ---
 
-<div class="table-scroll">
+<div class="table-scroll" {...rest}>
   <table class:list={["table", className]}>
     {caption && <caption>{caption}</caption>}
     <slot />

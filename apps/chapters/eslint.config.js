@@ -123,8 +123,6 @@ export default tseslint.config(
       "src/theme/components/Combobox.astro",
       "src/theme/components/DateField.astro",
       "src/theme/components/ChapterMap.astro",
-      // A month laid out as a grid of days: a calendar, not a table of data.
-      "src/theme/components/InternalEventsCalendar.astro",
     ],
     rules: {
       "no-restricted-syntax": [

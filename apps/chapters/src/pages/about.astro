@@ -10,7 +10,7 @@ import { getUsersByIds } from "../lib/db/users";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
 import { chapterLinkName, readChapterLinks, visibleChapterLinks } from "../lib/chapters/links";
 import { hasChapterAccess } from "../lib/rbac/authorize";
-
+import Figure from "@sortitionusa/astro/components/Figure.astro";
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
   return new Response("Not found", { status: 404 });
@@ -36,86 +36,79 @@ const cochairCount = cochairs.names.length + cochairs.others;
 // in — and on a public chapter, to nobody else.
 const isMember = hasChapterAccess(Astro.locals.roles, chapter.id);
 const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
-import Figure from "@sortitionusa/astro/components/Figure.astro";
 ---
 
 <PublicLayout title={`About · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
-  <div class="container">
-    <PageHeader title={`About ${chapter.display_name}`} />
+  <PageHeader title={`About ${chapter.display_name}`} />
 
+  {
+    photoUrl && (
+      <Figure
+        class="group-photo"
+        src={photoUrl}
+        alt={`Members of ${chapter.display_name}`}
+        caption={chapter.display_name}
+      />
+    )
+  }
+
+  <section>
+    <p class="description">{chapter.description}</p>
     {
-      photoUrl && (
-        <Figure
-          class="group-photo"
-          src={photoUrl}
-          alt={`Members of ${chapter.display_name}`}
-          caption={chapter.display_name}
-        />
+      chapter.goal && (
+        <p class="goal">
+          <span class="eyebrow">Goal</span>
+          {chapter.goal}
+        </p>
       )
     }
+  </section>
 
-    <section>
-      <p class="description">{chapter.description}</p>
-      {
-        chapter.goal && (
-          <p class="goal">
-            <span class="eyebrow">Goal</span>
-            {chapter.goal}
-          </p>
-        )
-      }
-    </section>
-
-    <section class="cochairs">
-      <Heading level={2}>{cochairCount === 1 ? "Co-chair" : "Co-chairs"}</Heading>
-      {
-        cochairCount === 0 ? (
-          <p class="empty">This chapter hasn't named its co-chairs yet.</p>
-        ) : (
-          <ul>
-            {cochairs.names.map((name) => (
-              <li>{name}</li>
-            ))}
-            {cochairs.others > 0 && <li class="others">{othersPhrase(cochairs.others)}</li>}
-          </ul>
-        )
-      }
-    </section>
-
+  <section class="cochairs">
+    <Heading level={2}>{cochairCount === 1 ? "Co-chair" : "Co-chairs"}</Heading>
     {
-      links.length > 0 && (
-        <section class="links">
-          <Heading level={2}>Find us</Heading>
-          <ul>
-            {links.map((link) => (
-              <li>
-                <Link href={link.url} external>
-                  <ChapterLinkIcon kind={link.kind} />
-                  <span>{chapterLinkName(link)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+      cochairCount === 0 ? (
+        <p class="empty">This chapter hasn't named its co-chairs yet.</p>
+      ) : (
+        <ul>
+          {cochairs.names.map((name) => (
+            <li>{name}</li>
+          ))}
+          {cochairs.others > 0 && <li class="others">{othersPhrase(cochairs.others)}</li>}
+        </ul>
       )
     }
+  </section>
 
-    {
-      chapter.accepting_members === 1 && (
-        <section class="join">
-          <Button href="/signup">Join us</Button>
-        </section>
-      )
-    }
-  </div>
+  {
+    links.length > 0 && (
+      <section class="links">
+        <Heading level={2}>Find us</Heading>
+        <ul>
+          {links.map((link) => (
+            <li>
+              <Link href={link.url} external>
+                <ChapterLinkIcon kind={link.kind} />
+                <span>{chapterLinkName(link)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    chapter.accepting_members === 1 && (
+      <section class="join">
+        <Button href="/signup">Join us</Button>
+      </section>
+    )
+  }
 </PublicLayout>
 
 <style>
-  .container {
-    padding-bottom: var(--space-6);
-  }
-
-  :global(.figure.group-photo) {
+  .figure.group-photo {
     margin-bottom: var(--space-5);
   }
 

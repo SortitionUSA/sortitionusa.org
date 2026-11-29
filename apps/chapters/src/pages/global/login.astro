@@ -50,7 +50,7 @@ const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log i
 ---
 
 <BaseLayout title={title}>
-  <main class="container" style="max-width: 420px; padding: var(--space-6) var(--space-3);">
+  <main class="container-narrow" style="padding-block: var(--space-6);">
     <Heading level={1}
       >{activeChapter ? `Log in to ${activeChapter.display_name}` : "Log in to Global Admin"}</Heading
     >

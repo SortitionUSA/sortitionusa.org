@@ -87,6 +87,6 @@
  * control instead. Both heights are tokens precisely so this can be arithmetic
  * rather than a number someone re-measures after every change to either.
  */
-.field-row > .btn {
+.field-row > .button {
   margin-bottom: calc((var(--control-height) - var(--control-button-height)) / 2);
 }

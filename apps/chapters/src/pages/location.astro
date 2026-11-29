@@ -20,18 +20,16 @@ const locationHtml = parsed.ok ? renderRichTextDoc(parsed.doc) : "";
 ---
 
 <PublicLayout title={`Meeting location · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
-  <div class="container">
-    <PageHeader title="Meeting location" subtitle="How to get there, where to park, and what to expect." />
-    {
-      locationHtml ? (
-        <article class="rich-text" set:html={locationHtml} />
-      ) : (
-        <article class="rich-text">
-          <p>Details coming soon.</p>
-        </article>
-      )
-    }
-  </div>
+  <PageHeader title="Meeting location" subtitle="How to get there, where to park, and what to expect." />
+  {
+    locationHtml ? (
+      <article class="rich-text" set:html={locationHtml} />
+    ) : (
+      <article class="rich-text">
+        <p>Details coming soon.</p>
+      </article>
+    )
+  }
 </PublicLayout>
 
 <style>

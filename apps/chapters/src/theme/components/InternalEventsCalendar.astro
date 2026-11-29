@@ -105,6 +105,8 @@ function anchorId(entry: Entry): string {
     <Link href={`/events?month=${nextMonth}`} rel="next">{formatMonth(nextMonth)}</Link>
   </div>
 
+  {/* A month laid out as a grid of days: a calendar, not a table of data. */}
+  {/* eslint-disable-next-line no-restricted-syntax */}
   <table class="calendar-grid">
     <caption class="visually-hidden">
       Events at {chapter.display_name} in {formatMonth(month)}, times in the chapter's own time zone.

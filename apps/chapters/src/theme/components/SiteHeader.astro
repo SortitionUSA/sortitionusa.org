@@ -44,25 +44,11 @@ const here = Astro.url.pathname;
 const showHomeLink = here !== "/";
 ---
 
-<Header skin={DEFAULT_SKIN} homeLabel="Sortition USA">
-  {
-    chapter && showHomeLink && (
-      <Link href="/" class="site-title">
-        {chapter.display_name}
-      </Link>
-    )
-  }
+<Header
+  skin={DEFAULT_SKIN}
+  homeLabel="Sortition USA"
+  title={showHomeLink ? chapter?.display_name : undefined}
+>
   {chapter && <NavMenu label="Chapter" items={CHAPTER_NAV} direction="row" />}
   {adminHref && <Link href={adminHref}>Admin</Link>}
 </Header>
-
-<style>
-  /* The name is the chapter's own, so it is set in the display face like the
-     headings are — but at body size, because it names the site rather than the
-     page. */
-  :global(.site-header .site-title) {
-    font-family: var(--font-head);
-    font-size: var(--font-size-base);
-    letter-spacing: var(--letter-spacing-heading);
-  }
-</style>

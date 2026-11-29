@@ -51,26 +51,20 @@ const { byState, placed, unplaced } = placeChapters(chapters, (chapter): MappedC
 ---
 
 <PublicLayout title="Chapter map">
-  <div class="container">
-    <header class="hero">
-      <Heading level={1}>Sortition USA local chapters</Heading>
-      <p class="count">
-        <span class="count-number">{chapters.length}</span>
-        <span class="eyebrow">{chapters.length === 1 ? "Chapter" : "Chapters"}</span>
-      </p>
-    </header>
+  <header class="hero">
+    <Heading level={1}>Sortition USA local chapters</Heading>
+    <p class="count">
+      <span class="count-number">{chapters.length}</span>
+      <span class="eyebrow">{chapters.length === 1 ? "Chapter" : "Chapters"}</span>
+    </p>
+  </header>
 
-    <ChapterMap byState={byState} />
+  <ChapterMap byState={byState} />
 
-    <ChapterList placed={placed} unplaced={unplaced} />
-  </div>
+  <ChapterList placed={placed} unplaced={unplaced} />
 </PublicLayout>
 
 <style>
-  .container {
-    padding-bottom: var(--space-6);
-  }
-
   .hero {
     text-align: center;
     padding: var(--space-5) 0 var(--space-4);

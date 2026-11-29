@@ -22,8 +22,7 @@ const { site, label, items } = Astro.props;
 const { user } = Astro.locals;
 ---
 
-<Header skin={DEFAULT_SKIN} homeLabel="Sortition USA">
-  <Link href="/" class="site-title">{site}</Link>
+<Header skin={DEFAULT_SKIN} homeLabel="Sortition USA" title={site}>
   <NavMenu label={label} items={items} direction="row" />
   <div class="admin-user">
     {user && <span>{user.email}</span>}
@@ -35,21 +34,15 @@ const { user } = Astro.locals;
 </Header>
 
 <style>
-  :global(.site-header .site-title) {
-    font-family: var(--font-head);
-    letter-spacing: var(--letter-spacing-heading);
-  }
-
   .admin-user {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-3);
     font-size: var(--font-size-sm);
-    font-weight: 400;
   }
 
-  .admin-user :global(a) {
+  .admin-user a {
     color: var(--color-chrome-text);
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chapterFromRow, type ChapterRow } from "../../src/lib/chapters";
+import { chapterFromRow, stateLevel, type ChapterRow } from "../../src/lib/chapters";
 
 const row: ChapterRow = {
   slug: "dc",
@@ -110,5 +110,26 @@ describe("a chapter read from the database", () => {
     });
     expect(chapter).toMatchObject({ membersOnly: true, goal: "", cochairs: [], links: [] });
     expect(chapter.site).toBe("https://dc.sortitionusa.org");
+  });
+});
+
+describe("the level a state is shaded with", () => {
+  const chapter = (scope: "state" | "local", chapter_level: string) =>
+    chapterFromRow({ ...row, scope, chapter_level });
+
+  it("is its state chapter's, whatever its local chapters' are", () => {
+    expect(stateLevel([chapter("local", "leading"), chapter("state", "starting")])).toBe("Starting");
+  });
+
+  it("is otherwise its most developed local chapter's", () => {
+    expect(stateLevel([chapter("local", "starting"), chapter("local", "established")])).toBe("Established");
+  });
+
+  it("counts a local partner only if there is no chapter, and an unassessed one only if there is nothing else", () => {
+    expect(stateLevel([chapter("local", "local_partner"), chapter("local", "starting")])).toBe("Starting");
+    expect(stateLevel([chapter("local", "unassessed"), chapter("local", "local_partner")])).toBe(
+      "Local Partner",
+    );
+    expect(stateLevel([chapter("local", "unassessed")])).toBe("Not assessed");
   });
 });

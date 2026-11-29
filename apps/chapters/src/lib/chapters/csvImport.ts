@@ -1,7 +1,7 @@
 import { CHAPTER_LEVELS } from "./levels";
 import { MAX_COCHAIR_NAME_LENGTH, MAX_GOAL_LENGTH } from "./cochairs";
 import { MAX_LINK_LABEL_LENGTH, normalizeLinkUrl, type ChapterLink, type ChapterLinkKind } from "./links";
-import { stateName, US_STATE_CODES } from "../map/states";
+import { stateName, US_STATE_CODES } from "./states";
 
 /**
  * Reading the state chapters out of the spreadsheet the organization kept

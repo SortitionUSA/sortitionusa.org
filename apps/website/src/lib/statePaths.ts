@@ -6,8 +6,7 @@
  *
  *   node scripts/generate-state-paths.mjs
  *
- * Consumers should import from ./states, which pairs this geometry with the
- * codes the database stores.
+ * Drawn by src/components/ChapterMap.astro.
  */
 
 export interface StateOutline {

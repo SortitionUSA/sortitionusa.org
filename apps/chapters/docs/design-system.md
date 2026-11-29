@@ -2,7 +2,7 @@
 
 What the visual theme is, where the values came from, and how to change them.
 
-The reference is the members-only chapter map at
+The reference is the members-only chapter map on the Squarespace site, at
 `https://sortitionusa.org/chapter-map`. Two design systems are visible on that
 page and they are not the same one:
 
@@ -120,31 +120,20 @@ the one that survives as an accent because it is the only one dark enough. If we
 ever render the tier scale ourselves, it belongs in a chart-specific token file,
 not here.
 
-We now render the map ourselves and do ship that scale, in
-`src/lib/chapters/levels.ts` — a record per level carrying its map fill, its
-hovered fill, the ink that goes on it, and a wash/ink pair for the badge. It is
-deliberately not in `tokens.css`: it is one visualization's scale rather than a
-palette, and it reaches the DOM the way the per-chapter accent does, on a
-`style` attribute (`levelStyle()`, the counterpart of `accentStyle()`). The
-same file holds `NO_CHAPTER_FILL` — `#cecac3`, the reference's `--state-off`,
-a warm grey for the same reason the theme's other neutrals are.
+The chapter map is the main website's ([apps/website](../../website/)), which
+colors it from its own skins. What this app keeps of the scale is the
+level badge, in `src/lib/chapters/levels.ts` — a record per level carrying the
+badge's dot (the reference's fill) and a wash/ink pair. It is deliberately not
+in `tokens.css`: it is a scale rather than a palette, and it reaches the DOM the
+way the per-chapter accent does, on a `style` attribute (`levelStyle()`, the
+counterpart of `accentStyle()`).
 
-Two departures from the reference, both forced by contrast:
+One departure from the reference, forced by contrast: **the badge pairings are
+re-derived.** The reference's are unreadable — `#5A9A8D` on `#E3F0ED` is
+2.6:1. Each level's `ink` is its own fill darkened on its own hue until it
+clears AA on its own wash.
 
-- **The badge pairings are re-derived.** The reference's are unreadable —
-  `#5A9A8D` on `#E3F0ED` is 2.6:1. Each level's `ink` is its own fill darkened
-  on its own hue until it clears AA on its own wash.
-- **The map does not use fill alone to say a state has a chapter.** The tier
-  scale runs light-to-dark and its lightest members are _lighter_ than the
-  no-chapter grey: `#8BBCB1` is 1.30:1 against `#CECAC3`, the gold 1.35:1. So a
-  Starting chapter reads as an empty state. Darkening the scale doesn't fix it
-  either — forcing all five to clear 3:1 against that grey pushes them all dark
-  and collapses Starting and Established to 1.01:1 of each other. Luminance can
-  carry "has a chapter" or a four-step sequential scale, not both, so presence
-  gets its own channel: a dark 1.8-unit outline round every chapter state,
-  10.7:1 against the grey around it whatever the fill inside is.
-
-`tests/unit/level-contrast.spec.ts` enforces all of it, the way
+`tests/unit/level-contrast.spec.ts` enforces it, the way
 `theme-contrast.spec.ts` does for the palette.
 
 ---
@@ -355,20 +344,13 @@ expressed as tokens a media query can read:
 
 ### Header
 
-The one place we follow the Squarespace chrome rather than the chapter map. The
-global host leads with the Sortition USA wordmark
-([`public/logo.png`](../public/logo.png)), and it is
-the same mark at the same size a visitor just left on the marketing site — so
-the sizing comes from there: the logo capped at **160px** tall, **45px** below
-768px, over `0.1vw 3vw` of padding. The padding is that small on purpose; the
-image carries its own margin, and adding more stacks whitespace on whitespace.
-
-A chapter host doesn't get the mark — the chapter's own name leads its pages —
-and its bar is navigation instead: About, Events and Location, from the one
-list in [`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts)
-that the members-only visibility rule also reads. It sits on the page's own
-`--space-3 / --space-4` padding rather than the marketing site's, because it
-carries text rather than a 160px image.
+A chapter's bar is navigation: the chapter's own name, then About, Events and
+Location, from the one list in
+[`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts) that
+the members-only visibility rule also reads, on the page's own
+`--space-3 / --space-4` padding. The Sortition USA mark is not in it — the
+chapter's own name leads its pages — and the global host has no public page to
+put a bar on.
 
 The home page's bar is the same one minus the chapter's name: the hero repeats
 it a few hundred pixels lower, and printing it twice makes the bar read as a
@@ -385,10 +367,9 @@ finds the same things in the same places. It is a full-bleed band of
 border, at a wider 1100px column than the 840px pages above it, because four
 columns inside 840px are four narrow ones.
 
-The chapter map on the global host closes with the same footer. Its one
-difference is the chapter-map link, which is dropped there rather than
-pointing at the page the reader is already on. The admin screens have no
-footer — nobody arrives at one from the marketing site.
+Its first group carries a link to the chapter map, which is the main
+website's chapters page. The admin screens have no footer — nobody arrives at
+one from the marketing site.
 
 ---
 

@@ -7,7 +7,6 @@ import {
   DEFAULT_CHAPTER_LEVEL,
   getChapterLevel,
   levelStyle,
-  levelsAmong,
 } from "../../src/lib/chapters/levels";
 
 const migrationPath = fileURLToPath(
@@ -24,9 +23,8 @@ describe("the chapter level list", () => {
   });
 
   it("starts at the default, which is what a new chapter gets", () => {
-    // `unassessed` has to be first for two separate reasons: it is the
-    // column's DEFAULT, and it is the floor `shadingLevel` in ChapterMap
-    // counts up from when a state holds several chapters.
+    // `unassessed` is first because it is the column's DEFAULT, and the
+    // scale reads up from it.
     expect(CHAPTER_LEVELS[0]!.key).toBe(DEFAULT_CHAPTER_LEVEL);
   });
 
@@ -63,18 +61,11 @@ describe("the level list the database enforces", () => {
 });
 
 describe("levelStyle", () => {
-  it("emits all five properties together", () => {
-    // Partial output is the bug this guards: a component that set only the
-    // fill would hover to whatever the previous level left behind, and the
-    // D.C. callout would keep the wrong ink.
+  it("emits all three properties together", () => {
+    // Partial output is the bug this guards: a badge that set only the wash
+    // would keep whatever ink the previous level left behind.
     const style = levelStyle("leading");
-    for (const property of [
-      "--level-fill",
-      "--level-fill-hover",
-      "--level-on-fill",
-      "--level-wash",
-      "--level-ink",
-    ]) {
+    for (const property of ["--level-fill", "--level-wash", "--level-ink"]) {
       expect(style).toContain(`${property}: `);
     }
   });
@@ -87,31 +78,5 @@ describe("levelStyle", () => {
 
   it("falls back rather than emitting an empty declaration for an unknown key", () => {
     expect(levelStyle("nonsense")).toBe(levelStyle(DEFAULT_CHAPTER_LEVEL));
-  });
-});
-
-describe("levelsAmong", () => {
-  it("keeps the scale's order rather than the order it was asked in", () => {
-    // The legend is read against the map, and a scale shuffled by which state
-    // happened to be drawn first stops being a scale.
-    expect(levelsAmong(["local_partner", "starting", "leading"]).map((l) => l.key)).toEqual([
-      "starting",
-      "leading",
-      "local_partner",
-    ]);
-  });
-
-  it("names each level once however many states wear it", () => {
-    expect(levelsAmong(["starting", "starting", "starting"]).map((l) => l.key)).toEqual(["starting"]);
-  });
-
-  it("is empty for no states, so a map with no chapters keys nothing", () => {
-    expect(levelsAmong([])).toEqual([]);
-  });
-
-  it("keys an unknown stored level by the level it is drawn in", () => {
-    // `getChapterLevel` shades a hand-edited row as the default, so that is
-    // the swatch the legend owes the reader — not a missing one.
-    expect(levelsAmong(["who-knows"]).map((l) => l.key)).toEqual([DEFAULT_CHAPTER_LEVEL]);
   });
 });

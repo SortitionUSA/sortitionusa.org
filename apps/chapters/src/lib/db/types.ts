@@ -18,7 +18,7 @@ export interface ChapterRow {
    * USPS two-letter code, or "" for a chapter that isn't on the chapter map
    * yet. Mirrors the CHECK in packages/database/migrations/0007_chapter_state.sql,
    * which names
-   * the 50 states plus DC — see src/lib/map/states.ts.
+   * the 50 states plus DC — see src/lib/chapters/states.ts.
    */
   state_code: string;
   /**

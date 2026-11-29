@@ -78,6 +78,25 @@ describe("hosts this Worker does serve", () => {
     expect(reached).toBe(true);
   });
 
+  it("answers the global host's root with the admin dashboard", async () => {
+    const rewrites: (string | undefined)[] = [];
+    const next = (path?: string) => {
+      rewrites.push(path);
+      return Promise.resolve(new Response("served"));
+    };
+    for (const path of ["/", "/admin"]) {
+      await onRequest(
+        fakeContext({
+          request: new Request(`https://chapters.sortitionusa.org${path}`),
+          tenant: PLACEHOLDER,
+        }) as never,
+        next as never,
+      );
+    }
+
+    expect(rewrites).toEqual(["/global/admin", "/global/admin"]);
+  });
+
   // The carve-out that keeps `npm run dev` working off the root domain. It
   // cannot widen a deployment: no route pattern or workers.dev hostname ends
   // in `.localhost`.

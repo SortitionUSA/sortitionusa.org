@@ -111,7 +111,7 @@ export interface ChapterDesignUpdate {
   themeAccentKey?: string;
   /** An id from CHAPTER_TIMEZONES — see src/lib/time/timezones.ts. */
   timezone?: string;
-  /** A code from CHAPTER_STATE_CODES — see src/lib/map/states.ts. */
+  /** A code from CHAPTER_STATE_CODES — see src/lib/chapters/states.ts. */
   stateCode?: string;
   scope?: ChapterRow["scope"];
   /** A key from CHAPTER_LEVEL_KEYS — see src/lib/chapters/levels.ts. */

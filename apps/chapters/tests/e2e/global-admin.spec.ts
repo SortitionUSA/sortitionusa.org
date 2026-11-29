@@ -24,6 +24,37 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
   await chapterCtx.close();
 });
 
+test("a global admin can import chapters from a spreadsheet", async ({ browser }) => {
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/admin/chapters");
+  await page.setInputFiles("#file", {
+    name: "chapters.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      [
+        "state_code,state_name,goal,cochairs,platform,platform_url,chapter_level,Sponsored",
+        'WY,Wyoming,Local Meet Ups,"Ann A, Ben B, Cat C",Sign Up Form,https://forms.gle/abc,1 - Starting Chapter,',
+        "MT,Montana,,,,,3 - Leading Chapter,",
+      ].join("\n"),
+    ),
+  });
+  await page.click('button[type="submit"]:has-text("Import")');
+
+  await expect(page.getByRole("status")).toContainText("Added Wyoming Chapter, Montana Chapter.");
+  await expect(page.getByRole("status")).toContainText("Cat C was left out");
+
+  const chapterCtx = await chapterContext(browser, "wy");
+  const chapterPage = await chapterCtx.newPage();
+  await chapterPage.goto("/");
+  await expect(chapterPage.locator("h1")).toContainText("Wyoming Chapter");
+
+  await context.close();
+  await chapterCtx.close();
+});
+
 test("a global admin can rename a chapter, and its site follows", async ({ browser }) => {
   const context = await chapterContext(browser, "chapters");
   const page = await context.newPage();

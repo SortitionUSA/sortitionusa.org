@@ -38,6 +38,15 @@ export async function listChapters(
   return results;
 }
 
+/** The active state chapter for a state, which the database allows one of. */
+export async function getStateChapter(db: D1Database, stateCode: string): Promise<ChapterRow | null> {
+  const row = await db
+    .prepare("SELECT * FROM chapters WHERE scope = 'state' AND status = 'active' AND state_code = ?")
+    .bind(stateCode)
+    .first<ChapterRow>();
+  return row ?? null;
+}
+
 export interface CreateChapterInput {
   slug: string;
   displayName: string;
@@ -104,6 +113,7 @@ export interface ChapterDesignUpdate {
   timezone?: string;
   /** A code from CHAPTER_STATE_CODES — see src/lib/map/states.ts. */
   stateCode?: string;
+  scope?: ChapterRow["scope"];
   /** A key from CHAPTER_LEVEL_KEYS — see src/lib/chapters/levels.ts. */
   level?: string;
   goal?: string;
@@ -164,6 +174,10 @@ export async function updateChapterDesign(
   if (update.stateCode !== undefined) {
     fields.push("state_code = ?");
     values.push(update.stateCode);
+  }
+  if (update.scope !== undefined) {
+    fields.push("scope = ?");
+    values.push(update.scope);
   }
   if (update.level !== undefined) {
     fields.push("chapter_level = ?");

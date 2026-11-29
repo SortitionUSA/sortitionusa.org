@@ -1,17 +1,32 @@
 ---
 // The donation form, built to be copied into a Squarespace code block: its styles and script are
-// inline and global, every class starts with "donate-", and colors fall back to fixed values where
-// a skin's variables aren't defined. Chapters are listed as they are at build time.
+// inline and global, every class starts with "donate-", and where a skin's variables aren't
+// defined, its tokens fall back to the default skin's values. Chapters are listed as they are at
+// build time.
 import { getChapters } from "../lib/chapters";
+import { defaultSkin, skins } from "../lib/skins";
 
 const chapters = (await getChapters())
   .filter((chapter) => chapter.level !== "Local Partner")
   .map((chapter) => chapter.name)
   .sort((a, b) => a.localeCompare(b));
 const amounts = [10, 25, 42, 100];
+
+const { skin } = skins.find(({ slug }) => slug === defaultSkin)!;
+const tokens = [
+  `--donate-ink: var(--ink, ${skin.grays.ink})`,
+  `--donate-line: var(--silver, ${skin.grays.silver})`,
+  `--donate-ground: var(--white, ${skin.grays.white})`,
+  `--donate-radius: var(--button-radius, ${skin.buttonRadius})`,
+  // Each step's dot, in a color group's dark shade.
+  `--donate-dot-1: var(--color-1-dark, ${skin.colors[0]!.dark})`,
+  `--donate-dot-2: var(--color-2-dark, ${skin.colors[1]!.dark})`,
+  `--donate-dot-3: var(--color-3-dark, ${skin.colors[2]!.dark})`,
+  `--donate-dot-4: var(--color-4-dark, ${skin.colors[3]!.dark})`,
+].join("; ");
 ---
 
-<form class="donate-form" novalidate>
+<form class="donate-form" style={tokens} novalidate>
   <ol class="donate-steps">
     <li>
       <fieldset>
@@ -114,10 +129,7 @@ const amounts = [10, 25, 42, 100];
 
 <style is:global>
   .donate-form {
-    --donate-ink: var(--ink, #1a1a1a);
-    --donate-line: var(--silver, #c8c8c8);
-    --donate-ground: var(--white, #fff);
-    --donate-accent: var(--color-1-dark, #0b6b3a);
+    --donate-accent: var(--donate-dot-1);
     max-width: 36rem;
   }
 
@@ -153,16 +165,16 @@ const amounts = [10, 25, 42, 100];
   }
 
   .donate-steps > li:nth-child(1) {
-    --donate-dot: var(--color-1-dark, #0b6b3a);
+    --donate-dot: var(--donate-dot-1);
   }
   .donate-steps > li:nth-child(2) {
-    --donate-dot: var(--color-2-dark, #a56300);
+    --donate-dot: var(--donate-dot-2);
   }
   .donate-steps > li:nth-child(3) {
-    --donate-dot: var(--color-3-dark, #b83a1e);
+    --donate-dot: var(--donate-dot-3);
   }
   .donate-steps > li:nth-child(4) {
-    --donate-dot: var(--color-4-dark, #5b2ba6);
+    --donate-dot: var(--donate-dot-4);
   }
 
   .donate-form fieldset {
@@ -188,7 +200,7 @@ const amounts = [10, 25, 42, 100];
     align-items: center;
     padding: 0.75rem 1rem;
     border: 1px solid var(--donate-line);
-    border-radius: 0.5rem;
+    border-radius: var(--donate-radius);
     cursor: pointer;
   }
 
@@ -248,7 +260,7 @@ const amounts = [10, 25, 42, 100];
     min-width: 4.5rem;
     padding: 0.6rem 1rem;
     border: 1px solid var(--donate-line);
-    border-radius: 999px;
+    border-radius: var(--donate-radius);
     text-align: center;
     cursor: pointer;
   }
@@ -297,7 +309,7 @@ const amounts = [10, 25, 42, 100];
     margin-top: 2rem;
     padding: 0.8rem 1.5rem;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--donate-radius);
     background: var(--donate-accent);
     color: var(--donate-ground);
     font: inherit;

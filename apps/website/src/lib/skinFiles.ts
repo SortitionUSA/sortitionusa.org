@@ -131,6 +131,9 @@ ${GRAYS.map((gray) => `  --${gray}: ${skin.grays[gray]};`).join("\n")}
   /* Type */
   --font-head: ${font(skin.fonts.head.family)};
   --font-body: ${font(skin.fonts.body.family)};
+
+  /* Shape */
+  --button-radius: ${skin.buttonRadius};
 }
 
 body {
@@ -168,7 +171,7 @@ a {
   display: inline-block;
   padding: 0.6em 1.2em;
   border: 2px solid var(--color-1-dark);
-  border-radius: ${skin.buttonRadius};
+  border-radius: var(--button-radius);
   background: var(--color-1-dark);
   color: var(--white);
   font: 700 1rem/1.2 var(--font-body);

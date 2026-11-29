@@ -253,7 +253,7 @@
     background: var(--mist);
   }
   .legend i.active {
-    background: var(--dot);
+    background: color-mix(in srgb, var(--dot) 85%, transparent);
   }
 
   /* Every chapter, under the map. Each links to its state's section. */

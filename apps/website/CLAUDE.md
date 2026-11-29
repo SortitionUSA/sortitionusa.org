@@ -22,7 +22,9 @@ any link not marked public, and every email address stay out of it. It is checke
 
 It is meant to serve the bare domain, `sortitionusa.org`. chapters' route
 (`*.sortitionusa.org/*`) never matches the bare domain, but it does match
-`www`, which should redirect to the bare domain. chapters already lets the
+`www`, which redirects to the bare domain through a Single Redirect rule on the
+zone, added by the Bootstrap workflow on staging
+(`_website-www-redirect.yml`; production waits for its website to move). chapters already lets the
 bare domain frame its chapters embed (`embedParentOrigins` in
 `apps/chapters/src/lib/tenant/urls.ts`).
 

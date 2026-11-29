@@ -10,7 +10,7 @@ the workflows themselves.
 | `chapters-pull-request.yml`     | any PR                   | Validates the branch, then uploads its preview. Forks get validation only.                   |
 | `deploy-staging.yml`            | push to `main`           | Validates, migrates the shared database, then deploys chapters and the website to `staging`. |
 | `deploy-production.yml`         | push to `env/production` | Validates, backs up and migrates the database, then deploys both projects to `production`.   |
-| `bootstrap-environment.yml`     | manual                   | One-time setup: creates and migrates the database, then sets this project up on it.          |
+| `bootstrap-environment.yml`     | manual                   | Adds whatever an environment lacks: the database, then this project; safe to re-run.         |
 | `reset-preview-data.yml`        | manual                   | Drops and re-migrates the shared preview database, then reseeds this project's fixtures.     |
 | `chapters-preview-teardown.yml` | PR closed                | Deletes the versions wearing that branch's preview alias.                                    |
 | `chapters-preview-sweep.yml`    | weekly / manual          | Deletes every preview with no open pull request behind it.                                   |

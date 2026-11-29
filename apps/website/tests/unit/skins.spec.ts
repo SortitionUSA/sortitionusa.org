@@ -5,13 +5,16 @@ import {
   fontsUrl,
   literalTheme,
   logoSvg,
-  mark,
   skinCss,
-  skins,
+  skins as skinValues,
   tokenVariables,
   tokens,
   type Skin,
 } from "../../../../packages/astro/src/skins/index";
+import { logoOf, mark } from "../../../../packages/astro/src/skins/logos";
+
+// Every skin with its logo, which logoOf() refuses to leave out.
+const skins = skinValues.map(({ slug, skin }) => ({ slug, skin, logo: logoOf(slug) }));
 
 const packageDir = new URL("../../../../packages/skins/", import.meta.url);
 

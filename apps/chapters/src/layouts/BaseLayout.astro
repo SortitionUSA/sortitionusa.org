@@ -9,9 +9,11 @@ import { DEFAULT_SKIN } from "../theme/tokens";
 interface Props {
   title: string;
   accentKey?: string;
+  /** False for a page framed inside another site, which shouldn't carry the testing banner. */
+  skinTester?: boolean;
 }
 
-const { title, accentKey } = Astro.props;
+const { title, accentKey, skinTester = true } = Astro.props;
 const accent = accentKey ? accentStyle(accentKey) : undefined;
 ---
 
@@ -32,7 +34,7 @@ const accent = accentKey ? accentStyle(accentKey) : undefined;
     <SkinHead skin={DEFAULT_SKIN} />
   </head>
   <body>
-    <SkinTester skin={DEFAULT_SKIN} />
+    {skinTester && <SkinTester skin={DEFAULT_SKIN} />}
     <slot />
   </body>
 </html>

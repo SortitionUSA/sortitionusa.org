@@ -91,8 +91,8 @@ CSS only, so the markup stays sentence case ([writing.md](writing.md)).
 Shadows are wide, soft and very low-opacity — a card is lifted, not floating —
 and always paired with a 1px border, because on the tinted ground a shadow
 alone leaves a card's top edge blurry. Hover moves color, never position:
-nothing scales or lifts. `--transition` is for hover on anything interactive,
-`--transition-fast` for a tooltip or popover, and `--transition-reveal` for the
+nothing scales or lifts. `--transition` is for hover on anything interactive, and
+`--transition-reveal` for the
 one motion that moves the page around it, a field opening.
 
 ## Contrast

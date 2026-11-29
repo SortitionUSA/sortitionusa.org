@@ -4,7 +4,9 @@
   "title": "Tokens",
   "description": "The design tokens every skin shares: the scales a skin doesn't vary. Each value becomes a CSS custom property named by its path in kebab case, with a key of `default` dropped: `fontSize.h1` is `--font-size-h1`, `radius.default` is `--radius`, `color.error.text` is `--color-error-text`.",
   "type": "object",
-  "additionalProperties": false,
+  "additionalProperties": {
+    "$ref": "#/$defs/group"
+  },
   "required": [
     "space",
     "fontSize",
@@ -20,33 +22,6 @@
   "properties": {
     "$schema": {
       "type": "string"
-    },
-    "space": {
-      "$ref": "#/$defs/group"
-    },
-    "fontSize": {
-      "$ref": "#/$defs/group"
-    },
-    "lineHeight": {
-      "$ref": "#/$defs/group"
-    },
-    "letterSpacing": {
-      "$ref": "#/$defs/group"
-    },
-    "radius": {
-      "$ref": "#/$defs/group"
-    },
-    "shadow": {
-      "$ref": "#/$defs/group"
-    },
-    "transition": {
-      "$ref": "#/$defs/group"
-    },
-    "width": {
-      "$ref": "#/$defs/group"
-    },
-    "control": {
-      "$ref": "#/$defs/group"
     },
     "color": {
       "description": "Colors no skin varies: what an error looks like has to read as an error whatever the skin's palette holds.",

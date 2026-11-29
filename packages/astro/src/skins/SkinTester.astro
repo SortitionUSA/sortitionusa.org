@@ -4,9 +4,11 @@ import { skins } from "./index";
 
 interface Props {
   skin: string;
+  /** A page listing every skin, on a site that has one. */
+  gallery?: string;
 }
 
-const { skin: defaultSkin } = Astro.props;
+const { skin: defaultSkin, gallery } = Astro.props;
 ---
 
 <div class="skin-tester">
@@ -22,7 +24,7 @@ const { skin: defaultSkin } = Astro.props;
       }
     </select>
   </label>
-  <a href="/skins">All skins</a>
+  {gallery && <a href={gallery}>All skins</a>}
 </div>
 
 <style>

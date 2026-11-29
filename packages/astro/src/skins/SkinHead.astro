@@ -11,6 +11,9 @@ interface Props {
 const { skin } = Astro.props;
 ---
 
+<!-- Every skin's stylesheet imports its fonts from Google, so open both hosts while it loads. -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link id="skin-icon" rel="icon" type="image/svg+xml" href={`/skins/${skin}/favicon.svg`} />
 <link id="skin-css" rel="stylesheet" href={`/skins/${skin}/skin.css`} />
 <script is:inline src={pickSkin} data-skins={skins.map(({ slug }) => slug).join(" ")} data-base="/skins/"

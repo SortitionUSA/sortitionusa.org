@@ -61,7 +61,7 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
   // for style attributes, where the font stack's quotes would end the
   // attribute. getBrandColor falls back to the default for an unknown key,
   // the same resolution BaseLayout does.
-  const accent = prompt.accentKey ? getBrandColor(prompt.accentKey).hex : TOKENS["--color-accent"];
+  const accent = getBrandColor(prompt.accentKey ?? "default").hex;
   const html = `<!doctype html>
 <html lang="en">
   <head>

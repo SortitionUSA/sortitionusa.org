@@ -1,5 +1,5 @@
 import type { APIRoute, GetStaticPaths } from "astro";
-import { logoPaths } from "@sortitionusa/astro/skins/index";
+import { logoPaths } from "@sortitionusa/astro/skins/logos";
 
 // Files, the same for every tenant, so they are built once and served as static assets.
 export const prerender = true;

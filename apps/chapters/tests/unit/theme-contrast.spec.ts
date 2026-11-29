@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BRAND_PALETTE } from "../../src/theme/palette";
-import { skins } from "@sortitionusa/astro/skins/index";
-import { TOKENS, type TokenName } from "../../src/theme/tokens";
+import { literalTheme, skinNamed, skins, tokens } from "@sortitionusa/astro/skins/index";
+import { DEFAULT_SKIN, TOKENS, type TokenName } from "../../src/theme/tokens";
 
 /** WCAG 2.1 relative luminance of a `#rrggbb` colour. */
 function luminance(hex: string): number {
@@ -55,24 +55,33 @@ describe("the theme keeps every text pairing above WCAG AA", () => {
  * without this failing first.
  */
 describe("every chapter accent is safe to put white text on", () => {
-  it.each(BRAND_PALETTE.map((c) => [c.label, c] as const))("%s", (_label, colour) => {
-    const contrastText = token("--color-accent-contrast");
+  const { skin } = skinNamed(DEFAULT_SKIN);
 
-    expect(contrast(colour.hex, contrastText), "base fill").toBeGreaterThanOrEqual(AA);
+  it.each(BRAND_PALETTE.map((c) => [c.label, c] as const))("%s", (_label, colour) => {
+    const theme = literalTheme(skin, tokens, colour.group);
+
+    expect(
+      contrast(theme["--color-accent"]!, theme["--color-accent-contrast"]!),
+      "fill",
+    ).toBeGreaterThanOrEqual(AA);
     // The soft wash is the opposite case: it's a background for accent-coloured
     // text, so it has to be pale enough rather than dark enough.
-    expect(contrast(colour.softHex, colour.hex), "accent text on its own wash").toBeGreaterThanOrEqual(AA);
+    expect(
+      contrast(theme["--color-accent"]!, theme["--color-accent-soft"]!),
+      "on its wash",
+    ).toBeGreaterThanOrEqual(AA);
   });
 });
 
 /**
- * Every skin the tester offers draws the default accent, group 1, under the
- * white text of a primary button. The other groups a chapter can pick are
- * checked only on the default skin above: skins being tried out aren't held
- * to every accent, but a page must stay readable in any of them.
+ * Every skin the tester offers draws the default accent under the white text
+ * of a primary button. The other groups a chapter can pick are checked only on
+ * the default skin above: skins being tried out aren't held to every accent,
+ * but a page must stay readable in any of them.
  */
-describe("every skin's primary accent is safe to put white text on", () => {
+describe("every skin's default accent is safe to put white text on", () => {
   it.each(skins.map(({ slug, skin }) => [slug, skin] as const))("%s", (_slug, skin) => {
-    expect(contrast(skin.colors[0]!.dark, skin.grays.white)).toBeGreaterThanOrEqual(AA);
+    const theme = literalTheme(skin, tokens);
+    expect(contrast(theme["--color-accent"]!, theme["--color-accent-contrast"]!)).toBeGreaterThanOrEqual(AA);
   });
 });

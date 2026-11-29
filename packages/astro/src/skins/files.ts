@@ -68,7 +68,7 @@ export interface Mark {
  * chrome is the dark band a site's header and footer sit on.
  */
 type Ref = Gray | [group: number, shade: Shade];
-export const ROLES: Record<string, Ref> = {
+const ROLES: Record<string, Ref> = {
   "--color-background": "snow",
   "--color-surface": "white",
   "--color-text": "charcoal",
@@ -98,39 +98,64 @@ function refValue(skin: Skin, ref: Ref): string {
   return colors[shade];
 }
 
+// The roles drawn from color group 1, the accent, redrawn from another group: what a site
+// overrides to give one page a different accent. Every such role moves together, so a page
+// can't keep the default's wash under its own accent.
+export function accentRoles(group: number): [name: string, ref: Ref][] {
+  return Object.entries(ROLES).flatMap(([name, ref]) =>
+    typeof ref === "string" || ref[0] !== 1 ? [] : [[name, [group, ref[1]]] as [string, Ref]],
+  );
+}
+
+// accentRoles() as declarations for a `style` attribute, pointing at the skin's own
+// variables so the accent follows whichever skin is showing.
+export const accentStyle = (group: number): string =>
+  accentRoles(group)
+    .map(([name, ref]) => `${name}: var(${refVariable(ref)})`)
+    .join("; ");
+
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 // Each token's custom property is its path in kebab case, with a key of `default` dropped:
 // fontSize.h1 is --font-size-h1, radius.default is --radius.
+const tokenName = (path: string[]) =>
+  `--${path
+    .filter((key) => key !== "default")
+    .map(kebab)
+    .join("-")}`;
+
 export function tokenVariables(tokens: Tokens): [name: string, value: string][] {
-  const walk = (path: string[], value: unknown): [string, string][] =>
-    typeof value === "string"
-      ? [
-          [
-            `--${path
-              .filter((key) => key !== "default")
-              .map(kebab)
-              .join("-")}`,
-            value,
-          ],
-        ]
-      : Object.entries(value as object).flatMap(([key, inner]) => walk([...path, key], inner));
-  return Object.entries(tokens).flatMap(([group, values]) => walk([group], values));
+  return Object.entries(tokens).flatMap(([group, values]) =>
+    Object.entries(values).flatMap(([key, value]) =>
+      typeof value === "string"
+        ? [[tokenName([group, key]), value] as [string, string]]
+        : Object.entries(value).map(
+            ([inner, leaf]) => [tokenName([group, key, inner]), leaf] as [string, string],
+          ),
+    ),
+  );
 }
 
 const fontStack = (family: string) => `"${family}", system-ui, sans-serif`;
 
+// What a skin sets besides its palette and roles.
+const skinVariables = (skin: Skin): [name: string, value: string][] => [
+  ["--font-head", fontStack(skin.fonts.head.family)],
+  ["--font-body", fontStack(skin.fonts.body.family)],
+  ["--heading-weight", String(skin.headingWeight)],
+  ["--button-radius", skin.buttonRadius],
+];
+
 // Every custom property a skin defines besides its palette, as literal values, for HTML
 // built as a string where a var() can't resolve: email, and pages outside Astro's pipeline.
-export function literalTheme(skin: Skin, tokens: Tokens): Record<string, string> {
-  const theme: Record<string, string> = {
-    ...Object.fromEntries(Object.entries(ROLES).map(([name, ref]) => [name, refValue(skin, ref)])),
-    ...Object.fromEntries(tokenVariables(tokens)),
-    "--font-head": fontStack(skin.fonts.head.family),
-    "--font-body": fontStack(skin.fonts.body.family),
-    "--heading-weight": String(skin.headingWeight),
-    "--button-radius": skin.buttonRadius,
-  };
+// `accentGroup` gives the accent roles another color group, as accentStyle() does on a page.
+export function literalTheme(skin: Skin, tokens: Tokens, accentGroup = 1): Record<string, string> {
+  const roles = { ...ROLES, ...Object.fromEntries(accentRoles(accentGroup)) };
+  const theme: Record<string, string> = Object.fromEntries([
+    ...Object.entries(roles).map(([name, ref]): [string, string] => [name, refValue(skin, ref)]),
+    ...tokenVariables(tokens),
+    ...skinVariables(skin),
+  ]);
   // A token may be written over a role, like the focus ring over the accent's wash.
   return Object.fromEntries(
     Object.entries(theme).map(([name, value]) => [
@@ -175,10 +200,7 @@ ${groups.join("\n\n")}
 ${GRAYS.map((gray) => `  --${gray}: ${skin.grays[gray]};`).join("\n")}
 
   /* Type and shape */
-  --font-head: ${fontStack(skin.fonts.head.family)};
-  --font-body: ${fontStack(skin.fonts.body.family)};
-  --heading-weight: ${skin.headingWeight};
-  --button-radius: ${skin.buttonRadius};
+${declarations(skinVariables(skin))}
 
   /* Roles */
 ${declarations(Object.entries(ROLES).map(([name, ref]) => [name, `var(${refVariable(ref)})`]))}

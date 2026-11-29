@@ -2,17 +2,17 @@
  * What only the chapter sites add to packages/astro's base stylesheet. Every value is a
  * token from the skin (packages/skins); see docs/design-system.md at the repository root.
  */
-.container {
+
+/* Pages sit in the text column, and forms and single-purpose screens in the narrower one. */
+.container,
+.container-narrow {
   max-width: var(--width-text);
   margin: 0 auto;
   padding: 0 var(--space-4);
 }
 
-/* Forms and single-purpose screens sit in the narrower of the two columns. */
 .container-narrow {
   max-width: var(--width-narrow);
-  margin: 0 auto;
-  padding: 0 var(--space-4);
 }
 
 @media (max-width: 640px) {

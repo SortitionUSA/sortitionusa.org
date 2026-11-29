@@ -1,5 +1,5 @@
 import type { APIRoute, GetStaticPaths } from "astro";
-import { logoPaths } from "@sortitionusa/astro/skins/index";
+import { logoPaths } from "@sortitionusa/astro/skins/logos";
 
 export const getStaticPaths = logoPaths satisfies GetStaticPaths;
 

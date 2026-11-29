@@ -63,7 +63,7 @@ const { byState, placed, unplaced } = placeChapters(chapters, entry);
 const parentOrigins = embedParentOrigins(env.ROOT_DOMAIN).join(" ");
 ---
 
-<BaseLayout title="Sortition USA local chapters">
+<BaseLayout title="Sortition USA local chapters" skinTester={false}>
   <main class="embed" data-embed-parent-origins={parentOrigins}>
     <Heading level={1}>Local chapters</Heading>
 

@@ -1,5 +1,5 @@
 ---
-import { levels, stateLevel, type Chapter } from "../lib/chapters";
+import { levelDot as dot, levels, stateLevel, type Chapter } from "../lib/chapters";
 import { DC_POINT, MAP_VIEWBOX, STATE_OUTLINES } from "../lib/statePaths";
 
 // The map of the states, each shaded by its chapters' level (stateLevel()) and linked to the
@@ -10,12 +10,6 @@ interface Props {
 }
 
 const { byState } = Astro.props;
-
-// A level's colors, from the skin: its color group's dark shade, and the base shade on hover.
-const dot = (level: Chapter["level"]) => {
-  const group = levels.indexOf(level) + 1;
-  return `--dot: var(--color-${group}-dark); --dot-hover: var(--color-${group})`;
-};
 
 const states = STATE_OUTLINES.map((state) => {
   const list = byState.get(state.code);

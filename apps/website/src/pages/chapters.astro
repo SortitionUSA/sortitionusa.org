@@ -2,36 +2,55 @@
 import Base from "../layouts/Base.astro";
 import Portrait from "../components/Portrait.astro";
 import ChapterMap from "../components/ChapterMap.astro";
-import { getChapters, type Chapter } from "../lib/chapters";
+import { getChapters, levelDot, type Chapter } from "../lib/chapters";
 import { STATE_OUTLINES } from "../lib/statePaths";
+
+const stateName = (code: string) => STATE_OUTLINES.find((state) => state.code === code)?.name;
 
 const chapters = await getChapters();
 const onMap = (chapter: Chapter) => STATE_OUTLINES.some((state) => state.code === chapter.state);
 const byState = Map.groupBy(chapters.filter(onMap), (chapter) => chapter.state);
-// A chapter with no state set, or one the map can't draw, is listed below the map instead.
+// A chapter with no state set, or one the map can't draw, has a section of its own.
 const unplaced = chapters.filter((chapter) => !onMap(chapter));
+
+// Every chapter, under the map: by state, as the map reads, then those with no state. A state
+// chapter is known by its state; a local one by its state and its own name.
+const listed = [
+  ...STATE_OUTLINES.flatMap((state) =>
+    (byState.get(state.code) ?? []).map((chapter) => ({
+      chapter,
+      href: `#${state.code}`,
+      label: chapter.scope === "state" ? state.name : null,
+      above: chapter.scope === "state" ? null : state.name,
+    })),
+  ),
+  ...unplaced.map((chapter) => ({ chapter, href: `#chapter-${chapter.slug}`, label: null, above: null })),
+];
 ---
 
 <Base title="Chapters | Sortition USA">
   <h1>Chapters</h1>
   <p>Select a state to see its chapter.</p>
 
-  <!-- Sections show when targeted, from the map or from the list of chapters not on it. -->
+  <!-- Sections show when targeted, from the map or from the list of chapters under it. -->
   <ChapterMap byState={byState} />
 
-  {
-    unplaced.length > 0 && (
-      <p>
-        Not on the map:{" "}
-        {unplaced.map(({ slug, name }, i) => (
-          <>
-            {i > 0 && ", "}
-            <a href={`#chapter-${slug}`}>{name}</a>
-          </>
-        ))}
-      </p>
-    )
-  }
+  <ul class="chapter-list">
+    {
+      listed.map(({ chapter, href, label, above }) => (
+        <li>
+          <a href={href}>
+            {above && <small>{above}</small>}
+            <span>{label ?? chapter.name}</span>
+            <span class="level" style={levelDot(chapter.level)}>
+              <i />
+              {chapter.level}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
 
   {
     [
@@ -39,10 +58,11 @@ const unplaced = chapters.filter((chapter) => !onMap(chapter));
       ...unplaced.map((chapter) => ({ id: `chapter-${chapter.slug}`, list: [chapter] })),
     ].map(({ id, list }) => (
       <section class="chapter" id={id} tabindex="-1">
-        {list.map(({ name, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
+        {list.map(({ name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
           <Fragment>
-            <h2>{name}</h2>
-            <p>{scope === "state" ? "State chapter" : `Local chapter${locality ? ` · ${locality}` : ""}`}</p>
+            {/* A state chapter is known by its state. */}
+            <h2>{scope === "state" ? (stateName(state) ?? name) : name}</h2>
+            {scope === "local" && <p>{`Local chapter${locality ? ` · ${locality}` : ""}`}</p>}
             <h3>Level</h3>
             <p>{level}</p>
             {goal && <h3>Current goal</h3>}

@@ -21,14 +21,6 @@ own step, always. Finish the work, commit it to the branch, report the branch
 name and the commit — and stop there. Don't push, don't open a PR, and don't
 close a report with what it would take to make a push succeed.
 
-`origin` may reach GitHub by a route that exists only on the maintainer's
-machine, so a push from anywhere else fails with an authentication error that
-reads like a fixable problem. It isn't one. The sandbox guidance —
-`sbx secret set … github` — is for repositories where pushing is wanted, and
-this is not one of them, so don't relay it. An instruction to push so the work
-survives the session is answered too: the branch is a commit in this checkout
-and survives without a remote.
-
 ## Index
 
 | Read                                                       | When the task involves                                               |

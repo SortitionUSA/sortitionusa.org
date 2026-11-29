@@ -1,0 +1,156 @@
+---
+import Link from "./Link.astro";
+
+/**
+ * A run of section links: a row in a site header, a column in a footer or a
+ * sidebar. An item with `items` of its own is a dropdown, opened by its label —
+ * a <details>, so it works without a script; the script only closes it again
+ * on a click elsewhere or Escape.
+ *
+ * `label` is required because every shell renders this next to other
+ * navigation, and an unnamed <nav> gives a screen reader nothing to tell them
+ * apart by. The link to the page you're on is marked `aria-current`.
+ *
+ * A `pending` item has no page yet: it still links somewhere, and is set apart.
+ */
+export interface NavItem {
+  label: string;
+  href?: string;
+  pending?: boolean;
+  items?: NavItem[];
+}
+
+interface Props {
+  items: readonly NavItem[];
+  label: string;
+  direction?: "row" | "column";
+  class?: string;
+}
+
+const { items, label, direction = "column", class: className } = Astro.props;
+
+const here = Astro.url.pathname;
+---
+
+<nav aria-label={label} class:list={["nav-menu", direction, className]}>
+  <ul>
+    {
+      items.map((item) => (
+        <li>
+          {item.items ? (
+            <details name={label}>
+              <summary>{item.label}</summary>
+              <ul class="dropdown">
+                {item.items.map((inner) => (
+                  <li>
+                    <Link href={inner.href ?? item.href ?? "#"} class:list={{ pending: inner.pending }}>
+                      <span>{inner.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : (
+            <Link href={item.href ?? "#"} aria-current={item.href === here ? "page" : undefined}>
+              {item.label}
+            </Link>
+          )}
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  const open = () => document.querySelector<HTMLDetailsElement>(".nav-menu details[open]");
+
+  document.addEventListener("click", (event) => {
+    const details = open();
+    const target = event.target as Element;
+    if (details && (!details.contains(target) || target.closest("a"))) details.open = false;
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const details = open();
+    if (event.key !== "Escape" || !details) return;
+    details.open = false;
+    details.querySelector("summary")?.focus();
+  });
+</script>
+
+<style>
+  /* Anchors and their spans are Link's elements, so they're reached with :global,
+     still only under this nav. */
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A row wraps rather than overflowing: a header's nav shares its line with
+     the logo and the site's other links. */
+  .row > ul {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  li {
+    position: relative;
+  }
+
+  .nav-menu :global(a) {
+    text-decoration: none;
+  }
+  .nav-menu :global(a:hover) {
+    text-decoration: underline;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  /* The page you're already on isn't a link you'd press, so it stops looking
+     like one. */
+  .nav-menu :global(a[aria-current="page"]) {
+    color: inherit;
+    font-weight: 700;
+  }
+
+  .dropdown {
+    position: absolute;
+    z-index: 1;
+    top: 100%;
+    left: 0;
+    min-width: 10rem;
+    margin-top: var(--space-2);
+    padding: var(--space-2) 0;
+    gap: 0;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .dropdown :global(a) {
+    display: block;
+    padding: var(--space-1) var(--space-3);
+    color: var(--color-heading);
+  }
+  .dropdown :global(a:hover) {
+    color: var(--color-accent);
+  }
+
+  /* The last menu sits at the window's right edge, so its dropdown opens leftward. */
+  .row > ul > li:last-child .dropdown {
+    right: 0;
+    left: auto;
+  }
+
+  /* On the span because the link sets its own color. */
+  .dropdown :global(.pending span) {
+    color: var(--color-text-muted);
+  }
+</style>

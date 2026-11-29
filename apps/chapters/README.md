@@ -126,7 +126,7 @@ src/
     richtext/          Validated document schema, renderer, editor
     r2/                Upload validation and key layout
     map/               Generated US state outlines for the chapter map
-  layouts/, theme/     Base/admin/global layouts, tokens, primitives
+  layouts/, theme/     Layouts over packages/astro's, the default skin, chapter-only components
 scripts/               Build-time generators (run by hand, output committed)
 tests/                 unit / integration / e2e
 docs/                  See below

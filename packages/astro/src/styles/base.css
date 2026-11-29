@@ -52,7 +52,9 @@
     justify-content: center;
     gap: var(--space-2);
     min-height: var(--control-button-height);
-    padding: 0 var(--space-4);
+    /* The height is the token's; the block padding only matters for a label
+       that wraps, where it keeps the words off the border. */
+    padding: var(--space-1) var(--space-4);
     border: 2px solid var(--color-accent);
     border-radius: var(--button-radius);
     background: var(--color-accent);

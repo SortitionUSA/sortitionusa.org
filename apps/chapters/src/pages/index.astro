@@ -1,15 +1,15 @@
 ---
 import { env } from "cloudflare:workers";
 import PublicLayout from "../layouts/PublicLayout.astro";
-import Hero from "../theme/components/Hero.astro";
-import Button from "../theme/components/Button.astro";
+import Hero from "@sortitionusa/astro/components/Hero.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
 import { getUsersByIds } from "../lib/db/users";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
 import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
 import { resolveChapterTimezone } from "../lib/time/timezones";
 import { TOKENS } from "../theme/tokens";
-import Heading from "../theme/components/Heading.astro";
-import Link from "../theme/components/Link.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -48,7 +48,7 @@ const cochairCount = cochairs.names.length + cochairs.others;
     }
   </Hero>
 
-  <main class="container" style="padding: var(--space-5) 0;">
+  <div class="container" style="padding: var(--space-5) 0;">
     {
       (chapter.goal || cochairCount > 0) && (
         <section class="chapter-facts">
@@ -78,7 +78,7 @@ const cochairCount = cochairs.names.length + cochairs.others;
       }
       <p class="all-events"><Link href="/events">See the full calendar</Link></p>
     </section>
-  </main>
+  </div>
 </PublicLayout>
 
 <style>

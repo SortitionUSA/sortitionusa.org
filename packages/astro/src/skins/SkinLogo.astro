@@ -1,0 +1,29 @@
+---
+/**
+ * One of the skin's logos. `data-skin-image` names the file, so the skin
+ * tester can swap in another skin's; and the height is the caller's, through
+ * `--logo-height`, because the logo is an SVG with a viewBox and no size of its
+ * own — left to `auto` in a flex row it shrinks to nothing.
+ */
+import type { LogoFile } from "./files";
+
+interface Props {
+  skin: string;
+  file: Exclude<LogoFile, "favicon.svg">;
+  alt?: string;
+  class?: string;
+}
+
+const { skin, file, alt = "Sortition USA", class: className } = Astro.props;
+---
+
+<img class:list={["skin-logo", className]} src={`/skins/${skin}/${file}`} data-skin-image={file} alt={alt} />
+
+<style>
+  .skin-logo {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: var(--logo-height, 3rem);
+  }
+</style>

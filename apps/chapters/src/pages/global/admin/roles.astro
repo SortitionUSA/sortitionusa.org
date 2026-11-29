@@ -2,17 +2,17 @@
 import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import GlobalLayout from "../../../layouts/GlobalLayout.astro";
-import Card from "../../../theme/components/Card.astro";
-import Button from "../../../theme/components/Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
 import { isGlobalAdmin } from "../../../lib/rbac/authorize";
 import { listGlobalAdmins } from "../../../lib/db/roles";
 import { listChapters } from "../../../lib/db/chapters";
 import { adminLabelFor } from "../../../lib/accounts/profile";
-import Heading from "../../../theme/components/Heading.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Combobox from "../../../theme/components/Combobox.astro";
-import Field from "../../../theme/components/Field.astro";
-import FieldRow from "../../../theme/components/FieldRow.astro";
-import TextInput from "../../../theme/components/TextInput.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });

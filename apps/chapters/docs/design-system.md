@@ -67,7 +67,7 @@ Two departures from the reference, both forced by contrast:
 A text field, a combobox and a date field sit next to each other in the same
 forms and have to read as one control. None of them can share a class — two are
 elements a vendor script builds at runtime — so they share a rule set instead:
-[`src/theme/components/field.css`](../src/theme/components/field.css), one
+[`field.css`](../../../packages/astro/src/components/field.css), one
 declaration block with three selectors, over the `--control-*` tokens (`control` in `tokens.json`).
 
 | Token                      | For                                                    |
@@ -104,7 +104,7 @@ field: everything else about the two is deliberately identical.
 ### A label, and a row of them
 
 The skin settles what a control looks like;
-[`fieldgroup.css`](../src/theme/components/fieldgroup.css) settles the space
+[`fieldgroup.css`](../../../packages/astro/src/components/fieldgroup.css) settles the space
 around it, behind `<Field>` and `<FieldRow>`.
 
 `<Field>` is a label, the control it names and an optional hint, stacked
@@ -149,35 +149,30 @@ running none of it gets the whole form with every field answerable.
 
 ## Header and footer
 
-The global host leads with the skin's horizontal logo
-(`/skins/<skin>/logo-horizontal.svg`), which the skin tester swaps along with
-the stylesheet.
+Every page with a frame is in the website's style
+([`packages/astro`](../../../packages/astro/)'s `layouts/website/`): public
+pages through `PublicLayout`, the admin screens through `AdminLayout` and
+`GlobalLayout`. The header band leads with the skin's logo on every host.
 
-A chapter host doesn't get the mark — the chapter's own name leads its pages —
-and its bar is navigation instead: About, Events and Location, from the one
-list in [`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts)
-that the members-only visibility rule also reads. It sits on the page's own
-`--space-3 / --space-4` padding.
+A chapter host adds its own name — the way home from every page but the home
+page, where the hero repeats it a few hundred pixels lower — and its navigation:
+About, Events and Location, from the one list in
+[`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts) that
+the members-only visibility rule also reads. Anyone with an admin area gets a
+link to it, offered from the same check the admin pages make.
 
-The home page's bar is the same one minus the chapter's name: the hero repeats
-it a few hundred pixels lower, and printing it twice makes the bar read as a
-title stuck to the top of the screen rather than as navigation.
+Public pages close with the website's footer band, carrying what the marketing
+site's footer does — what Sortition USA is, its sections, how to get in touch,
+the legal links — so a visitor who arrived from sortitionusa.org finds the same
+things, then the way to every chapter and the chapter's own name. On the global
+host the chapter-map link is dropped rather than pointing at the page the
+reader is already on. The admin screens' header carries the admin sections and
+the account instead, and they have no footer — nobody arrives at one from the
+marketing site.
 
-### Footer
-
-Public chapter pages close with the marketing site's footer, rebuilt in our own
-values: the same four groups in the same order — the mark and the
-organization's sections, the paragraph saying what Sortition USA is, the legal
-links, and how to get in touch — so a visitor who arrived from sortitionusa.org
-finds the same things in the same places. It is a full-bleed band of
-`--color-accent-soft` (so it carries the chapter's own accent) over a hairline
-border, at the page width (`--width-page`) rather than the text column above
-it, because four columns inside the text column are four narrow ones.
-
-The chapter map on the global host closes with the same footer. Its one
-difference is the chapter-map link, which is dropped there rather than
-pointing at the page the reader is already on. The admin screens have no
-footer — nobody arrives at one from the marketing site.
+The chapter sites' original style — a light bar and a footer in the accent's
+wash — is `layouts/chapters/` in the same package, kept so either site can be
+put in either style.
 
 ## A field opening
 

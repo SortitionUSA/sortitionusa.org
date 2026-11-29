@@ -30,7 +30,7 @@ test("the chapter's name in the admin nav leads back to its home page", async ({
   await loginAs(page, "admin@example.com");
 
   await page.goto("/admin/events");
-  await page.click(".admin-nav .chapter-name a");
+  await page.click("header.site-header .site-title");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("h1")).toHaveText("DC Chapter");
 

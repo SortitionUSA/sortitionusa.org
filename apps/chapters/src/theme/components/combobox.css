@@ -8,7 +8,7 @@
  * here is the dropdown, which nothing else has.
  */
 @import "tom-select/dist/css/tom-select.css";
-@import "./field.css";
+@import "@sortitionusa/astro/components/field.css";
 
 .ts-wrapper {
   min-width: var(--control-min-width);

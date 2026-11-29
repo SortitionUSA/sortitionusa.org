@@ -6,7 +6,7 @@ import { requireCapabilityAnywhere } from "../../lib/rbac/authorize";
 import { listChapters } from "../../lib/db/chapters";
 import { placeChapters } from "../../lib/map/placement";
 import ChapterList from "../../theme/components/ChapterList.astro";
-import Heading from "../../theme/components/Heading.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -51,7 +51,7 @@ const { byState, placed, unplaced } = placeChapters(chapters, (chapter): MappedC
 ---
 
 <PublicLayout title="Chapter map">
-  <main class="container">
+  <div class="container">
     <header class="hero">
       <Heading level={1}>Sortition USA local chapters</Heading>
       <p class="count">
@@ -63,7 +63,7 @@ const { byState, placed, unplaced } = placeChapters(chapters, (chapter): MappedC
     <ChapterMap byState={byState} />
 
     <ChapterList placed={placed} unplaced={unplaced} />
-  </main>
+  </div>
 </PublicLayout>
 
 <style>

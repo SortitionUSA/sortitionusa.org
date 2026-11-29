@@ -1,7 +1,8 @@
 ---
-import BaseLayout from "./BaseLayout.astro";
+import Page from "@sortitionusa/astro/layouts/website/Page.astro";
 import SiteHeader from "../theme/components/SiteHeader.astro";
 import SiteFooter from "../theme/components/SiteFooter.astro";
+import { documentProps } from "./document";
 
 /**
  * The shell every public page shares — a chapter's four, and the chapter map
@@ -23,26 +24,8 @@ interface Props {
 const { title, accentKey } = Astro.props;
 ---
 
-<BaseLayout title={title} accentKey={accentKey}>
-  <div class="public-shell">
-    <SiteHeader />
-    <div class="public-body">
-      <slot />
-    </div>
-    <SiteFooter />
-  </div>
-</BaseLayout>
-
-<style>
-  /* The footer sits at the bottom of the viewport on a short page rather than
-     halfway up it — a chapter with no events yet is exactly that page. */
-  .public-shell {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-  }
-
-  .public-body {
-    flex: 1;
-  }
-</style>
+<Page {...documentProps(title, accentKey)}>
+  <SiteHeader slot="header" />
+  <slot />
+  <SiteFooter slot="footer" />
+</Page>

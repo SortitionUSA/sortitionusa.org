@@ -1,0 +1,34 @@
+---
+/**
+ * A button, or a link dressed as one when given `href`. Its look is the
+ * `.button` rule in ../styles/base.css, so a page that can only write a class —
+ * rendered rich text, say — and this component draw the same thing.
+ *
+ * Its height is `--control-button-height`, stated rather than left to padding:
+ * a field row lines a button up against the controls beside it out of that
+ * token and `--control-height` (./fieldgroup.css).
+ */
+interface Props {
+  href?: string;
+  type?: "button" | "submit";
+  variant?: "primary" | "secondary";
+  /** Submitted with the form when this is the button pressed — how one form
+   * offers two outcomes without a script. */
+  name?: string;
+  value?: string;
+  class?: string;
+}
+
+const { href, type = "button", variant = "primary", name, value, class: className } = Astro.props;
+const Tag = href ? "a" : "button";
+---
+
+<Tag
+  href={href}
+  type={href ? undefined : type}
+  name={name}
+  value={value}
+  class:list={["button", { secondary: variant === "secondary" }, className]}
+>
+  <slot />
+</Tag>

@@ -1,10 +1,10 @@
 ---
 import { env } from "cloudflare:workers";
 import PublicLayout from "../layouts/PublicLayout.astro";
-import PageHeader from "../theme/components/PageHeader.astro";
-import Heading from "../theme/components/Heading.astro";
-import Button from "../theme/components/Button.astro";
-import Link from "../theme/components/Link.astro";
+import PageHeader from "@sortitionusa/astro/components/PageHeader.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 import ChapterLinkIcon from "../theme/components/ChapterLinkIcon.astro";
 import { getUsersByIds } from "../lib/db/users";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
@@ -36,18 +36,21 @@ const cochairCount = cochairs.names.length + cochairs.others;
 // in — and on a public chapter, to nobody else.
 const isMember = hasChapterAccess(Astro.locals.roles, chapter.id);
 const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
+import Figure from "@sortitionusa/astro/components/Figure.astro";
 ---
 
 <PublicLayout title={`About · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
-  <main class="container">
+  <div class="container">
     <PageHeader title={`About ${chapter.display_name}`} />
 
     {
       photoUrl && (
-        <figure class="group-photo">
-          <img src={photoUrl} alt={`Members of ${chapter.display_name}`} />
-          <figcaption>{chapter.display_name}</figcaption>
-        </figure>
+        <Figure
+          class="group-photo"
+          src={photoUrl}
+          alt={`Members of ${chapter.display_name}`}
+          caption={chapter.display_name}
+        />
       )
     }
 
@@ -104,7 +107,7 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
         </section>
       )
     }
-  </main>
+  </div>
 </PublicLayout>
 
 <style>
@@ -112,23 +115,8 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
     padding-bottom: var(--space-6);
   }
 
-  .group-photo {
-    margin: 0 0 var(--space-5);
-  }
-
-  .group-photo img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--color-border);
-    box-shadow: var(--shadow-card);
-  }
-
-  .group-photo figcaption {
-    margin-top: var(--space-2);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
+  :global(.figure.group-photo) {
+    margin-bottom: var(--space-5);
   }
 
   .description {

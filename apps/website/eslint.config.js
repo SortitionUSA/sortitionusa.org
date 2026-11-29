@@ -3,6 +3,7 @@ import tseslint from "typescript-eslint";
 import astroPlugin from "eslint-plugin-astro";
 import * as astroParser from "astro-eslint-parser";
 import eslintConfigPrettier from "eslint-config-prettier";
+import { PRIMITIVES } from "../../packages/astro/eslint/primitives.js";
 
 export default tseslint.config(
   {
@@ -44,6 +45,11 @@ export default tseslint.config(
         process: "readonly",
       },
     },
+  },
+  {
+    // Raw elements go through packages/astro's components (packages/astro/eslint/primitives.js).
+    files: ["**/*.astro"],
+    rules: { "no-restricted-syntax": ["error", ...PRIMITIVES] },
   },
   eslintConfigPrettier,
 );

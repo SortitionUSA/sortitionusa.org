@@ -2,25 +2,27 @@
 // TEMPORARY: remove with the skin testing banner once a skin is chosen.
 import Base from "../layouts/Base.astro";
 import { skins } from "@sortitionusa/astro/skins/index";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 ---
 
 <Base title="Skins | Sortition USA">
-  <h1>Skins</h1>
+  <Heading level={1}>Skins</Heading>
   <ul class="skin-list wide">
     {
       skins.map(({ slug, skin: { name, styleGuide } }) => (
         <li>
-          <a class="logos" href={`/?skin=${slug}`}>
+          <Link class="logos" href={`/?skin=${slug}`}>
             <img src={`/skins/${slug}/logo-large.svg`} alt={`${name} logo`} />
             <img src={`/skins/${slug}/logo-large-dark.svg`} alt={`${name} logo, dark version`} />
-          </a>
-          <h2>{name}</h2>
+          </Link>
+          <Heading level={2}>{name}</Heading>
           {styleGuide.note && <p class="note">{styleGuide.note}</p>}
           <p>
-            <a href={`/?skin=${slug}`}>View the site</a>
+            <Link href={`/?skin=${slug}`}>View the site</Link>
           </p>
           <p>
-            <a href={styleGuide.url}>Style guide {styleGuide.letter}</a>
+            <Link href={styleGuide.url}>Style guide {styleGuide.letter}</Link>
           </p>
         </li>
       ))
@@ -31,11 +33,11 @@ import { skins } from "@sortitionusa/astro/skins/index";
     first.
   </p>
 
-  <h2>Submit a skin</h2>
+  <Heading level={2}>Submit a skin</Heading>
   <p>
     A skin is one folder in <code>packages/skins</code> of the{" "}
-    <a href="https://github.com/SortitionUSA/sortitionusa.org">SortitionUSA/sortitionusa.org</a> repository, holding
-    its colors and fonts as data. To add one:
+    <Link href="https://github.com/SortitionUSA/sortitionusa.org">SortitionUSA/sortitionusa.org</Link> repository,
+    holding its colors and fonts as data. To add one:
   </p>
   <ol>
     <li>
@@ -58,27 +60,29 @@ import { skins } from "@sortitionusa/astro/skins/index";
 </Base>
 
 <style>
+  /* The logo links and headings are Link's and Heading's elements, so they're
+     reached with :global, still only inside the list. */
   .skin-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-    gap: 1rem;
+    gap: var(--space-3);
     padding: 0;
     list-style: none;
     text-align: center;
   }
 
   .skin-list > li {
-    padding: 1rem 1rem 1.25rem;
+    padding: var(--space-3) var(--space-3) var(--space-4);
     background: var(--pearl);
   }
 
-  .logos {
+  .skin-list :global(.logos) {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
-  .logos img {
+  .skin-list :global(.logos img) {
     display: block;
     width: 100%;
     height: auto;
@@ -86,19 +90,19 @@ import { skins } from "@sortitionusa/astro/skins/index";
 
   /* The dark logo carries a 12-unit margin of charcoal around its 170-unit width (packages/astro/src/skins/files.ts),
      so the light one gets the same margin of page to sit at the same size. */
-  .logos img:first-child {
+  .skin-list :global(.logos img:first-child) {
     padding: calc(100% * 12 / 194);
   }
 
-  .skin-list h2 {
-    margin: 0.75rem 0 0;
-    font-size: 1.25rem;
+  .skin-list :global(h2) {
+    margin: var(--space-3) 0 0;
+    font-size: var(--font-size-h3);
   }
   .skin-list p {
-    margin: 0.25rem 0 0;
+    margin: var(--space-1) 0 0;
   }
   .skin-list .note {
-    margin-bottom: 0.5rem;
-    font-size: 0.9375rem;
+    margin-bottom: var(--space-2);
+    font-size: var(--font-size-sm);
   }
 </style>

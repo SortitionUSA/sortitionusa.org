@@ -1,29 +1,19 @@
 ---
-import "@sortitionusa/astro/styles/base.css";
 import "../styles/site.css";
+import Page from "@sortitionusa/astro/layouts/website/Page.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
-import SkinHead from "@sortitionusa/astro/skins/SkinHead.astro";
-import SkinTester from "@sortitionusa/astro/skins/SkinTester.astro";
 import { defaultSkin } from "../lib/skins";
+
+interface Props {
+  title: string;
+}
 
 const { title } = Astro.props;
 ---
 
-<!doctype html>
-<html lang="en" data-skin={defaultSkin}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <title>{title}</title>
-    <SkinHead skin={defaultSkin} />
-  </head>
-  <body>
-    <SkinTester skin={defaultSkin} gallery="/skins" />
-    <Header />
-    <main>
-      <slot />
-    </main>
-    <Footer />
-  </body>
-</html>
+<Page title={title} skin={defaultSkin} skinGallery="/skins">
+  <Header slot="header" />
+  <slot />
+  <Footer slot="footer" />
+</Page>

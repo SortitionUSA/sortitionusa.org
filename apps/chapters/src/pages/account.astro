@@ -1,13 +1,13 @@
 ---
 import { actions } from "astro:actions";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import Button from "../theme/components/Button.astro";
-import Card from "../theme/components/Card.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
 import { MAX_DISPLAY_NAME_LENGTH } from "../lib/accounts/profile";
-import Heading from "../theme/components/Heading.astro";
-import Link from "../theme/components/Link.astro";
-import Field from "../theme/components/Field.astro";
-import TextInput from "../theme/components/TextInput.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 
 // Deliberately not gated on a capability or a tenant kind: this page edits
 // only the signed-in user's own account, and they may reach it from whichever
@@ -26,7 +26,7 @@ const displayName = result?.data?.displayName ?? locals.user.display_name;
 ---
 
 <BaseLayout title="Your account" accentKey={chapter?.theme_accent_key}>
-  <main class="container" style="padding: var(--space-5) 0; max-width: 640px;">
+  <main class="container" style="padding: var(--space-5) 0; max-width: var(--width-narrow);">
     <Heading level={1}>Your account</Heading>
 
     {

@@ -32,10 +32,12 @@ const stateLevel = (list: Chapter[]) =>
     list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best))
   ).level;
 const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(level) + 1}-dark)`;
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 ---
 
 <Base title="Chapters | Sortition USA">
-  <h1>Chapters</h1>
+  <Heading level={1}>Chapters</Heading>
   <p>Select a state to see its chapter.</p>
 
   <!-- Sections show when targeted. States without chapters link to a section that doesn't exist, which resets the listing. -->
@@ -47,18 +49,18 @@ const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(le
         return (
           <li style={position}>
             {list ? (
-              <a
+              <Link
                 class="tile active"
                 href={`#${state}`}
                 style={dot(stateLevel(list))}
                 aria-label={list.map(({ name, level }) => `${name}, ${level}`).join("; ")}
               >
                 <span>{state}</span>
-              </a>
+              </Link>
             ) : (
-              <a class="tile" href={`#${state}`} tabindex="-1" aria-label={`${state}, no chapter yet`}>
+              <Link class="tile" href={`#${state}`} tabindex="-1" aria-label={`${state}, no chapter yet`}>
                 <span>{state}</span>
-              </a>
+              </Link>
             )}
           </li>
         );
@@ -85,7 +87,7 @@ const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(le
         {unplaced.map(({ slug, name }, i) => (
           <>
             {i > 0 && ", "}
-            <a href={`#chapter-${slug}`}>{name}</a>
+            <Link href={`#chapter-${slug}`}>{name}</Link>
           </>
         ))}
       </p>
@@ -100,13 +102,13 @@ const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(le
       <section class="chapter" id={id} tabindex="-1">
         {list.map(({ name, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
           <Fragment>
-            <h2>{name}</h2>
+            <Heading level={2}>{name}</Heading>
             <p>{scope === "state" ? "State chapter" : `Local chapter${locality ? ` · ${locality}` : ""}`}</p>
-            <h3>Level</h3>
+            <Heading level={3}>Level</Heading>
             <p>{level}</p>
-            {goal && <h3>Current goal</h3>}
+            {goal && <Heading level={3}>Current goal</Heading>}
             {goal && <p>{goal}</p>}
-            {cochairs.length > 0 && <h3>Co-chairs</h3>}
+            {cochairs.length > 0 && <Heading level={3}>Co-chairs</Heading>}
             {cochairs.length > 0 && (
               <ul class="cochairs">
                 {cochairs.map(({ name, photo }, index) => (
@@ -117,14 +119,14 @@ const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(le
                 ))}
               </ul>
             )}
-            <h3>Get involved</h3>
+            <Heading level={3}>Get involved</Heading>
             {membersOnly && <p>This chapter shares its details with members only.</p>}
             <p>
-              <a href={site}>Visit the chapter's site</a>
+              <Link href={site}>Visit the chapter's site</Link>
               {links.map(({ label, url }) => (
                 <>
                   {" · "}
-                  <a href={url}>{label}</a>
+                  <Link href={url}>{label}</Link>
                 </>
               ))}
             </p>

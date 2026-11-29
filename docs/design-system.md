@@ -73,6 +73,34 @@ Something only one skin should look like is a new field in `skin.schema.json`
 — the way heading weight and button radius are — never a branch in a
 stylesheet.
 
+## Components and layouts
+
+A page is built from [packages/astro](../packages/astro/)'s components, not raw
+elements: `Button`, `Link`, `Heading`, `Text`, `Figure`, `Grid`, `Table`,
+`Card`, `Hero`, `PageHeader`, `NavMenu`, and the form controls `Field`,
+`FieldRow`, `TextInput` and `TextArea`. Each is where its element's look is
+decided, once. Every project's ESLint config spreads in
+`packages/astro/eslint/primitives.js`, which makes a raw `<a>`, `<button>`,
+heading, `<nav>`, `<table>`, `<figure>`, text input, `<textarea>` or
+`<label for>` an error everywhere but the component that renders it. A project
+adds its own controls the same way — chapters' `Combobox` and `DateField`.
+
+A page's frame is a layout from the package. There are two styles, and every
+site can use either:
+
+| Style    | Layout                                                                             | Look                                                                      |
+| -------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Website  | `layouts/website/Page.astro`, `Header.astro`, `Footer.astro`                       | Dark header and footer bands, content in the text column                  |
+| Chapters | `layouts/chapters/Page.astro`, `SidebarPage.astro`, `Header.astro`, `Footer.astro` | A light bar, a footer in the accent's wash, a sidebar for working screens |
+
+Both sites use the website style. Both are built on `layouts/Document.astro`,
+the HTML document with the skin's stylesheet and the base styles. A layout
+takes its header and footer in slots, so a site fills them with its own links
+without restyling them.
+
+A component used by one site only stays in that site until a second one needs
+it; then it moves here, rather than being copied.
+
 ## Type
 
 Headings (`h1`–`h3`) are set in the skin's head font at its `headingWeight`,

@@ -1,6 +1,6 @@
 ---
 import PublicLayout from "../layouts/PublicLayout.astro";
-import PageHeader from "../theme/components/PageHeader.astro";
+import PageHeader from "@sortitionusa/astro/components/PageHeader.astro";
 import { resolveChapterTimezone } from "../lib/time/timezones";
 import { googleCalendarEmbedUrl } from "../lib/events/googleCalendar";
 import GoogleCalendarSubscribe from "../theme/components/GoogleCalendarSubscribe.astro";
@@ -18,7 +18,7 @@ const embedUrl = chapter.google_calendar_id
 ---
 
 <PublicLayout title={`Events · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
-  <main class="container">
+  <div class="container">
     <PageHeader title="Events" subtitle={`What's coming up at ${chapter.display_name}.`} />
 
     {
@@ -30,7 +30,7 @@ const embedUrl = chapter.google_calendar_id
     }
 
     <GoogleCalendarSubscribe googleCalendarId={chapter.google_calendar_id} />
-  </main>
+  </div>
 </PublicLayout>
 
 <style>

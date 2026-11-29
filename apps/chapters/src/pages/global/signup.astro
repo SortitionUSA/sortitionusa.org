@@ -1,13 +1,13 @@
 ---
 import { env } from "cloudflare:workers";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import Card from "../../theme/components/Card.astro";
-import Button from "../../theme/components/Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
 import { getChapterBySlug } from "../../lib/db/chapters";
-import Heading from "../../theme/components/Heading.astro";
-import Link from "../../theme/components/Link.astro";
-import Field from "../../theme/components/Field.astro";
-import TextInput from "../../theme/components/TextInput.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 
 if (Astro.locals.tenant.kind !== "global") {
   return new Response("Not found", { status: 404 });
@@ -28,7 +28,7 @@ const sent = Astro.url.searchParams.get("sent") === "1";
 ---
 
 <BaseLayout title={`Sign up · ${chapter.display_name}`}>
-  <main class="container" style="max-width: 420px; padding: 4rem 1rem;">
+  <main class="container" style="max-width: 420px; padding: var(--space-6) var(--space-3);">
     <Heading level={1}>Join {chapter.display_name}</Heading>
     <p>
       {

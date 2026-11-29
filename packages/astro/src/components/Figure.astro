@@ -1,0 +1,60 @@
+---
+/**
+ * An image, and what it shows when that needs saying. `alt` is required and
+ * says what the image is for someone who can't see it; the caption, as a prop
+ * or a `caption` slot, is for everyone.
+ *
+ * `ratio` crops the image to a shape, as a CSS aspect ratio like "16 / 9", for
+ * a row of images that should line up whatever their sources' shapes.
+ */
+interface Props {
+  src: string;
+  alt: string;
+  caption?: string;
+  ratio?: string;
+  width?: number;
+  height?: number;
+  class?: string;
+}
+
+const { src, alt, caption, ratio, width, height, class: className } = Astro.props;
+const hasCaption = caption || Astro.slots.has("caption");
+---
+
+<figure class:list={["figure", className]}>
+  <img
+    src={src}
+    alt={alt}
+    width={width}
+    height={height}
+    style={ratio ? `aspect-ratio: ${ratio}` : undefined}
+  />
+  {
+    hasCaption && (
+      <figcaption>
+        {caption}
+        <slot name="caption" />
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .figure {
+    margin: 0;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-lg);
+    object-fit: cover;
+  }
+
+  figcaption {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+</style>

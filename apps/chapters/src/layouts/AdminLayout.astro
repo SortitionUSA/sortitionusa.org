@@ -1,79 +1,21 @@
 ---
-import BaseLayout from "./BaseLayout.astro";
-import Button from "../theme/components/Button.astro";
+import Page from "@sortitionusa/astro/layouts/website/Page.astro";
+import AdminHeader from "../theme/components/AdminHeader.astro";
 import { accessibleAdminNav } from "../lib/rbac/authorize";
-import Link from "../theme/components/Link.astro";
-import NavMenu from "../theme/components/NavMenu.astro";
+import { documentProps } from "./document";
 
 interface Props {
   title: string;
 }
 
 const { title } = Astro.props;
-const { user, roles, tenant } = Astro.locals;
+const { roles, tenant } = Astro.locals;
 const chapter = tenant.kind === "chapter" ? tenant.chapter : null;
 
 const navItems = chapter ? accessibleAdminNav(roles, chapter.id) : [];
 ---
 
-<BaseLayout title={`${title} · Admin`} accentKey={chapter?.theme_accent_key}>
-  <div class="admin-shell">
-    <aside class="admin-nav">
-      <p class="chapter-name">
-        {chapter ? <Link href="/">{chapter.display_name}</Link> : "Admin"}
-      </p>
-      <NavMenu label="Chapter admin" items={navItems} />
-      <div class="admin-user">
-        {user && <span>{user.email}</span>}
-        <Link href="/account">Your account</Link>
-        <form method="post" action="/api/auth/logout">
-          <Button type="submit" variant="secondary">Log out</Button>
-        </form>
-      </div>
-    </aside>
-    <main class="admin-content container">
-      <slot />
-    </main>
-  </div>
-</BaseLayout>
-
-<style>
-  .admin-shell {
-    display: flex;
-    min-height: 100vh;
-  }
-
-  .admin-nav {
-    width: 220px;
-    flex-shrink: 0;
-    background: var(--color-surface);
-    border-right: 1px solid var(--color-border);
-    padding: var(--space-4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .chapter-name {
-    font-weight: 600;
-    margin: 0;
-  }
-
-  .chapter-name a {
-    color: var(--color-text);
-  }
-
-  .admin-user {
-    margin-top: auto;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
-  }
-
-  .admin-content {
-    flex: 1;
-    padding: var(--space-5) var(--space-4);
-  }
-</style>
+<Page {...documentProps(`${title} · Admin`, chapter?.theme_accent_key)}>
+  <AdminHeader slot="header" site={chapter?.display_name ?? "Admin"} label="Chapter admin" items={navItems} />
+  <slot />
+</Page>

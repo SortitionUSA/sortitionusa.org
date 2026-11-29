@@ -101,9 +101,9 @@ test("an active chapter links to its site and to managing it; a removed one does
 
   // The sidebar's title is the way back to the map; the menu no longer repeats it.
   await expect(
-    page.locator(".admin-nav").getByRole("link", { name: "Sortition USA Local Chapters" }),
+    page.locator("header.site-header").getByRole("link", { name: "Sortition USA Local Chapters" }),
   ).toHaveAttribute("href", "/");
-  await expect(page.locator(".admin-nav").getByRole("link", { name: "Chapter map" })).toHaveCount(0);
+  await expect(page.locator("header.site-header").getByRole("link", { name: "Chapter map" })).toHaveCount(0);
 
   const dc = page.locator(".card").filter({ hasText: "DC Chapter" });
   await expect(dc).not.toContainText("(active)");

@@ -103,21 +103,6 @@ const amounts = [10, 25, 42, 100];
         </div>
       </fieldset>
     </li>
-
-    <li>
-      <fieldset>
-        <legend>Your details</legend>
-        <label class="donate-field">
-          Full name
-          <input type="text" name="donorName" autocomplete="name" required />
-        </label>
-        <label class="donate-field">
-          Email
-          <input type="email" name="email" autocomplete="email" required />
-          <small>We use this for your receipt. It's never shown publicly.</small>
-        </label>
-      </fieldset>
-    </li>
   </ol>
 
   <p class="donate-error" role="alert" hidden></p>
@@ -178,9 +163,6 @@ const amounts = [10, 25, 42, 100];
   }
   .donate-steps > li:nth-child(4) {
     --donate-dot: var(--color-4-dark, #5b2ba6);
-  }
-  .donate-steps > li:nth-child(5) {
-    --donate-dot: var(--color-5-dark, #0b5c99);
   }
 
   .donate-form fieldset {
@@ -341,29 +323,29 @@ const amounts = [10, 25, 42, 100];
             ? "Anonymous"
             : listing === "tribute"
               ? value("tributeType") + " " + value("tributeName")
-              : value("display") || value("donorName"),
+              : // Empty means the name the donor pays with.
+                value("display"),
         amount: Number(value("amount")),
         frequency: value("frequency"),
-        name: value("donorName"),
-        email: value("email"),
       };
     }
 
-    function problem(g) {
+    function problem() {
       if (value("listing") === "tribute" && !value("tributeName")) return "Add the name you're giving in.";
-      if (!g.name) return "Add your full name.";
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.email)) return "Add a valid email.";
       return "";
     }
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();
-      const g = gift();
       const error = form.querySelector(".donate-error");
-      error.textContent = problem(g) || "Payments aren't connected yet.";
-      error.hidden = false;
-      // Where the gift goes next is still to be decided: see the options for handling the data
-      // Squarespace doesn't store.
+      error.textContent = problem();
+      error.hidden = !error.textContent;
+      if (error.hidden) {
+        // Where the gift goes next is still to be decided; whatever sends it can listen for this.
+        form.dispatchEvent(new CustomEvent("donate:gift", { detail: gift() }));
+        error.textContent = "Payments aren't connected yet.";
+        error.hidden = false;
+      }
     });
   })();
 </script>

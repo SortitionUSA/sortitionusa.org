@@ -128,6 +128,13 @@ const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(le
                 </>
               ))}
             </p>
+            {level !== "Local Partner" && (
+              <p>
+                <a class="button" href={`/donate?${new URLSearchParams({ chapter: name })}`}>
+                  Sponsor {name}
+                </a>
+              </p>
+            )}
           </Fragment>
         ))}
       </section>

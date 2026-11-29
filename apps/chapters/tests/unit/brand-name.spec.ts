@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 /**
- * The name is "Sortition USA", two words — docs/design-system.md#7-words.
+ * The name is "Sortition USA", two words — docs/writing.md at the repository root.
  * The closed-up spelling is legitimate only where a space would be illegal:
  * hostnames and identifiers. Excluding a following "." or "/" is what lets a
  * URL through while still catching prose, which is the only distinction that
@@ -42,15 +42,15 @@ function withoutOurDomains(line: string): string {
  * that only covered rendered strings would let it settle in everywhere else
  * and then get copied back out of there.
  */
-const SCANNED_DIRECTORIES = ["src", "docs", "tests/e2e"];
-const SCANNED_FILES = ["README.md", "CLAUDE.md"];
+const SCANNED_DIRECTORIES = ["src", "docs", "tests/e2e", "../../docs"];
+const SCANNED_FILES = ["README.md", "CLAUDE.md", "../../CLAUDE.md", "../../README.md"];
 const SCANNED_EXTENSIONS = [".astro", ".ts", ".tsx", ".css", ".md", ".sql", ".html"];
 
 /**
  * This file has to name the wrong spelling in order to test for it, and the
- * design-system section documenting the rule has to quote it too.
+ * doc stating the rule has to quote it too.
  */
-const EXEMPT = new Set(["tests/unit/brand-name.spec.ts", "docs/design-system.md"]);
+const EXEMPT = new Set(["tests/unit/brand-name.spec.ts", "../../docs/writing.md"]);
 
 function walk(dir: string): string[] {
   const out: string[] = [];

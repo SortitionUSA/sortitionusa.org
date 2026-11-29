@@ -1,8 +1,7 @@
 # CLAUDE.md
 
-Guidance for working on the main website. Read [README.md](README.md) first;
-repository-wide rules (branches, never pushing, commit authors) are in the
-[root CLAUDE.md](../../CLAUDE.md).
+What is true of the main website alone; read the [root CLAUDE.md](../../CLAUDE.md)
+first, and [README.md](README.md) for commands, CI, previews and deploys.
 
 ## What this is
 
@@ -58,8 +57,9 @@ specificity (see `.tile span`).
 The site is static, so its content is checked by reading it, not by tests.
 `tests/e2e` only asks whether each page renders, with a skin and with nothing it
 loads missing; add a page to its list rather than asserting what a page says.
-Logic that turns data into output gets a unit test in `tests/unit`. Run
-`npm run ci` before calling a change done.
+Logic that turns data into output gets a unit test in `tests/unit`. `npm run
+ci` and `npm run test:e2e` are this project's checks
+([docs/dev-workflow.md](../../docs/dev-workflow.md)).
 
 ## Content
 
@@ -71,5 +71,5 @@ and served at `/people/<photo>`; the ones the migrations name start in
 serves them from there. Until something edits the table, change it with a new
 migration, never by editing 0013.
 
-Leadership bios and chapter text are copied from published sources, not
-written here. Do not write new biographical content; ask for it.
+Leadership bios and chapter text are copied from published sources
+([docs/writing.md](../../docs/writing.md#content-we-dont-write)).

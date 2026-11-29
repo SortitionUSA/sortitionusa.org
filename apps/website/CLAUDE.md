@@ -25,7 +25,9 @@ out of it. The map's state outlines are generated, by
 
 It is meant to serve the bare domain, `sortitionusa.org`. chapters' route
 (`*.sortitionusa.org/*`) never matches the bare domain, but it does match
-`www`, which should redirect to the bare domain.
+`www`, which redirects to the bare domain through a Single Redirect rule on the
+zone, added by the Bootstrap workflow on staging
+(`_website-www-redirect.yml`; production waits for its website to move).
 
 ## Things that are temporary
 

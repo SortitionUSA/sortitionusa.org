@@ -9,6 +9,8 @@ import {
   setChapterDisplayName,
   setChapterStatus,
 } from "../lib/db/chapters";
+import { applyChapterImport } from "../lib/chapters/chapterImport";
+import { MAX_IMPORT_BYTES, parseChapterCsv } from "../lib/chapters/csvImport";
 import { grantRole, revokeRole } from "../lib/db/roles";
 import { findOrCreateUser } from "../lib/db/users";
 import { isReservedSlug } from "../lib/chapters/reservedSlugs";
@@ -59,6 +61,35 @@ export const renameChapter = defineGlobalAction("global.chapters.rename", {
     }
     await setChapterDisplayName(database, chapter.id, input.displayName);
     return { success: true as const };
+  },
+});
+
+export const importChapters = defineGlobalAction("global.chapters.import", {
+  input: z.object({ file: z.instanceof(File) }),
+  handler: async (input, context) => {
+    if (input.file.size === 0) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "Choose a CSV file to upload." });
+    }
+    if (input.file.size > MAX_IMPORT_BYTES) {
+      throw new ActionError({
+        code: "BAD_REQUEST",
+        message: "That file is too large to be the chapter sheet.",
+      });
+    }
+    const parsed = parseChapterCsv(await input.file.text());
+    if (!parsed.ok) {
+      throw new ActionError({ code: "BAD_REQUEST", message: parsed.errors.join(" ") });
+    }
+    const applied = await applyChapterImport(db(context), parsed.chapters, env.GLOBAL_ADMIN_SUBDOMAIN);
+    if (!applied.ok) {
+      throw new ActionError({ code: "CONFLICT", message: applied.problems.join(" ") });
+    }
+    return {
+      success: true as const,
+      created: applied.created,
+      updated: applied.updated,
+      warnings: parsed.warnings,
+    };
   },
 });
 

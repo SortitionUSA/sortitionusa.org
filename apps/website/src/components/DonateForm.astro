@@ -4,10 +4,11 @@
 // defined, its tokens fall back to the default skin's values. Chapters are listed as they are at
 // build time.
 import { getChapters } from "../lib/chapters";
+import { readDatabase } from "../lib/database";
 import { skins } from "@sortitionusa/astro/skins/index";
 import { defaultSkin } from "../lib/skins";
 
-const chapters = (await getChapters())
+const chapters = (await getChapters(readDatabase))
   .filter((chapter) => chapter.level !== "Local Partner")
   .map((chapter) => chapter.name)
   .sort((a, b) => a.localeCompare(b));

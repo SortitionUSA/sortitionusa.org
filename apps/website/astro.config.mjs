@@ -3,6 +3,7 @@ import { createReadStream, existsSync } from "node:fs";
 import process from "node:process";
 import { URL, fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
+import cloudflare from "@astrojs/cloudflare";
 import { chapterOrigin } from "./chapter-origin.mjs";
 
 const MEDIA = fileURLToPath(new URL("../../packages/database/media/", import.meta.url));
@@ -26,6 +27,18 @@ const peopleMedia = {
 
 // https://astro.build/config
 export default defineConfig({
+  // Static, but for the pages that opt out with `prerender = false`: the chapters page, which
+  // reads the shared database on request, and the people's photos.
+  adapter: cloudflare({
+    // The photos are served from the bucket as stored; there's no image binding to provision.
+    imageService: "passthrough",
+    // The pages built ahead read the database through the wrangler CLI (src/lib/database.ts),
+    // which needs Node rather than workerd.
+    prerenderEnvironment: "node",
+  }),
+  // No sessions: nothing here signs anyone in, and the adapter would otherwise bind a KV
+  // namespace for them and have every deploy provision it.
+  session: false,
   // Not Astro's default 4321, which apps/chapters' dev server takes: run both
   // and chapters' links to the website (its local WEBSITE_ORIGIN) land here.
   server: { port: 4322 },

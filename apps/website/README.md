@@ -1,6 +1,6 @@
 # website
 
-The main Sortition USA website: a static Astro 7 site, meant to serve the bare
+The main Sortition USA website: a mostly static Astro 7 site, meant to serve the bare
 domain, `sortitionusa.org`, though production is at
 `website.sortition-usa.workers.dev` until that moves off Squarespace
 ([Staging and production](#staging-and-production)). Its leadership and
@@ -12,7 +12,7 @@ Needs Node 26.8.1 (see `.nvmrc`), the same as chapters. Run commands from this d
 ```sh
 nvm use
 npm install
-npm run db:migrate:local  # the local D1 the build reads people and chapters from; again after a migration
+npm run db:migrate:local  # the local D1 the site reads people and chapters from; again after a migration
 npm run db:seed:local     # optional: sample chapters, from the Google Sheet the site used to read
 npm run dev      # localhost:4322, beside chapters on 4321
 npm run build    # outputs to dist/
@@ -57,8 +57,9 @@ A preview links each chapter to the same branch's chapters preview (its
 alias for the branch); on a branch that doesn't change chapters there is none,
 and those links don't resolve.
 
-The Worker's only code serves `/people/` from the shared people-media bucket
-(`worker/index.ts`); everything else is `dist/`. Nothing reads the Host header,
+The Worker renders `/chapters` from the shared database and serves `/people/`
+from the shared people-media bucket; everything else is the static build.
+Nothing reads the Host header,
 so the workers.dev alias URL is the whole preview, which is why the website has
 nothing like chapters' preview router.
 
@@ -72,7 +73,8 @@ explains why it calls the REST API and why the newest version survives).
 
 1. A GitHub Environment named `website-preview`, holding a
    `CLOUDFLARE_API_TOKEN` secret with Account → Workers Scripts:Edit and
-   Account → D1:Edit (the build reads the preview database), and a
+   Account → D1:Edit (the build reads the preview database, and the Worker binds
+   it), and a
    `CLOUDFLARE_ACCOUNT_ID` variable. Environment secrets do not inherit, so
    chapters-preview's token is invisible here. The migrations run under
    `database-preview`, which needs its own token

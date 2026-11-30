@@ -17,6 +17,7 @@ const tokens = [
   `--donate-ink: var(--ink, ${skin.grays.ink})`,
   `--donate-line: var(--silver, ${skin.grays.silver})`,
   `--donate-ground: var(--white, ${skin.grays.white})`,
+  `--donate-option: var(--pearl, ${skin.grays.pearl})`,
   `--donate-radius: var(--button-radius, ${skin.buttonRadius})`,
   // Each step's dot, in a color group's dark shade.
   `--donate-dot-1: var(--color-1-dark, ${skin.colors[0]!.dark})`,
@@ -200,12 +201,14 @@ const tokens = [
     align-items: center;
     padding: 0.75rem 1rem;
     border: 1px solid var(--donate-line);
-    border-radius: var(--donate-radius);
+    border-radius: 0.5rem;
+    background: var(--donate-option);
     cursor: pointer;
   }
 
   .donate-choice:has(input:checked) {
     border-color: var(--donate-dot);
+    background: var(--donate-ground);
     box-shadow: inset 0 0 0 1px var(--donate-dot);
   }
 
@@ -261,6 +264,7 @@ const tokens = [
     padding: 0.6rem 1rem;
     border: 1px solid var(--donate-line);
     border-radius: var(--donate-radius);
+    background: var(--donate-option);
     text-align: center;
     cursor: pointer;
   }

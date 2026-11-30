@@ -17,7 +17,7 @@
     }
   },
   "headingWeight": 800,
-  "buttonRadius": "0.5rem",
+  "buttonRadius": "999px",
   "colors": [
     {
       "name": "Purple",

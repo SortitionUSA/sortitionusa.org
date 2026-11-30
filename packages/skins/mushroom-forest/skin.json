@@ -17,7 +17,7 @@
     }
   },
   "headingWeight": 900,
-  "buttonRadius": "0.5rem",
+  "buttonRadius": "999px",
   "colors": [
     {
       "name": "Green",

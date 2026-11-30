@@ -12,9 +12,16 @@ interface R2Binding {
   bucket_name: string;
 }
 
+interface D1Binding {
+  binding: string;
+  database_name: string;
+  database_id: string;
+}
+
 interface WranglerConfig {
   r2_buckets?: R2Binding[];
-  env: Record<string, { r2_buckets?: R2Binding[] }>;
+  d1_databases?: D1Binding[];
+  env: Record<string, { r2_buckets?: R2Binding[]; d1_databases?: D1Binding[] }>;
 }
 
 const read = (path: string) => parse(readFileSync(new URL(path, import.meta.url), "utf8")) as WranglerConfig;
@@ -47,5 +54,25 @@ describe("CHAPTER_ORIGIN", () => {
   // vars don't inherit, so an environment that left it out would build links to "undefined".
   it.each(["local", ...Object.keys(site.env)])("is set, with {slug}, in %s", (name) => {
     expect(() => chapterOrigin(name === "local" ? undefined : name)).not.toThrow();
+  });
+});
+
+// The chapters page reads the same database on request, through a binding that restates
+// packages/database's for each environment, so a copy that drifted would show a database
+// nothing migrates.
+const databases = (config: WranglerConfig) =>
+  Object.fromEntries(
+    [
+      ["local", config.d1_databases] as const,
+      ...Object.entries(config.env).map(([n, e]) => [n, e.d1_databases] as const),
+    ].map(([name, bindings]) => {
+      const db = bindings?.find(({ binding }) => binding === "DB");
+      return [name, db && { database_name: db.database_name, database_id: db.database_id }];
+    }),
+  );
+
+describe("the DB binding", () => {
+  it("names packages/database's database in every environment", () => {
+    expect(databases(site)).toEqual(databases(shared));
   });
 });

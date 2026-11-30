@@ -3,8 +3,9 @@
 // inline and global, every class starts with "donate-", and colors fall back to fixed values where
 // a skin's variables aren't defined. Chapters are listed as they are at build time.
 import { getChapters } from "../lib/chapters";
+import { readDatabase } from "../lib/database";
 
-const chapters = (await getChapters())
+const chapters = (await getChapters(readDatabase))
   .filter((chapter) => chapter.level !== "Local Partner")
   .map((chapter) => chapter.name)
   .sort((a, b) => a.localeCompare(b));

@@ -1,7 +1,7 @@
-import { readDatabase } from "./database";
-
-// Chapters, read from the shared database when the site is built, the same data the chapter
-// sites and their global map show. Pages use only `getChapters()`, `Chapter` and `levels`.
+// Chapters, from the shared database: the same data the chapter sites show. The caller says how
+// to read it — on request (./liveDatabase.ts) for the chapters page, so a chapter's change shows
+// the moment it's saved, or at build time (./database.ts) for a page built ahead. Pages use only
+// `getChapters()`, `Chapter` and `levels`.
 
 // In the order the map legend shows them, as chapters (apps/chapters/src/lib/chapters/levels.ts)
 // names them.
@@ -160,9 +160,8 @@ export function stateLevel(list: Chapter[]): Level {
   ).level;
 }
 
-let chapters: Promise<Chapter[]> | undefined;
-
-export function getChapters(): Promise<Chapter[]> {
-  chapters ??= readDatabase<ChapterRow>(QUERY, "chapters").then((rows) => rows.map(chapterFromRow));
-  return chapters;
+export async function getChapters(
+  read: <Row>(sql: string, what: string) => Promise<Row[]>,
+): Promise<Chapter[]> {
+  return (await read<ChapterRow>(QUERY, "chapters")).map(chapterFromRow);
 }

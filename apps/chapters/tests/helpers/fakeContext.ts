@@ -105,6 +105,7 @@ export function fakeContext(opts: FakeContextOptions) {
         rootDomain: env.ROOT_DOMAIN,
         globalSubdomain: env.GLOBAL_ADMIN_SUBDOMAIN,
         previewPrefix: opts.previewPrefix,
+        website: env.WEBSITE_ORIGIN,
       }),
       cfContext: { waitUntil: (p: Promise<unknown>) => p },
     },

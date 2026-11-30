@@ -211,6 +211,12 @@ its own. CI uploads a _version_ per pull request, and each one is reachable at
 its own set of hostnames. How that works — and why it needs a second Worker —
 is [preview/README.md](../preview/README.md).
 
+A preview's links to the main website go to the same branch's website preview,
+`https://<alias>-website-preview.<workers.dev subdomain>`: the pull request
+workflow writes the website's alias for the branch into `WEBSITE_ORIGIN`, and
+`website-pull-request.yml` uploads that preview for every pull request touching
+this app, so it is there to link to.
+
 Setting it up, once, in this order — the later steps need what the earlier
 ones create:
 

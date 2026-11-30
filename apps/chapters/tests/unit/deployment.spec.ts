@@ -28,6 +28,13 @@ describe("every environment says which deployment it is", () => {
     it(`declares DEPLOYMENT in ${name}`, () => {
       expect(vars.DEPLOYMENT, name).toMatch(/^[a-z]+$/);
     });
+
+    // Every link to the main website is built from it, so one left out by the
+    // same omission is every such link reading "undefined/chapters". An origin
+    // and nothing more: the links add their own paths.
+    it(`says where the website is in ${name}`, () => {
+      expect(vars.WEBSITE_ORIGIN, name).toMatch(/^https?:\/\/[a-z0-9.:_-]+$/i);
+    });
   }
 
   it("calls exactly one of them production", () => {

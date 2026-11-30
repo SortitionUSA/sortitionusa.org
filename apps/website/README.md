@@ -14,7 +14,7 @@ nvm use
 npm install
 npm run db:migrate:local  # the local D1 the build reads people and chapters from; again after a migration
 npm run db:seed:local     # optional: sample chapters, from the Google Sheet the site used to read
-npm run dev      # localhost:4321
+npm run dev      # localhost:4322, beside chapters on 4321
 npm run build    # outputs to dist/
 npm run preview  # build, then serve dist/ through wrangler, as a preview does
 npm run ci       # lint, typecheck, unit tests and build, as CI does

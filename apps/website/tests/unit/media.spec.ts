@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parse } from "jsonc-parser";
 import { describe, expect, it } from "vitest";
+import { chapterOrigin } from "../../chapter-origin.mjs";
 
 // The people's photos live in a bucket shared through packages/database, which
 // says which one each environment uses. Wrangler can't import that, so the
@@ -39,5 +40,12 @@ describe("the PEOPLE_MEDIA binding", () => {
   it("is what `npm run media:seed:local` fills", () => {
     const { scripts } = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
     expect(scripts["media:seed:local"]).toContain(` ${buckets(site).local} `);
+  });
+});
+
+describe("CHAPTER_ORIGIN", () => {
+  // vars don't inherit, so an environment that left it out would build links to "undefined".
+  it.each(["local", ...Object.keys(site.env)])("is set, with {slug}, in %s", (name) => {
+    expect(() => chapterOrigin(name === "local" ? undefined : name)).not.toThrow();
   });
 });

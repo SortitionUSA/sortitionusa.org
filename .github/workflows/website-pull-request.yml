@@ -127,6 +127,16 @@ jobs:
             echo "url=https://$alias-$PREVIEW_WORKER_NAME.$PREVIEW_WORKERS_SUBDOMAIN.workers.dev"
           } >> "$GITHUB_OUTPUT"
 
+      # The website links each chapter to the same branch's chapters preview,
+      # at chapters' alias for the branch. The website's alias rule
+      # (scripts/preview-alias.mjs) is chapters' own, so it names that alias.
+      - name: Point the preview at this branch's chapters
+        run: |
+          set -euo pipefail
+          prefix="$(node scripts/preview-alias.mjs "$HEAD_REF" chapters-preview)--"
+          grep -q 'REPLACE_WITH_CHAPTERS_PREFIX' wrangler.jsonc
+          sed -i "s/REPLACE_WITH_CHAPTERS_PREFIX/$prefix/" wrangler.jsonc
+
       - name: Build against the preview database
         run: npm run build
         env:

@@ -22,6 +22,14 @@
   // binding: only the build reads the database, through that same config
   // (src/lib/people.ts).
   "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
+  "vars": {
+    // Where a chapter's own site is, `{slug}` standing in for its slug, for
+    // every link to one (chapter-origin.mjs reads it into the build). Its own
+    // setting because a preview's chapters aren't at a root domain, and vars
+    // don't inherit, so each environment names it. Locally, chapters' dev
+    // server.
+    "CHAPTER_ORIGIN": "http://{slug}.localhost:4321",
+  },
   "env": {
     "staging": {
       "name": "website-staging",
@@ -35,6 +43,7 @@
         },
       ],
       "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-staging" }],
+      "vars": { "CHAPTER_ORIGIN": "https://{slug}.sortitionusa.dev" },
     },
     "preview": {
       // Short on purpose: a branch preview is reached at
@@ -46,6 +55,10 @@
       // alias URL, which is what preview URLs are for.
       "preview_urls": true,
       "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-preview" }],
+      // The same branch's chapters preview: the pull request workflow writes
+      // chapters' alias for the branch in. It exists only if the branch
+      // changes chapters; otherwise these links don't resolve.
+      "vars": { "CHAPTER_ORIGIN": "https://REPLACE_WITH_CHAPTERS_PREFIX{slug}.sortitionusa-previews.dev" },
     },
     "production": {
       "name": "website",
@@ -60,6 +73,7 @@
       // which chapters' `*.sortitionusa.org/*` never matches.
       "workers_dev": true,
       "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
+      "vars": { "CHAPTER_ORIGIN": "https://{slug}.sortitionusa.org" },
     },
   },
 }

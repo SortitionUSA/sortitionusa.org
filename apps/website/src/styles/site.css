@@ -261,6 +261,61 @@
     margin: 0;
   }
 
+  /* Text still to be written, shown as a note in its place. */
+  .placeholder {
+    color: var(--color-text-muted);
+  }
+
+  /* The About page's history: each year in a dot of its color (--dot), joined by a line down
+     their centers. */
+  .history {
+    --year-size: 4.5rem;
+    --year-gap: var(--space-4);
+    display: grid;
+    gap: var(--year-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .history > li {
+    position: relative;
+    display: flex;
+    gap: var(--space-4);
+    align-items: flex-start;
+  }
+  /* Each year but the last draws the line from its dot's center to the next year's. */
+  .history > li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: calc(var(--year-size) / 2);
+    bottom: calc(-1 * var(--year-gap));
+    left: calc(var(--year-size) / 2 - 1px);
+    width: 2px;
+    background: var(--color-border);
+  }
+  /* Positioned after the line, so the dot paints over it. */
+  .history .year {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--year-size);
+    height: var(--year-size);
+    border-radius: 50%;
+    background: var(--dot);
+    color: var(--white);
+    font-family: var(--font-head);
+    font-size: var(--font-size-lg);
+  }
+  .history ul {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    /* The first line sits level with the middle of the year's dot. */
+    padding: calc((var(--year-size) - 1lh) / 2) 0 0;
+    list-style: none;
+  }
+
   /* Long-form text. Its bullets are dots in the skin's colors, in turn, like the logo's. */
   .prose ul {
     padding-left: var(--space-4);

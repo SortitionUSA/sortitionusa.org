@@ -74,7 +74,7 @@
     font-weight: 700;
   }
 
-  /* The chapter map. States with chapters are active and set --dot and --dot-hover. Every
+  /* The chapter map. States with chapters are active and set --dot-faded and --dot-hover. Every
      state is edged by the same white hairline. */
   .map svg {
     display: block;
@@ -87,7 +87,7 @@
     stroke-width: 1.2;
   }
   .map .state.active {
-    fill: color-mix(in srgb, var(--dot) 85%, transparent);
+    fill: var(--dot-faded);
   }
   .map a:hover .state.active,
   .map a:focus-visible .state.active {
@@ -112,7 +112,7 @@
     pointer-events: none;
   }
   .map .dc-callout rect {
-    fill: color-mix(in srgb, var(--dot) 85%, transparent);
+    fill: var(--dot-faded);
     stroke: var(--white);
     stroke-width: 2;
   }
@@ -149,7 +149,7 @@
     background: var(--mist);
   }
   .legend i.active {
-    background: color-mix(in srgb, var(--dot) 85%, transparent);
+    background: var(--dot-faded);
   }
 
   /* Every chapter, under the map. Each links to its state's section. */

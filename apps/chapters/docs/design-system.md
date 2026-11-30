@@ -143,8 +143,8 @@ the logo leads to the main website. The global host is admin-only, so its only
 frame is the admin one.
 
 A chapter host adds its own name — the way back to the chapter's home, and on
-the home page the only place it shows, so the hero there doesn't repeat it
-(its heading stays in the outline, visually hidden) — and its navigation:
+the home page the only place it shows, so the page doesn't repeat it (its
+heading stays in the outline, visually hidden) — and its navigation:
 About, Events and Location, from the one list in
 [`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts) that
 the members-only visibility rule also reads. Anyone with an admin area gets a

@@ -1,8 +1,8 @@
 ---
 import { env } from "cloudflare:workers";
 import PublicLayout from "../layouts/PublicLayout.astro";
-import Hero from "@sortitionusa/astro/components/Hero.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
+import Figure from "@sortitionusa/astro/components/Figure.astro";
 import { getUsersByIds } from "../lib/db/users";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
 import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
@@ -35,18 +35,21 @@ const cochairCount = cochairs.names.length + cochairs.others;
 ---
 
 <PublicLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
-  <Hero class="wide" heading={chapter.display_name} hideHeading imageUrl={photoUrl}>
-    <p>{chapter.description}</p>
-    {
-      chapter.accepting_members ? (
+  {/* The header already shows the chapter's name; the heading stays for the outline. */}
+  <Heading level={1} class="visually-hidden">{chapter.display_name}</Heading>
+  {photoUrl && <Figure class="group-photo" src={photoUrl} alt="" />}
+  {chapter.description && <p class="description">{chapter.description}</p>}
+  {
+    chapter.accepting_members ? (
+      <p>
         <Button href="/signup">Join us</Button>
-      ) : (
-        <p>
-          <em>Not currently accepting new members.</em>
-        </p>
-      )
-    }
-  </Hero>
+      </p>
+    ) : (
+      <p>
+        <em>Not currently accepting new members.</em>
+      </p>
+    )
+  }
 
   {
     (chapter.goal || cochairCount > 0) && (
@@ -85,6 +88,14 @@ const cochairCount = cochairs.names.length + cochairs.others;
      then an auto height is the 150px default, so min-height is what holds
      the frame open — and it stays a floor, not a fixed height, so a long
      agenda can grow past it the day Google does opt in. */
+  .figure.group-photo {
+    margin-bottom: var(--space-4);
+  }
+
+  .description {
+    font-size: var(--font-size-lg);
+  }
+
   .agenda-embed {
     display: block;
     width: 100%;

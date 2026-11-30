@@ -5,7 +5,7 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 // TEMPORARY: shows what each skin defines, for comparison.
 
-const shades = ["-dark", "-faded", "", "-light", "-lightest"];
+const shades = ["", "-light", "-lightest"];
 const grays = GRAYS;
 ---
 
@@ -20,6 +20,7 @@ const grays = GRAYS;
   {
     [1, 2, 3, 4, 5].map((n) => (
       <div class="swatches">
+        <i style={`background: linear-gradient(var(--color-${n}-dark) 50%, var(--color-${n}-faded) 50%)`} />
         {shades.map((s) => (
           <i style={`background: var(--color-${n}${s})`} />
         ))}

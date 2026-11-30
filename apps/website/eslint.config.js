@@ -35,11 +35,13 @@ export default tseslint.config(
     },
   },
   {
-    // Scripts the workflows run with node directly. `no-undef` is off for
-    // TypeScript but not for plain .mjs, so Node's globals are named here.
+    // Scripts run with node directly. `no-undef` is off for TypeScript but
+    // not for plain .mjs, so Node's globals are named here.
     files: ["scripts/**/*.mjs"],
     languageOptions: {
       globals: {
+        Buffer: "readonly",
+        URL: "readonly",
         console: "readonly",
         fetch: "readonly",
         process: "readonly",
@@ -48,7 +50,10 @@ export default tseslint.config(
   },
   {
     // Raw elements go through packages/astro's components (packages/astro/eslint/primitives.js).
+    // The donation form is the exception: it is copied into a Squarespace code block, where
+    // none of the components exist (DonateForm.astro says how it's built to move).
     files: ["**/*.astro"],
+    ignores: ["src/components/DonateForm.astro"],
     rules: { "no-restricted-syntax": ["error", ...PRIMITIVES] },
   },
   eslintConfigPrettier,

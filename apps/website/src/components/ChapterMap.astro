@@ -1,0 +1,95 @@
+---
+import { levelDot as dot, levels, stateLevel, type Chapter } from "../lib/chapters";
+import { DC_POINT, MAP_VIEWBOX, STATE_OUTLINES } from "../lib/statePaths";
+import Link from "@sortitionusa/astro/components/Link.astro";
+// The map of the states, each shaded by its chapters' level (stateLevel()) and linked to the
+// section of the page that lists them, `#XX`. A state with no chapter isn't a link.
+interface Props {
+  // Chapters by state code. A state can have several.
+  byState: Map<string, Chapter[]>;
+}
+
+const { byState } = Astro.props;
+
+const states = STATE_OUTLINES.map((state) => {
+  const list = byState.get(state.code);
+  const label = list
+    ? `${state.name}: ${list.map(({ name, level }) => `${name}, ${level}`).join("; ")}`
+    : `${state.name}, no chapter yet`;
+  return { ...state, level: list && stateLevel(list), label };
+});
+
+// Each state strokes its own outline, half of which falls on its neighbours, and whichever is
+// drawn later wins the overlap. States with chapters go last, so their outline survives.
+const unclaimed = states.filter((state) => !state.level);
+const claimed = states.filter((state) => state.level);
+const dc = claimed.find((state) => state.code === "DC");
+
+// The legend names only the levels the map shows: a swatch for a color that is nowhere on the
+// map sends a reader looking for it.
+const legendLevels = levels.filter((level) => claimed.some((state) => state.level === level));
+
+// D.C. is smaller than the stroke around it, so when it has a chapter it gets a labelled bubble
+// on a leader line, down and to the right in the Atlantic, which is the only space near it.
+const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 56, height: 26 };
+---
+
+<div class="map">
+  <svg viewBox={MAP_VIEWBOX} xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Map of chapters">
+    {
+      unclaimed.map((state) => (
+        <path class="state" d={state.d}>
+          <title>{state.label}</title>
+        </path>
+      ))
+    }
+    {
+      claimed.map((state) => (
+        <Link href={`#${state.code}`} aria-label={state.label}>
+          <title>{state.label}</title>
+          <path class="state active" style={dot(state.level!)} d={state.d} />
+        </Link>
+      ))
+    }
+    {
+      /* The leader line is outside the link, so the link's box is the bubble alone. */
+      dc && (
+        <>
+          <line class="dc-leader" x1={DC_POINT.x} y1={DC_POINT.y} x2={DC_BUBBLE.x} y2={DC_BUBBLE.y} />
+          <Link href="#DC" class="dc-callout" style={dot(dc.level!)} aria-label={dc.label}>
+            <title>{dc.label}</title>
+            <rect
+              x={DC_BUBBLE.x - DC_BUBBLE.width / 2}
+              y={DC_BUBBLE.y - DC_BUBBLE.height / 2}
+              width={DC_BUBBLE.width}
+              height={DC_BUBBLE.height}
+              rx={DC_BUBBLE.height / 2}
+            />
+            <text x={DC_BUBBLE.x} y={DC_BUBBLE.y} dominant-baseline="central" text-anchor="middle">
+              D.C.
+            </text>
+          </Link>
+        </>
+      )
+    }
+  </svg>
+</div>
+
+<ul class="legend">
+  {
+    legendLevels.map((level) => (
+      <li>
+        <i class="active" style={dot(level)} />
+        {level}
+      </li>
+    ))
+  }
+  {
+    unclaimed.length > 0 && (
+      <li>
+        <i />
+        No chapter yet
+      </li>
+    )
+  }
+</ul>

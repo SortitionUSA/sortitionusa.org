@@ -1,97 +1,58 @@
 ---
 import Base from "../layouts/Base.astro";
 import Portrait from "../components/Portrait.astro";
-import { getChapters, levels, type Chapter } from "../lib/chapters";
-import tileRows from "../data/state-tiles.json";
+import ChapterMap from "../components/ChapterMap.astro";
+import { getChapters, levelDot, type Chapter } from "../lib/chapters";
+import { STATE_OUTLINES } from "../lib/statePaths";
+import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
-const tiles = tileRows.flatMap((row, y) =>
-  row
-    .split(" ")
-    .map((state, x) => ({ state, x: x + 1, y: y + 1 }))
-    .filter(({ state }) => state !== ".."),
-);
+const stateName = (code: string) => STATE_OUTLINES.find((state) => state.code === code)?.name;
 
 const chapters = await getChapters();
-const onMap = (chapter: Chapter) => tiles.some((tile) => tile.state === chapter.state);
+const onMap = (chapter: Chapter) => STATE_OUTLINES.some((state) => state.code === chapter.state);
 const byState = Map.groupBy(chapters.filter(onMap), (chapter) => chapter.state);
-// A chapter with no state set, or one the map has no tile for, is listed below the map instead.
+// A chapter with no state set, or one the map can't draw, has a section of its own.
 const unplaced = chapters.filter((chapter) => !onMap(chapter));
 
-// A state takes the color of its state chapter if it has one. Otherwise, of its most developed
-// local chapter; a local partner counts only if there is no chapter, and a chapter not assessed
-// yet only if there is nothing else. Chapters arrive state chapter first (getChapters()).
-const rank = (chapter: Chapter) =>
-  chapter.level === "Not assessed"
-    ? -2
-    : chapter.level === "Local Partner"
-      ? -1
-      : levels.indexOf(chapter.level);
-const stateLevel = (list: Chapter[]) =>
-  (
-    list.find((chapter) => chapter.scope === "state") ??
-    list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best))
-  ).level;
-const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(level) + 1}-dark)`;
+// Every chapter, under the map: by state, as the map reads, then those with no state. A state
+// chapter is known by its state; a local one by its state and its own name.
+const listed = [
+  ...STATE_OUTLINES.flatMap((state) =>
+    (byState.get(state.code) ?? []).map((chapter) => ({
+      chapter,
+      href: `#${state.code}`,
+      label: chapter.scope === "state" ? state.name : null,
+      above: chapter.scope === "state" ? null : state.name,
+    })),
+  ),
+  ...unplaced.map((chapter) => ({ chapter, href: `#chapter-${chapter.slug}`, label: null, above: null })),
+];
 ---
 
 <Base title="Chapters | Sortition USA">
   <Heading level={1}>Chapters</Heading>
   <p>Select a state to see its chapter.</p>
 
-  <!-- Sections show when targeted. States without chapters link to a section that doesn't exist, which resets the listing. -->
-  <ul class="cartogram">
-    {
-      tiles.map(({ state, x, y }) => {
-        const list = byState.get(state);
-        const position = `grid-column: ${x}; grid-row: ${y}`;
-        return (
-          <li style={position}>
-            {list ? (
-              <Link
-                class="tile active"
-                href={`#${state}`}
-                style={dot(stateLevel(list))}
-                aria-label={list.map(({ name, level }) => `${name}, ${level}`).join("; ")}
-              >
-                <span>{state}</span>
-              </Link>
-            ) : (
-              <Link class="tile" href={`#${state}`} tabindex="-1" aria-label={`${state}, no chapter yet`}>
-                <span>{state}</span>
-              </Link>
-            )}
-          </li>
-        );
-      })
-    }
-  </ul>
+  <!-- Sections show when targeted, from the map or from the list of chapters under it. -->
+  <ChapterMap byState={byState} />
 
-  <ul class="legend">
+  <ul class="chapter-list">
     {
-      levels.map((level) => (
+      listed.map(({ chapter, href, label, above }) => (
         <li>
-          <i style={dot(level)} />
-          {level}
+          <Link href={href}>
+            {above && <small>{above}</small>}
+            <span>{label ?? chapter.name}</span>
+            <span class="level" style={levelDot(chapter.level)}>
+              <i />
+              {chapter.level}
+            </span>
+          </Link>
         </li>
       ))
     }
-    <li><i></i>No chapter yet</li>
   </ul>
-
-  {
-    unplaced.length > 0 && (
-      <p>
-        Not on the map:{" "}
-        {unplaced.map(({ slug, name }, i) => (
-          <>
-            {i > 0 && ", "}
-            <Link href={`#chapter-${slug}`}>{name}</Link>
-          </>
-        ))}
-      </p>
-    )
-  }
 
   {
     [
@@ -99,10 +60,11 @@ const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(le
       ...unplaced.map((chapter) => ({ id: `chapter-${chapter.slug}`, list: [chapter] })),
     ].map(({ id, list }) => (
       <section class="chapter" id={id} tabindex="-1">
-        {list.map(({ name, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
+        {list.map(({ name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
           <Fragment>
-            <Heading level={2}>{name}</Heading>
-            <p>{scope === "state" ? "State chapter" : `Local chapter${locality ? ` · ${locality}` : ""}`}</p>
+            {/* A state chapter is known by its state. */}
+            <Heading level={2}>{scope === "state" ? (stateName(state) ?? name) : name}</Heading>
+            {scope === "local" && <p>{`Local chapter${locality ? ` · ${locality}` : ""}`}</p>}
             <Heading level={3}>Level</Heading>
             <p>{level}</p>
             {goal && <Heading level={3}>Current goal</Heading>}
@@ -129,6 +91,11 @@ const dot = (level: Chapter["level"]) => `--dot: var(--color-${levels.indexOf(le
                 </>
               ))}
             </p>
+            {level !== "Local Partner" && (
+              <p>
+                <Button href={`/donate?${new URLSearchParams({ chapter: name })}`}>Sponsor {name}</Button>
+              </p>
+            )}
           </Fragment>
         ))}
       </section>

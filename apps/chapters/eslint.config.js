@@ -113,17 +113,11 @@ export default tseslint.config(
   {
     // The shared primitives (packages/astro/eslint/primitives.js), and the two
     // controls only this app has. The exemptions are the components that render
-    // the element in question, and ChapterMap.astro, whose anchors wrap SVG
-    // shapes: they carry their own focus and fill treatment and are not text
-    // links. The confirmation page in src/lib/auth/accountSwitch.ts is outside
+    // the element in question. The confirmation page in src/lib/auth/accountSwitch.ts is outside
     // it too, for a different reason — it is built as a string under a CSP
     // that loads no stylesheet, so it restates the styling from the same tokens.
     files: ["**/*.astro"],
-    ignores: [
-      "src/theme/components/Combobox.astro",
-      "src/theme/components/DateField.astro",
-      "src/theme/components/ChapterMap.astro",
-    ],
+    ignores: ["src/theme/components/Combobox.astro", "src/theme/components/DateField.astro"],
     rules: {
       "no-restricted-syntax": [
         "error",

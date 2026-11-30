@@ -34,6 +34,9 @@ export type Capability =
   | "global.chapters.rename"
   | "global.chapters.remove"
   | "global.chapters.reactivate"
+  // Filling the registry from a spreadsheet: it opens chapters and sets what
+  // only the organization sets about them (state, level), in one request.
+  | "global.chapters.import"
   // -- Global host: handing out authority -----------------------------------
   // Granting global admin is the most consequential write in the system — it
   // hands over every chapter at once — so it is named apart from granting a
@@ -80,14 +83,6 @@ export type Capability =
   // so it is named apart from the settings a chapter makes about itself. No
   // chapter role holds it — see LEVEL_ASSESSMENT below.
   | "chapter.level.edit"
-  // -- The national picture --------------------------------------------------
-  // Reading the chapter map: which chapters Sortition USA has and where they
-  // are. It is a `global.` capability because the map is a reading of the
-  // whole registry, on the global host — but unlike the rest of that prefix it
-  // is held by every chapter role, because the audience is anyone with a
-  // foothold in any chapter, not the people who administer the registry. That
-  // is a fact about the roles below, not about this name.
-  | "global.chapters.map.view"
   // -- Subscribing to a chapter's calendar -----------------------------------
   // Minting yourself a personal, subscribable feed URL for a chapter. Its own
   // capability rather than a corollary of `chapter.events.view`, because the
@@ -157,7 +152,7 @@ const PUBLIC_PAGE_EDITING = [
 
 /**
  * How the chapter behaves rather than how it reads: who may join it, who may
- * read it at all, what clock its events keep, and where it sits on the map.
+ * read it at all, what clock its events keep, and and which state it is in.
  */
 const CHAPTER_SETTINGS = [
   "chapter.membership.settings.edit",
@@ -198,24 +193,11 @@ const ADDRESS_DISCLOSURE = ["chapter.emails.view"] as const satisfies readonly C
 const LEVEL_ASSESSMENT = ["chapter.level.edit"] as const satisfies readonly Capability[];
 
 /**
- * Seeing the chapter map.
- *
- * Its own group, and not part of ALL_CHAPTER_CAPABILITIES, because it is the
- * one thing on this page that isn't scoped to a chapter: it is answered by
- * `canAnywhere` (src/lib/rbac/authorize.ts), which asks whether a grant holds
- * it *somewhere*. Every chapter role carries it, including `member` — the map
- * is where a member finds the rest of the organization, and holding a role in
- * a chapter is the whole of what it takes.
- */
-const CHAPTER_MAP = ["global.chapters.map.view"] as const satisfies readonly Capability[];
-
-/**
  * Putting a chapter's meetings in your own calendar.
  *
- * Its own group for the same reason CHAPTER_MAP is one: every chapter role
- * holds it, including `member`, so it can't live in a group built for the
- * people who administer something. Unlike the map it *is* chapter-scoped —
- * it is asked with `can(..., { chapterId })`, because a feed for this
+ * Its own group because every chapter role holds it, including `member`, so
+ * it can't live in a group built for the people who administer something. It
+ * is asked with `can(..., { chapterId })`, because a feed for this
  * chapter's calendar is authority over this chapter's calendar and a role in
  * a different one says nothing about it.
  */
@@ -244,12 +226,13 @@ const ALL_CHAPTER_CAPABILITIES = [
 // exports are widened again, because a list of specific literals won't accept
 // `.includes(capability)` for an arbitrary Capability.
 const CHAPTER_ROLES = {
-  admin: [...ALL_CHAPTER_CAPABILITIES, ...CHAPTER_MAP, ...CALENDAR_SUBSCRIPTION],
-  coordinator: [...EVENT_MANAGEMENT, ...CHAPTER_MAP, ...CALENDAR_SUBSCRIPTION],
-  editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS, ...CHAPTER_MAP, ...CALENDAR_SUBSCRIPTION],
-  // `member` is a role that grants nothing inside its own chapter and one
-  // thing outside it: the map. Belonging is what the map is a picture of.
-  member: [...CHAPTER_MAP, ...CALENDAR_SUBSCRIPTION],
+  admin: [...ALL_CHAPTER_CAPABILITIES, ...CALENDAR_SUBSCRIPTION],
+  coordinator: [...EVENT_MANAGEMENT, ...CALENDAR_SUBSCRIPTION],
+  editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS, ...CALENDAR_SUBSCRIPTION],
+  // `member` administers nothing in its own chapter. Belonging is what it
+  // records — what opens a members-only chapter (hasChapterAccess) — and
+  // putting the chapter's meetings in your own calendar.
+  member: [...CALENDAR_SUBSCRIPTION],
 } satisfies Record<Role, readonly Capability[]>;
 
 export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = CHAPTER_ROLES;
@@ -260,6 +243,7 @@ const CHAPTER_REGISTRY = [
   "global.chapters.rename",
   "global.chapters.remove",
   "global.chapters.reactivate",
+  "global.chapters.import",
 ] as const satisfies readonly Capability[];
 
 /** Handing out authority, which only the global host does. */
@@ -293,7 +277,6 @@ const GLOBAL_ROLES = {
     ...AUTHORITY_GRANTING,
     ...ALL_CHAPTER_CAPABILITIES,
     ...LEVEL_ASSESSMENT,
-    ...CHAPTER_MAP,
     ...CALENDAR_SUBSCRIPTION,
   ],
 } satisfies Partial<Record<Role, readonly Capability[]>>;

@@ -70,14 +70,15 @@ an invite link to a private group can't be unpublished. The About page shows
 members-only links to whoever `hasChapterAccess` admits — the same people a
 closed chapter lets in.
 
-`state_code` places the chapter on the map at `chapters.<root>/`. `''` means
+`state_code` places the chapter on the chapter map, which the main website
+draws on its chapters page ([apps/website](../../website/)). `''` means
 "not on the map" — a chapter exists from the moment a global admin creates it,
 before anyone has said where it is, and it can be taken back off the map
 without being removed; a nullable column would spell that same absence twice.
 Its `CHECK` freezes the 50 states plus D.C., which is the opposite of the call
 taken for `timezone` immediately below, and for the opposite reason: the states
-do not move, and a code stored here that `src/lib/map/` has no outline for
-would be a chapter that silently isn't drawn anywhere.
+do not move, and a code stored here that the map has no outline for would be
+a chapter that silently isn't drawn anywhere.
 `tests/unit/states.spec.ts` reads the migration back to keep the two copies of
 that list in step.
 

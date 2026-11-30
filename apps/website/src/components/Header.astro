@@ -5,9 +5,11 @@ import { defaultSkin } from "../lib/skins";
 
 // Menu from the "SUSA website" proposal. Items without a page yet go to their menu's page.
 const pages: Record<string, string> = {
+  Organization: "/about",
   Leadership: "/leadership",
   Chapters: "/chapters",
   Subscribe: "/subscribe",
+  Donate: "/donate",
 };
 const menu = (label: string, href: string, items: string[]): NavItem => ({
   label,

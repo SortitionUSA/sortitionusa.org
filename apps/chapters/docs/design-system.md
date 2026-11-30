@@ -6,9 +6,8 @@ sites add over them. Everything here reads the skin's tokens.
 
 The chapter sites' default skin is `sortition-green`
 ([`src/theme/tokens.ts`](../src/theme/tokens.ts)): the warm cream page, white
-cards, forest-green accent, DM Sans and Fraunces of the chapter map at
-`https://sortitionusa.org/chapter-map`, which a visitor clicks through from to
-reach a chapter — so the handoff should be invisible.
+cards, forest-green accent, DM Sans and Fraunces of the chapter map that used
+to be at `https://sortitionusa.org/chapter-map`.
 
 ## Per-chapter accents
 
@@ -33,34 +32,21 @@ the default skin, which `tests/unit/theme-contrast.spec.ts` enforces. Pages
 built as strings — the sign-in confirmation, the email — use the default
 skin's literal for the chosen group.
 
-## The chapter map's level scale
+## The level badge
 
-The map tiers chapters on a sequential scale taken from the reference map
-(`#8BBCB1`, `#3A8F7D`, `#1B5E6E`, `#D4A853`), in `src/lib/chapters/levels.ts`
-— a record per level carrying its map fill, its hovered fill, the ink that goes
-on it, and a wash/ink pair for the badge. It is the one set of colors that
-isn't the skin's: it is one visualization's scale rather than a palette, and
-it reaches the DOM the way the per-chapter accent does, on a `style` attribute
-(`levelStyle()`, the counterpart of `accentStyle()`). The same file holds
-`NO_CHAPTER_FILL` — `#cecac3`, the reference's `--state-off`.
+The chapter map is the main website's ([apps/website](../../website/)), which
+colors it from its own skins. What this app keeps of the reference map's tier
+scale (`#8BBCB1`, `#3A8F7D`, `#1B5E6E`, `#D4A853`) is the level badge, in
+`src/lib/chapters/levels.ts` — a record per level carrying the badge's dot and
+a wash/ink pair. It is the one set of colors that isn't the skin's: it is a
+scale rather than a palette, and it reaches the DOM the way the per-chapter
+accent does, on a `style` attribute (`levelStyle()`, the counterpart of
+`accentStyle()`).
 
-Two departures from the reference, both forced by contrast:
-
-- **The badge pairings are re-derived.** The reference's are unreadable —
-  `#5A9A8D` on `#E3F0ED` is 2.6:1. Each level's `ink` is its own fill darkened
-  on its own hue until it clears AA on its own wash.
-- **The map does not use fill alone to say a state has a chapter.** The tier
-  scale runs light-to-dark and its lightest members are _lighter_ than the
-  no-chapter grey: `#8BBCB1` is 1.30:1 against `#CECAC3`, the gold 1.35:1. So a
-  Starting chapter reads as an empty state. Darkening the scale doesn't fix it
-  either — forcing all five to clear 3:1 against that grey pushes them all dark
-  and collapses Starting and Established to 1.01:1 of each other. Luminance can
-  carry "has a chapter" or a four-step sequential scale, not both, so presence
-  gets its own channel: a dark 1.8-unit outline round every chapter state,
-  10.7:1 against the grey around it whatever the fill inside is.
-
-`tests/unit/level-contrast.spec.ts` enforces all of it, the way
-`theme-contrast.spec.ts` does for the palette.
+The badge pairings are re-derived from the reference's, which are unreadable —
+`#5A9A8D` on `#E3F0ED` is 2.6:1. Each level's `ink` is its own fill darkened on
+its own hue until it clears AA on its own wash. `tests/unit/level-contrast.spec.ts`
+enforces it, the way `theme-contrast.spec.ts` does for the palette.
 
 ## Form controls
 
@@ -153,6 +139,7 @@ Every page with a frame is in the website's style
 ([`packages/astro`](../../../packages/astro/)'s `layouts/website/`): public
 pages through `PublicLayout`, the admin screens through `AdminLayout` and
 `GlobalLayout`. The header band leads with the skin's logo on every host.
+The global host is admin-only, so its only frame is the admin one.
 
 A chapter host adds its own name — the way home from every page but the home
 page, where the hero repeats it a few hundred pixels lower — and its navigation:

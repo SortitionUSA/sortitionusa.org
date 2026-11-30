@@ -1,10 +1,12 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  ICON_HUES,
   LOGO_FILES,
   fontsUrl,
   literalTheme,
   logoSvg,
+  nearestGroup,
   skinCss,
   skins as skinValues,
   tokenVariables,
@@ -138,5 +140,32 @@ describe("rendering a skin", () => {
   it("refuses a mark that names a color group the skin doesn't have", () => {
     const broken = { ...mark, rings: [[{ x: 0, y: 0, color: 6 }]] };
     expect(() => logoSvg("favicon.svg", skin, logo, broken)).toThrow(/color group 6/);
+  });
+});
+
+describe("the vision and mission icon colors", () => {
+  const picked = (hue: number) =>
+    Object.fromEntries(skins.map(({ slug, skin }) => [slug, skin.colors[nearestGroup(skin, hue) - 1]!.name]));
+
+  it("are each skin's bluest dot color for vision", () => {
+    expect(picked(ICON_HUES.vision)).toEqual({
+      "canva-mousse": "Blue",
+      "homebound-word": "Blue",
+      "leggo-my-logo": "Blue",
+      "mushroom-forest": "Blue",
+      "prince-and-friends": "Teal",
+      "sortition-green": "Teal",
+    });
+  });
+
+  it("are each skin's reddest dot color for mission", () => {
+    expect(picked(ICON_HUES.mission)).toEqual({
+      "canva-mousse": "Orange",
+      "homebound-word": "Orange",
+      "leggo-my-logo": "Red",
+      "mushroom-forest": "Coral",
+      "prince-and-friends": "Coral",
+      "sortition-green": "Clay",
+    });
   });
 });

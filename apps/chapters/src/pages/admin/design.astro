@@ -8,7 +8,7 @@ import { BRAND_PALETTE } from "../../theme/palette";
 import { parseRichTextJson } from "../../lib/richtext/schema";
 import { richTextToPlainText } from "../../lib/richtext/render";
 import { CHAPTER_TIMEZONES } from "../../lib/time/timezones";
-import { US_STATES } from "../../lib/map/states";
+import { US_STATES } from "../../lib/chapters/states";
 import LevelBadge from "../../theme/components/LevelBadge.astro";
 import { CHAPTER_LEVELS, getChapterLevel } from "../../lib/chapters/levels";
 import { listChapterMembers } from "../../lib/db/roles";
@@ -66,10 +66,10 @@ const locationPlainText = parsedDoc.ok ? richTextToPlainText(parsedDoc.doc) : ""
 const actionError = result?.error;
 const saved = Astro.url.searchParams.has("saved");
 
-// The map lives on the global host, so this is a cross-host link. Built the
-// same way every other one is (src/lib/tenant/urls.ts) rather than by
-// concatenation, so it keeps the dev server's port and pins its scheme.
-const mapUrl = `${Astro.locals.origins.global()}/`;
+// The map is the main website's chapters page, built from the same database
+// when the website is next deployed (apps/website) — so a change here shows
+// there after that deploy, not on saving.
+const mapUrl = `${Astro.locals.origins.website()}/chapters`;
 
 // Opening this page and reading the roster off it are separate permissions,
 // as are the names on that roster and the addresses. Every role that reaches

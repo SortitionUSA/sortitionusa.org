@@ -3,36 +3,28 @@ import Header from "@sortitionusa/astro/layouts/website/Header.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
 import { DEFAULT_SKIN } from "../tokens";
-import { accessibleAdminNav, isGlobalAdmin } from "../../lib/rbac/authorize";
+import { accessibleAdminNav } from "../../lib/rbac/authorize";
 import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
 
 /**
- * The bar above a page, in the website's style: the Sortition USA mark, a
- * chapter's own name and navigation on a chapter host, and the way back to the
- * admin side for anyone who has one.
+ * The bar above a chapter's public page, in the website's style: the
+ * Sortition USA mark, the chapter's own name and navigation, and the way back
+ * to the admin side for anyone who has one.
  *
  * The admin link is offered only to someone an admin page would actually let
  * in — asked the same way each of those pages asks it, so the header can't
  * advertise a 403.
  *
- * The global host has no nav: its root *is* the map, and there is nowhere else
- * on it to go. So for a viewer with no admin area its bar is the mark alone.
+ * The global host has no public page to put it on — its root is the admin
+ * dashboard — so on anything but a chapter it renders as nothing rather than
+ * as an empty strip.
  */
 const { tenant, roles, user } = Astro.locals;
 
-/** Where this viewer's admin area is, or null if they haven't got one. */
-function adminPath(): string | null {
-  if (!user) return null;
-  if (tenant.kind === "global") return isGlobalAdmin(roles) ? "/admin" : null;
-  if (tenant.kind === "chapter") {
-    return accessibleAdminNav(roles, tenant.chapter.id).length > 0 ? "/admin" : null;
-  }
-  return null;
-}
-
-const adminHref = adminPath();
-
 const chapter = tenant.kind === "chapter" ? tenant.chapter : null;
+
+/** Where this viewer's admin area is, or null if they haven't got one. */
+const adminHref = user && chapter && accessibleAdminNav(roles, chapter.id).length > 0 ? "/admin" : null;
 const here = Astro.url.pathname;
 
 /*
@@ -44,11 +36,15 @@ const here = Astro.url.pathname;
 const showHomeLink = here !== "/";
 ---
 
-<Header
-  skin={DEFAULT_SKIN}
-  homeLabel="Sortition USA"
-  title={showHomeLink ? chapter?.display_name : undefined}
->
-  {chapter && <NavMenu label="Chapter" items={CHAPTER_NAV} direction="row" />}
-  {adminHref && <Link href={adminHref}>Admin</Link>}
-</Header>
+{
+  chapter && (
+    <Header
+      skin={DEFAULT_SKIN}
+      homeLabel="Sortition USA"
+      title={showHomeLink ? chapter.display_name : undefined}
+    >
+      <NavMenu label="Chapter" items={CHAPTER_NAV} direction="row" />
+      {adminHref && <Link href={adminHref}>Admin</Link>}
+    </Header>
+  )
+}

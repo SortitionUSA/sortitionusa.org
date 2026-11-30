@@ -6,16 +6,15 @@ import SiteFooter from "../theme/components/SiteFooter.astro";
 import { documentProps } from "./document";
 
 /**
- * The shell every public page shares — a chapter's four, and the chapter map
- * on the global host: the bar above, the footer below, and (on a chapter) its
- * accent on the document.
+ * The shell every public page shares — a chapter's four: the bar above, the
+ * footer below, and the chapter's accent on the document.
  *
  * It exists so those pages can't drift apart. A page that imported SiteHeader
  * by hand and forgot SiteFooter would be a public page with no way out of it,
  * which is the thing the footer is there to prevent.
  *
- * `accentKey` is the chapter's. The global host has no chapter and so keeps
- * the default accent — see src/theme/palette.ts.
+ * `accentKey` is the chapter's; without one the page keeps the default accent
+ * — see src/theme/palette.ts.
  */
 interface Props {
   title: string;

@@ -34,9 +34,8 @@ export async function readDatabase<Row>(sql: string, what: string): Promise<Row[
   try {
     // Wrangler reads CLOUDFLARE_ENV itself, which would turn --local into the local copy of
     // that environment's database, so a local read goes without it.
-    const local = Object.fromEntries(
-      Object.entries(process.env).filter(([name]) => name !== "CLOUDFLARE_ENV"),
-    );
+    const local = { ...process.env };
+    delete local.CLOUDFLARE_ENV;
     ({ stdout } = await promisify(execFile)("node_modules/.bin/wrangler", args, {
       maxBuffer: 16 * 1024 * 1024,
       env: environment ? process.env : local,

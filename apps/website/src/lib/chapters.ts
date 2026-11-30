@@ -141,7 +141,7 @@ export function chapterFromRow(row: ChapterRow): Chapter {
 // its faded version as --dot-faded, and the base shade as --dot-hover.
 export function levelDot(level: Level): string {
   const group = levels.indexOf(level) + 1;
-  return `--dot: var(--color-${group}-dark); --dot-faded: var(--color-${group}-faded); --dot-hover: var(--color-${group})`;
+  return `--dot: var(--color-${group}-dark); --dot-faded: var(--color-${group}-dark-faded); --dot-hover: var(--color-${group})`;
 }
 
 // The level a state's chapters shade it with on the map. Its state chapter's, if it has one.

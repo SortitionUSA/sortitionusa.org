@@ -20,7 +20,9 @@ const grays = GRAYS;
   {
     [1, 2, 3, 4, 5].map((n) => (
       <div class="swatches">
-        <i style={`background: linear-gradient(var(--color-${n}-dark) 50%, var(--color-${n}-faded) 50%)`} />
+        <i
+          style={`background: linear-gradient(var(--color-${n}-dark) 50%, var(--color-${n}-dark-faded) 50%)`}
+        />
         {shades.map((s) => (
           <i style={`background: var(--color-${n}${s})`} />
         ))}

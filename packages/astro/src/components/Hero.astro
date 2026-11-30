@@ -2,18 +2,21 @@
 import Heading from "./Heading.astro";
 interface Props {
   heading: string;
+  /** Keeps the heading for the outline and screen readers, off the screen, for a page whose
+   * header already shows it. */
+  hideHeading?: boolean;
   imageUrl?: string | null;
   /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
   [key: string]: unknown;
 }
 
-const { heading, imageUrl, ...rest } = Astro.props;
+const { heading, hideHeading = false, imageUrl, ...rest } = Astro.props;
 ---
 
 <section class="hero" {...rest}>
   {imageUrl && <img src={imageUrl} alt="" class="hero-image" />}
   <div class="hero-content">
-    <Heading level={1}>{heading}</Heading>
+    <Heading level={1} class:list={{ "visually-hidden": hideHeading }}>{heading}</Heading>
     <slot />
   </div>
 </section>

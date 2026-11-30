@@ -19,10 +19,10 @@ interface Props {
 }
 
 const { site, label, items } = Astro.props;
-const { user } = Astro.locals;
+const { user, origins } = Astro.locals;
 ---
 
-<Header skin={DEFAULT_SKIN} homeLabel="Sortition USA" title={site}>
+<Header skin={DEFAULT_SKIN} home={`${origins.website()}/`} homeLabel="Sortition USA" title={site}>
   <NavMenu label={label} items={items} direction="row" />
   <div class="admin-user">
     {user && <span>{user.email}</span>}

@@ -8,8 +8,9 @@ import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
 
 /**
  * The bar above a chapter's public page, in the website's style: the
- * Sortition USA mark, the chapter's own name and navigation, and the way back
- * to the admin side for anyone who has one.
+ * Sortition USA mark, leading to the main website, the chapter's own name — the way home, and on the home
+ * page the only place it shows — its navigation, and the way back to the admin
+ * side for anyone who has one.
  *
  * The admin link is offered only to someone an admin page would actually let
  * in — asked the same way each of those pages asks it, so the header can't
@@ -19,29 +20,21 @@ import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
  * dashboard — so on anything but a chapter it renders as nothing rather than
  * as an empty strip.
  */
-const { tenant, roles, user } = Astro.locals;
+const { tenant, roles, user, origins } = Astro.locals;
 
 const chapter = tenant.kind === "chapter" ? tenant.chapter : null;
 
 /** Where this viewer's admin area is, or null if they haven't got one. */
 const adminHref = user && chapter && accessibleAdminNav(roles, chapter.id).length > 0 ? "/admin" : null;
-const here = Astro.url.pathname;
-
-/*
- * The chapter's name is the way home from every page except the home page,
- * where the hero repeats it a few hundred pixels lower down. Printing it twice
- * is how a header stops reading as navigation and starts reading as a title
- * that got stuck to the top of the screen.
- */
-const showHomeLink = here !== "/";
 ---
 
 {
   chapter && (
     <Header
       skin={DEFAULT_SKIN}
+      home={`${origins.website()}/`}
       homeLabel="Sortition USA"
-      title={showHomeLink ? chapter.display_name : undefined}
+      title={chapter.display_name}
     >
       <NavMenu label="Chapter" items={CHAPTER_NAV} direction="row" />
       {adminHref && <Link href={adminHref}>Admin</Link>}

@@ -1,12 +1,28 @@
 ---
-import SiteFooter from "@sortitionusa/astro/layouts/website/Footer.astro";
-import Button from "@sortitionusa/astro/components/Button.astro";
-import Link from "@sortitionusa/astro/components/Link.astro";
-import socialLinks from "../data/social.json";
-import { SQUARESPACE } from "../lib/squarespace";
+/**
+ * What every site's footer says about the organization, in ./Footer.astro's
+ * band: what Sortition USA is, a way to donate, the legal pages and how to get
+ * in touch, and its accounts elsewhere. One copy, so the sites can't drift.
+ *
+ * `website` is the main website's origin, for a site that isn't it; on the
+ * website itself its own pages are relative. Anything a site adds — a link
+ * back to every chapter, say — goes in the slot, after the organization's.
+ */
+import Footer from "./Footer.astro";
+import Button from "../../components/Button.astro";
+import Link from "../../components/Link.astro";
+import socialLinks from "../../organization/social.json";
+import { SQUARESPACE } from "../../organization/squarespace";
+
+interface Props {
+  website?: string;
+}
+
+const { website = "" } = Astro.props;
+
 const legal = [
-  { label: "Code of Conduct", href: "/code-of-conduct" },
-  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Code of Conduct", href: `${website}/code-of-conduct` },
+  { label: "Privacy Policy", href: `${website}/privacy-policy` },
   { label: "Contact", href: `${SQUARESPACE}/contact` },
 ];
 // Icons are Simple Icons (simpleicons.org, CC0) paths on a 24-unit grid. An account with no
@@ -14,9 +30,9 @@ const legal = [
 const social = socialLinks.filter((link) => link.href);
 ---
 
-<SiteFooter>
+<Footer>
   <p>Sortition USA (formerly <em>Democracy Without Elections</em>) is a 501(c)(3) public charity.</p>
-  <p><Button href="/donate">Donate</Button></p>
+  <p><Button href={`${website}/donate`}>Donate</Button></p>
   <p>
     {
       legal.map(({ label, href }, i) => (
@@ -31,7 +47,7 @@ const social = socialLinks.filter((link) => link.href);
     {
       social.map(({ label, href, icon }) => (
         <li>
-          <Link href={href} aria-label={label} title={label}>
+          <Link href={href!} aria-label={label} title={label}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path fill="currentColor" d={icon} />
             </svg>
@@ -40,7 +56,8 @@ const social = socialLinks.filter((link) => link.href);
       ))
     }
   </ul>
-</SiteFooter>
+  <slot />
+</Footer>
 
 <style>
   .social {
@@ -53,7 +70,7 @@ const social = socialLinks.filter((link) => link.href);
     list-style: none;
   }
 
-  .social :global(a) {
+  .social a {
     display: block;
     padding: var(--space-1);
   }

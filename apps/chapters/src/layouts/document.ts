@@ -12,7 +12,8 @@ import { DEFAULT_SKIN } from "../theme/tokens";
  */
 export function documentProps(title: string, accentKey?: string, skinTester?: boolean): DocumentProps {
   return {
-    title,
+    // Every title ends with whose site this is: "Events · Arizona · Sortition USA".
+    title: `${title} · Sortition USA`,
     skin: DEFAULT_SKIN,
     style: accentKey ? accentStyle(accentKey) : undefined,
     skinTester,

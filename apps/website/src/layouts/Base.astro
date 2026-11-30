@@ -2,7 +2,7 @@
 import "../styles/site.css";
 import Page from "@sortitionusa/astro/layouts/website/Page.astro";
 import Header from "../components/Header.astro";
-import Footer from "../components/Footer.astro";
+import OrganizationFooter from "@sortitionusa/astro/layouts/website/OrganizationFooter.astro";
 import { defaultSkin } from "../lib/skins";
 
 interface Props {
@@ -15,5 +15,5 @@ const { title } = Astro.props;
 <Page title={title} skin={defaultSkin} skinGallery="/skins">
   <Header slot="header" />
   <slot />
-  <Footer slot="footer" />
+  <OrganizationFooter slot="footer" />
 </Page>

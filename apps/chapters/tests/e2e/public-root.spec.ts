@@ -53,9 +53,9 @@ test("an anonymous visitor to a chapter gets the nav and no way into admin", asy
   await expect(page.locator("h1")).toHaveText("DC Chapter");
   await expect(page.locator("header.site-header nav a")).toHaveText(["About", "Events", "Location"]);
   await expect(page.locator("header.site-header a:has-text('Admin')")).toHaveCount(0);
-  // The hero says whose site this is a few hundred pixels lower, so the home
-  // page's bar doesn't repeat the chapter's name.
-  await expect(page.locator("header.site-header .site-title")).toHaveCount(0);
+  // The bar says whose site this is; the home page's hero doesn't repeat it.
+  await expect(page.locator("header.site-header .site-title")).toHaveText("DC Chapter");
+  await expect(page).toHaveTitle("DC Chapter · Sortition USA");
 
   await context.close();
 });

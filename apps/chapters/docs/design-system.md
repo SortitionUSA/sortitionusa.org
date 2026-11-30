@@ -138,24 +138,25 @@ running none of it gets the whole form with every field answerable.
 Every page with a frame is in the website's style
 ([`packages/astro`](../../../packages/astro/)'s `layouts/website/`): public
 pages through `PublicLayout`, the admin screens through `AdminLayout` and
-`GlobalLayout`. The header band leads with the skin's logo on every host.
-The global host is admin-only, so its only frame is the admin one.
+`GlobalLayout`. The header band leads with the skin's logo on every host, and
+the logo leads to the main website. The global host is admin-only, so its only
+frame is the admin one.
 
-A chapter host adds its own name — the way home from every page but the home
-page, where the hero repeats it a few hundred pixels lower — and its navigation:
+A chapter host adds its own name — the way back to the chapter's home, and on
+the home page the only place it shows, so the hero there doesn't repeat it
+(its heading stays in the outline, visually hidden) — and its navigation:
 About, Events and Location, from the one list in
 [`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts) that
 the members-only visibility rule also reads. Anyone with an admin area gets a
 link to it, offered from the same check the admin pages make.
 
-Public pages close with the website's footer band, carrying what the marketing
-site's footer does — what Sortition USA is, its sections, how to get in touch,
-the legal links — so a visitor who arrived from sortitionusa.org finds the same
-things, then the way to every chapter and the chapter's own name. On the global
-host the chapter-map link is dropped rather than pointing at the page the
-reader is already on. The admin screens' header carries the admin sections and
-the account instead, and they have no footer — nobody arrives at one from the
-marketing site.
+Public pages close with the website's own footer, `OrganizationFooter` from
+the same package — what Sortition USA is, a way to donate, the legal pages,
+how to get in touch and its accounts elsewhere, with its links reaching the
+website from here — and then what only a chapter adds: the way to every
+chapter, and the chapter's own name. The admin screens' header carries the
+admin sections and the account instead, and they have no footer — nobody
+arrives at one from the marketing site.
 
 The chapter sites' original style — a light bar and a footer in the accent's
 wash — is `layouts/chapters/` in the same package, kept so either site can be

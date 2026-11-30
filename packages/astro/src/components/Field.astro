@@ -32,7 +32,7 @@ const { label, for: controlId, hideLabel = false, class: className } = Astro.pro
 ---
 
 <div class:list={["field-group", className]}>
-  <label for={controlId} class:list={{ "field-label-hidden": hideLabel }}>{label}</label>
+  <label for={controlId} class:list={{ "visually-hidden": hideLabel }}>{label}</label>
   <slot />
   {
     Astro.slots.has("hint") && (

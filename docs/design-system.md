@@ -88,15 +88,16 @@ adds its own controls the same way — chapters' `Combobox` and `DateField`.
 A page's frame is a layout from the package. There are two styles, and every
 site can use either:
 
-| Style    | Layout                                                                             | Look                                                                      |
-| -------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Website  | `layouts/website/Page.astro`, `Header.astro`, `Footer.astro`                       | Dark header and footer bands, content in the text column                  |
-| Chapters | `layouts/chapters/Page.astro`, `SidebarPage.astro`, `Header.astro`, `Footer.astro` | A light bar, a footer in the accent's wash, a sidebar for working screens |
+| Style    | Layout                                                                                   | Look                                                                      |
+| -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Website  | `layouts/website/Page.astro`, `Header.astro`, `Footer.astro`, `OrganizationFooter.astro` | Dark header and footer bands, content in the text column                  |
+| Chapters | `layouts/chapters/Page.astro`, `SidebarPage.astro`, `Header.astro`, `Footer.astro`       | A light bar, a footer in the accent's wash, a sidebar for working screens |
 
 Both sites use the website style. Both are built on `layouts/Document.astro`,
 the HTML document with the skin's stylesheet and the base styles. A layout
 takes its header and footer in slots, so a site fills them with its own links
-without restyling them.
+without restyling them. Both sites' footers are `OrganizationFooter`, so what
+the organization says about itself is written once.
 
 A generic building block belongs here even while one site uses it, so the
 other reaches for it rather than writing its own. A component that knows about

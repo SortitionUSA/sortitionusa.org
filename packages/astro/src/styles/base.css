@@ -82,6 +82,19 @@
     background: var(--color-accent-soft);
   }
 
+  /* Off the screen, still read by assistive technology: for a label or heading
+     whose job something visible beside it already does. */
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* An 11px-ish uppercase label above a stat, a card's contents or a title. Uppercase in CSS,
      so the markup stays sentence case for screen readers and search results. */
   .eyebrow {

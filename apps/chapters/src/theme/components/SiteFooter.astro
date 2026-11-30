@@ -1,76 +1,26 @@
 ---
-import Footer from "@sortitionusa/astro/layouts/website/Footer.astro";
+import OrganizationFooter from "@sortitionusa/astro/layouts/website/OrganizationFooter.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
-import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
 
 /**
- * The band at the foot of a chapter's public pages.
- *
- * The website's footer band, carrying what the marketing site's footer does:
- * the paragraph saying what Sortition USA is, the organization's sections, how
- * to get in touch and the legal links — so a visitor who arrived from
- * sortitionusa.org finds the same things — and then the way to every chapter
- * and the chapter's own name.
+ * The band at the foot of a chapter's public pages: the website's own footer,
+ * its links reaching the website from here, and then what only a chapter adds —
+ * the way to every chapter, and the chapter's own name, so the band says whose
+ * site this is even at the bottom of a long page.
  */
-
-/* The marketing site's own sections, in its own order. */
-const ORGANIZATION_LINKS = [
-  { href: "https://sortitionusa.org/learn-page", label: "Learn" },
-  { href: "https://sortitionusa.org/about", label: "About us" },
-  { href: "https://sortitionusa.org/donate", label: "Donate" },
-  { href: "https://sortitionusa.substack.com", label: "Substack" },
-];
-
-/* "Join Sortition USA", not the reference's bare "Sign up": a chapter page
- * carries its own Join us button, and two unqualified sign-ups pointing at
- * different organizations is how someone joins the wrong one. */
-const CONTACT_LINKS = [
-  { href: "https://sortitionusa.org/contact", label: "Contact" },
-  { href: "https://sortitionusa.org/members", label: "Membership" },
-  { href: "https://sortitionusa.org/join", label: "Join Sortition USA" },
-];
-
 const { tenant, origins } = Astro.locals;
 
-/* The chapter map is the main website's, and public, so every reader gets the
- * link. */
-const mapUrl = `${origins.website()}/chapters`;
-
-/** Where a chapter's own name sits in the footer, so the band says whose site
- * this is even at the bottom of a long page. */
+const website = origins.website();
 const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : null;
 ---
 
-<Footer>
-  <p class="footer-about">
-    <strong>Sortition USA</strong> (formerly Democracy without Elections) is a{" "}
-    <Link href="https://sortitionusa.org/about">member-run</Link> 501(c)(3) nonprofit that promotes the use of democratic
-    lotteries. In a democratic lottery, legislatures or groups of leaders are selected by lottery from the common
-    people.
-  </p>
-  <NavMenu label="Sortition USA" items={ORGANIZATION_LINKS} direction="row" />
-  <NavMenu label="Get in touch" items={CONTACT_LINKS} direction="row" />
-  <p class="footer-legal">
-    <Link href="https://sortitionusa.org/code-of-conduct">Read our code of conduct</Link>
-    {" · "}
-    <Link href="https://sortitionusa.org/privacy-policy">Privacy policy</Link>
-  </p>
-  <Link href={mapUrl}>See all Sortition USA chapters</Link>
+<OrganizationFooter website={website}>
+  <Link href={`${website}/chapters`}>See all Sortition USA chapters</Link>
   {chapterName && <p class="footer-chapter">{chapterName}</p>}
-</Footer>
+</OrganizationFooter>
 
 <style>
-  .footer-about {
-    max-width: var(--width-text);
-  }
-
-  /* Mid-sentence, colour alone isn't an affordance. */
-  .footer-about :global(a) {
-    text-decoration: underline;
-  }
-
   .footer-chapter {
-    color: var(--color-chrome-text);
     font-family: var(--font-head);
   }
 </style>

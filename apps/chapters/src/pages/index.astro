@@ -35,7 +35,7 @@ const cochairCount = cochairs.names.length + cochairs.others;
 ---
 
 <PublicLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
-  <Hero class="wide" heading={chapter.display_name} imageUrl={photoUrl}>
+  <Hero class="wide" heading={chapter.display_name} hideHeading imageUrl={photoUrl}>
     <p>{chapter.description}</p>
     {
       chapter.accepting_members ? (

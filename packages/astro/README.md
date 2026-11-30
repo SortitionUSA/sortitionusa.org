@@ -11,6 +11,7 @@ project compiles it as part of its own build, the way it compiles its own
 | `src/layouts/website/`       | The website style: a page with dark header and footer bands                                                                      |
 | `src/layouts/chapters/`      | The chapter sites' original style: a light bar, an accent-wash footer, a sidebar page                                            |
 | `src/skins/`                 | Rendering a skin ([packages/skins](../skins/)) into its stylesheet, logos and literals; the skin's head, logo and testing banner |
+| `src/organization/`          | The organization's accounts elsewhere and its Squarespace site, which every footer links to                                      |
 | `src/styles/base.css`        | What every element looks like on every site                                                                                      |
 | `eslint/primitives.js`       | The raw elements a project writes only through the components, for its ESLint config                                             |
 

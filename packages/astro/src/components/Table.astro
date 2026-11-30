@@ -1,0 +1,53 @@
+---
+/**
+ * A table of data. On a narrow screen it scrolls sideways inside its own box
+ * rather than widening the page. Cells take hairlines between rows and none
+ * between columns; a header row is set like a heading.
+ */
+interface Props {
+  caption?: string;
+  class?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
+}
+
+const { caption, class: className, ...rest } = Astro.props;
+---
+
+<div class="table-scroll" {...rest}>
+  <table class:list={["table", className]}>
+    {caption && <caption>{caption}</caption>}
+    <slot />
+  </table>
+</div>
+
+<style>
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  caption {
+    margin-bottom: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    text-align: left;
+  }
+
+  .table :global(th),
+  .table :global(td) {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .table :global(th) {
+    color: var(--color-heading);
+    font-weight: 700;
+  }
+</style>

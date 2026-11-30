@@ -102,8 +102,8 @@ function magicLinkHeading(opts: MagicLinkEmailOptions): string {
  * Every value here is a literal from src/theme/tokens.ts rather than a
  * `var()`: Outlook renders through Word, which has no custom properties, and
  * Gmail strips <style> blocks, so email styling has to be inline and already
- * resolved. Taking the literals from the mirror is what keeps this in step
- * with the app — tests/unit/theme-tokens.spec.ts guards the mirror itself.
+ * resolved. tokens.ts reads them from the same skin the app's stylesheet is
+ * rendered from, which is what keeps this in step with the app.
  * styleValue(), not TOKENS, because these land in `style="..."` attributes.
  *
  * The heading carries a chapter's display_name, which is operator input, and
@@ -122,7 +122,7 @@ export function magicLinkEmailHtml(opts: MagicLinkEmailOptions): string {
   const heading = escapeHtml(magicLinkHeading(opts));
   const link = escapeHtml(opts.link);
   return `
-    <div style="font-family: ${styleValue("--font-sans")}; color: ${styleValue("--color-text")}; max-width: 480px; margin: 0 auto;">
+    <div style="font-family: ${styleValue("--font-body")}; color: ${styleValue("--color-text")}; max-width: 480px; margin: 0 auto;">
       <h1 style="font-size: 20px;">${heading}</h1>
       <p>Click the button below. ${EXPIRY_NOTE}</p>
       <p>

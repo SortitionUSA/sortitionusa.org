@@ -73,6 +73,11 @@ function isAlignableRequest(request: Request, url: URL): boolean {
  * same-site, so it wouldn't stop one chapter's subdomain framing another's
  * admin; CSP `'self'` is per-origin and does stop that.
  *
+ * The skins (packages/skins) name Google Fonts families, and a skin's
+ * stylesheet imports them from Google: style-src admits that one stylesheet
+ * host and font-src the one host it serves the files from. Neither can run
+ * script, so script-src stays 'self' alone.
+ *
  * frame-src names the one thing a chapter page now embeds: its own linked
  * Google Calendar (src/lib/events/googleCalendar.ts). Scoped to that exact
  * host rather than widened generally, the same way form-action is widened
@@ -82,10 +87,10 @@ function contentSecurityPolicy(tenantSource: string): string {
   return [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self'",
+    "style-src 'self' https://fonts.googleapis.com",
     "style-src-attr 'unsafe-inline'",
     "img-src 'self'",
-    "font-src 'self'",
+    "font-src 'self' https://fonts.gstatic.com",
     "connect-src 'self'",
     "frame-src https://calendar.google.com",
     "frame-ancestors 'self'",
@@ -287,6 +292,11 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
+  // A prerendered route is a file built once and served as a static asset,
+  // which never reaches the Worker, so it has no tenant, session or headers
+  // to give it. This runs only at build time: at request time no route is
+  // prerendered.
+  if (context.isPrerendered) return next();
   const tenantSource = tenantCspSource(context.url, env.ROOT_DOMAIN);
   const response = await route(context, next);
   return withSecurityHeaders(response, tenantSource);

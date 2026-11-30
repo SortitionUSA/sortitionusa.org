@@ -1,0 +1,47 @@
+---
+/**
+ * A working screen in the chapter sites' original style: navigation in a
+ * sidebar (the `sidebar` slot) and the content in the text column beside it.
+ */
+import Document from "../Document.astro";
+import type { DocumentProps } from "../document";
+
+type Props = DocumentProps;
+---
+
+<Document {...Astro.props as Props}>
+  <slot name="head" slot="head" />
+  <div class="sidebar-page">
+    <aside class="sidebar">
+      <slot name="sidebar" />
+    </aside>
+    <main class="sidebar-content">
+      <slot />
+    </main>
+  </div>
+</Document>
+
+<style>
+  .sidebar-page {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: var(--space-4);
+    width: 14rem;
+    padding: var(--space-4);
+    border-right: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .sidebar-content {
+    flex: 1;
+    max-width: var(--width-text);
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-4);
+  }
+</style>

@@ -1,7 +1,7 @@
 ---
 import { levelDot as dot, levels, stateLevel, type Chapter } from "../lib/chapters";
 import { DC_POINT, MAP_VIEWBOX, STATE_OUTLINES } from "../lib/statePaths";
-
+import Link from "@sortitionusa/astro/components/Link.astro";
 // The map of the states, each shaded by its chapters' level (stateLevel()) and linked to the
 // section of the page that lists them, `#XX`. A state with no chapter isn't a link.
 interface Props {
@@ -45,10 +45,10 @@ const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 56, height: 2
     }
     {
       claimed.map((state) => (
-        <a href={`#${state.code}`} aria-label={state.label}>
+        <Link href={`#${state.code}`} aria-label={state.label}>
           <title>{state.label}</title>
           <path class="state active" style={dot(state.level!)} d={state.d} />
-        </a>
+        </Link>
       ))
     }
     {
@@ -56,7 +56,7 @@ const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 56, height: 2
       dc && (
         <>
           <line class="dc-leader" x1={DC_POINT.x} y1={DC_POINT.y} x2={DC_BUBBLE.x} y2={DC_BUBBLE.y} />
-          <a href="#DC" class="dc-callout" style={dot(dc.level!)} aria-label={dc.label}>
+          <Link href="#DC" class="dc-callout" style={dot(dc.level!)} aria-label={dc.label}>
             <title>{dc.label}</title>
             <rect
               x={DC_BUBBLE.x - DC_BUBBLE.width / 2}
@@ -68,7 +68,7 @@ const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 56, height: 2
             <text x={DC_BUBBLE.x} y={DC_BUBBLE.y} dominant-baseline="central" text-anchor="middle">
               D.C.
             </text>
-          </a>
+          </Link>
         </>
       )
     }

@@ -1,0 +1,83 @@
+---
+/**
+ * What every site's footer says about the organization, in ./Footer.astro's
+ * band: what Sortition USA is, a way to donate, the legal pages and how to get
+ * in touch, and its accounts elsewhere. One copy, so the sites can't drift.
+ *
+ * `website` is the main website's origin, for a site that isn't it; on the
+ * website itself its own pages are relative. Anything a site adds — a link
+ * back to every chapter, say — goes in the slot, after the organization's.
+ */
+import Footer from "./Footer.astro";
+import Button from "../../components/Button.astro";
+import Link from "../../components/Link.astro";
+import socialLinks from "../../organization/social.json";
+import { SQUARESPACE } from "../../organization/squarespace";
+
+interface Props {
+  website?: string;
+}
+
+const { website = "" } = Astro.props;
+
+const legal = [
+  { label: "Code of Conduct", href: `${website}/code-of-conduct` },
+  { label: "Privacy Policy", href: `${website}/privacy-policy` },
+  { label: "Contact", href: `${SQUARESPACE}/contact` },
+];
+// Icons are Simple Icons (simpleicons.org, CC0) paths on a 24-unit grid. An account with no
+// href yet is left out.
+const social = socialLinks.filter((link) => link.href);
+---
+
+<Footer>
+  <p>Sortition USA (formerly <em>Democracy Without Elections</em>) is a 501(c)(3) public charity.</p>
+  <p><Button href={`${website}/donate`}>Donate</Button></p>
+  <p>
+    {
+      legal.map(({ label, href }, i) => (
+        <>
+          {i > 0 && " · "}
+          <Link href={href}>{label}</Link>
+        </>
+      ))
+    }
+  </p>
+  <ul class="social" aria-label="Sortition USA elsewhere">
+    {
+      social.map(({ label, href, icon }) => (
+        <li>
+          <Link href={href!} aria-label={label} title={label}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d={icon} />
+            </svg>
+          </Link>
+        </li>
+      ))
+    }
+  </ul>
+  <slot />
+</Footer>
+
+<style>
+  .social {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .social a {
+    display: block;
+    padding: var(--space-1);
+  }
+
+  .social svg {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+</style>

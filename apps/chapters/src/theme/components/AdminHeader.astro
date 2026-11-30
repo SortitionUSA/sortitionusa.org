@@ -1,0 +1,52 @@
+---
+import Header from "@sortitionusa/astro/layouts/website/Header.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import NavMenu, { type NavItem } from "@sortitionusa/astro/components/NavMenu.astro";
+import { DEFAULT_SKIN } from "../tokens";
+
+/**
+ * The bar above an admin screen, in the website's style: the site's name
+ * leading back to its public home, the admin sections, and the account they
+ * are signed in as. Admin screens have no footer — nobody arrives at one from
+ * the marketing site.
+ */
+interface Props {
+  /** The site the admin side belongs to: a chapter's name, or the global host's. */
+  site: string;
+  label: string;
+  items: readonly NavItem[];
+}
+
+const { site, label, items } = Astro.props;
+const { user, origins } = Astro.locals;
+---
+
+<Header skin={DEFAULT_SKIN} home={`${origins.website()}/`} homeLabel="Sortition USA" title={site}>
+  <NavMenu label={label} items={items} direction="row" />
+  <div class="admin-user">
+    {user && <span>{user.email}</span>}
+    <Link href="/account">Your account</Link>
+    <form method="post" action="/api/auth/logout">
+      <Button type="submit" variant="secondary">Log out</Button>
+    </form>
+  </div>
+</Header>
+
+<style>
+  .admin-user {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    font-size: var(--font-size-sm);
+  }
+
+  .admin-user a {
+    color: var(--color-chrome-text);
+  }
+
+  form {
+    margin: 0;
+  }
+</style>

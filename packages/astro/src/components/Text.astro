@@ -1,0 +1,30 @@
+---
+/**
+ * A paragraph, at one of the type scale's sizes. `lg` is a lead paragraph,
+ * `sm` supporting copy; `muted` sets it in the muted role, for copy that
+ * explains rather than says.
+ */
+interface Props {
+  size?: "sm" | "base" | "lg";
+  muted?: boolean;
+  class?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
+}
+
+const { size = "base", muted = false, class: className, ...rest } = Astro.props;
+---
+
+<p class:list={["text", size, { muted }, className]} {...rest}><slot /></p>
+
+<style>
+  .sm {
+    font-size: var(--font-size-sm);
+  }
+  .lg {
+    font-size: var(--font-size-lg);
+  }
+  .muted {
+    color: var(--color-text-muted);
+  }
+</style>

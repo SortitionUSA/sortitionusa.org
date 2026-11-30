@@ -8,14 +8,14 @@
  * belonging to the browser rather than to us.
  */
 @import "flatpickr/dist/flatpickr.min.css";
-@import "./field.css";
+@import "@sortitionusa/astro/components/field.css";
 
 .flatpickr-calendar {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-overlay);
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   font-size: var(--font-size-base);
 }
 
@@ -24,7 +24,7 @@
 .flatpickr-weekday {
   background: var(--color-surface);
   color: var(--color-text);
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
 }
 
 .flatpickr-weekday {
@@ -66,7 +66,7 @@
 .flatpickr-time .flatpickr-time-separator,
 .flatpickr-time .flatpickr-am-pm {
   color: var(--color-text);
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
 }
 
 .flatpickr-time input:hover,

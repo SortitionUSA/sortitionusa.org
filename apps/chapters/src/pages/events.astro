@@ -1,6 +1,6 @@
 ---
 import PublicLayout from "../layouts/PublicLayout.astro";
-import PageHeader from "../theme/components/PageHeader.astro";
+import PageHeader from "@sortitionusa/astro/components/PageHeader.astro";
 import { resolveChapterTimezone } from "../lib/time/timezones";
 import { googleCalendarEmbedUrl } from "../lib/events/googleCalendar";
 import GoogleCalendarSubscribe from "../theme/components/GoogleCalendarSubscribe.astro";
@@ -18,26 +18,20 @@ const embedUrl = chapter.google_calendar_id
 ---
 
 <PublicLayout title={`Events · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
-  <main class="container">
-    <PageHeader title="Events" subtitle={`What's coming up at ${chapter.display_name}.`} />
+  <PageHeader title="Events" subtitle={`What's coming up at ${chapter.display_name}.`} />
 
-    {
-      embedUrl ? (
-        <iframe class="calendar-embed" src={embedUrl} title={`${chapter.display_name} calendar`} />
-      ) : (
-        <p class="empty">No calendar has been set up for this chapter yet.</p>
-      )
-    }
+  {
+    embedUrl ? (
+      <iframe class="calendar-embed" src={embedUrl} title={`${chapter.display_name} calendar`} />
+    ) : (
+      <p class="empty">No calendar has been set up for this chapter yet.</p>
+    )
+  }
 
-    <GoogleCalendarSubscribe googleCalendarId={chapter.google_calendar_id} />
-  </main>
+  <GoogleCalendarSubscribe googleCalendarId={chapter.google_calendar_id} />
 </PublicLayout>
 
 <style>
-  .container {
-    padding-bottom: var(--space-6);
-  }
-
   .calendar-embed {
     display: block;
     width: 100%;

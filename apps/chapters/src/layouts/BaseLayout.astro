@@ -1,33 +1,22 @@
 ---
-import "../theme/tokens.css";
-import { accentStyle } from "../theme/palette";
+import "../theme/global.css";
+import Document from "@sortitionusa/astro/layouts/Document.astro";
+import { documentProps } from "./document";
 
+/**
+ * A page with no header or footer: the sign-in screens, and the chapter map
+ * framed inside the organization's site.
+ */
 interface Props {
   title: string;
   accentKey?: string;
+  /** False for a page framed inside another site, which shouldn't carry the testing banner. */
+  skinTester?: boolean;
 }
 
-const { title, accentKey } = Astro.props;
-const accent = accentKey ? accentStyle(accentKey) : undefined;
+const { title, accentKey, skinTester } = Astro.props;
 ---
 
-<!--
-  The per-chapter accent rides on a style *attribute*, not a <style> block:
-  the value varies per chapter, so no build-time hash can cover it, and the
-  app-wide `style-src 'self'` (src/middleware.ts) refuses inline <style>
-  elements. Attributes are HTML-escaped, unlike the `set:html` this replaced.
-
-  accentStyle() emits all three accent properties together — base, hover and
-  soft wash. Overriding only the base leaves a themed chapter hovering to the
-  default green, which is the kind of thing nobody notices until a screenshot.
--->
-<html lang="en" style={accent}>
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{title}</title>
-  </head>
-  <body>
-    <slot />
-  </body>
-</html>
+<Document {...documentProps(title, accentKey, skinTester)}>
+  <slot />
+</Document>

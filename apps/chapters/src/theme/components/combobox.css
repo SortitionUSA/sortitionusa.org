@@ -8,7 +8,7 @@
  * here is the dropdown, which nothing else has.
  */
 @import "tom-select/dist/css/tom-select.css";
-@import "./field.css";
+@import "@sortitionusa/astro/components/field.css";
 
 .ts-wrapper {
   min-width: var(--control-min-width);
@@ -48,7 +48,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-overlay);
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   font-size: var(--font-size-base);
   margin-top: var(--space-1);
 }

@@ -1,0 +1,22 @@
+---
+const { class: className, ...rest } = Astro.props;
+---
+
+<div class:list={["card", className]} {...rest}>
+  <slot />
+</div>
+
+<style>
+  /*
+    Border *and* shadow, not either alone. On the cream ground a white card
+    with only a shadow has a blurry top edge, and with only a border it sits
+    flat — the reference always pairs them.
+  */
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: var(--space-4);
+  }
+</style>

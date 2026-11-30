@@ -1,123 +1,14 @@
-/* Layout shared by every skin. It sits in a layer so any rule in a skin.css wins. */
+/* This site's own components, over the skin's custom properties; the page's frame is
+   packages/astro's website layout. In a layer after packages/astro's base, so these win
+   over it without needing more specificity. */
+
+/* Stated, so the order holds whichever stylesheet a build happens to emit first. */
+@layer base, site;
 
 @layer site {
-  :root {
-    --page-width: 70rem;
-    --text-width: 44rem;
-  }
-
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
-
-  /* A column, so main can grow and keep the footer at the bottom of a short page. */
-  body {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    margin: 0;
-  }
-
-  img {
-    max-width: 100%;
-  }
-
-  main {
-    flex: 1 0 auto;
-    width: 100%;
-    max-width: var(--page-width);
-    margin: 0 auto;
-    padding: 2rem 1rem;
-  }
-
-  /* Content sits in a centered text column; add class="wide" to use the full page width. */
-  main > * {
-    margin-inline: max(0px, calc((100% - var(--text-width)) / 2));
-  }
-  main > .wide {
-    margin-inline: 0;
-  }
-  main p {
-    max-width: var(--text-width);
-  }
-
-  .site-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 2rem;
-    /* Full-width background, contents aligned with main. */
-    padding: 0.75rem max(1rem, calc((100% - var(--page-width)) / 2 + 1rem));
-  }
-
-  /* The dark logo has an 8-unit margin of its own on a 64-unit-high logo, so 3.75rem draws the
-     logo itself at 3rem. */
-  .site-header img {
-    display: block;
-    height: 3.75rem;
-    width: auto;
-  }
-
-  .menu > ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    align-items: center;
-  }
-
-  .menu ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .menu li {
-    position: relative;
-  }
-  .menu summary {
-    cursor: pointer;
-  }
-  .menu a {
-    text-decoration: none;
-  }
-
-  .menu ul ul {
-    position: absolute;
-    z-index: 1;
-    top: 100%;
-    left: 0;
-    min-width: 10rem;
-    margin-top: 0.5rem;
-    padding: 0.5rem 0;
-  }
-
-  .menu ul ul a {
-    display: block;
-    padding: 0.25rem 1rem;
-  }
-
-  /* The last menu sits at the window's right edge, so its dropdown opens leftward. */
-  .menu > ul > li:last-child ul {
-    right: 0;
-    left: auto;
-  }
-
-  /* Text still to be written, shown as a note in its place. */
-  .placeholder {
-    color: var(--stone);
-  }
-
-  /* Menu items with no page yet. On the span because each skin colors the link itself. */
-  .menu .pending span {
-    color: var(--stone);
-  }
-
+  /* The large logo is 170 by 202, so this draws it 14rem wide. */
   .logo-large {
-    display: block;
-    width: 14rem;
-    height: auto;
+    --logo-height: 16.6rem;
   }
 
   /* A photo on a dot like the ones in the logo. The dot's color is set by --dot. */
@@ -133,13 +24,13 @@
   .portrait.small {
     width: 3rem;
     height: 3rem;
-    padding: 0.25rem;
+    padding: var(--space-1);
   }
 
   .cochairs {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem 1.5rem;
+    gap: var(--space-3) var(--space-4);
     padding: 0;
     list-style: none;
   }
@@ -147,7 +38,7 @@
   .cochairs li {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--space-3);
   }
 
   .portrait svg {
@@ -169,17 +60,17 @@
 
   .person {
     display: flex;
-    gap: 2rem;
-    margin-block: 2.5rem;
+    gap: var(--space-5);
+    margin-block: var(--space-5);
   }
   .person h3 {
     margin: 0;
   }
   .person h3 + p {
-    margin-top: 0.5rem;
+    margin-top: var(--space-2);
   }
   .person .role {
-    margin: 0.25rem 0 0;
+    margin: var(--space-1) 0 0;
     font-weight: 700;
   }
 
@@ -203,7 +94,7 @@
     fill: var(--dot-hover);
   }
   .map a:hover .state.active {
-    filter: drop-shadow(0 2px 8px rgb(0 0 0 / 25%));
+    filter: drop-shadow(var(--shadow-overlay));
   }
   /* An outline on an SVG link boxes the state's bounding rectangle, so focus traces the
      state's edge instead. */
@@ -211,11 +102,11 @@
     outline: none;
   }
   .map a:focus-visible .state.active {
-    stroke: var(--ink);
+    stroke: var(--color-heading);
     stroke-width: 3.5;
   }
   .map .dc-leader {
-    stroke: var(--graphite);
+    stroke: var(--color-text-muted);
     stroke-width: 1;
     stroke-dasharray: 3 3;
     pointer-events: none;
@@ -230,7 +121,7 @@
     fill: var(--dot-hover);
   }
   .map .dc-callout:focus-visible rect {
-    stroke: var(--ink);
+    stroke: var(--color-heading);
   }
   .map .dc-callout text {
     fill: var(--white);
@@ -242,14 +133,14 @@
   .legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+    gap: var(--space-2) var(--space-4);
     padding: 0;
     list-style: none;
   }
   .legend li {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
   .legend i {
     width: 1rem;
@@ -265,8 +156,8 @@
   .chapter-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-    gap: 0.625rem;
-    margin-block: 2rem;
+    gap: var(--space-2);
+    margin-block: var(--space-5);
     padding: 0;
     list-style: none;
   }
@@ -274,33 +165,34 @@
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
-    gap: 0 0.75rem;
+    gap: 0 var(--space-3);
     height: 100%;
-    padding: 0.625rem 0.875rem;
-    border: 1px solid var(--mist);
-    border-radius: 0.5rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
     text-decoration: none;
   }
   .chapter-list a:hover,
   .chapter-list a:focus-visible {
-    border-color: var(--color-1-dark);
-    background: var(--color-1-lightest);
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
   }
   /* On the spans because the skin's link color would override them on the link. */
   .chapter-list a span {
-    color: var(--charcoal);
+    color: var(--color-text);
   }
   .chapter-list small {
     grid-column: 1 / -1;
-    color: var(--graphite);
-    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
   .chapter-list .level {
     display: flex;
     align-items: center;
-    gap: 0.375rem;
-    color: var(--graphite);
-    font-size: 0.8125rem;
+    gap: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
   .chapter-list .level i {
     width: 0.625rem;
@@ -319,48 +211,15 @@
   @media (max-width: 40rem) {
     .person {
       flex-direction: column;
-      gap: 1rem;
+      gap: var(--space-3);
     }
-  }
-
-  /* Aligned to the page like the header, with its content centered. */
-  .site-footer {
-    display: grid;
-    gap: 1rem;
-    justify-items: center;
-    padding: 2rem max(1rem, calc((100% - var(--page-width)) / 2 + 1rem));
-    text-align: center;
-  }
-
-  .site-footer p {
-    margin: 0;
-  }
-
-  .site-footer .social {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem 1.25rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .site-footer .social a {
-    display: block;
-    padding: 0.25rem;
-  }
-
-  .site-footer .social svg {
-    display: block;
-    width: 1.5rem;
-    height: 1.5rem;
   }
 
   /* The vision and mission icons. Each skin sets --vision-color and --mission-color. */
   .icon {
-    --icon-pupil: var(--ink);
-    --icon-ground: var(--white);
+    --icon-pupil: var(--color-heading);
+    /* The glint and the gap are holes in the shape, so they're the page's own color. */
+    --icon-ground: var(--color-background);
     flex: none;
     width: 4rem;
     height: 4rem;
@@ -385,7 +244,7 @@
 
   .purpose {
     display: grid;
-    gap: 2rem;
+    gap: var(--space-5);
     margin-block: 0;
     padding: 0;
     list-style: none;
@@ -393,7 +252,7 @@
 
   .purpose li {
     display: flex;
-    gap: 1.25rem;
+    gap: var(--space-4);
     align-items: center;
   }
 
@@ -402,11 +261,16 @@
     margin: 0;
   }
 
+  /* Text still to be written, shown as a note in its place. */
+  .placeholder {
+    color: var(--color-text-muted);
+  }
+
   /* The About page's history: each year in a dot of its color (--dot), joined by a line down
      their centers. */
   .history {
     --year-size: 4.5rem;
-    --year-gap: 1.5rem;
+    --year-gap: var(--space-4);
     display: grid;
     gap: var(--year-gap);
     margin: 0;
@@ -416,7 +280,7 @@
   .history > li {
     position: relative;
     display: flex;
-    gap: 1.25rem;
+    gap: var(--space-4);
     align-items: flex-start;
   }
   /* Each year but the last draws the line from its dot's center to the next year's. */
@@ -427,7 +291,7 @@
     bottom: calc(-1 * var(--year-gap));
     left: calc(var(--year-size) / 2 - 1px);
     width: 2px;
-    background: var(--mist);
+    background: var(--color-border);
   }
   /* Positioned after the line, so the dot paints over it. */
   .history .year {
@@ -441,11 +305,11 @@
     background: var(--dot);
     color: var(--white);
     font-family: var(--font-head);
-    font-size: 1.25rem;
+    font-size: var(--font-size-lg);
   }
   .history ul {
     display: grid;
-    gap: 0.5rem;
+    gap: var(--space-2);
     margin: 0;
     /* The first line sits level with the middle of the year's dot. */
     padding: calc((var(--year-size) - 1lh) / 2) 0 0;
@@ -454,7 +318,7 @@
 
   /* Long-form text. Its bullets are dots in the skin's colors, in turn, like the logo's. */
   .prose ul {
-    padding-left: 1.5rem;
+    padding-left: var(--space-4);
     list-style: none;
   }
 
@@ -474,7 +338,7 @@
   }
 
   .prose li + li {
-    margin-top: 0.5rem;
+    margin-top: var(--space-2);
   }
 
   .prose ul > li:nth-child(5n + 2) {

@@ -14,7 +14,7 @@ test("an anonymous visitor walks a chapter's pages from the header", async ({ br
   await page.goto("/");
 
   for (const [label, heading] of [
-    ["About", "About DC Chapter"],
+    ["About", "About"],
     ["Events", "Events"],
     ["Location", "Meeting location"],
   ] as const) {

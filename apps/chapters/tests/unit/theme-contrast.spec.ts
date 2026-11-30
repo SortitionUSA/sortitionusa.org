@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BRAND_PALETTE } from "../../src/theme/palette";
-import { TOKENS, type TokenName } from "../../src/theme/tokens";
+import { literalTheme, skinNamed, skins, tokens } from "@sortitionusa/astro/skins/index";
+import { DEFAULT_SKIN, TOKENS, type TokenName } from "../../src/theme/tokens";
 
 /** WCAG 2.1 relative luminance of a `#rrggbb` colour. */
 function luminance(hex: string): number {
@@ -20,10 +21,9 @@ const AA = 4.5;
 const token = (name: TokenName) => TOKENS[name];
 
 /**
- * The palette in docs/design-system.md was chosen against these numbers, and
- * the numbers are the reason some of the reference site's colours are here and
- * others aren't — its map tiering scale and its gold are too light to carry
- * white text, so they are a highlight and a chart scale rather than accents.
+ * The default skin was chosen against these numbers, and the numbers are the
+ * reason its gold is a color group but not an accent: it is too light to carry
+ * white text.
  *
  * Checking that here rather than in review means a future restyle has to stay
  * legible to pass, instead of only having to look right to whoever picked it.
@@ -39,7 +39,6 @@ describe("the theme keeps every text pairing above WCAG AA", () => {
     ["text on an accent fill", "--color-accent-contrast", "--color-accent"],
     ["text on a hovered accent fill", "--color-accent-contrast", "--color-accent-hover"],
     ["accent text on the accent wash", "--color-accent", "--color-accent-soft"],
-    ["text on the highlight", "--color-highlight-contrast", "--color-highlight"],
     ["error text on the error surface", "--color-error-text", "--color-error-surface"],
   ];
 
@@ -56,13 +55,33 @@ describe("the theme keeps every text pairing above WCAG AA", () => {
  * without this failing first.
  */
 describe("every chapter accent is safe to put white text on", () => {
-  it.each(BRAND_PALETTE.map((c) => [c.label, c] as const))("%s", (_label, colour) => {
-    const contrastText = token("--color-accent-contrast");
+  const { skin } = skinNamed(DEFAULT_SKIN);
 
-    expect(contrast(colour.hex, contrastText), "base fill").toBeGreaterThanOrEqual(AA);
-    expect(contrast(colour.hoverHex, contrastText), "hovered fill").toBeGreaterThanOrEqual(AA);
+  it.each(BRAND_PALETTE.map((c) => [c.label, c] as const))("%s", (_label, colour) => {
+    const theme = literalTheme(skin, tokens, colour.group);
+
+    expect(
+      contrast(theme["--color-accent"]!, theme["--color-accent-contrast"]!),
+      "fill",
+    ).toBeGreaterThanOrEqual(AA);
     // The soft wash is the opposite case: it's a background for accent-coloured
     // text, so it has to be pale enough rather than dark enough.
-    expect(contrast(colour.softHex, colour.hex), "accent text on its own wash").toBeGreaterThanOrEqual(AA);
+    expect(
+      contrast(theme["--color-accent"]!, theme["--color-accent-soft"]!),
+      "on its wash",
+    ).toBeGreaterThanOrEqual(AA);
+  });
+});
+
+/**
+ * Every skin the tester offers draws the default accent under the white text
+ * of a primary button. The other groups a chapter can pick are checked only on
+ * the default skin above: skins being tried out aren't held to every accent,
+ * but a page must stay readable in any of them.
+ */
+describe("every skin's default accent is safe to put white text on", () => {
+  it.each(skins.map(({ slug, skin }) => [slug, skin] as const))("%s", (_slug, skin) => {
+    const theme = literalTheme(skin, tokens);
+    expect(contrast(theme["--color-accent"]!, theme["--color-accent-contrast"]!)).toBeGreaterThanOrEqual(AA);
   });
 });

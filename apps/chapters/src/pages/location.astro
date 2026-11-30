@@ -1,6 +1,6 @@
 ---
 import PublicLayout from "../layouts/PublicLayout.astro";
-import PageHeader from "../theme/components/PageHeader.astro";
+import PageHeader from "@sortitionusa/astro/components/PageHeader.astro";
 import { parseRichTextJson } from "../lib/richtext/schema";
 import { renderRichTextDoc } from "../lib/richtext/render";
 
@@ -20,18 +20,16 @@ const locationHtml = parsed.ok ? renderRichTextDoc(parsed.doc) : "";
 ---
 
 <PublicLayout title={`Meeting location · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
-  <main class="container">
-    <PageHeader title="Meeting location" subtitle="How to get there, where to park, and what to expect." />
-    {
-      locationHtml ? (
-        <article class="rich-text" set:html={locationHtml} />
-      ) : (
-        <article class="rich-text">
-          <p>Details coming soon.</p>
-        </article>
-      )
-    }
-  </main>
+  <PageHeader title="Meeting location" subtitle="How to get there, where to park, and what to expect." />
+  {
+    locationHtml ? (
+      <article class="rich-text" set:html={locationHtml} />
+    ) : (
+      <article class="rich-text">
+        <p>Details coming soon.</p>
+      </article>
+    )
+  }
 </PublicLayout>
 
 <style>

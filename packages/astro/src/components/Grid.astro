@@ -1,0 +1,33 @@
+---
+/**
+ * Items in as many equal columns as fit, each at least `min` wide — cards, say,
+ * or people. It reflows on its own, so it needs no breakpoints: a phone gets
+ * one column and a wide screen as many as fit. Small gaps between items and
+ * large ones between sections, so a grid reads as one thing.
+ */
+interface Props {
+  /** The narrowest a column gets, as a CSS length. */
+  min?: string;
+  as?: "div" | "ul";
+  class?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
+}
+
+const { min = "15rem", as: Tag = "div", class: className, ...rest } = Astro.props;
+---
+
+<Tag class:list={["grid", className]} style={`--grid-min: ${min}`} {...rest}>
+  <slot />
+</Tag>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--grid-min), 100%), 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

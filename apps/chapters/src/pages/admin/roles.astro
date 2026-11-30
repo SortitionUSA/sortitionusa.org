@@ -2,18 +2,18 @@
 import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import Card from "../../theme/components/Card.astro";
-import Button from "../../theme/components/Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
 import { can, requireCapability } from "../../lib/rbac/authorize";
 import { listChapterRoleGrants } from "../../lib/db/roles";
 import { listPendingMembershipRequests } from "../../lib/db/membership";
 import { memberLabel } from "../../lib/accounts/profile";
-import Heading from "../../theme/components/Heading.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Combobox from "../../theme/components/Combobox.astro";
-import Field from "../../theme/components/Field.astro";
-import FieldRow from "../../theme/components/FieldRow.astro";
-import TextInput from "../../theme/components/TextInput.astro";
-
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import Table from "@sortitionusa/astro/components/Table.astro";
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.roles.view");
 if (denied) return denied;
@@ -120,11 +120,11 @@ const ROLES = ["admin", "editor", "member"] as const;
 
   <section>
     <Heading level={2}>Current roles</Heading>
-    <table style="width: 100%; border-collapse: collapse;">
+    <Table>
       <thead>
         <tr>
-          <th style="text-align: left;">Person</th>
-          <th style="text-align: left;">Role</th>
+          <th>Person</th>
+          <th>Role</th>
           <th></th>
         </tr>
       </thead>
@@ -149,6 +149,6 @@ const ROLES = ["admin", "editor", "member"] as const;
           ))
         }
       </tbody>
-    </table>
+    </Table>
   </section>
 </AdminLayout>

@@ -18,10 +18,12 @@ export function wranglerFailure(error: unknown): string {
   }
 }
 
-// Through wrangler rather than a binding: the site is static, so the database is read once,
-// by the build, and the build is not a Worker. `what` names the rows in an error.
+// Through wrangler rather than a binding: a page built ahead is built by Node, not a Worker.
+// `what` names the rows in an error. LOCAL_DATABASE=true reads the local one whatever
+// CLOUDFLARE_ENV says, for a build that only checks an environment's config and has no
+// credentials to read its database with.
 export async function readDatabase<Row>(sql: string, what: string): Promise<Row[]> {
-  const environment = process.env.CLOUDFLARE_ENV;
+  const environment = process.env.LOCAL_DATABASE === "true" ? undefined : process.env.CLOUDFLARE_ENV;
   const where = environment
     ? ["--remote", "--env", environment]
     : ["--local", "--persist-to", ".wrangler/state"];
@@ -30,8 +32,14 @@ export async function readDatabase<Row>(sql: string, what: string): Promise<Row[
 
   let stdout: string;
   try {
+    // Wrangler reads CLOUDFLARE_ENV itself, which would turn --local into the local copy of
+    // that environment's database, so a local read goes without it.
+    const local = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => name !== "CLOUDFLARE_ENV"),
+    );
     ({ stdout } = await promisify(execFile)("node_modules/.bin/wrangler", args, {
       maxBuffer: 16 * 1024 * 1024,
+      env: environment ? process.env : local,
     }));
   } catch (error) {
     const hint = environment ? "" : " Has `npm run db:migrate:local` been run?";

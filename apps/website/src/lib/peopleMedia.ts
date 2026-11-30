@@ -1,10 +1,7 @@
-// The site is static, and this is all of its code: it serves the people's
-// photos out of the shared PEOPLE_MEDIA bucket, which `run_worker_first` in
-// wrangler.jsonc sends every /people/ request here for. Everything else is
-// dist/, which the asset handling serves without this Worker running.
+// The people's photos, out of the shared PEOPLE_MEDIA bucket: what
+// src/pages/people/[photo].ts answers every /people/ request with.
 
 export interface Env {
-  ASSETS: Fetcher;
   PEOPLE_MEDIA: R2Bucket;
 }
 
@@ -41,11 +38,3 @@ export async function servePhoto(request: Request, env: Env): Promise<Response> 
     },
   });
 }
-
-export default {
-  fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url);
-    if (pathname.startsWith("/people/")) return servePhoto(request, env);
-    return env.ASSETS.fetch(request);
-  },
-} satisfies ExportedHandler<Env>;

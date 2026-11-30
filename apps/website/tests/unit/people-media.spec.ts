@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import worker, { servePhoto, type Env } from "./index";
+import { servePhoto, type Env } from "../../src/lib/peopleMedia";
 
 function bucket(objects: Record<string, { body: string; contentType?: string }>): R2Bucket {
   return {
@@ -16,7 +16,6 @@ function bucket(objects: Record<string, { body: string; contentType?: string }>)
 }
 
 const env = (objects: Parameters<typeof bucket>[0] = {}): Env => ({
-  ASSETS: { fetch: async () => new Response("asset") } as unknown as Fetcher,
   PEOPLE_MEDIA: bucket(objects),
 });
 
@@ -61,12 +60,5 @@ describe("a photo", () => {
 
   it("answers only reads", async () => {
     expect((await servePhoto(get("/people/ada.jpg", "POST"), env())).status).toBe(405);
-  });
-});
-
-describe("anything else", () => {
-  it("is the static site's", async () => {
-    const response = await worker.fetch(get("/leadership"), env());
-    expect(await response.text()).toBe("asset");
   });
 });

@@ -3,13 +3,18 @@ import Base from "../layouts/Base.astro";
 import Portrait from "../components/Portrait.astro";
 import ChapterMap from "../components/ChapterMap.astro";
 import { getChapters, levelDot, type Chapter } from "../lib/chapters";
+import { readLiveDatabase } from "../lib/liveDatabase";
 import { STATE_OUTLINES } from "../lib/statePaths";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 const stateName = (code: string) => STATE_OUTLINES.find((state) => state.code === code)?.name;
 
-const chapters = await getChapters();
+// On request, so the map shows what the chapter sites have saved — an import included — without
+// waiting for this site's next deploy.
+export const prerender = false;
+
+const chapters = await getChapters(readLiveDatabase);
 const onMap = (chapter: Chapter) => STATE_OUTLINES.some((state) => state.code === chapter.state);
 const byState = Map.groupBy(chapters.filter(onMap), (chapter) => chapter.state);
 // A chapter with no state set, or one the map can't draw, has a section of its own.

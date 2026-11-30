@@ -5,16 +5,19 @@ first, and [README.md](README.md) for commands, CI, previews and deploys.
 
 ## What this is
 
-A static Astro 7 site, with no client-side framework and one route of server
-code: `worker/index.ts` serves the people's photos from the shared
-people-media bucket, and the static build is everything else. Pages
-are in `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
-`src/data` as JSON — except the leadership page's people and the chapters page's
-chapters, which the build reads from the shared D1 database (`src/lib/people.ts`,
-`src/lib/chapters.ts`, both through `src/lib/database.ts`), so changing one is a
-deploy of the site after a change to the database, not an edit here. Chapters
-are what the chapter sites themselves edit, and this site's chapters page is
-the organization's one chapter map: chapters has none of its own. The build
+An Astro 7 site, built by @astrojs/cloudflare, with no client-side framework.
+It is static but for two routes rendered on request (`prerender = false`): the
+chapters page, which reads the shared D1 database through the Worker's `DB`
+binding (`src/lib/liveDatabase.ts`), and `/people/`, the people's photos from
+the shared people-media bucket (`src/lib/peopleMedia.ts`). Pages are in
+`src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
+`src/data` as JSON — except the leadership page's people, which the build
+reads from the same database through the wrangler CLI (`src/lib/people.ts`,
+through `src/lib/database.ts`), so changing one is a deploy of the site after a
+change to the database, not an edit here. Chapters are what the chapter sites
+themselves edit, and this site's chapters page is the organization's one
+chapter map: chapters has none of its own. It reads them on request, so a
+chapter's change — an import included — shows the moment it's saved. The page
 shows only what a chapter makes public, so a members-only chapter's goal,
 co-chairs and links, any link not marked public, and every email address stay
 out of it. The map's state outlines are generated, by
@@ -53,7 +56,8 @@ color an inner element rather than raising specificity.
 
 ## Tests
 
-The site is static, so its content is checked by reading it, not by tests.
+The site is mostly static, so its content is checked by reading it, not by
+tests.
 `tests/e2e` only asks whether each page renders, with a skin and with nothing it
 loads missing; add a page to its list rather than asserting what a page says.
 Logic that turns data into output gets a unit test in `tests/unit`. `npm run

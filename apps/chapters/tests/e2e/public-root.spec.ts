@@ -9,33 +9,25 @@ import { chapterContext, loginAs, originFor } from "./helpers";
  * someone the admin page would refuse.
  */
 
-test("the global host's root is the map, for anyone with a role anywhere", async ({ browser }) => {
+test("the global host's root is the admin dashboard", async ({ browser }) => {
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  const response = await page.goto("/");
+  expect(response!.status()).toBe(200);
+  await expect(page.locator("h1")).toHaveText("Welcome");
+
+  await context.close();
+});
+
+test("someone with no global role is turned away from it", async ({ browser }) => {
   const context = await chapterContext(browser, "nyc");
   const page = await context.newPage();
   await loginAs(page, "member-nyc@example.com");
 
   const response = await page.goto(`${originFor("chapters")}/`);
-  expect(response!.status()).toBe(200);
-  await expect(page.locator("h1")).toHaveText("Sortition USA local chapters");
-
-  // The global host leads with the wordmark, but a plain member has no admin
-  // area anywhere, so they are offered no way in.
-  await expect(page.locator("header.site-header img[alt='Sortition USA']")).toBeVisible();
-  await expect(page.locator("header.site-header a:has-text('Admin')")).toHaveCount(0);
-
-  await context.close();
-});
-
-test("a global admin gets an Admin link from the map", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
-  const page = await context.newPage();
-  await loginAs(page, "global@example.com");
-
-  await page.goto("/");
-  await page.click("header.site-header a:has-text('Admin')");
-
-  await expect(page).toHaveURL(`${originFor("chapters")}/admin`);
-  await expect(page.locator("h1")).toHaveText("Welcome");
+  expect(response!.status()).toBe(403);
 
   await context.close();
 });

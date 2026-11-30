@@ -33,6 +33,8 @@ export default defineConfig({
     inlineStylesheets: "never",
   },
   vite: {
+    // packages/astro installs its own astro to typecheck itself; this app's is the one that runs.
+    resolve: { dedupe: ["astro"] },
     build: {
       /*
        * And Astro inlines a *script* whose bundled chunk comes in under this

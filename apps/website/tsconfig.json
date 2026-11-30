@@ -3,5 +3,8 @@
   "include": [".astro/types.d.ts", "**/*"],
   // The Worker runs on workerd, not in a browser: worker/tsconfig.json checks
   // it against the Workers runtime's types instead of the DOM's.
-  "exclude": ["dist", "worker"]
+  "exclude": ["dist", "worker"],
+  "compilerOptions": {
+    "paths": { "@sortitionusa/astro/*": ["../../packages/astro/src/*"] }
+  }
 }

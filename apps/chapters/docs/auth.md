@@ -270,9 +270,6 @@ Four roles, mapped to capabilities in `lib/rbac/capabilities.ts`:
 | `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.content.edit`, `chapter.photo.manage`, `chapter.cochairs.assign`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.state.edit` |
 | `member`      | nothing inside the chapter — membership itself, which is what members-only visibility checks                                                                                                                                                                 |
 
-Every one of the four also holds `global.chapters.map.view`, which is scoped to
-no chapter — see [Capabilities held anywhere](#capabilities-held-anywhere).
-
 ### A capability no chapter role holds
 
 `chapter.level.edit` is the other way round from everything above: it is
@@ -312,30 +309,6 @@ replacing it.
 but a broken one: nothing grants it, so a page gated on it 403s every role
 there is, including the global admin — whose grant is spelled out in the same
 table rather than answered for ahead of it.
-
-### Capabilities held anywhere
-
-Almost everything is a question about one chapter, and `can` answers it from
-grants on that chapter plus any global grant. The chapter map is the exception:
-its subject is the organization, and the question is whether the reader holds
-`global.chapters.map.view` **somewhere** — through a role in any chapter, or
-globally. `canAnywhere` / `requireCapabilityAnywhere` answer that, and
-`src/pages/global/index.astro` is the only caller today.
-
-It is a separate function rather than an option on `can`, because `can` with no
-chapter id already means something load-bearing: every chapter-scoped grant is
-ignored. That is what makes a chapter check which forgot to name its chapter
-fail closed — it 403s the chapter's own admins, which is the failure you want.
-Were an omitted chapter id to mean "any chapter will do", every such slip would
-become a silent cross-tenant pass instead. So the wide reading has to be
-written out, and it is never what a chapter-scoped check gets by default.
-
-"Anywhere" is about _where the grant lives_, not about what it opens: it
-answers a question with no chapter in it, so nothing downstream may use it to
-read, write or render one chapter's data. The map obeys that — it renders only
-what the chapter registry already knows (name, state, subdomain), and a
-members-only chapter it links to still bounces a non-member at that chapter's
-own door.
 
 Reads are separated from writes, and from each other where they disclose
 different things. The Roles page is gated on `chapter.roles.view`; the pending
@@ -497,19 +470,16 @@ the browser's own `securitypolicyviolation` events across the app, because a
 page that reintroduces an inline script or style still looks fine locally while
 the browser blocks it in production.
 
-The rest of the policy is `img-src`, `font-src` and `connect-src` on `'self'`,
+`style-src` and `font-src` each admit one other host, because the skins name
+Google Fonts families and a skin's stylesheet imports them:
+`https://fonts.googleapis.com` for the stylesheet and `https://fonts.gstatic.com`
+for the files. Neither can run script.
+
+The rest of the policy is `img-src` and `connect-src` on `'self'`,
 `object-src 'none'`, `base-uri 'none'` — an injected `<base>` would silently
 repoint every relative form action and link, the login POST included — and
-`frame-ancestors 'self'` (the account-switch page narrows its own copy to
-`'none'`).
-
-One page widens it: `/embed/chapters` on the global host also admits the
-organization's own site at the root domain, with and without `www`
-(`embedParentOrigins` in `lib/tenant/urls.ts`), and drops `X-Frame-Options`,
-which can't name another origin. That parent is same-site, so `SameSite=Lax`
-sends the session into the frame — which is why the exception is one page
-chosen in middleware, and why that page's only control is a request for a
-sign-in link. See [squarespace-embed.md](squarespace-embed.md).
+`frame-ancestors 'self'` on every page (the account-switch page narrows its
+own copy to `'none'`).
 
 `frame-src` is the one directive naming a third-party origin:
 `https://calendar.google.com`, because a chapter's events page embeds its

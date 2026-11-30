@@ -27,9 +27,9 @@ per-chapter build, branch, or deploy.
 
 **Globally (`chapters.sortitionusa.org`)**
 
-- A map of every chapter, at `/map`, readable by anyone holding a role in any
-  chapter — not just global admins. States with a chapter are shaded by that
-  chapter's level and link to it; the rest are listed underneath.
+- The global admin, at the root. Nothing here is for the public: the map of
+  every chapter is the main website's chapters page
+  ([apps/website](../website/)), built from the same database.
 - Set a chapter's level (Starting / Established / Leading / Local Partner).
   Chapters see their own level on their Design page but cannot change it.
 - Create, remove, and reactivate chapters.
@@ -125,9 +125,8 @@ src/
     events/            Recurrence expansion and .ics generation
     richtext/          Validated document schema, renderer, editor
     r2/                Upload validation and key layout
-    map/               Generated US state outlines for the chapter map
   layouts/, theme/     Base/admin/global layouts, tokens, primitives
-scripts/               Build-time generators (run by hand, output committed)
+scripts/               The preview deploy's helpers
 tests/                 unit / integration / e2e
 docs/                  See below
 preview/               The preview router and entry wrapper

@@ -33,7 +33,7 @@ a subdomain there, which is what makes `dc.localhost:4321` work in development,
 and no deployed hostname can end in `.localhost`.
 
 The apex (`sortitionusa.org`) is deliberately **not** routed to this Worker —
-it is the Squarespace-hosted parent org site. See the route patterns in
+it is the main website ([apps/website](../../website/)). See the route patterns in
 `wrangler.jsonc`.
 
 Adding a chapter is two steps and no deploy: create it in the global admin UI,
@@ -283,13 +283,13 @@ to UTC can land outside the matching UTC calendar day.
 
 ## Theming
 
-`src/theme/tokens.css` holds the whole visual system as CSS custom properties;
-`src/theme/components/` holds the handful of primitives (Button, Card, Hero,
-PageHeader). Chapters choose one accent colour from `src/theme/palette.ts`
-(`chapters.theme_accent_key`), which layouts apply by overriding
-`--color-accent`. Restyling means editing those files, not hunting through
-pages. The palette values are placeholders pending the real brand colours —
-swapping them is a one-file change.
+Every visual value is a token from a skin in `packages/skins`, rendered into
+`/skins/<skin>/skin.css` (prerendered from `src/pages/skins/`); the
+[design system](../../../docs/design-system.md) says how.
+`src/theme/components/` holds the primitives. Chapters choose one accent from
+`src/theme/palette.ts` (`chapters.theme_accent_key`) — one of the skin's color
+groups — which `BaseLayout` applies by repointing `--color-accent` and its
+companions on `<html>`. See [design-system.md](design-system.md).
 
 ## Environments
 

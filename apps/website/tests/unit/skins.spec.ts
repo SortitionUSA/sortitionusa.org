@@ -1,7 +1,22 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { mark, skins } from "../../src/lib/skins";
-import { LOGO_FILES, fontsUrl, logoSvg, skinCss, type Skin } from "../../src/lib/skinFiles";
+import {
+  ICON_HUES,
+  LOGO_FILES,
+  fontsUrl,
+  literalTheme,
+  logoSvg,
+  nearestGroup,
+  skinCss,
+  skins as skinValues,
+  tokenVariables,
+  tokens,
+  type Skin,
+} from "../../../../packages/astro/src/skins/index";
+import { logoOf, mark } from "../../../../packages/astro/src/skins/logos";
+
+// Every skin with its logo, which logoOf() refuses to leave out.
+const skins = skinValues.map(({ slug, skin }) => ({ slug, skin, logo: logoOf(slug) }));
 
 const packageDir = new URL("../../../../packages/skins/", import.meta.url);
 
@@ -30,15 +45,36 @@ describe("the skins in packages/skins", () => {
   // A variable the site reads and a skin doesn't define renders as nothing at
   // all, with no error anywhere, so this is what keeps every skin complete.
   it.each(skins)("$slug defines every variable the site reads", ({ skin }) => {
-    const code = sources(new URL("../../src/", import.meta.url)).join("\n");
+    const code = [
+      ...sources(new URL("../../src/", import.meta.url)),
+      ...sources(new URL("../../../../packages/astro/src/", import.meta.url)),
+    ].join("\n");
     const ownVariables = new Set([...code.matchAll(/(--[a-z0-9-]+):/g)].map(([, name]) => name));
     const read = new Set([...code.matchAll(/var\((--[a-z0-9-]+)\)/g)].map(([, name]) => name));
     // Portrait.astro and the chapter map pick a group by number.
     for (const n of [1, 2, 3, 4, 5]) read.add(`--color-${n}-dark`);
 
-    const defined = new Set([...skinCss(skin).matchAll(/(--[a-z0-9-]+):/g)].map(([, name]) => name));
+    const defined = new Set([...skinCss(skin, tokens).matchAll(/(--[a-z0-9-]+):/g)].map(([, name]) => name));
     const missing = [...read].filter((name) => !defined.has(name) && !ownVariables.has(name));
     expect(missing).toEqual([]);
+  });
+});
+
+describe("the tokens", () => {
+  const defined = (css: string) => new Set([...css.matchAll(/(--[a-z0-9-]+):/g)].map(([, name]) => name));
+
+  it("are named by their path, with default dropped", () => {
+    const names = tokenVariables(tokens).map(([name]) => name);
+    expect(names).toEqual(
+      expect.arrayContaining(["--space-1", "--font-size-h1", "--radius", "--color-error-text"]),
+    );
+  });
+
+  it.each(skins)("are in $slug's stylesheet, and as literals for string-built HTML", ({ skin }) => {
+    const theme = literalTheme(skin, tokens);
+    expect([...defined(skinCss(skin, tokens))]).toEqual(expect.arrayContaining(Object.keys(theme)));
+    // A var() in a literal would reach an email as the text "var(--…)".
+    expect(Object.values(theme).filter((value) => value.includes("var("))).toEqual([]);
   });
 });
 
@@ -104,5 +140,32 @@ describe("rendering a skin", () => {
   it("refuses a mark that names a color group the skin doesn't have", () => {
     const broken = { ...mark, rings: [[{ x: 0, y: 0, color: 6 }]] };
     expect(() => logoSvg("favicon.svg", skin, logo, broken)).toThrow(/color group 6/);
+  });
+});
+
+describe("the vision and mission icon colors", () => {
+  const picked = (hue: number) =>
+    Object.fromEntries(skins.map(({ slug, skin }) => [slug, skin.colors[nearestGroup(skin, hue) - 1]!.name]));
+
+  it("are each skin's bluest dot color for vision", () => {
+    expect(picked(ICON_HUES.vision)).toEqual({
+      "canva-mousse": "Blue",
+      "homebound-word": "Blue",
+      "leggo-my-logo": "Blue",
+      "mushroom-forest": "Blue",
+      "prince-and-friends": "Teal",
+      "sortition-green": "Teal",
+    });
+  });
+
+  it("are each skin's reddest dot color for mission", () => {
+    expect(picked(ICON_HUES.mission)).toEqual({
+      "canva-mousse": "Orange",
+      "homebound-word": "Orange",
+      "leggo-my-logo": "Red",
+      "mushroom-forest": "Coral",
+      "prince-and-friends": "Coral",
+      "sortition-green": "Clay",
+    });
   });
 });

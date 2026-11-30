@@ -18,6 +18,7 @@ a project checks only what it makes of the package.
 | Package                                    | What it is                                                                   |
 | ------------------------------------------ | ---------------------------------------------------------------------------- |
 | [packages/skins](../packages/skins/)       | The visual themes: tokens, logos, and the mark                               |
+| [packages/astro](../packages/astro/)       | The Astro source every site shares: skin rendering, base styles              |
 | [packages/database](../packages/database/) | The shared D1 database: migrations, and which database each environment uses |
 
 ## `.github/`

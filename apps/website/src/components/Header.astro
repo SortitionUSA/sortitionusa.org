@@ -3,9 +3,11 @@ import { defaultSkin } from "../lib/skins";
 
 // Menu from the "SUSA website" proposal. Items without a page yet go to `href`.
 const links: Record<string, string> = {
+  Organization: "/about",
   Leadership: "/leadership",
   Chapters: "/chapters",
   Subscribe: "/subscribe",
+  Donate: "/donate",
 };
 const menu = [
   { label: "About", href: "/coming-soon", items: ["Organization", "Leadership", "Chapters"] },

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tokens.schema.json",
+  "title": "Tokens",
+  "description": "The design tokens every skin shares: the scales a skin doesn't vary. Each value becomes a CSS custom property named by its path in kebab case, with a key of `default` dropped: `fontSize.h1` is `--font-size-h1`, `radius.default` is `--radius`, `color.error.text` is `--color-error-text`.",
+  "type": "object",
+  "additionalProperties": {
+    "$ref": "#/$defs/group"
+  },
+  "required": [
+    "space",
+    "fontSize",
+    "lineHeight",
+    "letterSpacing",
+    "radius",
+    "shadow",
+    "transition",
+    "width",
+    "control",
+    "color"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "color": {
+      "description": "Colors no skin varies: what an error looks like has to read as an error whatever the skin's palette holds.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/group"
+      }
+    }
+  },
+  "$defs": {
+    "group": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+([A-Z][a-z0-9]*)*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Checks packages/skins on every pull request: its formatting, and every skin
 # against the schemas. What a project makes of the skins is that project's
-# own check (website-pull-request.yml).
+# own check (chapters- and website-pull-request.yml).
 name: Skins · Pull request
 
 on:

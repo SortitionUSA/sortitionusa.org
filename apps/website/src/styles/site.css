@@ -1,56 +1,47 @@
-/* Layout shared by every skin. It sits in a layer so any rule in a skin.css wins. */
+/* This site's layout and components, over the skin's custom properties. In a layer after
+   packages/astro's base, so these win over it without needing more specificity. */
+
+/* Stated, so the order holds whichever stylesheet a build happens to emit first. */
+@layer base, site;
 
 @layer site {
-  :root {
-    --page-width: 70rem;
-    --text-width: 44rem;
-  }
-
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
-
   /* A column, so main can grow and keep the footer at the bottom of a short page. */
   body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
-    margin: 0;
-  }
-
-  img {
-    max-width: 100%;
   }
 
   main {
     flex: 1 0 auto;
     width: 100%;
-    max-width: var(--page-width);
+    max-width: var(--width-page);
     margin: 0 auto;
-    padding: 2rem 1rem;
+    padding: var(--space-5) var(--space-3);
   }
 
   /* Content sits in a centered text column; add class="wide" to use the full page width. */
   main > * {
-    margin-inline: max(0px, calc((100% - var(--text-width)) / 2));
+    margin-inline: max(0px, calc((100% - var(--width-text)) / 2));
   }
   main > .wide {
     margin-inline: 0;
   }
   main p {
-    max-width: var(--text-width);
+    max-width: var(--width-text);
   }
 
+  /* Dark, with the dark logo. Dropdowns keep a light panel and dark text. */
   .site-header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem 2rem;
+    gap: var(--space-3) var(--space-5);
     /* Full-width background, contents aligned with main. */
-    padding: 0.75rem max(1rem, calc((100% - var(--page-width)) / 2 + 1rem));
+    padding: var(--space-3) max(var(--space-3), calc((100% - var(--width-page)) / 2 + var(--space-3)));
+    border-bottom: 1px solid var(--color-chrome-border);
+    background: var(--color-chrome);
   }
 
   /* The dark logo has an 8-unit margin of its own on a 64-unit-high logo, so 3.75rem draws the
@@ -64,7 +55,7 @@
   .menu > ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+    gap: var(--space-2) var(--space-4);
     align-items: center;
   }
 
@@ -83,19 +74,35 @@
     text-decoration: none;
   }
 
+  .menu summary,
+  .menu > ul > li > a {
+    color: var(--color-chrome-text);
+    font-weight: 700;
+  }
+  .menu summary:hover,
+  .menu > ul > li > a:hover {
+    color: var(--color-accent-light);
+  }
+
   .menu ul ul {
     position: absolute;
     z-index: 1;
     top: 100%;
     left: 0;
     min-width: 10rem;
-    margin-top: 0.5rem;
-    padding: 0.5rem 0;
+    margin-top: var(--space-2);
+    padding: var(--space-2) 0;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
   }
 
   .menu ul ul a {
     display: block;
-    padding: 0.25rem 1rem;
+    padding: var(--space-1) var(--space-3);
+    color: var(--color-heading);
+  }
+  .menu ul ul a:hover {
+    color: var(--color-accent);
   }
 
   /* The last menu sits at the window's right edge, so its dropdown opens leftward. */
@@ -104,7 +111,7 @@
     left: auto;
   }
 
-  /* Menu items with no page yet. On the span because each skin colors the link itself. */
+  /* Menu items with no page yet. On the span because the link sets its own color. */
   .menu .pending span {
     color: var(--stone);
   }
@@ -128,13 +135,13 @@
   .portrait.small {
     width: 3rem;
     height: 3rem;
-    padding: 0.25rem;
+    padding: var(--space-1);
   }
 
   .cochairs {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem 1.5rem;
+    gap: var(--space-3) var(--space-4);
     padding: 0;
     list-style: none;
   }
@@ -142,7 +149,7 @@
   .cochairs li {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--space-3);
   }
 
   .portrait svg {
@@ -164,73 +171,145 @@
 
   .person {
     display: flex;
-    gap: 2rem;
-    margin-block: 2.5rem;
+    gap: var(--space-5);
+    margin-block: var(--space-5);
   }
   .person h3 {
     margin: 0;
   }
   .person h3 + p {
-    margin-top: 0.5rem;
+    margin-top: var(--space-2);
   }
   .person .role {
-    margin: 0.25rem 0 0;
+    margin: var(--space-1) 0 0;
     font-weight: 700;
   }
 
-  /* Tile cartogram: one dot per state. States with chapters are active and set --dot. */
-  .cartogram {
-    display: grid;
-    grid-template-columns: repeat(11, 1fr);
-    gap: 0.25rem;
-    padding: 0;
-    list-style: none;
+  /* The chapter map. States with chapters are active and set --dot and --dot-hover. Every
+     state is edged by the same white hairline. */
+  .map svg {
+    display: block;
+    width: 100%;
+    height: auto;
   }
-
-  .tile {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--mist);
-    font-size: clamp(0.6875rem, 2vw, 1rem);
-    text-decoration: none;
+  .map .state {
+    fill: var(--mist);
+    stroke: var(--white);
+    stroke-width: 1.2;
   }
-
-  /* On the span because the skin's link color would override it on the link. */
-  .tile span {
-    color: var(--graphite);
+  .map .state.active {
+    fill: color-mix(in srgb, var(--dot) 85%, transparent);
   }
-  .tile.active {
-    background: var(--dot);
+  .map a:hover .state.active,
+  .map a:focus-visible .state.active {
+    fill: var(--dot-hover);
+  }
+  .map a:hover .state.active {
+    filter: drop-shadow(var(--shadow-overlay));
+  }
+  /* An outline on an SVG link boxes the state's bounding rectangle, so focus traces the
+     state's edge instead. */
+  .map a:focus-visible {
+    outline: none;
+  }
+  .map a:focus-visible .state.active {
+    stroke: var(--color-heading);
+    stroke-width: 3.5;
+  }
+  .map .dc-leader {
+    stroke: var(--color-text-muted);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    pointer-events: none;
+  }
+  .map .dc-callout rect {
+    fill: color-mix(in srgb, var(--dot) 85%, transparent);
+    stroke: var(--white);
+    stroke-width: 2;
+  }
+  .map .dc-callout:hover rect,
+  .map .dc-callout:focus-visible rect {
+    fill: var(--dot-hover);
+  }
+  .map .dc-callout:focus-visible rect {
+    stroke: var(--color-heading);
+  }
+  .map .dc-callout text {
+    fill: var(--white);
+    font-family: var(--font-body);
+    font-size: 15px;
     font-weight: 700;
-  }
-  .tile.active span {
-    color: var(--white);
-  }
-  .tile.active:hover,
-  .tile:focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: -1px;
   }
 
   .legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+    gap: var(--space-2) var(--space-4);
     padding: 0;
     list-style: none;
   }
   .legend li {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
   .legend i {
     width: 1rem;
     height: 1rem;
     border-radius: 50%;
-    background: var(--dot, var(--mist));
+    background: var(--mist);
+  }
+  .legend i.active {
+    background: color-mix(in srgb, var(--dot) 85%, transparent);
+  }
+
+  /* Every chapter, under the map. Each links to its state's section. */
+  .chapter-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--space-2);
+    margin-block: var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+  .chapter-list a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0 var(--space-3);
+    height: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    text-decoration: none;
+  }
+  .chapter-list a:hover,
+  .chapter-list a:focus-visible {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+  /* On the spans because the skin's link color would override them on the link. */
+  .chapter-list a span {
+    color: var(--color-text);
+  }
+  .chapter-list small {
+    grid-column: 1 / -1;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+  .chapter-list .level {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+  .chapter-list .level i {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--dot);
   }
 
   .chapter {
@@ -243,16 +322,19 @@
   @media (max-width: 40rem) {
     .person {
       flex-direction: column;
-      gap: 1rem;
+      gap: var(--space-3);
     }
   }
 
-  /* Aligned to the page like the header, with its content centered. */
+  /* Dark like the header, aligned to the page like it, with its content centered. */
   .site-footer {
     display: grid;
-    gap: 1rem;
+    gap: var(--space-3);
     justify-items: center;
-    padding: 2rem max(1rem, calc((100% - var(--page-width)) / 2 + 1rem));
+    padding: var(--space-5) max(var(--space-3), calc((100% - var(--width-page)) / 2 + var(--space-3)));
+    border-top: 1px solid var(--color-chrome-border);
+    background: var(--color-chrome);
+    color: var(--color-chrome-text);
     text-align: center;
   }
 
@@ -260,11 +342,18 @@
     margin: 0;
   }
 
+  .site-footer a:not(.button) {
+    color: var(--color-chrome-text);
+  }
+  .site-footer a:not(.button):hover {
+    color: var(--color-accent-light);
+  }
+
   .site-footer .social {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.5rem 1.25rem;
+    gap: var(--space-2) var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -272,12 +361,96 @@
 
   .site-footer .social a {
     display: block;
-    padding: 0.25rem;
+    padding: var(--space-1);
   }
 
   .site-footer .social svg {
     display: block;
     width: 1.5rem;
     height: 1.5rem;
+  }
+
+  /* The vision and mission icons. Each skin sets --vision-color and --mission-color. */
+  .icon {
+    --icon-pupil: var(--color-heading);
+    /* The glint and the gap are holes in the shape, so they're the page's own color. */
+    --icon-ground: var(--color-background);
+    flex: none;
+    width: 4rem;
+    height: 4rem;
+  }
+
+  .vision-icon .iris {
+    fill: var(--vision-color);
+  }
+
+  .vision-icon .pupil {
+    fill: var(--icon-pupil);
+  }
+
+  .vision-icon .glint,
+  .mission-icon .gap {
+    fill: var(--icon-ground);
+  }
+
+  .mission-icon .ring {
+    fill: var(--mission-color);
+  }
+
+  .purpose {
+    display: grid;
+    gap: var(--space-5);
+    margin-block: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .purpose li {
+    display: flex;
+    gap: var(--space-4);
+    align-items: center;
+  }
+
+  .purpose h2,
+  .purpose p {
+    margin: 0;
+  }
+
+  /* Long-form text. Its bullets are dots in the skin's colors, in turn, like the logo's. */
+  .prose ul {
+    padding-left: var(--space-4);
+    list-style: none;
+  }
+
+  .prose ul > li {
+    position: relative;
+  }
+
+  .prose ul > li::before {
+    content: "";
+    position: absolute;
+    top: 0.5em;
+    left: -1.25rem;
+    width: 0.6em;
+    height: 0.6em;
+    border-radius: 50%;
+    background: var(--dot, var(--color-1-dark));
+  }
+
+  .prose li + li {
+    margin-top: var(--space-2);
+  }
+
+  .prose ul > li:nth-child(5n + 2) {
+    --dot: var(--color-2-dark);
+  }
+  .prose ul > li:nth-child(5n + 3) {
+    --dot: var(--color-3-dark);
+  }
+  .prose ul > li:nth-child(5n + 4) {
+    --dot: var(--color-4-dark);
+  }
+  .prose ul > li:nth-child(5n + 5) {
+    --dot: var(--color-5-dark);
   }
 }

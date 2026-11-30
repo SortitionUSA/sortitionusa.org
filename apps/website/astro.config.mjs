@@ -24,5 +24,6 @@ const peopleMedia = {
 
 // https://astro.build/config
 export default defineConfig({
-  vite: { plugins: [peopleMedia] },
+  // packages/astro installs its own astro to typecheck itself; the site's is the one that runs.
+  vite: { plugins: [peopleMedia], resolve: { dedupe: ["astro"] } },
 });

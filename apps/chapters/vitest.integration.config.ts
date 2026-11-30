@@ -25,6 +25,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
+      "@sortitionusa/astro": fileURLToPath(new URL("../../packages/astro/src", import.meta.url)),
       // src/middleware.ts imports this virtual module, which only exists
       // inside an Astro build — without the stub, any test that loads the
       // middleware dies at import time. See the stub for why replacing it is

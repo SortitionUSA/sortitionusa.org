@@ -25,16 +25,13 @@ import Link from "@sortitionusa/astro/components/Link.astro";
             <Link href={`/?skin=${slug}`}>View the site</Link>
           </p>
           <p>
-            <Link href={styleGuide.url}>Style guide {styleGuide.letter}</Link>
+            <Link href={`/guides/${slug}`}>Style guide {styleGuide.letter}</Link>
           </p>
         </li>
       ))
     }
   </Grid>
-  <p>
-    Style guides open as Claude artifacts, where you can download them. Some may need to be shared with you
-    first.
-  </p>
+  <p>Each style guide is drawn from its skin's data, so it always matches what the site shows.</p>
 
   <Heading level={2}>Submit a skin</Heading>
   <p>
@@ -48,8 +45,8 @@ import Link from "@sortitionusa/astro/components/Link.astro";
       <code>my-skin</code>.
     </li>
     <li>
-      In <code>skin.json</code>, set your skin's name, its style guide's letter and link, its fonts, its five
-      color groups and its button radius. The logos are recolored from these automatically.
+      In <code>skin.json</code>, set your skin's name, its style guide's letter, its fonts, its five color
+      groups and its button radius. The logos are recolored from these automatically.
     </li>
     <li>
       If your skin uses a new heading font, redraw the words in <code>logo.json</code>: they are outlines, not
@@ -57,7 +54,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
     </li>
     <li>
       Run the site to try it (see <code>apps/website/README.md</code>), then open a pull request. New skins
-      appear in the banner's dropdown and on this page automatically.
+      appear in the banner's dropdown, on this page and as a style guide automatically.
     </li>
   </ol>
 </Base>

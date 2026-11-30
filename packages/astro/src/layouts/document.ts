@@ -6,6 +6,8 @@ export interface DocumentProps {
   style?: string;
   /** False for a page framed inside another site, which shouldn't carry the testing banner. */
   skinTester?: boolean;
+  /** False for a page drawn in its own skin whatever was picked last, like that skin's style guide. */
+  skinPicker?: boolean;
   /** A page listing every skin, for the testing banner to link to. */
   skinGallery?: string;
 }

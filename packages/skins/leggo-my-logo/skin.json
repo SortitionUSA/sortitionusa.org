@@ -3,7 +3,6 @@
   "name": "Leggo my Logo",
   "styleGuide": {
     "letter": "H",
-    "url": "https://claude.ai/artifact/31BioP7DETgBfvMB3RVkJM",
     "note": "From current logo"
   },
   "fonts": {
@@ -17,7 +16,7 @@
     }
   },
   "headingWeight": 400,
-  "buttonRadius": "0.5rem",
+  "buttonRadius": "999px",
   "colors": [
     {
       "name": "Blue",

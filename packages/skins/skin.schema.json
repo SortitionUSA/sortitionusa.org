@@ -19,7 +19,7 @@
     "name": { "type": "string", "minLength": 1 },
     "styleGuide": {
       "type": "object",
-      "required": ["letter", "url"],
+      "required": ["letter"],
       "additionalProperties": false,
       "properties": {
         "letter": {
@@ -27,7 +27,6 @@
           "type": "string",
           "pattern": "^[A-Z]$"
         },
-        "url": { "type": "string", "pattern": "^https://" },
         "note": {
           "description": "One line on where the skin came from.",
           "type": "string"

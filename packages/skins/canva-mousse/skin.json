@@ -3,7 +3,6 @@
   "name": "Canva Mousse",
   "styleGuide": {
     "letter": "I",
-    "url": "https://claude.ai/artifact/32SJa5trKCawS56RydB4ua",
     "note": "From Canva presentation"
   },
   "fonts": {
@@ -17,7 +16,7 @@
     }
   },
   "headingWeight": 400,
-  "buttonRadius": "0.5rem",
+  "buttonRadius": "999px",
   "colors": [
     {
       "name": "Blue",

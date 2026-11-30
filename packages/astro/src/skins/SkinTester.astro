@@ -1,6 +1,14 @@
 ---
-// TEMPORARY: remove this component (and its use in Base.astro) once a skin is chosen.
-import { skins, defaultSkin } from "../lib/skins";
+// TEMPORARY: remove this component, SkinHead's script and each site's use of them once a skin is chosen.
+import { skins } from "./index";
+
+interface Props {
+  skin: string;
+  /** A page listing every skin, on a site that has one. */
+  gallery?: string;
+}
+
+const { skin: defaultSkin, gallery } = Astro.props;
 ---
 
 <div class="skin-tester">
@@ -16,7 +24,7 @@ import { skins, defaultSkin } from "../lib/skins";
       }
     </select>
   </label>
-  <a href="/skins">All skins</a>
+  {gallery && <a href={gallery}>All skins</a>}
 </div>
 
 <style>
@@ -53,7 +61,7 @@ import { skins, defaultSkin } from "../lib/skins";
     }
   }
 
-  // The inline script in Base.astro has already picked the skin for this visit.
+  // SkinHead's script has already picked the skin for this visit.
   const initial = root.dataset.skin!;
   select.value = initial;
   apply(initial);

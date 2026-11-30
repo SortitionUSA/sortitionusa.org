@@ -28,7 +28,7 @@ const Tag = `h${level}` as const;
 <style>
   /*
     Family, weight, line-height and tracking already reach every h1-h3 from the
-    element rules in tokens.css, so they are deliberately not restated here —
+    element rules in packages/astro's base.css, so they are deliberately not restated here —
     two places setting the same property is how a heading in a component and a
     heading in rendered rich text drift apart. Only the size is set, because
     it's the one thing `size` is allowed to disagree with the tag about.

@@ -1,57 +1,71 @@
-/**
- * The values in tokens.css, mirrored for code that builds HTML as a string.
- *
- * Two places can't reference the stylesheet and can't use `var()` either:
- * the magic-link email (Outlook's engine has no custom properties and Gmail
- * strips <style>, so email needs literal values on each element) and the
- * sign-in confirmation page (built outside Astro's pipeline, so there is no
- * emitted stylesheet to link, and its CSP is `default-src 'none'` on purpose).
- * Google's calendar embed is a third: it takes its background as a URL
- * parameter, drawn inside a frame our stylesheet can't reach.
- *
- * Those constraints govern how a value reaches the HTML, not where it comes
- * from — so it comes from here, and tests/unit/theme-tokens.spec.ts fails if
- * this and tokens.css ever disagree. Without that, swapping in the real brand
- * palette silently misses the email, which is the one surface nobody looks at
- * while making a visual change. The same test rejects a `var()` on this side,
- * because a token aliased to another token would satisfy the equality check
- * and then arrive in an inbox as the literal text `var(--whatever)`.
- *
- * Keyed by custom property name so the comparison is direct rather than going
- * through a naming convention that could itself drift.
- */
-export const TOKENS = {
-  "--color-background": "#faf7f2",
-  "--color-surface": "#ffffff",
-  "--color-text": "#1a1a1a",
-  "--color-text-muted": "#6b6560",
-  "--color-border": "#e5e0da",
-  "--color-accent": "#2d5f3a",
-  "--color-accent-hover": "#3a7a4d",
-  "--color-accent-soft": "#e8f0ea",
-  "--color-accent-contrast": "#ffffff",
-  "--color-highlight": "#d4a853",
-  "--color-highlight-contrast": "#1a1a1a",
-  "--color-error-surface": "#fdf2f2",
-  "--color-error-border": "#f5d5d5",
-  "--color-error-text": "#c0392b",
-  "--font-sans": '"DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
-  "--font-display": '"Fraunces", Georgia, "Times New Roman", serif',
-  "--line-height-body": "1.6",
-  "--radius": "8px",
-  "--radius-lg": "12px",
-} as const;
+import { literalTheme, skinNamed, tokens } from "@sortitionusa/astro/skins/index";
 
-export type TokenName = keyof typeof TOKENS;
+/** The skin a page renders with until the skin tester (SkinHead's script) picks another. */
+export const DEFAULT_SKIN = "sortition-green";
+
+const theme = literalTheme(skinNamed(DEFAULT_SKIN).skin, tokens);
+
+/**
+ * The default skin's values, as literals, for code that builds HTML as a string.
+ *
+ * Three places can't use the skin's stylesheet or a `var()`: the magic-link
+ * email (Outlook's engine has no custom properties and Gmail strips <style>,
+ * so email needs literal values on each element), the sign-in confirmation
+ * page (built outside Astro's pipeline, so there is no emitted stylesheet to
+ * link, and its CSP is `default-src 'none'` on purpose), and Google's calendar
+ * embed, which takes its background as a URL parameter. They read the same
+ * data the stylesheet is rendered from, so a restyle reaches them too.
+ *
+ * Listed by name, rather than exporting the whole theme, so a token those
+ * pages need and the skin stops defining fails here at startup rather than
+ * reaching an inbox as "undefined".
+ */
+const USED = [
+  "--color-background",
+  "--color-surface",
+  "--color-text",
+  "--color-heading",
+  "--color-text-muted",
+  "--color-border",
+  "--color-accent",
+  "--color-accent-hover",
+  "--color-accent-soft",
+  "--color-accent-contrast",
+  "--color-error-surface",
+  "--color-error-border",
+  "--color-error-text",
+  "--font-head",
+  "--font-body",
+  "--font-size-h2",
+  "--line-height-body",
+  "--line-height-heading",
+  "--letter-spacing-heading",
+  "--radius",
+  "--radius-lg",
+  "--space-3",
+  "--space-4",
+  "--space-6",
+] as const;
+
+export type TokenName = (typeof USED)[number];
+
+export const TOKENS = Object.fromEntries(
+  USED.map((name) => {
+    const value = theme[name];
+    if (value === undefined) throw new Error(`The ${DEFAULT_SKIN} skin defines no ${name}`);
+    return [name, value];
+  }),
+) as Record<TokenName, string>;
 
 /**
  * A token value safe to drop into a double-quoted HTML `style` attribute.
  *
- * The font stacks quote "DM Sans" and "Segoe UI" the way a stylesheet
- * conventionally does, which closes the attribute early and leaves the rest of
- * the declaration loose in the tag. CSS treats single and double quotes
- * identically, so swapping them is lossless. Use this for anything interpolated
- * into a style attribute; a <style> block can take TOKENS directly.
+ * The font stacks quote family names the way a stylesheet conventionally
+ * does, which closes the attribute early and leaves the rest of the
+ * declaration loose in the tag. CSS treats single and double quotes
+ * identically, so swapping them is lossless. Use this for anything
+ * interpolated into a style attribute; a <style> block can take TOKENS
+ * directly.
  */
 export function styleValue(name: TokenName): string {
   return TOKENS[name].replace(/"/g, "'");

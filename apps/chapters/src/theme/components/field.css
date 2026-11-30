@@ -9,7 +9,7 @@
  * the way it already had: the same six declarations were copied into
  * combobox.css and datefield.css, and a change to one reached neither other.
  *
- * Every value is a token (src/theme/tokens.css), so a chapter repointing its
+ * Every value is a token from the skin, so a chapter repointing its
  * accent moves every control with it.
  *
  * Imported by TextInput/TextArea, and by combobox.css and datefield.css after
@@ -25,7 +25,7 @@ input[data-datefield] {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text);
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   font-size: var(--font-size-base);
   padding: var(--control-padding-y) var(--control-padding-x);
   /* Stated rather than left to the font's default leading, which differs

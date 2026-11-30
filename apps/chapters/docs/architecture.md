@@ -283,13 +283,13 @@ to UTC can land outside the matching UTC calendar day.
 
 ## Theming
 
-`src/theme/tokens.css` holds the whole visual system as CSS custom properties;
-`src/theme/components/` holds the handful of primitives (Button, Card, Hero,
-PageHeader). Chapters choose one accent colour from `src/theme/palette.ts`
-(`chapters.theme_accent_key`), which layouts apply by overriding
-`--color-accent`. Restyling means editing those files, not hunting through
-pages. The palette values are placeholders pending the real brand colours —
-swapping them is a one-file change.
+Every visual value is a token from a skin in `packages/skins`, rendered into
+`/skins/<skin>/skin.css` (prerendered from `src/pages/skins/`); the
+[design system](../../../docs/design-system.md) says how.
+`src/theme/components/` holds the primitives. Chapters choose one accent from
+`src/theme/palette.ts` (`chapters.theme_accent_key`) — one of the skin's color
+groups — which `BaseLayout` applies by repointing `--color-accent` and its
+companions on `<html>`. See [design-system.md](design-system.md).
 
 ## Environments
 

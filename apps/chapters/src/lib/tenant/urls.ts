@@ -46,9 +46,8 @@ export interface TenantOrigins {
    * The organization's main website (apps/website) — where the chapter map
    * is. Not this app, so nothing about this request says where it is: each
    * environment names it (`WEBSITE_ORIGIN` in wrangler.jsonc), because the
-   * website isn't always at this deployment's root domain. Production's is on
-   * workers.dev until it takes the bare domain from Squarespace, and a branch
-   * preview's is that branch's own website preview.
+   * website isn't always at this deployment's root domain: a branch preview's
+   * is that branch's own website preview.
    */
   website(): string;
 }

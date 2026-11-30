@@ -227,10 +227,10 @@
         "RESEND_FROM_NAME": "Sortition USA",
         "ROOT_DOMAIN": "sortitionusa.org",
         "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
-        // On workers.dev while the bare domain is still the Squarespace site;
-        // https://sortitionusa.org once the website takes it (apps/website's
-        // wrangler.jsonc, env.production, says how).
-        "WEBSITE_ORIGIN": "https://website.sortition-usa.workers.dev",
+        // The bare domain, where the website is meant to be, though until it
+        // takes it from the Squarespace site (apps/website's wrangler.jsonc,
+        // env.production, says how) these links reach Squarespace.
+        "WEBSITE_ORIGIN": "https://sortitionusa.org",
       },
     },
   },

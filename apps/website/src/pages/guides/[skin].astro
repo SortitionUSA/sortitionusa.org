@@ -38,6 +38,10 @@ const title = `${skin.styleGuide.letter} · ${skin.name} (${head.family} + ${bod
 const capitalize = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 const shadeNames = { dark: "Dark", base: "Main", light: "Light", lightest: "Lightest" };
 const file = (path: string) => `/skins/${slug}/${path}`;
+// A group's faded version is its dark shade at the opacity.faded token, as the skin's stylesheet
+// draws it (--color-N-faded), so it has no hex of its own.
+const faded = tokens.opacity!.faded as string;
+const fadedColor = (dark: string) => `color-mix(in srgb, ${dark} ${faded}, transparent)`;
 
 // The spec lines under each sample state only what the skin's data decides: its fonts, weights,
 // colors and button shape. Sizes and spacing are the shared tokens', and the samples show them.
@@ -105,19 +109,23 @@ const sizes = [
     <Heading level={1}>Sortition USA style guide</Heading>
     <p class="spec"><b>{title}.</b>{skin.styleGuide.note && ` ${skin.styleGuide.note}.`}</p>
 
-    <Heading level={2} class="label">Color: dark / main / light / lightest</Heading>
+    <Heading level={2} class="label">Color: dark / faded / main / light / lightest</Heading>
     <div class="swatches">
       {
         skin.colors.map((group) => (
           <div>
             <div class="chips">
-              {SHADES.map((shade) => (
+              <i style={`background: ${group.dark}`} />
+              <i style={`background: ${fadedColor(group.dark)}`} />
+              {SHADES.filter((shade) => shade !== "dark").map((shade) => (
                 <i style={`background: ${group[shade]}`} />
               ))}
             </div>
             <b>{group.name}</b>
             <small>
-              {SHADES.map((shade) => (
+              <span>Dark {hex(group.dark)}</span>
+              <span>Faded: dark at {faded}</span>
+              {SHADES.filter((shade) => shade !== "dark").map((shade) => (
                 <span>
                   {shadeNames[shade]} {hex(group[shade])}
                 </span>
@@ -212,7 +220,8 @@ const sizes = [
     <p class="spec">
       Components draw in these roles. The color groups are also <code>--color-1</code> to <code
         >--color-5</code
-      >, each with <code>-dark</code>, <code>-light</code> and <code>-lightest</code> shades.
+      >, each with <code>-dark</code>, <code>-faded</code>, <code>-light</code> and <code>-lightest</code>
+      shades.
     </p>
 
     {
@@ -287,7 +296,7 @@ const sizes = [
   }
   .chips {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     height: 5.25rem;
     overflow: hidden;
     border-radius: var(--radius);

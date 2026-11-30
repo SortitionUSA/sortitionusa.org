@@ -1,13 +1,13 @@
 ---
 import { actions } from "astro:actions";
 import AdminLayout from "../../../layouts/AdminLayout.astro";
-import Button from "../../../theme/components/Button.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
 import { can, requireCapability } from "../../../lib/rbac/authorize";
 import { resolveChapterTimezone } from "../../../lib/time/timezones";
 import { googleCalendarEmbedUrl } from "../../../lib/events/googleCalendar";
-import Heading from "../../../theme/components/Heading.astro";
-import Field from "../../../theme/components/Field.astro";
-import TextInput from "../../../theme/components/TextInput.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.events.view");

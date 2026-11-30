@@ -1,0 +1,80 @@
+---
+// TEMPORARY: remove this component, SkinHead's script and each site's use of them once a skin is chosen.
+import { skins } from "./index";
+
+interface Props {
+  skin: string;
+  /** A page listing every skin, on a site that has one. */
+  gallery?: string;
+}
+
+const { skin: defaultSkin, gallery } = Astro.props;
+---
+
+<div class="skin-tester">
+  <label>
+    TEMPORARY: skin testing
+    <select id="skin-select" autocomplete="off">
+      {
+        skins.map(({ slug, skin }) => (
+          <option value={slug} selected={slug === defaultSkin}>
+            {skin.name}
+          </option>
+        ))
+      }
+    </select>
+  </label>
+  {gallery && <a href={gallery}>All skins</a>}
+</div>
+
+<style>
+  .skin-tester {
+    padding: 0.5rem 1rem;
+    background: #ffef5c;
+    color: #000;
+    font:
+      14px/1.4 system-ui,
+      sans-serif;
+  }
+
+  .skin-tester a {
+    margin-left: 1rem;
+    color: #000;
+  }
+
+  select {
+    margin-left: 0.5rem;
+    font: inherit;
+  }
+</style>
+
+<script>
+  const select = document.querySelector<HTMLSelectElement>("#skin-select")!;
+  const root = document.documentElement;
+
+  function apply(skin: string) {
+    root.dataset.skin = skin;
+    document.querySelector<HTMLLinkElement>("#skin-css")!.href = `/skins/${skin}/skin.css`;
+    document.querySelector<HTMLLinkElement>("#skin-icon")!.href = `/skins/${skin}/favicon.svg`;
+    for (const img of document.querySelectorAll<HTMLImageElement>("img[data-skin-image]")) {
+      img.src = `/skins/${skin}/${img.dataset.skinImage}`;
+    }
+  }
+
+  // SkinHead's script has already picked the skin for this visit.
+  const initial = root.dataset.skin!;
+  select.value = initial;
+  apply(initial);
+
+  select.addEventListener("change", () => {
+    apply(select.value);
+    try {
+      localStorage.setItem("skin", select.value);
+    } catch {
+      // Blocked storage only means the choice isn't remembered next visit.
+    }
+    const url = new URL(location.href);
+    url.searchParams.set("skin", select.value);
+    history.replaceState(null, "", url);
+  });
+</script>

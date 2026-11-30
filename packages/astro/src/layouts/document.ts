@@ -1,0 +1,13 @@
+/** What every page's document takes, in either style (./Document.astro). */
+export interface DocumentProps {
+  title: string;
+  skin: string;
+  /** Custom properties for <html>'s style attribute, like a page's own accent. */
+  style?: string;
+  /** False for a page framed inside another site, which shouldn't carry the testing banner. */
+  skinTester?: boolean;
+  /** False for a page drawn in its own skin whatever was picked last, like that skin's style guide. */
+  skinPicker?: boolean;
+  /** A page listing every skin, for the testing banner to link to. */
+  skinGallery?: string;
+}

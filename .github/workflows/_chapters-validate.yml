@@ -45,9 +45,16 @@ jobs:
         with:
           node-version-file: apps/chapters/.nvmrc
           cache: npm
-          cache-dependency-path: apps/chapters/package-lock.json
+          cache-dependency-path: |
+            apps/chapters/package-lock.json
+            packages/astro/package-lock.json
 
       - run: npm ci
+
+      # The components the app imports from packages/astro are typechecked
+      # against that package's own astro, so it needs installing too.
+      - run: npm ci
+        working-directory: packages/astro
 
       # worker-configuration.d.ts is generated from the wrangler bindings and
       # is gitignored, so it has to be regenerated before anything can be

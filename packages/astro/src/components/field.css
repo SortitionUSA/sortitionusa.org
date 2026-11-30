@@ -1,0 +1,89 @@
+/*
+ * The one form-control skin, worn by all three kinds of control.
+ *
+ * A text field, Tom Select's wrapper and flatpickr's input sit next to each
+ * other in the same forms and have to read as the same control. They can't
+ * share a class — two of them are elements a vendor script builds at runtime,
+ * after the markup is out of our hands — so they share this rule set instead,
+ * one declaration block with three selectors. Written as three blocks it drifts
+ * the way it already had: the same six declarations were copied into
+ * combobox.css and datefield.css, and a change to one reached neither other.
+ *
+ * Every value is a token from the skin, so a chapter repointing its
+ * accent moves every control with it.
+ *
+ * Imported by TextInput/TextArea, and by combobox.css and datefield.css after
+ * their vendor sheets — the order matters there, since this is what overrides
+ * the vendor's own idea of what an input looks like.
+ */
+
+.field,
+.ts-control,
+.ts-wrapper.single .ts-control,
+input[data-datefield] {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  padding: var(--control-padding-y) var(--control-padding-x);
+  /* Stated rather than left to the font's default leading, which differs
+     between a text input and the two elements a vendor script builds. A field
+     row centres a button on this height, so it has to be a fact. */
+  min-height: var(--control-height);
+  box-shadow: none;
+  transition: border-color var(--transition);
+}
+
+.field:hover,
+.ts-wrapper.single .ts-control:hover,
+input[data-datefield]:hover {
+  border-color: var(--color-accent);
+}
+
+.field:focus,
+.ts-wrapper.focus .ts-control,
+input[data-datefield]:focus {
+  border-color: var(--color-accent);
+  box-shadow: var(--control-focus-ring);
+  outline: none;
+}
+
+/*
+ * `opacity: 1` undoes Tom Select's own dimming: the muted text colour already
+ * says the control is disabled, and stacking an opacity on top of it puts the
+ * text below the contrast floor.
+ */
+.field:disabled,
+.ts-wrapper.disabled .ts-control {
+  background: var(--color-background);
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+/* A placeholder is a hint, not a value — the same muted colour the hints under
+   these fields use, so it can't be mistaken for something already typed. */
+.field::placeholder {
+  color: var(--color-text-muted);
+}
+
+/*
+ * Text controls fill the column they're in, because the combobox beside them
+ * does: a native input sizes to a `size` attribute nobody set, and that is the
+ * whole of why the two looked like different kinds of field.
+ */
+.field {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* The one control that is more than a line tall: it sets its own leading, and
+   says which way it may be dragged — a textarea free to widen escapes the
+   column and drags the form's layout with it. */
+textarea.field {
+  line-height: var(--line-height-body);
+  resize: vertical;
+  /* `rows` says how tall it is; the control floor would only ever shorten it. */
+  min-height: auto;
+}

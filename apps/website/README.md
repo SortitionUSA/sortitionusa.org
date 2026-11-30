@@ -25,11 +25,12 @@ npm run lint:fix # ESLint --fix and Prettier --write
 ## Skins
 
 The skins are data in [packages/skins](../../packages/skins/), shared with any
-project that wants them; that README says how to add one. This site renders each
-into `/skins/<skin>/skin.css`, `logo-large.svg`, `logo-horizontal.svg`,
-`favicon.svg`, and dark versions of the two logos (`logo-large-dark.svg`,
-`logo-horizontal-dark.svg`) at build time (`src/pages/skins/[skin]/`), and a style guide for each
-at `/guides/<skin>` (`src/pages/guides/[skin].astro`), so a new folder appears in the skin testing
+project that wants them; that README says how to add one. This site renders each,
+through [packages/astro](../../packages/astro/), into `/skins/<skin>/skin.css`,
+`logo-large.svg`, `logo-horizontal.svg`, `favicon.svg`, and dark versions of the
+two logos (`logo-large-dark.svg`, `logo-horizontal-dark.svg`) at build time
+(`src/pages/skins/[skin]/`), and a style guide for each at `/guides/<skin>`
+(`src/pages/guides/[skin].astro`), so a new folder appears in the skin testing
 dropdown, on `/skins` and as a guide without touching anything here.
 Restart the dev server to list one.
 

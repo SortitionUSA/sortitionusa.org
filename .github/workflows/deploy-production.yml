@@ -19,6 +19,7 @@ on:
       - apps/chapters/**
       - apps/website/**
       - packages/database/**
+      - packages/astro/**
       - packages/skins/**
       - .github/workflows/*chapters-*
       - .github/workflows/*database-*

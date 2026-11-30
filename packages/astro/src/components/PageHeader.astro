@@ -1,0 +1,37 @@
+---
+import Heading from "./Heading.astro";
+import Text from "./Text.astro";
+interface Props {
+  title: string;
+  subtitle?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
+}
+
+const { title, subtitle, ...rest } = Astro.props;
+---
+
+<header class="page-header" {...rest}>
+  <Heading level={1}>{title}</Heading>
+  {
+    subtitle && (
+      <Text size="lg" muted class="subtitle">
+        {subtitle}
+      </Text>
+    )
+  }
+</header>
+
+<style>
+  .page-header {
+    padding: var(--space-5) 0 var(--space-4);
+  }
+
+  .page-header h1 {
+    margin: 0 0 var(--space-2);
+  }
+
+  .subtitle {
+    margin: 0;
+  }
+</style>

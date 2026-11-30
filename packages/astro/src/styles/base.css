@@ -1,0 +1,107 @@
+/*
+ * What every element looks like on every site, over the skin's custom properties
+ * (../skins/files.ts). In a layer, so a site's own rules win without needing more
+ * specificity.
+ */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-text);
+    font: var(--font-size-base) / var(--line-height-body) var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  img {
+    max-width: 100%;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--color-heading);
+    font-family: var(--font-head);
+    font-weight: var(--heading-weight);
+    letter-spacing: var(--letter-spacing-heading);
+    line-height: var(--line-height-heading);
+  }
+
+  h1 {
+    font-size: var(--font-size-h1);
+  }
+  h2 {
+    font-size: var(--font-size-h2);
+  }
+  h3 {
+    font-size: var(--font-size-h3);
+  }
+
+  a {
+    color: var(--color-accent);
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--control-button-height);
+    /* The height is the token's; the block padding only matters for a label
+       that wraps, where it keeps the words off the border. */
+    padding: var(--space-1) var(--space-4);
+    border: 2px solid var(--color-accent);
+    border-radius: var(--button-radius);
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font: 700 var(--font-size-sm) / 1.2 var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background var(--transition),
+      border-color var(--transition);
+  }
+
+  .button:hover {
+    border-color: var(--color-accent-hover);
+    background: var(--color-accent-hover);
+  }
+
+  .button.secondary {
+    background: var(--color-surface);
+    color: var(--color-accent);
+  }
+
+  .button.secondary:hover {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+
+  /* Off the screen, still read by assistive technology: for a label or heading
+     whose job something visible beside it already does. */
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* An 11px-ish uppercase label above a stat, a card's contents or a title. Uppercase in CSS,
+     so the markup stays sentence case for screen readers and search results. */
+  .eyebrow {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-eyebrow);
+    font-weight: 700;
+    letter-spacing: var(--letter-spacing-eyebrow);
+    text-transform: uppercase;
+  }
+}

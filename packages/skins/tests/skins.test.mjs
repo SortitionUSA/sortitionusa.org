@@ -8,6 +8,7 @@ const read = (path) =>
 const ajv = new Ajv({ allErrors: true });
 const validSkin = ajv.compile(read("skin.schema.json"));
 const validLogo = ajv.compile(read("logo.schema.json"));
+const validTokens = ajv.compile(read("tokens.schema.json"));
 
 const skins = readdirSync(new URL("..", import.meta.url), {
   withFileTypes: true,
@@ -38,6 +39,13 @@ describe("every skin", () => {
   it("has a folder name usable as its id in a URL", () => {
     for (const { slug } of skins)
       assert.match(slug, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+  });
+});
+
+describe("the tokens", () => {
+  it("match the schema", () => {
+    const tokens = read("tokens.json");
+    assert.ok(validTokens(tokens), ajv.errorsText(validTokens.errors));
   });
 });
 

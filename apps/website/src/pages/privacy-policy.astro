@@ -1,11 +1,12 @@
 ---
 import Base from "../layouts/Base.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
 // Copied from the Squarespace site's /privacy-policy, without its stray bold parentheses.
 ---
 
 <Base title="Privacy Policy | Sortition USA">
   <article class="prose">
-    <h1>Privacy Policy</h1>
+    <Heading level={1}>Privacy Policy</Heading>
 
     <p><strong>Effective Date: 24 July 2025<br />Last Updated: 24 July 2025</strong></p>
 
@@ -18,7 +19,7 @@ import Base from "../layouts/Base.astro";
       explains what information we collect, how we use it, and the rights and choices available to you.
     </p>
 
-    <h2>1. Information We Collect</h2>
+    <Heading level={2}>1. Information We Collect</Heading>
     <ul>
       <li>
         Identifiers (Name, postal address, email address, telephone number, unique device IDs, IP address)
@@ -40,7 +41,7 @@ import Base from "../layouts/Base.astro";
       </p>
     </blockquote>
 
-    <h2>2. How We Use Your Information</h2>
+    <Heading level={2}>2. How We Use Your Information</Heading>
     <p>We process personal information to:</p>
     <ol>
       <li><strong>Provide and improve the Site</strong> and related services.</li>
@@ -54,7 +55,7 @@ import Base from "../layouts/Base.astro";
       <li><strong>Comply with legal obligations</strong> and enforce our Terms of Use.</li>
     </ol>
 
-    <h2>3. Legal Bases for Processing (EU / UK GDPR)</h2>
+    <Heading level={2}>3. Legal Bases for Processing (EU / UK GDPR)</Heading>
     <p>Where the General Data Protection Regulation ("GDPR") applies, we rely on the following bases:</p>
     <ul>
       <li><strong>Consent</strong> (e.g., marketing emails you opt in to receive).</li>
@@ -66,7 +67,7 @@ import Base from "../layouts/Base.astro";
       </li>
     </ul>
 
-    <h2>4. Sharing &amp; Disclosure</h2>
+    <Heading level={2}>4. Sharing &amp; Disclosure</Heading>
     <ul>
       <li>
         <strong>Service Providers</strong> – We engage trusted third parties (e.g., payment processors, email service
@@ -83,21 +84,21 @@ import Base from "../layouts/Base.astro";
       </li>
     </ul>
 
-    <h2>5. Cookies &amp; Similar Technologies</h2>
+    <Heading level={2}>5. Cookies &amp; Similar Technologies</Heading>
     <p>
       We use cookies, pixels, and local storage to recognize your browser, improve Site performance, remember
       preferences, and compile aggregate statistics. You may disable cookies through your browser settings;
       however, some features of the Site may not function properly.
     </p>
 
-    <h2>6. Data Retention</h2>
+    <Heading level={2}>6. Data Retention</Heading>
     <p>
       We retain personal data only as long as necessary for the purposes set out in this policy, including
       satisfying legal, accounting, or reporting requirements. Donation records are typically kept for at
       least seven (7) years under U.S. nonprofit regulations.
     </p>
 
-    <h2>7. Security</h2>
+    <Heading level={2}>7. Security</Heading>
     <p>
       We employ administrative, technical, and physical safeguards designed to protect personal information
       against accidental or unlawful destruction, loss, alteration, unauthorized disclosure, or access. No
@@ -105,8 +106,8 @@ import Base from "../layouts/Base.astro";
       security.
     </p>
 
-    <h2>8. Your Rights &amp; Choices</h2>
-    <h3>8.1 Global Rights</h3>
+    <Heading level={2}>8. Your Rights &amp; Choices</Heading>
+    <Heading level={3}>8.1 Global Rights</Heading>
     <ul>
       <li>
         <strong>Access / Portability</strong> – Request a copy of the personal information we hold about you.
@@ -120,7 +121,7 @@ import Base from "../layouts/Base.astro";
         <strong>Withdraw Consent</strong> – If processing is based on consent, you may withdraw it at any time.
       </li>
     </ul>
-    <h3>8.2 California (California Consumer Privacy Act and CPRA)</h3>
+    <Heading level={3}>8.2 California (California Consumer Privacy Act and CPRA)</Heading>
     <p>California residents have additional rights to:</p>
     <ul>
       <li><strong>Know</strong> the categories and specific pieces of personal information collected.</li>
@@ -139,27 +140,27 @@ import Base from "../layouts/Base.astro";
       address below. We will verify your identity before fulfilling requests.
     </p>
 
-    <h2>9. International Transfers</h2>
+    <Heading level={2}>9. International Transfers</Heading>
     <p>
       We are based in the United States. If you are located outside the U.S., your information may be
       transferred to, stored, and processed in the U.S. or other jurisdictions with different data‑protection
       laws. Where required, we implement appropriate safeguards, such as Standard Contractual Clauses.
     </p>
 
-    <h2>10. Third‑Party Links</h2>
+    <Heading level={2}>10. Third‑Party Links</Heading>
     <p>
       The Site may contain links to external sites or services not operated by SUSA. We are not responsible
       for the privacy practices or content of such third parties.
     </p>
 
-    <h2>11. Changes to This Policy</h2>
+    <Heading level={2}>11. Changes to This Policy</Heading>
     <p>
       We may update this Privacy Policy from time to time. If we make material changes, we will post an
       updated version on the Site with a revised "Last Updated" date and, where appropriate, provide
       additional notice.
     </p>
 
-    <h2>12. Contact Us</h2>
+    <Heading level={2}>12. Contact Us</Heading>
     <p>If you have questions about this Privacy Policy or our privacy practices, please contact us below.</p>
   </article>
 </Base>

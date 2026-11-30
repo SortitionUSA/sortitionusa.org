@@ -1,0 +1,74 @@
+{
+  "$schema": "../skin.schema.json",
+  "name": "Sortition green",
+  "styleGuide": {
+    "letter": "A",
+    "note": "The chapter map on the current sortitionusa.org, which the chapter sites were drawn from"
+  },
+  "fonts": {
+    "head": {
+      "family": "Fraunces",
+      "weights": [700]
+    },
+    "body": {
+      "family": "DM Sans",
+      "weights": [400, 500, 700]
+    }
+  },
+  "headingWeight": 700,
+  "buttonRadius": "0.5rem",
+  "colors": [
+    {
+      "name": "Green",
+      "dark": "#2d5f3a",
+      "base": "#3a7a4d",
+      "light": "#b3dbbf",
+      "lightest": "#e8f0ea"
+    },
+    {
+      "name": "Pine",
+      "dark": "#2d4d44",
+      "base": "#3c675b",
+      "light": "#b8d6cd",
+      "lightest": "#e7f1ee"
+    },
+    {
+      "name": "Teal",
+      "dark": "#1b5e6e",
+      "base": "#237a8f",
+      "light": "#b0d5dd",
+      "lightest": "#e6eff2"
+    },
+    {
+      "name": "Clay",
+      "dark": "#8c2f22",
+      "base": "#ad3a2a",
+      "light": "#ddb6b0",
+      "lightest": "#f2e8e6"
+    },
+    {
+      "name": "Gold",
+      "dark": "#8a6618",
+      "base": "#d4a853",
+      "light": "#ecd5a3",
+      "lightest": "#faf3e3"
+    }
+  ],
+  "grays": {
+    "ink": "#1a1a1a",
+    "jet": "#242220",
+    "charcoal": "#33302d",
+    "iron": "#4a4643",
+    "graphite": "#6b6560",
+    "pewter": "#7e7873",
+    "stone": "#938d87",
+    "ash": "#a9a39d",
+    "silver": "#bdb8b1",
+    "cloud": "#cecac3",
+    "mist": "#e5e0da",
+    "pearl": "#ece8e2",
+    "fog": "#f3f0ea",
+    "snow": "#faf7f2",
+    "white": "#ffffff"
+  }
+}

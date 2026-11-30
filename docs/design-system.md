@@ -1,0 +1,161 @@
+# Design system
+
+Where every site's visual values come from, and the rules for using them. A
+project's own docs add only what it alone draws — the chapter map's level
+scale, say — and never a second value for something defined here.
+
+## Everything is a token, and tokens are data
+
+Every color, font, space, font size, line height, radius, shadow, duration and
+width a site draws with is a design token, and every token lives in
+[packages/skins](../packages/skins/) as JSON:
+
+| File                            | Holds                                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------------- |
+| `<skin>/skin.json`              | What a skin varies: its fonts, heading weight, button radius, five color groups and grays |
+| `tokens.json`                   | What every skin shares: the scales for space, type, radius, shadow, motion and width      |
+| `mark.json`, `<skin>/logo.json` | The logo, drawn from the skin's colors                                                    |
+
+[packages/astro](../packages/astro/) renders a skin and the shared tokens into
+one stylesheet of custom properties, `/skins/<skin>/skin.css`, which every page
+links (`src/skins/files.ts`). Nothing else defines a custom property for a
+value: a component reads `var(--space-3)`, never `16px`, and `var(--color-accent)`,
+never a hex.
+
+A token's custom property is its path in `tokens.json`, in kebab case, with a
+key of `default` dropped: `fontSize.h1` is `--font-size-h1`, `radius.default`
+is `--radius`, `color.error.text` is `--color-error-text`.
+
+What isn't a token is a component's own geometry — a portrait's diameter, the
+logo's height in the header. A number that only makes sense for one element
+stays in that element's stylesheet; a number two components should agree on
+is a token.
+
+## Roles, not palette entries
+
+A skin's palette is five color groups, each in four shades (`--color-1-dark`,
+`--color-1`, `--color-1-light`, `--color-1-lightest`), and fifteen grays
+(`--ink` to `--white`). Components mostly don't read those. They read roles,
+which `ROLES` in `packages/astro/src/skins/files.ts` points at the palette the
+same way for every skin:
+
+| Role                                               | Drawn in             | For                                                    |
+| -------------------------------------------------- | -------------------- | ------------------------------------------------------ |
+| `--color-background`                               | snow                 | The page                                               |
+| `--color-surface`                                  | white                | Cards, panels, form boxes, dropdowns                   |
+| `--color-text`                                     | charcoal             | Body copy                                              |
+| `--color-heading`                                  | ink                  | Headings, and anything that must be the darkest mark   |
+| `--color-text-muted`                               | graphite             | Supporting copy, eyebrows, metadata                    |
+| `--color-border`                                   | mist                 | Every hairline; 1px, never heavier                     |
+| `--color-accent`                                   | group 1 dark         | Links, primary buttons, active states                  |
+| `--color-accent-hover`                             | ink                  | A hovered accent fill                                  |
+| `--color-accent-light`                             | group 1 light        | An accent on a dark ground, like a hovered header link |
+| `--color-accent-soft`                              | group 1 lightest     | Tag pills, hovered rows, the focus ring                |
+| `--color-accent-contrast`                          | white                | Text on an accent fill                                 |
+| `--color-chrome`, `-chrome-border`, `-chrome-text` | charcoal, jet, white | The dark band headers and footers sit on               |
+
+The page is tinted and its cards are white, not the other way round: content
+reads as sitting on the page, and a white card separates from the ground on a
+1px border alone. A hovered accent goes to ink because a skin's lighter shades
+are too light to carry white text.
+
+A component may read a palette entry directly only when the color stands for
+the group rather than a role — a portrait's dot, a chart's series.
+
+## What an element looks like
+
+`packages/astro/src/styles/base.css` styles the elements every site has — the
+page, headings, links, `.button`, `.eyebrow` — over those names, in
+`@layer base`, so a site's own stylesheet wins without needing more
+specificity. A site adds its layout and components after it.
+
+Something only one skin should look like is a new field in `skin.schema.json`
+— the way heading weight and button radius are — never a branch in a
+stylesheet.
+
+## Components and layouts
+
+A page is built from [packages/astro](../packages/astro/)'s components, not raw
+elements: `Button`, `Link`, `Heading`, `Text`, `Figure`, `Grid`, `Table`,
+`Card`, `Hero`, `PageHeader`, `NavMenu`, and the form controls `Field`,
+`FieldRow`, `TextInput` and `TextArea`. Each is where its element's look is
+decided, once. Every project's ESLint config spreads in
+`packages/astro/eslint/primitives.js`, which makes a raw `<a>`, `<button>`,
+heading, `<nav>`, `<table>`, `<figure>`, text input, `<textarea>` or
+`<label for>` an error everywhere but the component that renders it. A project
+adds its own controls the same way — chapters' `Combobox` and `DateField`.
+
+A page's frame is a layout from the package. There are two styles, and every
+site can use either:
+
+| Style    | Layout                                                                                   | Look                                                                      |
+| -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Website  | `layouts/website/Page.astro`, `Header.astro`, `Footer.astro`, `OrganizationFooter.astro` | Dark header and footer bands, content in the text column                  |
+| Chapters | `layouts/chapters/Page.astro`, `SidebarPage.astro`, `Header.astro`, `Footer.astro`       | A light bar, a footer in the accent's wash, a sidebar for working screens |
+
+Both sites use the website style. Both are built on `layouts/Document.astro`,
+the HTML document with the skin's stylesheet and the base styles. A layout
+takes its header and footer in slots, so a site fills them with its own links
+without restyling them. Both sites' footers are `OrganizationFooter`, so what
+the organization says about itself is written once.
+
+A generic building block belongs here even while one site uses it, so the
+other reaches for it rather than writing its own. A component that knows about
+one site's data — chapters' map, the website's people — stays in that site.
+
+## Type
+
+Headings (`h1`–`h3`) are set in the skin's head font at its `headingWeight`,
+with negative tracking (`--letter-spacing-heading`) and tight leading
+(`--line-height-heading`), so a two-line title reads as one block. Everything
+else is the body font. Fonts are Google Fonts families, imported by the skin's
+stylesheet; chapters' Content-Security-Policy admits `fonts.googleapis.com`
+and `fonts.gstatic.com` for that and nothing else.
+
+The eyebrow — `--font-size-eyebrow`, uppercase, `--letter-spacing-eyebrow`,
+bold, muted — labels a stat, a card's contents or a title. It is uppercase in
+CSS only, so the markup stays sentence case ([writing.md](writing.md)).
+
+## Elevation and motion
+
+Shadows are wide, soft and very low-opacity — a card is lifted, not floating —
+and always paired with a 1px border, because on the tinted ground a shadow
+alone leaves a card's top edge blurry. Hover moves color, never position:
+nothing scales or lifts. `--transition` is for hover on anything interactive, and
+`--transition-reveal` for the
+one motion that moves the page around it, a field opening.
+
+## Contrast
+
+Every text pairing the roles make clears WCAG AA (4.5:1), and the tests
+re-derive that from the data, so a skin or a token change that drops a pair
+below AA fails the build rather than shipping. `apps/chapters`'
+`tests/unit/theme-contrast.spec.ts` holds the default skin's roles and the
+chapter accents, and every skin's group 1, which is every skin's primary
+button.
+
+## HTML built as a string
+
+An email, or a page built outside Astro, can't resolve a `var()`. It reads
+`literalTheme()` (`packages/astro/src/skins/files.ts`), which gives every role
+and token as a literal for a skin — the same data, so a restyle reaches it
+too. A literal is never a `var()`: one would reach an inbox as that text.
+
+## Skin testing
+
+Until the organization picks a skin, every site carries the yellow testing
+banner and the script that picks a skin before first paint
+(`packages/astro/src/skins/SkinTester.astro`, `SkinHead.astro`):
+`?skin=<slug>` shows a skin, and the last one picked sticks. Each site names
+its own default.
+
+## Changing any of this
+
+- **A new value** is a token in `tokens.json`, or a field in `skin.json` if
+  skins should differ on it — then a schema change beside it, so every skin
+  must say.
+- **A new role** is an entry in `ROLES`, and a reason no existing role fits.
+- **A new skin** is a folder in `packages/skins` (its README says how).
+
+Each of these is a design decision, so it is the maintainer's to make
+([dev-workflow.md](dev-workflow.md#keep-the-design-small)).

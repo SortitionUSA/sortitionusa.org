@@ -1,0 +1,23 @@
+{
+  // Astro's strict preset, written out rather than extended: a site's build
+  // compiles this package's TypeScript with this file, and runs where this
+  // package's own node_modules — which `extends: "astro/tsconfigs/strict"`
+  // would resolve in — was never installed.
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "forceConsistentCasingInFileNames": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "allowJs": true,
+    "jsx": "preserve",
+    "strict": true
+  },
+  "include": ["src", "*.d.ts"]
+}

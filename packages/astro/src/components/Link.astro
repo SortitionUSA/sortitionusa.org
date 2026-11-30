@@ -1,0 +1,25 @@
+---
+/**
+ * A link.
+ *
+ * The appearance comes from the `a` rule in packages/astro's base.css —
+ * accent coloured — which this deliberately doesn't restate: the
+ * rich-text renderer emits plain <a> elements that never pass through here, and
+ * a link in a paragraph has to match a link in the chrome around it.
+ *
+ * What the component is actually for is the part that is easy to get wrong
+ * once and never notice: `external` pairs target="_blank" with a `rel` that
+ * severs the opener, every time, rather than each call site remembering.
+ */
+interface Props {
+  href: string;
+  external?: boolean;
+  [key: string]: unknown;
+}
+
+const { href, external = false, ...rest } = Astro.props;
+---
+
+<a href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined} {...rest}>
+  <slot />
+</a>

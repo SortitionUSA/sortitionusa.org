@@ -7,13 +7,17 @@ language. Each folder is one skin.
 | ------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------- |
 | `<skin>/skin.json` | Name, style guide, fonts, heading weight, button radius, five color groups, eight grays | [skin.schema.json](skin.schema.json)        |
 | `<skin>/logo.json` | The words "Sortition USA" as outlines in the skin's heading font, for both logo layouts | [logo.schema.json](logo.schema.json)        |
+| `tokens.json`      | The scales every skin shares: space, type, radius, shadow, motion, widths, controls     | [tokens.schema.json](tokens.schema.json)    |
 | `mark.json`        | The ring of dots every skin's logo shares, each naming a color group                    | rings of `{ x, y, color }`, innermost first |
 
 A skin holds tokens, not CSS. What a token is used for — which elements are set
 in the heading font, what a button looks like with the skin's radius — belongs
-to the project drawing it. `apps/website` renders each skin into a stylesheet
-and five SVGs (`apps/website/src/lib/skinFiles.ts`), and its unit tests check
-each skin defines everything the site reads.
+to the code drawing it. [packages/astro](../astro/) renders each skin, with
+`tokens.json`, into a stylesheet of custom properties and five SVGs
+(`packages/astro/src/skins/files.ts`); every site links them, and the
+repository's [design system](../../docs/design-system.md) says how they are
+used. The website's unit tests check each skin defines everything the sites
+read.
 
 Logos are drawn, not stored. A dot is filled with its color group's `dark`
 shade, and a word with the gray it names, so recoloring a skin recolors its
@@ -38,4 +42,5 @@ take each group's `base` shade, and its words `white` for `ink` and `silver` for
 4. Run `npm ci && npm run ci` here, which checks formatting and fails on a skin
    the schemas don't accept, as `skins-pull-request.yml` does on every pull
    request. Then run the website (`apps/website/README.md`) to
-   see it, and its unit tests.
+   see it, and the unit tests of both apps, which check every skin's contrast
+   and that it defines what they read.

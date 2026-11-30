@@ -1,5 +1,6 @@
 ---
 import Portrait from "./Portrait.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
 const { person, index } = Astro.props;
 const { name, role, photo, crop, bio } = person;
 ---
@@ -7,7 +8,7 @@ const { name, role, photo, crop, bio } = person;
 <article class="person">
   <Portrait photo={photo} crop={crop} index={index} />
   <div>
-    <h3>{name}</h3>
+    <Heading level={3}>{name}</Heading>
     {role && <p class="role">{role}</p>}
     {bio.map((paragraph: string) => <p>{paragraph}</p>)}
   </div>

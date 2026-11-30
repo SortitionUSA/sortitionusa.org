@@ -1,15 +1,15 @@
 ---
 import { env } from "cloudflare:workers";
 import PublicLayout from "../layouts/PublicLayout.astro";
-import Hero from "../theme/components/Hero.astro";
-import Button from "../theme/components/Button.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Figure from "@sortitionusa/astro/components/Figure.astro";
 import { getUsersByIds } from "../lib/db/users";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
 import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
 import { resolveChapterTimezone } from "../lib/time/timezones";
 import { TOKENS } from "../theme/tokens";
-import Heading from "../theme/components/Heading.astro";
-import Link from "../theme/components/Link.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -35,50 +35,51 @@ const cochairCount = cochairs.names.length + cochairs.others;
 ---
 
 <PublicLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
-  <Hero heading={chapter.display_name} imageUrl={photoUrl}>
-    <p>{chapter.description}</p>
-    {
-      chapter.accepting_members ? (
+  {/* The header already shows the chapter's name; the heading stays for the outline. */}
+  <Heading level={1} class="visually-hidden">{chapter.display_name}</Heading>
+  {photoUrl && <Figure class="group-photo" src={photoUrl} alt="" />}
+  {chapter.description && <p class="description">{chapter.description}</p>}
+  {
+    chapter.accepting_members ? (
+      <p>
         <Button href="/signup">Join us</Button>
-      ) : (
-        <p>
-          <em>Not currently accepting new members.</em>
-        </p>
-      )
-    }
-  </Hero>
+      </p>
+    ) : (
+      <p>
+        <em>Not currently accepting new members.</em>
+      </p>
+    )
+  }
 
-  <main class="container" style="padding: var(--space-5) 0;">
+  {
+    (chapter.goal || cochairCount > 0) && (
+      <section class="chapter-facts">
+        {chapter.goal && (
+          <p>
+            <strong>Goal:</strong> {chapter.goal}
+          </p>
+        )}
+        {cochairCount > 0 && (
+          <p>
+            <strong>{cochairCount === 1 ? "Co-chair" : "Co-chairs"}:</strong>{" "}
+            {[cochairs.names.join(", "), othersPhrase(cochairs.others)].filter(Boolean).join(" ")}
+          </p>
+        )}
+      </section>
+    )
+  }
+
+  <section>
+    <Heading level={2}>Upcoming events</Heading>
     {
-      (chapter.goal || cochairCount > 0) && (
-        <section class="chapter-facts">
-          {chapter.goal && (
-            <p>
-              <strong>Goal:</strong> {chapter.goal}
-            </p>
-          )}
-          {cochairCount > 0 && (
-            <p>
-              <strong>{cochairCount === 1 ? "Co-chair" : "Co-chairs"}:</strong>{" "}
-              {[cochairs.names.join(", "), othersPhrase(cochairs.others)].filter(Boolean).join(" ")}
-            </p>
-          )}
-        </section>
+      agendaUrl ? (
+        <iframe class="agenda-embed" src={agendaUrl} title={`Upcoming events at ${chapter.display_name}`} />
+      ) : (
+        <p>No upcoming events scheduled yet.</p>
       )
     }
-
-    <section>
-      <Heading level={2}>Upcoming events</Heading>
-      {
-        agendaUrl ? (
-          <iframe class="agenda-embed" src={agendaUrl} title={`Upcoming events at ${chapter.display_name}`} />
-        ) : (
-          <p>No upcoming events scheduled yet.</p>
-        )
-      }
-      <p class="all-events"><Link href="/events">See the full calendar</Link></p>
-    </section>
-  </main>
+    <p class="all-events"><Link href="/events">See the full calendar</Link></p>
+  </section>
 </PublicLayout>
 
 <style>
@@ -87,6 +88,14 @@ const cochairCount = cochairs.names.length + cochairs.others;
      then an auto height is the 150px default, so min-height is what holds
      the frame open — and it stays a floor, not a fixed height, so a long
      agenda can grow past it the day Google does opt in. */
+  .figure.group-photo {
+    margin-bottom: var(--space-4);
+  }
+
+  .description {
+    font-size: var(--font-size-lg);
+  }
+
   .agenda-embed {
     display: block;
     width: 100%;

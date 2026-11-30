@@ -26,9 +26,9 @@ import {
   todayInZone,
 } from "../../lib/events/calendar";
 import type { ChapterRow, EventRow } from "../../lib/db/types";
-import Card from "./Card.astro";
-import Heading from "./Heading.astro";
-import Link from "./Link.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 
 interface Props {
   chapter: ChapterRow;
@@ -105,6 +105,8 @@ function anchorId(entry: Entry): string {
     <Link href={`/events?month=${nextMonth}`} rel="next">{formatMonth(nextMonth)}</Link>
   </div>
 
+  {/* A month laid out as a grid of days: a calendar, not a table of data. */}
+  {/* eslint-disable-next-line no-restricted-syntax */}
   <table class="calendar-grid">
     <caption class="visually-hidden">
       Events at {chapter.display_name} in {formatMonth(month)}, times in the chapter's own time zone.

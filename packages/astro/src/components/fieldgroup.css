@@ -17,21 +17,6 @@
 }
 
 /*
- * Off the screen but still read out, and out of the flex flow, so the gap
- * above the control goes with it. See Field's `hideLabel`.
- */
-.field-label-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/*
  * What a field needs saying about it — a size limit, where the answer shows
  * up — under the control rather than beside it, small and muted so it can't
  * be read as something already filled in.
@@ -87,6 +72,6 @@
  * control instead. Both heights are tokens precisely so this can be arithmetic
  * rather than a number someone re-measures after every change to either.
  */
-.field-row > .btn {
+.field-row > .button {
   margin-bottom: calc((var(--control-height) - var(--control-button-height)) / 2);
 }

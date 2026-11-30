@@ -1,0 +1,47 @@
+---
+/**
+ * The chapter sites' original header: a light bar on the page's surface, the
+ * page's links in the default slot and anything that belongs at the far end —
+ * an admin link — in `actions`. `skin` puts the logo first.
+ */
+import Link from "../../components/Link.astro";
+import SkinLogo from "../../skins/SkinLogo.astro";
+
+interface Props {
+  skin?: string;
+  home?: string;
+}
+
+const { skin, home = "/" } = Astro.props;
+---
+
+<header class="site-header">
+  {
+    skin && (
+      <Link href={home} class="site-logo">
+        <SkinLogo skin={skin} file="logo-horizontal.svg" />
+      </Link>
+    )
+  }
+  <slot />
+  <div class="site-header-actions">
+    <slot name="actions" />
+  </div>
+</header>
+
+<style>
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
+    font-size: var(--font-size-sm);
+  }
+
+  .site-header-actions {
+    margin-left: auto;
+  }
+</style>

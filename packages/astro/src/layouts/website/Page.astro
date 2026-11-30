@@ -1,0 +1,52 @@
+---
+/**
+ * A page in the website's style: a dark header band, content in a centered
+ * text column, and a dark footer band — ./Header.astro and ./Footer.astro, in
+ * the `header` and `footer` slots. A direct child with class="wide" takes the
+ * full page width instead of the text column.
+ *
+ * The footer sits at the bottom of the window on a short page rather than
+ * halfway up it.
+ */
+import Document from "../Document.astro";
+import type { DocumentProps } from "../document";
+
+type Props = DocumentProps;
+---
+
+<Document {...Astro.props as Props}>
+  <slot name="head" slot="head" />
+  <div class="page">
+    <slot name="header" />
+    <main class="page-main">
+      <slot />
+    </main>
+    <slot name="footer" />
+  </div>
+</Document>
+
+<style>
+  .page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .page-main {
+    flex: 1 0 auto;
+    width: 100%;
+    max-width: var(--width-page);
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-3);
+  }
+
+  .page-main > :global(*) {
+    margin-inline: max(0px, calc((100% - var(--width-text)) / 2));
+  }
+  .page-main > :global(.wide) {
+    margin-inline: 0;
+  }
+  .page-main :global(p) {
+    max-width: var(--width-text);
+  }
+</style>

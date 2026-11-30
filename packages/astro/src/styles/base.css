@@ -52,7 +52,9 @@
     justify-content: center;
     gap: var(--space-2);
     min-height: var(--control-button-height);
-    padding: 0 var(--space-4);
+    /* The height is the token's; the block padding only matters for a label
+       that wraps, where it keeps the words off the border. */
+    padding: var(--space-1) var(--space-4);
     border: 2px solid var(--color-accent);
     border-radius: var(--button-radius);
     background: var(--color-accent);
@@ -78,6 +80,19 @@
   .button.secondary:hover {
     border-color: var(--color-accent);
     background: var(--color-accent-soft);
+  }
+
+  /* Off the screen, still read by assistive technology: for a label or heading
+     whose job something visible beside it already does. */
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* An 11px-ish uppercase label above a stat, a card's contents or a title. Uppercase in CSS,

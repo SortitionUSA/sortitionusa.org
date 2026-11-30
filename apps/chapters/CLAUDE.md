@@ -145,7 +145,7 @@ every change in the VTIMEZONE has no rule to apply and falls back to UTC.
 **Every control a person types into is a component.** `<TextInput>`,
 `<TextArea>`, `<Combobox>` and `<DateField>` — never a raw `<input>` or
 `<textarea>`, which is an ESLint error. They share one skin
-(`src/theme/components/field.css`) over the `--control-*` tokens, because the
+(`packages/astro/src/components/field.css`) over the `--control-*` tokens, because the
 four sit next to each other in the same forms and two of them are elements a
 vendor script builds at runtime, so a shared class isn't available to them.
 The inputs that wear none of it — checkbox, radio, file, hidden — stay raw.
@@ -180,24 +180,25 @@ file types come from magic bytes, not filenames.
 
 ## Where things go
 
-| Adding…                 | Goes in                                                                    |
-| ----------------------- | -------------------------------------------------------------------------- |
-| SQL                     | `src/lib/db/<table>.ts` — nowhere else                                     |
-| A row shape             | `src/lib/db/types.ts`, mirroring the `CHECK` constraint                    |
-| A write path            | `src/actions/`, per-field capabilities in the `changes` callback           |
-| A new permission        | `src/lib/rbac/capabilities.ts`, a role that holds it, the checks           |
-| A chapter setting       | A column, `ChapterDesignUpdate`, the action, the Design form               |
-| Domain logic            | `src/lib/<area>/`, keeping D1 access in `lib/db`                           |
-| A chapter page          | `src/pages/` + `CHAPTER_NAV` in `src/lib/chapters/publicPages.ts`          |
-| A calendar feed         | `src/lib/events/icsFeed.ts` — one VEVENT per event, carrying its RRULE     |
-| A global admin page     | `src/pages/global/admin/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts`     |
-| A visual value          | A token in `packages/skins` ([design system](../../docs/design-system.md)) |
-| A form control          | `src/theme/components/field.css` — one skin, every control wears it        |
-| A labelled field        | `<Field>`, in a `<FieldRow>` if it shares a line                           |
-| A sometimes-asked field | `<Reveal>`, naming the control it follows — closed means disabled          |
-| User-facing copy        | Follow [docs/writing.md](../../docs/writing.md)                            |
-| A chapter accent        | `src/theme/palette.ts` — one key naming one of the skin's color groups     |
-| A schema change         | A new file in `packages/database/migrations/`, explaining why              |
+| Adding…                 | Goes in                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| SQL                     | `src/lib/db/<table>.ts` — nowhere else                                       |
+| A row shape             | `src/lib/db/types.ts`, mirroring the `CHECK` constraint                      |
+| A write path            | `src/actions/`, per-field capabilities in the `changes` callback             |
+| A new permission        | `src/lib/rbac/capabilities.ts`, a role that holds it, the checks             |
+| A chapter setting       | A column, `ChapterDesignUpdate`, the action, the Design form                 |
+| Domain logic            | `src/lib/<area>/`, keeping D1 access in `lib/db`                             |
+| A chapter page          | `src/pages/` + `CHAPTER_NAV` in `src/lib/chapters/publicPages.ts`            |
+| A calendar feed         | `src/lib/events/icsFeed.ts` — one VEVENT per event, carrying its RRULE       |
+| A global admin page     | `src/pages/global/admin/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts`       |
+| A visual primitive      | `packages/astro/src/components/` — buttons, links, headings, fields, tables  |
+| A visual value          | A token in `packages/skins` ([design system](../../docs/design-system.md))   |
+| A form control          | `packages/astro/src/components/field.css` — one skin, every control wears it |
+| A labelled field        | `<Field>`, in a `<FieldRow>` if it shares a line                             |
+| A sometimes-asked field | `<Reveal>`, naming the control it follows — closed means disabled            |
+| User-facing copy        | Follow [docs/writing.md](../../docs/writing.md)                              |
+| A chapter accent        | `src/theme/palette.ts` — one key naming one of the skin's color groups       |
+| A schema change         | A new file in `packages/database/migrations/`, explaining why                |
 
 ## Testing expectations
 

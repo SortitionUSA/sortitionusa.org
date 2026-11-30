@@ -1,0 +1,34 @@
+---
+/**
+ * The website style's footer: a dark band like the header, aligned to the page
+ * like it, with whatever the page puts in it stacked and centered.
+ */
+---
+
+<footer class="site-footer">
+  <slot />
+</footer>
+
+<style>
+  .site-footer {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: center;
+    padding: var(--space-5) max(var(--space-3), calc((100% - var(--width-page)) / 2 + var(--space-3)));
+    border-top: 1px solid var(--color-chrome-border);
+    background: var(--color-chrome);
+    color: var(--color-chrome-text);
+    text-align: center;
+  }
+
+  .site-footer > :global(p) {
+    margin: 0;
+  }
+
+  .site-footer :global(a:not(.button)) {
+    color: var(--color-chrome-text);
+  }
+  .site-footer :global(a:not(.button):hover) {
+    color: var(--color-accent-light);
+  }
+</style>

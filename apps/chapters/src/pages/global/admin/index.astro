@@ -3,8 +3,8 @@ import { env } from "cloudflare:workers";
 import GlobalLayout from "../../../layouts/GlobalLayout.astro";
 import { isGlobalAdmin } from "../../../lib/rbac/authorize";
 import { listChapters } from "../../../lib/db/chapters";
-import Heading from "../../../theme/components/Heading.astro";
-import Link from "../../../theme/components/Link.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });

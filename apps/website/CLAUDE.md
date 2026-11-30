@@ -42,11 +42,14 @@ zone, added by the Bootstrap workflow on staging
 
 ## Styling rules
 
-Every value is a token from the skin, per the repository's
-[design system](../../docs/design-system.md). `src/styles/site.css` holds this
-site's layout and components, in `@layer site`, after `packages/astro`'s
-`base.css`. The default skin is `src/lib/skins.ts`. When a style must beat a
-link's color, color an inner element rather than raising specificity.
+Every value is a token from the skin, and every page is built from
+`packages/astro`'s components inside its website-style layout, per the
+repository's [design system](../../docs/design-system.md). `src/layouts/Base.astro`
+fills that layout's header (`src/components/Header.astro`) and footer
+(`packages/astro`'s `OrganizationFooter`, shared with the chapter sites);
+`src/styles/site.css` holds only this site's own components, in `@layer site`.
+The default skin is `src/lib/skins.ts`. When a style must beat a link's color,
+color an inner element rather than raising specificity.
 
 ## Tests
 

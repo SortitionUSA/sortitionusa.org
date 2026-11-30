@@ -139,10 +139,10 @@ export function chapterFromRow(row: ChapterRow): Chapter {
 }
 
 // A level's colors, from the skin, as a style attribute: its color group's dark shade as --dot,
-// and the base shade as --dot-hover.
+// its faded version as --dot-faded, and the base shade as --dot-hover.
 export function levelDot(level: Level): string {
   const group = levels.indexOf(level) + 1;
-  return `--dot: var(--color-${group}-dark); --dot-hover: var(--color-${group})`;
+  return `--dot: var(--color-${group}-dark); --dot-faded: var(--color-${group}-faded); --dot-hover: var(--color-${group})`;
 }
 
 // The level a state's chapters shade it with on the map. Its state chapter's, if it has one.

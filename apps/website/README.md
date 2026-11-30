@@ -14,7 +14,7 @@ nvm use
 npm install
 npm run db:migrate:local  # the local D1 the build reads people and chapters from; again after a migration
 npm run db:seed:local     # optional: sample chapters, from the Google Sheet the site used to read
-npm run dev      # localhost:4321
+npm run dev      # localhost:4322, beside chapters on 4321
 npm run build    # outputs to dist/
 npm run preview  # build, then serve dist/ through wrangler, as a preview does
 npm run ci       # lint, typecheck, unit tests and build, as CI does
@@ -50,6 +50,11 @@ the URL on the pull request:
 ```
 https://<branch>-website-preview.sortition-usa.workers.dev
 ```
+
+A preview links each chapter to the same branch's chapters preview (its
+`CHAPTER_ORIGIN` in `wrangler.jsonc`, which the workflow points at chapters'
+alias for the branch); on a branch that doesn't change chapters there is none,
+and those links don't resolve.
 
 The Worker's only code serves `/people/` from the shared people-media bucket
 (`worker/index.ts`); everything else is `dist/`. Nothing reads the Host header,

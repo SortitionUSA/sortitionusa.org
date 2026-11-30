@@ -28,7 +28,7 @@ describe("a chapter read from the database", () => {
     const chapter = chapterFromRow(row);
     expect(chapter.level).toBe("Leading");
     expect(chapter.state).toBe("DC");
-    expect(chapter.site).toBe("https://dc.sortitionusa.org");
+    expect(chapter.site).toBe("http://dc.localhost:4321");
     expect(chapter.goal).toBe("Local meetups");
   });
 
@@ -109,7 +109,7 @@ describe("a chapter read from the database", () => {
       links: JSON.stringify([{ kind: "signal", url: "https://signal.group/#x", membersOnly: false }]),
     });
     expect(chapter).toMatchObject({ membersOnly: true, goal: "", cochairs: [], links: [] });
-    expect(chapter.site).toBe("https://dc.sortitionusa.org");
+    expect(chapter.site).toBe("http://dc.localhost:4321");
   });
 });
 

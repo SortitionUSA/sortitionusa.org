@@ -43,24 +43,25 @@ export interface TenantOrigins {
   /** The global admin site, where all authentication happens. */
   global(): string;
   /**
-   * The organization's main website (apps/website), at the root domain — where
-   * the chapter map is. Not this app, so it takes neither the preview prefix
-   * nor the port: a preview or the dev server links to the website of the
-   * domain it stands in for, which is the only one there is.
+   * The organization's main website (apps/website) — where the chapter map
+   * is. Not this app, so nothing about this request says where it is: each
+   * environment names it (`WEBSITE_ORIGIN` in wrangler.jsonc), because the
+   * website isn't always at this deployment's root domain: a branch preview's
+   * is that branch's own website preview.
    */
   website(): string;
 }
 
 export function tenantOrigins(
   currentUrl: URL,
-  config: { rootDomain: string; globalSubdomain: string; previewPrefix?: string },
+  config: { rootDomain: string; globalSubdomain: string; previewPrefix?: string; website: string },
 ): TenantOrigins {
   const prefix = config.previewPrefix?.toLowerCase() ?? "";
   const host = (label: string) => siblingOrigin(currentUrl, `${prefix}${label}.${config.rootDomain}`);
   return {
     chapter: (slug) => host(slug),
     global: () => host(config.globalSubdomain),
-    website: () => `${CROSS_HOST_SCHEME}//${config.rootDomain}`,
+    website: () => config.website,
   };
 }
 

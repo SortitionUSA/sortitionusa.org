@@ -86,10 +86,9 @@ LEFT JOIN people p2 ON p2.user_id = c.cochair_2_user_id
 WHERE c.status = 'active'
 ORDER BY c.scope = 'local', c.locality, c.display_name`;
 
-// Where the chapter sites are served for the environment being built.
+// Where the chapter sites are served for the environment being built (../../chapter-origin.mjs).
 function chapterSite(slug: string): string {
-  const root = process.env.CLOUDFLARE_ENV === "staging" ? "sortitionusa.dev" : "sortitionusa.org";
-  return `https://${slug}.${root}`;
+  return import.meta.env.CHAPTER_ORIGIN.replace("{slug}", slug);
 }
 
 function cochair(row: ChapterRow, slot: 1 | 2): Chapter["cochairs"][number] | null {

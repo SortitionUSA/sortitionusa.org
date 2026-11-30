@@ -200,6 +200,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     rootDomain: env.ROOT_DOMAIN,
     globalSubdomain: env.GLOBAL_ADMIN_SUBDOMAIN,
     previewPrefix: env.PREVIEW_HOST_PREFIX,
+    website: env.WEBSITE_ORIGIN,
   });
 
   const loaded = await loadSession(db, cookies, host, { waitUntil: (p) => locals.cfContext.waitUntil(p) });

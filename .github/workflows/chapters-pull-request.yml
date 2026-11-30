@@ -102,6 +102,9 @@ jobs:
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       PREVIEWS_ROOT_DOMAIN: sortitionusa-previews.dev
       PREVIEW_WORKER_NAME: chapters-preview
+      # The website's preview of this same branch, which website-pull-request.yml
+      # uploads when the branch changes something the website builds from.
+      WEBSITE_PREVIEW_WORKER_NAME: website-preview
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -131,8 +134,12 @@ jobs:
         run: |
           set -euo pipefail
           alias=$(node scripts/preview-alias.mjs "$HEAD_REF" "$PREVIEW_WORKER_NAME")
+          # The website's own rule (apps/website/scripts/preview-alias.mjs) is
+          # this one, so this is the alias its workflow gives the branch.
+          website_alias=$(node scripts/preview-alias.mjs "$HEAD_REF" "$WEBSITE_PREVIEW_WORKER_NAME")
           {
             echo "alias=$alias"
+            echo "website_alias=$website_alias"
             echo "prefix=$alias--"
             echo "url=https://$alias--chapters.$PREVIEWS_ROOT_DOMAIN"
           } >> "$GITHUB_OUTPUT"
@@ -145,6 +152,8 @@ jobs:
           set -euo pipefail
           grep -q 'REPLACE_PER_BRANCH--' wrangler.jsonc
           sed -i "s/REPLACE_PER_BRANCH--/${{ steps.alias.outputs.prefix }}/" wrangler.jsonc
+          grep -q 'REPLACE_WITH_WEBSITE_ALIAS' wrangler.jsonc
+          sed -i "s/REPLACE_WITH_WEBSITE_ALIAS/${{ steps.alias.outputs.website_alias }}/" wrangler.jsonc
 
       - name: Build for preview
         run: npm run build

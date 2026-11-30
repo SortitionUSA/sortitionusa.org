@@ -65,13 +65,14 @@ describe("a preview's hostnames", () => {
 });
 
 describe("the origins a page links to", () => {
+  const WEBSITE = "https://website.example.workers.dev";
   const url = new URL("https://dc.sortitionusa.org/events");
 
   it("addresses siblings on the root domain", () => {
-    const origins = tenantOrigins(url, { rootDomain: ROOT, globalSubdomain: "chapters" });
+    const origins = tenantOrigins(url, { rootDomain: ROOT, globalSubdomain: "chapters", website: WEBSITE });
     expect(origins.chapter("nyc")).toBe("https://nyc.sortitionusa.org");
     expect(origins.global()).toBe("https://chapters.sortitionusa.org");
-    expect(origins.website()).toBe("https://sortitionusa.org");
+    expect(origins.website()).toBe(WEBSITE);
   });
 
   it("carries the preview prefix onto every sibling", () => {
@@ -80,11 +81,13 @@ describe("the origins a page links to", () => {
       rootDomain: PREVIEWS,
       globalSubdomain: "chapters",
       previewPrefix: PREFIX,
+      website: WEBSITE,
     });
     expect(origins.chapter("nyc")).toBe(`https://pr42--nyc.${PREVIEWS}`);
     expect(origins.global()).toBe(`https://pr42--chapters.${PREVIEWS}`);
-    // The website isn't this app, so a preview of this app doesn't have one.
-    expect(origins.website()).toBe(`https://${PREVIEWS}`);
+    // The website isn't this app, so the prefix doesn't reach it: it is
+    // wherever the environment says.
+    expect(origins.website()).toBe(WEBSITE);
   });
 
   // The dev server puts every tenant on one non-default port. The scheme
@@ -93,6 +96,7 @@ describe("the origins a page links to", () => {
     const origins = tenantOrigins(new URL("http://dc.localhost:4321/"), {
       rootDomain: "localhost",
       globalSubdomain: "chapters",
+      website: WEBSITE,
     });
     expect(origins.global()).toBe("https://chapters.localhost:4321");
   });

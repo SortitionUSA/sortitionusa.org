@@ -2,6 +2,11 @@
 import Base from "../layouts/Base.astro";
 import MissionIcon from "../components/MissionIcon.astro";
 import VisionIcon from "../components/VisionIcon.astro";
+
+// The history timeline. A milestone's `todo` is a note on what still needs writing, shown as a
+// placeholder.
+import history from "../data/history.json";
+import { dotColor } from "../lib/skins";
 ---
 
 <Base title="Organization | Sortition USA">
@@ -23,4 +28,25 @@ import VisionIcon from "../components/VisionIcon.astro";
       </div>
     </li>
   </ul>
+
+  <h2>History</h2>
+  <ol class="history">
+    {
+      history.map(({ year, milestones }, i) => (
+        <li>
+          <span class="year" style={dotColor(i)}>
+            {year}
+          </span>
+          <ul>
+            {milestones.map(({ title, text, todo }: { title?: string; text?: string; todo?: string }) => (
+              <li>
+                {title && <b>{title}.</b>} {text}
+                {todo && <span class="placeholder">({todo})</span>}
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))
+    }
+  </ol>
 </Base>

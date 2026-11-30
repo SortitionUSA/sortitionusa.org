@@ -5,6 +5,10 @@ export const defaultSkin = "mushroom-forest";
 
 export const mark: Mark = markData;
 
+// A --dot style for the index-th of a series of dots, cycling through the skin's five color
+// groups' dark shades, as the logo's dots do.
+export const dotColor = (index: number) => `--dot: var(--color-${(index % 5) + 1}-dark)`;
+
 // Every folder in packages/skins with a skin.json is a skin, listed in style guide order.
 const skinData = import.meta.glob<Skin>("../../../../packages/skins/*/skin.json", {
   eager: true,

@@ -1,0 +1,45 @@
+[
+  {
+    "year": 2018,
+    "milestones": [
+      {
+        "title": "Genesis",
+        "text": "Several US residents hoping to create an organization like the UK's Sortition Foundation join a call with its founder. The group starts meeting regularly."
+      }
+    ]
+  },
+  {
+    "year": 2021,
+    "milestones": [
+      {
+        "title": "Incorporation",
+        "text": "“Democracy Without Elections” is formed as a nonprofit corporation and files for 501(c)(3) status."
+      }
+    ]
+  },
+  {
+    "year": 2024,
+    "milestones": [
+      { "title": "Staffing", "text": "The organization hires its first paid Executive Director." }
+    ]
+  },
+  {
+    "year": 2025,
+    "milestones": [
+      { "title": "Grantmaking", "todo": "gift to PDLA" },
+      { "title": "Membership", "todo": "new model" },
+      {
+        "title": "Rebranding",
+        "text": "Via an extended, inclusive process, the community decides to change the organization's name to “Sortition USA.”"
+      }
+    ]
+  },
+  {
+    "year": 2026,
+    "milestones": [
+      { "title": "Growth", "todo": "attention campaign" },
+      { "title": "Leadership training" },
+      { "todo": "when did we introduce chapters?" }
+    ]
+  }
+]

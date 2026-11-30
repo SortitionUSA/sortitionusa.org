@@ -104,6 +104,11 @@
     left: auto;
   }
 
+  /* Text still to be written, shown as a note in its place. */
+  .placeholder {
+    color: var(--stone);
+  }
+
   /* Menu items with no page yet. On the span because each skin colors the link itself. */
   .menu .pending span {
     color: var(--stone);
@@ -445,9 +450,6 @@
     /* The first line sits level with the middle of the year's dot. */
     padding: calc((var(--year-size) - 1lh) / 2) 0 0;
     list-style: none;
-  }
-  .history .placeholder {
-    color: var(--stone);
   }
 
   /* Long-form text. Its bullets are dots in the skin's colors, in turn, like the logo's. */

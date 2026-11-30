@@ -32,8 +32,9 @@ zone, added by the Bootstrap workflow on staging
 
 - **Skins.** Each folder in `packages/skins` is a complete visual theme, chosen
   by the yellow testing banner (`src/components/SkinTester.astro`) and listed on
-  `/skins`. Once the organization picks one, the banner, `/skins`, the inline
-  skin-picking script in `Base.astro`, and the unused skins go — from this site.
+  `/skins`, each with a style guide at `/guides/<skin>`. Once the organization
+  picks one, the banner, `/skins`, the inline skin-picking script in
+  `Base.astro`, and the unused skins and their guides go — from this site.
   Whether they leave `packages/skins` is for the other projects using them.
 - **Placeholder pages.** `/act` and `/coming-soon` stand in for pages not built
   yet; menu items point at them from `src/components/Header.astro`. The Act

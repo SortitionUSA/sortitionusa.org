@@ -28,7 +28,7 @@ export interface Font {
 
 export interface Skin {
   name: string;
-  styleGuide: { letter: string; url: string; note?: string };
+  styleGuide: { letter: string; note?: string };
   fonts: { head: Font; body: Font };
   headingWeight: number;
   buttonRadius: string;
@@ -101,6 +101,10 @@ export function nearestGroup(skin: Skin, targetHue: number): number {
   return best.i;
 }
 
+// Heading sizes in rem, h1 to h3. The skin's heading look also applies to class="heading", for
+// text that should look like a heading without being one in the page's outline.
+export const HEADING_SIZES = [2.5, 1.75, 1.25];
+
 // The hues the vision and mission icons are drawn in: the skin's bluest and reddest dot colors.
 export const ICON_HUES = { vision: 215, mission: 5 };
 
@@ -144,7 +148,8 @@ body {
 
 h1,
 h2,
-h3 {
+h3,
+.heading {
   color: var(--ink);
   font-family: var(--font-head);
   font-weight: ${skin.headingWeight};
@@ -152,15 +157,7 @@ h3 {
   line-height: 1.1;
 }
 
-h1 {
-  font-size: 2.5rem;
-}
-h2 {
-  font-size: 1.75rem;
-}
-h3 {
-  font-size: 1.25rem;
-}
+${HEADING_SIZES.map((rem, i) => `h${i + 1} {\n  font-size: ${rem}rem;\n}`).join("\n")}
 
 a {
   color: var(--color-1-dark);
@@ -247,7 +244,7 @@ export const LOGO_FILES = [
 export type LogoFile = (typeof LOGO_FILES)[number];
 
 // SVG fills are written in uppercase hex, as the files these replaced were.
-const hex = (color: string) => color.toUpperCase();
+export const hex = (color: string) => color.toUpperCase();
 
 // A dark logo sits on the skin's charcoal, so its dots take each group's lighter base shade and
 // its words light grays: white for ink, and silver for graphite.

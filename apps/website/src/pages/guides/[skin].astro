@@ -1,0 +1,408 @@
+---
+// A skin's style guide, drawn from its skin.json in its own stylesheet, so it can't drift from
+// what the site shows. It stands apart from Base.astro: the skin testing banner would restyle it
+// as another skin.
+import type { GetStaticPaths } from "astro";
+import "../../styles/site.css";
+import { skins } from "../../lib/skins";
+import { GRAYS, HEADING_SIZES, LOGO_FILES, SHADES, hex, type LogoFile } from "../../lib/skinFiles";
+
+export const getStaticPaths = (() =>
+  skins.map(({ slug, skin }) => ({
+    params: { skin: slug },
+    props: { slug, skin },
+  }))) satisfies GetStaticPaths;
+
+const { slug, skin } = Astro.props;
+const { head, body } = skin.fonts;
+const title = `${skin.styleGuide.letter} · ${skin.name} (${head.family} + ${body.family})`;
+const capitalize = (word: string) => word[0]!.toUpperCase() + word.slice(1);
+const shadeNames = { dark: "Dark", base: "Main", light: "Light", lightest: "Lightest" };
+const lead = skin.colors[0]!;
+const file = (path: string) => `/skins/${slug}/${path}`;
+
+// The spec lines under each sample state only what the skin's data decides: its fonts, weights,
+// colors and button shape. Sizes and spacing belong to the site's stylesheets, and the samples
+// show them; restating them here is how the old hand-written guides drifted.
+const gray = (shade: (typeof GRAYS)[number]) => `${capitalize(shade)} ${hex(skin.grays[shade])}`;
+const leadShade = (shade: (typeof SHADES)[number]) =>
+  `${lead.name.toLowerCase()} ${shade} ${hex(lead[shade])}`;
+const spec = {
+  headings: `All headers: ${head.family}, weight ${skin.headingWeight}, ${gray("ink")}.`,
+  body: `Body: ${body.family}, ${gray("charcoal")}. Links: ${leadShade("dark")}, underlined.`,
+  menu: `Point at the menu to see its hover colors. Header: ${gray("charcoal")} with a ${gray("jet")} line below, and the dark horizontal logo. Top level: ${gray("white")}, ${leadShade("light")} on hover. Dropdown: White with a ${gray("mist")} border; items ${gray("ink")}, ${leadShade("dark")} on hover.`,
+  buttons: `Point at a button to see its hover. ${skin.buttonRadius === "999px" ? "Fully rounded ends" : `${skin.buttonRadius} corners`}. Primary: white on ${leadShade("dark")}; hover ${gray("ink")}. Secondary: ${lead.name.toLowerCase()} dark on white; hover ${leadShade("lightest")}.`,
+  darkLogos: `For dark backgrounds. Each sits on ${gray("charcoal")}, with dots in each color group's main shade, “Sortition” in ${gray("white")} and “USA” in ${gray("silver")}.`,
+};
+
+const logoLabels: Record<LogoFile, string> = {
+  "logo-horizontal.svg": "Horizontal, for headers",
+  "logo-large.svg": "Large logo, small words",
+  "favicon.svg": "Inner ring, the favicon",
+  "logo-horizontal-dark.svg": "Horizontal, dark",
+  "logo-large-dark.svg": "Large logo, small words, dark",
+};
+// Each group in LOGO_FILES order, its full-width horizontal logo first.
+const logosWhere = (dark: boolean) =>
+  LOGO_FILES.filter((src) => src.endsWith("-dark.svg") === dark)
+    .map((src) => ({ src, label: logoLabels[src], wide: src.startsWith("logo-horizontal") }))
+    .sort((a, b) => Number(b.wide) - Number(a.wide));
+const logoGroups = [
+  { title: "Logo versions", logos: logosWhere(false) },
+  { title: "Dark logos", logos: logosWhere(true), note: spec.darkLogos },
+];
+
+// Editorial guidance for exporting the logo elsewhere, the same for every skin.
+const sizes = [
+  ["Favicon", "Inner ring", "16, 32, 48, 180 (Apple), 512 px square"],
+  ["Social avatar", "Mark, circle-safe", "400 × 400 px (1:1)"],
+  ["Social banner", "Horizontal, left-aligned", "1500 × 500 px (3:1)"],
+  ["Open Graph / link preview", "Large logo", "1200 × 630 px (1.91:1)"],
+  ["Email signature / site header", "Horizontal", "600 × 120 px (5:1); 300 × 60 @1x"],
+  ["Print letterhead", "Horizontal", "3.5 in wide, 1 in margin clear space"],
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Style guide {title} | Sortition USA</title>
+    <link rel="icon" type="image/svg+xml" href={file("favicon.svg")} />
+    <link rel="stylesheet" href={file("skin.css")} />
+  </head>
+  <body>
+    <main class="guide">
+      <header class="wide">
+        <h1>Sortition USA Style Guide</h1>
+        <p class="spec"><b>{title}.</b>{skin.styleGuide.note && ` ${skin.styleGuide.note}.`}</p>
+        <p class="spec">
+          <a href="/skins">All skins</a> · <a href={`/?skin=${slug}`}>View the site in this skin</a>
+        </p>
+      </header>
+
+      <section class="wide">
+        <h2 class="label">Color: dark / main / light / lightest</h2>
+        <div class="swatches">
+          {
+            skin.colors.map((group) => (
+              <div>
+                <div class="chips">
+                  {SHADES.map((shade) => (
+                    <i style={`background: ${group[shade]}`} />
+                  ))}
+                </div>
+                <b>{group.name}</b>
+                <small>
+                  {SHADES.map((shade) => (
+                    <span>
+                      {shadeNames[shade]} {hex(group[shade])}
+                    </span>
+                  ))}
+                </small>
+              </div>
+            ))
+          }
+        </div>
+
+        <h2 class="label">Grayscale</h2>
+        <div class="grays">
+          {
+            GRAYS.map((gray) => (
+              <div>
+                <i style={`background: ${skin.grays[gray]}`} />
+                <b>{capitalize(gray)}</b>
+                <small>{hex(skin.grays[gray])}</small>
+              </div>
+            ))
+          }
+        </div>
+
+        <h2 class="label">Type</h2>
+        <div class="type">
+          <div>
+            <small>Headers &amp; logo · {head.family}</small>
+            <p class="heading sample-head" style={`font-size: ${HEADING_SIZES[0]}rem`}>
+              Welcoming deep democracy
+            </p>
+          </div>
+          <div>
+            <small>Body · {body.family}</small>
+            <p>
+              Over a thousand civic assemblies worldwide have shown that everyday people selected in
+              democratic lotteries study issues more profoundly and deliver more pragmatic solutions than
+              elected legislators.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wide">
+        <h2 class="label">Header sizes</h2>
+        <div class="headings">
+          {
+            HEADING_SIZES.map((rem, i) => (
+              <div>
+                <p class="heading" style={`font-size: ${rem}rem`}>
+                  Header {i + 1}
+                </p>
+                <small>
+                  {rem}rem / {rem * 16}px
+                </small>
+              </div>
+            ))
+          }
+        </div>
+        <p class="spec">{spec.headings}</p>
+
+        <h2 class="label">Body text and links</h2>
+        <p>Everyday people <b>study issues</b> more profoundly. <a href="#">Learn more</a></p>
+        <p class="spec">{spec.body}</p>
+
+        <h2 class="label">Header and menu</h2>
+        <div class="site-header sample">
+          <img src={file("logo-horizontal-dark.svg")} alt="Sortition USA" />
+          <nav class="menu" aria-label="Sample menu">
+            <ul>
+              <li><a href="#">About</a></li>
+              <li>
+                <a href="#">Learn</a>
+                <ul>
+                  <li><a href="#">Overview</a></li>
+                  <li><a href="#">Wiki</a></li>
+                </ul>
+              </li>
+              <li><a href="#">Act</a></li>
+            </ul>
+          </nav>
+        </div>
+        <p class="spec">{spec.menu}</p>
+
+        <h2 class="label">Buttons</h2>
+        <div class="buttons">
+          <div>
+            <a class="button" href="#">Join us</a>
+            <small>Primary</small>
+          </div>
+          <div>
+            <a class="button secondary" href="#">Learn more</a>
+            <small>Secondary</small>
+          </div>
+        </div>
+        <p class="spec">{spec.buttons}</p>
+
+        <h2 class="label">Color roles</h2>
+        <table>
+          <tr><th>Group</th><th>Skin variable</th><th>Role</th></tr>
+          {
+            skin.colors.map((group, i) => (
+              <tr>
+                <td>{group.name}</td>
+                <td>
+                  <code>--color-{i + 1}</code>
+                </td>
+                <td>
+                  {i === 0
+                    ? "Lead. Dark: links, buttons, menu hover. Lightest: secondary button hover."
+                    : "Accent"}
+                </td>
+              </tr>
+            ))
+          }
+        </table>
+        <p class="spec">
+          Each group also has <code>-dark</code>, <code>-light</code> and <code>-lightest</code> variables.
+        </p>
+      </section>
+
+      <section class="wide">
+        {
+          logoGroups.map(({ title, logos, note }) => (
+            <>
+              <h2 class="label">{title}</h2>
+              <div class="logos">
+                {logos.map(({ src, label, wide }) => (
+                  <figure class:list={{ wide }}>
+                    <img src={file(src)} alt={`Sortition USA logo: ${label.toLowerCase()}`} />
+                    <figcaption>
+                      {label} · <a href={file(src)}>{src}</a>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+              {note && <p class="spec">{note}</p>}
+            </>
+          ))
+        }
+
+        <h2 class="label">Sizes &amp; ratios</h2>
+        <table>
+          <tr><th>Use</th><th>Version</th><th>Size</th></tr>
+          {
+            sizes.map((row) => (
+              <tr>
+                {row.map((cell) => (
+                  <td>{cell}</td>
+                ))}
+              </tr>
+            ))
+          }
+        </table>
+      </section>
+    </main>
+  </body>
+</html>
+
+<style>
+  .label {
+    margin: 2rem 0 0.75rem;
+    color: var(--graphite);
+    font-size: 0.8125rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .guide small {
+    display: block;
+    color: var(--graphite);
+    font-size: 0.75rem;
+    line-height: 1.45;
+  }
+  .spec {
+    color: var(--graphite);
+    font-size: 0.875rem;
+  }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.75rem;
+  }
+  .chips {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    height: 5.25rem;
+    overflow: hidden;
+    border-radius: 0.5rem;
+  }
+  .swatches b,
+  .grays b {
+    display: block;
+    margin-top: 0.5rem;
+    font-family: var(--font-head);
+  }
+  .swatches small span {
+    display: block;
+  }
+
+  .grays {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: 0.5rem;
+  }
+  .grays i {
+    display: block;
+    height: 2.25rem;
+    border: 1px solid var(--mist);
+    border-radius: 0.375rem;
+  }
+
+  .type {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+  }
+  .type > div {
+    padding: 1rem;
+    border: 1px solid var(--mist);
+    border-radius: 0.625rem;
+  }
+  .type small {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .sample-head {
+    margin: 0.5rem 0;
+  }
+
+  .headings > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--mist);
+  }
+  .headings p {
+    margin: 0.5rem 0 0;
+  }
+
+  .sample {
+    padding: 0.75rem 1rem;
+  }
+  .sample .menu > ul {
+    align-items: flex-start;
+  }
+  .sample .menu ul ul {
+    position: static;
+    margin-top: 0.5rem;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .buttons > div {
+    display: grid;
+    gap: 0.375rem;
+    justify-items: start;
+  }
+
+  .guide table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .guide th,
+  .guide td {
+    padding: 0.375rem 0.625rem;
+    border-bottom: 1px solid var(--mist);
+    text-align: left;
+  }
+
+  .logos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.875rem;
+  }
+  .logos figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    min-height: 9.5rem;
+    margin: 0;
+    padding: 1.125rem;
+    border: 1px solid var(--mist);
+    border-radius: 0.625rem;
+    text-align: center;
+  }
+  .logos .wide {
+    grid-column: span 2;
+  }
+  .logos img {
+    height: 6rem;
+    width: auto;
+  }
+  .logos .wide img {
+    height: 4.5rem;
+  }
+  .logos figcaption {
+    color: var(--graphite);
+    font-size: 0.75rem;
+  }
+</style>

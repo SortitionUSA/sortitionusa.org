@@ -12,6 +12,7 @@ const PAGES = [
   "/code-of-conduct",
   "/privacy-policy",
   "/skins",
+  "/guides/mushroom-forest",
   "/act",
   "/coming-soon",
 ];

@@ -28,7 +28,7 @@ take each group's `base` shade, and its words `white` for `ink` and `silver` for
 1. Copy a folder and rename it in lowercase words joined by hyphens, like
    `my-skin`. The folder name is the skin's id in URLs (`/?skin=my-skin`).
 2. In `skin.json`, set its `name`, its style guide's `letter` (skins are listed
-   in letter order, one per letter) and link, and its fonts and colors. Fonts
+   in letter order, one per letter), and its fonts and colors. Fonts
    are Google Fonts families; `weights` lists what to load, and is empty for a
    family that comes in one.
 3. A new heading font means new outlines in `logo.json`: the words are paths,

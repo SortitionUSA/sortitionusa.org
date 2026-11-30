@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
 
 // The content is static and checked by reading it; what can break unseen is
@@ -46,4 +48,25 @@ for (const path of PAGES) {
 test("/leadership lists people", async ({ page }) => {
   await page.goto("/leadership");
   await expect(page.locator(".person").first()).toBeVisible();
+});
+
+// The one page read from the database on request rather than at build time, so a chapter saved
+// after the build shows without a deploy: what lets an import on the chapter sites reach the map.
+test("/chapters shows a chapter saved after the build", async ({ page }) => {
+  const sql = (command: string) =>
+    promisify(execFile)("node_modules/.bin/wrangler", [
+      ...["d1", "execute", "DB", "--local", "--persist-to", ".wrangler/state"],
+      ...["--config", "../../packages/database/wrangler.jsonc", "--command", command],
+    ]);
+  await sql("DELETE FROM chapters WHERE id = 'e2e-live'");
+  await sql(
+    "INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, locality, chapter_level) " +
+      "VALUES ('e2e-live', 'e2e-live', 'Saved After The Build Chapter', 'public', 'WY', 'state', '', 'starting')",
+  );
+  try {
+    await page.goto("/chapters");
+    await expect(page.locator(".chapter-list")).toContainText("Wyoming");
+  } finally {
+    await sql("DELETE FROM chapters WHERE id = 'e2e-live'");
+  }
 });

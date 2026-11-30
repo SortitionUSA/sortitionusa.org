@@ -4,23 +4,26 @@
   // Playwright suite. Nothing deploys from it: CI always passes `--env`.
   "name": "website-dev",
   "compatibility_date": "2026-08-01",
-  // The static build, with one Worker route in front of it: /people/ is the
-  // people's photos, served from the shared bucket (worker/index.ts). Nothing
-  // else runs any code, and no response depends on the Host header, so a
-  // workers.dev hostname is as good a place to serve the site from as any.
-  "main": "worker/index.ts",
+  // Built by @astrojs/cloudflare, which writes the Worker's entry and points
+  // wrangler at it (dist/server/wrangler.json): the static build, and a Worker
+  // for the routes rendered on request — the chapters page and the people's
+  // photos. No response depends on the Host header, so a workers.dev hostname
+  // is as good a place to serve the site from as any.
+  "compatibility_flags": ["nodejs_compat"],
   "assets": {
-    "directory": "./dist",
+    "directory": "./dist/client",
     "binding": "ASSETS",
-    "run_worker_first": ["/people/*"],
   },
   "preview_urls": false,
 
-  // PEOPLE_MEDIA restates packages/database/wrangler.jsonc's bucket for each
-  // environment, which tests/unit/media.spec.ts checks, and is
-  // non-inheritable, so each environment names it again. There is no D1
-  // binding: only the build reads the database, through that same config
-  // (src/lib/people.ts).
+  // DB and PEOPLE_MEDIA restate packages/database/wrangler.jsonc's database
+  // and bucket for each environment, which tests/unit/media.spec.ts checks,
+  // and are non-inheritable, so each environment names them again. The pages
+  // built ahead read the database through that same config instead
+  // (src/lib/database.ts).
+  "d1_databases": [
+    { "binding": "DB", "database_name": "database", "database_id": "REPLACE_WITH_D1_DATABASE_ID" },
+  ],
   "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
   "vars": {
     // Where a chapter's own site is, `{slug}` standing in for its slug, for
@@ -42,6 +45,13 @@
           "zone_name": "sortitionusa.dev",
         },
       ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "database-staging",
+          "database_id": "30865147-0bc5-49ab-b94b-d02f4182f94b",
+        },
+      ],
       "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-staging" }],
       "vars": { "CHAPTER_ORIGIN": "https://{slug}.sortitionusa.dev" },
     },
@@ -54,6 +64,13 @@
       // version per branch and never promotes one; each is reached at its own
       // alias URL, which is what preview URLs are for.
       "preview_urls": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "database-preview",
+          "database_id": "a42c80c0-42b2-4ccc-be56-224590abed1a",
+        },
+      ],
       "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-preview" }],
       // The same branch's chapters preview: the pull request workflow writes
       // chapters' alias for the branch in. It exists only if the branch
@@ -72,6 +89,13 @@
       //
       // which chapters' `*.sortitionusa.org/*` never matches.
       "workers_dev": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "database",
+          "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
+        },
+      ],
       "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
       "vars": { "CHAPTER_ORIGIN": "https://{slug}.sortitionusa.org" },
     },

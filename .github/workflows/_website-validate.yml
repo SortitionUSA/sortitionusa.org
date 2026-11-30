@@ -45,14 +45,24 @@ jobs:
       - run: npm ci
         working-directory: packages/astro
 
+      # worker-configuration.d.ts is generated from the wrangler bindings and
+      # is gitignored, so it has to be regenerated before anything can be
+      # type-checked.
+      - name: Generate Worker types
+        run: npm run cf-typegen
+
       - run: npm run ci
 
-      # The build is the same for every environment, so this proves only that
-      # each environment's block resolves against it.
+      # @astrojs/cloudflare bakes the environment into the bundle at build
+      # time (CLOUDFLARE_ENV), and `--env` on the deploy then only asserts it,
+      # so each environment is built and dry-run in turn. Its pages built ahead
+      # read the local database `npm run ci` migrated (LOCAL_DATABASE): this
+      # job has no credentials for the real ones, and only checks the config.
       - name: Dry-run each deploy
         run: |
           set -euo pipefail
           for environment in preview staging production; do
+            CLOUDFLARE_ENV="$environment" LOCAL_DATABASE=true npm run build
             npx wrangler deploy --dry-run --env "$environment"
           done
 

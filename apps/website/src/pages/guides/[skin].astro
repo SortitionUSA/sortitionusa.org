@@ -109,14 +109,13 @@ const sizes = [
     <Heading level={1}>Sortition USA style guide</Heading>
     <p class="spec"><b>{title}.</b>{skin.styleGuide.note && ` ${skin.styleGuide.note}.`}</p>
 
-    <Heading level={2} class="label">Color: dark / faded / main / light / lightest</Heading>
+    <Heading level={2} class="label">Color: dark over faded / main / light / lightest</Heading>
     <div class="swatches">
       {
         skin.colors.map((group) => (
           <div>
             <div class="chips">
-              <i style={`background: ${group.dark}`} />
-              <i style={`background: ${fadedColor(group.dark)}`} />
+              <i style={`background: linear-gradient(${group.dark} 50%, ${fadedColor(group.dark)} 50%)`} />
               {SHADES.filter((shade) => shade !== "dark").map((shade) => (
                 <i style={`background: ${group[shade]}`} />
               ))}
@@ -296,7 +295,7 @@ const sizes = [
   }
   .chips {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     height: 5.25rem;
     overflow: hidden;
     border-radius: var(--radius);

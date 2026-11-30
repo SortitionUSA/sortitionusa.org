@@ -213,9 +213,9 @@ is [preview/README.md](../preview/README.md).
 
 A preview's links to the main website go to the same branch's website preview,
 `https://<alias>-website-preview.<workers.dev subdomain>`: the pull request
-workflow writes the website's alias for the branch into `WEBSITE_ORIGIN`, and
-`website-pull-request.yml` uploads that preview for every pull request touching
-this app, so it is there to link to.
+workflow writes the website's alias for the branch into `WEBSITE_ORIGIN`.
+`website-pull-request.yml` uploads that preview only for a branch that changes
+something the website builds from, so on any other branch those links 404.
 
 Setting it up, once, in this order — the later steps need what the earlier
 ones create:

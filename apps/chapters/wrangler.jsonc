@@ -191,8 +191,8 @@
         // on its own — `wrangler deploy --dry-run` in CI reads it.
         "PREVIEW_HOST_PREFIX": "REPLACE_PER_BRANCH--",
         // The same branch's website preview, rewritten per branch with the
-        // website's own alias for it (website-pull-request.yml uploads one for
-        // every pull request that touches this app).
+        // website's own alias for it. It exists only if the branch changes
+        // something the website builds from; otherwise these links 404.
         "WEBSITE_ORIGIN": "https://REPLACE_WITH_WEBSITE_ALIAS-website-preview.sortition-usa.workers.dev",
       },
     },

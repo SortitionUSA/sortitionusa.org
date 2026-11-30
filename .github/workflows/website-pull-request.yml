@@ -49,13 +49,11 @@ jobs:
         run: |
           set -euo pipefail
           files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
-          # apps/chapters too: a chapters preview links to this branch's website
-          # preview (its WEBSITE_ORIGIN), so the branch needs one.
-          if grep -qE '^(apps/website/|apps/chapters/|packages/astro/|packages/skins/|packages/database/|\.github/workflows/_?(website|database|chapters)-)' <<< "$files"; then
+          if grep -qE '^(apps/website/|packages/astro/|packages/skins/|packages/database/|\.github/workflows/_?(website|database)-)' <<< "$files"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
-            echo "Nothing the website builds from or the chapters preview links to changed; skipping its validation and preview."
+            echo "Nothing the website builds from changed; skipping its validation and preview."
           fi
 
   validate:

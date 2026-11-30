@@ -1,21 +1,23 @@
 ---
 import Base from "../layouts/Base.astro";
 import Portrait from "../components/Portrait.astro";
-import social from "../data/social.json";
-import { SQUARESPACE } from "../lib/squarespace";
+import social from "@sortitionusa/astro/organization/social.json";
+import { SQUARESPACE } from "@sortitionusa/astro/organization/squarespace";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
 ---
 
 <Base title="Subscribe | Sortition USA">
-  <h1>Subscribe</h1>
+  <Heading level={1}>Subscribe</Heading>
 
   <section>
-    <h2>Newsletter</h2>
+    <Heading level={2}>Newsletter</Heading>
     <p>News and updates from Sortition USA, by email.</p>
-    <p><a class="button" href={`${SQUARESPACE}/newsletter`}>Sign up for the newsletter</a></p>
+    <p><Button href={`${SQUARESPACE}/newsletter`}>Sign up for the newsletter</Button></p>
   </section>
 
   <section>
-    <h2>Socials</h2>
+    <Heading level={2}>Socials</Heading>
     {
       social
         .filter((link) => link.href)
@@ -27,12 +29,12 @@ import { SQUARESPACE } from "../lib/squarespace";
               </svg>
             </Portrait>
             <div>
-              <h3>{label}</h3>
+              <Heading level={3}>{label}</Heading>
               <p>{about}</p>
               <p>
-                <a class="button" href={href!}>
+                <Button href={href!}>
                   {action} on {label.replace(" group", "")}
-                </a>
+                </Button>
               </p>
             </div>
           </article>

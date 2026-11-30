@@ -1,12 +1,16 @@
 ---
-import Link from "./Link.astro";
-import NavMenu from "./NavMenu.astro";
+import Header from "@sortitionusa/astro/layouts/website/Header.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
+import { DEFAULT_SKIN } from "../tokens";
 import { accessibleAdminNav } from "../../lib/rbac/authorize";
 import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
 
 /**
- * The bar above a chapter's public page: the chapter's own navigation, and the
- * way back to the admin side for anyone who has one.
+ * The bar above a chapter's public page, in the website's style: the
+ * Sortition USA mark, leading to the main website, the chapter's own name — the way home, and on the home
+ * page the only place it shows — its navigation, and the way back to the admin
+ * side for anyone who has one.
  *
  * The admin link is offered only to someone an admin page would actually let
  * in — asked the same way each of those pages asks it, so the header can't
@@ -16,71 +20,24 @@ import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
  * dashboard — so on anything but a chapter it renders as nothing rather than
  * as an empty strip.
  */
-const { tenant, roles, user } = Astro.locals;
+const { tenant, roles, user, origins } = Astro.locals;
 
 const chapter = tenant.kind === "chapter" ? tenant.chapter : null;
 
 /** Where this viewer's admin area is, or null if they haven't got one. */
 const adminHref = user && chapter && accessibleAdminNav(roles, chapter.id).length > 0 ? "/admin" : null;
-const here = Astro.url.pathname;
-
-/*
- * The chapter's name is the way home from every page except the home page,
- * where the hero repeats it a few hundred pixels lower down. Printing it twice
- * is how a header stops reading as navigation and starts reading as a title
- * that got stuck to the top of the screen.
- */
-const showHomeLink = here !== "/";
 ---
 
 {
   chapter && (
-    <header class="site-header">
-      {showHomeLink && (
-        <Link href="/" class="site-title">
-          {chapter.display_name}
-        </Link>
-      )}
+    <Header
+      skin={DEFAULT_SKIN}
+      home={`${origins.website()}/`}
+      homeLabel="Sortition USA"
+      title={chapter.display_name}
+    >
       <NavMenu label="Chapter" items={CHAPTER_NAV} direction="row" />
-      {adminHref && (
-        <div class="site-header-actions">
-          <Link href={adminHref}>Admin</Link>
-        </div>
-      )}
-    </header>
+      {adminHref && <Link href={adminHref}>Admin</Link>}
+    </Header>
   )
 }
-
-<style>
-  .site-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
-    font-size: var(--font-size-sm);
-    padding: var(--space-3) var(--space-4);
-  }
-
-  /* Keeps the admin link at the right end */
-  .site-header-actions {
-    margin-left: auto;
-  }
-
-  /* The name is the chapter's own, so it is set in the display face like the
-     headings are — but at body size, because it names the site rather than the
-     page. */
-  .site-title {
-    font-family: var(--font-head);
-    font-weight: 700;
-    font-size: var(--font-size-base);
-    letter-spacing: var(--letter-spacing-heading);
-    color: var(--color-text);
-  }
-
-  @media (max-width: 640px) {
-    .site-header {
-      padding: var(--space-3);
-    }
-  }
-</style>

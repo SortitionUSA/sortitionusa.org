@@ -14,9 +14,9 @@
 import { actions } from "astro:actions";
 import type { EventRow } from "../../lib/db/types";
 import { expandOccurrences } from "../../lib/events/occurrences";
-import Card from "./Card.astro";
-import Heading from "./Heading.astro";
-import Button from "./Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
 
 interface Props {
   events: EventRow[];

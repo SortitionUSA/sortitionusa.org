@@ -1,0 +1,102 @@
+---
+/**
+ * The website style's header: a dark band, the skin's dark logo linking home
+ * with the site's own name beside it when it has one (`title`, linking to
+ * `titleHref`), and at the far end whatever the page puts in the slot — a
+ * <NavMenu direction="row">, and any links or forms. The band runs full width;
+ * its contents line up with the page's.
+ */
+import Link from "../../components/Link.astro";
+import SkinLogo from "../../skins/SkinLogo.astro";
+
+interface Props {
+  skin: string;
+  home?: string;
+  homeLabel?: string;
+  title?: string;
+  titleHref?: string;
+}
+
+const { skin, home = "/", homeLabel = "Sortition USA home", title, titleHref = "/" } = Astro.props;
+---
+
+<header class="site-header">
+  <div class="site-brand">
+    <Link href={home} class="site-logo">
+      <SkinLogo skin={skin} file="logo-horizontal-dark.svg" alt={homeLabel} />
+    </Link>
+    {
+      title && (
+        <Link href={titleHref} class="site-title">
+          {title}
+        </Link>
+      )
+    }
+  </div>
+  <div class="site-header-content">
+    <slot />
+  </div>
+</header>
+
+<style>
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    padding: var(--space-3) max(var(--space-3), calc((100% - var(--width-page)) / 2 + var(--space-3)));
+    border-bottom: 1px solid var(--color-chrome-border);
+    background: var(--color-chrome);
+    color: var(--color-chrome-text);
+    /* The dark logo has an 8-unit margin of its own on a 64-unit-high logo, so
+       3.75rem draws the logo itself at 3rem. */
+    --logo-height: 3.75rem;
+  }
+
+  /* The logo and the site's own name, together at the start of the band; the
+     page's links take the far end. */
+  .site-brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .site-header-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  /* The band's links — its own, and a nav's top level — in the band's colors.
+     A dropdown's panel keeps its own. */
+  .site-title,
+  .site-header-content > :global(a),
+  .site-header :global(.nav-menu > ul > li > a),
+  .site-header :global(.nav-menu summary) {
+    color: var(--color-chrome-text);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .site-title:hover,
+  .site-header-content > :global(a:hover),
+  .site-header :global(.nav-menu > ul > li > a:hover),
+  .site-header :global(.nav-menu summary:hover) {
+    color: var(--color-accent-light);
+  }
+
+  /* The page you're on, marked in the header's own accent. */
+  .site-header :global(.nav-menu a[aria-current="page"]) {
+    color: var(--color-accent-light);
+  }
+
+  /* The site's own name is set in the head face, like a heading, a step above
+     the links beside it: it names the site rather than a page. */
+  .site-title {
+    font-family: var(--font-head);
+    font-size: var(--font-size-lg);
+    letter-spacing: var(--letter-spacing-heading);
+  }
+</style>

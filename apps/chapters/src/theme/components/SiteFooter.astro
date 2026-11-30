@@ -1,193 +1,26 @@
 ---
-import Link from "./Link.astro";
-import NavMenu from "./NavMenu.astro";
-import { DEFAULT_SKIN } from "../tokens";
+import OrganizationFooter from "@sortitionusa/astro/layouts/website/OrganizationFooter.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 
 /**
- * The band at the foot of a chapter's public pages.
- *
- * It is the marketing site's footer, rebuilt: the same four groups in the same
- * order — the mark and the organization's sections, the paragraph saying what
- * Sortition USA is, the legal links, and how to get in touch — so a visitor
- * who arrived from sortitionusa.org finds the same things in the same places.
- * The values are ours (docs/design-system.md), because a footer set in the
- * Squarespace chrome's type and colour would be the one part of the page that
- * didn't match the rest of it.
+ * The band at the foot of a chapter's public pages: the website's own footer,
+ * its links reaching the website from here, and then what only a chapter adds —
+ * the way to every chapter, and the chapter's own name, so the band says whose
+ * site this is even at the bottom of a long page.
  */
-
-/* The marketing site's own sections, in its own order. */
-const ORGANIZATION_LINKS = [
-  { href: "https://sortitionusa.org/learn-page", label: "Learn" },
-  { href: "https://sortitionusa.org/about", label: "About us" },
-  { href: "https://sortitionusa.org/donate", label: "Donate" },
-  { href: "https://sortitionusa.substack.com", label: "Substack" },
-];
-
-/* "Join Sortition USA", not the reference's bare "Sign up": a chapter page
- * carries its own Join us button, and two unqualified sign-ups pointing at
- * different organizations is how someone joins the wrong one. */
-const CONTACT_LINKS = [
-  { href: "https://sortitionusa.org/contact", label: "Contact" },
-  { href: "https://sortitionusa.org/members", label: "Membership" },
-  { href: "https://sortitionusa.org/join", label: "Join Sortition USA" },
-];
-
 const { tenant, origins } = Astro.locals;
 
-/* The chapter map is the main website's, and public, so every reader gets the
- * link. */
-const mapUrl = `${origins.website()}/chapters`;
-
-/** Where a chapter's own name sits in the footer, so the band says whose site
- * this is even at the bottom of a long page. */
+const website = origins.website();
 const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : null;
 ---
 
-<footer class="site-footer">
-  <div class="footer-inner">
-    <div class="footer-brand">
-      <Link href="https://sortitionusa.org" class="footer-logo">
-        <img
-          src={`/skins/${DEFAULT_SKIN}/logo-horizontal.svg`}
-          data-skin-image="logo-horizontal.svg"
-          alt="Sortition USA"
-          width="312"
-          height="64"
-        />
-      </Link>
-      <Link href={mapUrl}>See all Sortition USA chapters</Link>
-    </div>
-
-    <div class="footer-column">
-      <NavMenu label="Sortition USA" items={ORGANIZATION_LINKS} />
-    </div>
-
-    <div class="footer-about">
-      <p>
-        <strong>Sortition USA</strong> (formerly Democracy without Elections) is a{" "}
-        <Link href="https://sortitionusa.org/about">member-run</Link> 501(c)(3) nonprofit that promotes the use
-        of democratic lotteries. In a democratic lottery, legislatures or groups of leaders are selected by lottery
-        from the common people.
-      </p>
-      <p class="footer-legal">
-        <Link href="https://sortitionusa.org/code-of-conduct">Read our code of conduct</Link>
-        <Link href="https://sortitionusa.org/privacy-policy">Privacy policy</Link>
-      </p>
-    </div>
-
-    <div class="footer-column">
-      <NavMenu label="Get in touch" items={CONTACT_LINKS} />
-    </div>
-  </div>
-
+<OrganizationFooter website={website}>
+  <Link href={`${website}/chapters`}>See all Sortition USA chapters</Link>
   {chapterName && <p class="footer-chapter">{chapterName}</p>}
-</footer>
+</OrganizationFooter>
 
 <style>
-  /*
-    A pale wash of the chapter's own accent, full-bleed, with a hairline above
-    it. The reference's footer is a light band rather than a dark one, and the
-    wash is how a band separates from the cream page here without introducing
-    a fifth surface colour — --color-accent-soft is already the pale-hue token
-    every accent defines (src/theme/palette.ts).
-  */
-  .site-footer {
-    background: var(--color-accent-soft);
-    border-top: 1px solid var(--color-border);
-    padding: var(--space-5) var(--space-4) var(--space-4);
-    font-size: var(--font-size-sm);
-  }
-
-  /*
-    Wider than --width-text: the reference runs its footer to the full page
-    gutter, and four columns inside the text column would be four narrow ones.
-  */
-  .footer-inner {
-    max-width: var(--width-page);
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: 1fr 1fr 2fr 1fr;
-    gap: var(--space-5) var(--space-4);
-    align-items: start;
-  }
-
-  .footer-brand,
-  .footer-column {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-  }
-
-  .footer-logo {
-    display: block;
-    line-height: 0;
-    margin-bottom: var(--space-2);
-  }
-
-  /* A height of its own: the logo is an SVG with a viewBox and no size. */
-  .footer-logo img {
-    display: block;
-    width: auto;
-    height: 3rem;
-    max-width: 100%;
-  }
-
-  /* The link runs carry the footer: standing alone in a column, at this size,
-     the accent colour alone leaves them lighter than the paragraph beside
-     them. */
-  .footer-inner :global(a) {
-    font-weight: 600;
-  }
-
-  .footer-about p {
-    margin: 0 0 var(--space-3);
-    max-width: 52ch;
-  }
-
-  /* Mid-sentence, colour alone isn't an affordance. It also declines the weight the link runs take: bolding a
-     word inside a sentence reads as emphasis rather than as a link. The legal
-     pair below is a run of links rather than prose, so it stays with them. */
-  .footer-about p:not(.footer-legal) :global(a) {
-    text-decoration: underline;
-    font-weight: inherit;
-  }
-
-  .footer-legal {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-  }
-
   .footer-chapter {
-    max-width: var(--width-page);
-    margin: var(--space-5) auto 0;
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-border);
-    color: var(--color-text-muted);
-  }
-
-  /* Two columns before one: at tablet width four columns leave the paragraph
-     too narrow to read, and a single column leaves the link groups stranded
-     under a screen of whitespace. */
-  @media (max-width: 900px) {
-    .footer-inner {
-      grid-template-columns: 1fr 1fr;
-    }
-
-    .footer-about {
-      grid-column: 1 / -1;
-      order: -1;
-    }
-  }
-
-  @media (max-width: 560px) {
-    .footer-inner {
-      grid-template-columns: 1fr;
-    }
-
-    .site-footer {
-      padding: var(--space-5) var(--space-3) var(--space-4);
-    }
+    font-family: var(--font-head);
   }
 </style>

@@ -2,7 +2,7 @@
 import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import Button from "../../theme/components/Button.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
 import { can, requireCapability } from "../../lib/rbac/authorize";
 import { BRAND_PALETTE } from "../../theme/palette";
 import { parseRichTextJson } from "../../lib/richtext/schema";
@@ -30,15 +30,15 @@ import {
   MAX_LINK_URL_LENGTH,
   readChapterLinks,
 } from "../../lib/chapters/links";
-import Heading from "../../theme/components/Heading.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
 import ChapterLinkIcon from "../../theme/components/ChapterLinkIcon.astro";
-import FieldRow from "../../theme/components/FieldRow.astro";
-import Link from "../../theme/components/Link.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 import Combobox from "../../theme/components/Combobox.astro";
-import Field from "../../theme/components/Field.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
 import Reveal from "../../theme/components/Reveal.astro";
-import TextArea from "../../theme/components/TextArea.astro";
-import TextInput from "../../theme/components/TextInput.astro";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.design.view");
@@ -446,7 +446,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
   }
 
   /*
-   * The surface wears the form-control skin (src/theme/components/field.css)
+   * The surface wears the form-control skin (packages/astro/src/components/field.css)
    * without being able to use it: the toolbar is a sibling the client script
    * inserts above this box, so the two share one border between them and the
    * radius is split across the pair. What it can match is everything else —

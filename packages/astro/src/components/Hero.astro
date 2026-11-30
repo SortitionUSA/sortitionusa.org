@@ -3,14 +3,16 @@ import Heading from "./Heading.astro";
 interface Props {
   heading: string;
   imageUrl?: string | null;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
 }
 
-const { heading, imageUrl } = Astro.props;
+const { heading, imageUrl, ...rest } = Astro.props;
 ---
 
-<section class="hero">
+<section class="hero" {...rest}>
   {imageUrl && <img src={imageUrl} alt="" class="hero-image" />}
-  <div class="hero-content container">
+  <div class="hero-content">
     <Heading level={1}>{heading}</Heading>
     <slot />
   </div>
@@ -36,6 +38,8 @@ const { heading, imageUrl } = Astro.props;
   }
 
   .hero-content {
+    max-width: var(--width-text);
+    margin: 0 auto;
     padding: var(--space-5) var(--space-4);
   }
 

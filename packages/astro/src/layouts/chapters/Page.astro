@@ -1,0 +1,37 @@
+---
+/**
+ * A page in the chapter sites' original style: a light bar, the page's own
+ * sections on the tinted ground, and a footer band in the accent's wash —
+ * ./Header.astro and ./Footer.astro, in the `header` and `footer` slots. The
+ * content takes its own width; `.container` and `.container-narrow` are the
+ * columns. The website style (../website/Page.astro) is the one in use; this
+ * one is kept so either site can be put in either style.
+ */
+import Document from "../Document.astro";
+import type { DocumentProps } from "../document";
+
+type Props = DocumentProps;
+---
+
+<Document {...Astro.props as Props}>
+  <slot name="head" slot="head" />
+  <div class="page">
+    <slot name="header" />
+    <div class="page-body">
+      <slot />
+    </div>
+    <slot name="footer" />
+  </div>
+</Document>
+
+<style>
+  .page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .page-body {
+    flex: 1;
+  }
+</style>

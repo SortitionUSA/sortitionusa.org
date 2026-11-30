@@ -8,7 +8,7 @@
  * belonging to the browser rather than to us.
  */
 @import "flatpickr/dist/flatpickr.min.css";
-@import "./field.css";
+@import "@sortitionusa/astro/components/field.css";
 
 .flatpickr-calendar {
   background: var(--color-surface);

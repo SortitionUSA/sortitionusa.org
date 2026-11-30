@@ -1,0 +1,31 @@
+---
+/**
+ * The HTML document every page is, in either style: the skin's stylesheet and
+ * the base element styles, and (while skins are being tested) the testing
+ * banner. `style` sets custom properties on <html> — a page's own accent, say —
+ * as an attribute, because a strict style-src refuses an inline <style>.
+ */
+import "../styles/base.css";
+import SkinHead from "../skins/SkinHead.astro";
+import SkinTester from "../skins/SkinTester.astro";
+import type { DocumentProps } from "./document";
+
+type Props = DocumentProps;
+
+const { title, skin, style, skinTester = true, skinGallery } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-skin={skin} style={style}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <SkinHead skin={skin} />
+    <slot name="head" />
+  </head>
+  <body>
+    {skinTester && <SkinTester skin={skin} gallery={skinGallery} />}
+    <slot />
+  </body>
+</html>

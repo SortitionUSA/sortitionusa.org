@@ -4,7 +4,9 @@ import Portrait from "../components/Portrait.astro";
 import ChapterMap from "../components/ChapterMap.astro";
 import { getChapters, levelDot, type Chapter } from "../lib/chapters";
 import { STATE_OUTLINES } from "../lib/statePaths";
-
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 const stateName = (code: string) => STATE_OUTLINES.find((state) => state.code === code)?.name;
 
 const chapters = await getChapters();
@@ -29,7 +31,7 @@ const listed = [
 ---
 
 <Base title="Chapters | Sortition USA">
-  <h1>Chapters</h1>
+  <Heading level={1}>Chapters</Heading>
   <p>Select a state to see its chapter.</p>
 
   <!-- Sections show when targeted, from the map or from the list of chapters under it. -->
@@ -39,14 +41,14 @@ const listed = [
     {
       listed.map(({ chapter, href, label, above }) => (
         <li>
-          <a href={href}>
+          <Link href={href}>
             {above && <small>{above}</small>}
             <span>{label ?? chapter.name}</span>
             <span class="level" style={levelDot(chapter.level)}>
               <i />
               {chapter.level}
             </span>
-          </a>
+          </Link>
         </li>
       ))
     }
@@ -61,13 +63,13 @@ const listed = [
         {list.map(({ name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
           <Fragment>
             {/* A state chapter is known by its state. */}
-            <h2>{scope === "state" ? (stateName(state) ?? name) : name}</h2>
+            <Heading level={2}>{scope === "state" ? (stateName(state) ?? name) : name}</Heading>
             {scope === "local" && <p>{`Local chapter${locality ? ` · ${locality}` : ""}`}</p>}
-            <h3>Level</h3>
+            <Heading level={3}>Level</Heading>
             <p>{level}</p>
-            {goal && <h3>Current goal</h3>}
+            {goal && <Heading level={3}>Current goal</Heading>}
             {goal && <p>{goal}</p>}
-            {cochairs.length > 0 && <h3>Co-chairs</h3>}
+            {cochairs.length > 0 && <Heading level={3}>Co-chairs</Heading>}
             {cochairs.length > 0 && (
               <ul class="cochairs">
                 {cochairs.map(({ name, photo }, index) => (
@@ -78,22 +80,20 @@ const listed = [
                 ))}
               </ul>
             )}
-            <h3>Get involved</h3>
+            <Heading level={3}>Get involved</Heading>
             {membersOnly && <p>This chapter shares its details with members only.</p>}
             <p>
-              <a href={site}>Visit the chapter's site</a>
+              <Link href={site}>Visit the chapter's site</Link>
               {links.map(({ label, url }) => (
                 <>
                   {" · "}
-                  <a href={url}>{label}</a>
+                  <Link href={url}>{label}</Link>
                 </>
               ))}
             </p>
             {level !== "Local Partner" && (
               <p>
-                <a class="button" href={`/donate?${new URLSearchParams({ chapter: name })}`}>
-                  Sponsor {name}
-                </a>
+                <Button href={`/donate?${new URLSearchParams({ chapter: name })}`}>Sponsor {name}</Button>
               </p>
             )}
           </Fragment>

@@ -1,18 +1,21 @@
 ---
-// TEMPORARY: shows what each skin defines, for comparison.
 import { GRAYS } from "@sortitionusa/astro/skins/index";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+// TEMPORARY: shows what each skin defines, for comparison.
 
 const shades = ["-dark", "", "-light", "-lightest"];
 const grays = GRAYS;
 ---
 
 <section>
-  <h2>Header 2</h2>
-  <h3>Header 3</h3>
-  <p>Body text with <strong>bold</strong> and <a href="#">a link</a>.</p>
+  <Heading level={2}>Header 2</Heading>
+  <Heading level={3}>Header 3</Heading>
+  <p>Body text with <strong>bold</strong> and <Link href="#">a link</Link>.</p>
   <p>
-    <a class="button" href="#">Button</a>{" "}
-    <a class="button secondary" href="#">Secondary button</a>
+    <Button href="#">Button</Button>{" "}
+    <Button variant="secondary" href="#">Secondary button</Button>
   </p>
   {
     [1, 2, 3, 4, 5].map((n) => (
@@ -29,7 +32,7 @@ const grays = GRAYS;
 <style>
   .swatches {
     display: flex;
-    margin-bottom: 0.5rem;
+    margin-bottom: var(--space-2);
   }
   .swatches i {
     flex: 1;

@@ -1,0 +1,39 @@
+# The wiki locally: the same image the Worker runs, against a throwaway
+# MariaDB in place of MariaDB Cloud. `npm run dev` starts it at
+# http://localhost:8080; `docker compose down -v` forgets its database.
+services:
+  database:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: wiki
+      MARIADB_USER: wiki
+      MARIADB_PASSWORD: local-only
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 30
+
+  wiki:
+    build: .
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      DEPLOYMENT: local
+      WIKI_SERVER: http://localhost:8080
+      WIKI_SECRET_KEY: local-only-not-a-secret-local-only-not-a-secret-0000
+      WIKI_DB_SERVER: database
+      WIKI_DB_NAME: wiki
+      WIKI_DB_USER: wiki
+      WIKI_DB_PASSWORD: local-only
+      WIKI_DB_SSL: "false"
+      WIKI_ADMIN_USER: Admin
+      WIKI_ADMIN_PASSWORD: local-only-password
+
+volumes:
+  database:

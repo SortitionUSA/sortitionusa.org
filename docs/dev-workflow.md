@@ -33,6 +33,7 @@ Run each command from the directory it belongs to.
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `apps/chapters`                 | `npm run ci`; `npm run test:e2e` unless the change can't reach a page or a response                                     |
 | `apps/website`                  | `npm run ci`; `npm run test:e2e` unless the change can't reach a page                                                   |
+| `apps/wiki`                     | `npm run ci`; `npm run test:smoke`, which needs Docker, unless the change can't reach the container                     |
 | `packages/database`             | its `npm run ci`, then both apps' `npm run ci` and e2e — both read the database                                         |
 | `packages/skins`                | its `npm run ci`, then the `ci` and e2e of every app that draws skins                                                   |
 | `packages/astro`                | the `ci` and e2e of every app that imports it                                                                           |

@@ -1,0 +1,48 @@
+# Validates every pull request that touches the wiki. There is no preview: a
+# preview would need a database of its own, and the image it would run is the
+# one the smoke test has already installed and loaded.
+name: Wiki · Pull request
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: wiki-pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs on every pull request rather than filtering the trigger by path, so
+  # that a required check on a PR touching only another project reports
+  # success instead of staying pending forever.
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - id: diff
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          if grep -qE '^(apps/wiki/|\.github/workflows/_?wiki-)' <<< "$files"; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing the wiki builds from changed; skipping its validation."
+          fi
+
+  validate:
+    name: Validate
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    uses: ./.github/workflows/_wiki-validate.yml

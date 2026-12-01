@@ -8,6 +8,7 @@ project's paths, and documents itself in the project's own docs.
 | ------------------------- | --------------------------------------------- | ---------------------------------------------------------- |
 | `chapters-`, `_chapters-` | [apps/chapters](../../apps/chapters/)         | [docs/workflows.md](../../apps/chapters/docs/workflows.md) |
 | `website-`, `_website-`   | [apps/website](../../apps/website/)           | [README.md](../../apps/website/README.md#ci-and-previews)  |
+| `wiki-`, `_wiki-`         | [apps/wiki](../../apps/wiki/)                 | [README.md](../../apps/wiki/README.md#ci-and-deploys)      |
 | `skins-`                  | [packages/skins](../../packages/skins/)       | [README.md](../../packages/skins/README.md)                |
 | `astro-`                  | [packages/astro](../../packages/astro/)       | [README.md](../../packages/astro/README.md)                |
 | `database-`, `_database-` | [packages/database](../../packages/database/) | [README.md](../../packages/database/README.md)             |
@@ -20,7 +21,9 @@ database's part first, then each project's, in one run under one concurrency
 group, because the schema must be in place before any project's code or data
 that needs it. Bootstrap only adds what an environment lacks and modifies
 nothing, so it is safe to run again. A project's own `_<project>-*.yml` does only that project's
-part, and the database's `_database-*.yml` only the database's.
+part, and the database's `_database-*.yml` only the database's. The wiki reads
+nothing of the shared database, so it deploys from its own
+`wiki-deploy-staging.yml` instead.
 
 A leading underscore marks a reusable workflow, called with `uses:` and never
 triggered on its own.

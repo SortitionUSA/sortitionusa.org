@@ -1,0 +1,80 @@
+# Deploys the wiki to staging. Its own workflow rather than a job in
+# deploy-staging.yml, which orders the projects that read the shared D1
+# database behind its migrations: the wiki reads none of it, and migrates its
+# own MariaDB from inside the container (apps/wiki/container/start.sh).
+name: Wiki · Deploy to staging
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - apps/wiki/**
+      - .github/workflows/*wiki-*
+  # Lets you redeploy the current main without an empty commit.
+  workflow_dispatch:
+
+# Never cancelled, so a deploy isn't cut off halfway through a container
+# rollout; a newer push waits its turn instead.
+concurrency:
+  group: wiki-deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  deployments: write
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+  # WIKI_SERVER in apps/wiki/wrangler.jsonc.
+  WIKI_URL: https://wiki.sortitionusa.dev
+
+jobs:
+  validate:
+    name: Validate
+    uses: ./.github/workflows/_wiki-validate.yml
+
+  deploy:
+    name: Deploy to staging
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # CLOUDFLARE_API_TOKEN lives on this GitHub Environment, or at repository
+    # level. The wiki's own secrets are the Worker's, set once with
+    # `wrangler secret put` (apps/wiki/README.md), and never pass through here.
+    environment:
+      name: wiki-staging
+      url: ${{ env.WIKI_URL }}
+    defaults:
+      run:
+        working-directory: apps/wiki
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: apps/wiki/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/wiki/package-lock.json
+
+      - run: npm ci
+
+      # Builds the image with the runner's Docker, pushes it to Cloudflare's
+      # registry, and rolls the container out behind the Worker.
+      - name: Deploy Worker and container
+        run: npx wrangler deploy --env staging
+
+      - name: Summarise
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "### Wiki deployed to \`staging\`"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| URL | $WIKI_URL |"
+            echo "| Commit | \`$GITHUB_SHA\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

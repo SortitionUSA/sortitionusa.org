@@ -9,6 +9,7 @@ commands from its own directory.
 | ---------------------------------- | --------------------------------------------------------------------------------------- |
 | [apps/chapters](../apps/chapters/) | Every local chapter's site (`<slug>.sortitionusa.org`) and the global admin (Astro, D1) |
 | [apps/website](../apps/website/)   | The main website at the bare domain (static Astro)                                      |
+| [apps/wiki](../apps/wiki/)         | The wiki at `wiki.<domain>` (MediaWiki in a Cloudflare Container, MariaDB)              |
 
 What more than one project uses lives under `packages/`, in a form any of them
 can read ([code-style.md](code-style.md#shared-data-is-data)). A package checks
@@ -30,4 +31,5 @@ its own paths, and use GitHub Environments and concurrency groups prefixed the
 same way, since both belong to the whole repository. The staging and
 production deploys are the exception: one workflow per environment deploys the
 shared database and then every project that reads it
-([.github/workflows/README.md](../.github/workflows/README.md)).
+([.github/workflows/README.md](../.github/workflows/README.md)). The wiki
+reads none of it, so it deploys from its own workflow.

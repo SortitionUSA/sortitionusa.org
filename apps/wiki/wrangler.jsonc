@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Nothing deploys from the top level: CI always passes `--env`. Locally the
+  // wiki runs under Docker Compose (compose.yaml), not wrangler.
+  "name": "wiki-dev",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "preview_urls": false,
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  "env": {
+    // `containers`, `durable_objects` and `vars` are non-inheritable, so each
+    // environment states them in full.
+    "staging": {
+      "name": "wiki-staging",
+      // More specific than chapters-staging's `*.sortitionusa.dev/*`, and
+      // Cloudflare routes a request to the most specific pattern that
+      // matches. `wiki` is a reserved chapter slug
+      // (apps/chapters/src/lib/chapters/reservedSlugs.ts), so no chapter
+      // can be shadowed by it. Needs a proxied DNS record for the host.
+      "routes": [{ "pattern": "wiki.sortitionusa.dev/*", "zone_name": "sortitionusa.dev" }],
+      "containers": [
+        {
+          "class_name": "Wiki",
+          "image": "./Dockerfile",
+          "instance_type": "basic",
+          // One at a time: see src/index.ts.
+          "max_instances": 1,
+        },
+      ],
+      "durable_objects": { "bindings": [{ "name": "WIKI", "class_name": "Wiki" }] },
+      "vars": {
+        "DEPLOYMENT": "staging",
+        "WIKI_SERVER": "https://wiki.sortitionusa.dev",
+        // Staging's own Resend domain, as chapters-staging uses.
+        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.dev",
+      },
+    },
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Wiki"] }],
+}

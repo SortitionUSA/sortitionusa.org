@@ -35,7 +35,7 @@ is a token.
 
 A skin's palette is five color groups, each in four shades (`--color-1-dark`,
 `--color-1`, `--color-1-light`, `--color-1-lightest`), plus a faded version of
-the dark shade (`--color-1-faded`, at the `opacity.faded` token) for a large
+the dark shade (`--color-1-dark-faded`, at the `opacity.faded` token) for a large
 fill that would otherwise be heavy, like a state on the chapter map; and
 fifteen grays (`--ink` to `--white`). Components mostly don't read those. They read roles,
 which `ROLES` in `packages/astro/src/skins/files.ts` points at the palette the

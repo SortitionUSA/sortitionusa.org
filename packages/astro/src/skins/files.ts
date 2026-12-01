@@ -90,7 +90,7 @@ export const groupVariable = (group: number, shade: Shade) =>
 
 // A group's dark shade at the `opacity.faded` token, for a large fill of it that would
 // otherwise be heavy: a state on the chapter map, say.
-export const fadedVariable = (group: number) => `--color-${group}-faded`;
+export const darkFadedVariable = (group: number) => `--color-${group}-dark-faded`;
 
 const refVariable = (ref: Ref) => (typeof ref === "string" ? `--${ref}` : groupVariable(...ref));
 
@@ -226,7 +226,7 @@ export function skinCss(skin: Skin, tokens: Tokens): string {
     [
       `  /* Color ${i + 1}: ${group.name} */`,
       ...SHADES.map((shade) => `  ${groupVariable(i + 1, shade)}: ${group[shade]};`),
-      `  ${fadedVariable(i + 1)}: color-mix(in srgb, var(${groupVariable(i + 1, "dark")}) var(--opacity-faded), transparent);`,
+      `  ${darkFadedVariable(i + 1)}: color-mix(in srgb, var(${groupVariable(i + 1, "dark")}) var(--opacity-faded), transparent);`,
     ].join("\n"),
   );
   const declarations = (entries: [string, string][]) =>

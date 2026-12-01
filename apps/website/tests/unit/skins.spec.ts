@@ -52,7 +52,7 @@ describe("the skins in packages/skins", () => {
     const ownVariables = new Set([...code.matchAll(/(--[a-z0-9-]+):/g)].map(([, name]) => name));
     const read = new Set([...code.matchAll(/var\((--[a-z0-9-]+)\)/g)].map(([, name]) => name));
     // Portrait.astro and the chapter map pick a group by number.
-    for (const n of [1, 2, 3, 4, 5]) read.add(`--color-${n}-dark`).add(`--color-${n}-faded`);
+    for (const n of [1, 2, 3, 4, 5]) read.add(`--color-${n}-dark`).add(`--color-${n}-dark-faded`);
 
     const defined = new Set([...skinCss(skin, tokens).matchAll(/(--[a-z0-9-]+):/g)].map(([, name]) => name));
     const missing = [...read].filter((name) => !defined.has(name) && !ownVariables.has(name));

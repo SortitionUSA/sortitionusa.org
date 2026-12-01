@@ -16,6 +16,8 @@ const PASSED = [
   "WIKI_DB_USER",
   "WIKI_DB_PASSWORD",
   "WIKI_DB_SSL",
+  "WIKI_OIDC_ISSUER",
+  "WIKI_OIDC_CLIENT_SECRET",
   // Read only by the install, so they can be deleted once it has run.
   "WIKI_ADMIN_USER",
   "WIKI_ADMIN_PASSWORD",

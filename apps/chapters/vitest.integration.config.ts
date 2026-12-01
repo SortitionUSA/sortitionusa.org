@@ -8,6 +8,9 @@ export default defineConfig({
   plugins: [
     cloudflareTest(async () => ({
       wrangler: { configPath: "./wrangler.jsonc" },
+      // wrangler.jsonc's `main` is Astro's Worker, which can't load outside
+      // an Astro build; see the stand-in for what it keeps.
+      main: "./tests/helpers/test-worker.ts",
       miniflare: {
         bindings: {
           // cloudflare:test's applyD1Migrations() needs the parsed migrations
@@ -19,6 +22,10 @@ export default defineConfig({
           // Lets requestMagicLink()'s debugCapture path (see
           // src/pages/api/auth/magic-link.ts) skip real email sending here.
           ENABLE_DEV_TENANT_HEADER: "true",
+          // Makes the wiki a client of the OpenID Connect provider, as
+          // staging and production do (src/lib/oidc/clients.ts).
+          WIKI_ORIGIN: "https://wiki.sortitionusa.org",
+          WIKI_OIDC_CLIENT_SECRET: "integration-test-client-secret",
         },
       },
     })),

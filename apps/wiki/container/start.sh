@@ -40,11 +40,12 @@ migrate() {
 			$([ "${WIKI_DB_SSL:-true}" = "true" ] && echo --dbssl) \
 			--pass "$WIKI_ADMIN_PASSWORD" \
 			wiki "$WIKI_ADMIN_USER"
-	else
-		updated=$(sql "SELECT 1 AS done FROM updatelog WHERE ul_key = '$stamp'")
-		if [ "$updated" = "[]" ]; then
-			php maintenance/run.php update --quick
-		fi
+	fi
+	# After an install too: install.php makes MediaWiki's own tables, and
+	# update.php adds the extensions' (OpenIDConnect's, for one).
+	updated=$(sql "SELECT 1 AS done FROM updatelog WHERE ul_key = '$stamp'")
+	if [ "$updated" = "[]" ]; then
+		php maintenance/run.php update --quick
 	fi
 	sql "INSERT IGNORE INTO updatelog (ul_key) VALUES ('$stamp')" >/dev/null
 	echo "wiki-start: the database is up to date."

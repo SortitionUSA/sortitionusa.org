@@ -16,8 +16,9 @@ npm run test:smoke  # builds the image, installs it against an empty database, l
 npm run lint:fix    # Prettier --write
 ```
 
-Locally the administrator is `Admin` with the password `local-only-password`
-(`compose.yaml`). `docker compose down -v` forgets the local database, and the
+Locally there is no chapters to sign in through, so the install's
+administrator logs in with a password: `Admin`, `local-only-password`
+(`compose.yaml`). Deployed, nobody has a password. `docker compose down -v` forgets the local database, and the
 next `npm run dev` installs a fresh one.
 
 ## How it fits together
@@ -45,10 +46,40 @@ start, because it ends by emptying the object cache: a deploy that changes
 the image logs every editor out, and nothing else does. A failed install or
 update stops the container, and the next request tries again.
 
-Anyone can read; only an account can edit, and only an administrator creates
-accounts (`Special:CreateAccount`). Email — password resets, mostly — is sent
-through Resend once the environment has a `RESEND_API_KEY`, and not at all
-until then.
+## Signing in
+
+Everyone signs in through chapters, which is the wiki's OpenID Connect
+provider (apps/chapters, `docs/auth.md`, "Signing in to the wiki"), through
+MediaWiki's PluggableAuth and OpenIDConnect extensions. There are no
+passwords and no sign-up: the login page sends a visitor straight to chapters,
+and chapters lets in only people it gives rights here. A first sign-in makes
+the wiki account, under the person's chapters display name or `Member <id>`.
+
+Anyone can read. Writing belongs to groups, not to having an account, and each
+login's groups are made exactly what chapters says:
+
+| Group             | May                      | From chapters' capability |
+| ----------------- | ------------------------ | ------------------------- |
+| `editor`          | edit the general pages   | `global.wiki.edit`        |
+| `sysop`           | administer the wiki      | `global.wiki.administer`  |
+| `interface-admin` | edit sitewide CSS and JS | `global.wiki.administer`  |
+
+Both of those belong to chapters' global admins today. A login also says which
+chapters' sections someone may edit (`wiki_chapters`, from
+`chapter.wiki.edit`, which chapter admins hold), for when the wiki has chapter
+sections; until then a chapter admin can sign in and edit nothing.
+
+Changes in chapters reach the wiki at the person's next login. There is no
+"keep me logged in", so a wiki session ends after an idle hour and the next
+asks chapters again — but a session in use keeps the groups it started with.
+
+The emailed link has to be opened in the browser the sign-in started in: the
+wiki checks that the answer comes back to the session that asked for it.
+Opened anywhere else, it signs that browser in to chapters, and the wiki
+refuses the answer; starting again from the wiki there then works.
+
+Email is sent through Resend once the environment has a `RESEND_API_KEY`, and
+not at all until then.
 
 ## CI and deploys
 
@@ -121,7 +152,8 @@ Once per environment, staging or production, before its first deploy.
 
    ```sh
    for name in WIKI_DB_SERVER WIKI_DB_NAME WIKI_DB_USER WIKI_DB_PASSWORD \
-               WIKI_SECRET_KEY WIKI_ADMIN_USER WIKI_ADMIN_PASSWORD; do
+               WIKI_SECRET_KEY WIKI_ADMIN_USER WIKI_ADMIN_PASSWORD \
+               WIKI_OIDC_CLIENT_SECRET; do
      npx wrangler secret put "$name" --env staging
    done
    npx wrangler secret put RESEND_API_KEY --env staging  # optional; no email without it
@@ -129,11 +161,15 @@ Once per environment, staging or production, before its first deploy.
 
    `WIKI_DB_SERVER` is `host:port`. `WIKI_SECRET_KEY` signs sessions; make it
    64 hex characters (`openssl rand -hex 32`). `WIKI_ADMIN_USER` and
-   `WIKI_ADMIN_PASSWORD` name the first administrator, and are read only by
-   the install, which happens on the container's first start against the
-   empty database.
+   `WIKI_ADMIN_PASSWORD` are what install.php insists on for a first
+   administrator. Deployed, that account can never log in, since there are
+   no passwords; administrators are chapters' global admins.
+   `WIKI_OIDC_CLIENT_SECRET` is shared with chapters, which needs the same
+   value as its own Worker secret of that name; chapters' `docs/environments.md`
+   says how to put both at once.
 
 Deploy, put the secrets, then visit: the first visit starts the container,
-which installs the wiki in the background. Give it a minute, log in as the
-administrator, and delete `WIKI_ADMIN_USER` and `WIKI_ADMIN_PASSWORD`
-(`npx wrangler secret delete <name> --env staging`), which nothing reads again.
+which installs the wiki in the background. Give it a minute, then log in
+through chapters as a global admin, and delete `WIKI_ADMIN_USER` and
+`WIKI_ADMIN_PASSWORD` (`npx wrangler secret delete <name> --env staging`),
+which nothing reads again.

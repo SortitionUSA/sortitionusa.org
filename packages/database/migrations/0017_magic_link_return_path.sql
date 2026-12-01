@@ -1,0 +1,12 @@
+-- A login started on the global host itself can now ask to come back to a page
+-- there, as one started on a chapter already comes back to the chapter
+-- (migration 0005). The wiki's sign-in is the first: chapters' OpenID Connect
+-- authorization endpoint sends a visitor who isn't signed in to /login, and
+-- they have to land back on it, with the wiki's request intact, once the
+-- emailed link is followed. On the token for 0005's reason: the link may be
+-- opened on another device, where no cookie of this one's would be.
+--
+-- A path on the global host, never a URL: it is checked with safeReturnPath()
+-- when it is stored and again when it is followed, so the most it can name is
+-- another page of ours. Nullable, and ignored by code that predates it.
+ALTER TABLE magic_link_tokens ADD COLUMN return_path TEXT;

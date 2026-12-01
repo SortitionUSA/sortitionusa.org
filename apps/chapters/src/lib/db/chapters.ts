@@ -22,6 +22,18 @@ export async function getChapterBySlugAnyStatus(db: D1Database, slug: string): P
   return row ?? null;
 }
 
+/** The slugs of those of `ids` that are active chapters, in one query. */
+export async function getActiveChapterSlugs(db: D1Database, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT slug FROM chapters WHERE status = 'active' AND id IN (${ids.map(() => "?").join(", ")}) ORDER BY slug`,
+    )
+    .bind(...ids)
+    .all<{ slug: string }>();
+  return results.map((row) => row.slug);
+}
+
 export async function getChapterById(db: D1Database, id: string): Promise<ChapterRow | null> {
   const row = await db.prepare("SELECT * FROM chapters WHERE id = ?").bind(id).first<ChapterRow>();
   return row ?? null;

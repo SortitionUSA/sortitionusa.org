@@ -48,8 +48,9 @@ check_pages
 echo "Second start: the same image, so no update…"
 compose restart wiki >/dev/null
 wait_for_start 2
-if compose logs wiki 2>&1 | grep -q "Purging caches"; then
-  echo "update.php ran again for an image it had already updated for." >&2
+# Once, after the install, and not again.
+if [ "$(compose logs wiki 2>&1 | grep -c "Purging caches")" -ne 1 ]; then
+  echo "update.php didn't run exactly once for this image." >&2
   exit 1
 fi
 check_pages

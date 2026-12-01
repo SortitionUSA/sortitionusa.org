@@ -7,6 +7,9 @@
   "name": "chapters-dev",
   "compatibility_date": "2026-08-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Astro's Worker, behind the two OpenID Connect endpoints the wiki's server
+  // calls — see src/worker.ts.
+  "main": "./src/worker.ts",
   // Cloudflare otherwise mints a URL for every deployed version
   // (<hash>-<worker>.<subdomain>.workers.dev), which would serve this Worker
   // on a hostname ROOT_DOMAIN doesn't describe: cookies for the SSO round
@@ -140,6 +143,11 @@
         "ROOT_DOMAIN": "sortitionusa.dev",
         "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
         "WEBSITE_ORIGIN": "https://sortitionusa.dev",
+        // The wiki (apps/wiki), the one client chapters signs people in to
+        // (src/lib/oidc/clients.ts). With WIKI_OIDC_CLIENT_SECRET, a Worker
+        // secret it shares with the wiki, it makes the wiki a client; an
+        // environment without both has none. Local and preview have none.
+        "WIKI_ORIGIN": "https://wiki.sortitionusa.dev",
       },
     },
     "preview": {
@@ -231,6 +239,7 @@
         // takes it from the Squarespace site (apps/website's wrangler.jsonc,
         // env.production, says how) these links reach Squarespace.
         "WEBSITE_ORIGIN": "https://sortitionusa.org",
+        "WIKI_ORIGIN": "https://wiki.sortitionusa.org",
       },
     },
   },

@@ -19,6 +19,10 @@ persist goes in the database (MariaDB Cloud) or, one day, R2 — never on disk.
 - **One container.** `start.sh` may update the schema when a container
   starts, which is only safe because one runs at a time. Keep `max_instances`
   at 1 and the single instance name in `src/index.ts`.
+- **Rights come from chapters.** Everyone signs in through chapters, and each
+  login's groups are made exactly what chapters sends
+  (`container/LocalSettings.php`, "Who may do what"). Give a right to a
+  group here, never to `user`: having an account is not permission to write.
 - **The skin is MediaWiki's.** The wiki's pages are MediaWiki's own markup,
   so `packages/skins` doesn't reach them yet; making it would be a MediaWiki
   skin, and a design decision for the maintainer.

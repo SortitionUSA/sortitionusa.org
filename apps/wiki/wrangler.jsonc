@@ -32,6 +32,9 @@
       "vars": {
         "DEPLOYMENT": "staging",
         "WIKI_SERVER": "https://wiki.sortitionusa.dev",
+        // Where everyone signs in: chapters' global host, the OpenID Connect
+        // provider whose one client is this wiki (apps/chapters, src/lib/oidc).
+        "WIKI_OIDC_ISSUER": "https://chapters.sortitionusa.dev",
         // Staging's own Resend domain, as chapters-staging uses.
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.dev",
       },
@@ -54,6 +57,7 @@
       "vars": {
         "DEPLOYMENT": "production",
         "WIKI_SERVER": "https://wiki.sortitionusa.org",
+        "WIKI_OIDC_ISSUER": "https://chapters.sortitionusa.org",
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
       },
     },

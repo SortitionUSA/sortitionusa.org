@@ -9,13 +9,14 @@ of them look removable until you know the attack they close.
 
 ## Identity and sessions
 
-| Thing              | Lifetime             | Stored as                          |
-| ------------------ | -------------------- | ---------------------------------- |
-| Magic-link token   | 15 minutes, one use  | SHA-256 in `magic_link_tokens`     |
-| Session            | 30 days, sliding     | SHA-256 in `sessions`, host-scoped |
-| SSO handoff token  | 60 seconds, one use  | SHA-256 in `sso_handoff_tokens`    |
-| Alignment ticket   | 180 seconds, one use | cookie only, never persisted       |
-| Remembered browser | 400 days             | SHA-256 in `remembered_browsers`   |
+| Thing              | Lifetime             | Stored as                             |
+| ------------------ | -------------------- | ------------------------------------- |
+| Magic-link token   | 15 minutes, one use  | SHA-256 in `magic_link_tokens`        |
+| Session            | 30 days, sliding     | SHA-256 in `sessions`, host-scoped    |
+| SSO handoff token  | 60 seconds, one use  | SHA-256 in `sso_handoff_tokens`       |
+| Alignment ticket   | 180 seconds, one use | cookie only, never persisted          |
+| Remembered browser | 400 days             | SHA-256 in `remembered_browsers`      |
+| Wiki sign-in code  | 60 seconds, one use  | SHA-256 in `oidc_authorization_codes` |
 
 Cookie names carry `__Host-` / `__Secure-` prefixes, which browsers enforce:
 a `__Host-` cookie is refused unless it is `Secure`, `Path=/` and carries no
@@ -76,6 +77,15 @@ often opened on another device — so it is recorded on the token row
 5. That POST establishes the session on the global host, stamps the hint, and
    mints a handoff to the chapter the flow started from — the same round trip
    alignment would have made a moment later.
+
+A login can also start on the global host itself and need to come back to a
+page there: the wiki's sign-in request, below, sends a visitor who isn't
+signed in to `/login?return=<path>`. The path goes through the form to the
+token's `return_path` (migration 0017) — on the token for the same reason as
+the chapter, since the link may be opened on another device — and the POST
+above redirects to it when there is no chapter to hand off to. It is checked
+with `safeReturnPath` when it is stored and again when it is followed, so the
+most it can name is another page of ours.
 
 ### Why the confirmation step exists
 
@@ -251,6 +261,85 @@ just made itself agree with the logout it is about to record globally, so
 without the stamp the hint would come back newer than it and the browser would
 bounce to the global host to be told what it already did.
 
+## Signing in to the wiki
+
+The wiki (apps/wiki) has no accounts of its own to sign in to. Chapters is its
+OpenID Connect provider, on the global host, and the wiki is that provider's
+only client: a person signs in to the wiki by signing in here.
+
+```
+wiki ──▶ chapters/api/oidc/authorize?client_id=wiki&redirect_uri=…&code_challenge=…
+           ├── not signed in            ──▶ /login?return=<this request>
+           ├── no rights on the wiki    ──▶ wiki …?error=access_denied
+           └── otherwise mint a code    ──▶ wiki …/Special:PluggableAuthLogin?code=…
+wiki's server ──▶ POST chapters/api/oidc/token  (Basic auth, code, code_verifier)
+           └── an ID token naming them and their wiki groups
+```
+
+### Only the wiki
+
+- **A fixed client list** (`lib/oidc/clients.ts`): one client, `wiki`, in an
+  environment that names `WIKI_ORIGIN` and holds `WIKI_OIDC_CLIENT_SECRET`.
+  There is no registration endpoint. The authorize endpoint checks the client
+  and its redirect URI, compared exactly, before anything else, and answers a
+  request that fails either with a 400 and no redirect: the URI is the part of
+  the request an attacker would choose, and only one we listed is ever sent
+  anything.
+- **A client secret.** The token endpoint takes the secret by HTTP Basic,
+  compared in constant time; without it a code is worth nothing.
+- **PKCE, S256 only.** The wiki keeps a verifier and sends only its hash; a
+  code is redeemable only with the verifier, so one taken in transit — from a
+  log, a referrer, a browser history — cannot be spent.
+- **Codes like every other token here:** stored as SHA-256, 60 seconds, one
+  use, claimed by a conditional `UPDATE` that also requires the client and
+  redirect URI it was issued for.
+
+### What the wiki is told
+
+The ID token is signed HS256 with the client's secret, so only the wiki can
+check it and there is no key set to publish. It carries the person's id
+(`sub`), email, and a name that is their display name or `Member <id>`, never
+their address, because it signs their edits in the wiki's public history. Then
+what they may do there, read through the capability table like any other
+permission (`lib/oidc/wikiAccess.ts`):
+
+| Capability               | Held by                                  | In the ID token                           |
+| ------------------------ | ---------------------------------------- | ----------------------------------------- |
+| `global.wiki.administer` | global `admin`                           | `wiki_groups`: `sysop`, `interface-admin` |
+| `global.wiki.edit`       | global `admin`                           | `wiki_groups`: `editor`                   |
+| `chapter.wiki.edit`      | a chapter's `admin` (and global `admin`) | `wiki_chapters`: its slug                 |
+
+The wiki makes a login's groups exactly `wiki_groups`, so revoking a role here
+takes effect at the next wiki login. The wiki offers no "keep me logged in",
+so an idle session ends within the hour; one in use keeps its groups until it
+does. `wiki_chapters` waits for the wiki to have
+chapter sections. Someone who holds none of these is refused at the authorize
+endpoint, and again at the token endpoint, which reads the roles afresh rather
+than trusting the minute-old code: the wiki gives nothing to someone chapters
+gives no rights there, so it lets no such person in.
+
+The token response also carries an access token, because OAuth requires one.
+It is random, stored nowhere and accepted nowhere: this provider protects no
+resource to spend it on.
+
+The return path rides on the emailed link, but the wiki's half of the request
+— the state and PKCE verifier it checks the answer against — lives in the
+session of the browser that started it. A link opened in another browser
+signs that one in here and is then refused by the wiki; starting from the
+wiki in that browser works at once, since it now has a session here.
+
+### Why two endpoints are outside Astro
+
+The token endpoint is a form POST from the wiki's server, with no `Origin`
+header, which is exactly what `security.checkOrigin` refuses as a cross-site
+form submission — and Astro offers no way to exempt one route. So it, and the
+discovery document beside it, are answered by `src/worker.ts` before a request
+reaches Astro, and the guard stays whole for everything else. Being outside
+Astro, they get none of the middleware: `lib/oidc/provider.ts` reads the host
+the same way and answers only the global host, and builds every response's
+headers itself. The authorize endpoint is a GET a browser follows, so it is an
+ordinary Astro route with the session.
+
 ## Roles and capabilities
 
 Grants live in `user_roles`. A `NULL` `chapter_id` means a **global** grant;
@@ -265,7 +354,7 @@ Four roles, mapped to capabilities in `lib/rbac/capabilities.ts`:
 
 | Role          | Chapter-scoped capabilities                                                                                                                                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`                                                                  |
+| `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.wiki.edit`                                             |
 | `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`                                                                                                                                                                                      |
 | `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.content.edit`, `chapter.photo.manage`, `chapter.cochairs.assign`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.state.edit` |
 | `member`      | nothing inside the chapter — membership itself, which is what members-only visibility checks                                                                                                                                                                 |
@@ -380,8 +469,9 @@ reason).
 Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.rename`, `global.chapters.remove`,
 `global.chapters.reactivate`, `global.admins.grant`, `global.admins.revoke`,
-`global.chapters.roles.grant`, `global.chapters.roles.revoke` — **and every
-chapter capability**, written out
+`global.chapters.roles.grant`, `global.chapters.roles.revoke`,
+`global.wiki.edit`, `global.wiki.administer` — **and every chapter
+capability**, written out
 in `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant
 is scoped to no chapter, which is what makes it global: `can` answers a
 chapter-scoped question from it whatever chapter is being asked about.

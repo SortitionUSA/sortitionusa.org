@@ -8,7 +8,7 @@ import { stampGlobalAuthEvent } from "../../../lib/auth/alignment";
 import { issueSsoHandoff } from "../../../lib/auth/sso";
 import { setHandoffNonce } from "../../../lib/auth/handoffNonce";
 import { getChapterById } from "../../../lib/db/chapters";
-import { tenantCspSource } from "../../../lib/tenant/urls";
+import { safeReturnPath, tenantCspSource } from "../../../lib/tenant/urls";
 
 function redirectTo(path: string): Response {
   return new Response(null, { status: 302, headers: { Location: path } });
@@ -76,6 +76,12 @@ async function completeVerification(context: APIContext, token: string): Promise
     }
   }
 
+  // A login started here comes back to the page that started it. Checked
+  // again on the way out, so a row written by anything else still can't
+  // name more than a path of ours.
+  if (result.outcome === "logged_in" && result.returnPath) {
+    return redirectTo(safeReturnPath(result.returnPath));
+  }
   return redirectTo("/");
 }
 

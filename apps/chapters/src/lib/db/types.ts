@@ -88,6 +88,20 @@ export interface SessionRow {
 
 export type MagicLinkPurpose = "login" | "signup";
 
+/** See migration 0018 and src/lib/oidc. */
+export interface OidcAuthorizationCodeRow {
+  id: string;
+  user_id: string;
+  client_id: string;
+  redirect_uri: string;
+  /** base64url(SHA-256(code_verifier)) — only S256 is accepted. */
+  code_challenge: string;
+  nonce: string | null;
+  consumed_at: string | null;
+  expires_at: string;
+  created_at: string;
+}
+
 export interface MagicLinkTokenRow {
   id: string;
   email: string;
@@ -96,6 +110,8 @@ export interface MagicLinkTokenRow {
   chapter_id: string | null;
   /** Where to hand the browser back to after verifying — see migration 0005. */
   return_chapter_id: string | null;
+  /** A page on the global host to come back to, for a login started there — see migration 0017. */
+  return_path: string | null;
   consumed_at: string | null;
   expires_at: string;
   created_at: string;

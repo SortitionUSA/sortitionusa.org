@@ -1,0 +1,39 @@
+# Deploys the wiki to production, from env/production as every project's
+# production deploy is. Its own workflow rather than a job in
+# deploy-production.yml for the reason wiki-deploy-staging.yml gives.
+name: Wiki · Deploy to production
+
+on:
+  push:
+    branches:
+      - env/production
+    paths:
+      - apps/wiki/**
+      - .github/workflows/*wiki-*
+      - .github/actions/store-backup/**
+  # Lets you redeploy the current env/production without an empty commit.
+  workflow_dispatch:
+
+# Never cancelled, so a deploy isn't cut off between its backup and its
+# rollout; a newer push waits its turn instead.
+concurrency:
+  group: wiki-deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  validate:
+    name: Validate
+    uses: ./.github/workflows/_wiki-validate.yml
+
+  deploy:
+    name: Deploy
+    needs: validate
+    uses: ./.github/workflows/_wiki-deploy.yml
+    with:
+      environment: production
+      url: https://wiki.sortitionusa.org
+    secrets: inherit

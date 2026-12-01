@@ -36,6 +36,27 @@
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.dev",
       },
     },
+    "production": {
+      "name": "wiki",
+      // More specific than chapters' `*.sortitionusa.org/*`, as staging's is
+      // than chapters-staging's. Needs a proxied DNS record for the host.
+      "routes": [{ "pattern": "wiki.sortitionusa.org/*", "zone_name": "sortitionusa.org" }],
+      "containers": [
+        {
+          "class_name": "Wiki",
+          "image": "./Dockerfile",
+          "instance_type": "basic",
+          // One at a time: see src/index.ts.
+          "max_instances": 1,
+        },
+      ],
+      "durable_objects": { "bindings": [{ "name": "WIKI", "class_name": "Wiki" }] },
+      "vars": {
+        "DEPLOYMENT": "production",
+        "WIKI_SERVER": "https://wiki.sortitionusa.org",
+        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
+      },
+    },
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Wiki"] }],
 }

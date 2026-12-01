@@ -1,7 +1,7 @@
 # ---------------------------------------------------------------------------
 # INTERNAL — reusable workflow, never triggered on its own.
 #
-# Callers: wiki-pull-request.yml, wiki-deploy-staging.yml
+# Callers: wiki-pull-request.yml, wiki-deploy-staging.yml, wiki-deploy-production.yml
 #
 # Entirely local, so it needs no credentials and is safe on a fork's pull
 # request: the smoke test installs the image against a throwaway MariaDB.

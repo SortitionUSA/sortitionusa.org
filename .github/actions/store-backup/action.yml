@@ -1,0 +1,54 @@
+# Stores a database backup in the private R2 bucket every backup shares, and
+# is the one place that bucket and its expiry are decided. Used by
+# _database-deploy.yml (D1) and _wiki-deploy.yml (the wiki's MariaDB).
+#
+# Not a workflow artifact: in a public repository anyone signed in to GitHub
+# can download those, and a backup holds every member's email address. The
+# bucket is bound to no Worker, so nothing any project serves can reach it,
+# and R2 buckets are private unless someone opts one into public access.
+# Created on first use, so a deploy is all an environment needs before its
+# first backup.
+#
+# Needs wrangler installed in `working-directory`, and CLOUDFLARE_API_TOKEN
+# (with Workers R2 Storage:Edit) and CLOUDFLARE_ACCOUNT_ID in the job's env.
+name: Store a backup
+description: Uploads a backup file to the database-backups R2 bucket.
+
+inputs:
+  file:
+    description: The backup file, relative to working-directory.
+    required: true
+  key:
+    description: The object's key in the bucket, starting with the backup's prefix.
+    required: true
+  content-type:
+    description: The object's Content-Type.
+    required: true
+  working-directory:
+    description: Where wrangler is installed.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BUCKET: database-backups
+        FILE: ${{ inputs.file }}
+        KEY: ${{ inputs.key }}
+        CONTENT_TYPE: ${{ inputs.content-type }}
+      run: |
+        set -euo pipefail
+        # A production push deploys D1 and the wiki at once, so two first
+        # backups can race to create the bucket; the one that loses finds
+        # it made, and leaves the expiry to the one that won.
+        if ! npx wrangler r2 bucket info "$BUCKET" >/dev/null 2>&1; then
+          if npx wrangler r2 bucket create "$BUCKET"; then
+            npx wrangler r2 bucket lifecycle add "$BUCKET" expire-backups --expire-days 30 --force
+          else
+            npx wrangler r2 bucket info "$BUCKET" >/dev/null
+          fi
+        fi
+        npx wrangler r2 object put "$BUCKET/$KEY" --remote --file "$FILE" --content-type "$CONTENT_TYPE"
+        echo "Backup: \`r2://$BUCKET/$KEY\`" >> "$GITHUB_STEP_SUMMARY"

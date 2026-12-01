@@ -67,6 +67,9 @@ bucket).
     --remote --file backup.sql
   ```
 
+  The wiki's deploys back its own database up into the same bucket, under
+  `wiki-<environment>/` ([apps/wiki/README.md](../../apps/wiki/README.md#backups)).
+
 - **Previews** share one database across every branch of every project. Each
   project's pull request workflow deploys the database to it before uploading
   its preview, with no concurrency group: two branches may migrate it at once,

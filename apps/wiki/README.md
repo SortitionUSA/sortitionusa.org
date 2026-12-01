@@ -3,7 +3,7 @@
 Sortition USA's wiki: MediaWiki 1.43 (the long-term-support release), in a
 [Cloudflare Container](https://developers.cloudflare.com/containers/) behind a
 small Worker, with its database on MariaDB Cloud. Staging is at
-`wiki.sortitionusa.dev`; there is no production yet.
+`wiki.sortitionusa.dev` and production at `wiki.sortitionusa.org`.
 
 Needs Docker, and Node 26.8.1 (see `.nvmrc`) for the Worker. Run commands from
 this directory.
@@ -11,7 +11,7 @@ this directory.
 ```sh
 npm install
 npm run dev         # the wiki at http://localhost:8080, against a local MariaDB
-npm run ci          # Prettier, typecheck, and a dry run of the staging deploy
+npm run ci          # Prettier, typecheck, and a dry run of each environment's deploy
 npm run test:smoke  # builds the image, installs it against an empty database, loads a page
 npm run lint:fix    # Prettier --write
 ```
@@ -57,31 +57,66 @@ request that touches this directory or a `wiki-` workflow. There is no
 preview: it would need a database of its own.
 
 `wiki-deploy-staging.yml` deploys staging on every push to `main` that touches
-the same paths, after the same checks. `wrangler deploy` builds the image on
-the runner, pushes it to Cloudflare's registry and rolls the container out.
-The wiki isn't part of `deploy-staging.yml`, which orders the projects that
-read the shared D1 database behind its migrations; the wiki reads none of it.
+the same paths, and `wiki-deploy-production.yml` production on every push to
+`env/production`, each after the same checks. Both run
+`_wiki-deploy.yml`: it backs the database up, then `wrangler deploy` builds
+the image on the runner, pushes it to Cloudflare's registry and rolls the
+container out. The wiki isn't part of `deploy-staging.yml` or
+`deploy-production.yml`, which order the projects that read the shared D1
+database behind its migrations; the wiki reads none of it.
 
-## Setting up staging
+## Backups
 
-Once, before the first deploy:
+Every deploy dumps the database before it deploys, so a backup always holds
+the schema the previous image left: the new container updates it once it
+starts. The dump is gzipped SQL in the private R2 bucket `database-backups`
+— the D1 backups' bucket, and its 30-day expiry — at
+`wiki-<environment>/<run>-<attempt>.sql.gz`, and the run's summary names the
+object. It leaves out the rows of `objectcache`, which holds sessions and
+caches. The dump logs in as a user that can only read
+(`scripts/create-backup-user.sh`), whose login is the one on the GitHub
+Environment.
+
+These are snapshots before each deploy, not a schedule: an environment that
+goes 30 days without a wiki deploy has none left in the bucket. Routine
+backups are MariaDB Cloud's own; these are for undoing what a deploy does.
+
+To restore one, into an empty database of the same MediaWiki version:
+
+```sh
+npx wrangler r2 object get database-backups/wiki-staging/<run>-<attempt>.sql.gz \
+  --remote --file backup.sql.gz
+gunzip -c backup.sql.gz | mariadb --host <host> --port <port> --user <admin> -p <database>
+```
+
+## Setting up an environment
+
+Once per environment, staging or production, before its first deploy.
+`staging` stands for either below.
 
 1. **Workers Paid.** Containers are not on the Free plan.
 2. **A token that can deploy containers.** The `CLOUDFLARE_API_TOKEN` the
    workflow uses (on the GitHub Environment `wiki-staging`, or at repository
-   level) needs Workers Scripts:Edit, Workers Routes:Edit on
-   `sortitionusa.dev`, and Containers:Edit, beside the account's
-   `CLOUDFLARE_ACCOUNT_ID` variable.
-3. **DNS.** A proxied record for `wiki.sortitionusa.dev`. The route in
-   `wrangler.jsonc` catches it before chapters' wildcard does.
+   level) needs Workers Scripts:Edit, Workers Routes:Edit on the zone,
+   Containers:Edit, and Workers R2 Storage:Edit for the backups, beside the
+   account's `CLOUDFLARE_ACCOUNT_ID` variable.
+3. **DNS.** A proxied record for the wiki's host (`wiki.sortitionusa.dev`,
+   `wiki.sortitionusa.org`). The route in `wrangler.jsonc` catches it before
+   chapters' wildcard does.
 4. **The database.** On MariaDB Cloud: an empty database, a user who owns it,
    and an allowlist that admits Cloudflare's containers. Their outbound
    addresses aren't fixed, so that means any address; the user's password and
    TLS are what guard it. `LocalSettings.php` checks the server's certificate
    against the image's public CAs, so a certificate from MariaDB Cloud's own
    CA would be refused: if the wiki can't connect, that CA's PEM needs adding
-   to the image and naming in `sslCAFile`.
-5. **The Worker's secrets.** Every one of them is the Worker's alone, and the
+   to the image and naming in `sslCAFile`, and the deploy's backup
+   (`_wiki-deploy.yml`) needs the same PEM as its `--ssl-ca`.
+5. **The backup user.** `scripts/create-backup-user.sh staging` asks for the
+   database's address and a MariaDB Cloud login that can create users, makes
+   a user that can only read the wiki's database, and stores its login on the
+   GitHub Environment `wiki-staging`. A deploy without it stops before
+   deploying anything.
+6. **The Worker's secrets.** Every one of them is the Worker's alone, and the
    Worker passes them to the container:
 
    ```sh

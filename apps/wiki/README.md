@@ -165,7 +165,9 @@ Once per environment, staging or production, before its first deploy.
    MariaDB Cloud's admin doesn't hold every privilege itself, and an account
    can only grant what it holds. These are the ones MediaWiki uses, schema
    changes included, since the container installs and updates the wiki as
-   this user. Make the password with `openssl rand -hex 24`.
+   this user. MariaDB Cloud's password policy wants an uppercase letter, a
+   lowercase one, a digit and a symbol, which
+   `echo "$(openssl rand -base64 24 | tr '+/' '-_')-Aa1"` always gives.
 
    The server's allowlist has to admit any address: Cloudflare's containers
    have no fixed outbound addresses, and the backup runs on GitHub's runners.

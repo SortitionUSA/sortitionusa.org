@@ -48,7 +48,11 @@ case "$database" in
 esac
 
 user="wiki_backup_$environment"
-password=$(openssl rand -hex 32)
+# MariaDB Cloud enforces simple_password_check: an uppercase letter, a
+# lowercase one, a digit and a symbol. 33 random bytes of base64url give 44
+# characters with no padding; the suffix guarantees each class whatever the
+# random part holds. `-` and `_` are safe in the SQL string below.
+password="$(openssl rand -base64 33 | tr '+/' '-_')-Aa1"
 
 # SELECT is all a --single-transaction dump reads with. REQUIRE SSL refuses
 # the password over a connection that isn't encrypted, whatever the client

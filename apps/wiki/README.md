@@ -134,16 +134,55 @@ Once per environment, staging or production, before its first deploy.
 3. **DNS.** A proxied record for the wiki's host (`wiki.sortitionusa.dev`,
    `wiki.sortitionusa.org`). The route in `wrangler.jsonc` catches it before
    chapters' wildcard does.
-4. **The database.** On MariaDB Cloud: an empty database, a user who owns it,
-   and an allowlist that admits Cloudflare's containers. Their outbound
-   addresses aren't fixed, so that means any address; the user's password and
-   TLS are what guard it. `LocalSettings.php` checks the server's certificate
-   against the image's public CAs, so a certificate from MariaDB Cloud's own
-   CA would be refused: if the wiki can't connect, that CA's PEM needs adding
-   to the image and naming in `sslCAFile`, and the deploy's backup
-   (`_wiki-deploy.yml`) needs the same PEM as its `--ssl-ca`.
+4. **The database.** A MariaDB Cloud server comes with an admin login and no
+   database, so the wiki's is made by hand: a database, and a user with
+   rights on it alone, so the Worker never holds the admin password. Connect
+   as the admin, with the host and port from the server's Connect dialog, using
+   the MariaDB client (`brew install mariadb` on a Mac):
+
+   ```sh
+   mariadb --host <host> --port <port> --user <admin user> -p
+   ```
+
+   Or, without installing it, the client in Docker:
+
+   ```sh
+   docker run --rm -it mariadb:11.4 mariadb \
+     --host <host> --port <port> --user <admin user> -p \
+     --ssl-ca /etc/ssl/certs/ca-certificates.crt
+   ```
+
+   ```sql
+   CREATE DATABASE wiki;
+   CREATE USER 'wiki'@'%' IDENTIFIED BY '<password>' REQUIRE SSL;
+   GRANT SELECT, INSERT, UPDATE, DELETE,
+         CREATE, ALTER, INDEX, DROP,
+         CREATE TEMPORARY TABLES, LOCK TABLES
+     ON wiki.* TO 'wiki'@'%';
+   ```
+
+   The privileges are listed because `GRANT ALL` is refused (error 1044):
+   MariaDB Cloud's admin doesn't hold every privilege itself, and an account
+   can only grant what it holds. These are the ones MediaWiki uses, schema
+   changes included, since the container installs and updates the wiki as
+   this user. Make the password with `openssl rand -hex 24`.
+
+   The server's allowlist has to admit any address: Cloudflare's containers
+   have no fixed outbound addresses, and the backup runs on GitHub's runners.
+   The password and TLS are what guard it.
+
+   The wiki, the backup and `scripts/create-backup-user.sh` all check the
+   server's certificate against the images' public certificate authorities.
+   MariaDB Cloud's chains to Google Trust Services' GTS Root R1, which they
+   trust, so the CA file MariaDB Cloud offers to download isn't needed. If a
+   server ever presents a certificate those authorities don't cover, the
+   connection above fails with a certificate error; the wiki would then need
+   that CA's PEM in the image and named in `sslCAFile` (`LocalSettings.php`),
+   and the backup (`_wiki-deploy.yml`) and the script the same file as their
+   `--ssl-ca`.
+
 5. **The backup user.** `scripts/create-backup-user.sh staging` asks for the
-   database's address and a MariaDB Cloud login that can create users, makes
+   database's address, its name (`wiki`, from step 4) and the admin login, makes
    a user that can only read the wiki's database, and stores its login on the
    GitHub Environment `wiki-staging`. A deploy without it stops before
    deploying anything.
@@ -159,7 +198,9 @@ Once per environment, staging or production, before its first deploy.
    npx wrangler secret put RESEND_API_KEY --env staging  # optional; no email without it
    ```
 
-   `WIKI_DB_SERVER` is `host:port`. `WIKI_SECRET_KEY` signs sessions; make it
+   `WIKI_DB_SERVER` is `host:port`, and `WIKI_DB_NAME`, `WIKI_DB_USER` and
+   `WIKI_DB_PASSWORD` are the database and user from step 4, never the
+   admin's. `WIKI_SECRET_KEY` signs sessions; make it
    64 hex characters (`openssl rand -hex 32`). `WIKI_ADMIN_USER` and
    `WIKI_ADMIN_PASSWORD` are what install.php insists on for a first
    administrator. Deployed, that account can never log in, since there are

@@ -38,7 +38,9 @@ test("a combobox picks a value and the form saves it", async ({ browser }) => {
   await page.goto("/admin/design");
   await expect(page.locator("#themeAccentKey + .ts-wrapper .ts-control")).toBeVisible();
 
-  await chooseInCombobox(page, "themeAccentKey", "Clay");
+  // The label is the showing skin's name for the group; the key is what is stored.
+  const label = (await page.locator('#themeAccentKey option[value="clay"]').textContent())!.trim();
+  await chooseInCombobox(page, "themeAccentKey", label);
   await page.click('button[type="submit"]:has-text("Save changes")');
 
   // Read back from the native element, which is what the form actually posts.

@@ -1,7 +1,6 @@
-import { literalTheme, skinNamed, tokens } from "@sortitionusa/astro/skins/index";
+import { DEFAULT_SKIN, literalTheme, skinNamed, tokens } from "@sortitionusa/astro/skins/index";
 
-/** The skin a page renders with until the skin tester (SkinHead's script) picks another. */
-export const DEFAULT_SKIN = "sortition-green";
+export { DEFAULT_SKIN };
 
 const theme = literalTheme(skinNamed(DEFAULT_SKIN).skin, tokens);
 

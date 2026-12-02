@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { skins } from "@sortitionusa/astro/skins/index";
+import { ROLES, refValue, skins } from "@sortitionusa/astro/skins/index";
 import Grid from "@sortitionusa/astro/components/Grid.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
@@ -11,8 +11,8 @@ import Link from "@sortitionusa/astro/components/Link.astro";
   <Heading level={1}>Skins</Heading>
   <Grid as="ul" min="18rem" class="skin-list wide">
     {
-      skins.map(({ slug, skin: { name, styleGuide } }) => (
-        <li>
+      skins.map(({ slug, skin, skin: { name, styleGuide } }) => (
+        <li style={`background: ${refValue(skin, ROLES["--color-background"]!)}`}>
           <Link class="logos" href={`/?skin=${slug}`}>
             <img src={`/skins/${slug}/logo-large.svg`} alt={`${name} logo`} />
             <img src={`/skins/${slug}/logo-large-dark.svg`} alt={`${name} logo, dark version`} />
@@ -66,7 +66,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 
   .skin-list > li {
     padding: var(--space-3) var(--space-3) var(--space-4);
-    background: var(--pearl);
+    border: 1px solid var(--color-border);
   }
 
   .logos {

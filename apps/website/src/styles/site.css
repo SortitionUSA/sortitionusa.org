@@ -152,12 +152,26 @@
     background: var(--dot-faded);
   }
 
-  /* Every chapter, under the map. Each links to its state's section. */
+  /* Under the map: the list of chapters, and each state's section, which covers the list in the
+     same grid cell while it's targeted. The list keeps its space, so the map above never moves. */
+  .chapter-panel {
+    display: grid;
+    margin-block: var(--space-5);
+  }
+  .chapter-panel > * {
+    grid-area: 1 / 1;
+  }
+  .chapter-panel:has(.chapter:target) .chapter-list {
+    visibility: hidden;
+  }
+
+  /* Every chapter. Each links to its state's section. */
   .chapter-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    align-content: start;
     gap: var(--space-2);
-    margin-block: var(--space-5);
+    margin: 0;
     padding: 0;
     list-style: none;
   }
@@ -187,14 +201,17 @@
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }
-  .chapter-list .level {
+  /* A chapter's level, its dot after it, in the list and beside a section's heading. */
+  .chapter-list .level,
+  .chapter-heading .level {
     display: flex;
     align-items: center;
     gap: var(--space-1);
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }
-  .chapter-list .level i {
+  .chapter-list .level i,
+  .chapter-heading .level i {
     width: 0.625rem;
     height: 0.625rem;
     border-radius: 50%;
@@ -202,10 +219,49 @@
   }
 
   .chapter {
+    position: relative;
     outline: none;
+    scroll-margin-top: var(--space-3);
   }
   .chapter:not(:target) {
     display: none;
+  }
+  .chapter-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    /* Clear of the close button. */
+    padding-right: var(--space-5);
+  }
+  .chapter-heading h2 {
+    margin-block-end: 0;
+  }
+  .chapter-heading + p {
+    margin-block-start: var(--space-1);
+  }
+  .chapter-close {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    display: grid;
+    place-items: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    border-radius: 50%;
+  }
+  .chapter-close:hover,
+  .chapter-close:focus-visible {
+    background: var(--color-accent-soft);
+  }
+  /* On the icon because the skin's link color would override it on the link. */
+  .chapter-close svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: var(--color-text);
+    stroke-width: 2.5;
+    stroke-linecap: round;
   }
 
   @media (max-width: 40rem) {

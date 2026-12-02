@@ -37,7 +37,7 @@ test("Design renders the chapter it just saved", async ({ browser }) => {
 
   // The accent comes from the chapter row by way of AdminLayout, so it is the
   // half of this a re-read in the page's own frontmatter would still miss.
-  // Clay is the skin's fourth color group.
+  // The `clay` key is the skin's fourth color group.
   await expect(page.locator("html")).toHaveAttribute("style", /--color-accent: var\(--color-4-dark\)/);
 
   // An uploaded photo is the sharpest version of the bug: the previous key is

@@ -11,9 +11,8 @@ import { DEFAULT_SKIN } from "./tokens";
  * chapter (chapters.theme_accent_key); everything else in the visual theme
  * comes from the skin. An accent is one of the skin's color groups — the key
  * at index n is group n + 1 — so a chapter's choice follows whichever skin is
- * showing, and the default skin's first four groups are the four accents the
- * chapter sites have always offered. The keys are what the database stores,
- * so they outlive the labels.
+ * showing. The keys are what the database stores, so they don't follow the
+ * labels, which are whatever the showing skin calls each group.
  *
  * Every offered group's dark shade clears 4.5:1 under white text on the
  * default skin, which is what makes it safe for a handler to use any of them

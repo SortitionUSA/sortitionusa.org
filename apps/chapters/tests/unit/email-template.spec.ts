@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatFromHeader, magicLinkEmailHtml, magicLinkEmailText } from "../../src/lib/auth/email";
-import { TOKENS } from "../../src/theme/tokens";
+import { skinNamed } from "@sortitionusa/astro/skins/index";
+import { DEFAULT_SKIN, TOKENS } from "../../src/theme/tokens";
 
 const LINK = "https://chapters.sortitionusa.org/api/auth/verify?token=abc123";
 const render = () => magicLinkEmailHtml({ link: LINK, purpose: "login" });
@@ -21,12 +22,13 @@ describe("the magic-link email", () => {
   it("doesn't let the font stack's quotes close a style attribute", () => {
     const html = render();
 
-    // --font-body contains "DM Sans" double-quoted, as a stylesheet would.
+    // --font-body names its family double-quoted, as a stylesheet would.
     // Interpolated raw into style="..." that ends the attribute and spills
     // the rest of the declaration into the tag as bare attributes — which
     // renders as an unstyled email rather than an error anyone would notice.
-    expect(html).not.toContain('"DM Sans"');
-    expect(html).toContain("'DM Sans'");
+    const { family } = skinNamed(DEFAULT_SKIN).skin.fonts.body;
+    expect(html).not.toContain(`"${family}"`);
+    expect(html).toContain(`'${family}'`);
   });
 
   it("shows the destination as the text of the link that points to it", () => {

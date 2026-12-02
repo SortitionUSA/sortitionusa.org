@@ -4,10 +4,8 @@ The values, roles and rules every site shares are in the repository's
 [design system](../../../docs/design-system.md); this covers what the chapter
 sites add over them. Everything here reads the skin's tokens.
 
-The chapter sites' default skin is `sortition-green`
-([`src/theme/tokens.ts`](../src/theme/tokens.ts)): the warm cream page, white
-cards, forest-green accent, DM Sans and Fraunces of the chapter map that used
-to be at `https://sortitionusa.org/chapter-map`.
+The chapter sites draw the same default skin as the main website,
+`DEFAULT_SKIN` in [`packages/astro`](../../../packages/astro/src/skins/index.ts).
 
 ## Per-chapter accents
 
@@ -19,18 +17,19 @@ roles at it on `<html>`'s `style` attribute — `--color-accent` at the group's
 dark shade, `--color-accent-light` at its light one, `--color-accent-soft` at
 its lightest — so the accent follows whichever skin is showing.
 
-| Key       | Group | On the default skin |
-| --------- | ----- | ------------------- |
-| `default` | 1     | Green, `#2d5f3a`    |
-| `pine`    | 2     | Pine, `#2d4d44`     |
-| `teal`    | 3     | Teal, `#1b5e6e`     |
-| `clay`    | 4     | Clay, `#8c2f22`     |
+| Key       | Group |
+| --------- | ----- |
+| `default` | 1     |
+| `pine`    | 2     |
+| `teal`    | 3     |
+| `clay`    | 4     |
 
-The default skin's fifth group, gold, is not an accent: at 2.2:1 on white it
-can't carry a button's white text. Every offered group clears AA under white on
-the default skin, which `tests/unit/theme-contrast.spec.ts` enforces. Pages
-built as strings — the sign-in confirmation, the email — use the default
-skin's literal for the chosen group.
+A chapter sees the showing skin's name for the group, not the key; why the two
+differ is in `palette.ts`. The fifth group is not offered. Every offered group
+clears AA under white, and as text on its own wash, on the default skin, which
+`tests/unit/theme-contrast.spec.ts` enforces. The sign-in confirmation, built
+as a string, uses the default skin's literal for the chosen group; the
+magic-link email always uses the default accent.
 
 ## The level badge
 

@@ -21,9 +21,9 @@ const AA = 4.5;
 const token = (name: TokenName) => TOKENS[name];
 
 /**
- * The default skin was chosen against these numbers, and the numbers are the
- * reason its gold is a color group but not an accent: it is too light to carry
- * white text.
+ * The default skin has to clear these numbers, which is what sets how dark its
+ * gold's dark shade is: gold is an accent, so it has to read as text on its
+ * own pale wash.
  *
  * Checking that here rather than in review means a future restyle has to stay
  * legible to pass, instead of only having to look right to whoever picked it.

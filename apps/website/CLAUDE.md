@@ -48,7 +48,7 @@ repository's [design system](../../docs/design-system.md). `src/layouts/Base.ast
 fills that layout's header (`src/components/Header.astro`) and footer
 (`packages/astro`'s `OrganizationFooter`, shared with the chapter sites);
 `src/styles/site.css` holds only this site's own components, in `@layer site`.
-The default skin is `src/lib/skins.ts`. When a style must beat a link's color,
+The default skin is `DEFAULT_SKIN` in `packages/astro/src/skins/index.ts`, shared with the chapter sites. When a style must beat a link's color,
 color an inner element rather than raising specificity.
 
 ## Tests

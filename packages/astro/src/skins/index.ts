@@ -18,6 +18,9 @@ export const skins = Object.entries(skinData)
   .map(([path, skin]) => ({ slug: path.split("/").at(-2)!, skin }))
   .sort((a, b) => a.skin.styleGuide.letter.localeCompare(b.skin.styleGuide.letter));
 
+/** The skin every site renders with until the skin tester picks another. */
+export const DEFAULT_SKIN = "prince-and-friends";
+
 export function skinNamed(slug: string) {
   const found = skins.find((skin) => skin.slug === slug);
   if (!found) throw new Error(`No skin named ${slug} in packages/skins`);

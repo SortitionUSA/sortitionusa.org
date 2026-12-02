@@ -49,7 +49,7 @@ export const CHAPTER_LEVELS: readonly ChapterLevel[] = [
     key: "unassessed",
     label: "Not assessed",
     description: "No level has been set for this chapter yet.",
-    // The theme's muted neutral (--color-text-muted), not a green. The
+    // A warm neutral (sortition-green's --color-text-muted), not a green. The
     // reference shades an unassessed chapter with its full-strength accent,
     // which puts the one level carrying no information at the loudest end of
     // the scale — darker than Leading, and reading as a rank rather than as

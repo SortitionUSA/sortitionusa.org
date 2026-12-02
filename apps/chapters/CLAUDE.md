@@ -199,6 +199,7 @@ file types come from magic bytes, not filenames.
 | User-facing copy        | Follow [docs/writing.md](../../docs/writing.md)                              |
 | A chapter accent        | `src/theme/palette.ts` — one key naming one of the skin's color groups       |
 | A schema change         | A new file in `packages/database/migrations/`, explaining why                |
+| A sign-in client        | `src/lib/oidc/clients.ts` — the only list; there is no registration          |
 
 ## Testing expectations
 

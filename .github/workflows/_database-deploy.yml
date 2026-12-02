@@ -85,26 +85,14 @@ jobs:
           npx wrangler d1 export DB --remote --env "$ENVIRONMENT" \
             --skip-confirmation --output "d1-backup-$ENVIRONMENT.sql"
 
-      # Not a workflow artifact: in a public repository anyone signed in to
-      # GitHub can download those, and this file is every member's email. The
-      # bucket is bound to no Worker, so nothing any project serves can reach
-      # it, and R2 buckets are private unless someone opts one into public
-      # access. Created on first use, so a deploy is all an environment needs
-      # before its first backup.
       - name: Store the D1 backup in R2
         if: inputs.backup
-        env:
-          BUCKET: database-backups
-          KEY: ${{ inputs.environment }}/${{ github.run_id }}-${{ github.run_attempt }}.sql
-        run: |
-          set -euo pipefail
-          if ! npx wrangler r2 bucket info "$BUCKET" >/dev/null 2>&1; then
-            npx wrangler r2 bucket create "$BUCKET"
-            npx wrangler r2 bucket lifecycle add "$BUCKET" expire-backups --expire-days 30 --force
-          fi
-          npx wrangler r2 object put "$BUCKET/$KEY" --remote \
-            --file "d1-backup-$ENVIRONMENT.sql" --content-type application/sql
-          echo "D1 backup: \`r2://$BUCKET/$KEY\`" >> "$GITHUB_STEP_SUMMARY"
+        uses: ./.github/actions/store-backup
+        with:
+          file: d1-backup-${{ inputs.environment }}.sql
+          key: ${{ inputs.environment }}/${{ github.run_id }}-${{ github.run_attempt }}.sql
+          content-type: application/sql
+          working-directory: packages/database
 
       # The step db-events.mjs lists as a moment the database changed.
       # Wrangler no-ops when nothing is pending.

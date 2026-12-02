@@ -27,11 +27,17 @@ bindings from `wrangler.jsonc`. `tests/integration/apply-migrations.ts` applies
 schema that ships — a migration that doesn't apply cleanly fails here.
 
 `ENABLE_DEV_TENANT_HEADER` is set for this project, so magic-link requests
-capture their token instead of calling Resend.
+capture their token instead of calling Resend, and the wiki is made an OpenID
+Connect client, as staging's and production's is.
+
+The pool's Worker is `tests/helpers/test-worker.ts`, not `src/worker.ts`:
+the real entry hands requests to Astro's, which only loads inside an Astro
+build, and the tests call routes' handlers directly anyway.
 
 This is where the security-relevant behaviour is pinned: magic-link issuance
 and throttling, token expiry and single use, login CSRF (`login-csrf.spec.ts`),
-the SSO handoff and its nonce, session host-scoping, RBAC, membership, media
+the SSO handoff and its nonce, the wiki's OpenID Connect sign-in
+(`oidc.spec.ts`), session host-scoping, RBAC, membership, media
 access control, and the app-wide security headers
 (`security-headers.spec.ts` — the wrapper in `src/middleware.ts` runs here, so
 the header text needs no browser). When you fix a security bug, the regression

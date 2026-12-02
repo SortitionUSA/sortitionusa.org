@@ -1,0 +1,40 @@
+# Deploys the wiki to staging. Its own workflow rather than a job in
+# deploy-staging.yml, which orders the projects that read the shared D1
+# database behind its migrations: the wiki reads none of it, and migrates its
+# own MariaDB from inside the container (apps/wiki/container/start.sh).
+name: Wiki · Deploy to staging
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - apps/wiki/**
+      - .github/workflows/*wiki-*
+      - .github/actions/store-backup/**
+  # Lets you redeploy the current main without an empty commit.
+  workflow_dispatch:
+
+# Never cancelled, so a deploy isn't cut off between its backup and its
+# rollout; a newer push waits its turn instead.
+concurrency:
+  group: wiki-deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  validate:
+    name: Validate
+    uses: ./.github/workflows/_wiki-validate.yml
+
+  deploy:
+    name: Deploy
+    needs: validate
+    uses: ./.github/workflows/_wiki-deploy.yml
+    with:
+      environment: staging
+      url: https://wiki.sortitionusa.dev
+    secrets: inherit

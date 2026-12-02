@@ -45,6 +45,13 @@ export type Capability =
   | "global.admins.revoke"
   | "global.chapters.roles.grant"
   | "global.chapters.roles.revoke"
+  // -- The wiki (apps/wiki) ---------------------------------------------------
+  // Asked when the wiki logs someone in through chapters (src/lib/oidc), and
+  // carried to it as the groups that person gets there. Editing the wiki's
+  // general pages and administering the wiki are named apart, because
+  // administering it is blocking people and deleting pages, not writing them.
+  | "global.wiki.edit"
+  | "global.wiki.administer"
   // -- A chapter's people ---------------------------------------------------
   // Three separate readings of the same roster, from least to most
   // disclosing: who is here, what they may do, and the address they never
@@ -83,6 +90,11 @@ export type Capability =
   // so it is named apart from the settings a chapter makes about itself. No
   // chapter role holds it — see LEVEL_ASSESSMENT below.
   | "chapter.level.edit"
+  // -- A chapter's section of the wiki ----------------------------------------
+  // Editing the pages the wiki keeps for this chapter. Asked, like the two
+  // `global.wiki.` capabilities, when the wiki logs someone in; the wiki is
+  // told which chapters it holds for.
+  | "chapter.wiki.edit"
   // -- Subscribing to a chapter's calendar -----------------------------------
   // Minting yourself a personal, subscribable feed URL for a chapter. Its own
   // capability rather than a corollary of `chapter.events.view`, because the
@@ -203,6 +215,9 @@ const LEVEL_ASSESSMENT = ["chapter.level.edit"] as const satisfies readonly Capa
  */
 const CALENDAR_SUBSCRIPTION = ["chapter.calendar.subscribe"] as const satisfies readonly Capability[];
 
+/** The chapter's own section of the wiki. */
+const WIKI_SECTION_EDITING = ["chapter.wiki.edit"] as const satisfies readonly Capability[];
+
 /**
  * Everything a chapter can be asked to do about itself.
  *
@@ -218,6 +233,7 @@ const ALL_CHAPTER_CAPABILITIES = [
   ...EVENT_MANAGEMENT,
   ...PUBLIC_PAGE_EDITING,
   ...CHAPTER_SETTINGS,
+  ...WIKI_SECTION_EDITING,
 ] as const satisfies readonly Capability[];
 
 // The two tables are declared with `satisfies` rather than an annotation so
@@ -254,6 +270,12 @@ const AUTHORITY_GRANTING = [
   "global.chapters.roles.revoke",
 ] as const satisfies readonly Capability[];
 
+/** The wiki as a whole: its general pages, and running it. */
+const WIKI_ADMINISTRATION = [
+  "global.wiki.edit",
+  "global.wiki.administer",
+] as const satisfies readonly Capability[];
+
 /**
  * A global grant is scoped to no chapter, which is what makes it global: `can`
  * answers a chapter-scoped question from it whatever chapter is being asked
@@ -275,6 +297,7 @@ const GLOBAL_ROLES = {
   admin: [
     ...CHAPTER_REGISTRY,
     ...AUTHORITY_GRANTING,
+    ...WIKI_ADMINISTRATION,
     ...ALL_CHAPTER_CAPABILITIES,
     ...LEVEL_ASSESSMENT,
     ...CALENDAR_SUBSCRIPTION,

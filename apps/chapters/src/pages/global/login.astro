@@ -36,6 +36,14 @@ if (Astro.locals.user && activeChapter && !error) {
   return Astro.redirect(`/api/auth/align?${params}`, 302);
 }
 
+// Already signed in and heading for a page here, such as the wiki's sign-in
+// request: go straight there. Otherwise the path rides along in the form, to
+// be recorded on the emailed link (api/auth/magic-link.ts).
+const globalReturnPath = !activeChapter && returnPath !== "/" ? returnPath : null;
+if (Astro.locals.user && globalReturnPath) {
+  return Astro.redirect(globalReturnPath, 302);
+}
+
 // The address this browser last logged in as goes into the page body, so the
 // page must not outlive the visit or be readable from another origin. It is
 // never framed (frame-ancestors 'self'), but that stops embedding, not a
@@ -87,6 +95,7 @@ const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log i
     >
       <input type="hidden" name="purpose" value="login" />
       {activeChapter && <input type="hidden" name="chapter" value={activeChapter.slug} />}
+      {globalReturnPath && <input type="hidden" name="return" value={globalReturnPath} />}
       <Field label="Email address" for="email">
         <TextInput id="email" name="email" type="email" required autocomplete="email" value={email ?? ""} />
       </Field>

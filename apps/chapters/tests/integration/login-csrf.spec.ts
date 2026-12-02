@@ -35,7 +35,7 @@ function sessionWrites(cookies: FakeCookieJar) {
 
 async function seedLoginToken(email: string): Promise<string> {
   const raw = generateToken();
-  await createMagicLinkToken(env.DB, await hashToken(raw), email, "login", null, null);
+  await createMagicLinkToken(env.DB, await hashToken(raw), email, "login", null, null, null);
   return raw;
 }
 

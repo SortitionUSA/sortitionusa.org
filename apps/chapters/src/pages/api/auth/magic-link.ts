@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { requestMagicLink } from "../../../lib/auth/magicLink";
 import { getChapterBySlug } from "../../../lib/db/chapters";
+import { safeReturnPath } from "../../../lib/tenant/urls";
 
 /**
  * Only reachable on the global host: all authentication happens there, so
@@ -21,6 +22,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const slug = String(form.get("chapter") ?? "");
   const chapter = slug ? await getChapterBySlug(env.DB, slug) : null;
   const activeChapter = chapter && chapter.status === "active" ? chapter : null;
+  // A page of the global host's own to come back to, which only a login with
+  // no chapter to return to has any use for. safeReturnPath() makes anything
+  // else "/", which is the same as having none.
+  const safeReturn = safeReturnPath(String(form.get("return") ?? ""));
+  const returnPath = !activeChapter && safeReturn !== "/" ? safeReturn : null;
 
   // Joining is the chapter's decision, and it's re-checked when the link is
   // redeemed (verifyMagicLink) — this only avoids mailing a link that could
@@ -38,6 +44,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       purpose,
       chapterId: purpose === "signup" ? (activeChapter?.id ?? null) : null,
       returnChapterId: activeChapter?.id ?? null,
+      returnPath: purpose === "login" ? returnPath : null,
       chapterName: activeChapter?.display_name,
       // Built through locals.origins rather than from `url`: the request
       // that reaches this Worker can arrive as http:// even when the browser
@@ -64,6 +71,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const params = new URLSearchParams({ sent: "1" });
   if (activeChapter) params.set("chapter", activeChapter.slug);
+  // Kept on the "check your email" page, so asking for another link from it
+  // still comes back to the same place.
+  else if (returnPath) params.set("return", returnPath);
   return new Response(null, {
     status: 302,
     headers: { Location: `/${purpose}?${params}` },

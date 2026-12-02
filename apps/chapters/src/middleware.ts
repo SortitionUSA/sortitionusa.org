@@ -15,7 +15,7 @@ import {
   shouldAlign,
   stampChapterAlignment,
 } from "./lib/auth/alignment";
-import { tenantCspSource, tenantOrigins } from "./lib/tenant/urls";
+import { originsFor, tenantCspSource } from "./lib/tenant/urls";
 import { requiresChapterAccess } from "./lib/chapters/publicPages";
 import { canonicalPath } from "./lib/tenant/paths";
 
@@ -196,12 +196,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
   const slug = devOverrideSlug ?? tenantSlug(host, env.ROOT_DOMAIN, env.PREVIEW_HOST_PREFIX);
   const tenant = await resolveTenant(db, slug, env.GLOBAL_ADMIN_SUBDOMAIN);
   locals.tenant = tenant;
-  locals.origins = tenantOrigins(url, {
-    rootDomain: env.ROOT_DOMAIN,
-    globalSubdomain: env.GLOBAL_ADMIN_SUBDOMAIN,
-    previewPrefix: env.PREVIEW_HOST_PREFIX,
-    website: env.WEBSITE_ORIGIN,
-  });
+  locals.origins = originsFor(url, env);
 
   const loaded = await loadSession(db, cookies, host, { waitUntil: (p) => locals.cfContext.waitUntil(p) });
   locals.user = loaded?.user ?? null;

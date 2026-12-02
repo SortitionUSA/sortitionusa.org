@@ -25,6 +25,12 @@ export interface RequestMagicLinkInput {
    * the whole point of the return trip.
    */
   returnChapterId?: string | null;
+  /**
+   * For a login started on the global host, the page there to come back to
+   * — the wiki's sign-in request, say. Recorded on the token for the reason
+   * above, and only when there is no chapter to return to.
+   */
+  returnPath?: string | null;
   chapterName?: string;
   verifyUrlBase: string; // e.g. https://chapters.sortitionusa.org/api/auth/verify
 }
@@ -72,6 +78,7 @@ export async function requestMagicLink(
     input.purpose,
     input.chapterId,
     input.returnChapterId ?? null,
+    input.returnPath ?? null,
   );
 
   if (opts.debugCapture) {
@@ -112,7 +119,7 @@ export async function peekMagicLink(db: D1Database, rawToken: string): Promise<{
 
 export type VerifyMagicLinkResult =
   | { outcome: "invalid" }
-  | { outcome: "logged_in"; user: UserRow; returnChapterId: string | null }
+  | { outcome: "logged_in"; user: UserRow; returnChapterId: string | null; returnPath: string | null }
   | {
       outcome: "signed_up";
       user: UserRow;
@@ -130,7 +137,12 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
     const user = await getUserByEmail(db, tokenRow.email);
     if (!user) return { outcome: "invalid" };
     await markUserLoggedIn(db, user.id);
-    return { outcome: "logged_in", user, returnChapterId: tokenRow.return_chapter_id };
+    return {
+      outcome: "logged_in",
+      user,
+      returnChapterId: tokenRow.return_chapter_id,
+      returnPath: tokenRow.return_path,
+    };
   }
 
   // signup

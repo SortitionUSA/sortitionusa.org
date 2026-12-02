@@ -33,6 +33,7 @@ close a report with what it would take to make a push succeed.
 | [docs/repository.md](docs/repository.md)                   | Where a project, package or workflow goes                            |
 | [apps/chapters/CLAUDE.md](apps/chapters/CLAUDE.md)         | The chapter sites and global admin; indexes their docs               |
 | [apps/website/CLAUDE.md](apps/website/CLAUDE.md)           | The main website                                                     |
+| [apps/wiki/CLAUDE.md](apps/wiki/CLAUDE.md)                 | The wiki: MediaWiki in a Cloudflare Container                        |
 | [packages/skins/README.md](packages/skins/README.md)       | Visual themes, tokens, logos                                         |
 | [packages/astro/README.md](packages/astro/README.md)       | Shared Astro source, and how an app imports it                       |
 | [packages/database/README.md](packages/database/README.md) | Migrations, environments' databases, people media, restores          |

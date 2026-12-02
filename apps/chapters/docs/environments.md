@@ -22,18 +22,32 @@ The top level of `wrangler.jsonc` is neither — it is the local environment for
 
 Each deployed Worker resolves these at runtime:
 
-| Name                     | Kind       | Set by                                                      |
-| ------------------------ | ---------- | ----------------------------------------------------------- |
-| `DB`                     | D1 binding | `wrangler.jsonc`; database created in step 4                |
-| `CHAPTER_MEDIA`          | R2 binding | `wrangler.jsonc`; bucket created in step 4                  |
-| `ASSETS`                 | Assets     | `wrangler.jsonc`, served from `dist/client`                 |
-| `SESSION`                | KV binding | injected by `@astrojs/cloudflare`; see the note below       |
-| `ROOT_DOMAIN`            | var        | `wrangler.jsonc`                                            |
-| `GLOBAL_ADMIN_SUBDOMAIN` | var        | `wrangler.jsonc` (`chapters`)                               |
-| `RESEND_FROM_EMAIL`      | var        | `wrangler.jsonc`                                            |
-| `RESEND_FROM_NAME`       | var        | `wrangler.jsonc`; names the environment                     |
-| `RESEND_REPLY_TO_EMAIL`  | var        | optional; set in staging, unset elsewhere                   |
-| `RESEND_API_KEY`         | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc` |
+| Name                      | Kind       | Set by                                                      |
+| ------------------------- | ---------- | ----------------------------------------------------------- |
+| `DB`                      | D1 binding | `wrangler.jsonc`; database created in step 4                |
+| `CHAPTER_MEDIA`           | R2 binding | `wrangler.jsonc`; bucket created in step 4                  |
+| `ASSETS`                  | Assets     | `wrangler.jsonc`, served from `dist/client`                 |
+| `SESSION`                 | KV binding | injected by `@astrojs/cloudflare`; see the note below       |
+| `ROOT_DOMAIN`             | var        | `wrangler.jsonc`                                            |
+| `GLOBAL_ADMIN_SUBDOMAIN`  | var        | `wrangler.jsonc` (`chapters`)                               |
+| `RESEND_FROM_EMAIL`       | var        | `wrangler.jsonc`                                            |
+| `RESEND_FROM_NAME`        | var        | `wrangler.jsonc`; names the environment                     |
+| `RESEND_REPLY_TO_EMAIL`   | var        | optional; set in staging, unset elsewhere                   |
+| `RESEND_API_KEY`          | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc` |
+| `WIKI_ORIGIN`             | var        | `wrangler.jsonc`, staging and production only               |
+| `WIKI_OIDC_CLIENT_SECRET` | secret     | by hand, the same value as the wiki's; see below            |
+
+> **Signing in to the wiki.** Chapters is the wiki's OpenID Connect provider
+> ([auth.md](auth.md#signing-in-to-the-wiki)), and the wiki is its client only
+> where `WIKI_ORIGIN` and `WIKI_OIDC_CLIENT_SECRET` are both set. The secret is
+> shared: generate one per environment and put the same value on both Workers,
+> chapters' and the wiki's (apps/wiki/README.md, "Setting up an environment"):
+>
+> ```sh
+> secret=$(openssl rand -hex 32)
+> printf '%s' "$secret" | npx wrangler secret put WIKI_OIDC_CLIENT_SECRET --env staging
+> printf '%s' "$secret" | (cd ../wiki && npx wrangler secret put WIKI_OIDC_CLIENT_SECRET --env staging)
+> ```
 
 > **The `SESSION` KV binding is not ours.** `@astrojs/cloudflare` enables Astro
 > sessions and injects a `SESSION` KV binding at build time — you will see it in

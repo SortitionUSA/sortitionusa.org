@@ -65,6 +65,24 @@ export function tenantOrigins(
   };
 }
 
+/** `tenantOrigins` configured from the environment, as every request's are. */
+export function originsFor(
+  currentUrl: URL,
+  env: {
+    ROOT_DOMAIN: string;
+    GLOBAL_ADMIN_SUBDOMAIN: string;
+    PREVIEW_HOST_PREFIX?: string;
+    WEBSITE_ORIGIN: string;
+  },
+): TenantOrigins {
+  return tenantOrigins(currentUrl, {
+    rootDomain: env.ROOT_DOMAIN,
+    globalSubdomain: env.GLOBAL_ADMIN_SUBDOMAIN,
+    previewPrefix: env.PREVIEW_HOST_PREFIX,
+    website: env.WEBSITE_ORIGIN,
+  });
+}
+
 /**
  * A CSP source covering every tenant this deployment serves, e.g.
  * `https://*.sortitionusa.org` (or `http://*.localhost:8787` under

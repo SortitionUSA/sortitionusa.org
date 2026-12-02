@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import type { Role, UserRoleRow } from "../../src/lib/db/types";
+import { wikiAccess } from "../../src/lib/oidc/wikiAccess";
+
+function role(role: Role, chapterId: string | null): UserRoleRow {
+  return {
+    id: `${role}-${chapterId}`,
+    user_id: "u",
+    chapter_id: chapterId,
+    role,
+    granted_by: null,
+    created_at: "now",
+  };
+}
+
+describe("what the wiki lets someone do", () => {
+  it("makes a global admin a wiki administrator and editor", () => {
+    expect(wikiAccess([role("admin", null)])).toEqual({
+      groups: ["sysop", "interface-admin", "editor"],
+      chapterIds: [],
+    });
+  });
+
+  it("gives a chapter admin that chapter's section and nothing wiki-wide", () => {
+    expect(wikiAccess([role("admin", "c1"), role("member", "c2")])).toEqual({
+      groups: [],
+      chapterIds: ["c1"],
+    });
+  });
+
+  it.each(["coordinator", "editor", "member"] as const)("gives a chapter %s nothing on the wiki", (r) => {
+    expect(wikiAccess([role(r, "c1")])).toEqual({ groups: [], chapterIds: [] });
+  });
+
+  it("gives nobody with no roles anything", () => {
+    expect(wikiAccess([])).toEqual({ groups: [], chapterIds: [] });
+  });
+});

@@ -22,6 +22,12 @@ interface Env {
    * existed. See src/lib/tenant/resolve.ts.
    */
   PREVIEW_HOST_PREFIX?: string;
+  /**
+   * The secret the wiki authenticates with at the OpenID Connect token
+   * endpoint, and that signs its ID tokens. A Worker secret on both sides,
+   * and absent where there is no wiki — see src/lib/oidc/clients.ts.
+   */
+  WIKI_OIDC_CLIENT_SECRET?: string;
 }
 
 declare namespace Cloudflare {
@@ -29,6 +35,7 @@ declare namespace Cloudflare {
     RESEND_API_KEY: string;
     ENABLE_DEV_TENANT_HEADER?: string;
     PREVIEW_HOST_PREFIX?: string;
+    WIKI_OIDC_CLIENT_SECRET?: string;
   }
 }
 

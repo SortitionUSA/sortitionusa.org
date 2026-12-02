@@ -1,0 +1,116 @@
+# ---------------------------------------------------------------------------
+# INTERNAL — reusable workflow, never triggered on its own.
+#
+# Backs up the environment's wiki database to R2, then deploys the Worker and
+# its container. The backup comes first because the new container updates the
+# schema when it starts (apps/wiki/container/start.sh), so every backup is of
+# the database as the previous image left it.
+#
+# Callers: wiki-deploy-staging.yml, wiki-deploy-production.yml, each carrying
+# the `wiki-deploy-<environment>` concurrency group at workflow level.
+#
+# Callers must pass `secrets: inherit`. The GitHub Environment
+# `wiki-<environment>` holds CLOUDFLARE_API_TOKEN and WIKI_BACKUP_PASSWORD as
+# secrets, and WIKI_DB_HOST, WIKI_DB_PORT, WIKI_DB_NAME and WIKI_BACKUP_USER
+# as variables — the read-only user apps/wiki/scripts/create-backup-user.sh
+# makes, and all this workflow may log in as. The wiki's own credentials are
+# the Worker's secrets and never pass through here.
+# ---------------------------------------------------------------------------
+name: _wiki-deploy (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: The environment in apps/wiki/wrangler.jsonc — staging or production.
+        type: string
+        required: true
+      url:
+        description: The wiki's URL, WIKI_SERVER in apps/wiki/wrangler.jsonc.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: apps/wiki
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: wiki-${{ inputs.environment }}
+      url: ${{ inputs.url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+      ENVIRONMENT: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: apps/wiki/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/wiki/package-lock.json
+
+      - run: npm ci
+
+      # The client checks the server's certificate against the public CAs,
+      # as the wiki does. objectcache's rows — sessions and caches — are left
+      # out, though not the table: they are worthless restored, and the
+      # sessions would be live logins sitting in a file.
+      - name: Back up the wiki database
+        env:
+          WIKI_DB_HOST: ${{ vars.WIKI_DB_HOST }}
+          WIKI_DB_PORT: ${{ vars.WIKI_DB_PORT }}
+          WIKI_DB_NAME: ${{ vars.WIKI_DB_NAME }}
+          WIKI_BACKUP_USER: ${{ vars.WIKI_BACKUP_USER }}
+          MYSQL_PWD: ${{ secrets.WIKI_BACKUP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in WIKI_DB_HOST WIKI_DB_PORT WIKI_DB_NAME WIKI_BACKUP_USER MYSQL_PWD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The GitHub Environment 'wiki-$ENVIRONMENT' has no $name. See apps/wiki/README.md, 'Setting up an environment'."
+              exit 1
+            fi
+          done
+          docker run --rm -e MYSQL_PWD mariadb:11.4@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5 mariadb-dump \
+            --host "$WIKI_DB_HOST" --port "$WIKI_DB_PORT" \
+            --user "$WIKI_BACKUP_USER" \
+            --ssl-ca /etc/ssl/certs/ca-certificates.crt \
+            --single-transaction --skip-triggers \
+            --ignore-table-data "$WIKI_DB_NAME.objectcache" \
+            "$WIKI_DB_NAME" | gzip > wiki-backup.sql.gz
+
+      # Under a prefix of the wiki's own, beside the D1 backups.
+      - name: Store the backup in R2
+        uses: ./.github/actions/store-backup
+        with:
+          file: wiki-backup.sql.gz
+          key: wiki-${{ inputs.environment }}/${{ github.run_id }}-${{ github.run_attempt }}.sql.gz
+          content-type: application/gzip
+          working-directory: apps/wiki
+
+      # Builds the image with the runner's Docker, pushes it to Cloudflare's
+      # registry, and rolls the container out behind the Worker.
+      - name: Deploy Worker and container
+        run: npx wrangler deploy --env "$ENVIRONMENT"
+
+      - name: Summarise
+        env:
+          URL: ${{ inputs.url }}
+        run: |
+          {
+            echo "### Wiki deployed to \`$ENVIRONMENT\`"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| URL | $URL |"
+            echo "| Commit | \`$GITHUB_SHA\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

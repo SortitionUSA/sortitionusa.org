@@ -86,6 +86,20 @@ export function tenantSlug(host: string, rootDomain: string, previewPrefix = "")
 }
 
 /**
+ * Whether a Host header names the global host, read as the middleware reads
+ * it — for what answers before the middleware runs (src/lib/oidc/provider.ts).
+ */
+export function isGlobalHost(
+  host: string,
+  env: { ROOT_DOMAIN: string; GLOBAL_ADMIN_SUBDOMAIN: string; PREVIEW_HOST_PREFIX?: string },
+): boolean {
+  return (
+    isServableHost(host, env.ROOT_DOMAIN) &&
+    tenantSlug(host, env.ROOT_DOMAIN, env.PREVIEW_HOST_PREFIX) === env.GLOBAL_ADMIN_SUBDOMAIN.toLowerCase()
+  );
+}
+
+/**
  * Which tenant a slug means. `globalSubdomain` comes from a wrangler var, so
  * the same code serves production, staging, a preview and a local dev server
  * without knowing which it is on.

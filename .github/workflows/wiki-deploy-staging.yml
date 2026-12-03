@@ -10,6 +10,9 @@ on:
       - main
     paths:
       - apps/wiki/**
+      - packages/astro/**
+      - packages/skins/**
+      - .dockerignore
       - .github/workflows/*wiki-*
       - .github/actions/store-backup/**
   # Lets you redeploy the current main without an empty commit.

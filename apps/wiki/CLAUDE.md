@@ -25,9 +25,11 @@ persist goes in the database (MariaDB Cloud) or, one day, R2 — never on disk.
   group here, never to `user`: having an account is not permission to write.
 - **The skin is Vector, restyled.** The wiki's pages are Vector 2022's own
   markup; the site's header and the default skin reach them through
-  `MediaWiki:Common.css` and `Common.js`, which `scripts/site-skin.mjs`
-  generates (README.md, "The site's look"). Change the look there, never by
-  editing those pages on the wiki.
+  `scripts/site-skin.mjs`, which the image runs (README.md, "The site's
+  look"). Change the look there or in `packages/`, never through
+  `MediaWiki:Common.css` or `Common.js` on the wiki.
+- **The image is built from the repository's root,** to read `packages/`. A
+  file the Dockerfile copies has to be let in by the root's `.dockerignore`.
 
 ## Checks
 

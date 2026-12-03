@@ -33,3 +33,9 @@ production deploys are the exception: one workflow per environment deploys the
 shared database and then every project that reads it
 ([.github/workflows/README.md](../.github/workflows/README.md)). The wiki
 reads none of it, so it deploys from its own workflow.
+
+## `.dockerignore`
+
+The wiki's image is built from the root, so that it can copy from `packages/`,
+and the root's `.dockerignore` is that build's alone: it leaves out everything
+but what `apps/wiki/Dockerfile` copies.

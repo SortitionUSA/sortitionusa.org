@@ -17,7 +17,10 @@ services:
       retries: 30
 
   wiki:
-    build: .
+    # The repository's root, for packages/ (Dockerfile, /.dockerignore).
+    build:
+      context: ../..
+      dockerfile: apps/wiki/Dockerfile
     depends_on:
       database:
         condition: service_healthy
@@ -34,6 +37,8 @@ services:
       WIKI_DB_SSL: "false"
       WIKI_ADMIN_USER: Admin
       WIKI_ADMIN_PASSWORD: local-only-password
+      # The website's dev server, as chapters' local configuration has it.
+      WEBSITE_ORIGIN: http://localhost:4322
 
 volumes:
   database:

@@ -95,6 +95,26 @@ if ( $wgEnableEmail ) {
 $wgDefaultSkin = 'vector-2022';
 wfLoadSkin( 'Vector' );
 
+// The main website's header band above every page, and Vector restyled in
+// the default skin: what the Dockerfile builds with scripts/site-skin.mjs.
+// Modules of the image's own rather than MediaWiki:Common.css and .js, so a
+// deploy brings them, and they reach the sign-in pages, which MediaWiki keeps
+// the wiki-editable ones off.
+$wgResourceModules['sortitionusa.styles'] = [
+	'localBasePath' => '/var/www/site-skin',
+	'styles' => [ 'site.css' ],
+];
+$wgResourceModules['sortitionusa.header'] = [
+	'localBasePath' => '/var/www/site-skin',
+	'scripts' => [ 'site.js' ],
+];
+$websiteOrigin = wikiEnv( 'WEBSITE_ORIGIN' );
+$wgHooks['BeforePageDisplay'][] = static function ( OutputPage $out ) use ( $websiteOrigin ) {
+	$out->addModuleStyles( 'sortitionusa.styles' );
+	$out->addModules( 'sortitionusa.header' );
+	$out->addJsConfigVars( 'wgSortitionWebsite', $websiteOrigin );
+};
+
 wfLoadExtensions( [
 	'Cite',
 	'CategoryTree',

@@ -14,7 +14,6 @@ npm run dev         # the wiki at http://localhost:8080, against a local MariaDB
 npm run ci          # Prettier, typecheck, and a dry run of each environment's deploy
 npm run test:smoke  # builds the image, installs it against an empty database, loads a page
 npm run lint:fix    # Prettier --write
-npm run site-skin -- staging  # the site's header and skin, for the wiki's interface pages
 ```
 
 Locally there is no chapters to sign in through, so the install's
@@ -28,6 +27,7 @@ next `npm run dev` installs a fresh one.
 | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `src/index.ts`                | The Worker: redirects HTTP to HTTPS and hands every request to the one container, with its configuration |
 | `Dockerfile`                  | The official `mediawiki` image, without its web installer, with the files below                          |
+| `scripts/site-skin.mjs`       | The website's header and the default skin, as a stylesheet and script the image serves on every page     |
 | `container/LocalSettings.php` | The whole configuration; every secret and per-environment value is an environment variable               |
 | `container/start.sh`          | Installs MediaWiki into an empty database, otherwise runs `update.php` once per new image, beside Apache |
 | `container/apache.conf`       | `/wiki/<title>` URLs, and the visitor's address from `CF-Connecting-IP`                                  |
@@ -84,38 +84,31 @@ not at all until then.
 
 ## The site's look
 
-The wiki wears the main website's header band and menu, and Vector 2022 is
-restyled in the default skin, through two of MediaWiki's interface pages:
-`MediaWiki:Common.css` and `MediaWiki:Common.js`. `scripts/site-skin.mjs`
-writes both from what the sites themselves draw from — the skin in
-`packages/skins`, and the menu and skin rendering in `packages/astro`
-(`src/organization/menu.ts`, `src/skins/files.ts`) — with every link pointing
-at that environment's website. Staging's is the only deployed one so far;
-production's waits for its website to serve the bare domain.
+Every page carries the main website's header band and menu, and Vector 2022 is
+restyled in the default skin. `scripts/site-skin.mjs` makes a stylesheet and a
+script of what the sites themselves draw from — the skin in `packages/skins`,
+and the menu and skin rendering in `packages/astro`
+(`src/organization/menu.ts`, `src/skins/files.ts`, `src/skins/default.ts`).
+The Dockerfile runs it, and `container/LocalSettings.php` loads both on every
+page as ResourceLoader modules, sign-in pages included. The menu's links go to
+the environment's `WEBSITE_ORIGIN`, so one image serves both environments.
 
-```sh
-npm run site-skin -- staging   # site-skin/staging/Common.css and Common.js
-```
+So a change to the skin, the default skin or the menu reaches the wiki with
+its next deploy, and nothing about the look is edited on the wiki itself. The
+image is built from the repository's root to read `packages/`, and the root's
+`.dockerignore` lets in only the files it copies: one more file the script
+reads goes in both.
 
-Putting them on the wiki is by hand, by someone in `interface-admin` (a
-chapters global admin): sign in, open `/wiki/MediaWiki:Common.css?action=edit`,
-replace the whole page with the generated file and save, then the same for
-`MediaWiki:Common.js`. Visitors' browsers keep the previous version for up to
-five minutes; add `?debug=1` to a page's address to see the new one at once.
-Regenerate and paste again whenever the skin, the default skin or the menu
-changes; an edit made on the wiki itself is lost the next time.
-
-Being site CSS and JavaScript, they don't reach the pages MediaWiki keeps them
-off for safety — signing in, preferences — and the header appears a moment
-after the page, once the script runs. The band's styles copy
-`packages/astro`'s `layouts/website/Header.astro` and
+The header appears a moment after the page, once the script runs. Its styles
+copy `packages/astro`'s `layouts/website/Header.astro` and
 `components/NavMenu.astro`, which MediaWiki can't render, so a change to how
 those look is made in the script too.
 
 ## CI and deploys
 
 `wiki-pull-request.yml` runs `npm run ci` and the smoke test on every pull
-request that touches this directory or a `wiki-` workflow. There is no
+request that touches this directory, `packages/astro`, `packages/skins`, the
+root's `.dockerignore` or a `wiki-` workflow. There is no
 preview: it would need a database of its own.
 
 `wiki-deploy-staging.yml` deploys staging on every push to `main` that touches

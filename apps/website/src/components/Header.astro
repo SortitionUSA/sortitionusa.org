@@ -1,10 +1,10 @@
 ---
 import SiteHeader from "@sortitionusa/astro/layouts/website/Header.astro";
 import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
-import { WEBSITE_MENU } from "@sortitionusa/astro/organization/menu";
+import { websiteMenu } from "@sortitionusa/astro/organization/menu";
 import { defaultSkin } from "../lib/skins";
 ---
 
 <SiteHeader skin={defaultSkin}>
-  <NavMenu label="Main" items={WEBSITE_MENU} direction="row" />
+  <NavMenu label="Main" items={websiteMenu(`${import.meta.env.WIKI_ORIGIN}/`)} direction="row" />
 </SiteHeader>

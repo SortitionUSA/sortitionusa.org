@@ -91,7 +91,8 @@ and the menu and skin rendering in `packages/astro`
 (`src/organization/menu.ts`, `src/skins/files.ts`, `src/skins/default.ts`).
 The Dockerfile runs it, and `container/LocalSettings.php` loads both on every
 page as ResourceLoader modules, sign-in pages included. The menu's links go to
-the environment's `WEBSITE_ORIGIN`, so one image serves both environments.
+the environment's `WEBSITE_ORIGIN`, but for its Wiki item, which stays on the
+wiki, so one image serves both environments.
 
 So a change to the skin, the default skin or the menu reaches the wiki with
 its next deploy, and nothing about the look is edited on the wiki itself. The

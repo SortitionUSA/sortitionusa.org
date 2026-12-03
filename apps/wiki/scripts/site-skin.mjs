@@ -18,7 +18,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_SKIN } from "../../../packages/astro/src/skins/default.ts";
 import { fontsUrl, literalTheme, logoSvg, tokensFrom } from "../../../packages/astro/src/skins/files.ts";
-import { WEBSITE_MENU } from "../../../packages/astro/src/organization/menu.ts";
+import { websiteMenu } from "../../../packages/astro/src/organization/menu.ts";
 
 const out = process.argv[2];
 if (!out) {
@@ -44,8 +44,8 @@ const logo = logoSvg(
   readJson("mark.json"),
 );
 
-// Paths on the website; the page puts its environment's website origin before
-// them. An item with no href of its own goes to its menu's, as NavMenu.astro
+// Paths on the website, which the page puts its environment's website origin
+// before, except the menu's link to the wiki, which stays on the wiki. An item with no href of its own goes to its menu's, as NavMenu.astro
 // does.
 const resolve = (items, parent) =>
   items.map(({ label, href, pending, items: inner }) => ({
@@ -55,9 +55,14 @@ const resolve = (items, parent) =>
     items: inner && resolve(inner, href),
   }));
 
+// Stands in for the wiki's own origin in the menu's link to it: the page drops
+// it, leaving a path on the wiki.
+const WIKI = "{wiki}";
+
 const config = {
+  wiki: WIKI,
   logo: `data:image/svg+xml,${encodeURIComponent(logo)}`,
-  menu: resolve(WEBSITE_MENU),
+  menu: resolve(websiteMenu(`${WIKI}/`)),
 };
 
 // Vector 2022 reads Codex's custom properties, so setting them to the skin's
@@ -249,6 +254,10 @@ const js = `/* ${generated} */
   // WEBSITE_ORIGIN, which container/LocalSettings.php hands the page.
   var website = mw.config.get("wgSortitionWebsite");
 
+  function address(href) {
+    return href.indexOf(config.wiki) === 0 ? href.slice(config.wiki.length) : website + href;
+  }
+
   function element(tag, attributes, children) {
     var node = document.createElement(tag);
     Object.keys(attributes).forEach(function (name) {
@@ -263,9 +272,9 @@ const js = `/* ${generated} */
   // The website's NavMenu: a menu with items is a <details>, so it opens
   // without a script; this only closes it on a click elsewhere or Escape.
   function navItem(item) {
-    if (!item.items) return element("li", {}, [element("a", { href: website + item.href }, [item.label])]);
+    if (!item.items) return element("li", {}, [element("a", { href: address(item.href) }, [item.label])]);
     var links = item.items.map(function (inner) {
-      var link = element("a", { href: website + inner.href }, [element("span", {}, [inner.label])]);
+      var link = element("a", { href: address(inner.href) }, [element("span", {}, [inner.label])]);
       if (inner.pending) link.className = "susa-pending";
       return element("li", {}, [link]);
     });

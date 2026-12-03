@@ -96,8 +96,8 @@ the environment's `WEBSITE_ORIGIN`, so one image serves both environments.
 So a change to the skin, the default skin or the menu reaches the wiki with
 its next deploy, and nothing about the look is edited on the wiki itself. The
 image is built from the repository's root to read `packages/`, and the root's
-`.dockerignore` lets in only the files it copies: one more file the script
-reads goes in both.
+`.dockerignore` lets in only the files it reads: one more file the script
+imports goes there.
 
 The header appears a moment after the page, once the script runs. Its styles
 copy `packages/astro`'s `layouts/website/Header.astro` and

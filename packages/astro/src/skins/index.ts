@@ -1,14 +1,11 @@
-import type { Skin, Tokens } from "./files";
-import { skinCss } from "./files";
+import type { Skin } from "./files";
+import { skinCss, tokensFrom } from "./files";
 import tokenData from "../../../skins/tokens.json";
 
 export * from "./files";
 export { DEFAULT_SKIN } from "./default";
 
-// tokens.json names its schema beside its groups.
-export const tokens = Object.fromEntries(
-  Object.entries(tokenData).filter(([key]) => key !== "$schema"),
-) as Tokens;
+export const tokens = tokensFrom(tokenData);
 
 // Every folder in packages/skins with a skin.json is a skin, listed in style guide order.
 // The logos are ./logos.ts, apart, so a server importing this for a skin's values doesn't

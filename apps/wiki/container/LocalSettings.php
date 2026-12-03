@@ -100,16 +100,19 @@ wfLoadSkin( 'Vector' );
 // Modules of the image's own rather than MediaWiki:Common.css and .js, so a
 // deploy brings them, and they reach the sign-in pages, which MediaWiki keeps
 // the wiki-editable ones off.
+$siteSkin = '/var/www/site-skin';
 $wgResourceModules['sortitionusa.styles'] = [
-	'localBasePath' => '/var/www/site-skin',
+	'localBasePath' => $siteSkin,
 	'styles' => [ 'site.css' ],
 ];
 $wgResourceModules['sortitionusa.header'] = [
-	'localBasePath' => '/var/www/site-skin',
+	'localBasePath' => $siteSkin,
 	'scripts' => [ 'site.js' ],
 ];
 $websiteOrigin = wikiEnv( 'WEBSITE_ORIGIN' );
-$wgHooks['BeforePageDisplay'][] = static function ( OutputPage $out ) use ( $websiteOrigin ) {
+$wgHooks['BeforePageDisplay'][] = static function ( OutputPage $out ) use ( $siteSkin, $websiteOrigin ) {
+	$out->addLink( [ 'rel' => 'preconnect', 'href' => 'https://fonts.gstatic.com', 'crossorigin' => '' ] );
+	$out->addLink( [ 'rel' => 'stylesheet', 'href' => trim( file_get_contents( "$siteSkin/fonts-url" ) ) ] );
 	$out->addModuleStyles( 'sortitionusa.styles' );
 	$out->addModules( 'sortitionusa.header' );
 	$out->addJsConfigVars( 'wgSortitionWebsite', $websiteOrigin );

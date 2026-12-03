@@ -24,21 +24,16 @@ RUN composer install --working-dir OpenIDConnect --no-dev --no-interaction --no-
 
 # The website's header and the default skin, for every page: what
 # scripts/site-skin.mjs makes of packages/skins and packages/astro. The build
-# context is the repository's root for these, and /.dockerignore lets in only
-# what the image reads. The Node is .nvmrc's.
+# context is the repository's root for these, and /.dockerignore decides which
+# of packages/ the script gets. The Node is .nvmrc's.
 FROM node:26.8.1-slim AS site-skin
 WORKDIR /repository
-COPY packages/skins/ packages/skins/
-COPY packages/astro/package.json packages/astro/
-COPY packages/astro/src/skins/default.ts packages/astro/src/skins/files.ts packages/astro/src/skins/
-COPY packages/astro/src/organization/menu.ts packages/astro/src/organization/
+COPY packages/ packages/
 COPY apps/wiki/scripts/site-skin.mjs apps/wiki/scripts/
 RUN node apps/wiki/scripts/site-skin.mjs /site-skin
 
 FROM mediawiki
 COPY --from=extensions /extensions/ /var/www/html/extensions/
-# Outside the document root: ResourceLoader serves them, Apache needn't.
-COPY --from=site-skin /site-skin/ /var/www/site-skin/
 
 # The web installer is how a wiki without LocalSettings.php gets one. This
 # wiki is configured by container/LocalSettings.php alone and installed by
@@ -63,5 +58,9 @@ RUN DEPLOYMENT=build php maintenance/run.php rebuildLocalisationCache --lang en 
 RUN { echo "$MEDIAWIKI_VERSION"; cat LocalSettings.php; \
       find extensions -maxdepth 2 \( -name extension.json -o -name composer.lock \) | sort | xargs cat; } \
     | sha256sum | cut -c1-16 > /etc/wiki-image
+
+# Outside the document root: ResourceLoader serves them, Apache needn't. Last,
+# so a change to the skin or the menu rebuilds nothing before it.
+COPY --from=site-skin /site-skin/ /var/www/site-skin/
 
 CMD ["wiki-start"]

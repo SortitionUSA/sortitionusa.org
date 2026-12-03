@@ -1,6 +1,6 @@
 # The wiki's image (apps/wiki/Dockerfile) is the one built from the repository's
 # root, so that it can read packages/: everything is left out of its build
-# context but what that Dockerfile copies.
+# context but what it reads.
 *
 !apps/wiki/container/
 !apps/wiki/scripts/site-skin.mjs

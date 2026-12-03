@@ -29,7 +29,7 @@ persist goes in the database (MariaDB Cloud) or, one day, R2 — never on disk.
   look"). Change the look there or in `packages/`, never through
   `MediaWiki:Common.css` or `Common.js` on the wiki.
 - **The image is built from the repository's root,** to read `packages/`. A
-  file the Dockerfile copies has to be let in by the root's `.dockerignore`.
+  file the image reads has to be let in by the root's `.dockerignore`.
 
 ## Checks
 

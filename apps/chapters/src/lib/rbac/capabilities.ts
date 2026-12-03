@@ -270,11 +270,15 @@ const AUTHORITY_GRANTING = [
   "global.chapters.roles.revoke",
 ] as const satisfies readonly Capability[];
 
-/** The wiki as a whole: its general pages, and running it. */
-const WIKI_ADMINISTRATION = [
-  "global.wiki.edit",
-  "global.wiki.administer",
-] as const satisfies readonly Capability[];
+/**
+ * The wiki's general pages, which every national member writes. A section
+ * only some of them may write — admins and editors, say — would be a
+ * capability of its own beside this one, not a narrowing of it.
+ */
+const WIKI_EDITING = ["global.wiki.edit"] as const satisfies readonly Capability[];
+
+/** Running the wiki: blocking people and deleting pages, not writing them. */
+const WIKI_ADMINISTRATION = ["global.wiki.administer"] as const satisfies readonly Capability[];
 
 /**
  * A global grant is scoped to no chapter, which is what makes it global: `can`
@@ -297,11 +301,17 @@ const GLOBAL_ROLES = {
   admin: [
     ...CHAPTER_REGISTRY,
     ...AUTHORITY_GRANTING,
+    ...WIKI_EDITING,
     ...WIKI_ADMINISTRATION,
     ...ALL_CHAPTER_CAPABILITIES,
     ...LEVEL_ASSESSMENT,
     ...CALENDAR_SUBSCRIPTION,
   ],
+  // A national member: someone who belongs to Sortition USA, through a
+  // chapter or not. Every chapter grant carries one (grantRole), so every
+  // chapter member holds this row too. It answers no chapter question — a
+  // national member is in no chapter until they join one.
+  member: [...WIKI_EDITING],
 } satisfies Partial<Record<Role, readonly Capability[]>>;
 
 export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[]>> = GLOBAL_ROLES;

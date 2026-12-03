@@ -123,7 +123,8 @@ export type VerifyMagicLinkResult =
   | {
       outcome: "signed_up";
       user: UserRow;
-      chapterId: string;
+      /** The chapter joined, or null for joining Sortition USA alone. */
+      chapterId: string | null;
       returnChapterId: string | null;
       membershipPending: boolean;
     };
@@ -145,15 +146,21 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
     };
   }
 
-  // signup
-  if (!tokenRow.chapter_id) return { outcome: "invalid" };
-  const chapter = await getChapterById(db, tokenRow.chapter_id);
-  if (!chapter || chapter.status !== "active" || !chapter.accepting_members) {
+  // signup — naming a chapter, which must still be joinable, or none, which
+  // is joining Sortition USA alone: national membership, which a chapter can
+  // be joined on top of later.
+  const chapter = tokenRow.chapter_id ? await getChapterById(db, tokenRow.chapter_id) : null;
+  if (tokenRow.chapter_id && (!chapter || chapter.status !== "active" || !chapter.accepting_members)) {
     return { outcome: "invalid" };
   }
 
   const user = await findOrCreateUser(db, tokenRow.email);
   await markUserLoggedIn(db, user.id);
+
+  if (!chapter) {
+    await grantRole(db, user.id, null, "member", null);
+    return { outcome: "signed_up", user, chapterId: null, returnChapterId: null, membershipPending: false };
+  }
 
   if (chapter.requires_approval) {
     await createMembershipRequest(db, user.id, chapter.id);

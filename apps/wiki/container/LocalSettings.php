@@ -124,8 +124,8 @@ $wgGroupPermissions['*']['createaccount'] = false;
 $wgGroupPermissions['*']['autocreateaccount'] = true;
 
 // Taken off `user` rather than trusting that only people with a group sign
-// in: chapters also lets in a chapter admin, whose login carries no group
-// yet, and having an account is not permission to write.
+// in: a group is what chapters grants, and having an account is not
+// permission to write.
 $writeRights = [
 	'edit', 'createpage', 'createtalk', 'minoredit', 'move', 'move-subpages',
 	'move-rootuserpages', 'move-categorypages', 'movefile', 'upload', 'reupload',

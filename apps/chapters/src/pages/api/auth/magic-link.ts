@@ -28,10 +28,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const safeReturn = safeReturnPath(String(form.get("return") ?? ""));
   const returnPath = !activeChapter && safeReturn !== "/" ? safeReturn : null;
 
-  // Joining is the chapter's decision, and it's re-checked when the link is
-  // redeemed (verifyMagicLink) — this only avoids mailing a link that could
-  // never work.
-  if (purpose === "signup" && !activeChapter?.accepting_members) {
+  // Joining a chapter is the chapter's decision, and it's re-checked when the
+  // link is redeemed (verifyMagicLink) — this only avoids mailing a link that
+  // could never work. A sign-up naming no chapter joins Sortition USA alone;
+  // one naming a chapter that can't be joined is refused rather than quietly
+  // becoming that.
+  if (purpose === "signup" && slug && !activeChapter?.accepting_members) {
     return new Response("Not found", { status: 404 });
   }
 

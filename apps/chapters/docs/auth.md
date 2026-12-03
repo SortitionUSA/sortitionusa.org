@@ -127,8 +127,14 @@ user's token from that user's inbox.
 
 ## Signing up
 
-A `signup` magic link carries a chapter id. On redemption the chapter must
-still be active and accepting members, then either:
+A `signup` magic link carries a chapter id, or none. With none, it is joining
+Sortition USA alone: redemption grants a national `member` (below) and lands on
+the global host's root, which sends a global admin to the dashboard and
+welcomes anyone else signed in. A sign-up naming a chapter that can't be joined is refused,
+never turned into a national one.
+
+With a chapter, on redemption the chapter must still be active and accepting
+members, then either:
 
 - `requires_approval = 0` → the user is granted the `member` role immediately, or
 - `requires_approval = 1` → a row lands in `membership_requests` and the user is
@@ -306,7 +312,7 @@ permission (`lib/oidc/wikiAccess.ts`):
 | Capability               | Held by                                  | In the ID token                           |
 | ------------------------ | ---------------------------------------- | ----------------------------------------- |
 | `global.wiki.administer` | global `admin`                           | `wiki_groups`: `sysop`, `interface-admin` |
-| `global.wiki.edit`       | global `admin`                           | `wiki_groups`: `editor`                   |
+| `global.wiki.edit`       | global `admin`, national `member`        | `wiki_groups`: `editor`                   |
 | `chapter.wiki.edit`      | a chapter's `admin` (and global `admin`) | `wiki_chapters`: its slug                 |
 
 The wiki makes a login's groups exactly `wiki_groups`, so revoking a role here
@@ -465,6 +471,15 @@ nothing needs nothing beyond the floor, which is an answer computed from a
 diff and never an empty capability list handed to a check (`can` and the
 `require*` helpers only accept non-empty requirements for exactly that
 reason).
+
+A **national member** is a global `member` grant: someone who belongs to
+Sortition USA, through a chapter or not. Every chapter member is one, always —
+`grantRole` adds the national grant in the same batch as any chapter grant, and
+it is the app's only SQL that writes `user_roles`. Revoking a chapter role leaves it:
+leaving a chapter isn't leaving Sortition USA. It holds `global.wiki.edit` and
+nothing else, and in particular no chapter capability, since a global grant
+answers chapter questions for every chapter; a national member is in no
+chapter until they join one.
 
 Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.rename`, `global.chapters.remove`,

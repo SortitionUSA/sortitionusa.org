@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { SESSION_COOKIE, chapterContext, originFor, signupAs } from "./helpers";
+import { GLOBAL_ORIGIN, SESSION_COOKIE, chapterContext, originFor, signupAs } from "./helpers";
 
 test("signup on a chapter that doesn't require approval grants member access immediately", async ({
   browser,
@@ -34,6 +34,23 @@ test("signup is not available when a chapter isn't accepting members", async ({ 
 
   const res = await page.goto("/signup");
   expect(res?.status()).toBe(404);
+
+  await context.close();
+});
+
+test("joining Sortition USA alone welcomes a member, who can join a chapter later", async ({ browser }) => {
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+
+  // No chapter named: the sign-up is national, and with nowhere to hand them
+  // on to, it ends on the global host's root, which greets a member.
+  await signupAs(page, "new-national-member@example.com");
+  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to Sortition USA");
+
+  // A chapter's sign-up is still offered to them, and goes through as usual.
+  await signupAs(page, "new-national-member@example.com", `${originFor("dc")}/signup`);
+  await expect(page).toHaveURL(`${originFor("dc")}/`);
 
   await context.close();
 });

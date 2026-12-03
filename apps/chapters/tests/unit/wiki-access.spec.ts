@@ -32,6 +32,10 @@ describe("what the wiki lets someone do", () => {
     expect(wikiAccess([role(r, "c1")])).toEqual({ groups: [], chapterIds: [] });
   });
 
+  it("lets a national member edit the general pages", () => {
+    expect(wikiAccess([role("member", null)])).toEqual({ groups: ["editor"], chapterIds: [] });
+  });
+
   it("gives nobody with no roles anything", () => {
     expect(wikiAccess([])).toEqual({ groups: [], chapterIds: [] });
   });

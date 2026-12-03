@@ -54,13 +54,13 @@ Astro.response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
 const email = await rememberedEmail(env.DB, Astro.cookies);
 
 const sent = Astro.url.searchParams.get("sent") === "1";
-const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log in · Global Admin";
+const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log in · Sortition USA";
 ---
 
 <BaseLayout title={title}>
   <main class="container-narrow" style="padding-block: var(--space-6);">
     <Heading level={1}
-      >{activeChapter ? `Log in to ${activeChapter.display_name}` : "Log in to Global Admin"}</Heading
+      >{activeChapter ? `Log in to ${activeChapter.display_name}` : "Log in to Sortition USA"}</Heading
     >
     <p>Enter your email and we'll send you a link to log in.</p>
 

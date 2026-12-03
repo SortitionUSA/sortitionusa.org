@@ -21,12 +21,17 @@ test("the global host's root is the admin dashboard", async ({ browser }) => {
   await context.close();
 });
 
-test("someone with no global role is turned away from it", async ({ browser }) => {
+test("a member is welcomed at the global host's root and turned away from the dashboard", async ({
+  browser,
+}) => {
   const context = await chapterContext(browser, "nyc");
   const page = await context.newPage();
   await loginAs(page, "member-nyc@example.com");
 
-  const response = await page.goto(`${originFor("chapters")}/`);
+  await page.goto(`${originFor("chapters")}/`);
+  await expect(page.locator("h1")).toHaveText("Welcome to Sortition USA");
+
+  const response = await page.goto(`${originFor("chapters")}/admin`);
   expect(response!.status()).toBe(403);
 
   await context.close();

@@ -4,6 +4,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import { getChapterBySlug } from "../../lib/db/chapters";
+import { isNationalMember } from "../../lib/rbac/authorize";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
@@ -13,30 +14,38 @@ if (Astro.locals.tenant.kind !== "global") {
   return new Response("Not found", { status: 404 });
 }
 
-// Signing up is the one authentication step that is *about* a chapter rather
-// than merely returning to one: it creates a membership. The chapter still
-// can't come from the host here, so the slug is resolved to a row and every
+// Signing up is the one authentication step that is *about* something rather
+// than merely returning to it: it creates a membership. With a chapter named,
+// that chapter's; with none, Sortition USA's alone. The chapter still can't
+// come from the host here, so the slug is resolved to a row and every
 // condition (active, accepting members) is checked against it — and checked
-// again when the link is redeemed, in verifyMagicLink().
+// again when the link is redeemed, in verifyMagicLink(). A slug that resolves
+// to nothing joinable is a 404, never a national sign-up in its place.
 const slug = Astro.url.searchParams.get("chapter");
 const chapter = slug ? await getChapterBySlug(env.DB, slug) : null;
-if (!chapter || chapter.status !== "active" || !chapter.accepting_members) {
+if (slug && (!chapter || chapter.status !== "active" || !chapter.accepting_members)) {
   return new Response("Not found", { status: 404 });
 }
 
+// Someone who already belongs has nothing to join without a chapter.
+if (!chapter && isNationalMember(Astro.locals.roles)) return Astro.redirect("/");
+
 const sent = Astro.url.searchParams.get("sent") === "1";
+const name = chapter?.display_name ?? "Sortition USA";
+
+let intro =
+  "Enter your email to become a member of Sortition USA. You can join a local chapter now or later.";
+if (chapter?.requires_approval) {
+  intro = "Enter your email to request to join. An organizer will review your request.";
+} else if (chapter) {
+  intro = "Enter your email to join — you'll be a member right away.";
+}
 ---
 
-<BaseLayout title={`Sign up · ${chapter.display_name}`}>
+<BaseLayout title={`Sign up · ${name}`}>
   <main class="container-narrow" style="padding-block: var(--space-6);">
-    <Heading level={1}>Join {chapter.display_name}</Heading>
-    <p>
-      {
-        chapter.requires_approval
-          ? "Enter your email to request to join. An organizer will review your request."
-          : "Enter your email to join — you'll be a member right away."
-      }
-    </p>
+    <Heading level={1}>Join {name}</Heading>
+    <p>{intro}</p>
 
     {
       sent && (
@@ -52,7 +61,7 @@ const sent = Astro.url.searchParams.get("sent") === "1";
       style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;"
     >
       <input type="hidden" name="purpose" value="signup" />
-      <input type="hidden" name="chapter" value={chapter.slug} />
+      {chapter && <input type="hidden" name="chapter" value={chapter.slug} />}
       <Field label="Email address" for="email">
         <TextInput id="email" name="email" type="email" required autocomplete="email" />
       </Field>
@@ -60,7 +69,7 @@ const sent = Astro.url.searchParams.get("sent") === "1";
     </form>
 
     <p style="margin-top: 1.5rem;">
-      Already a member? <Link href={`/login?chapter=${chapter.slug}`}>Log in</Link>
+      Already a member? <Link href={chapter ? `/login?chapter=${chapter.slug}` : "/login"}>Log in</Link>
     </p>
   </main>
 </BaseLayout>

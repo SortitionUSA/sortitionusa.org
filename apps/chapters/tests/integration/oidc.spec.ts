@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { createMembershipRequest } from "../../src/lib/db/membership";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { createCookieJar, fakeContext } from "../helpers/fakeContext";
 import { GET as authorizeRoute } from "../../src/pages/api/oidc/authorize";
@@ -166,25 +167,31 @@ describe("the authorization endpoint", () => {
     expect(location.searchParams.get("return")).toBe(`${pathname}${search}`);
   });
 
-  it("turns away someone the wiki gives no rights, however else they belong", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "oidc-member", displayName: "Member Chapter" });
-    const member = await seedUser(env.DB, "oidc-member@example.com");
-    await seedRole(env.DB, member.id, chapter.id, "member");
-    await seedRole(env.DB, member.id, chapter.id, "editor");
-    const res = await authorize(authorizeUrl(), member);
+  it("turns away someone the wiki gives no rights, though they have an account", async () => {
+    // Every member is a national member, who edits the wiki; someone still
+    // waiting on a chapter's approval is not a member of anything yet.
+    const chapter = await seedChapter(env.DB, { slug: "oidc-pending", displayName: "Pending Chapter" });
+    const applicant = await seedUser(env.DB, "oidc-applicant@example.com");
+    await createMembershipRequest(env.DB, applicant.id, chapter.id);
+    const res = await authorize(authorizeUrl(), applicant);
     expect(new URL(res.headers.get("location")!).searchParams.get("error")).toBe("access_denied");
   });
 });
 
 describe("a closed chapter", () => {
-  it("gives its admins no way onto the wiki", async () => {
+  it("gives its admins no section for it, only what being a national member gives", async () => {
     const chapter = await seedChapter(env.DB, { slug: "oidc-closed", displayName: "Closed" });
     const admin = await seedUser(env.DB, "oidc-closed-admin@example.com");
     await seedRole(env.DB, admin.id, chapter.id, "admin");
     await env.DB.prepare("UPDATE chapters SET status = 'removed' WHERE id = ?").bind(chapter.id).run();
+    const { verifier, challenge } = await pkce();
 
-    const res = await authorize(authorizeUrl(), admin);
-    expect(new URL(res.headers.get("location")!).searchParams.get("error")).toBe("access_denied");
+    const body = (await (await exchange(await codeFor(admin, challenge), verifier)).json()) as {
+      id_token: string;
+    };
+    const claims = await verifiedClaims(body.id_token);
+    expect(claims.wiki_groups).toEqual(["editor"]);
+    expect(claims.wiki_chapters).toEqual([]);
   });
 });
 
@@ -214,7 +221,7 @@ describe("the token endpoint", () => {
     expect(claims.exp).toBeGreaterThan(claims.iat as number);
   });
 
-  it("tells the wiki which chapters a chapter admin edits for, and gives them no wiki-wide group", async () => {
+  it("tells the wiki which chapters a chapter admin edits for, beside the general pages every member edits", async () => {
     const chapter = await seedChapter(env.DB, { slug: "oidc-dc", displayName: "DC" });
     const admin = await seedUser(env.DB, "oidc-chapter-admin@example.com");
     await seedRole(env.DB, admin.id, chapter.id, "admin");
@@ -225,7 +232,7 @@ describe("the token endpoint", () => {
       id_token: string;
     };
     const claims = await verifiedClaims(body.id_token);
-    expect(claims.wiki_groups).toEqual([]);
+    expect(claims.wiki_groups).toEqual(["editor"]);
     expect(claims.wiki_chapters).toEqual(["oidc-dc"]);
     expect(claims.preferred_username).toBe("Pat Example");
   });

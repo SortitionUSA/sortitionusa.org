@@ -122,8 +122,8 @@ export async function loginAs(page: Page, email: string): Promise<void> {
   await confirmSignInIfPrompted(page);
 }
 
-export async function signupAs(page: Page, email: string): Promise<void> {
-  await page.goto("/signup");
+export async function signupAs(page: Page, email: string, from = "/signup"): Promise<void> {
+  await page.goto(from);
   await page.fill("#email", email);
   await page.click('button[type="submit"]');
   await page.waitForURL(/sent=1/);

@@ -154,7 +154,7 @@ Once per environment, staging or production, before its first deploy.
 
    ```sql
    CREATE DATABASE wiki;
-   CREATE USER 'wiki'@'%' IDENTIFIED BY '<password>' REQUIRE SSL;
+   CREATE USER 'wiki'@'%' IDENTIFIED BY '<password>';
    GRANT SELECT, INSERT, UPDATE, DELETE,
          CREATE, ALTER, INDEX, DROP,
          CREATE TEMPORARY TABLES, LOCK TABLES
@@ -169,9 +169,25 @@ Once per environment, staging or production, before its first deploy.
    lowercase one, a digit and a symbol, which
    `echo "$(openssl rand -base64 24 | tr '+/' '-_')-Aa1"` always gives.
 
-   The server's allowlist has to admit any address: Cloudflare's containers
-   have no fixed outbound addresses, and the backup runs on GitHub's runners.
-   The password and TLS are what guard it.
+   No `REQUIRE SSL`, though it reads as the safe choice. On Serverless a
+   connection reaches the server through MariaDB Cloud's proxy, and the server
+   refuses a `REQUIRE SSL` user over the proxy's own connection: the login
+   hangs for a while, then fails with "Lost connection to server during
+   query" (2013). Only the admin login, which has no such requirement, gets
+   through. The connection over the internet is still encrypted, because the
+   clients insist on it: the wiki (`$wgDBssl`), the backup's `--ssl-ca`, and
+   `scripts/create-backup-user.sh`.
+
+   Nothing on the server side can require it. The proxy accepts unencrypted
+   connections, and Serverless's configuration has no `require_secure_transport`.
+   So every client has to insist on TLS and check the certificate itself, as
+   these three do: never connect with `--skip-ssl`, or with a tool that
+   doesn't verify the server.
+
+   Leave the server's allowlist unset. One that is set has to admit any
+   address, because Cloudflare's containers have no fixed outbound addresses
+   and the backup runs on GitHub's runners, so it would guard nothing; the
+   password and TLS are what guard the server.
 
    The wiki, the backup and `scripts/create-backup-user.sh` all check the
    server's certificate against the images' public certificate authorities.

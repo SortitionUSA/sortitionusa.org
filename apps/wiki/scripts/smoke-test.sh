@@ -25,19 +25,24 @@ wait_for_start() {
   done
 }
 
+# expect <status> <path> [host]
 expect() {
-  status=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8080$2")
+  status=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: ${3:-localhost:8080}" "http://localhost:8080$2")
   if [ "$status" != "$1" ]; then
-    echo "$2 answered $status, not $1." >&2
+    echo "${3:-}$2 answered $status, not $1." >&2
     exit 1
   fi
-  echo "$2: $status"
+  echo "${3:-}$2: $status"
 }
 
 check_pages() {
   expect 200 /wiki/Main_Page
   expect 301 /
   expect 404 /mw-config/
+  # The Worker's start-up checks, which can't follow MediaWiki's redirect
+  # (container/apache.conf).
+  expect 204 / ping
+  expect 204 / containerstarthealthcheck
 }
 
 echo "First start: installing…"

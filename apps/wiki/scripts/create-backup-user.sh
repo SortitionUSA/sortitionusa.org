@@ -54,13 +54,16 @@ user="wiki_backup_$environment"
 # random part holds. `-` and `_` are safe in the SQL string below.
 password="$(openssl rand -base64 33 | tr '+/' '-_')-Aa1"
 
-# SELECT is all a --single-transaction dump reads with. REQUIRE SSL refuses
-# the password over a connection that isn't encrypted, whatever the client
-# asks for. Through stdin, so neither password is in a process's arguments.
+# SELECT is all a --single-transaction dump reads with. No REQUIRE SSL: on
+# MariaDB Cloud Serverless a connection reaches the server through a proxy,
+# and the server refuses a REQUIRE SSL user over the proxy's own connection,
+# so the login hangs and drops. TLS is the client's to insist on instead —
+# the backup's --ssl-ca, as here. Through stdin, so neither password is in a
+# process's arguments.
 MYSQL_PWD=$admin_password docker run --rm -i --network host -e MYSQL_PWD mariadb:11.4@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5 mariadb \
   --host "$host" --port "$port" --user "$admin" \
   --ssl-ca /etc/ssl/certs/ca-certificates.crt <<SQL
-CREATE OR REPLACE USER '$user'@'%' IDENTIFIED BY '$password' REQUIRE SSL;
+CREATE OR REPLACE USER '$user'@'%' IDENTIFIED BY '$password';
 GRANT SELECT ON \`$database\`.* TO '$user'@'%';
 SQL
 

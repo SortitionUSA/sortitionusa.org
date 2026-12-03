@@ -35,6 +35,9 @@ export default defineConfig({
   vite: {
     // packages/astro installs its own astro to typecheck itself; this app's is the one that runs.
     resolve: { dedupe: ["astro"] },
+    // Vite's dev server reads only inside this project unless told otherwise, and every page
+    // here is rendered on request, loading packages/astro's files through it.
+    server: { fs: { allow: [".", "../../packages/astro"] } },
     build: {
       /*
        * And Astro inlines a *script* whose bundled chunk comes in under this

@@ -47,5 +47,8 @@ export default defineConfig({
     plugins: [peopleMedia],
     define: { "import.meta.env.CHAPTER_ORIGIN": JSON.stringify(chapterOrigin(process.env.CLOUDFLARE_ENV)) },
     resolve: { dedupe: ["astro"] },
+    // Vite's dev server reads only inside this project unless told otherwise, and the pages
+    // rendered on request (the chapters page) load packages/astro's files through it.
+    server: { fs: { allow: [".", "../../packages/astro"] } },
   },
 });

@@ -3,6 +3,7 @@ import { skinCss } from "./files";
 import tokenData from "../../../skins/tokens.json";
 
 export * from "./files";
+export { DEFAULT_SKIN } from "./default";
 
 // tokens.json names its schema beside its groups.
 export const tokens = Object.fromEntries(
@@ -17,9 +18,6 @@ const skinData = import.meta.glob<Skin>("../../../skins/*/skin.json", { eager: t
 export const skins = Object.entries(skinData)
   .map(([path, skin]) => ({ slug: path.split("/").at(-2)!, skin }))
   .sort((a, b) => a.skin.styleGuide.letter.localeCompare(b.skin.styleGuide.letter));
-
-/** The skin every site renders with until the skin tester picks another. */
-export const DEFAULT_SKIN = "prince-and-friends";
 
 export function skinNamed(slug: string) {
   const found = skins.find((skin) => skin.slug === slug);

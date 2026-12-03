@@ -84,7 +84,9 @@ of this — checkbox, radio, file, hidden — and the two types `<DateField>` ow
 A `<Combobox>` carries a chevron at its trailing edge, drawn from two borders
 in [`combobox.css`](../src/theme/components/combobox.css) rather than an image
 the CSP would have to admit. It is the only mark separating a list from a text
-field: everything else about the two is deliberately identical.
+field: everything else about the two is deliberately identical, down to the
+value sitting in the middle of the control (`field.css`, measured in
+`tests/e2e/form-controls.spec.ts`).
 
 ### A label, and a row of them
 

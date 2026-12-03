@@ -47,6 +47,31 @@ test("a combobox picks a value and the form saves it", async ({ browser }) => {
   await expect(page.locator("#themeAccentKey")).toHaveValue("clay");
 });
 
+test("a combobox's value sits in the middle of the control", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  // One list with a search box and one without, since Tom Select lays the two
+  // out differently.
+  await page.goto("/admin/design");
+  for (const id of ["themeAccentKey", "timezone"]) {
+    const control = page.locator(`#${id} + .ts-wrapper .ts-control`);
+    await expect(control.locator(".item")).toBeVisible();
+    // The text's own box, not the item's: an item stretched to the control's
+    // height is centred however high its text sits inside it.
+    const offset = await control.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element.querySelector(".item")!);
+      const text = range.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      return text.top + text.height / 2 - (box.top + box.height / 2);
+    });
+    expect(Math.abs(offset), `#${id}'s value is ${offset}px off centre`).toBeLessThanOrEqual(1);
+  }
+  await context.close();
+});
+
 test("a long list filters as you type", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();

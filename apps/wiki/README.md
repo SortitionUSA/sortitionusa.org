@@ -178,6 +178,12 @@ Once per environment, staging or production, before its first deploy.
    clients insist on it: the wiki (`$wgDBssl`), the backup's `--ssl-ca`, and
    `scripts/create-backup-user.sh`.
 
+   Nothing on the server side can require it. The proxy accepts unencrypted
+   connections, and Serverless's configuration has no `require_secure_transport`.
+   So every client has to insist on TLS and check the certificate itself, as
+   these three do: never connect with `--skip-ssl`, or with a tool that
+   doesn't verify the server.
+
    Leave the server's allowlist unset. One that is set has to admit any
    address, because Cloudflare's containers have no fixed outbound addresses
    and the backup runs on GitHub's runners, so it would guard nothing; the

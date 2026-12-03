@@ -36,6 +36,17 @@ input[data-datefield] {
   transition: border-color var(--transition);
 }
 
+/*
+ * The value sits in the middle of the control, as a native input centres its
+ * own text. Tom Select's control is a flex box, whose line stretches to the
+ * `--control-height` floor above with the value at its top; centring the items
+ * on that line keeps the value in the middle whatever a skin sets the height,
+ * padding or font to.
+ */
+.ts-control {
+  align-items: center;
+}
+
 .field:hover,
 .ts-wrapper.single .ts-control:hover,
 input[data-datefield]:hover {

@@ -410,9 +410,9 @@ Four roles, mapped to capabilities in `lib/rbac/capabilities.ts`:
 | Role          | Chapter-scoped capabilities                                                                                                                                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.wiki.edit`                                             |
-| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`                                                                                                                                                                                      |
+| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.members.view`                                                                                                                                                              |
 | `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.content.edit`, `chapter.photo.manage`, `chapter.cochairs.assign`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.state.edit` |
-| `member`      | nothing inside the chapter — membership itself, which is what members-only visibility checks                                                                                                                                                                 |
+| `member`      | `chapter.members.view` — the roster on About, by name and photo — and membership itself, which is what members-only visibility checks                                                                                                                        |
 
 ### A capability no chapter role holds
 

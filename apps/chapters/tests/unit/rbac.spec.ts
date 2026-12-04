@@ -82,6 +82,20 @@ describe("can", () => {
     expect(can(roles, "chapter.roles.view", { chapterId: "c1" })).toBe(false);
   });
 
+  it.each(["admin", "coordinator", "editor", "member"] as const)(
+    "lets a chapter %s see who belongs, and only in their own chapter",
+    (name) => {
+      const roles = [role({ chapter_id: "c1", role: name })];
+      expect(can(roles, "chapter.members.view", { chapterId: "c1" })).toBe(true);
+      expect(can(roles, "chapter.members.view", { chapterId: "c2" })).toBe(false);
+    },
+  );
+
+  it("shows a national member no chapter's roster", () => {
+    const roles = [role({ chapter_id: null, role: "member" })];
+    expect(can(roles, "chapter.members.view", { chapterId: "c1" })).toBe(false);
+  });
+
   it("gives a global admin every capability on every chapter", () => {
     const roles = [role({ chapter_id: null, role: "admin" })];
     expect(

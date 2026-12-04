@@ -225,6 +225,17 @@ const LEVEL_ASSESSMENT = ["chapter.level.edit"] as const satisfies readonly Capa
  */
 const CALENDAR_SUBSCRIPTION = ["chapter.calendar.subscribe"] as const satisfies readonly Capability[];
 
+/**
+ * Seeing who else belongs: the roster on About, by public name and photo.
+ *
+ * Its own group for the same reason as the calendar: every chapter role holds
+ * it, `member` included, since knowing who is in a chapter is part of being
+ * in it. Admin and editor already hold it through PUBLIC_PAGE_EDITING. It is
+ * the least disclosing of the roster's three readings — what each member may
+ * do is `chapter.roles.view`, and their address `chapter.emails.view`.
+ */
+const ROSTER_READING = ["chapter.members.view"] as const satisfies readonly Capability[];
+
 /** The chapter's own section of the wiki. */
 const WIKI_SECTION_EDITING = ["chapter.wiki.edit"] as const satisfies readonly Capability[];
 
@@ -253,12 +264,13 @@ const ALL_CHAPTER_CAPABILITIES = [
 // `.includes(capability)` for an arbitrary Capability.
 const CHAPTER_ROLES = {
   admin: [...ALL_CHAPTER_CAPABILITIES, ...CALENDAR_SUBSCRIPTION],
-  coordinator: [...EVENT_MANAGEMENT, ...CALENDAR_SUBSCRIPTION],
+  coordinator: [...EVENT_MANAGEMENT, ...CALENDAR_SUBSCRIPTION, ...ROSTER_READING],
   editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS, ...CALENDAR_SUBSCRIPTION],
   // `member` administers nothing in its own chapter. Belonging is what it
-  // records — what opens a members-only chapter (hasChapterAccess) — and
-  // putting the chapter's meetings in your own calendar.
-  member: [...CALENDAR_SUBSCRIPTION],
+  // records — what opens a members-only chapter (hasChapterAccess) — plus
+  // putting the chapter's meetings in your own calendar and seeing who else
+  // belongs.
+  member: [...CALENDAR_SUBSCRIPTION, ...ROSTER_READING],
 } satisfies Record<Role, readonly Capability[]>;
 
 export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = CHAPTER_ROLES;

@@ -35,10 +35,13 @@ export async function listChapterRoleGrants(
  * Everyone holding any role in a chapter, one row per person.
  *
  * DISTINCT because a role grant is per role: someone who is both an admin and
- * a member would otherwise appear twice in the co-chair picker that reads
- * this. Ordered so named people sort first — an unnamed member can't be shown
- * publicly as a co-chair (see src/lib/chapters/cochairs.ts), so they are the
- * less useful half of the list.
+ * a member would otherwise appear twice in the co-chair picker and the roster
+ * on About that read this. Ordered so named people sort first — an unnamed
+ * member can't be shown publicly as a co-chair (see
+ * src/lib/chapters/cochairs.ts), so they are the less useful half of the list.
+ *
+ * Rows carry the address; a page showing them to anyone without
+ * chapter.emails.view takes only what personOf gives it.
  */
 export async function listChapterMembers(db: D1Database, chapterId: string): Promise<UserRow[]> {
   const { results } = await db

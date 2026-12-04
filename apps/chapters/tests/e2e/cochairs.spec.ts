@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chapterContext, chooseInCombobox, loginAs } from "./helpers";
+import { chapterContext, chooseInCombobox, loginAs, signupAs } from "./helpers";
 import { UNNAMED_MEMBER_LABEL } from "../../src/lib/accounts/profile";
 
 test("a co-chair is picked from one dropdown, which asks for a name only when naming someone", async ({
@@ -87,17 +87,22 @@ test("About shows a chapter's members to its members, by name and never by addre
   await expect(visitor.locator(".members")).toHaveCount(0);
   await anonymous.close();
 
+  // A plain member, who administers nothing here, still sees who belongs.
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
-  await loginAs(page, "admin@example.com");
+  await signupAs(page, "roster-check@example.com", "/signup");
   await page.goto("/about");
-  // The seed's admin and coordinator at least; other tests may have joined more.
   const members = page.locator(".members li");
-  expect(await members.count()).toBeGreaterThanOrEqual(2);
-  await expect(members.first().locator(".portrait")).toBeVisible();
-  // Neither seeded account has a name: each is a portrait, read out as a member, never as an address.
+  // signupAs names every account it makes "Sam Signup", so other tests' sign-ups are here too, and
+  // the seed's unnamed admin and coordinator.
+  await expect(members.filter({ hasText: "Sam Signup" }).first().locator(".portrait")).toBeVisible();
+  expect(await members.count()).toBeGreaterThanOrEqual(3);
+  // Every member is named or read out as unnamed, and never by their address.
   await expect(page.locator(".members")).not.toContainText("@");
-  await expect(page.locator(".members .visually-hidden").first()).toHaveText(UNNAMED_MEMBER_LABEL);
+  await expect(page.locator(".members li > span:not(.portrait)")).toHaveCount(await members.count());
+  for (const unnamed of await page.locator(".members li > .visually-hidden").all()) {
+    await expect(unnamed).toHaveText(UNNAMED_MEMBER_LABEL);
+  }
 
   await context.close();
 });

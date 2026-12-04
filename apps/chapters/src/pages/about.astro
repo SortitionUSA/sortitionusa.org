@@ -15,7 +15,7 @@ import { UNNAMED_MEMBER_LABEL } from "../lib/accounts/profile";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
 import Person from "../theme/components/Person.astro";
 import { chapterLinkName, readChapterLinks, visibleChapterLinks } from "../lib/chapters/links";
-import { hasChapterAccess } from "../lib/rbac/authorize";
+import { can, hasChapterAccess } from "../lib/rbac/authorize";
 import Figure from "@sortitionusa/astro/components/Figure.astro";
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -38,12 +38,13 @@ const isMember = hasChapterAccess(Astro.locals.roles, chapter.id);
 const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
 
 // Who belongs to a chapter is the members' to know, not the public's: joining
-// a public chapter isn't agreeing to be listed on its open About page. So the
-// members are shown to members, by the same check as the links above — each
-// by public name and photo only (personOf), never an address.
+// a public chapter isn't agreeing to be listed on its open About page. The
+// roster is chapter.members.view, which every chapter role holds — each
+// member by public name and photo only (personOf), never an address.
+const canSeeMembers = can(Astro.locals.roles, "chapter.members.view", { chapterId: chapter.id });
 const [cochairUsers, memberRows] = await Promise.all([
   getUsersByIds(env.DB, cochairUserIds(chapter)),
-  isMember ? listChapterMembers(env.DB, chapter.id) : [],
+  canSeeMembers ? listChapterMembers(env.DB, chapter.id) : [],
 ]);
 const members = memberRows.map(personOf);
 

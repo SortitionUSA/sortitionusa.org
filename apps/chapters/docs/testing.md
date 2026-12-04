@@ -57,6 +57,13 @@ npx playwright install chromium
 ordering starts the web server first, which raced the database reset. Tests run
 serially (`workers: 1`), since they share one database.
 
+Keep request bodies small. `wrangler dev` relays every request through a
+proxy worker, and any network error there, such as the app answering an
+upload it hasn't read, makes wrangler exit for good. Every test after that
+fails with `ERR_CONNECTION_REFUSED`, starting with one page reading
+`Network connection lost`. A test for an upload limit belongs in
+`tests/integration/`, where no proxy stands in the way.
+
 `tests/e2e/seed.sql` truncates and reseeds a fixed world: chapters `dc`
 (public, open), `nyc` (members-only), `sf` (public, approval required), and
 users `admin@example.com`, `global@example.com`, `coordinator@example.com`,

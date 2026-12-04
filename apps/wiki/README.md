@@ -70,9 +70,12 @@ chapters' sections someone may edit (`wiki_chapters`, from
 `chapter.wiki.edit`, which chapter admins hold), for when the wiki has chapter
 sections; until then a chapter admin can sign in and edit nothing.
 
-Changes in chapters reach the wiki at the person's next login. There is no
-"keep me logged in", so a wiki session ends after an idle hour and the next
-asks chapters again — but a session in use keeps the groups it started with.
+A login's groups are synced as it signs in. When chapters takes something
+away, it ends the person's wiki sessions through back-channel logout: it POSTs
+a logout token to PluggableAuth's `rest.php/pluggableauth/v1/logout`, and the
+OpenID Connect extension ends every session they have, so the next sign-in
+asks chapters again (chapters' `docs/auth.md`). Should that fail to arrive,
+there is no "keep me logged in": a wiki session ends after an idle hour.
 
 The emailed link has to be opened in the browser the sign-in started in: the
 wiki checks that the answer comes back to the session that asked for it.
@@ -94,8 +97,9 @@ and the menu, footer and skin rendering in `packages/astro`
 The Dockerfile runs it, and `container/LocalSettings.php` loads both on every
 page as ResourceLoader modules, sign-in pages included. The menu's and
 footer's links to the website go to the environment's `WEBSITE_ORIGIN`, but for
-the menu's Wiki item, which stays on the wiki, so one image serves both
-environments.
+the menu's Wiki item, which stays on the wiki, and Join, which goes to sign-up
+on chapters' global host (the environment's `WIKI_OIDC_ISSUER`), so one image
+serves both environments.
 
 So a change to the skin, the default skin, the menu or the footer reaches the wiki with
 its next deploy, and nothing about the look is edited on the wiki itself. The

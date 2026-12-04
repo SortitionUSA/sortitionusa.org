@@ -1,5 +1,13 @@
+import { readFileSync } from "node:fs";
+import { parse } from "jsonc-parser";
 import { describe, expect, it } from "vitest";
-import { chapterFromRow, stateLevel, type ChapterRow } from "../../src/lib/chapters";
+import {
+  CHAPTERS_GLOBAL_SUBDOMAIN,
+  chapterFromRow,
+  nationalSignupUrl,
+  stateLevel,
+  type ChapterRow,
+} from "../../src/lib/chapters";
 
 const row: ChapterRow = {
   slug: "dc",
@@ -131,5 +139,26 @@ describe("the level a state is shaded with", () => {
       "Local Partner",
     );
     expect(stateLevel([chapter("local", "unassessed")])).toBe("Not assessed");
+  });
+});
+
+describe("joining Sortition USA from the menu", () => {
+  it("goes to the sign-up on chapters' global host", () => {
+    expect(nationalSignupUrl()).toBe("http://chapters.localhost:4321/signup");
+  });
+
+  it("names the subdomain chapters actually serves it on, in every environment", () => {
+    // Wrangler can't share the value, so this copy is held to chapters' own.
+    interface Vars {
+      vars?: { GLOBAL_ADMIN_SUBDOMAIN?: string };
+    }
+    const chapters = parse(
+      readFileSync(new URL("../../../chapters/wrangler.jsonc", import.meta.url), "utf8"),
+    ) as Vars & { env: Record<string, Vars> };
+    const subdomains = [chapters, ...Object.values(chapters.env)].map(
+      (config) => config.vars?.GLOBAL_ADMIN_SUBDOMAIN,
+    );
+    expect(subdomains.length).toBeGreaterThan(1);
+    expect(new Set(subdomains)).toEqual(new Set([CHAPTERS_GLOBAL_SUBDOMAIN]));
   });
 });

@@ -59,3 +59,30 @@ export async function decideMembershipRequest(
 
   return row ?? null;
 }
+
+/**
+ * Turns an approval whose grant was refused — the applicant's address was
+ * blocked in the meantime — into the denial it amounts to, so the request
+ * doesn't read as approved with no role behind it.
+ */
+export async function denyRefusedApproval(db: D1Database, requestId: string): Promise<void> {
+  await db
+    .prepare("UPDATE membership_requests SET status = 'denied' WHERE id = ? AND status = 'approved'")
+    .bind(requestId)
+    .run();
+}
+
+/** Denies every request someone still has open, in every chapter; see revokeMembership. */
+export function denyPendingRequestsStatement(
+  db: D1Database,
+  userId: string,
+  decidedBy: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE membership_requests
+       SET status = 'denied', decided_at = datetime('now'), decided_by = ?
+       WHERE user_id = ? AND status = 'pending'`,
+    )
+    .bind(decidedBy, userId);
+}

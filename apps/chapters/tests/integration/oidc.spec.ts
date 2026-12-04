@@ -6,9 +6,12 @@ import { GET as authorizeRoute } from "../../src/pages/api/oidc/authorize";
 import { POST as magicLinkRoute } from "../../src/pages/api/auth/magic-link";
 import { POST as verifyRoute } from "../../src/pages/api/auth/verify";
 import { handleOidcProviderRequest } from "../../src/lib/oidc/provider";
-import { generateToken, hashToken, toBase64Url } from "../../src/lib/auth/tokens";
+import { generateToken, hashToken } from "../../src/lib/auth/tokens";
+import { verifiedClaims } from "../helpers/jwt";
 import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
+import { filterSignedInTo } from "../../src/lib/db/oidc";
 import { getUserRoles, revokeRole } from "../../src/lib/db/roles";
+import { revokeMembership } from "../../src/lib/accounts/revoke";
 import type { UserRow } from "../../src/lib/db/types";
 
 /**
@@ -100,21 +103,9 @@ async function exchange(code: string, verifier: string, opts: Parameters<typeof 
   return res!;
 }
 
-/** Checks an HS256 ID token as the wiki does, and returns its claims. */
-async function verifiedClaims(idToken: string): Promise<Record<string, unknown>> {
-  const [header, payload, signature] = idToken.split(".");
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(SECRET),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const expected = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${header}.${payload}`));
-  expect(signature).toBe(toBase64Url(new Uint8Array(expected)));
-  const decode = (part: string) => JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
-  expect(decode(header!)).toEqual({ alg: "HS256", typ: "JWT" });
-  return decode(payload!);
+/** Checks an ID token as the wiki does, and returns its claims. */
+function idTokenClaims(idToken: string): Promise<Record<string, unknown>> {
+  return verifiedClaims(idToken, SECRET);
 }
 
 describe("the authorization endpoint", () => {
@@ -166,25 +157,32 @@ describe("the authorization endpoint", () => {
     expect(location.searchParams.get("return")).toBe(`${pathname}${search}`);
   });
 
-  it("turns away someone the wiki gives no rights, however else they belong", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "oidc-member", displayName: "Member Chapter" });
-    const member = await seedUser(env.DB, "oidc-member@example.com");
-    await seedRole(env.DB, member.id, chapter.id, "member");
-    await seedRole(env.DB, member.id, chapter.id, "editor");
-    const res = await authorize(authorizeUrl(), member);
+  it("turns away someone the wiki gives no rights, though they have an account", async () => {
+    // Every member is a national member, who edits the wiki; someone whose
+    // membership was revoked keeps their account and nothing else.
+    const chapter = await seedChapter(env.DB, { slug: "oidc-revoked", displayName: "Revoked Chapter" });
+    const applicant = await seedUser(env.DB, "oidc-membership-revoked@example.com");
+    await seedRole(env.DB, applicant.id, chapter.id, "member");
+    await revokeMembership(env.DB, applicant.id, applicant.id);
+    const res = await authorize(authorizeUrl(), applicant);
     expect(new URL(res.headers.get("location")!).searchParams.get("error")).toBe("access_denied");
   });
 });
 
 describe("a closed chapter", () => {
-  it("gives its admins no way onto the wiki", async () => {
+  it("gives its admins no section for it, only what being a national member gives", async () => {
     const chapter = await seedChapter(env.DB, { slug: "oidc-closed", displayName: "Closed" });
     const admin = await seedUser(env.DB, "oidc-closed-admin@example.com");
     await seedRole(env.DB, admin.id, chapter.id, "admin");
     await env.DB.prepare("UPDATE chapters SET status = 'removed' WHERE id = ?").bind(chapter.id).run();
+    const { verifier, challenge } = await pkce();
 
-    const res = await authorize(authorizeUrl(), admin);
-    expect(new URL(res.headers.get("location")!).searchParams.get("error")).toBe("access_denied");
+    const body = (await (await exchange(await codeFor(admin, challenge), verifier)).json()) as {
+      id_token: string;
+    };
+    const claims = await idTokenClaims(body.id_token);
+    expect(claims.wiki_groups).toEqual(["editor"]);
+    expect(claims.wiki_chapters).toEqual([]);
   });
 });
 
@@ -200,7 +198,7 @@ describe("the token endpoint", () => {
     const body = (await res.json()) as { id_token: string; token_type: string };
     expect(body.token_type).toBe("Bearer");
 
-    const claims = await verifiedClaims(body.id_token);
+    const claims = await idTokenClaims(body.id_token);
     expect(claims).toMatchObject({
       iss: GLOBAL,
       sub: admin.id,
@@ -214,7 +212,7 @@ describe("the token endpoint", () => {
     expect(claims.exp).toBeGreaterThan(claims.iat as number);
   });
 
-  it("tells the wiki which chapters a chapter admin edits for, and gives them no wiki-wide group", async () => {
+  it("tells the wiki which chapters a chapter admin edits for, beside the general pages every member edits", async () => {
     const chapter = await seedChapter(env.DB, { slug: "oidc-dc", displayName: "DC" });
     const admin = await seedUser(env.DB, "oidc-chapter-admin@example.com");
     await seedRole(env.DB, admin.id, chapter.id, "admin");
@@ -224,10 +222,21 @@ describe("the token endpoint", () => {
     const body = (await (await exchange(await codeFor(admin, challenge), verifier)).json()) as {
       id_token: string;
     };
-    const claims = await verifiedClaims(body.id_token);
-    expect(claims.wiki_groups).toEqual([]);
+    const claims = await idTokenClaims(body.id_token);
+    expect(claims.wiki_groups).toEqual(["editor"]);
     expect(claims.wiki_chapters).toEqual(["oidc-dc"]);
     expect(claims.preferred_username).toBe("Pat Example");
+  });
+
+  it("records that the person has signed in to the wiki, so a logout can reach them there", async () => {
+    const member = await seedUser(env.DB, "oidc-signed-in@example.com");
+    await seedRole(env.DB, member.id, null, "member");
+    expect(await filterSignedInTo(env.DB, "wiki", [member.id])).toEqual([]);
+
+    const { verifier, challenge } = await pkce();
+    expect((await exchange(await codeFor(member, challenge), verifier)).status).toBe(200);
+
+    expect(await filterSignedInTo(env.DB, "wiki", [member.id])).toEqual([member.id]);
   });
 
   it("spends a code once", async () => {

@@ -1,4 +1,5 @@
 import type { SessionRow } from "./types";
+import { parseStoredUtc } from "../time/stored";
 
 const SESSION_TTL_DAYS = 30;
 const SLIDING_REFRESH_THRESHOLD_MS = 24 * 60 * 60 * 1000; // 1 day
@@ -36,10 +37,7 @@ export async function getValidSession(
 }
 
 export function needsSlidingRefresh(session: SessionRow): boolean {
-  // SQLite emits "YYYY-MM-DD HH:MM:SS" with no zone; V8 parses that as
-  // *local* time. Workers run at UTC, but tests and local dev may not, so
-  // normalize to an explicit UTC instant before comparing.
-  const lastSeenUtcMs = Date.parse(`${session.last_seen_at.replace(" ", "T")}Z`);
+  const lastSeenUtcMs = parseStoredUtc(session.last_seen_at).getTime();
   return Date.now() - lastSeenUtcMs > SLIDING_REFRESH_THRESHOLD_MS;
 }
 
@@ -70,5 +68,10 @@ export async function deleteSession(db: D1Database, hashedToken: string): Promis
  * of whenever their subdomain is next visited.
  */
 export async function deleteAllSessionsForUser(db: D1Database, userId: string): Promise<void> {
-  await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
+  await deleteAllSessionsForUserStatement(db, userId).run();
+}
+
+/** deleteAllSessionsForUser, as a statement to batch with other writes. */
+export function deleteAllSessionsForUserStatement(db: D1Database, userId: string): D1PreparedStatement {
+  return db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId);
 }

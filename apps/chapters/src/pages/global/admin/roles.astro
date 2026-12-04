@@ -24,10 +24,18 @@ const [globalAdmins, chapters] = await Promise.all([listGlobalAdmins(db), listCh
 // See the same line in pages/admin/roles.astro: coordinator stays a real,
 // grantable-by-API role, just not one offered from this picker.
 const ROLES = ["admin", "editor", "member"] as const;
+
+// Granting can be refused for a reason worth saying — an address whose
+// membership was revoked — so the two granting forms report back here.
+const actionError =
+  Astro.getActionResult(actions.globalAdmin.grantGlobalRole)?.error ??
+  Astro.getActionResult(actions.globalAdmin.grantChapterRole)?.error;
 ---
 
 <GlobalLayout title="Global roles">
   <Heading level={1}>Global roles</Heading>
+
+  {actionError && <p role="alert">{actionError.message}</p>}
 
   <section style="margin-bottom: var(--space-5);">
     <Heading level={2}>Global admins</Heading>

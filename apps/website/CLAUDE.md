@@ -40,8 +40,9 @@ zone, added by the Bootstrap workflow on staging
   and the unused skins and their guides go, from every site that tests them.
 - **Placeholder pages.** `/act` and `/coming-soon` stand in for pages not built
   yet; menu items point at them from `packages/astro/src/organization/menu.ts`,
-  the menu the wiki's header shares. The Act items (Join, Subscribe, Invite,
-  Shop, Donate) will live on Squarespace at `members.sortitionusa.org`, so they
+  the menu the wiki's header shares. Join is the national sign-up on the
+  chapters app's global host (`nationalSignupUrl` in `src/lib/chapters.ts`);
+  the other Act items (Subscribe, Invite, Shop, Donate) will live on Squarespace at `members.sortitionusa.org`, so they
   become links there rather than pages here.
 
 ## Styling rules

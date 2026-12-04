@@ -7,6 +7,9 @@ import { GET as verifyRoute, POST as verifyConfirmRoute } from "../../src/pages/
 import { GET as lastTokenRoute } from "../../src/pages/api/test/last-token";
 import { SSO_HINT_COOKIE } from "../../src/lib/auth/alignment";
 import { SESSION_COOKIE_NAME } from "../../src/lib/auth/session";
+import { getUserByEmail } from "../../src/lib/db/users";
+import { getUserRoles } from "../../src/lib/db/roles";
+import { isNationalMember } from "../../src/lib/rbac/authorize";
 
 /**
  * Authentication moved to the global host: a chapter's /login and /signup are
@@ -119,6 +122,61 @@ describe("magic link auth flow", () => {
       }) as never,
     );
     expect(replay.headers.get("location")).toBe("/login?error=invalid_token");
+  });
+
+  it("a signup naming no chapter makes a national member, in no chapter, sent to the global host's root", async () => {
+    const res = await requestMagicLinkRoute(
+      fakeContext({
+        request: formRequest("https://chapters.sortitionusa.org/api/auth/magic-link", {
+          email: "national-signup@example.com",
+          purpose: "signup",
+        }),
+        tenant: GLOBAL,
+      }) as never,
+    );
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/signup?sent=1");
+
+    const tokenRes = await lastTokenRoute(
+      fakeContext({
+        request: new Request(
+          "https://chapters.sortitionusa.org/api/test/last-token?email=national-signup@example.com&purpose=signup",
+        ),
+        tenant: GLOBAL,
+      }) as never,
+    );
+    const { token } = await tokenRes.json<{ token: string }>();
+
+    const cookies = createCookieJar();
+    const verifyRes = await verifyConfirmRoute(
+      fakeContext({
+        request: formRequest("https://chapters.sortitionusa.org/api/auth/verify", { token }),
+        tenant: GLOBAL,
+        cookies,
+      }) as never,
+    );
+    expect(verifyRes.status).toBe(302);
+    expect(verifyRes.headers.get("location")).toBe("/");
+    expect(cookies.writes.some((w) => w.name === SESSION_COOKIE_NAME && !w.deleted)).toBe(true);
+
+    const user = await getUserByEmail(env.DB, "national-signup@example.com");
+    const roles = await getUserRoles(env.DB, user!.id);
+    expect(isNationalMember(roles)).toBe(true);
+    expect(roles.every((r) => r.chapter_id === null)).toBe(true);
+  });
+
+  it("a signup naming a chapter that doesn't exist is refused, not made national", async () => {
+    const res = await requestMagicLinkRoute(
+      fakeContext({
+        request: formRequest("https://chapters.sortitionusa.org/api/auth/magic-link", {
+          email: "typo@example.com",
+          purpose: "signup",
+          chapter: "no-such-chapter",
+        }),
+        tenant: GLOBAL,
+      }) as never,
+    );
+    expect(res.status).toBe(404);
   });
 
   it("signup is rejected for a chapter that isn't accepting members", async () => {

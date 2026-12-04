@@ -1,8 +1,10 @@
 import { z } from "astro:schema";
-import { db, defineChapterAction, requireChapterCapability, requireUser } from "./_shared";
-import { grantRole, revokeRole } from "../lib/db/roles";
+import { db, defineChapterAction, logoutScope, requireChapterCapability, requireUser } from "./_shared";
+import { revokeRoleEndingSessions } from "../lib/oidc/backchannelLogout";
+import { grantRole } from "../lib/db/roles";
 import { findOrCreateUser } from "../lib/db/users";
-import { decideMembershipRequest } from "../lib/db/membership";
+import { decideMembershipRequest, denyRefusedApproval } from "../lib/db/membership";
+import { BlockedEmailError } from "../lib/accounts/blocks";
 
 const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
 
@@ -22,7 +24,7 @@ export const grant = defineChapterAction("chapter.roles.grant", {
 export const revoke = defineChapterAction("chapter.roles.revoke", {
   input: z.object({ userId: z.string(), role: ROLE_ENUM }),
   handler: async (input, context, chapter) => {
-    await revokeRole(db(context), input.userId, chapter.id, input.role);
+    await revokeRoleEndingSessions(logoutScope(context), input.userId, chapter.id, input.role);
     return { success: true as const };
   },
 });
@@ -51,7 +53,12 @@ export const decideMembership = defineChapterAction("chapter.membership.requests
       user.id,
     );
     if (request && input.decision === "approved") {
-      await grantRole(database, request.user_id, chapter.id, "member", user.id);
+      try {
+        await grantRole(database, request.user_id, chapter.id, "member", user.id);
+      } catch (error) {
+        if (error instanceof BlockedEmailError) await denyRefusedApproval(database, request.id);
+        throw error;
+      }
     }
     return { success: true as const };
   },

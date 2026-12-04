@@ -119,7 +119,31 @@ somewhere that would otherwise print an email address prints nothing instead.
 SQLite doesn't dedupe NULLs in a plain `UNIQUE` index, so global and
 chapter-scoped grants get **two partial unique indexes** rather than one
 composite. Roles are `admin` / `coordinator` / `editor` / `member`; see
-[auth.md](auth.md) for what each can do.
+[auth.md](auth.md) for what each can do. A global `member` is a national
+member, which every chapter grant brings with it
+([auth.md](auth.md#roles-and-capabilities)).
+
+### `membership_revocations`
+
+One row per national membership a global admin revoked, which is also the
+block on its address: while a row for its `email_key` has no `lifted_at`, the
+address can't sign up, log in, or be granted a role. `email_key` is the
+address lowercased with any `+tag` removed and `googlemail.com` read as
+`gmail.com`, computed by `emailBlockKey` in
+`src/lib/accounts/blocks.ts` and matched exactly; a unique partial index keeps
+one unlifted row per key, so an inbox is blocked once. `user_id` is `ON DELETE SET
+NULL`, so deleting the account doesn't lift the block; lifting sets
+`lifted_at`/`lifted_by` and keeps the row. See
+[auth.md](auth.md#roles-and-capabilities).
+
+### `oidc_client_sign_ins`
+
+One row per person per OpenID Connect client they have signed in to — the
+wiki, today — written when the token endpoint answers. Back-channel logout
+(`src/lib/oidc/backchannelLogout.ts`) is sent only to someone here, because
+the wiki answers a logout for a person it has never seen with an error. The
+migration backfilled it from redeemed authorization codes. See
+[auth.md](auth.md#what-the-wiki-is-told).
 
 ### `membership_requests`
 

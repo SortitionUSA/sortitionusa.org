@@ -11,6 +11,11 @@ export function isGlobalAdmin(roles: UserRoleRow[]): boolean {
   return roles.some((r) => r.chapter_id === null && r.role === "admin");
 }
 
+/** Whether they belong to Sortition USA — which every chapter member does (grantRole). */
+export function isNationalMember(roles: UserRoleRow[]): boolean {
+  return roles.some((r) => r.chapter_id === null && r.role === "member");
+}
+
 /**
  * Which chapter-scoped grants a check is allowed to read.
  *

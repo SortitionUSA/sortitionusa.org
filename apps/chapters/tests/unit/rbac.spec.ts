@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { accessibleAdminNav, can, hasChapterAccess, isGlobalAdmin } from "../../src/lib/rbac/authorize";
-import { ADMIN_NAV_CAPABILITIES } from "../../src/lib/rbac/capabilities";
+import {
+  accessibleAdminNav,
+  can,
+  hasChapterAccess,
+  isGlobalAdmin,
+  isNationalMember,
+} from "../../src/lib/rbac/authorize";
+import { ADMIN_NAV_CAPABILITIES, CHAPTER_ROLE_CAPABILITIES } from "../../src/lib/rbac/capabilities";
 import type { UserRoleRow } from "../../src/lib/db/types";
 
 function role(overrides: Partial<UserRoleRow>): UserRoleRow {
@@ -29,6 +35,13 @@ describe("can", () => {
     expect(can(roles, "chapter.roles.grant", { chapterId: "c1" })).toBe(true);
     expect(can(roles, "chapter.events.create", { chapterId: "c1" })).toBe(true);
     expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(true);
+  });
+
+  it("gives a chapter admin nothing on the national member list", () => {
+    const roles = [role({ chapter_id: "c1", role: "admin" }), role({ chapter_id: null, role: "member" })];
+    expect(can(roles, "global.members.view", { chapterId: "c1" })).toBe(false);
+    expect(can(roles, "global.members.emails.view", { chapterId: "c1" })).toBe(false);
+    expect(can(roles, "global.members.revoke", { chapterId: "c1" })).toBe(false);
   });
 
   it("does not leak a chapter admin's capabilities to a different chapter", () => {
@@ -71,6 +84,14 @@ describe("can", () => {
 
   it("gives a global admin every capability on every chapter", () => {
     const roles = [role({ chapter_id: null, role: "admin" })];
+    expect(
+      can(roles, [
+        "global.members.view",
+        "global.members.emails.view",
+        "global.members.revoke",
+        "global.members.unblock",
+      ]),
+    ).toBe(true);
     expect(can(roles, "chapter.roles.grant", { chapterId: "any-chapter" })).toBe(true);
     expect(can(roles, "global.chapters.create")).toBe(true);
     expect(can(roles, "global.admins.grant")).toBe(true);
@@ -88,7 +109,8 @@ describe("can", () => {
   it("reads a global grant by its own row, not the chapter one of the same name", () => {
     // A chapter `editor` may edit that chapter's page. A global grant of the
     // same role name is not a licence to edit every chapter's page: the two
-    // tables are separate, and only `admin` appears in the global one.
+    // tables are separate, and the global one holds only `admin` and a
+    // national `member`.
     const roles = [role({ chapter_id: null, role: "editor" })];
     expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(false);
     expect(can(roles, "global.chapters.create")).toBe(false);
@@ -103,6 +125,35 @@ describe("can", () => {
     expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(false);
     expect(can(roles, "chapter.content.edit", { chapterId: "c2" })).toBe(true);
     expect(can(roles, "chapter.events.create", { chapterId: "c2" })).toBe(false);
+  });
+});
+
+describe("a national member", () => {
+  const roles = [role({ chapter_id: null, role: "member" })];
+
+  it("edits the wiki's general pages and administers nothing", () => {
+    expect(isNationalMember(roles)).toBe(true);
+    expect(can(roles, "global.wiki.edit")).toBe(true);
+    expect(can(roles, "global.wiki.administer")).toBe(false);
+    expect(can(roles, "global.chapters.create")).toBe(false);
+    expect(can(roles, "global.members.view")).toBe(false);
+    expect(can(roles, "global.members.emails.view")).toBe(false);
+    expect(can(roles, "global.members.revoke")).toBe(false);
+    expect(can(roles, "global.members.unblock")).toBe(false);
+    expect(isGlobalAdmin(roles)).toBe(false);
+  });
+
+  it("holds no capability in any chapter, and isn't in one", () => {
+    // A global grant answers chapter questions for every chapter, so one
+    // chapter capability in this row would be that capability everywhere.
+    for (const capability of CHAPTER_ROLE_CAPABILITIES.admin) {
+      expect(can(roles, capability, { chapterId: "c1" }), capability).toBe(false);
+    }
+    expect(hasChapterAccess(roles, "c1")).toBe(false);
+  });
+
+  it("is not made by a chapter grant alone, which grantRole pairs with one", () => {
+    expect(isNationalMember([role({ chapter_id: "c1", role: "member" })])).toBe(false);
   });
 });
 

@@ -7,6 +7,8 @@ import {
 } from "../db/magicLinks";
 import { createMembershipRequest } from "../db/membership";
 import { grantRole } from "../db/roles";
+import { isEmailBlocked } from "../db/revocations";
+import { BlockedEmailError } from "../accounts/blocks";
 import { findOrCreateUser, getUserByEmail, markUserLoggedIn } from "../db/users";
 import { getChapterById } from "../db/chapters";
 import type { MagicLinkPurpose, UserRow } from "../db/types";
@@ -60,6 +62,10 @@ export async function requestMagicLink(
 ): Promise<void> {
   const normalizedEmail = input.email.trim().toLowerCase();
   if (!normalizedEmail || !normalizedEmail.includes("@")) return;
+  // A revoked address gets no link, quietly, like an unknown one: the same
+  // "check your email" page either way, so the form says nothing about who
+  // is blocked.
+  if (await isEmailBlocked(db, normalizedEmail)) return;
 
   if (input.purpose === "login") {
     const existing = await getUserByEmail(db, normalizedEmail);
@@ -123,7 +129,8 @@ export type VerifyMagicLinkResult =
   | {
       outcome: "signed_up";
       user: UserRow;
-      chapterId: string;
+      /** The chapter joined, or null for joining Sortition USA alone. */
+      chapterId: string | null;
       returnChapterId: string | null;
       membershipPending: boolean;
     };
@@ -132,6 +139,8 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
   const hashed = await hashToken(rawToken);
   const tokenRow = await consumeMagicLinkToken(db, hashed);
   if (!tokenRow) return { outcome: "invalid" };
+  // Asked again here for a link mailed before the address was blocked.
+  if (await isEmailBlocked(db, tokenRow.email)) return { outcome: "invalid" };
 
   if (tokenRow.purpose === "login") {
     const user = await getUserByEmail(db, tokenRow.email);
@@ -145,15 +154,29 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
     };
   }
 
-  // signup
-  if (!tokenRow.chapter_id) return { outcome: "invalid" };
-  const chapter = await getChapterById(db, tokenRow.chapter_id);
-  if (!chapter || chapter.status !== "active" || !chapter.accepting_members) {
+  // signup — naming a chapter, which must still be joinable, or none, which
+  // is joining Sortition USA alone: national membership, which a chapter can
+  // be joined on top of later.
+  const chapter = tokenRow.chapter_id ? await getChapterById(db, tokenRow.chapter_id) : null;
+  if (tokenRow.chapter_id && (!chapter || chapter.status !== "active" || !chapter.accepting_members)) {
     return { outcome: "invalid" };
   }
 
   const user = await findOrCreateUser(db, tokenRow.email);
   await markUserLoggedIn(db, user.id);
+  // Every sign-up joins Sortition USA, whatever a chapter decides — an
+  // applicant waiting on one's approval included. A block that landed since
+  // the check above refuses it, and the link with it.
+  try {
+    await grantRole(db, user.id, null, "member", null);
+  } catch (error) {
+    if (error instanceof BlockedEmailError) return { outcome: "invalid" };
+    throw error;
+  }
+
+  if (!chapter) {
+    return { outcome: "signed_up", user, chapterId: null, returnChapterId: null, membershipPending: false };
+  }
 
   if (chapter.requires_approval) {
     await createMembershipRequest(db, user.id, chapter.id);

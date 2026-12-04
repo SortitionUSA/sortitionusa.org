@@ -3,8 +3,13 @@ import SiteHeader from "@sortitionusa/astro/layouts/website/Header.astro";
 import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
 import { websiteMenu } from "@sortitionusa/astro/organization/menu";
 import { defaultSkin } from "../lib/skins";
+import { nationalSignupUrl } from "../lib/chapters";
 ---
 
 <SiteHeader skin={defaultSkin}>
-  <NavMenu label="Main" items={websiteMenu(`${import.meta.env.WIKI_ORIGIN}/`)} direction="row" />
+  <NavMenu
+    label="Main"
+    items={websiteMenu({ wiki: `${import.meta.env.WIKI_ORIGIN}/`, join: nationalSignupUrl() })}
+    direction="row"
+  />
 </SiteHeader>

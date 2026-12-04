@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { getUserRoles, grantRole, revokeRole } from "../../src/lib/db/roles";
-import { can, hasChapterAccess, isGlobalAdmin } from "../../src/lib/rbac/authorize";
+import { can, hasChapterAccess, isGlobalAdmin, isNationalMember } from "../../src/lib/rbac/authorize";
 import { generateToken, hashToken } from "../../src/lib/auth/tokens";
 import { createSessionRecord, getValidSession } from "../../src/lib/db/sessions";
 
@@ -29,6 +29,29 @@ describe("role grants persist to D1 and drive real capability checks", () => {
 
     const roles = await getUserRoles(env.DB, user.id);
     expect(roles.filter((r) => r.role === "editor" && r.chapter_id === chapter.id)).toHaveLength(1);
+  });
+
+  it("every chapter grant makes a national member, and leaving the chapter doesn't undo it", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "nat", displayName: "Nat" });
+    const user = await seedUser(env.DB, "national@example.com");
+    await grantRole(env.DB, user.id, chapter.id, "coordinator", null);
+    await grantRole(env.DB, user.id, chapter.id, "member", null);
+
+    let roles = await getUserRoles(env.DB, user.id);
+    expect(roles.filter((r) => r.chapter_id === null && r.role === "member")).toHaveLength(1);
+    expect(can(roles, "global.wiki.edit")).toBe(true);
+
+    await revokeRole(env.DB, user.id, chapter.id, "coordinator");
+    await revokeRole(env.DB, user.id, chapter.id, "member");
+    roles = await getUserRoles(env.DB, user.id);
+    expect(hasChapterAccess(roles, chapter.id)).toBe(false);
+    expect(isNationalMember(roles)).toBe(true);
+  });
+
+  it("a global admin grant makes no national member", async () => {
+    const user = await seedUser(env.DB, "admin-only@example.com");
+    await grantRole(env.DB, user.id, null, "admin", null);
+    expect(isNationalMember(await getUserRoles(env.DB, user.id))).toBe(false);
   });
 
   it("a global admin passes every chapter capability check without a per-chapter grant", async () => {

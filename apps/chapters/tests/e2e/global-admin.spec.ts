@@ -224,3 +224,63 @@ test("an approval-required signup can be approved by a chapter admin", async ({ 
   await adminContext.close();
   await sfContext.close();
 });
+
+test("a global admin can find a member and revoke their membership, chapters and all", async ({
+  browser,
+}) => {
+  // A member of their own, so revoking them leaves the seeded accounts alone —
+  // and a fresh address each run, since the block outlives the run in the
+  // local database if a run stops before unblocking it.
+  const tag = `to-revoke-${Date.now()}`;
+  const email = `${tag}@example.com`;
+  const memberCtx = await chapterContext(browser, "dc");
+  const memberPage = await memberCtx.newPage();
+  await signupAs(memberPage, email);
+  await expect(memberPage).toHaveURL(`${originFor("dc")}/`);
+
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto(`/admin/members?q=${tag}`);
+  const row = page.locator("tr", { hasText: email });
+  await expect(row).toHaveCount(1);
+  // A date, without pinning which day: the row was written on the server's clock.
+  await expect(row).toContainText(/[A-Z][a-z]{2} \d{1,2}, \d{4}/);
+
+  // The row's button only asks; the confirmation names what goes with it.
+  await row.locator('a:has-text("Revoke membership")').click();
+  await expect(page.getByRole("heading", { name: /^Revoke .*membership\?$/ })).toContainText(email);
+  await expect(page.getByText("loses member in DC Chapter", { exact: true })).toHaveCount(1);
+  await page.click('form button[type="submit"]:has-text("Revoke membership")');
+
+  await expect(page.getByRole("status")).toHaveText("Membership revoked, and the address blocked.");
+  await expect(page).toHaveURL(new RegExp(`q=${tag}`));
+  const blocked = page.locator("section", { hasText: "Blocked addresses" });
+  await expect(page.getByText("No members match that search.")).toBeVisible();
+  await expect(blocked.locator("tr", { hasText: email })).toHaveCount(1);
+
+  // Out of the chapter too: its roles page no longer lists them.
+  await page.goto(`${originFor("dc")}/admin/roles`);
+  await expect(page.locator("body")).not.toContainText(email);
+
+  // Lifting the block takes the address off the list, and gives nothing back.
+  await page.goto("/admin/members");
+  await blocked.locator("tr", { hasText: email }).locator('button:has-text("Unblock")').click();
+  await expect(page.getByRole("status")).toHaveText("Address unblocked.");
+  await expect(blocked.locator("tr", { hasText: email })).toHaveCount(0);
+
+  await memberCtx.close();
+  await context.close();
+});
+
+test("the member list is the global admin's alone", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  const response = await page.goto(`${originFor("chapters")}/admin/members`);
+  expect(response!.status()).toBe(403);
+
+  await context.close();
+});

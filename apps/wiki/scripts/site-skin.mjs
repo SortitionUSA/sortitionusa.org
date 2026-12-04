@@ -57,14 +57,18 @@ const resolve = (items, parent) =>
 // Stands in for the wiki's own origin in the menu's link to it: the page drops
 // it, leaving a path on the wiki.
 const WIKI = "{wiki}";
+// Stands in for chapters' global host in the menu's Join, which the page
+// replaces with its environment's.
+const CHAPTERS = "{chapters}";
 
 // Links are paths on the website, which the page puts its environment's
 // website origin before; the menu's link to the wiki, which stays on the wiki;
 // or whole addresses elsewhere, which it leaves alone.
 const config = {
   wiki: WIKI,
+  chapters: CHAPTERS,
   logo: `data:image/svg+xml,${encodeURIComponent(logo)}`,
-  menu: resolve(websiteMenu(`${WIKI}/`)),
+  menu: resolve(websiteMenu({ wiki: `${WIKI}/`, join: `${CHAPTERS}/signup` })),
   footer: organizationFooter(""),
 };
 
@@ -340,8 +344,13 @@ const js = `/* ${generated} */
   // WEBSITE_ORIGIN, which container/LocalSettings.php hands the page.
   var website = mw.config.get("wgSortitionWebsite");
 
+  // Chapters' global host, the wiki's sign-in issuer (WIKI_OIDC_ISSUER), for
+  // the menu's Join. Unset locally, where the wiki signs nobody in.
+  var chapters = mw.config.get("wgSortitionChapters");
+
   function address(href) {
     if (href.indexOf(config.wiki) === 0) return href.slice(config.wiki.length);
+    if (href.indexOf(config.chapters) === 0) return chapters + href.slice(config.chapters.length);
     return href.charAt(0) === "/" ? website + href : href;
   }
 

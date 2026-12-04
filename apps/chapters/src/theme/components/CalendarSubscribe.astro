@@ -1,4 +1,5 @@
 ---
+import { parseStoredUtc } from "../../lib/time/stored";
 import { actions } from "astro:actions";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
@@ -44,10 +45,7 @@ const offered = minted ?? links;
 
 function when(value: string | null): string {
   if (!value) return "never";
-  // Stored by SQLite as "YYYY-MM-DD HH:MM:SS" in UTC, with no zone marker —
-  // say so explicitly or the browser reads it as local time and reports a
-  // fetch that happened minutes ago as hours out.
-  return new Date(`${value.replace(" ", "T")}Z`).toLocaleString("en-US", {
+  return parseStoredUtc(value).toLocaleString("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
   });

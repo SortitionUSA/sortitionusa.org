@@ -110,12 +110,16 @@ $wgResourceModules['sortitionusa.header'] = [
 	'scripts' => [ 'site.js' ],
 ];
 $websiteOrigin = wikiEnv( 'WEBSITE_ORIGIN' );
-$wgHooks['BeforePageDisplay'][] = static function ( OutputPage $out ) use ( $siteSkin, $websiteOrigin ) {
+// Chapters' global host, where the menu's Join signs someone up: the same
+// host the wiki signs in at, below.
+$chaptersOrigin = wikiEnv( 'WIKI_OIDC_ISSUER', '' );
+$wgHooks['BeforePageDisplay'][] = static function ( OutputPage $out ) use ( $siteSkin, $websiteOrigin, $chaptersOrigin ) {
 	$out->addLink( [ 'rel' => 'preconnect', 'href' => 'https://fonts.gstatic.com', 'crossorigin' => '' ] );
 	$out->addLink( [ 'rel' => 'stylesheet', 'href' => trim( file_get_contents( "$siteSkin/fonts-url" ) ) ] );
 	$out->addModuleStyles( 'sortitionusa.styles' );
 	$out->addModules( 'sortitionusa.header' );
 	$out->addJsConfigVars( 'wgSortitionWebsite', $websiteOrigin );
+	$out->addJsConfigVars( 'wgSortitionChapters', $chaptersOrigin );
 };
 
 wfLoadExtensions( [
@@ -147,8 +151,8 @@ $wgGroupPermissions['*']['createaccount'] = false;
 $wgGroupPermissions['*']['autocreateaccount'] = true;
 
 // Taken off `user` rather than trusting that only people with a group sign
-// in: chapters also lets in a chapter admin, whose login carries no group
-// yet, and having an account is not permission to write.
+// in: a group is what chapters grants, and having an account is not
+// permission to write.
 $writeRights = [
 	'edit', 'createpage', 'createtalk', 'minoredit', 'move', 'move-subpages',
 	'move-rootuserpages', 'move-categorypages', 'movefile', 'upload', 'reupload',
@@ -169,11 +173,13 @@ foreach ( $writeRights as $right ) {
 // through, the install's administrator logs in with a password instead.
 $wgPluggableAuth_EnableLocalLogin = $deployment === 'local';
 $wgPluggableAuth_EnableAutoLogin = false;
-// A login's groups are only ever synced as it happens, so what chapters
-// revokes reaches the wiki when the person next signs in. No "keep me logged
-// in", which would keep a session going for a month without asking: a session
-// ends after an idle hour ($wgObjectCacheSessionExpiry), and the next one asks
-// chapters again.
+// A login's groups are synced as it happens. When chapters takes something
+// away it ends the person's sessions here by back-channel logout, which
+// PluggableAuth answers at rest.php/pluggableauth/v1/logout and the OpenID
+// Connect extension carries out; the next sign-in asks chapters again. No
+// "keep me logged in", which would keep a session going for a month without
+// asking: should a logout not arrive, a session still ends after an idle hour
+// ($wgObjectCacheSessionExpiry).
 $wgRememberMe = 'never';
 // Both, or nobody signs in. A deploy that runs ahead of its secret leaves the
 // wiki readable rather than failing every page, as chapters, without its own

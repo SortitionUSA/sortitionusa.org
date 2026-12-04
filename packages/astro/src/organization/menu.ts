@@ -3,16 +3,19 @@ import type { NavItem } from "../components/NavMenu.astro";
 /*
  * The main website's menu, from the "SUSA website" proposal: the website's header draws it,
  * and so does the wiki's (apps/wiki, scripts/site-skin.mjs), linking each item back to the
- * website. Paths are the website's own; `wiki` is where the wiki's home page is, which each
- * caller knows for its environment. Items without a page yet go to their menu's page.
+ * website. Paths are the website's own; `wiki` is where the wiki's home page is, and `join`
+ * the national sign-up on the chapters app's global host — joining Sortition USA, which a
+ * chapter can be joined on top of later — each of which the caller knows for its
+ * environment. Items without a page yet go to their menu's page.
  */
-export function websiteMenu(wiki: string): NavItem[] {
+export function websiteMenu({ wiki, join }: { wiki: string; join: string }): NavItem[] {
   const pages: Record<string, string> = {
     Organization: "/about",
     Leadership: "/leadership",
     Chapters: "/chapters",
     Subscribe: "/subscribe",
     Wiki: wiki,
+    Join: join,
     Donate: "/donate",
   };
   const menu = (label: string, href: string, items: string[]): NavItem => ({

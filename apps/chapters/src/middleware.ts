@@ -19,7 +19,15 @@ import { originsFor, tenantCspSource } from "./lib/tenant/urls";
 import { requiresChapterAccess } from "./lib/chapters/publicPages";
 import { canonicalPath } from "./lib/tenant/paths";
 
-const GLOBAL_PAGE_PATHS = new Set(["/", "/login", "/signup", "/admin", "/admin/chapters", "/admin/roles"]);
+const GLOBAL_PAGE_PATHS = new Set([
+  "/",
+  "/login",
+  "/signup",
+  "/admin",
+  "/admin/chapters",
+  "/admin/roles",
+  "/admin/members",
+]);
 
 /**
  * Whether a request is one we can send somewhere else and back without the
@@ -237,10 +245,9 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     // admin URL with a trailing slash and being told it doesn't exist.
     const globalPath = canonicalPath(url.pathname);
     if (GLOBAL_PAGE_PATHS.has(globalPath)) {
-      // The global host has no public page of its own — the chapter map is
-      // the main website's (apps/website) — so its root is the admin
-      // dashboard, under both addresses.
-      const basePath = globalPath === "/" ? "/global/admin" : `/global${globalPath}`;
+      // The root is src/pages/global/index.astro, which sends each visitor
+      // on according to who they are.
+      const basePath = globalPath === "/" ? "/global" : `/global${globalPath}`;
       return next(`${basePath}${url.search}`);
     }
     return next();

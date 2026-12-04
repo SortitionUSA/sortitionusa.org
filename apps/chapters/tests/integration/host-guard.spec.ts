@@ -78,7 +78,7 @@ describe("hosts this Worker does serve", () => {
     expect(reached).toBe(true);
   });
 
-  it("answers the global host's root with the admin dashboard", async () => {
+  it("answers the global host's root with its own page, and /admin with the dashboard", async () => {
     const rewrites: (string | undefined)[] = [];
     const next = (path?: string) => {
       rewrites.push(path);
@@ -94,7 +94,7 @@ describe("hosts this Worker does serve", () => {
       );
     }
 
-    expect(rewrites).toEqual(["/global/admin", "/global/admin"]);
+    expect(rewrites).toEqual(["/global", "/global/admin"]);
   });
 
   // The carve-out that keeps `npm run dev` working off the root domain. It

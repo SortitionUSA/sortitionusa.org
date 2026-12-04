@@ -127,16 +127,24 @@ user's token from that user's inbox.
 
 ## Signing up
 
-A `signup` magic link carries a chapter id. On redemption the chapter must
-still be active and accepting members, then either:
+A `signup` magic link carries a chapter id, or none. With none, it is joining
+Sortition USA alone: redemption grants a national `member` (below) and lands on
+the global host's root, which sends a global admin to the dashboard and
+welcomes anyone else signed in. A sign-up naming a chapter that can't be joined is refused,
+never turned into a national one.
+
+With a chapter, on redemption the chapter must still be active and accepting
+members, then either:
 
 - `requires_approval = 0` → the user is granted the `member` role immediately, or
-- `requires_approval = 1` → a row lands in `membership_requests` and the user is
-  sent to the chapter's `/signup/pending`. A chapter admin approves it from
-  `/admin/roles`, which grants `member`.
+- `requires_approval = 1` → the user is made a national member at once —
+  joining Sortition USA isn't the chapter's to approve — a row lands in
+  `membership_requests`, and the user is sent to the chapter's
+  `/signup/pending`. A chapter admin approves it from `/admin/roles`, which
+  grants `member`.
 
 An approved signup is handed to the chapter with a handoff like any other
-login. A _pending_ one isn't: with no role yet there is no handoff to mint and
+login. A _pending_ one isn't: with no role on the chapter yet there is no handoff to mint and
 nothing a session there would unlock, so the visitor is simply sent to the
 chapter's pending page, which is public.
 
@@ -274,6 +282,8 @@ wiki ──▶ chapters/api/oidc/authorize?client_id=wiki&redirect_uri=…&code_
            └── otherwise mint a code    ──▶ wiki …/Special:PluggableAuthLogin?code=…
 wiki's server ──▶ POST chapters/api/oidc/token  (Basic auth, code, code_verifier)
            └── an ID token naming them and their wiki groups
+chapters ──▶ POST wiki/rest.php/pluggableauth/v1/logout  (logout_token)   when access is taken away
+           └── the wiki ends every session they have there
 ```
 
 ### Only the wiki
@@ -306,14 +316,34 @@ permission (`lib/oidc/wikiAccess.ts`):
 | Capability               | Held by                                  | In the ID token                           |
 | ------------------------ | ---------------------------------------- | ----------------------------------------- |
 | `global.wiki.administer` | global `admin`                           | `wiki_groups`: `sysop`, `interface-admin` |
-| `global.wiki.edit`       | global `admin`                           | `wiki_groups`: `editor`                   |
+| `global.wiki.edit`       | global `admin`, national `member`        | `wiki_groups`: `editor`                   |
 | `chapter.wiki.edit`      | a chapter's `admin` (and global `admin`) | `wiki_chapters`: its slug                 |
 
-The wiki makes a login's groups exactly `wiki_groups`, so revoking a role here
-takes effect at the next wiki login. The wiki offers no "keep me logged in",
-so an idle session ends within the hour; one in use keeps its groups until it
-does. `wiki_chapters` waits for the wiki to have
-chapter sections. Someone who holds none of these is refused at the authorize
+The wiki makes a login's groups exactly `wiki_groups`, synced as it signs in.
+So a change that takes a group away ends the person's wiki sessions there and
+then, through back-channel logout (`lib/oidc/backchannelLogout.ts`): chapters
+POSTs the wiki a logout token — an HS256 JWT signed like the ID token, typed
+`logout+jwt`, naming them by `sub` — and the wiki's OpenID Connect extension
+ends every session they have; their next sign-in comes back here for what
+they have now, or is refused.
+
+- **When.** Every revocation of one role goes through
+  `revokeRoleEndingSessions`, which sends one only when the role revoked was
+  holding up a wiki group; revoking a membership sends one for every account it
+  revokes. Losing a chapter role changes only `wiki_chapters`, which the wiki
+  doesn't sync until it has chapter sections, so it sends nothing, and nor
+  does a chapter closing.
+- **To whom.** Only someone who has signed in to the wiki
+  (`oidc_client_sign_ins`), since the wiki answers a person it has never seen
+  with an error. The token endpoint records the sign-in before it reads the
+  roles, so a revocation landing mid-sign-in still finds them.
+- **How reliably.** After the response, three tries in at most twenty seconds,
+  for a wiki asleep or starting, retrying what failed to arrive, a 5xx, a 408
+  or a 429. Past that it is given up, and the session lasts until it idles
+  out: the wiki offers no "keep me logged in", so within the hour of its last
+  use.
+
+`wiki_chapters` waits for the wiki to have chapter sections. Someone who holds none of these is refused at the authorize
 endpoint, and again at the token endpoint, which reads the roles afresh rather
 than trusting the minute-old code: the wiki gives nothing to someone chapters
 gives no rights there, so it lets no such person in.
@@ -466,10 +496,51 @@ diff and never an empty capability list handed to a check (`can` and the
 `require*` helpers only accept non-empty requirements for exactly that
 reason).
 
+A **national member** is a global `member` grant: someone who belongs to
+Sortition USA, through a chapter or not. Every chapter member is one, always —
+`grantRole` adds the national grant in the same batch as any chapter grant, and
+it is the app's only SQL that writes `user_roles`. Revoking a chapter role leaves it:
+leaving a chapter isn't leaving Sortition USA. It holds `global.wiki.edit` and
+nothing else, and in particular no chapter capability, since a global grant
+answers chapter questions for every chapter; a national member is in no
+chapter until they join one.
+
+Global admins see national members at `/admin/members` on the global host,
+newest first, searchable by name — and by address only for a reader holding
+`global.members.emails.view`, since matching on an address they can't see
+would disclose it. The page is gated on `global.members.view`, and the
+address column and the revoke control on their own capabilities, so a reader
+ever given one without the others sees the part they may see.
+
+Revoking (`global.members.revoke`, `lib/accounts/revoke.ts`) is also a block.
+It is recorded in `membership_revocations`, and while that record stands its
+address can't sign up, log in, or be granted a role. The block matches the
+address with any `+tag` removed and `googlemail.com` read as `gmail.com`
+(`emailBlockKey`), so `name+a@gmail.com` and `name@googlemail.com` — one
+inbox — are blocked together, and every account already sharing that key is
+revoked with it. For each, in one batch: the national grant and every
+chapter grant, any request still pending (an approval would grant a chapter
+role, and with it the membership), and every session here. Each account's
+wiki sessions end too, by back-channel logout (above).
+
+The block is enforced where each way in is: `requestMagicLink` mails a blocked
+address nothing, answering exactly as it does an unknown one so the form
+discloses no block; `verifyMagicLink` refuses a link mailed before the block;
+and `grantRole` — every grant's single path — throws `BlockedEmailError`,
+which the action wrappers answer with its message. A revocation is refused
+when any account it would block holds global admin, who would otherwise be
+locked out still holding every chapter; that grant is the global roles page's
+to take first. The page asks before it revokes, naming every account the block
+covers, each chapter role lost and any chapter left without an admin.
+Unblocking (`global.members.unblock`) marks the record lifted rather than
+deleting it, and restores nothing: the address signs up again like anyone.
+
 Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.rename`, `global.chapters.remove`,
 `global.chapters.reactivate`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
+`global.members.view`, `global.members.emails.view`, `global.members.revoke`,
+`global.members.unblock`,
 `global.wiki.edit`, `global.wiki.administer` — **and every chapter
 capability**, written out
 in `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant

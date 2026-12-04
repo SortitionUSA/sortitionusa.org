@@ -7,5 +7,9 @@ import { nationalSignupUrl } from "../lib/chapters";
 ---
 
 <SiteHeader skin={defaultSkin}>
-  <NavMenu label="Main" items={websiteMenu({ wiki: `${import.meta.env.WIKI_ORIGIN}/`, join: nationalSignupUrl() })} direction="row" />
+  <NavMenu
+    label="Main"
+    items={websiteMenu({ wiki: `${import.meta.env.WIKI_ORIGIN}/`, join: nationalSignupUrl() })}
+    direction="row"
+  />
 </SiteHeader>

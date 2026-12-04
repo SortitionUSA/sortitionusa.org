@@ -4,9 +4,9 @@ import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import {
   endClientSessions,
   revokeRoleEndingSessions,
-  type DeliveryDeps,
   type LogoutScope,
 } from "../../src/lib/oidc/backchannelLogout";
+import type { DeliveryDeps } from "../../src/lib/http/retry";
 import { recordOidcSignIn } from "../../src/lib/db/oidc";
 import { verifiedClaims } from "../helpers/jwt";
 

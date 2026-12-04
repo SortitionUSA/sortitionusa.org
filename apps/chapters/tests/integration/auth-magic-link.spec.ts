@@ -28,7 +28,7 @@ function formRequest(url: string, fields: Record<string, string>): Request {
 }
 
 describe("magic link auth flow", () => {
-  it("login is a no-op for an unknown email, signup creates a user and grants member", async () => {
+  it("login is a no-op for an unknown email, and a confirmed signup makes a user, signed in, sent to /join", async () => {
     const chapter = await seedChapter(
       env.DB,
       { slug: "dc", displayName: "DC Chapter" },
@@ -108,11 +108,11 @@ describe("magic link auth flow", () => {
     // Signing in on the global host is an event every chapter aligns against.
     expect(cookies.writes.some((w) => w.name === SSO_HINT_COOKIE && !w.deleted)).toBe(true);
 
-    // And the browser is handed straight on to the chapter it signed up from,
-    // rather than being left on the global host.
-    const location = verifyRes.headers.get("location") ?? "";
-    expect(location.startsWith("https://dc.sortitionusa.org/api/auth/sso?")).toBe(true);
-    expect(new URL(location).searchParams.get("token")).toBeTruthy();
+    // Not a member of anything yet: becoming one is /join, which carries the
+    // chapter it started from.
+    expect(verifyRes.headers.get("location")).toBe("/join?chapter=dc");
+    const user = await getUserByEmail(env.DB, "new@example.com");
+    expect(await getUserRoles(env.DB, user!.id)).toEqual([]);
 
     // The same token cannot be replayed.
     const replay = await verifyRoute(
@@ -124,7 +124,7 @@ describe("magic link auth flow", () => {
     expect(replay.headers.get("location")).toBe("/login?error=invalid_token");
   });
 
-  it("a signup naming no chapter makes a national member, in no chapter, sent to the global host's root", async () => {
+  it("a confirmed signup naming no chapter is sent to /join, a member of nothing yet", async () => {
     const res = await requestMagicLinkRoute(
       fakeContext({
         request: formRequest("https://chapters.sortitionusa.org/api/auth/magic-link", {
@@ -156,13 +156,11 @@ describe("magic link auth flow", () => {
       }) as never,
     );
     expect(verifyRes.status).toBe(302);
-    expect(verifyRes.headers.get("location")).toBe("/");
+    expect(verifyRes.headers.get("location")).toBe("/join");
     expect(cookies.writes.some((w) => w.name === SESSION_COOKIE_NAME && !w.deleted)).toBe(true);
 
     const user = await getUserByEmail(env.DB, "national-signup@example.com");
-    const roles = await getUserRoles(env.DB, user!.id);
-    expect(isNationalMember(roles)).toBe(true);
-    expect(roles.every((r) => r.chapter_id === null)).toBe(true);
+    expect(isNationalMember(await getUserRoles(env.DB, user!.id))).toBe(false);
   });
 
   it("a signup naming a chapter that doesn't exist is refused, not made national", async () => {

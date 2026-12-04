@@ -3,8 +3,7 @@ import { db, defineChapterAction, logoutScope, requireChapterCapability, require
 import { revokeRoleEndingSessions } from "../lib/oidc/backchannelLogout";
 import { grantRole } from "../lib/db/roles";
 import { findOrCreateUser } from "../lib/db/users";
-import { decideMembershipRequest, denyRefusedApproval } from "../lib/db/membership";
-import { BlockedEmailError } from "../lib/accounts/blocks";
+import { approveMembershipRequest, denyMembershipRequest } from "../lib/db/membership";
 
 const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
 
@@ -40,25 +39,15 @@ export const decideMembership = defineChapterAction("chapter.membership.requests
   handler: async (input, context, chapter) => {
     const database = db(context);
     const user = requireUser(context);
+    // Scoped to this chapter: without it, an admin of one chapter could
+    // decide another chapter's pending request by guessing its id. An
+    // approval grants in the same batch; a blocked applicant's is recorded as
+    // a denial, and refused.
     if (input.decision === "approved") {
       requireChapterCapability(context, "chapter.roles.grant");
-    }
-    // Scoped to this chapter: without it, an admin of one chapter could
-    // decide another chapter's pending request by guessing its id.
-    const request = await decideMembershipRequest(
-      database,
-      input.requestId,
-      chapter.id,
-      input.decision,
-      user.id,
-    );
-    if (request && input.decision === "approved") {
-      try {
-        await grantRole(database, request.user_id, chapter.id, "member", user.id);
-      } catch (error) {
-        if (error instanceof BlockedEmailError) await denyRefusedApproval(database, request.id);
-        throw error;
-      }
+      await approveMembershipRequest(database, input.requestId, chapter.id, user.id);
+    } else {
+      await denyMembershipRequest(database, input.requestId, chapter.id, user.id);
     }
     return { success: true as const };
   },

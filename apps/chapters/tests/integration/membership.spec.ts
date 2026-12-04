@@ -2,10 +2,14 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedUser } from "../helpers/seed";
 import {
+  approveMembershipRequest,
   createMembershipRequest,
-  decideMembershipRequest,
+  denyMembershipRequest,
   listPendingMembershipRequests,
 } from "../../src/lib/db/membership";
+import { getUserRoles } from "../../src/lib/db/roles";
+import { recordRevocationStatement } from "../../src/lib/db/revocations";
+import { BlockedEmailError } from "../../src/lib/accounts/blocks";
 import { setUserDisplayName } from "../../src/lib/db/users";
 import { memberLabel } from "../../src/lib/accounts/profile";
 
@@ -17,10 +21,19 @@ describe("membership request decisions are chapter-scoped", () => {
     await createMembershipRequest(env.DB, applicant.id, chapter.id);
 
     const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
-    const decided = await decideMembershipRequest(env.DB, pending!.id, chapter.id, "approved", admin.id);
+    const decided = await approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id);
 
     expect(decided?.user_id).toBe(applicant.id);
+    expect(decided?.status).toBe("approved");
     expect(await listPendingMembershipRequests(env.DB, chapter.id)).toHaveLength(0);
+    // Approved with the role behind it, national membership included.
+    const roles = (await getUserRoles(env.DB, applicant.id)).map((r) => [r.chapter_id, r.role]);
+    expect(roles).toEqual(
+      expect.arrayContaining([
+        [chapter.id, "member"],
+        [null, "member"],
+      ]),
+    );
   });
 
   it("refuses to decide another chapter's request, leaving it pending", async () => {
@@ -31,17 +44,14 @@ describe("membership request decisions are chapter-scoped", () => {
     await createMembershipRequest(env.DB, applicant.id, victimChapter.id);
 
     const [pending] = await listPendingMembershipRequests(env.DB, victimChapter.id);
-    const decided = await decideMembershipRequest(
-      env.DB,
-      pending!.id,
-      attackerChapter.id,
-      "denied",
-      attackerAdmin.id,
-    );
+    expect(await denyMembershipRequest(env.DB, pending!.id, attackerChapter.id, attackerAdmin.id)).toBeNull();
+    expect(
+      await approveMembershipRequest(env.DB, pending!.id, attackerChapter.id, attackerAdmin.id),
+    ).toBeNull();
 
-    expect(decided).toBeNull();
-    // The victim chapter's queue is untouched.
+    // The victim chapter's queue is untouched, and nobody was granted anything.
     expect(await listPendingMembershipRequests(env.DB, victimChapter.id)).toHaveLength(1);
+    expect(await getUserRoles(env.DB, applicant.id)).toEqual([]);
   });
 
   it("only one of two concurrent decisions applies", async () => {
@@ -52,11 +62,63 @@ describe("membership request decisions are chapter-scoped", () => {
     const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
 
     const results = await Promise.all([
-      decideMembershipRequest(env.DB, pending!.id, chapter.id, "approved", admin.id),
-      decideMembershipRequest(env.DB, pending!.id, chapter.id, "denied", admin.id),
+      approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id),
+      denyMembershipRequest(env.DB, pending!.id, chapter.id, admin.id),
     ]);
 
-    expect(results.filter((r) => r !== null)).toHaveLength(1);
+    const applied = results.filter((r) => r !== null);
+    expect(applied).toHaveLength(1);
+    // The role follows whichever won: granted with an approval, never with a denial.
+    const granted = (await getUserRoles(env.DB, applicant.id)).some((r) => r.chapter_id === chapter.id);
+    expect(granted).toBe(applied[0]!.status === "approved");
+  });
+
+  it("grants nothing for a request already decided", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "decided-mem", displayName: "Decided" });
+    const applicant = await seedUser(env.DB, "decided-applicant@example.com");
+    const admin = await seedUser(env.DB, "decided-admin@example.com");
+    await createMembershipRequest(env.DB, applicant.id, chapter.id);
+    const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
+    await denyMembershipRequest(env.DB, pending!.id, chapter.id, admin.id);
+
+    expect(await approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id)).toBeNull();
+    expect(await getUserRoles(env.DB, applicant.id)).toEqual([]);
+  });
+
+  it("denies, and refuses, an approval for an address blocked since asking", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "blocked-mem", displayName: "Blocked" });
+    const applicant = await seedUser(env.DB, "blocked-applicant@example.com");
+    const admin = await seedUser(env.DB, "blocked-admin@example.com");
+    await createMembershipRequest(env.DB, applicant.id, chapter.id);
+    const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
+    // The block alone, without the revocation's denial of open requests: a
+    // revocation of the same inbox under another +tag, racing the request.
+    await recordRevocationStatement(
+      env.DB,
+      { userId: applicant.id, email: "blocked-applicant+other@example.com" },
+      admin.id,
+    ).run();
+
+    await expect(approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id)).rejects.toThrow(
+      BlockedEmailError,
+    );
+    expect(await getUserRoles(env.DB, applicant.id)).toEqual([]);
+    expect(await listPendingMembershipRequests(env.DB, chapter.id)).toHaveLength(0);
+  });
+});
+
+describe("asking to join", () => {
+  it("leaves one open request however many times, or however fast, it is asked", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "twice-mem", displayName: "Twice" });
+    const applicant = await seedUser(env.DB, "twice-applicant@example.com");
+
+    await Promise.all([
+      createMembershipRequest(env.DB, applicant.id, chapter.id),
+      createMembershipRequest(env.DB, applicant.id, chapter.id),
+    ]);
+    await createMembershipRequest(env.DB, applicant.id, chapter.id);
+
+    expect(await listPendingMembershipRequests(env.DB, chapter.id)).toHaveLength(1);
   });
 });
 

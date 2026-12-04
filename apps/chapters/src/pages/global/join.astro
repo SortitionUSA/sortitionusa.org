@@ -1,0 +1,135 @@
+---
+import { env } from "cloudflare:workers";
+import { actions, isInputError } from "astro:actions";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { MAX_DISPLAY_NAME_LENGTH, MAX_NAME_PART_LENGTH } from "../../lib/accounts/profile";
+import { joinableChapter } from "../../lib/accounts/join";
+import { isNationalMember } from "../../lib/rbac/authorize";
+import { chapterHandoffUrl } from "../../lib/auth/chapterHandoff";
+
+// Becoming a member: the step after a sign-up proves an address
+// (docs/auth.md, "Signing up"). It asks for the person's names, then makes
+// them a member of Sortition USA, and of the chapter they signed up from.
+const { locals } = Astro;
+if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
+if (!locals.user) return Astro.redirect(`/login?${new URLSearchParams({ return: "/join" })}`);
+
+const result = Astro.getActionResult(actions.account.becomeMember);
+if (result && !result.error && result.data.joined) {
+  const { chapterId, chapterSlug, awaitingApproval } = result.data;
+  if (!chapterId || !chapterSlug) return Astro.redirect("/");
+  // An applicant has no role there to sign in with; the pending page is public.
+  if (awaitingApproval) return Astro.redirect(`${locals.origins.chapter(chapterSlug)}/signup/pending`);
+  // Handed over signed in: see chapterHandoffUrl for why not left to alignment.
+  const handoff = await chapterHandoffUrl(Astro, locals.user.id, chapterId, "/");
+  return Astro.redirect(handoff ?? `${locals.origins.chapter(chapterSlug)}/`);
+}
+
+// A chapter that has closed since the sign-up is left out rather than refused:
+// joining Sortition USA doesn't depend on it.
+const chapter = await joinableChapter(env.DB, Astro.url.searchParams.get("chapter"));
+// Holding a role in the chapter, not having access to it, which a global
+// admin has everywhere without being anyone's member.
+const roles = locals.roles;
+if (isNationalMember(roles) && (!chapter || roles.some((role) => role.chapter_id === chapter.id))) {
+  return Astro.redirect(chapter ? `${locals.origins.chapter(chapter.slug)}/` : "/");
+}
+
+// What was typed, if a submission came back refused; otherwise the account's.
+const typed = result?.data && !result.data.joined ? result.data.values : null;
+const firstName = typed?.firstName ?? locals.user.first_name;
+const lastName = typed?.lastName ?? locals.user.last_name;
+const displayName = typed?.displayName ?? locals.user.display_name;
+// The form's action replaces the page's query, so the chapter rides on it too:
+// a submission that fails comes back to the same chapter.
+const action = chapter
+  ? `${actions.account.becomeMember}&${new URLSearchParams({ chapter: chapter.slug })}`
+  : actions.account.becomeMember;
+const error = result?.error
+  ? ((isInputError(result.error) ? Object.values(result.error.fields).flat()[0] : undefined) ??
+    result.error.message)
+  : typed && result?.data && !result.data.joined
+    ? result.data.message
+    : null;
+const what = chapter ? `Sortition USA and ${chapter.display_name}` : "Sortition USA";
+---
+
+<BaseLayout title={`Become a member · ${what}`}>
+  <main class="container-narrow" style="padding-block: var(--space-6);">
+    <Heading level={1}>Become a member of {what}</Heading>
+    <p>Your email address is confirmed. Tell us your name to become a member.</p>
+
+    {
+      error && (
+        <p role="alert" class="form-error">
+          {error}
+        </p>
+      )
+    }
+
+    <form method="POST" action={action} class="join-form">
+      {chapter && <input type="hidden" name="chapter" value={chapter.slug} />}
+      <Field label="First name" for="firstName">
+        <TextInput
+          id="firstName"
+          name="firstName"
+          value={firstName}
+          required
+          autocomplete="given-name"
+          maxlength={MAX_NAME_PART_LENGTH}
+        />
+      </Field>
+      <Field label="Last name" for="lastName">
+        <TextInput
+          id="lastName"
+          name="lastName"
+          value={lastName}
+          required
+          autocomplete="family-name"
+          maxlength={MAX_NAME_PART_LENGTH}
+        />
+      </Field>
+      <Field label="Public name" for="displayName">
+        <TextInput
+          id="displayName"
+          name="displayName"
+          value={displayName}
+          maxlength={MAX_DISPLAY_NAME_LENGTH}
+        />
+        <Fragment slot="hint">
+          How you're shown publicly, and your username on the Sortition USA wiki, which can't be changed once
+          you've signed in there. It starts as your first and last name; change it if you'd rather be known by
+          another.
+        </Fragment>
+      </Field>
+      <Button type="submit">Become a member</Button>
+    </form>
+  </main>
+</BaseLayout>
+
+<script>
+  import { followNames } from "../../lib/accounts/publicName.client";
+
+  followNames("firstName", "lastName", "displayName");
+</script>
+
+<style>
+  .join-form {
+    margin-top: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .form-error {
+    background: var(--color-error-surface);
+    border: 1px solid var(--color-error-border);
+    color: var(--color-error-text);
+    padding: var(--space-3);
+    border-radius: var(--radius);
+  }
+</style>

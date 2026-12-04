@@ -5,12 +5,8 @@ import {
   isThrottled,
   peekMagicLinkToken,
 } from "../db/magicLinks";
-import { createMembershipRequest } from "../db/membership";
-import { grantRole } from "../db/roles";
 import { isEmailBlocked } from "../db/revocations";
-import { BlockedEmailError } from "../accounts/blocks";
 import { findOrCreateUser, getUserByEmail, markUserLoggedIn } from "../db/users";
-import { getChapterById } from "../db/chapters";
 import type { MagicLinkPurpose, UserRow } from "../db/types";
 import { magicLinkEmailHtml, magicLinkEmailText, sendEmail, type EmailEnv } from "./email";
 import { generateToken, hashToken } from "./tokens";
@@ -33,6 +29,8 @@ export interface RequestMagicLinkInput {
    * above, and only when there is no chapter to return to.
    */
   returnPath?: string | null;
+  /** For a signup, whether the form asked to be sent news. */
+  acceptsMarketing?: boolean;
   chapterName?: string;
   verifyUrlBase: string; // e.g. https://chapters.sortitionusa.org/api/auth/verify
 }
@@ -85,6 +83,7 @@ export async function requestMagicLink(
     input.chapterId,
     input.returnChapterId ?? null,
     input.returnPath ?? null,
+    input.purpose === "signup" && input.acceptsMarketing === true,
   );
 
   if (opts.debugCapture) {
@@ -94,7 +93,12 @@ export async function requestMagicLink(
 
   const link = `${input.verifyUrlBase}?token=${encodeURIComponent(rawToken)}`;
   try {
-    const body = { link, purpose: input.purpose, chapterName: input.chapterName };
+    const body = {
+      link,
+      purpose: input.purpose,
+      chapterName: input.chapterName,
+      acceptsMarketing: input.purpose === "signup" && input.acceptsMarketing === true,
+    };
     await sendEmail(env, {
       to: normalizedEmail,
       subject: input.purpose === "signup" ? "Confirm your sign-up" : "Your login link",
@@ -129,10 +133,10 @@ export type VerifyMagicLinkResult =
   | {
       outcome: "signed_up";
       user: UserRow;
-      /** The chapter joined, or null for joining Sortition USA alone. */
+      /** The chapter the sign-up started from, for /join to offer; null for none. */
       chapterId: string | null;
-      returnChapterId: string | null;
-      membershipPending: boolean;
+      /** Whether the sign-up form asked to be sent news. */
+      acceptsMarketing: boolean;
     };
 
 export async function verifyMagicLink(db: D1Database, rawToken: string): Promise<VerifyMagicLinkResult> {
@@ -154,47 +158,15 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
     };
   }
 
-  // signup — naming a chapter, which must still be joinable, or none, which
-  // is joining Sortition USA alone: national membership, which a chapter can
-  // be joined on top of later.
-  const chapter = tokenRow.chapter_id ? await getChapterById(db, tokenRow.chapter_id) : null;
-  if (tokenRow.chapter_id && (!chapter || chapter.status !== "active" || !chapter.accepting_members)) {
-    return { outcome: "invalid" };
-  }
-
+  // signup — the address is proven, and that is all: the account is made and
+  // signed in, and becoming a member is the next step, /join
+  // (lib/accounts/join.ts), which asks for their names first.
   const user = await findOrCreateUser(db, tokenRow.email);
   await markUserLoggedIn(db, user.id);
-  // Every sign-up joins Sortition USA, whatever a chapter decides — an
-  // applicant waiting on one's approval included. A block that landed since
-  // the check above refuses it, and the link with it.
-  try {
-    await grantRole(db, user.id, null, "member", null);
-  } catch (error) {
-    if (error instanceof BlockedEmailError) return { outcome: "invalid" };
-    throw error;
-  }
-
-  if (!chapter) {
-    return { outcome: "signed_up", user, chapterId: null, returnChapterId: null, membershipPending: false };
-  }
-
-  if (chapter.requires_approval) {
-    await createMembershipRequest(db, user.id, chapter.id);
-    return {
-      outcome: "signed_up",
-      user,
-      chapterId: chapter.id,
-      returnChapterId: tokenRow.return_chapter_id ?? chapter.id,
-      membershipPending: true,
-    };
-  }
-
-  await grantRole(db, user.id, chapter.id, "member", null);
   return {
     outcome: "signed_up",
     user,
-    chapterId: chapter.id,
-    returnChapterId: tokenRow.return_chapter_id ?? chapter.id,
-    membershipPending: false,
+    chapterId: tokenRow.chapter_id,
+    acceptsMarketing: tokenRow.accepts_marketing === 1,
   };
 }

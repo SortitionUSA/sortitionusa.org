@@ -127,26 +127,51 @@ user's token from that user's inbox.
 
 ## Signing up
 
-A `signup` magic link carries a chapter id, or none. With none, it is joining
-Sortition USA alone: redemption grants a national `member` (below) and lands on
-the global host's root, which sends a global admin to the dashboard and
-welcomes anyone else signed in. A sign-up naming a chapter that can't be joined is refused,
-never turned into a national one.
+Joining is two steps, because the first takes only an email address.
 
-With a chapter, on redemption the chapter must still be active and accepting
-members, then either:
+1. **Signing up** (`/signup`) mails a `signup` magic link carrying the chapter
+   the visitor started from, or none. Redeeming it proves the address: it makes
+   the account if there is none and signs the person in, and nothing more —
+   they are not yet a member of anything, and are sent to `/join`. A sign-up
+   naming a chapter that can't be joined is refused, never turned into a
+   national one.
+2. **Becoming a member** (`/join`, the `account.becomeMember` action) asks for
+   their first and last name, which are required, and a public name
+   (`display_name`), filled from them as they type unless they write their own.
+   It then grants a national `member` (below) and, for the chapter carried
+   along if it can still be joined (`lib/accounts/join.ts`), either:
+   - `requires_approval = 0` → the chapter's `member` role too, or
+   - `requires_approval = 1` → a row in `membership_requests`; joining Sortition
+     USA isn't the chapter's to approve, so they are a national member either
+     way. A chapter admin approves it from `/admin/roles`, which grants `member`.
 
-- `requires_approval = 0` → the user is granted the `member` role immediately, or
-- `requires_approval = 1` → the user is made a national member at once —
-  joining Sortition USA isn't the chapter's to approve — a row lands in
-  `membership_requests`, and the user is sent to the chapter's
-  `/signup/pending`. A chapter admin approves it from `/admin/roles`, which
-  grants `member`.
+   A chapter that closed in between is left out, and they join Sortition USA
+   alone. Then they are handed to the chapter signed in, by a handoff minted
+   there and then (`lib/auth/chapterHandoff.ts`) — alignment alone would miss a
+   role given in the same second the chapter last looked — or sent to its
+   public `/signup/pending` page, or, with no chapter, to the global host's
+   root.
 
-An approved signup is handed to the chapter with a handoff like any other
-login. A _pending_ one isn't: with no role on the chapter yet there is no handoff to mint and
-nothing a session there would unlock, so the visitor is simply sent to the
-chapter's pending page, which is public.
+Anyone signed in who isn't a member yet — someone who confirmed an address and
+left — is sent to `/join` by the global host's root, so a later login picks up
+where they stopped.
+
+**The mailing list.** The Squarespace site's contacts are the mailing list, and
+chapters keeps each person's contact up to date (`lib/squarespace/contacts.ts`),
+after the response, so a Squarespace outage never holds up signing up or
+joining:
+
+- Confirming a sign-up makes the contact, with no names yet and
+  `acceptsMarketing` as the form's "Send me news" box was left. Squarespace documents the names as required; they are sent empty on the strength of its own home-page form making contacts from an address alone, which no test against the real API has confirmed yet — a refusal shows in production's log. The contact's id is kept on `users.squarespace_contact_id`.
+- Becoming a member patches the first and last name in.
+- An address Squarespace already has (409) — from the home page's form, say —
+  is found with a search and adopted. Patching it sends only names chapters
+  has, and consent only to give it, never to take back one given elsewhere.
+
+A deployment reaches Squarespace when it has `SQUARESPACE_API_KEY`, and
+otherwise talks to an in-memory mock of the Contacts API
+(`lib/squarespace/mock.ts`) — production aside, which never falls back to the
+mock. Setting the key: [environments.md](environments.md).
 
 ## Crossing subdomains: session alignment
 
@@ -308,8 +333,8 @@ chapters ──▶ POST wiki/rest.php/pluggableauth/v1/logout  (logout_token)   
 
 The ID token is signed HS256 with the client's secret, so only the wiki can
 check it and there is no key set to publish. It carries the person's id
-(`sub`), email, and a name that is their display name or `Member <id>`, never
-their address, because it signs their edits in the wiki's public history. Then
+(`sub`), email, and a name that is their public name (`display_name`) or
+`Member <id>` (`wikiNameOf`), never their address, because it signs their edits in the wiki's public history. Then
 what they may do there, read through the capability table like any other
 permission (`lib/oidc/wikiAccess.ts`):
 

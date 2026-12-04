@@ -1,4 +1,5 @@
 import { generateToken } from "../auth/tokens";
+import { deliverWithRetries, realDeliveryDeps, type DeliveryDeps } from "../http/retry";
 import { filterSignedInTo } from "../db/oidc";
 import { getUserRoles, revokeRole } from "../db/roles";
 import type { Role } from "../db/types";
@@ -17,19 +18,6 @@ import { wikiGroupsReduced } from "./wikiAccess";
  */
 
 const BACKCHANNEL_LOGOUT_EVENT = "http://schemas.openid.net/event/backchannel-logout";
-
-/**
- * Waits before each retry. A wiki asleep in its container, or starting, may
- * fail the first attempt; three in all, each cut off after
- * ATTEMPT_TIMEOUT_MS, take 20 seconds at most, well inside the 30 a Worker
- * keeps running after its response (`waitUntil`). Past them the logout is
- * given up, and the session lasts until it idles out.
- */
-const RETRY_DELAYS_MS = [1_000, 4_000];
-const ATTEMPT_TIMEOUT_MS = 5_000;
-
-/** Refusals worth asking again after: the request timing out, or too many at once. */
-const RETRYABLE_REFUSALS = new Set([408, 429]);
 
 /** What ending someone's sessions after the response needs: built by the action (logoutScope). */
 export interface LogoutScope {
@@ -81,21 +69,10 @@ export async function logoutToken(client: OidcClient, issuer: string, subject: s
   );
 }
 
-export interface DeliveryDeps {
-  fetch: typeof fetch;
-  sleep: (ms: number) => Promise<void>;
-}
-
-const realDeps: DeliveryDeps = {
-  fetch: (input, init) => fetch(input, init),
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-};
-
 /**
  * Ends every session each of `userIds` has with every client they have
- * signed in to, retrying a delivery that fails to arrive. Most 4xx answers
- * are the client refusing the token, which asking again won't change, so
- * only RETRYABLE_REFUSALS are. Only someone the client knows is sent one: the wiki answers a
+ * signed in to, retrying a delivery that fails to arrive (deliverWithRetries).
+ * Only someone the client knows is sent one: the wiki answers a
  * person it has never seen with a 500. Never throws: it runs after the
  * response, with nobody to tell.
  */
@@ -103,7 +80,7 @@ export async function endClientSessions(
   env: OidcClientEnv & { DB: D1Database },
   issuer: string,
   userIds: string[],
-  deps: DeliveryDeps = realDeps,
+  deps: DeliveryDeps = realDeliveryDeps,
 ): Promise<void> {
   const perClient = await Promise.all(
     oidcClients(env).map(async (client) => ({
@@ -114,30 +91,18 @@ export async function endClientSessions(
   const deliveries = perClient.flatMap(({ client, known }) =>
     known.map(async (userId) => {
       const body = new URLSearchParams({ logout_token: await logoutToken(client, issuer, userId) });
-      for (let attempt = 0; ; attempt++) {
-        let status: number | null = null;
-        let error: string | undefined;
-        try {
-          const response = await deps.fetch(client.backchannelLogoutUri, {
-            method: "POST",
-            headers: { "content-type": "application/x-www-form-urlencoded" },
-            body,
-            signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
-          });
-          status = response.status;
-          if (response.ok) return;
-        } catch (thrown) {
-          // Unreachable or timed out: worth another attempt.
-          error = thrown instanceof Error ? thrown.message : String(thrown);
-        }
-        const delay = RETRY_DELAYS_MS[attempt];
-        const final = status !== null && status < 500 && !RETRYABLE_REFUSALS.has(status);
-        if (final || delay === undefined) {
-          console.error(`Back-channel logout to ${client.id} failed`, { userId, status, error });
-          return;
-        }
-        await deps.sleep(delay);
-      }
+      const delivery = await deliverWithRetries(
+        client.backchannelLogoutUri,
+        { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body },
+        deps,
+      );
+      if (delivery.ok) await delivery.response.body?.cancel();
+      else
+        console.error(`Back-channel logout to ${client.id} failed`, {
+          userId,
+          status: delivery.status,
+          error: delivery.error,
+        });
     }),
   );
   await Promise.all(deliveries);

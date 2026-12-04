@@ -1,4 +1,4 @@
-import { displayNameOf } from "../accounts/profile";
+import { wikiNameOf } from "../accounts/profile";
 import { generateToken, hashToken } from "../auth/tokens";
 import { consumeOidcAuthorizationCode, recordOidcSignIn } from "../db/oidc";
 import { getUserRoles } from "../db/roles";
@@ -225,11 +225,7 @@ async function tokenResponse(request: Request, url: URL, env: ProviderEnv): Prom
   if (!hasWikiAccess(grant)) return oauthError("invalid_grant");
 
   const now = Math.floor(Date.now() / 1000);
-  // The name every edit is signed with in the wiki's public history, so only
-  // what the person chose to show: their display name, or a neutral stand-in.
-  // Never the email address. The wiki's LocalSettings.php falls back to the
-  // same stand-in for a name it can't use.
-  const name = displayNameOf(user) ?? `Member ${user.id.slice(0, 8)}`;
+  const name = wikiNameOf(user);
 
   const idToken = await signIdToken(
     {

@@ -72,6 +72,14 @@ describe("the magic-link email", () => {
     expect(magicLinkEmailHtml(opts)).toContain("DC Chapter");
     expect(magicLinkEmailText(opts)).toContain("DC Chapter");
   });
+
+  it("tells the inbox's owner that confirming subscribes them, when the form asked for news", () => {
+    // Whoever ticked the box needn't own the inbox; the click is the owner's.
+    const asked = { link: LINK, purpose: "signup" as const, acceptsMarketing: true };
+    expect(magicLinkEmailHtml(asked)).toContain("signs you up for news");
+    expect(magicLinkEmailText(asked)).toContain("signs you up for news");
+    expect(magicLinkEmailText({ ...asked, acceptsMarketing: false })).not.toContain("news");
+  });
 });
 
 describe("the From header", () => {

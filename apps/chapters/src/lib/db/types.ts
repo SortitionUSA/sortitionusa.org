@@ -73,6 +73,15 @@ export interface UserRow {
    * to visitors. See src/lib/chapters/cochairs.ts.
    */
   display_name: string;
+  /**
+   * Asked for on /join, editable on /account; empty for an account made
+   * before migration 0023, by a grant, or not yet a member. Never shown
+   * publicly — display_name is.
+   */
+  first_name: string;
+  last_name: string;
+  /** Their contact on the Squarespace site, once known — see src/lib/squarespace/contacts.ts. */
+  squarespace_contact_id: string | null;
   created_at: string;
   last_login_at: string | null;
 }
@@ -112,6 +121,8 @@ export interface MagicLinkTokenRow {
   return_chapter_id: string | null;
   /** A page on the global host to come back to, for a login started there — see migration 0017. */
   return_path: string | null;
+  /** For a signup, whether its form asked to be sent news — see migration 0024. */
+  accepts_marketing: 0 | 1;
   consumed_at: string | null;
   expires_at: string;
   created_at: string;

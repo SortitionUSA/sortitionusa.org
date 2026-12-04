@@ -5,48 +5,13 @@ import { accountSwitchPrompt } from "../../../lib/auth/accountSwitch";
 import { rememberedEmail } from "../../../lib/auth/rememberedBrowser";
 import { establishSession } from "../../../lib/auth/session";
 import { stampGlobalAuthEvent } from "../../../lib/auth/alignment";
-import { issueSsoHandoff } from "../../../lib/auth/sso";
-import { setHandoffNonce } from "../../../lib/auth/handoffNonce";
+import { chapterHandoffUrl } from "../../../lib/auth/chapterHandoff";
 import { getChapterById } from "../../../lib/db/chapters";
 import { safeReturnPath, tenantCspSource } from "../../../lib/tenant/urls";
+import { syncContactLater } from "../../../lib/squarespace/contacts";
 
 function redirectTo(path: string): Response {
   return new Response(null, { status: 302, headers: { Location: path } });
-}
-
-/**
- * Hands a freshly signed-in browser on to the chapter it came from.
- *
- * The alignment the chapter would perform on its own would get here too, one
- * extra round trip later; minting directly is the same handoff, sooner. A
- * chapter that has gone away, or that this account may not be in, just leaves
- * the visitor on the global host rather than failing the login.
- */
-/** The URL of `path` on a chapter, or null if it isn't servable. */
-async function chapterUrl(context: APIContext, chapterId: string, path: string): Promise<string | null> {
-  const chapter = await getChapterById(env.DB, chapterId);
-  if (!chapter || chapter.status !== "active") return null;
-  return `${context.locals.origins.chapter(chapter.slug)}${path}`;
-}
-
-async function handOffToChapter(
-  context: APIContext,
-  userId: string,
-  chapterId: string,
-  path: string,
-): Promise<Response | null> {
-  const chapter = await getChapterById(env.DB, chapterId);
-  if (!chapter || chapter.status !== "active") return null;
-
-  const issued = await issueSsoHandoff(env.DB, userId, chapter.id);
-  if (!issued) return null;
-
-  const host = context.request.headers.get("host") ?? "";
-  setHandoffNonce(context.cookies, issued.nonce, host, env.ROOT_DOMAIN, issued.hashedToken);
-
-  const origin = context.locals.origins.chapter(chapter.slug);
-  const params = new URLSearchParams({ token: issued.token, return: path });
-  return redirectTo(`${origin}/api/auth/sso?${params}`);
 }
 
 async function completeVerification(context: APIContext, token: string): Promise<Response> {
@@ -63,23 +28,26 @@ async function completeVerification(context: APIContext, token: string): Promise
   // Every chapter learns about this login by comparing against this stamp.
   stampGlobalAuthEvent(cookies, host, env.ROOT_DOMAIN);
 
+  // A sign-up proves an address and nothing more: becoming a member is the
+  // next step, here on the global host, with the chapter it started from.
+  if (result.outcome === "signed_up") {
+    // A confirmed address joins the mailing list, named or not.
+    syncContactLater(context.locals.cfContext, env, result.user.id, {
+      acceptsMarketing: result.acceptsMarketing,
+    });
+    const chapter = result.chapterId ? await getChapterById(db, result.chapterId) : null;
+    return redirectTo(chapter ? `/join?${new URLSearchParams({ chapter: chapter.slug })}` : "/join");
+  }
+
   if (result.returnChapterId) {
-    // An approval-required signup has no role on the chapter yet, so there is
-    // no handoff to mint — and nothing for a session there to unlock. The
-    // "your request is pending" page is public, so send them to read it.
-    if (result.outcome === "signed_up" && result.membershipPending) {
-      const waiting = await chapterUrl(context, result.returnChapterId, "/signup/pending");
-      if (waiting) return redirectTo(waiting);
-    } else {
-      const handoff = await handOffToChapter(context, result.user.id, result.returnChapterId, "/");
-      if (handoff) return handoff;
-    }
+    const handoff = await chapterHandoffUrl(context, result.user.id, result.returnChapterId, "/");
+    if (handoff) return redirectTo(handoff);
   }
 
   // A login started here comes back to the page that started it. Checked
   // again on the way out, so a row written by anything else still can't
   // name more than a path of ours.
-  if (result.outcome === "logged_in" && result.returnPath) {
+  if (result.returnPath) {
     return redirectTo(safeReturnPath(result.returnPath));
   }
   return redirectTo("/");

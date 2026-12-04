@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { chapterContext, loginAs, originFor, signupAs } from "./helpers";
+import { GLOBAL_ORIGIN, chapterContext, loginAs, originFor, signupAs } from "./helpers";
 
 test("a global admin can add a chapter and see it listed", async ({ browser }) => {
   const context = await chapterContext(browser, "chapters");
@@ -263,6 +263,17 @@ test("a global admin can find a member and revoke their membership, chapters and
   // Out of the chapter too: its roles page no longer lists them.
   await page.goto(`${originFor("dc")}/admin/roles`);
   await expect(page.locator("body")).not.toContainText(email);
+
+  // Signed out everywhere, so the member's own browser can't join again.
+  await memberPage.goto(`${GLOBAL_ORIGIN}/join`);
+  await expect(memberPage).toHaveURL(/\/login\?return=%2Fjoin$/);
+  const rejoin = await memberPage.evaluate(async () => {
+    const body = new FormData();
+    body.set("firstName", "Back");
+    body.set("lastName", "Again");
+    return (await fetch("/_actions/account.becomeMember", { method: "POST", body })).status;
+  });
+  expect(rejoin).toBe(404);
 
   // Lifting the block takes the address off the list, and gives nothing back.
   await page.goto("/admin/members");

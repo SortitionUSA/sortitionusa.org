@@ -3,7 +3,7 @@ import { actions } from "astro:actions";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
-import { MAX_DISPLAY_NAME_LENGTH } from "../lib/accounts/profile";
+import { MAX_DISPLAY_NAME_LENGTH, MAX_NAME_PART_LENGTH } from "../lib/accounts/profile";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
@@ -22,7 +22,10 @@ const result = Astro.getActionResult(actions.account.updateProfile);
 // `locals.user` was loaded by our middleware, which runs before Astro's
 // action middleware — so on the render that follows a save it still holds the
 // old name. Prefer what the action reports it wrote.
-const displayName = result?.data?.displayName ?? locals.user.display_name;
+const saved = result?.data ?? null;
+const firstName = saved?.firstName ?? locals.user.first_name;
+const lastName = saved?.lastName ?? locals.user.last_name;
+const displayName = saved?.displayName ?? locals.user.display_name;
 ---
 
 <BaseLayout title="Your account" accentKey={chapter?.theme_accent_key}>
@@ -48,7 +51,26 @@ const displayName = result?.data?.displayName ?? locals.user.display_name;
         action={actions.account.updateProfile}
         style="display: flex; flex-direction: column; align-items: start; gap: var(--space-3);"
       >
-        <Field label="Your name" for="displayName" class="name-field">
+        <Field label="First name" for="firstName" class="name-field">
+          <TextInput
+            id="firstName"
+            name="firstName"
+            value={firstName}
+            maxlength={MAX_NAME_PART_LENGTH}
+            autocomplete="given-name"
+          />
+        </Field>
+        <Field label="Last name" for="lastName" class="name-field">
+          <TextInput
+            id="lastName"
+            name="lastName"
+            value={lastName}
+            maxlength={MAX_NAME_PART_LENGTH}
+            autocomplete="family-name"
+          />
+          <Fragment slot="hint">Never shown publicly.</Fragment>
+        </Field>
+        <Field label="Public name" for="displayName" class="name-field">
           <TextInput
             id="displayName"
             name="displayName"
@@ -57,8 +79,9 @@ const displayName = result?.data?.displayName ?? locals.user.display_name;
             placeholder="Dana Ruiz"
           />
           <Fragment slot="hint">
-            Shown wherever your chapter names you publicly — as a co-chair, for example. Your email address is
-            never shown to visitors. Leave this blank and you simply aren't named.
+            Shown wherever you're named publicly — as a co-chair, for example — and your username on the
+            Sortition USA wiki, which keeps the name it was first given. Your email address is never shown to
+            visitors. Leave this blank and you simply aren't named.
           </Fragment>
         </Field>
         <Button type="submit">Save</Button>

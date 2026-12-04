@@ -63,6 +63,8 @@ export interface FakeContextOptions {
   /** Stands in for PREVIEW_HOST_PREFIX, which the middleware reads from the
    * environment — see src/lib/tenant/resolve.ts. */
   previewPrefix?: string;
+  /** Collects what a handler leaves running after its response. */
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 /**
@@ -107,7 +109,7 @@ export function fakeContext(opts: FakeContextOptions) {
         previewPrefix: opts.previewPrefix,
         website: env.WEBSITE_ORIGIN,
       }),
-      cfContext: { waitUntil: (p: Promise<unknown>) => p },
+      cfContext: { waitUntil: opts.waitUntil ?? ((p: Promise<unknown>) => p) },
     },
   };
 }

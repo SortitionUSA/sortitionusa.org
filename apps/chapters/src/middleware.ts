@@ -23,6 +23,7 @@ const GLOBAL_PAGE_PATHS = new Set([
   "/",
   "/login",
   "/signup",
+  "/join",
   "/admin",
   "/admin/chapters",
   "/admin/roles",

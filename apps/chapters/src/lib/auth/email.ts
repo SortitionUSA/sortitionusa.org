@@ -82,6 +82,19 @@ export interface MagicLinkEmailOptions {
   link: string;
   purpose: "login" | "signup";
   chapterName?: string;
+  /** A sign-up whose form asked for news: confirming subscribes, so the mail says so. */
+  acceptsMarketing?: boolean;
+}
+
+/**
+ * The form's box was ticked by whoever filled it in, who needn't own the
+ * inbox; the click that confirms is the owner's, so it has to be told what
+ * it agrees to.
+ */
+function subscribeNote(opts: MagicLinkEmailOptions): string | null {
+  return opts.purpose === "signup" && opts.acceptsMarketing
+    ? "Confirming also signs you up for news from Sortition USA by email."
+    : null;
 }
 
 const EXPIRY_NOTE = "This link expires in 15 minutes and can only be used once.";
@@ -124,7 +137,12 @@ export function magicLinkEmailHtml(opts: MagicLinkEmailOptions): string {
   return `
     <div style="font-family: ${styleValue("--font-body")}; color: ${styleValue("--color-text")}; max-width: 480px; margin: 0 auto;">
       <h1 style="font-size: 20px;">${heading}</h1>
-      <p>Click the button below. ${EXPIRY_NOTE}</p>
+      <p>Click the button below. ${EXPIRY_NOTE}</p>${
+        subscribeNote(opts)
+          ? `
+      <p>${escapeHtml(subscribeNote(opts)!)}</p>`
+          : ""
+      }
       <p>
         <a href="${link}" style="display: inline-block; padding: 12px 20px; background: ${styleValue("--color-accent")}; color: ${styleValue("--color-accent-contrast")}; text-decoration: none; border-radius: ${styleValue("--radius")};">
           Continue
@@ -145,6 +163,7 @@ export function magicLinkEmailText(opts: MagicLinkEmailOptions): string {
     magicLinkHeading(opts),
     "",
     `Open the link below to continue. ${EXPIRY_NOTE}`,
+    ...(subscribeNote(opts) ? ["", subscribeNote(opts)!] : []),
     "",
     opts.link,
     "",

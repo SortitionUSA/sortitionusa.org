@@ -36,6 +36,7 @@ Each deployed Worker resolves these at runtime:
 | `RESEND_API_KEY`          | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc` |
 | `WIKI_ORIGIN`             | var        | `wrangler.jsonc`, staging and production only               |
 | `WIKI_OIDC_CLIENT_SECRET` | secret     | by hand, the same value as the wiki's; see below            |
+| `SQUARESPACE_API_KEY`     | secret     | by hand, production only; see below                         |
 
 > **Signing in to the wiki.** Chapters is the wiki's OpenID Connect provider
 > ([auth.md](auth.md#signing-in-to-the-wiki)), and the wiki is its client only
@@ -48,6 +49,19 @@ Each deployed Worker resolves these at runtime:
 > printf '%s' "$secret" | npx wrangler secret put WIKI_OIDC_CLIENT_SECRET --env staging
 > printf '%s' "$secret" | (cd ../wiki && npx wrangler secret put WIKI_OIDC_CLIENT_SECRET --env staging)
 > ```
+
+> **The mailing list in Squarespace.** Production adds everyone who confirms a
+> sign-up to the Squarespace site's contacts ([auth.md](auth.md#signing-up)) with an API key
+> made in Squarespace's Developer API Keys settings, with the Contacts
+> permission:
+>
+> ```sh
+> npx wrangler secret put SQUARESPACE_API_KEY --env production
+> ```
+>
+> Without it, production logs an error at each sign-up and adds nobody. No
+> other environment needs one: previews, staging and local development talk to
+> a mock instead, so their sign-ups never reach the real contact list.
 
 > **The `SESSION` KV binding is not ours.** `@astrojs/cloudflare` enables Astro
 > sessions and injects a `SESSION` KV binding at build time — you will see it in

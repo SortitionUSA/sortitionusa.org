@@ -28,6 +28,8 @@ interface Env {
    * and absent where there is no wiki — see src/lib/oidc/clients.ts.
    */
   WIKI_OIDC_CLIENT_SECRET?: string;
+  /** Squarespace's API key, production's alone — see src/lib/squarespace/contacts.ts. */
+  SQUARESPACE_API_KEY?: string;
 }
 
 declare namespace Cloudflare {
@@ -36,6 +38,7 @@ declare namespace Cloudflare {
     ENABLE_DEV_TENANT_HEADER?: string;
     PREVIEW_HOST_PREFIX?: string;
     WIKI_OIDC_CLIENT_SECRET?: string;
+    SQUARESPACE_API_KEY?: string;
   }
 }
 

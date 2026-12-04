@@ -1,6 +1,7 @@
 import { newId } from "../ids";
 import type { UserRow } from "./types";
 import { emailBlockAddresses, emailBlockKey } from "../accounts/blocks";
+import type { PersonName } from "../accounts/profile";
 
 export async function getUserByEmail(db: D1Database, email: string): Promise<UserRow | null> {
   const row = await db
@@ -50,12 +51,34 @@ export async function getUsersByIds(db: D1Database, ids: string[]): Promise<Map<
 }
 
 /**
- * Sets the name a user is shown by. Scoped to one user id, which every caller
+ * Sets the name a user is shown by — the tests' way to name someone; /account
+ * writes it with setUserProfile. Scoped to one user id, which every caller
  * takes from the session rather than from a form — there is no capability for
  * editing someone else's name because nothing may.
  */
 export async function setUserDisplayName(db: D1Database, userId: string, name: string): Promise<void> {
   await db.prepare("UPDATE users SET display_name = ? WHERE id = ?").bind(name, userId).run();
+}
+
+/** Everything /account edits, in one write. Scoped to one user id from the session, as below. */
+export async function setUserProfile(
+  db: D1Database,
+  userId: string,
+  profile: PersonName & { displayName: string },
+): Promise<void> {
+  await db
+    .prepare("UPDATE users SET first_name = ?, last_name = ?, display_name = ? WHERE id = ?")
+    .bind(profile.firstName, profile.lastName, profile.displayName, userId)
+    .run();
+}
+
+/** Records the user's Squarespace contact, or forgets it (null) once Squarespace has. */
+export async function setSquarespaceContactId(
+  db: D1Database,
+  userId: string,
+  id: string | null,
+): Promise<void> {
+  await db.prepare("UPDATE users SET squarespace_contact_id = ? WHERE id = ?").bind(id, userId).run();
 }
 
 /**

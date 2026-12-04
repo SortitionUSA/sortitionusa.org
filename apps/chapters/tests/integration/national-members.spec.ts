@@ -18,6 +18,7 @@ import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
 import { requestMagicLink, verifyMagicLink } from "../../src/lib/auth/magicLink";
 import { generateToken, hashToken } from "../../src/lib/auth/tokens";
 import { hasChapterAccess, isNationalMember } from "../../src/lib/rbac/authorize";
+import { joinAsMember, joinableChapter } from "../../src/lib/accounts/join";
 
 async function nationalMember(email: string, name: string) {
   const user = await seedUser(env.DB, email);
@@ -266,30 +267,71 @@ describe("the block a revocation leaves", () => {
   });
 });
 
-describe("applying to a chapter that approves its members", () => {
-  it("makes a national member at once, with the chapter still to decide", async () => {
+describe("becoming a member, the step after a sign-up", () => {
+  async function signedUp(email: string, chapterId: string | null) {
+    const raw = generateToken();
+    await createMagicLinkToken(env.DB, await hashToken(raw), email, "signup", chapterId, null, null);
+    const result = await verifyMagicLink(env.DB, raw);
+    if (result.outcome !== "signed_up") throw new Error(`expected a sign-up, got ${result.outcome}`);
+    return result;
+  }
+
+  it("confirming a sign-up signs the person in a member of nothing, with the chapter carried on", async () => {
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "carried", displayName: "Carried" },
+      { acceptingMembers: true },
+    );
+    const result = await signedUp("confirmed-only@example.com", chapter.id);
+    expect(result.chapterId).toBe(chapter.id);
+    expect(await getUserRoles(env.DB, result.user.id)).toEqual([]);
+  });
+
+  it("joins Sortition USA alone", async () => {
+    const { user } = await signedUp("joins-alone@example.com", null);
+    expect(await joinAsMember(env.DB, user.id, null)).toEqual({ awaitingApproval: false });
+    const roles = await getUserRoles(env.DB, user.id);
+    expect(isNationalMember(roles)).toBe(true);
+    expect(roles.every((r) => r.chapter_id === null)).toBe(true);
+  });
+
+  it("joins an open chapter at once", async () => {
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "open-join", displayName: "Open" },
+      { acceptingMembers: true },
+    );
+    const { user } = await signedUp("joins-open@example.com", chapter.id);
+    expect(await joinAsMember(env.DB, user.id, chapter)).toEqual({ awaitingApproval: false });
+    const roles = await getUserRoles(env.DB, user.id);
+    expect(isNationalMember(roles)).toBe(true);
+    expect(hasChapterAccess(roles, chapter.id)).toBe(true);
+  });
+
+  it("makes an applicant a national member at once, with the chapter still to decide", async () => {
     const chapter = await seedChapter(
       env.DB,
       { slug: "apply", displayName: "Apply" },
       { acceptingMembers: true, requiresApproval: true },
     );
-    const raw = generateToken();
-    await createMagicLinkToken(
-      env.DB,
-      await hashToken(raw),
-      "applicant@example.com",
-      "signup",
-      chapter.id,
-      null,
-      null,
-    );
-
-    const result = await verifyMagicLink(env.DB, raw);
-
-    expect(result.outcome === "signed_up" && result.membershipPending).toBe(true);
-    const roles = await getUserRoles(env.DB, (result as { user: { id: string } }).user.id);
+    const { user } = await signedUp("applicant@example.com", chapter.id);
+    expect(await joinAsMember(env.DB, user.id, chapter)).toEqual({ awaitingApproval: true });
+    const roles = await getUserRoles(env.DB, user.id);
     expect(isNationalMember(roles)).toBe(true);
     expect(hasChapterAccess(roles, chapter.id)).toBe(false);
     expect(await listPendingMembershipRequests(env.DB, chapter.id)).toHaveLength(1);
+  });
+
+  it("offers only a chapter that can still be joined", async () => {
+    await seedChapter(env.DB, { slug: "shut", displayName: "Shut" }, { acceptingMembers: false });
+    const open = await seedChapter(
+      env.DB,
+      { slug: "still-open", displayName: "Open" },
+      { acceptingMembers: true },
+    );
+    expect(await joinableChapter(env.DB, "shut")).toBeNull();
+    expect(await joinableChapter(env.DB, "nowhere")).toBeNull();
+    expect(await joinableChapter(env.DB, null)).toBeNull();
+    expect((await joinableChapter(env.DB, "still-open"))?.id).toBe(open.id);
   });
 });

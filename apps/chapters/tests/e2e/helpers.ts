@@ -122,7 +122,19 @@ export async function loginAs(page: Page, email: string): Promise<void> {
   await confirmSignInIfPrompted(page);
 }
 
+/**
+ * Signs up and becomes a member: confirms the address, then fills in /join,
+ * which is where confirming lands. Ends wherever joining sends the browser.
+ */
 export async function signupAs(page: Page, email: string, from = "/signup"): Promise<void> {
+  await confirmSignup(page, email, from);
+  await page.fill("#firstName", "Sam");
+  await page.fill("#lastName", "Signup");
+  await page.click('button[type="submit"]');
+}
+
+/** Signs up as far as confirming the address, which lands on /join. */
+export async function confirmSignup(page: Page, email: string, from = "/signup"): Promise<void> {
   await page.goto(from);
   await page.fill("#email", email);
   await page.click('button[type="submit"]');
@@ -130,6 +142,7 @@ export async function signupAs(page: Page, email: string, from = "/signup"): Pro
   const token = await fetchDebugToken(page.request, email, "signup");
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
+  await page.waitForURL(/\/join/);
 }
 
 /**

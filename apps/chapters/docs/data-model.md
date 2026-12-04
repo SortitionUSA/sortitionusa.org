@@ -103,14 +103,19 @@ mid-render.
 
 ### `users`
 
-`id`, unique `email`, `display_name`, `created_at`, `last_login_at`. No
-password. Rows are created on demand (`findOrCreateUser`) when someone signs up
-or is granted a role by email.
+`id`, unique `email`, `display_name`, `first_name`, `last_name`, `created_at`,
+`last_login_at`. No password. Rows are created on demand (`findOrCreateUser`)
+when someone confirms a sign-up or is granted a role by email.
 
-`display_name` is the only part of a user that may be shown publicly, and only
-the user themselves sets it, on `/account` (`defineUserAction` — see
+`display_name` — the "public name" in the interface — is the only part of a
+user that may be shown publicly, and only the user themselves sets it, on
+`/join` or `/account` (`defineUserAction` — see
 [architecture.md](architecture.md#mutations-astro-actions)). It starts empty:
 somewhere that would otherwise print an email address prints nothing instead.
+
+`first_name` and `last_name` are required on `/join`, where the person becomes
+a member, and never shown publicly. `/join` fills the public name from them
+unless the person writes another.
 
 ### `user_roles`
 

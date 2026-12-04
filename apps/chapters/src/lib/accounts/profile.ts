@@ -18,6 +18,40 @@ export function displayNameOf(user: { display_name: string } | undefined): strin
   return name ? name : null;
 }
 
+/** The longest first or last name accepted, each. */
+export const MAX_NAME_PART_LENGTH = 60;
+
+export interface PersonName {
+  firstName: string;
+  lastName: string;
+}
+
+/**
+ * A first or last name as a form sent it: trimmed, and cut to length rather
+ * than refused, since the forms that send one cap it with `maxlength` already.
+ */
+export function cleanNamePart(value: unknown): string {
+  // Cut by code point, so the cut can't split an emoji in half.
+  const chars = Array.from((typeof value === "string" ? value : "").trim());
+  return chars.slice(0, MAX_NAME_PART_LENGTH).join("").trim();
+}
+
+/** "First Last", either half alone, or "" for neither — what /join fills the public name with. */
+export function fullName(first: string, last: string): string {
+  return [first.trim(), last.trim()].filter(Boolean).join(" ");
+}
+
+/**
+ * The name the wiki gives a person: their display name — the public name
+ * they chose on /join or /account — or a neutral stand-in, never their email
+ * address, since it signs their edits in the wiki's public history. The
+ * wiki's LocalSettings.php falls back to the same stand-in for a name it
+ * can't use.
+ */
+export function wikiNameOf(user: { id: string; display_name: string }): string {
+  return displayNameOf(user) ?? `Member ${user.id.slice(0, 8)}`;
+}
+
 /**
  * How to label a user in an admin listing, where the reader is already
  * entitled to see the address and needs it to tell two people apart.

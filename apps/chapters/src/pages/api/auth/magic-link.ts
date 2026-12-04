@@ -3,6 +3,7 @@ import type { APIRoute } from "astro";
 import { requestMagicLink } from "../../../lib/auth/magicLink";
 import { getChapterBySlug } from "../../../lib/db/chapters";
 import { safeReturnPath } from "../../../lib/tenant/urls";
+import { joinableChapter } from "../../../lib/accounts/join";
 
 /**
  * Only reachable on the global host: all authentication happens there, so
@@ -28,12 +29,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const safeReturn = safeReturnPath(String(form.get("return") ?? ""));
   const returnPath = !activeChapter && safeReturn !== "/" ? safeReturn : null;
 
-  // Joining a chapter is the chapter's decision, and it's re-checked when the
-  // link is redeemed (verifyMagicLink) — this only avoids mailing a link that
-  // could never work. A sign-up naming no chapter joins Sortition USA alone;
-  // one naming a chapter that can't be joined is refused rather than quietly
-  // becoming that.
-  if (purpose === "signup" && slug && !activeChapter?.accepting_members) {
+  // Joining a chapter is the chapter's decision, and /join checks it again
+  // (joinableChapter) — this only avoids mailing a link that could never
+  // work. A sign-up naming no chapter joins Sortition USA alone; one naming a
+  // chapter that can't be joined is refused rather than quietly becoming that.
+  if (purpose === "signup" && slug && !(await joinableChapter(env.DB, slug))) {
     return new Response("Not found", { status: 404 });
   }
 
@@ -45,8 +45,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
       email,
       purpose,
       chapterId: purpose === "signup" ? (activeChapter?.id ?? null) : null,
-      returnChapterId: activeChapter?.id ?? null,
+      // A sign-up goes to /join, carrying chapterId, and never returns there.
+      returnChapterId: purpose === "login" ? (activeChapter?.id ?? null) : null,
       returnPath: purpose === "login" ? returnPath : null,
+      acceptsMarketing: form.get("acceptsMarketing") === "true",
       chapterName: activeChapter?.display_name,
       // Built through locals.origins rather than from `url`: the request
       // that reaches this Worker can arrive as http:// even when the browser

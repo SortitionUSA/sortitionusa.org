@@ -3,9 +3,10 @@
 -- unlifted, the address can't sign up, log in, or be granted a role
 -- (chapters' lib/accounts/blocks.ts and lib/accounts/revoke.ts).
 --
--- `email_key` is the address with any +tag removed, so one inbox's endless
--- name+anything@ addresses are blocked together; the application computes it
--- (emailBlockKey) and every lookup matches it exactly. `email` is the address
+-- `email_key` is the address with any +tag removed and googlemail.com read as
+-- gmail.com, so one inbox's endless name+anything@ addresses are blocked
+-- together; the application computes it (emailBlockKey) and every lookup
+-- matches it exactly. `email` is the address
 -- actually revoked, kept as it was.
 --
 -- `user_id` is SET NULL rather than CASCADE: the record and the block outlive

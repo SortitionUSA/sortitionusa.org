@@ -164,6 +164,27 @@ describe("the block a revocation leaves", () => {
     expect(isNationalMember(await getUserRoles(env.DB, other.id))).toBe(true);
   });
 
+  it("treats googlemail.com as gmail.com", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "blk-gmail", displayName: "Gmail" });
+    const gmail = await seedUser(env.DB, "gmailer+x@gmail.com");
+    const aliased = await seedUser(env.DB, "gmailer@googlemail.com");
+    await seedRole(env.DB, gmail.id, chapter.id, "member");
+    await seedRole(env.DB, aliased.id, chapter.id, "member");
+
+    const plan = await planRevocation(env.DB, gmail.id);
+    expect(plan?.accounts.map(({ user }) => user.email)).toEqual([
+      "gmailer+x@gmail.com",
+      "gmailer@googlemail.com",
+    ]);
+
+    await revokeMembership(env.DB, gmail.id, gmail.id);
+
+    expect(await getUserRoles(env.DB, aliased.id)).toEqual([]);
+    for (const address of ["gmailer@gmail.com", "gmailer+y@googlemail.com"]) {
+      expect(await isEmailBlocked(env.DB, address), address).toBe(true);
+    }
+  });
+
   it("refuses any role to a blocked address, however it is asked for", async () => {
     const chapter = await seedChapter(env.DB, { slug: "blk-grant", displayName: "Grant" });
     const revoked = await seedUser(env.DB, "grant-blocked@example.com");

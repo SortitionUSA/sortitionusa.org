@@ -493,9 +493,10 @@ ever given one without the others sees the part they may see.
 Revoking (`global.members.revoke`, `lib/accounts/revoke.ts`) is also a block.
 It is recorded in `membership_revocations`, and while that record stands its
 address can't sign up, log in, or be granted a role. The block matches the
-address with any `+tag` removed (`emailBlockKey`), so `name+a@` and `name+b@`
-— one inbox — are blocked together, and every account already sharing that
-key is revoked with it. For each, in one batch: the national grant and every
+address with any `+tag` removed and `googlemail.com` read as `gmail.com`
+(`emailBlockKey`), so `name+a@gmail.com` and `name@googlemail.com` — one
+inbox — are blocked together, and every account already sharing that key is
+revoked with it. For each, in one batch: the national grant and every
 chapter grant, any request still pending (an approval would grant a chapter
 role, and with it the membership), and every session here. A wiki session
 already open keeps its groups until the wiki asks again.

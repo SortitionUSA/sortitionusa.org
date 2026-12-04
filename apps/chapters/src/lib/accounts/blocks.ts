@@ -6,9 +6,12 @@ import { Refusal } from "../refusal";
  * `name@`, so one inbox answers to endless addresses; blocking only the one
  * revoked would leave the same person a fresh address per sign-up.
  *
- * Only the tag goes. A local part that is nothing but a tag ("+x@") keeps it
- * rather than reducing to "@domain", and nothing provider-specific (Gmail's
- * ignored dots, say) is undone.
+ * A domain that is another's alias is keyed as the one it stands for:
+ * `googlemail.com` is Gmail's, so `name@googlemail.com` is `name@gmail.com`.
+ *
+ * Only the tag and the alias go. A local part that is nothing but a tag
+ * ("+x@") keeps it rather than reducing to "@domain", and Gmail's ignored
+ * dots are not undone.
  */
 export function emailBlockKey(email: string): string {
   const normalized = email.trim().toLowerCase();
@@ -16,7 +19,24 @@ export function emailBlockKey(email: string): string {
   if (at < 0) return normalized;
   const local = normalized.slice(0, at);
   const untagged = local.split("+")[0];
-  return `${untagged || local}${normalized.slice(at)}`;
+  const domain = normalized.slice(at + 1);
+  return `${untagged || local}@${DOMAIN_ALIASES[domain] ?? domain}`;
+}
+
+/** Domains that deliver to another's inboxes, each to the domain it is keyed as. */
+const DOMAIN_ALIASES: Record<string, string> = { "googlemail.com": "gmail.com" };
+
+/**
+ * The untagged addresses a key stands for: the key itself, and the same name
+ * at each domain aliased to its domain. Every address with the key is one of
+ * these, or one of them with a `+tag`.
+ */
+export function emailBlockAddresses(key: string): string[] {
+  const at = key.lastIndexOf("@");
+  const local = key.slice(0, at);
+  const domain = key.slice(at + 1);
+  const aliases = Object.keys(DOMAIN_ALIASES).filter((alias) => DOMAIN_ALIASES[alias] === domain);
+  return [key, ...aliases.map((alias) => `${local}@${alias}`)];
 }
 
 /** Thrown where a role would be granted to an address whose membership was revoked. */

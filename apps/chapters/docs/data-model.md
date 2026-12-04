@@ -128,7 +128,8 @@ member, which every chapter grant brings with it
 One row per national membership a global admin revoked, which is also the
 block on its address: while a row for its `email_key` has no `lifted_at`, the
 address can't sign up, log in, or be granted a role. `email_key` is the
-address lowercased with any `+tag` removed, computed by `emailBlockKey` in
+address lowercased with any `+tag` removed and `googlemail.com` read as
+`gmail.com`, computed by `emailBlockKey` in
 `src/lib/accounts/blocks.ts` and matched exactly; a unique partial index keeps
 one unlifted row per key, so an inbox is blocked once. `user_id` is `ON DELETE SET
 NULL`, so deleting the account doesn't lift the block; lifting sets

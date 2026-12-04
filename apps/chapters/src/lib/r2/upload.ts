@@ -1,6 +1,6 @@
 import { chapterPhotoKey } from "./keys";
 import { validateImageUpload } from "./imageType";
-import { ownsPhotoObject, uploadedPhotoKey } from "../accounts/photos";
+import { MAX_USER_PHOTO_BYTES, ownsPhotoObject, uploadedPhotoKey } from "../accounts/photos";
 
 export type ReplacePhotoResult = { ok: true; key: string } | { ok: false; error: string };
 
@@ -16,8 +16,9 @@ async function storePhoto(
   bucket: R2Bucket,
   file: File,
   keyFor: (extension: string) => string,
+  maxBytes?: number,
 ): Promise<ReplacePhotoResult> {
-  const validated = await validateImageUpload(file);
+  const validated = await validateImageUpload(file, maxBytes);
   if (!validated.ok) return validated;
 
   const { bytes, detected } = validated;
@@ -49,7 +50,7 @@ export async function replaceChapterPhoto(
  * failed write leaves the account pointing at a photo that still exists.
  */
 export function storeUserPhoto(bucket: R2Bucket, file: File): Promise<ReplacePhotoResult> {
-  return storePhoto(bucket, file, uploadedPhotoKey);
+  return storePhoto(bucket, file, uploadedPhotoKey, MAX_USER_PHOTO_BYTES);
 }
 
 /**

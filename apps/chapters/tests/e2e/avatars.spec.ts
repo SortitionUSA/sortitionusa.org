@@ -1,5 +1,7 @@
+import { randomBytes } from "node:crypto";
+import { crc32, deflateSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
-import { chapterContext, fetchAsTenant, signupAs } from "./helpers";
+import { chapterContext, fetchAsTenant, originFor, signupAs } from "./helpers";
 
 // Eight bytes is a whole PNG as far as the upload path is concerned: the type
 // is detected by magic number alone (src/lib/r2/imageType.ts).
@@ -48,4 +50,78 @@ test("a photo uploaded on /account is your avatar in the header, and initials st
   expect((await fetchAsTenant(context, "dc", src)).status()).toBe(404);
 
   await context.close();
+});
+
+/** A real `size`-pixel square PNG of noise: too big to send, in bytes and pixels, and incompressible. */
+function noisePng(size: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 2, 0, 0, 0], 8); // 8-bit RGB
+  const rows = Buffer.concat(
+    Array.from({ length: size }, () => Buffer.concat([Buffer.from([0]), randomBytes(size * 3)])),
+  );
+  return Buffer.concat([
+    PNG_SIGNATURE,
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(rows, { level: 1 })),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+test("a large photo is shrunk in the browser before it's sent, and refused without JavaScript", async ({
+  browser,
+}) => {
+  const big = noisePng(1024);
+  expect(big.length).toBeGreaterThan(512 * 1024);
+
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await signupAs(page, "avatar-shrink@example.com", "/signup");
+  await page.goto("/account");
+  await page.setInputFiles("#photo", { name: "camera.png", mimeType: "image/png", buffer: big });
+  const upload = page.getByRole("button", { name: "Upload" });
+  await expect(upload).toBeEnabled();
+  await upload.click();
+  await expect(page.locator("p[role=status]")).toContainText("Saved.");
+
+  const src = (await page.locator(".photo-card .portrait img").getAttribute("src"))!;
+  expect(src).toMatch(/\.(webp|jpg)$/);
+  const served = await fetchAsTenant(context, "dc", src);
+  expect(served.status()).toBe(200);
+  expect((await served.body()).length).toBeLessThan(512 * 1024);
+  await page.goto(originFor("dc") + src);
+  const { width, height } = await page.evaluate(() => {
+    const img = document.querySelector("img")!;
+    return { width: img.naturalWidth, height: img.naturalHeight };
+  });
+  expect({ width, height }).toEqual({ width: 512, height: 512 });
+  await context.close();
+
+  // A photo over the limit from a browser that runs no script reaches the
+  // server whole. Under the 1 MB Astro reads an action's body up to: wrangler
+  // dev's proxy dies answering a body it hasn't read, which production doesn't.
+  const heavy = noisePng(480);
+  expect(heavy.length).toBeGreaterThan(512 * 1024);
+  expect(heavy.length).toBeLessThan(1000 * 1000);
+  const noScript = await browser.newContext({
+    baseURL: originFor("dc"),
+    ignoreHTTPSErrors: true,
+    javaScriptEnabled: false,
+  });
+  const plain = await noScript.newPage();
+  await signupAs(plain, "avatar-noscript@example.com", "/signup");
+  await plain.goto("/account");
+  await plain.setInputFiles("#photo", { name: "camera.png", mimeType: "image/png", buffer: heavy });
+  await plain.getByRole("button", { name: "Upload" }).click();
+  await expect(plain.locator("p[role=alert]")).toContainText("Image must be 512 KB or smaller.");
+  await noScript.close();
 });

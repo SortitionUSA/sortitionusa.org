@@ -73,6 +73,15 @@ describe("storing and discarding an account's photo", () => {
     expect(result.ok).toBe(false);
   });
 
+  // A photo is fetched on every page naming its owner; /account shrinks one
+  // well under this, so it only turns away an unshrunk one.
+  it("refuses a photo over 512 KB, which a chapter's photo may be", async () => {
+    const heavy = new Uint8Array(512 * 1024 + 1);
+    heavy.set(PNG_BYTES);
+    const result = await storeUserPhoto(env.PEOPLE_MEDIA, new File([heavy], "big.png"));
+    expect(result).toEqual({ ok: false, error: "Image must be 512 KB or smaller." });
+  });
+
   it("discards an upload", async () => {
     const stored = await storeUserPhoto(env.PEOPLE_MEDIA, upload());
     if (!stored.ok) throw new Error(stored.error);

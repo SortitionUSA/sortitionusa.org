@@ -18,6 +18,22 @@ import { displayNameOf, type PublicNames } from "./profile";
 
 const UPLOADED_PREFIX = "users/";
 
+/**
+ * How large a photo /account sends: its longer side, in pixels. The largest
+ * portrait is 10rem, so this is that at a 3x screen with a little to spare.
+ * The page shrinks anything bigger in the browser before it uploads
+ * (photoResize.client.ts) — there is no image service to do it here.
+ */
+export const USER_PHOTO_EDGE = 512;
+
+/**
+ * The most an account's photo may weigh, since one is fetched on every page
+ * that names its owner. A shrunk photo is far below it; it is what turns away
+ * an unshrunk one, from a browser without JavaScript. Under Astro's 1 MB cap
+ * on an action's body, so the action reads it and says why.
+ */
+export const MAX_USER_PHOTO_BYTES = 512 * 1024;
+
 /** Both shapes, exactly as 0025's CHECK admits them: one segment after the prefix, lower case, no `..`. */
 const PHOTO_KEY = /^(?:users|people)\/[a-z0-9][a-z0-9.-]*\.[a-z][a-z0-9.-]*$/;
 

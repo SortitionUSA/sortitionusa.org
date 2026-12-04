@@ -98,7 +98,8 @@ site can use either:
 Both sites use the website style. Both are built on `layouts/Document.astro`,
 the HTML document with the skin's stylesheet and the base styles. A layout
 takes its header and footer in slots, so a site fills them with its own links
-without restyling them. Both sites' footers are `OrganizationFooter`, so what
+without restyling them. Both sites' footers are `OrganizationFooter`, and what
+it says is `organization/footer.ts`, which the wiki's footer reads too, so what
 the organization says about itself is written once.
 
 A generic building block belongs here even while one site uses it, so the

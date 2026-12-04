@@ -75,7 +75,7 @@ async function codeFor(user: UserRow, challenge: string): Promise<string> {
 
 function tokenRequest(
   form: Record<string, string>,
-  opts: { secret?: string; host?: string; basic?: string | null; path?: string } = {},
+  opts: { secret?: string; host?: string; basic?: string | null } = {},
 ): Request {
   const credentials = `${encodeURIComponent("wiki")}:${encodeURIComponent(opts.secret ?? SECRET)}`;
   const headers = new Headers({
@@ -83,7 +83,7 @@ function tokenRequest(
     host: opts.host ?? "chapters.sortitionusa.org",
   });
   if (opts.basic !== null) headers.set("authorization", opts.basic ?? `Basic ${btoa(credentials)}`);
-  return new Request(`${GLOBAL}${opts.path ?? "/api/oidc/token"}`, {
+  return new Request(`${GLOBAL}/api/oidc/token`, {
     method: "POST",
     headers,
     body: new URLSearchParams(form),
@@ -334,63 +334,6 @@ describe("the token endpoint", () => {
       code_challenge_methods_supported: ["S256"],
       id_token_signing_alg_values_supported: ["HS256"],
     });
-  });
-});
-
-describe("the access endpoint", () => {
-  async function access(sub: string, opts: Parameters<typeof tokenRequest>[1] = {}) {
-    return (await handleOidcProviderRequest(
-      tokenRequest({ sub }, { ...opts, path: "/api/oidc/access" }),
-      env,
-    ))!;
-  }
-
-  it("tells the wiki what a signed-in person may do now", async () => {
-    const member = await seedUser(env.DB, "oidc-access@example.com");
-    await seedRole(env.DB, member.id, null, "member");
-
-    const res = await access(member.id);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ active: true, wiki_groups: ["editor"], wiki_chapters: [] });
-  });
-
-  it("answers inactive once their membership is revoked, or for an account that isn't there", async () => {
-    const member = await seedUser(env.DB, "oidc-access-revoked@example.com");
-    await seedRole(env.DB, member.id, null, "member");
-    await revokeMembership(env.DB, member.id, member.id);
-
-    expect(await (await access(member.id)).json()).toEqual({ active: false });
-    expect(await (await access("no-such-user")).json()).toEqual({ active: false });
-  });
-
-  it("answers a chapter admin with their chapters, beside the groups being a member gives", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "oidc-access-dc", displayName: "DC" });
-    const admin = await seedUser(env.DB, "oidc-access-chapter-admin@example.com");
-    await seedRole(env.DB, admin.id, chapter.id, "admin");
-
-    expect(await (await access(admin.id)).json()).toEqual({
-      active: true,
-      wiki_groups: ["editor"],
-      wiki_chapters: ["oidc-access-dc"],
-    });
-  });
-
-  it("answers only a POST, and only on the global host", async () => {
-    const get = new Request(`${GLOBAL}/api/oidc/access`, { headers: { host: "chapters.sortitionusa.org" } });
-    expect((await handleOidcProviderRequest(get, env))!.status).toBe(405);
-    const elsewhere = tokenRequest({ sub: "x" }, { path: "/api/oidc/access", host: "dc.sortitionusa.org" });
-    expect(await handleOidcProviderRequest(elsewhere, env)).toBeNull();
-  });
-
-  it("answers only the client, with its secret", async () => {
-    const member = await seedUser(env.DB, "oidc-access-secret@example.com");
-    await seedRole(env.DB, member.id, null, "member");
-
-    for (const opts of [{ secret: "not-the-secret" }, { basic: null }]) {
-      expect((await access(member.id, opts)).status).toBe(401);
-    }
-    expect((await access("")).status).toBe(400);
   });
 });
 

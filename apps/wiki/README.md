@@ -70,11 +70,9 @@ chapters' sections someone may edit (`wiki_chapters`, from
 `chapter.wiki.edit`, which chapter admins hold), for when the wiki has chapter
 sections; until then a chapter admin can sign in and edit nothing.
 
-Changes in chapters reach the wiki at the person's next login, and an open
-session within ten minutes: `container/LocalSettings.php` asks chapters again
-while a session lasts (chapters' `docs/auth.md`, "What the wiki is told").
-There is no "keep me logged in", so a wiki session ends after an idle hour and
-the next asks chapters again.
+Changes in chapters reach the wiki at the person's next login. There is no
+"keep me logged in", so a wiki session ends after an idle hour and the next
+asks chapters again — but a session in use keeps the groups it started with.
 
 The emailed link has to be opened in the browser the sign-in started in: the
 wiki checks that the answer comes back to the session that asked for it.

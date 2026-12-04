@@ -173,154 +173,39 @@ foreach ( $writeRights as $right ) {
 // through, the install's administrator logs in with a password instead.
 $wgPluggableAuth_EnableLocalLogin = $deployment === 'local';
 $wgPluggableAuth_EnableAutoLogin = false;
-// A login's groups are synced as it happens, and again while the session
-// lasts (below), so what chapters revokes reaches an open session within ten
-// minutes. No "keep me logged in", which would keep a session going for a
-// month without asking: a session ends after an idle hour
-// ($wgObjectCacheSessionExpiry), and the next one asks chapters again.
+// A login's groups are only ever synced as it happens, so what chapters
+// revokes reaches the wiki when the person next signs in. No "keep me logged
+// in", which would keep a session going for a month without asking: a session
+// ends after an idle hour ($wgObjectCacheSessionExpiry), and the next one asks
+// chapters again.
 $wgRememberMe = 'never';
 // Both, or nobody signs in. A deploy that runs ahead of its secret leaves the
 // wiki readable rather than failing every page, as chapters, without its own
 // half, has no client.
 $oidcIssuer = wikiEnv( 'WIKI_OIDC_ISSUER', $deployment === 'local' ? '' : null );
 $oidcClientSecret = wikiEnv( 'WIKI_OIDC_CLIENT_SECRET', '' );
-// Chapters' WIKI_CLIENT_ID (src/lib/oidc/clients.ts).
-$oidcClientId = 'wiki';
 if ( $oidcIssuer !== '' && $oidcClientSecret !== '' ) {
-	$chaptersGroupSync = [
-		'type' => 'syncall',
-		'groupAttributeName' => 'wiki_groups',
-		// Every group is chapters' to give and take away, sysop included, so
-		// none is kept back from the sync.
-		'locallyManaged' => [],
-		'onlySyncExisting' => true,
-	];
 	$wgPluggableAuth_Config['Log in with your Sortition USA account'] = [
 		'plugin' => 'OpenIDConnect',
 		'data' => [
 			'providerURL' => $oidcIssuer,
-			'clientID' => $oidcClientId,
+			// Chapters' WIKI_CLIENT_ID (src/lib/oidc/clients.ts).
+			'clientID' => 'wiki',
 			'clientsecret' => $oidcClientSecret,
 			'codeChallengeMethod' => 'S256',
 			'scope' => [ 'openid', 'profile', 'email' ],
 		],
-		'groupsyncs' => [ 'chapters' => $chaptersGroupSync ],
+		'groupsyncs' => [
+			'chapters' => [
+				'type' => 'syncall',
+				'groupAttributeName' => 'wiki_groups',
+				// Every group is chapters' to give and take away, sysop
+				// included, so none is kept back from the sync.
+				'locallyManaged' => [],
+				'onlySyncExisting' => true,
+			],
+		],
 	];
-
-	// Asking chapters again, at most every ten minutes a session: a login's
-	// groups are synced once, and a session in use would otherwise keep them
-	// as long as it lasts. Synced to the answer as a login syncs them; told
-	// they may do nothing, the person loses every group and every session.
-	// Unanswered — chapters down, or refusing the wiki's secret — a session
-	// keeps its groups for a while, but not for good: one chapters hasn't
-	// vouched for in half an hour ends, and signing in again asks chapters.
-	// docs/auth.md in apps/chapters has the whole of it.
-	$recheckKey = 'sortitionusa-chapters-recheck-at';
-	$confirmedKey = 'sortitionusa-chapters-confirmed-at';
-	$recheckEvery = 600;
-	$retryAfter = 60;
-	$unconfirmedFor = 1800;
-	// Set once chapters has said, in this request, that they may do nothing.
-	$accessEnded = false;
-	$recheckChapters = static function ( MediaWiki\User\User $user, MediaWiki\Request\WebRequest $request ) use (
-		$oidcIssuer, $oidcClientId, $oidcClientSecret, $chaptersGroupSync, $recheckKey, $confirmedKey,
-		$recheckEvery, $retryAfter, $unconfirmedFor, &$accessEnded
-	): void {
-		if ( !$user->isRegistered() ) {
-			return;
-		}
-		$session = $request->getSession();
-		if ( (int)$session->get( $recheckKey, 0 ) > time() ) {
-			return;
-		}
-		// Taken before asking, so the requests a page sends at once ask once.
-		$session->set( $recheckKey, time() + $retryAfter );
-
-		$services = MediaWiki\MediaWikiServices::getInstance();
-		$subject = $services->getConnectionProvider()->getReplicaDatabase()
-			->newSelectQueryBuilder()
-			->select( 'oidc_subject' )
-			->from( 'openid_connect' )
-			->where( [ 'oidc_user' => $user->getId() ] )
-			->caller( __METHOD__ )
-			->fetchField();
-		if ( $subject === false ) {
-			// Nobody chapters signed in, so nobody chapters can answer for.
-			$session->set( $recheckKey, PHP_INT_MAX );
-			return;
-		}
-
-		$http = $services->getHttpRequestFactory()->create( "$oidcIssuer/api/oidc/access", [
-			'method' => 'POST',
-			'postData' => [ 'sub' => (string)$subject ],
-			'timeout' => 3,
-		], __METHOD__ );
-		// HTTP Basic as RFC 6749 §2.3.1 has it: each half form-urlencoded.
-		$http->setHeader(
-			'Authorization',
-			'Basic ' . base64_encode( urlencode( $oidcClientId ) . ':' . urlencode( $oidcClientSecret ) )
-		);
-		$answer = $http->execute()->isOK() ? json_decode( $http->getContent(), true ) : null;
-		if ( !is_array( $answer ) || !is_bool( $answer['active'] ?? null ) ) {
-			MediaWiki\Logger\LoggerFactory::getInstance( 'sortitionusa' )->warning(
-				'Chapters did not answer for {user}: {status}',
-				[ 'user' => $user->getName(), 'status' => $http->getStatus() ]
-			);
-			// The lease above stands, so it asks again then — until the
-			// session has gone unvouched for too long.
-			if ( (int)$session->get( $confirmedKey, 0 ) < time() - $unconfirmedFor ) {
-				$accessEnded = true;
-				MediaWiki\Session\SessionManager::singleton()->invalidateSessionsForUser( $user );
-			}
-			return;
-		}
-
-		$services->getService( 'PluggableAuth.GroupProcessorFactory' )
-			->getInstance( 'syncall' )
-			->run(
-				$user,
-				$answer['active'] ? $answer : [ 'wiki_groups' => [] ],
-				new MediaWiki\Extension\PluggableAuth\CaseInsensitiveHashConfig( $chaptersGroupSync )
-			);
-		if ( !$answer['active'] ) {
-			$accessEnded = true;
-			MediaWiki\Session\SessionManager::singleton()->invalidateSessionsForUser( $user );
-			return;
-		}
-		$session->set( $recheckKey, time() + $recheckEvery );
-		$session->set( $confirmedKey, time() );
-	};
-	// Pages and the action API ask as a request starts. rest.php, which edits
-	// pages too (VisualEditor's among them), has no such hook, so a check of
-	// what someone may do to a page asks as well, on every entry point; and
-	// one that finds they may do nothing refuses whatever it was asked
-	// besides reading.
-	$wgHooks['BeforeInitialize'][] = static function ( $title, $unused, $output, $user, $request ) use ( $recheckChapters ) {
-		$recheckChapters( $user, $request );
-	};
-	$wgHooks['ApiBeforeMain'][] = static function ( $main ) use ( $recheckChapters ) {
-		$recheckChapters( $main->getUser(), $main->getRequest() );
-	};
-	$wgHooks['getUserPermissionsErrors'][] = static function ( $title, $user, $action, &$result ) use (
-		$recheckChapters, &$accessEnded
-	) {
-		$context = MediaWiki\Context\RequestContext::getMain();
-		if ( !$user->equals( $context->getUser() ) ) {
-			return true;
-		}
-		$recheckChapters( $context->getUser(), $context->getRequest() );
-		if ( $accessEnded && $action !== 'read' ) {
-			$result = 'badaccess-group0';
-			return false;
-		}
-		return true;
-	};
-	// A login has just synced, so the first ask is a full interval on.
-	$wgHooks['UserLoggedIn'][] = static function ( $user ) use ( $recheckKey, $confirmedKey, $recheckEvery ) {
-		$session = MediaWiki\Context\RequestContext::getMain()->getRequest()->getSession();
-		$session->set( $recheckKey, time() + $recheckEvery );
-		$session->set( $confirmedKey, time() );
-	};
 }
 
 // Usernames are public — they sign every edit in the page history — so they

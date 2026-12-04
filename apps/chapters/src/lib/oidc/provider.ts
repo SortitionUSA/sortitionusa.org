@@ -1,21 +1,22 @@
 import { displayNameOf } from "../accounts/profile";
 import { generateToken, hashToken } from "../auth/tokens";
 import { consumeOidcAuthorizationCode } from "../db/oidc";
+import { getUserRoles } from "../db/roles";
 import { getUserById } from "../db/users";
 import { isGlobalHost } from "../tenant/resolve";
 import { originsFor } from "../tenant/urls";
 import { findOidcClient, type OidcClient, type OidcClientEnv } from "./clients";
 import { signIdToken } from "./idToken";
-import { currentWikiGrant } from "./wikiAccess";
+import { hasWikiAccess, wikiGrant } from "./wikiAccess";
 
 /**
- * The endpoints of chapters' OpenID Connect provider that the wiki's server
- * calls, rather than a person's browser: the discovery document, the token
- * endpoint, and the access endpoint the wiki asks again at while a session
- * lasts. The other one, where a browser is sent to sign in, is an Astro route (src/pages/api/oidc/authorize.ts), because it needs the
+ * The two endpoints of chapters' OpenID Connect provider that the wiki's
+ * server calls, rather than a person's browser: the discovery document and
+ * the token endpoint. The third, where a browser is sent to sign in, is an
+ * Astro route (src/pages/api/oidc/authorize.ts), because it needs the
  * session.
  *
- * These are answered by src/worker.ts before a request reaches Astro, for
+ * These two are answered by src/worker.ts before a request reaches Astro, for
  * the token endpoint's sake. OAuth has the client POST a form to it from its
  * server, with no Origin header — exactly what Astro's `security.checkOrigin`
  * refuses as a cross-site form submission, with no way to exempt one route.
@@ -35,8 +36,6 @@ export type ProviderEnv = OidcClientEnv & {
 export const DISCOVERY_PATH = "/.well-known/openid-configuration";
 export const TOKEN_PATH = "/api/oidc/token";
 export const AUTHORIZE_PATH = "/api/oidc/authorize";
-export const ACCESS_PATH = "/api/oidc/access";
-const SERVER_PATHS = new Set([DISCOVERY_PATH, TOKEN_PATH, ACCESS_PATH]);
 
 /** How long the wiki may treat an ID token as fresh. It reads it once, at login. */
 const ID_TOKEN_TTL_SECONDS = 300;
@@ -69,7 +68,7 @@ function oauthError(error: string, status = 400): Response {
 }
 
 /**
- * A Worker that answers this module's endpoints and hands everything
+ * A Worker that answers this module's two endpoints and hands everything
  * else to `fallback`: Astro, in src/worker.ts; a 404, for the integration
  * pool, which can't load Astro (tests/helpers/test-worker.ts).
  */
@@ -89,7 +88,7 @@ export async function handleOidcProviderRequest(
   env: ProviderEnv,
 ): Promise<Response | null> {
   const url = new URL(request.url);
-  if (!SERVER_PATHS.has(url.pathname)) return null;
+  if (url.pathname !== DISCOVERY_PATH && url.pathname !== TOKEN_PATH) return null;
 
   // Anything but the global host falls through to Astro, which answers it as
   // it answers any path it doesn't serve on that host.
@@ -101,7 +100,7 @@ export async function handleOidcProviderRequest(
   }
 
   if (request.method !== "POST") return oauthError("invalid_request", 405);
-  return url.pathname === TOKEN_PATH ? tokenResponse(request, url, env) : accessResponse(request, env);
+  return tokenResponse(request, url, env);
 }
 
 /**
@@ -182,13 +181,10 @@ async function secretsMatch(given: string, expected: string): Promise<boolean> {
   return difference === 0;
 }
 
-function invalidClient(): Response {
-  return json({ error: "invalid_client" }, 401, { "WWW-Authenticate": 'Basic realm="chapters"' });
-}
-
 async function tokenResponse(request: Request, url: URL, env: ProviderEnv): Promise<Response> {
   const client = await authenticateClient(request, env);
-  if (!client) return invalidClient();
+  if (!client)
+    return json({ error: "invalid_client" }, 401, { "WWW-Authenticate": 'Basic realm="chapters"' });
 
   const form = new URLSearchParams(await request.text());
   if (form.get("grant_type") !== "authorization_code") return oauthError("unsupported_grant_type");
@@ -209,11 +205,13 @@ async function tokenResponse(request: Request, url: URL, env: ProviderEnv): Prom
 
   // The roles are asked again rather than trusted from when the code was
   // minted, a minute ago at most, so a role revoked in between is already gone.
-  const [user, grant] = await Promise.all([
+  const [user, roles] = await Promise.all([
     getUserById(env.DB, row.user_id),
-    currentWikiGrant(env.DB, row.user_id),
+    getUserRoles(env.DB, row.user_id),
   ]);
-  if (!user || !grant) return oauthError("invalid_grant");
+  if (!user) return oauthError("invalid_grant");
+  const grant = await wikiGrant(env.DB, roles);
+  if (!hasWikiAccess(grant)) return oauthError("invalid_grant");
 
   const now = Math.floor(Date.now() / 1000);
   // The name every edit is signed with in the wiki's public history, so only
@@ -249,24 +247,4 @@ async function tokenResponse(request: Request, url: URL, env: ProviderEnv): Prom
     expires_in: ID_TOKEN_TTL_SECONDS,
     id_token: idToken,
   });
-}
-
-/**
- * What someone signed in to the wiki may do there now, as the ID token would
- * say it, or `active: false` for an account gone or given nothing: how the
- * wiki hears of a change while a session lasts (docs/auth.md).
- *
- * Authenticated as the token endpoint is, with the client's own secret, and
- * answering nothing but what that client would be told at a sign-in. Shaped
- * after token introspection (RFC 7662), which answers `active` the same way.
- */
-async function accessResponse(request: Request, env: ProviderEnv): Promise<Response> {
-  if (!(await authenticateClient(request, env))) return invalidClient();
-
-  const subject = new URLSearchParams(await request.text()).get("sub");
-  if (!subject) return oauthError("invalid_request");
-
-  const grant = await currentWikiGrant(env.DB, subject);
-  if (!grant) return json({ active: false });
-  return json({ active: true, wiki_groups: grant.groups, wiki_chapters: grant.chapters });
 }

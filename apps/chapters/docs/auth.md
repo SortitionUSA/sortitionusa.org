@@ -282,8 +282,6 @@ wiki ──▶ chapters/api/oidc/authorize?client_id=wiki&redirect_uri=…&code_
            └── otherwise mint a code    ──▶ wiki …/Special:PluggableAuthLogin?code=…
 wiki's server ──▶ POST chapters/api/oidc/token  (Basic auth, code, code_verifier)
            └── an ID token naming them and their wiki groups
-wiki's server ──▶ POST chapters/api/oidc/access (Basic auth, sub)   every 10 minutes at most
-           └── their wiki groups now, or active: false
 ```
 
 ### Only the wiki
@@ -319,21 +317,11 @@ permission (`lib/oidc/wikiAccess.ts`):
 | `global.wiki.edit`       | global `admin`, national `member`        | `wiki_groups`: `editor`                   |
 | `chapter.wiki.edit`      | a chapter's `admin` (and global `admin`) | `wiki_chapters`: its slug                 |
 
-The wiki makes a login's groups exactly `wiki_groups`, and asks again while
-the session lasts, from its LocalSettings.php: at most every ten minutes a
-session, it POSTs the `sub` to `/api/oidc/access`, authenticated as at the
-token endpoint, and syncs the groups to the answer. It asks as a page or
-action API request starts, and from MediaWiki's permission check on a page,
-which is the one that catches edits through `rest.php`. An answer of
-`active: false` — the account gone, or given nothing, as a revoked or blocked
-member is — takes every group away, refuses whatever that request was doing
-besides reading, and ends the person's wiki sessions, so the next sign-in
-comes back here and is refused. A change here therefore reaches an open wiki
-session within ten minutes of its next request. Without an answer — chapters
-unreachable, or refusing the wiki's secret — a session keeps its groups and
-asks again a minute later, but one chapters hasn't vouched for in half an
-hour ends. `wiki_chapters` waits for the wiki to have chapter sections.
-Someone who holds none of these is refused at the authorize
+The wiki makes a login's groups exactly `wiki_groups`, so revoking a role here
+takes effect at the next wiki login. The wiki offers no "keep me logged in",
+so an idle session ends within the hour; one in use keeps its groups until it
+does. `wiki_chapters` waits for the wiki to have
+chapter sections. Someone who holds none of these is refused at the authorize
 endpoint, and again at the token endpoint, which reads the roles afresh rather
 than trusting the minute-old code: the wiki gives nothing to someone chapters
 gives no rights there, so it lets no such person in.
@@ -348,12 +336,12 @@ session of the browser that started it. A link opened in another browser
 signs that one in here and is then refused by the wiki; starting from the
 wiki in that browser works at once, since it now has a session here.
 
-### Why three endpoints are outside Astro
+### Why two endpoints are outside Astro
 
-The token and access endpoints are form POSTs from the wiki's server, with no
-`Origin` header, which is exactly what `security.checkOrigin` refuses as a
-cross-site form submission — and Astro offers no way to exempt one route. So
-they, and the discovery document beside them, are answered by `src/worker.ts` before a request
+The token endpoint is a form POST from the wiki's server, with no `Origin`
+header, which is exactly what `security.checkOrigin` refuses as a cross-site
+form submission — and Astro offers no way to exempt one route. So it, and the
+discovery document beside it, are answered by `src/worker.ts` before a request
 reaches Astro, and the guard stays whole for everything else. Being outside
 Astro, they get none of the middleware: `lib/oidc/provider.ts` reads the host
 the same way and answers only the global host, and builds every response's
@@ -511,8 +499,7 @@ inbox — are blocked together, and every account already sharing that key is
 revoked with it. For each, in one batch: the national grant and every
 chapter grant, any request still pending (an approval would grant a chapter
 role, and with it the membership), and every session here. A wiki session
-already open loses its groups when the wiki next asks, within ten minutes
-(above).
+already open keeps its groups until the wiki asks again.
 
 The block is enforced where each way in is: `requestMagicLink` mails a blocked
 address nothing, answering exactly as it does an unknown one so the form

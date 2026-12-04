@@ -16,9 +16,15 @@ interface D1Binding {
   migrations_dir?: string;
 }
 
+interface R2Binding {
+  binding: string;
+  bucket_name: string;
+}
+
 interface WranglerConfig {
   d1_databases: D1Binding[];
-  env: Record<string, { d1_databases: D1Binding[] }>;
+  r2_buckets?: R2Binding[];
+  env: Record<string, { d1_databases: D1Binding[]; r2_buckets?: R2Binding[] }>;
 }
 
 const read = (url: URL) => parse(readFileSync(url, "utf8")) as WranglerConfig;
@@ -65,5 +71,32 @@ describe("the DB binding", () => {
     for (const [name, env] of Object.entries(app.env)) {
       expect(db(env.d1_databases)!.migrations_dir, name).toBeUndefined();
     }
+  });
+});
+
+/**
+ * Account photos live in the people-media bucket packages/database also
+ * names per environment; a copy that drifted would store uploads in a bucket
+ * nothing else reads, and miss the leadership photos 0025 points at.
+ */
+describe("the PEOPLE_MEDIA binding", () => {
+  const buckets = (config: WranglerConfig) =>
+    Object.fromEntries(
+      [
+        ["local", config.r2_buckets] as const,
+        ...Object.entries(config.env).map(([name, env]) => [name, env.r2_buckets] as const),
+      ].map(([name, bindings]) => [
+        name,
+        bindings?.find(({ binding }) => binding === "PEOPLE_MEDIA")?.bucket_name,
+      ]),
+    );
+
+  it("names packages/database's bucket in every environment", () => {
+    expect(buckets(app)).toEqual(buckets(shared));
+  });
+
+  it("is what `npm run media:seed:local` fills", () => {
+    const { scripts } = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+    expect(scripts["media:seed:local"]).toContain(` ${buckets(app).local} `);
   });
 });

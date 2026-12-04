@@ -3,6 +3,8 @@ import Header from "@sortitionusa/astro/layouts/website/Header.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import NavMenu, { type NavItem } from "@sortitionusa/astro/components/NavMenu.astro";
+import Person from "./Person.astro";
+import { personOf } from "../../lib/accounts/photos";
 import { DEFAULT_SKIN } from "../tokens";
 
 /**
@@ -26,7 +28,9 @@ const { user, origins } = Astro.locals;
   <NavMenu label={label} items={items} direction="row" />
   <div class="admin-user">
     {user && <span>{user.email}</span>}
-    <Link href="/account">Your account</Link>
+    <Link href="/account">
+      {user ? <Person {...personOf(user)} label="Your account" /> : "Your account"}
+    </Link>
     <form method="post" action="/api/auth/logout">
       <Button type="submit" variant="secondary">Log out</Button>
     </form>

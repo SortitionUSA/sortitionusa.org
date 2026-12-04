@@ -103,8 +103,8 @@ mid-render.
 
 ### `users`
 
-`id`, unique `email`, `display_name`, `first_name`, `last_name`, `created_at`,
-`last_login_at`. No password. Rows are created on demand (`findOrCreateUser`)
+`id`, unique `email`, `display_name`, `first_name`, `last_name`, `photo_key`,
+`created_at`, `last_login_at`. No password. Rows are created on demand (`findOrCreateUser`)
 when someone confirms a sign-up or is granted a role by email.
 
 `display_name` — the "public name" in the interface — is the only part of a
@@ -116,6 +116,12 @@ somewhere that would otherwise print an email address prints nothing instead.
 `first_name` and `last_name` are required on `/join`, where the person becomes
 a member, and never shown publicly. `/join` fills the public name from them
 unless the person writes another.
+
+`photo_key` is the account's photo in the people-media bucket, or null: an
+upload from `/account` (`users/…`), or the leadership page's photo of a person
+linked to the account (`people/…`), which migration 0025 gave every account
+linked when it ran. Linking a person later (`people.user_id`, by hand) should
+set it too. See [architecture.md](architecture.md#account-photos).
 
 ### `user_roles`
 

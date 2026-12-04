@@ -33,6 +33,8 @@ export interface Revocation {
   id: string;
   /** The revoked account's name, or '' if it has none or is gone. */
   display_name: string;
+  /** The revoked account's photo, or null if it has none or is gone. */
+  photo_key: string | null;
   /** Null unless the caller may see addresses, as for the member list. */
   email: string | null;
   revoked_at: string;
@@ -52,6 +54,7 @@ export async function listStandingRevocations(
     .prepare(
       `SELECT membership_revocations.id AS id,
               COALESCE(revoked.display_name, '') AS display_name,
+              revoked.photo_key AS photo_key,
               ${opts.withEmails ? "membership_revocations.email" : "NULL"} AS email,
               membership_revocations.revoked_at AS revoked_at,
               COALESCE(revoker.display_name, '') AS revoked_by_name

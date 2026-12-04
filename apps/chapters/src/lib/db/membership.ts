@@ -1,7 +1,7 @@
 import { newId } from "../ids";
 import { grantStatements } from "./roles";
 import { BlockedEmailError, emailBlockKey } from "../accounts/blocks";
-import type { MembershipRequestRow } from "./types";
+import type { MembershipRequestRow, PersonColumns } from "./types";
 
 export async function createMembershipRequest(
   db: D1Database,
@@ -21,17 +21,17 @@ export async function createMembershipRequest(
 export async function listPendingMembershipRequests(
   db: D1Database,
   chapterId: string,
-): Promise<(MembershipRequestRow & { email: string; display_name: string })[]> {
+): Promise<(MembershipRequestRow & PersonColumns)[]> {
   const { results } = await db
     .prepare(
-      `SELECT membership_requests.*, users.email as email, users.display_name as display_name
+      `SELECT membership_requests.*, users.email as email, users.display_name as display_name, users.photo_key as photo_key
        FROM membership_requests
        JOIN users ON users.id = membership_requests.user_id
        WHERE membership_requests.chapter_id = ? AND membership_requests.status = 'pending'
        ORDER BY membership_requests.requested_at`,
     )
     .bind(chapterId)
-    .all<MembershipRequestRow & { email: string; display_name: string }>();
+    .all<MembershipRequestRow & PersonColumns>();
   return results;
 }
 

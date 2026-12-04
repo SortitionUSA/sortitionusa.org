@@ -46,7 +46,8 @@ export const CHAPTER_PUBLIC_PATHS: ReadonlySet<string> = new Set([
  * /api/events ask the chapter's visibility themselves, actions check a
  * capability before their handler runs (src/actions/_shared.ts), and the auth
  * endpoints are reached by a browser that has no session yet — which is the
- * whole point of them.
+ * whole point of them. Account photos under /photos belong to people, not
+ * the chapter, and are anyone's who has the URL (src/pages/photos).
  *
  * That is a claim to check when adding a route here, not a property of the
  * prefix. The single-event ICS download sat under /api for a year *without*
@@ -65,9 +66,9 @@ export const CHAPTER_PUBLIC_PATHS: ReadonlySet<string> = new Set([
  * called `/_imagegallery` out of a closed chapter. Everything else fails the
  * safe way round: a non-page this misses is treated as a page and gated.
  */
-const NON_PAGE_ROOTS = ["/api", "/media", "/_actions", "/_astro", "/_image"];
+const NON_PAGE_ROOTS = ["/api", "/media", "/photos", "/_actions", "/_astro", "/_image"];
 
-function isNonPageRequest(path: string): boolean {
+export function isNonPageRequest(path: string): boolean {
   return NON_PAGE_ROOTS.some((root) => path === root || path.startsWith(`${root}/`));
 }
 

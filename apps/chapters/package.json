@@ -12,6 +12,7 @@
     "preview": "npm run build && wrangler dev",
     "cf-typegen": "wrangler types",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "media:seed:local": "node ../../packages/database/scripts/seed-media.mjs people-media --local --persist-to .wrangler/state",
     "deploy:staging": "CLOUDFLARE_ENV=staging npm run build && wrangler deploy --env staging",
     "deploy:production": "CLOUDFLARE_ENV=production npm run build && wrangler deploy --env production",
     "test:unit": "vitest run --project unit",

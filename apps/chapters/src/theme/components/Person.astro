@@ -1,0 +1,35 @@
+---
+import Avatar from "@sortitionusa/astro/components/Avatar.astro";
+
+/**
+ * A person as the app names them: their avatar, then `label` — what the page
+ * may say about them, which for an admin can include their address. Without
+ * a label, the avatar alone, for something that labels it itself.
+ *
+ * `name` is what the avatar's initials come from, and only ever the public
+ * name: an address, or the stand-in for someone unnamed, isn't a name to take
+ * letters from. Null shows the avatar's plain figure. For an account,
+ * personOf(user) gives both.
+ */
+interface Props {
+  name: string | null;
+  photo: string | null;
+  label?: string;
+}
+
+const { name, photo, label } = Astro.props;
+---
+
+<span class="person">
+  <Avatar name={name} photo={photo} />
+  {label && <span>{label}</span>}
+</span>
+
+<style>
+  .person {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    vertical-align: middle;
+  }
+</style>

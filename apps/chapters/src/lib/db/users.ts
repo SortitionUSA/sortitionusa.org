@@ -72,6 +72,25 @@ export async function setUserProfile(
     .run();
 }
 
+/**
+ * Sets or clears (null) the user's photo, answering the key it replaced, for
+ * the caller to discard. The read and the write are one batch, which D1 runs
+ * as a transaction, so two saves at once can't both answer the same old key
+ * and leave one upload orphaned. Scoped to one user id from the session, as
+ * above.
+ */
+export async function setUserPhotoKey(
+  db: D1Database,
+  userId: string,
+  key: string | null,
+): Promise<string | null> {
+  const [previous] = await db.batch<{ photo_key: string | null }>([
+    db.prepare("SELECT photo_key FROM users WHERE id = ?").bind(userId),
+    db.prepare("UPDATE users SET photo_key = ? WHERE id = ?").bind(key, userId),
+  ]);
+  return previous?.results[0]?.photo_key ?? null;
+}
+
 /** Records the user's Squarespace contact, or forgets it (null) once Squarespace has. */
 export async function setSquarespaceContactId(
   db: D1Database,

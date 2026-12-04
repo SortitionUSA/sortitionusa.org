@@ -184,7 +184,7 @@ describe("what the home page renders", () => {
     // Dana is counted, not named: an unnamed member is never rendered as
     // their email address.
     expect(describeCochairs(before, await getUsersByIds(env.DB, cochairUserIds(before)))).toEqual({
-      names: ["Sam Patel"],
+      named: [{ name: "Sam Patel", photo: null }],
       others: 1,
     });
 
@@ -192,7 +192,10 @@ describe("what the home page renders", () => {
 
     const after = await reload(chapter.id);
     expect(describeCochairs(after, await getUsersByIds(env.DB, cochairUserIds(after)))).toEqual({
-      names: ["Dana Ruiz", "Sam Patel"],
+      named: [
+        { name: "Dana Ruiz", photo: null },
+        { name: "Sam Patel", photo: null },
+      ],
       others: 0,
     });
   });
@@ -205,7 +208,9 @@ describe("what the home page renders", () => {
     await setUserDisplayName(env.DB, dana.id, "Dana Ruiz");
 
     const row = await reload(chapter.id);
-    const rendered = describeCochairs(row, await getUsersByIds(env.DB, cochairUserIds(row))).names.join(" ");
+    const rendered = describeCochairs(row, await getUsersByIds(env.DB, cochairUserIds(row)))
+      .named.map(({ name }) => name)
+      .join(" ");
 
     expect(rendered).not.toContain("secret@example.com");
     expect(rendered).toContain("Dana Ruiz");

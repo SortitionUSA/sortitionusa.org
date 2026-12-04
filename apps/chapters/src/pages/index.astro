@@ -5,6 +5,7 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import Figure from "@sortitionusa/astro/components/Figure.astro";
 import { getUsersByIds } from "../lib/db/users";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
+import Person from "../theme/components/Person.astro";
 import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
 import { resolveChapterTimezone } from "../lib/time/timezones";
 import { TOKENS } from "../theme/tokens";
@@ -31,7 +32,7 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
 // else — an unnamed member is counted rather than shown by their email
 // address. See src/lib/chapters/cochairs.ts.
 const cochairs = describeCochairs(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
-const cochairCount = cochairs.names.length + cochairs.others;
+const cochairCount = cochairs.named.length + cochairs.others;
 ---
 
 <PublicLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
@@ -62,7 +63,13 @@ const cochairCount = cochairs.names.length + cochairs.others;
         {cochairCount > 0 && (
           <p>
             <strong>{cochairCount === 1 ? "Co-chair" : "Co-chairs"}:</strong>{" "}
-            {[cochairs.names.join(", "), othersPhrase(cochairs.others)].filter(Boolean).join(" ")}
+            {cochairs.named.map(({ name, photo }, index) => (
+              <>
+                {index > 0 && ", "}
+                <Person name={name} photo={photo} label={name} />
+              </>
+            ))}
+            {cochairs.others > 0 && ` ${othersPhrase(cochairs.others)}`}
           </p>
         )}
       </section>

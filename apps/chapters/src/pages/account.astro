@@ -8,6 +8,9 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import Avatar from "@sortitionusa/astro/components/Avatar.astro";
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "../lib/r2/imageType";
+import { photoUrlOf } from "../lib/accounts/photos";
 
 // Deliberately not gated on a capability or a tenant kind: this page edits
 // only the signed-in user's own account, and they may reach it from whichever
@@ -26,6 +29,11 @@ const saved = result?.data ?? null;
 const firstName = saved?.firstName ?? locals.user.first_name;
 const lastName = saved?.lastName ?? locals.user.last_name;
 const displayName = saved?.displayName ?? locals.user.display_name;
+// The same for the photo: either photo action's answer over the snapshot.
+const photoResult =
+  Astro.getActionResult(actions.account.updatePhoto) ?? Astro.getActionResult(actions.account.removePhoto);
+const photoUrl = photoUrlOf(photoResult?.data ?? locals.user);
+const error = result?.error ?? photoResult?.error;
 ---
 
 <BaseLayout title="Your account" accentKey={chapter?.theme_accent_key}>
@@ -33,13 +41,13 @@ const displayName = saved?.displayName ?? locals.user.display_name;
     <Heading level={1}>Your account</Heading>
 
     {
-      result?.error && (
+      error && (
         <p role="alert" class="form-error">
-          {result.error.message}
+          {error.message}
         </p>
       )
     }
-    {result?.data?.success && <p role="status">Saved.</p>}
+    {(result?.data?.success || photoResult?.data?.success) && <p role="status">Saved.</p>}
 
     <Card>
       <p style="margin-top: 0;">
@@ -88,6 +96,40 @@ const displayName = saved?.displayName ?? locals.user.display_name;
       </form>
     </Card>
 
+    <Card class="photo-card">
+      <Heading level={2}>Photo</Heading>
+      <div class="photo">
+        <Avatar name={displayName} photo={photoUrl} size="large" />
+        <div class="photo-forms">
+          <form
+            method="POST"
+            action={actions.account.updatePhoto}
+            enctype="multipart/form-data"
+            class="photo-upload"
+          >
+            <Field label={photoUrl ? "Replace your photo" : "Add a photo"} for="photo">
+              <input id="photo" name="photo" type="file" accept={ALLOWED_IMAGE_TYPES.join(",")} required />
+              <Fragment slot="hint">
+                PNG, JPEG, WebP, or GIF, up to {MAX_IMAGE_BYTES / 1024 / 1024} MB. Shown beside your name wherever
+                you're named, and visible to anyone with its link. Without one, your public name's initials show
+                instead.
+              </Fragment>
+            </Field>
+            <Button type="submit">Upload</Button>
+          </form>
+          {
+            photoUrl && (
+              <form method="POST" action={actions.account.removePhoto}>
+                <Button type="submit" variant="secondary">
+                  Remove photo
+                </Button>
+              </form>
+            )
+          }
+        </div>
+      </div>
+    </Card>
+
     <p style="margin-top: var(--space-4);"><Link href="/">Back to the site</Link></p>
   </main>
 </BaseLayout>
@@ -97,6 +139,25 @@ const displayName = saved?.displayName ?? locals.user.display_name;
      itself that it wants the width. */
   .name-field {
     align-self: stretch;
+  }
+
+  .photo-card {
+    margin-top: var(--space-4);
+  }
+
+  .photo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--space-4);
+  }
+
+  .photo-forms,
+  .photo-upload {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-3);
   }
 
   .form-error {

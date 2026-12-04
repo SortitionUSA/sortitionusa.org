@@ -1,37 +1,61 @@
 import { chapterPhotoKey } from "./keys";
 import { validateImageUpload } from "./imageType";
+import { ownsPhotoObject, uploadedPhotoKey } from "../accounts/photos";
 
 export type ReplacePhotoResult = { ok: true; key: string } | { ok: false; error: string };
 
 /**
- * Validates and stores a chapter's group photo.
+ * Validates an upload and stores it at the key `keyFor` names from its
+ * detected extension.
  *
  * Both the stored content type and the key's extension are derived from the
  * file's actual bytes, so neither the multipart `Content-Type` header nor the
  * supplied filename can influence how the object is later served.
  */
-export async function replaceChapterPhoto(
+async function storePhoto(
   bucket: R2Bucket,
-  slug: string,
   file: File,
-  previousKey: string | null,
+  keyFor: (extension: string) => string,
 ): Promise<ReplacePhotoResult> {
   const validated = await validateImageUpload(file);
   if (!validated.ok) return validated;
 
   const { bytes, detected } = validated;
-  const key = chapterPhotoKey(slug, detected.extension);
-
+  const key = keyFor(detected.extension);
   await bucket.put(key, bytes, {
     httpMetadata: {
       contentType: detected.contentType,
       cacheControl: "public, max-age=3600",
     },
   });
-
-  if (previousKey && previousKey !== key) {
-    await bucket.delete(previousKey);
-  }
-
   return { ok: true, key };
+}
+
+/** A chapter's group photo, in the chapter's own media bucket, deleting the one it replaces. */
+export async function replaceChapterPhoto(
+  bucket: R2Bucket,
+  slug: string,
+  file: File,
+  previousKey: string | null,
+): Promise<ReplacePhotoResult> {
+  const stored = await storePhoto(bucket, file, (extension) => chapterPhotoKey(slug, extension));
+  if (stored.ok && previousKey && previousKey !== stored.key) await bucket.delete(previousKey);
+  return stored;
+}
+
+/**
+ * An account's photo, in the people-media bucket, under a fresh key. The
+ * caller records it, then discards the one it replaced — in that order, so a
+ * failed write leaves the account pointing at a photo that still exists.
+ */
+export function storeUserPhoto(bucket: R2Bucket, file: File): Promise<ReplacePhotoResult> {
+  return storePhoto(bucket, file, uploadedPhotoKey);
+}
+
+/**
+ * Deletes an account's former photo — if it was an upload. A leadership photo
+ * (`people/…`) is the website's too, and stays: see lib/accounts/photos.ts.
+ */
+export async function discardUserPhoto(bucket: R2Bucket, key: string | null): Promise<void> {
+  if (key && ownsPhotoObject(key)) await bucket.delete(key);
 }

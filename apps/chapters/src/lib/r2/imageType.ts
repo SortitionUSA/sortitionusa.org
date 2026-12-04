@@ -11,7 +11,14 @@
  * format and would defeat the point of the check.
  */
 
-export type AllowedImageType = "image/png" | "image/jpeg" | "image/webp" | "image/gif";
+export const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
+
+export type AllowedImageType = (typeof ALLOWED_IMAGE_TYPES)[number];
+
+/** Whether a stored object's type is one an upload could have been given — the only ones served inline. */
+export function isAllowedImageType(type: string): type is AllowedImageType {
+  return (ALLOWED_IMAGE_TYPES as readonly string[]).includes(type);
+}
 
 export interface DetectedImage {
   contentType: AllowedImageType;

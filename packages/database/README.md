@@ -142,6 +142,12 @@ one's, and holds the copy to it in its tests, as with the database.
 To add a photo for a new row, put it in `media/people/`, and run bootstrap for
 each environment once the migration naming it is merged.
 
+Chapters binds the bucket too, for account photos: `users.photo_key` names
+either a photo uploaded on chapters' `/account`, at `users/<random>.<ext>`, or
+a person's photo at `people/<photo>` for an account linked to that person
+(`0025`). Chapters deletes only under `users/`; `people/` stays the website's
+to change.
+
 ## Resetting the preview data
 
 Actions → **Reset preview data** (`reset-preview-data.yml`) is the way back to a

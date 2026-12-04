@@ -1,8 +1,10 @@
 import { env } from "cloudflare:workers";
+import { ActionError, type ActionAPIContext } from "astro:actions";
 import { z } from "astro:schema";
-import { db, defineUserAction } from "./_shared";
+import { db, defineUserAction, peopleMedia } from "./_shared";
 import { MAX_DISPLAY_NAME_LENGTH, cleanNamePart, fullName } from "../lib/accounts/profile";
-import { setUserProfile } from "../lib/db/users";
+import { setUserPhotoKey, setUserProfile } from "../lib/db/users";
+import { discardUserPhoto, storeUserPhoto } from "../lib/r2/upload";
 import { joinAsMember, joinableChapter } from "../lib/accounts/join";
 import { syncContactLater } from "../lib/squarespace/contacts";
 
@@ -41,6 +43,43 @@ export const updateProfile = defineUserAction({
     };
   },
 });
+
+/**
+ * Your photo, from /account: stored under a fresh key and recorded, and only
+ * then is the one it replaces discarded — after the response, since nobody
+ * waits on it — so a failed write never leaves the account pointing at a
+ * deleted photo.
+ */
+export const updatePhoto = defineUserAction({
+  input: z.object({ photo: z.instanceof(File) }),
+  handler: async (input, context, user) => {
+    if (input.photo.size === 0) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "Choose a photo to upload." });
+    }
+    const stored = await storeUserPhoto(peopleMedia(context), input.photo);
+    if (!stored.ok) throw new ActionError({ code: "BAD_REQUEST", message: stored.error });
+    try {
+      return await replacePhoto(context, user.id, stored.key);
+    } catch (error) {
+      // Unrecorded, it is nobody's photo, and would be served to anyone with its URL.
+      await discardUserPhoto(peopleMedia(context), stored.key);
+      throw error;
+    }
+  },
+});
+
+/** Removing your photo, from /account: your initials show instead. */
+export const removePhoto = defineUserAction({
+  input: z.object({}),
+  handler: (_input, context, user) => replacePhoto(context, user.id, null),
+});
+
+/** Records the account's new photo key, discards the one it replaced, and answers what /account renders. */
+async function replacePhoto(context: ActionAPIContext, userId: string, key: string | null) {
+  const previous = await setUserPhotoKey(db(context), userId, key);
+  context.locals.cfContext.waitUntil(discardUserPhoto(peopleMedia(context), previous));
+  return { success: true as const, photo_key: key };
+}
 
 /**
  * Becoming a member, from /join: the person's names, then national

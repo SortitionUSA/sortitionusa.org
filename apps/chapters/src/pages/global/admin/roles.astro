@@ -13,6 +13,8 @@ import Combobox from "../../../theme/components/Combobox.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import Person from "../../../theme/components/Person.astro";
+import { personOf } from "../../../lib/accounts/photos";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -45,7 +47,7 @@ const actionError =
         globalAdmins.map((admin) => (
           <Card>
             <div class="admin-entry">
-              <span>{adminLabelFor(admin)}</span>
+              <Person {...personOf(admin)} label={adminLabelFor(admin)} />
               <form method="POST" action={actions.globalAdmin.revokeGlobalRole}>
                 <input type="hidden" name="userId" value={admin.user_id} />
                 <Button type="submit" variant="secondary">

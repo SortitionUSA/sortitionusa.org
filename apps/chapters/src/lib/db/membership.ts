@@ -1,4 +1,6 @@
 import { newId } from "../ids";
+import { grantStatements } from "./roles";
+import { BlockedEmailError, emailBlockKey } from "../accounts/blocks";
 import type { MembershipRequestRow } from "./types";
 
 export async function createMembershipRequest(
@@ -6,14 +8,12 @@ export async function createMembershipRequest(
   userId: string,
   chapterId: string,
 ): Promise<void> {
-  const existing = await db
-    .prepare("SELECT id FROM membership_requests WHERE user_id = ? AND chapter_id = ? AND status = 'pending'")
-    .bind(userId, chapterId)
-    .first();
-  if (existing) return;
-
+  // An open request already there is left as it is, by the partial unique
+  // index rather than a read first, which a second submission could pass.
   await db
-    .prepare("INSERT INTO membership_requests (id, user_id, chapter_id) VALUES (?, ?, ?)")
+    .prepare(
+      "INSERT INTO membership_requests (id, user_id, chapter_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+    )
     .bind(newId(), userId, chapterId)
     .run();
 }
@@ -35,41 +35,80 @@ export async function listPendingMembershipRequests(
   return results;
 }
 
+// Deciding a request: `chapterId` scopes each write so an admin of one
+// chapter can't decide another chapter's request by guessing its id, and the
+// UPDATE's `status = 'pending'` is also the check, so concurrent decisions
+// can't both apply.
+
 /**
- * Decides a pending request. `chapterId` scopes the write so an admin of one
- * chapter can't decide another chapter's request by guessing its id; the
- * UPDATE is also the check, so concurrent decisions can't both apply.
+ * Approves a pending request and grants what it asked for, in one batch, so
+ * the request never reads as approved without the role behind it: the grants
+ * are written only while the request is still pending, and the request is
+ * approved in the same transaction. An applicant whose address was blocked
+ * since asking is denied instead, and BlockedEmailError thrown. Null for a
+ * request that isn't this chapter's, or isn't pending any more.
  */
-export async function decideMembershipRequest(
+export async function approveMembershipRequest(
   db: D1Database,
   requestId: string,
   chapterId: string,
-  status: "approved" | "denied",
+  decidedBy: string,
+): Promise<MembershipRequestRow | null> {
+  const applicant = await db
+    .prepare(
+      `SELECT membership_requests.user_id, users.email
+       FROM membership_requests JOIN users ON users.id = membership_requests.user_id
+       WHERE membership_requests.id = ? AND membership_requests.chapter_id = ?
+         AND membership_requests.status = 'pending'`,
+    )
+    .bind(requestId, chapterId)
+    .first<{ user_id: string; email: string }>();
+  if (!applicant) return null;
+
+  const key = emailBlockKey(applicant.email);
+  const stillPending = {
+    sql: "EXISTS (SELECT 1 FROM membership_requests WHERE id = ? AND status = 'pending')",
+    binds: [requestId],
+  };
+  const grant = { userId: applicant.user_id, chapterId, role: "member" as const, grantedBy: decidedBy };
+  const results = await db.batch([
+    ...grantStatements(db, grant, key, stillPending),
+    db
+      .prepare(
+        `UPDATE membership_requests
+         SET status = CASE WHEN EXISTS (
+               SELECT 1 FROM membership_revocations WHERE email_key = ? AND lifted_at IS NULL
+             ) THEN 'denied' ELSE 'approved' END,
+             decided_at = datetime('now'), decided_by = ?
+         WHERE id = ? AND chapter_id = ? AND status = 'pending'
+         RETURNING *`,
+      )
+      .bind(key, decidedBy, requestId, chapterId),
+  ]);
+  const decided = (results.at(-1)!.results as MembershipRequestRow[])[0];
+  if (!decided) return null;
+  if (decided.status === "denied") throw new BlockedEmailError();
+  return decided;
+}
+
+/** Denies a pending request; null for one that isn't this chapter's, or isn't pending. */
+export async function denyMembershipRequest(
+  db: D1Database,
+  requestId: string,
+  chapterId: string,
   decidedBy: string,
 ): Promise<MembershipRequestRow | null> {
   const row = await db
     .prepare(
       `UPDATE membership_requests
-       SET status = ?, decided_at = datetime('now'), decided_by = ?
+       SET status = 'denied', decided_at = datetime('now'), decided_by = ?
        WHERE id = ? AND chapter_id = ? AND status = 'pending'
        RETURNING *`,
     )
-    .bind(status, decidedBy, requestId, chapterId)
+    .bind(decidedBy, requestId, chapterId)
     .first<MembershipRequestRow>();
 
   return row ?? null;
-}
-
-/**
- * Turns an approval whose grant was refused — the applicant's address was
- * blocked in the meantime — into the denial it amounts to, so the request
- * doesn't read as approved with no role behind it.
- */
-export async function denyRefusedApproval(db: D1Database, requestId: string): Promise<void> {
-  await db
-    .prepare("UPDATE membership_requests SET status = 'denied' WHERE id = ? AND status = 'approved'")
-    .bind(requestId)
-    .run();
 }
 
 /** Denies every request someone still has open, in every chapter; see revokeMembership. */

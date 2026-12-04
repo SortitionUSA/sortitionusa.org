@@ -90,8 +90,9 @@ export async function listGlobalAdmins(
  *
  * A chapter grant also makes its holder a national member — a global
  * `member` grant — in the same batch, because every chapter member is a
- * national member, always. This is the app's only SQL that writes user_roles, so
- * there is no way to put someone in a chapter that skips it. Revoking a
+ * national member, always. grantStatements below is the app's only SQL that
+ * writes user_roles, so there is no way to put someone in a chapter that
+ * skips it. Revoking a
  * chapter role leaves the national grant: leaving a chapter isn't leaving
  * Sortition USA.
  */
@@ -109,29 +110,50 @@ export async function grantRole(
   // revocation landing between the two can't be slipped past.
   const user = await getUserById(db, userId);
   const key = user ? emailBlockKey(user.email) : null;
-
-  // ON CONFLICT with no target covers both partial unique indexes, so an
-  // already-held grant is skipped by the database rather than by a read that
-  // a concurrent grant could slip past. It answers only uniqueness: a bad
-  // role or a missing user still fails.
-  const insert = (scope: string | null, granted: Role) =>
-    db
-      .prepare(
-        `INSERT INTO user_roles (id, user_id, chapter_id, role, granted_by)
-         SELECT ?, ?, ?, ?, ?
-         WHERE NOT EXISTS (SELECT 1 FROM membership_revocations WHERE email_key = ? AND lifted_at IS NULL)
-         ON CONFLICT DO NOTHING`,
-      )
-      .bind(newId(), userId, scope, granted, grantedBy, key);
-
-  const written = await db.batch(
-    chapterId ? [insert(chapterId, role), insert(null, "member")] : [insert(null, role)],
-  );
+  const written = await db.batch(grantStatements(db, { userId, chapterId, role, grantedBy }, key));
   // Nothing written is either every grant already held or the block; only
   // then is it worth asking which.
   if (key && written.every((r) => r.meta.changes === 0) && (await isEmailBlocked(db, key))) {
     throw new BlockedEmailError();
   }
+}
+
+export interface Grant {
+  userId: string;
+  chapterId: string | null;
+  role: Role;
+  grantedBy: string | null;
+}
+
+/**
+ * grantRole's writes, for a caller that needs them in a batch of its own:
+ * the grant, and with a chapter grant the national one. Each is skipped for
+ * an address blocked under `blockKey`, and for one already held, and — given
+ * `onlyIf`, a condition on the database — unless it holds.
+ */
+export function grantStatements(
+  db: D1Database,
+  grant: Grant,
+  blockKey: string | null,
+  onlyIf: { sql: string; binds: unknown[] } = { sql: "1", binds: [] },
+): D1PreparedStatement[] {
+  // ON CONFLICT with no target covers both partial unique indexes, so an
+  // already-held grant is skipped by the database rather than by a read that
+  // a concurrent grant could slip past. It answers only uniqueness: a bad
+  // role or a missing user still fails.
+  const insert = (scope: string | null, role: Role) =>
+    db
+      .prepare(
+        `INSERT INTO user_roles (id, user_id, chapter_id, role, granted_by)
+         SELECT ?, ?, ?, ?, ?
+         WHERE NOT EXISTS (SELECT 1 FROM membership_revocations WHERE email_key = ? AND lifted_at IS NULL)
+           AND (${onlyIf.sql})
+         ON CONFLICT DO NOTHING`,
+      )
+      .bind(newId(), grant.userId, scope, role, grant.grantedBy, blockKey, ...onlyIf.binds);
+  return grant.chapterId
+    ? [insert(grant.chapterId, grant.role), insert(null, "member")]
+    : [insert(null, grant.role)];
 }
 
 export async function revokeRole(

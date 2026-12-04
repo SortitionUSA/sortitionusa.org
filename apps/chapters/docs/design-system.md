@@ -5,7 +5,7 @@ The values, roles and rules every site shares are in the repository's
 sites add over them. Everything here reads the skin's tokens.
 
 The chapter sites draw the same default skin as the main website,
-`DEFAULT_SKIN` in [`packages/astro`](../../../packages/astro/src/skins/index.ts).
+`DEFAULT_SKIN` in [`packages/astro`](../../../packages/astro/src/skins/default.ts).
 
 ## Per-chapter accents
 

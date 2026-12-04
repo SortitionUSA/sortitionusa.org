@@ -23,9 +23,13 @@ persist goes in the database (MariaDB Cloud) or, one day, R2 — never on disk.
   login's groups are made exactly what chapters sends
   (`container/LocalSettings.php`, "Who may do what"). Give a right to a
   group here, never to `user`: having an account is not permission to write.
-- **The skin is MediaWiki's.** The wiki's pages are MediaWiki's own markup,
-  so `packages/skins` doesn't reach them yet; making it would be a MediaWiki
-  skin, and a design decision for the maintainer.
+- **The skin is Vector, restyled.** The wiki's pages are Vector 2022's own
+  markup; the site's header and the default skin reach them through
+  `scripts/site-skin.mjs`, which the image runs (README.md, "The site's
+  look"). Change the look there or in `packages/`, never through
+  `MediaWiki:Common.css` or `Common.js` on the wiki.
+- **The image is built from the repository's root,** to read `packages/`. A
+  file the image reads has to be let in by the root's `.dockerignore`.
 
 ## Checks
 

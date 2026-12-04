@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
-          if grep -qE '^(apps/wiki/|\.github/workflows/_?wiki-)' <<< "$files"; then
+          if grep -qE '^(apps/wiki/|packages/astro/|packages/skins/|\.dockerignore$|\.github/workflows/_?wiki-)' <<< "$files"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"

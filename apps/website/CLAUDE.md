@@ -39,10 +39,10 @@ zone, added by the Bootstrap workflow on staging
   at `/guides/<skin>`. Once the organization picks one, the banner, `/skins`
   and the unused skins and their guides go, from every site that tests them.
 - **Placeholder pages.** `/act` and `/coming-soon` stand in for pages not built
-  yet; menu items point at them from `src/components/Header.astro`. Join is
-  the national sign-up on the chapters app's global host
-  (`nationalSignupUrl` in `src/lib/chapters.ts`); the other Act items (Invite,
-  Shop, Donate) will live on Squarespace at `members.sortitionusa.org`, so they
+  yet; menu items point at them from `packages/astro/src/organization/menu.ts`,
+  the menu the wiki's header shares. Join is the national sign-up on the
+  chapters app's global host (`nationalSignupUrl` in `src/lib/chapters.ts`);
+  the other Act items (Subscribe, Invite, Shop, Donate) will live on Squarespace at `members.sortitionusa.org`, so they
   become links there rather than pages here.
 
 ## Styling rules
@@ -53,7 +53,7 @@ repository's [design system](../../docs/design-system.md). `src/layouts/Base.ast
 fills that layout's header (`src/components/Header.astro`) and footer
 (`packages/astro`'s `OrganizationFooter`, shared with the chapter sites);
 `src/styles/site.css` holds only this site's own components, in `@layer site`.
-The default skin is `DEFAULT_SKIN` in `packages/astro/src/skins/index.ts`, shared with the chapter sites. When a style must beat a link's color,
+The default skin is `DEFAULT_SKIN` in `packages/astro/src/skins/default.ts`, shared with the chapter sites. When a style must beat a link's color,
 color an inner element rather than raising specificity.
 
 ## Tests

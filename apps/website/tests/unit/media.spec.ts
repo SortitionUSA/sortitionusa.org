@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parse } from "jsonc-parser";
 import { describe, expect, it } from "vitest";
-import { chapterOrigin } from "../../chapter-origin.mjs";
+import { chapterOrigin, wikiOrigin } from "../../build-vars.mjs";
 
 // The people's photos live in a bucket shared through packages/database, which
 // says which one each environment uses. Wrangler can't import that, so the
@@ -54,6 +54,13 @@ describe("CHAPTER_ORIGIN", () => {
   // vars don't inherit, so an environment that left it out would build links to "undefined".
   it.each(["local", ...Object.keys(site.env)])("is set, with {slug}, in %s", (name) => {
     expect(() => chapterOrigin(name === "local" ? undefined : name)).not.toThrow();
+  });
+});
+
+describe("WIKI_ORIGIN", () => {
+  // Read into the build like CHAPTER_ORIGIN, so it is just as easy to leave out of one.
+  it.each(["local", ...Object.keys(site.env)])("is set in %s", (name) => {
+    expect(() => wikiOrigin(name === "local" ? undefined : name)).not.toThrow();
   });
 });
 

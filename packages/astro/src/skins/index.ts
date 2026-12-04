@@ -1,13 +1,11 @@
-import type { Skin, Tokens } from "./files";
-import { skinCss } from "./files";
+import type { Skin } from "./files";
+import { skinCss, tokensFrom } from "./files";
 import tokenData from "../../../skins/tokens.json";
 
 export * from "./files";
+export { DEFAULT_SKIN } from "./default";
 
-// tokens.json names its schema beside its groups.
-export const tokens = Object.fromEntries(
-  Object.entries(tokenData).filter(([key]) => key !== "$schema"),
-) as Tokens;
+export const tokens = tokensFrom(tokenData);
 
 // Every folder in packages/skins with a skin.json is a skin, listed in style guide order.
 // The logos are ./logos.ts, apart, so a server importing this for a skin's values doesn't
@@ -17,9 +15,6 @@ const skinData = import.meta.glob<Skin>("../../../skins/*/skin.json", { eager: t
 export const skins = Object.entries(skinData)
   .map(([path, skin]) => ({ slug: path.split("/").at(-2)!, skin }))
   .sort((a, b) => a.skin.styleGuide.letter.localeCompare(b.skin.styleGuide.letter));
-
-/** The skin every site renders with until the skin tester picks another. */
-export const DEFAULT_SKIN = "prince-and-friends";
 
 export function skinNamed(slug: string) {
   const found = skins.find((skin) => skin.slug === slug);

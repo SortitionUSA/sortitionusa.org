@@ -1,0 +1,32 @@
+// What the build needs from wrangler.jsonc's vars for the environment being built: read
+// here and baked into the bundle as import.meta.env.<NAME>, because the environment is
+// chosen at build time (CLOUDFLARE_ENV) and the pages reading them are built ahead.
+import { readFileSync } from "node:fs";
+import { URL } from "node:url";
+import { parse } from "jsonc-parser";
+
+function buildVar(environment, name) {
+  const config = parse(readFileSync(new URL("./wrangler.jsonc", import.meta.url), "utf8"));
+  const vars = environment ? config.env?.[environment]?.vars : config.vars;
+  return vars?.[name];
+}
+
+// Where a chapter's own site is: a URL with `{slug}` in place of the chapter's.
+export function chapterOrigin(environment) {
+  const origin = buildVar(environment, "CHAPTER_ORIGIN");
+  if (!origin?.includes("{slug}")) {
+    throw new Error(
+      `wrangler.jsonc gives ${environment ?? "the local environment"} no CHAPTER_ORIGIN with {slug} in it`,
+    );
+  }
+  return origin;
+}
+
+// Where the wiki is (apps/wiki), for the menu's link to it.
+export function wikiOrigin(environment) {
+  const origin = buildVar(environment, "WIKI_ORIGIN");
+  if (!origin?.startsWith("http")) {
+    throw new Error(`wrangler.jsonc gives ${environment ?? "the local environment"} no WIKI_ORIGIN`);
+  }
+  return origin;
+}

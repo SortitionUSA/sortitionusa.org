@@ -23,6 +23,7 @@ const PASSED = [
   "WIKI_ADMIN_PASSWORD",
   "RESEND_API_KEY",
   "RESEND_FROM_EMAIL",
+  "WEBSITE_ORIGIN",
 ] as const;
 
 export type Env = { WIKI: DurableObjectNamespace<Wiki> } & Partial<Record<(typeof PASSED)[number], string>>;

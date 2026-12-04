@@ -27,6 +27,7 @@ next `npm run dev` installs a fresh one.
 | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `src/index.ts`                | The Worker: redirects HTTP to HTTPS and hands every request to the one container, with its configuration |
 | `Dockerfile`                  | The official `mediawiki` image, without its web installer, with the files below                          |
+| `scripts/site-skin.mjs`       | The website's header and the default skin, as a stylesheet and script the image serves on every page     |
 | `container/LocalSettings.php` | The whole configuration; every secret and per-environment value is an environment variable               |
 | `container/start.sh`          | Installs MediaWiki into an empty database, otherwise runs `update.php` once per new image, beside Apache |
 | `container/apache.conf`       | `/wiki/<title>` URLs, and the visitor's address from `CF-Connecting-IP`                                  |
@@ -81,10 +82,35 @@ refuses the answer; starting again from the wiki there then works.
 Email is sent through Resend once the environment has a `RESEND_API_KEY`, and
 not at all until then.
 
+## The site's look
+
+Every page carries the main website's header band and menu, and Vector 2022 is
+restyled in the default skin. `scripts/site-skin.mjs` makes a stylesheet and a
+script of what the sites themselves draw from — the skin in `packages/skins`,
+and the menu and skin rendering in `packages/astro`
+(`src/organization/menu.ts`, `src/skins/files.ts`, `src/skins/default.ts`).
+The Dockerfile runs it, and `container/LocalSettings.php` loads both on every
+page as ResourceLoader modules, sign-in pages included. The menu's links go to
+the environment's `WEBSITE_ORIGIN`, but for its Wiki item, which stays on the
+wiki, and Join, which goes to sign-up on chapters' global host (the
+environment's `WIKI_OIDC_ISSUER`), so one image serves both environments.
+
+So a change to the skin, the default skin or the menu reaches the wiki with
+its next deploy, and nothing about the look is edited on the wiki itself. The
+image is built from the repository's root to read `packages/`, and the root's
+`.dockerignore` lets in only the files it reads: one more file the script
+imports goes there.
+
+The header appears a moment after the page, once the script runs. Its styles
+copy `packages/astro`'s `layouts/website/Header.astro` and
+`components/NavMenu.astro`, which MediaWiki can't render, so a change to how
+those look is made in the script too.
+
 ## CI and deploys
 
 `wiki-pull-request.yml` runs `npm run ci` and the smoke test on every pull
-request that touches this directory or a `wiki-` workflow. There is no
+request that touches this directory, `packages/astro`, `packages/skins`, the
+root's `.dockerignore` or a `wiki-` workflow. There is no
 preview: it would need a database of its own.
 
 `wiki-deploy-staging.yml` deploys staging on every push to `main` that touches

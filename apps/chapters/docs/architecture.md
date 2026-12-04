@@ -275,6 +275,11 @@ plain figure, and `theme/components/Person.astro` puts one beside a
 name. Initials come from the public name alone (`displayNameOf`): never the
 private first and last name, never the address.
 
+With no image service to resize one, `/account` shrinks a photo in the
+browser before it is sent, to 512 pixels on its longer side
+(`lib/accounts/photoResize.client.ts`), and the server refuses an account
+photo over 512 KB, which is all a browser without JavaScript gets.
+
 Astro's `<Image />` is not used and the adapter's image service is set to
 `passthrough`, deliberately: Cloudflare Images is a paid product and there's no
 reason to provision a binding for it.

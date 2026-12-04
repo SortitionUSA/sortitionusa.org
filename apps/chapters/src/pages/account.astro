@@ -9,8 +9,8 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import Portrait from "@sortitionusa/astro/components/Portrait.astro";
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "../lib/r2/imageType";
-import { photoUrlOf } from "../lib/accounts/photos";
+import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
+import { MAX_USER_PHOTO_BYTES, USER_PHOTO_EDGE, photoUrlOf } from "../lib/accounts/photos";
 
 // Deliberately not gated on a capability or a tenant kind: this page edits
 // only the signed-in user's own account, and they may reach it from whichever
@@ -36,7 +36,14 @@ const shownName = displayNameOf({ display_name: displayName, person_name: person
 const photoResult =
   Astro.getActionResult(actions.account.updatePhoto) ?? Astro.getActionResult(actions.account.removePhoto);
 const photoUrl = photoUrlOf(photoResult?.data ?? locals.user);
-const error = result?.error ?? photoResult?.error;
+// Astro refuses an action's body over 1 MB (security.actionBodySizeLimit)
+// before the action reads it, in its own words; a photo that size is well over
+// the photo's limit anyway, so it's told so in the same words as one just over.
+const photoError =
+  photoResult?.error?.code === "CONTENT_TOO_LARGE"
+    ? { message: tooLargeMessage(MAX_USER_PHOTO_BYTES) }
+    : photoResult?.error;
+const error = result?.error ?? photoError;
 ---
 
 <BaseLayout title="Your account" accentKey={chapter?.theme_accent_key}>
@@ -116,11 +123,18 @@ const error = result?.error ?? photoResult?.error;
             class="photo-upload"
           >
             <Field label={photoUrl ? "Replace your photo" : "Add a photo"} for="photo">
-              <input id="photo" name="photo" type="file" accept={ALLOWED_IMAGE_TYPES.join(",")} required />
+              <input
+                id="photo"
+                name="photo"
+                type="file"
+                accept={ALLOWED_IMAGE_TYPES.join(",")}
+                data-photo-edge={USER_PHOTO_EDGE}
+                data-max-bytes={MAX_USER_PHOTO_BYTES}
+                required
+              />
               <Fragment slot="hint">
-                PNG, JPEG, WebP, or GIF, up to {MAX_IMAGE_BYTES / 1024 / 1024} MB. Shown beside your name wherever
-                you're named, and visible to anyone with its link. Without one, your public name's initials show
-                instead.
+                PNG, JPEG, WebP, or GIF. Shown beside your name wherever you're named, and visible to anyone
+                with its link. Without one, your public name's initials show instead.
               </Fragment>
             </Field>
             <Button type="submit">Upload</Button>
@@ -141,6 +155,12 @@ const error = result?.error ?? photoResult?.error;
     <p style="margin-top: var(--space-4);"><Link href="/">Back to the site</Link></p>
   </main>
 </BaseLayout>
+
+<script>
+  import { shrinkPhotoOnChoose } from "../lib/accounts/photoResize.client";
+
+  shrinkPhotoOnChoose("photo");
+</script>
 
 <style>
   /* The one field in a column of otherwise self-sized items, so it says for

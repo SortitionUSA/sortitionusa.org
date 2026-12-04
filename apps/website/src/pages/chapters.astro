@@ -90,9 +90,9 @@ const listed = [
               {cochairs.length > 0 && <Heading level={3}>Co-chairs</Heading>}
               {cochairs.length > 0 && (
                 <ul class="cochairs">
-                  {cochairs.map(({ name, photo }, index) => (
+                  {cochairs.map(({ name, photo }) => (
                     <li>
-                      <Portrait name={name} photo={photo} index={index} size="small" />
+                      <Portrait name={name} photo={photo} size="small" />
                       {name}
                     </li>
                   ))}

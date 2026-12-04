@@ -14,9 +14,10 @@ import { dotColor, dotIndexOf, initialsOf } from "./portrait";
  * alone — a header link — labels the thing it is inside.
  *
  * `name` is the one the page may show: whatever initials come from it are as
- * public as the name. `index` picks the dot's color group, for a series of
- * portraits side by side; without it the name picks, so a person's dot is the
- * same color wherever they're named. `crop` optionally overrides which part
+ * public as the name. `index` picks the dot's color group, for a series that
+ * should cycle through the groups in order as the logo's dots do: icons, or
+ * the leadership page. Otherwise the name picks, so a person's dot is the
+ * same color on every site that names them. `crop` optionally overrides which part
  * of the photo shows, as an object-position value. `size` is "large" for a
  * portrait that stands on its own, "small" for a name in a list, or "inline",
  * scaled to the text it sits in.

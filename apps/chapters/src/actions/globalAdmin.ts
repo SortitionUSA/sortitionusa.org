@@ -1,7 +1,8 @@
 import { env } from "cloudflare:workers";
 import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
-import { db, defineGlobalAction } from "./_shared";
+import { db, defineGlobalAction, logoutScope } from "./_shared";
+import { endSessionsLater, revokeRoleEndingSessions } from "../lib/oidc/backchannelLogout";
 import {
   createChapter,
   getChapterById,
@@ -11,7 +12,7 @@ import {
 } from "../lib/db/chapters";
 import { applyChapterImport } from "../lib/chapters/chapterImport";
 import { MAX_IMPORT_BYTES, parseChapterCsv } from "../lib/chapters/csvImport";
-import { grantRole, revokeRole } from "../lib/db/roles";
+import { grantRole } from "../lib/db/roles";
 import { revokeMembership as revokeNationalMembership } from "../lib/accounts/revoke";
 import { liftBlock } from "../lib/db/revocations";
 import { findOrCreateUser } from "../lib/db/users";
@@ -124,7 +125,7 @@ export const grantGlobalRole = defineGlobalAction("global.admins.grant", {
 export const revokeGlobalRole = defineGlobalAction("global.admins.revoke", {
   input: z.object({ userId: z.string() }),
   handler: async (input, context) => {
-    await revokeRole(db(context), input.userId, null, "admin");
+    await revokeRoleEndingSessions(logoutScope(context), input.userId, null, "admin");
     return { success: true as const };
   },
 });
@@ -142,7 +143,7 @@ export const grantChapterRole = defineGlobalAction("global.chapters.roles.grant"
 export const revokeChapterRole = defineGlobalAction("global.chapters.roles.revoke", {
   input: z.object({ chapterId: z.string(), userId: z.string(), role: ROLE_ENUM }),
   handler: async (input, context) => {
-    await revokeRole(db(context), input.userId, input.chapterId, input.role);
+    await revokeRoleEndingSessions(logoutScope(context), input.userId, input.chapterId, input.role);
     return { success: true as const };
   },
 });
@@ -154,7 +155,10 @@ export const revokeChapterRole = defineGlobalAction("global.chapters.roles.revok
 export const revokeMembership = defineGlobalAction("global.members.revoke", {
   input: z.object({ userId: z.string() }),
   handler: async (input, context) => {
-    await revokeNationalMembership(db(context), input.userId, context.locals.user!.id);
+    endSessionsLater(
+      logoutScope(context),
+      await revokeNationalMembership(db(context), input.userId, context.locals.user!.id),
+    );
     return { success: true as const };
   },
 });

@@ -16,6 +16,8 @@ export interface OidcClient {
   secret: string;
   /** Compared exactly: no prefix matching, no wildcards. */
   redirectUris: readonly string[];
+  /** Where a logout token is POSTed to end someone's sessions there (backchannelLogout.ts). */
+  backchannelLogoutUri: string;
 }
 
 export interface OidcClientEnv {
@@ -33,6 +35,9 @@ export const WIKI_CLIENT_ID = "wiki";
  */
 const WIKI_REDIRECT_PATH = "/wiki/Special:PluggableAuthLogin";
 
+/** PluggableAuth's back-channel logout route, under the wiki's rest.php. */
+const WIKI_BACKCHANNEL_LOGOUT_PATH = "/rest.php/pluggableauth/v1/logout";
+
 export function oidcClients(env: OidcClientEnv): OidcClient[] {
   if (!env.WIKI_ORIGIN || !env.WIKI_OIDC_CLIENT_SECRET) return [];
   return [
@@ -40,6 +45,7 @@ export function oidcClients(env: OidcClientEnv): OidcClient[] {
       id: WIKI_CLIENT_ID,
       secret: env.WIKI_OIDC_CLIENT_SECRET,
       redirectUris: [`${env.WIKI_ORIGIN}${WIKI_REDIRECT_PATH}`],
+      backchannelLogoutUri: `${env.WIKI_ORIGIN}${WIKI_BACKCHANNEL_LOGOUT_PATH}`,
     },
   ];
 }

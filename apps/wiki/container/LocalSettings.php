@@ -173,11 +173,13 @@ foreach ( $writeRights as $right ) {
 // through, the install's administrator logs in with a password instead.
 $wgPluggableAuth_EnableLocalLogin = $deployment === 'local';
 $wgPluggableAuth_EnableAutoLogin = false;
-// A login's groups are only ever synced as it happens, so what chapters
-// revokes reaches the wiki when the person next signs in. No "keep me logged
-// in", which would keep a session going for a month without asking: a session
-// ends after an idle hour ($wgObjectCacheSessionExpiry), and the next one asks
-// chapters again.
+// A login's groups are synced as it happens. When chapters takes something
+// away it ends the person's sessions here by back-channel logout, which
+// PluggableAuth answers at rest.php/pluggableauth/v1/logout and the OpenID
+// Connect extension carries out; the next sign-in asks chapters again. No
+// "keep me logged in", which would keep a session going for a month without
+// asking: should a logout not arrive, a session still ends after an idle hour
+// ($wgObjectCacheSessionExpiry).
 $wgRememberMe = 'never';
 // Both, or nobody signs in. A deploy that runs ahead of its secret leaves the
 // wiki readable rather than failing every page, as chapters, without its own

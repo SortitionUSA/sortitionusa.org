@@ -1,6 +1,7 @@
 import { z } from "astro:schema";
-import { db, defineChapterAction, requireChapterCapability, requireUser } from "./_shared";
-import { grantRole, revokeRole } from "../lib/db/roles";
+import { db, defineChapterAction, logoutScope, requireChapterCapability, requireUser } from "./_shared";
+import { revokeRoleEndingSessions } from "../lib/oidc/backchannelLogout";
+import { grantRole } from "../lib/db/roles";
 import { findOrCreateUser } from "../lib/db/users";
 import { decideMembershipRequest, denyRefusedApproval } from "../lib/db/membership";
 import { BlockedEmailError } from "../lib/accounts/blocks";
@@ -23,7 +24,7 @@ export const grant = defineChapterAction("chapter.roles.grant", {
 export const revoke = defineChapterAction("chapter.roles.revoke", {
   input: z.object({ userId: z.string(), role: ROLE_ENUM }),
   handler: async (input, context, chapter) => {
-    await revokeRole(db(context), input.userId, chapter.id, input.role);
+    await revokeRoleEndingSessions(logoutScope(context), input.userId, chapter.id, input.role);
     return { success: true as const };
   },
 });

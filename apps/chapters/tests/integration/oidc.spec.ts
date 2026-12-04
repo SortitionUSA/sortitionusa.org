@@ -6,8 +6,10 @@ import { GET as authorizeRoute } from "../../src/pages/api/oidc/authorize";
 import { POST as magicLinkRoute } from "../../src/pages/api/auth/magic-link";
 import { POST as verifyRoute } from "../../src/pages/api/auth/verify";
 import { handleOidcProviderRequest } from "../../src/lib/oidc/provider";
-import { generateToken, hashToken, toBase64Url } from "../../src/lib/auth/tokens";
+import { generateToken, hashToken } from "../../src/lib/auth/tokens";
+import { verifiedClaims } from "../helpers/jwt";
 import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
+import { filterSignedInTo } from "../../src/lib/db/oidc";
 import { getUserRoles, revokeRole } from "../../src/lib/db/roles";
 import { revokeMembership } from "../../src/lib/accounts/revoke";
 import type { UserRow } from "../../src/lib/db/types";
@@ -101,21 +103,9 @@ async function exchange(code: string, verifier: string, opts: Parameters<typeof 
   return res!;
 }
 
-/** Checks an HS256 ID token as the wiki does, and returns its claims. */
-async function verifiedClaims(idToken: string): Promise<Record<string, unknown>> {
-  const [header, payload, signature] = idToken.split(".");
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(SECRET),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const expected = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${header}.${payload}`));
-  expect(signature).toBe(toBase64Url(new Uint8Array(expected)));
-  const decode = (part: string) => JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
-  expect(decode(header!)).toEqual({ alg: "HS256", typ: "JWT" });
-  return decode(payload!);
+/** Checks an ID token as the wiki does, and returns its claims. */
+function idTokenClaims(idToken: string): Promise<Record<string, unknown>> {
+  return verifiedClaims(idToken, SECRET);
 }
 
 describe("the authorization endpoint", () => {
@@ -190,7 +180,7 @@ describe("a closed chapter", () => {
     const body = (await (await exchange(await codeFor(admin, challenge), verifier)).json()) as {
       id_token: string;
     };
-    const claims = await verifiedClaims(body.id_token);
+    const claims = await idTokenClaims(body.id_token);
     expect(claims.wiki_groups).toEqual(["editor"]);
     expect(claims.wiki_chapters).toEqual([]);
   });
@@ -208,7 +198,7 @@ describe("the token endpoint", () => {
     const body = (await res.json()) as { id_token: string; token_type: string };
     expect(body.token_type).toBe("Bearer");
 
-    const claims = await verifiedClaims(body.id_token);
+    const claims = await idTokenClaims(body.id_token);
     expect(claims).toMatchObject({
       iss: GLOBAL,
       sub: admin.id,
@@ -232,10 +222,21 @@ describe("the token endpoint", () => {
     const body = (await (await exchange(await codeFor(admin, challenge), verifier)).json()) as {
       id_token: string;
     };
-    const claims = await verifiedClaims(body.id_token);
+    const claims = await idTokenClaims(body.id_token);
     expect(claims.wiki_groups).toEqual(["editor"]);
     expect(claims.wiki_chapters).toEqual(["oidc-dc"]);
     expect(claims.preferred_username).toBe("Pat Example");
+  });
+
+  it("records that the person has signed in to the wiki, so a logout can reach them there", async () => {
+    const member = await seedUser(env.DB, "oidc-signed-in@example.com");
+    await seedRole(env.DB, member.id, null, "member");
+    expect(await filterSignedInTo(env.DB, "wiki", [member.id])).toEqual([]);
+
+    const { verifier, challenge } = await pkce();
+    expect((await exchange(await codeFor(member, challenge), verifier)).status).toBe(200);
+
+    expect(await filterSignedInTo(env.DB, "wiki", [member.id])).toEqual([member.id]);
   });
 
   it("spends a code once", async () => {

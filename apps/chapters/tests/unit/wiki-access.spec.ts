@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Role, UserRoleRow } from "../../src/lib/db/types";
-import { wikiAccess } from "../../src/lib/oidc/wikiAccess";
+import { wikiAccess, wikiGroupsReduced } from "../../src/lib/oidc/wikiAccess";
 
 function role(role: Role, chapterId: string | null): UserRoleRow {
   return {
@@ -38,5 +38,17 @@ describe("what the wiki lets someone do", () => {
 
   it("gives nobody with no roles anything", () => {
     expect(wikiAccess([])).toEqual({ groups: [], chapterIds: [] });
+  });
+});
+
+describe("whether a change takes a wiki group away", () => {
+  it("is a lost group, and nothing else", () => {
+    const member = role("member", null);
+    const admin = role("admin", null);
+    expect(wikiGroupsReduced([admin, member], [member])).toBe(true);
+    expect(wikiGroupsReduced([member], [])).toBe(true);
+    // Chapters aren't synced to the wiki, so losing one changes nothing there.
+    expect(wikiGroupsReduced([member, role("admin", "dc")], [member])).toBe(false);
+    expect(wikiGroupsReduced([member], [member, admin])).toBe(false);
   });
 });

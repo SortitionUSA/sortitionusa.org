@@ -56,3 +56,28 @@ export async function consumeOidcAuthorizationCode(
     .first<OidcAuthorizationCodeRow>();
   return row ?? null;
 }
+
+/** Records that someone has signed in to a client; see 0022_oidc_client_sign_ins.sql. */
+export async function recordOidcSignIn(db: D1Database, userId: string, clientId: string): Promise<void> {
+  await db
+    .prepare("INSERT INTO oidc_client_sign_ins (user_id, client_id) VALUES (?, ?) ON CONFLICT DO NOTHING")
+    .bind(userId, clientId)
+    .run();
+}
+
+/** Those of `userIds` who have ever signed in to the client. */
+export async function filterSignedInTo(
+  db: D1Database,
+  clientId: string,
+  userIds: string[],
+): Promise<string[]> {
+  if (userIds.length === 0) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT user_id FROM oidc_client_sign_ins
+       WHERE client_id = ? AND user_id IN (${userIds.map(() => "?").join(", ")})`,
+    )
+    .bind(clientId, ...userIds)
+    .all<{ user_id: string }>();
+  return results.map((row) => row.user_id);
+}

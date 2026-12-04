@@ -136,6 +136,15 @@ NULL`, so deleting the account doesn't lift the block; lifting sets
 `lifted_at`/`lifted_by` and keeps the row. See
 [auth.md](auth.md#roles-and-capabilities).
 
+### `oidc_client_sign_ins`
+
+One row per person per OpenID Connect client they have signed in to — the
+wiki, today — written when the token endpoint answers. Back-channel logout
+(`src/lib/oidc/backchannelLogout.ts`) is sent only to someone here, because
+the wiki answers a logout for a person it has never seen with an error. The
+migration backfilled it from redeemed authorization codes. See
+[auth.md](auth.md#what-the-wiki-is-told).
+
 ### `membership_requests`
 
 Pending join requests for chapters with `requires_approval`. A partial unique

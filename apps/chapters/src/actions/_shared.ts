@@ -6,6 +6,8 @@ import { ActionError, defineAction, type ActionAPIContext } from "astro:actions"
 import type * as z from "zod/v4/core";
 import { can } from "../lib/rbac/authorize";
 import { Refusal } from "../lib/refusal";
+import type { LogoutScope } from "../lib/oidc/backchannelLogout";
+import { oidcIssuer } from "../lib/oidc/provider";
 import type { CapabilityRequirement } from "../lib/rbac/capabilities";
 import type { ChangeSet } from "../lib/rbac/changes";
 import type { ChapterRow } from "../lib/db/types";
@@ -60,6 +62,15 @@ async function answeringRefusals<T>(run: () => Promise<T>): Promise<T> {
     if (error instanceof Refusal) throw new ActionError({ code: "FORBIDDEN", message: error.message });
     throw error;
   }
+}
+
+/** What ending someone's wiki sessions after this response needs (lib/oidc/backchannelLogout.ts). */
+export function logoutScope(context: ActionAPIContext): LogoutScope {
+  return {
+    env,
+    issuer: oidcIssuer(context.url, env),
+    waitUntil: (promise) => context.locals.cfContext.waitUntil(promise),
+  };
 }
 
 export function db(_context: ActionAPIContext): D1Database {

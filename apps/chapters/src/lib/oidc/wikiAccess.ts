@@ -9,9 +9,9 @@ import { can } from "../rbac/authorize";
  *
  * `groups` are MediaWiki user groups, and the wiki makes a login's groups
  * exactly these (PluggableAuth's group sync, in apps/wiki's
- * LocalSettings.php), so revoking a role here takes effect at the next wiki
- * login. `chapterIds` are the chapters whose section of the wiki they may
- * edit through a grant on that chapter. A global grant already covers every
+ * LocalSettings.php), as they sign in; a change that takes one away ends
+ * their wiki sessions (backchannelLogout.ts). `chapterIds` are the chapters
+ * whose section of the wiki they may edit through a grant on that chapter. A global grant already covers every
  * chapter, and it arrives as `sysop`, which the wiki lets edit anything, so
  * it isn't spelled out per chapter.
  */
@@ -50,4 +50,14 @@ export async function wikiGrant(db: D1Database, roles: UserRoleRow[]): Promise<W
 /** Whether the wiki should let them in at all: someone it gives no rights to has no business there. */
 export function hasWikiAccess(grant: WikiGrant): boolean {
   return grant.groups.length > 0 || grant.chapters.length > 0;
+}
+
+/**
+ * Whether `after` takes away a group the wiki gave with `before`: what ends
+ * someone's wiki sessions (backchannelLogout.ts). Only the groups, because
+ * they are all the wiki syncs; `chapters` waits for chapter sections.
+ */
+export function wikiGroupsReduced(before: UserRoleRow[], after: UserRoleRow[]): boolean {
+  const remaining = wikiAccess(after).groups;
+  return wikiAccess(before).groups.some((group) => !remaining.includes(group));
 }

@@ -9,10 +9,14 @@ import { toBase64Url } from "../auth/tokens";
  * key set to publish, and nothing anyone but the wiki could verify the token
  * with — which suits a provider that speaks to the wiki alone.
  */
-export async function signIdToken(claims: Record<string, unknown>, secret: string): Promise<string> {
+export async function signIdToken(
+  claims: Record<string, unknown>,
+  secret: string,
+  typ: "JWT" | "logout+jwt" = "JWT",
+): Promise<string> {
   const utf8 = new TextEncoder();
   const encode = (value: unknown) => toBase64Url(utf8.encode(JSON.stringify(value)));
-  const signingInput = `${encode({ alg: "HS256", typ: "JWT" })}.${encode(claims)}`;
+  const signingInput = `${encode({ alg: "HS256", typ })}.${encode(claims)}`;
   const key = await crypto.subtle.importKey(
     "raw",
     utf8.encode(secret),

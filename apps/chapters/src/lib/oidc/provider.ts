@@ -1,6 +1,6 @@
 import { displayNameOf } from "../accounts/profile";
 import { generateToken, hashToken } from "../auth/tokens";
-import { consumeOidcAuthorizationCode } from "../db/oidc";
+import { consumeOidcAuthorizationCode, recordOidcSignIn } from "../db/oidc";
 import { getUserRoles } from "../db/roles";
 import { getUserById } from "../db/users";
 import { isGlobalHost } from "../tenant/resolve";
@@ -122,6 +122,9 @@ export function discoveryDocument(issuer: string) {
     id_token_signing_alg_values_supported: ["HS256"],
     token_endpoint_auth_methods_supported: ["client_secret_basic"],
     code_challenge_methods_supported: ["S256"],
+    // Back-channel logout (backchannelLogout.ts) names the person, not a session.
+    backchannel_logout_supported: true,
+    backchannel_logout_session_supported: false,
     scopes_supported: ["openid", "profile", "email"],
     claims_supported: [
       "sub",
@@ -202,6 +205,14 @@ async function tokenResponse(request: Request, url: URL, env: ProviderEnv): Prom
   if (!CODE_VERIFIER.test(verifier) || (await hashToken(verifier)) !== row.code_challenge) {
     return oauthError("invalid_grant");
   }
+
+  // Who the wiki knows, for ending their sessions there (backchannelLogout.ts):
+  // recorded before the roles are read, so a revocation landing between the
+  // two finds them, and its logout, retried, reaches the session this makes.
+  // A failure costs only that, so it doesn't fail the sign-in.
+  await recordOidcSignIn(env.DB, row.user_id, client.id).catch((error: unknown) =>
+    console.error("Failed to record a sign-in", error),
+  );
 
   // The roles are asked again rather than trusted from when the code was
   // minted, a minute ago at most, so a role revoked in between is already gone.

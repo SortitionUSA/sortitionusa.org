@@ -56,8 +56,10 @@ export async function planRevocation(db: D1Database, userId: string): Promise<Re
  * batch across every account sharing its block key: docs/auth.md says what
  * goes and what the block refuses. Pending requests are denied because an
  * approval would grant a chapter role, and with it the membership just ended.
+ * Returns the ids of the accounts revoked, whose wiki sessions are the
+ * caller's to end (lib/oidc/backchannelLogout.ts).
  */
-export async function revokeMembership(db: D1Database, userId: string, revokedBy: string): Promise<void> {
+export async function revokeMembership(db: D1Database, userId: string, revokedBy: string): Promise<string[]> {
   const plan = await planRevocation(db, userId);
   if (!plan) throw new Refusal("That account no longer exists.");
   if (plan.refusal) throw new Refusal(plan.refusal);
@@ -70,4 +72,5 @@ export async function revokeMembership(db: D1Database, userId: string, revokedBy
     ]),
     recordRevocationStatement(db, { userId: plan.target.id, email: plan.target.email }, revokedBy),
   ]);
+  return plan.accounts.map(({ user }) => user.id);
 }

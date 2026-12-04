@@ -70,9 +70,12 @@ chapters' sections someone may edit (`wiki_chapters`, from
 `chapter.wiki.edit`, which chapter admins hold), for when the wiki has chapter
 sections; until then a chapter admin can sign in and edit nothing.
 
-Changes in chapters reach the wiki at the person's next login. There is no
-"keep me logged in", so a wiki session ends after an idle hour and the next
-asks chapters again — but a session in use keeps the groups it started with.
+A login's groups are synced as it signs in. When chapters takes something
+away, it ends the person's wiki sessions through back-channel logout: it POSTs
+a logout token to PluggableAuth's `rest.php/pluggableauth/v1/logout`, and the
+OpenID Connect extension ends every session they have, so the next sign-in
+asks chapters again (chapters' `docs/auth.md`). Should that fail to arrive,
+there is no "keep me logged in": a wiki session ends after an idle hour.
 
 The emailed link has to be opened in the browser the sign-in started in: the
 wiki checks that the answer comes back to the session that asked for it.

@@ -4,16 +4,16 @@ The Astro source every site shares, imported as-is: no build of its own. A
 project compiles it as part of its own build, the way it compiles its own
 `src/`.
 
-| Path                         | What it is                                                                                                                             |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/components/`            | The building blocks: buttons, links, headings, text, figures, grids, tables, cards, nav, fields                                        |
-| `src/layouts/Document.astro` | The HTML document every page is: the skin's stylesheet, the base styles, the testing banner                                            |
-| `src/layouts/website/`       | The website style: a page with dark header and footer bands                                                                            |
-| `src/layouts/chapters/`      | The chapter sites' original style: a light bar, an accent-wash footer, a sidebar page                                                  |
-| `src/skins/`                 | Rendering a skin ([packages/skins](../skins/)) into its stylesheet, logos and literals; the skin's head, logo and testing banner       |
-| `src/organization/`          | The organization's accounts elsewhere and its Squarespace site, which every footer links to; the website's menu, which the wiki shares |
-| `src/styles/base.css`        | What every element looks like on every site                                                                                            |
-| `eslint/primitives.js`       | The raw elements a project writes only through the components, for its ESLint config                                                   |
+| Path                         | What it is                                                                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/components/`            | The building blocks: buttons, links, headings, text, figures, grids, tables, cards, nav, fields                                                                    |
+| `src/layouts/Document.astro` | The HTML document every page is: the skin's stylesheet, the base styles, the testing banner                                                                        |
+| `src/layouts/website/`       | The website style: a page with dark header and footer bands                                                                                                        |
+| `src/layouts/chapters/`      | The chapter sites' original style: a light bar, an accent-wash footer, a sidebar page                                                                              |
+| `src/skins/`                 | Rendering a skin ([packages/skins](../skins/)) into its stylesheet, logos and literals; the skin's head, logo and testing banner                                   |
+| `src/organization/`          | The organization's accounts elsewhere and its Squarespace site, which every footer links to; what every footer says, and the website's menu, which the wiki shares |
+| `src/styles/base.css`        | What every element looks like on every site                                                                                                                        |
+| `eslint/primitives.js`       | The raw elements a project writes only through the components, for its ESLint config                                                                               |
 
 The [design system](../../docs/design-system.md) says how all of it is used.
 

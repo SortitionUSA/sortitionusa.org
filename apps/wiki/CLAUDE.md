@@ -24,7 +24,7 @@ persist goes in the database (MariaDB Cloud) or, one day, R2 — never on disk.
   (`container/LocalSettings.php`, "Who may do what"). Give a right to a
   group here, never to `user`: having an account is not permission to write.
 - **The skin is Vector, restyled.** The wiki's pages are Vector 2022's own
-  markup; the site's header and the default skin reach them through
+  markup; the site's header, footer and default skin reach them through
   `scripts/site-skin.mjs`, which the image runs (README.md, "The site's
   look"). Change the look there or in `packages/`, never through
   `MediaWiki:Common.css` or `Common.js` on the wiki.

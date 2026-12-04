@@ -19,8 +19,18 @@ RUN fetch() { \
   && fetch PluggableAuth 620f20fef07ef9320a94a87482b3c09d03943242 \
   && fetch OpenIDConnect 9efcb340da38ec2186075aa8fade80baf928b09c \
   && composer config --working-dir OpenIDConnect platform.php 8.3.0
-COPY container/openidconnect.composer.lock OpenIDConnect/composer.lock
+COPY apps/wiki/container/openidconnect.composer.lock OpenIDConnect/composer.lock
 RUN composer install --working-dir OpenIDConnect --no-dev --no-interaction --no-progress
+
+# The website's header and the default skin, for every page: what
+# scripts/site-skin.mjs makes of packages/skins and packages/astro. The build
+# context is the repository's root for these, and /.dockerignore decides which
+# of packages/ the script gets. The Node is .nvmrc's.
+FROM node:26.8.1-slim AS site-skin
+WORKDIR /repository
+COPY packages/ packages/
+COPY apps/wiki/scripts/site-skin.mjs apps/wiki/scripts/
+RUN node apps/wiki/scripts/site-skin.mjs /site-skin
 
 FROM mediawiki
 COPY --from=extensions /extensions/ /var/www/html/extensions/
@@ -32,9 +42,9 @@ COPY --from=extensions /extensions/ /var/www/html/extensions/
 RUN rm -rf /var/www/html/mw-config \
   && a2enmod remoteip rewrite
 
-COPY container/apache.conf /etc/apache2/conf-enabled/wiki.conf
-COPY container/LocalSettings.php /var/www/html/LocalSettings.php
-COPY container/start.sh /usr/local/bin/wiki-start
+COPY apps/wiki/container/apache.conf /etc/apache2/conf-enabled/wiki.conf
+COPY apps/wiki/container/LocalSettings.php /var/www/html/LocalSettings.php
+COPY apps/wiki/container/start.sh /usr/local/bin/wiki-start
 
 # The interface text LocalSettings.php's $wgCacheDirectory points at. The
 # script reads no database; DEPLOYMENT=build tells LocalSettings.php not to
@@ -48,5 +58,9 @@ RUN DEPLOYMENT=build php maintenance/run.php rebuildLocalisationCache --lang en 
 RUN { echo "$MEDIAWIKI_VERSION"; cat LocalSettings.php; \
       find extensions -maxdepth 2 \( -name extension.json -o -name composer.lock \) | sort | xargs cat; } \
     | sha256sum | cut -c1-16 > /etc/wiki-image
+
+# Outside the document root: ResourceLoader serves them, Apache needn't. Last,
+# so a change to the skin or the menu rebuilds nothing before it.
+COPY --from=site-skin /site-skin/ /var/www/site-skin/
 
 CMD ["wiki-start"]

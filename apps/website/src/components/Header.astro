@@ -1,31 +1,10 @@
 ---
 import SiteHeader from "@sortitionusa/astro/layouts/website/Header.astro";
-import NavMenu, { type NavItem } from "@sortitionusa/astro/components/NavMenu.astro";
+import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
+import { websiteMenu } from "@sortitionusa/astro/organization/menu";
 import { defaultSkin } from "../lib/skins";
-
-// Menu from the "SUSA website" proposal. Items without a page yet go to their menu's page.
-const pages: Record<string, string> = {
-  Organization: "/about",
-  Leadership: "/leadership",
-  Chapters: "/chapters",
-  Subscribe: "/subscribe",
-  Donate: "/donate",
-};
-const menu = (label: string, href: string, items: string[]): NavItem => ({
-  label,
-  href,
-  items: items.map((item) =>
-    pages[item] ? { label: item, href: pages[item] } : { label: item, pending: true },
-  ),
-});
-const items = [
-  menu("About", "/coming-soon", ["Organization", "Leadership", "Chapters"]),
-  menu("Learn", "/coming-soon", ["Overview", "Subscribe", "Wiki"]),
-  // The proposal shows Volunteer instead of Join to signed-in members.
-  menu("Act", "/act", ["Join", "Invite", "Shop", "Donate"]),
-];
 ---
 
 <SiteHeader skin={defaultSkin}>
-  <NavMenu label="Main" items={items} direction="row" />
+  <NavMenu label="Main" items={websiteMenu(`${import.meta.env.WIKI_ORIGIN}/`)} direction="row" />
 </SiteHeader>

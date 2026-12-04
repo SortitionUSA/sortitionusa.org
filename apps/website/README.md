@@ -55,7 +55,8 @@ https://<branch>-website-preview.sortition-usa.workers.dev
 A preview links each chapter to the same branch's chapters preview (its
 `CHAPTER_ORIGIN` in `wrangler.jsonc`, which the workflow points at chapters'
 alias for the branch); on a branch that doesn't change chapters there is none,
-and those links don't resolve.
+and those links don't resolve. The wiki has no previews, so a preview's menu
+links to staging's (`WIKI_ORIGIN`).
 
 The Worker renders `/chapters` from the shared database and serves `/people/`
 from the shared people-media bucket; everything else is the static build.

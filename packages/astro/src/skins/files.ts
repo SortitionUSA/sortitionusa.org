@@ -128,6 +128,10 @@ const tokenName = (path: string[]) =>
     .map(kebab)
     .join("-")}`;
 
+// tokens.json names its schema beside its groups.
+export const tokensFrom = (data: Record<string, unknown>): Tokens =>
+  Object.fromEntries(Object.entries(data).filter(([key]) => key !== "$schema")) as Tokens;
+
 export function tokenVariables(tokens: Tokens): [name: string, value: string][] {
   return Object.entries(tokens).flatMap(([group, values]) =>
     Object.entries(values).flatMap(([key, value]) =>

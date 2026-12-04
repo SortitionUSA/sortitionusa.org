@@ -54,6 +54,7 @@
     "vitest": "^4.1.11",
     "wrangler": "^4.126.0"
   },
+  "//overrides": "@cloudflare/vitest-pool-workers pins its own wrangler and miniflare exactly, even at its latest release (0.23.0), and they pull in undici, ws, sharp and zod with security advisories. These raise them for that test-only subtree. undici is pinned to the version wrangler itself pins, so one copy serves both. Remove them once pool-workers depends on a wrangler npm audit no longer flags.",
   "overrides": {
     "@cloudflare/vitest-pool-workers": {
       "sharp": "^0.35.5",

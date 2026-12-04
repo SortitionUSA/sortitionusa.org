@@ -40,7 +40,8 @@ workflow never starts stays pending, and blocks a PR that only touched another
 project. Push-triggered deploys have no required checks to block, so they
 filter by path directly.
 
-Each project's preview comment on a pull request starts with an HTML marker
-naming the project, and is found by it to be updated. `gh pr comment
---edit-last` would edit whichever comment the bot left last, which on a PR
-touching two projects is the other one's.
+A preview job links its preview from the pull request through its GitHub
+Environment's `url` — the "View deployment" button — rather than a comment.
+Every pull request shares the project's one preview environment, so a newer
+preview of another branch marks this one's deployment inactive; the alias
+itself still serves, and the run's summary keeps its URL.

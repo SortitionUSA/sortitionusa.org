@@ -87,7 +87,6 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
-      pull-requests: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -145,26 +144,6 @@ jobs:
       - name: Upload the version
         run: npx wrangler versions upload --env preview --preview-alias "${{ steps.alias.outputs.alias }}"
 
-      # Found by a marker rather than `gh pr comment --edit-last`, which edits
-      # whichever comment the bot left last — on a PR touching chapters
-      # too, that is the other project's preview link.
-      - name: Say where it is
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ github.event.pull_request.number }}
-          URL: ${{ steps.alias.outputs.url }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          marker="<!-- website-preview -->"
-          body=$(printf '%s\n' "$marker" "**Website preview:** $URL" "" "Commit \`$SHA\`.")
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
-            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | tail -n 1)
-          if [ -n "$id" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
-          else
-            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body"
-          fi
 
       - name: Summarise
         if: ${{ !cancelled() }}

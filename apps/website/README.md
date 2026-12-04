@@ -45,8 +45,8 @@ page renders with its skin and that nothing it loads is missing. Once those
 pass, the shared database deploys to the preview database — the one every
 preview of every project shares (`packages/database/README.md#deploying`) — and
 the preview job builds against it and uploads a version of the Worker in `wrangler.jsonc`'s `preview`
-environment (`website-preview`) under an alias named for the branch, and comments
-the URL on the pull request:
+environment (`website-preview`) under an alias named for the branch, linked from
+the pull request as its `website-preview` deployment:
 
 ```
 https://<branch>-website-preview.sortition-usa.workers.dev

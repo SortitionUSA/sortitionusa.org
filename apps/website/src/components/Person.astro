@@ -1,12 +1,12 @@
 ---
-import Portrait from "./Portrait.astro";
+import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 const { person, index } = Astro.props;
 const { name, role, photo, crop, bio } = person;
 ---
 
 <article class="person">
-  <Portrait photo={photo} crop={crop} index={index} />
+  <Portrait name={name} photo={photo} crop={crop} index={index} />
   <div>
     <Heading level={3}>{name}</Heading>
     {role && <p class="role">{role}</p>}

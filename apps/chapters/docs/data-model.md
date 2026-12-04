@@ -44,8 +44,8 @@ column would have forced every reader to invent a precedence rule; a copied-in
 name would keep naming someone after their account is gone, which is why the
 member form is a real foreign key. `src/lib/chapters/cochairs.ts` is the only
 place that reads the pair back into one value, and a member-linked slot renders
-from `users.display_name` alone — never from the address, which no visitor ever
-sees.
+from the account's public name alone (below) — never from the address, which no
+visitor ever sees.
 
 `accepting_members` and `visibility` have no control on the Design form: every
 chapter takes members and is public. A new chapter is created that way, and
@@ -103,19 +103,29 @@ mid-render.
 
 ### `users`
 
-`id`, unique `email`, `display_name`, `first_name`, `last_name`, `created_at`,
-`last_login_at`. No password. Rows are created on demand (`findOrCreateUser`)
+`id`, unique `email`, `display_name`, `first_name`, `last_name`, `photo_key`,
+`created_at`, `last_login_at`. No password. Rows are created on demand (`findOrCreateUser`)
 when someone confirms a sign-up or is granted a role by email.
 
 `display_name` — the "public name" in the interface — is the only part of a
 user that may be shown publicly, and only the user themselves sets it, on
 `/join` or `/account` (`defineUserAction` — see
 [architecture.md](architecture.md#mutations-astro-actions)). It starts empty:
-somewhere that would otherwise print an email address prints nothing instead.
+somewhere that would otherwise print an email address prints nothing instead —
+unless a `people` row is linked to the account, whose name is public already
+on the leadership page. `displayNameOf` names the account by it while
+`display_name` is blank, and every query reading accounts joins it in as
+`person_name` (`lib/db/users.ts`), which is not a column.
 
 `first_name` and `last_name` are required on `/join`, where the person becomes
 a member, and never shown publicly. `/join` fills the public name from them
 unless the person writes another.
+
+`photo_key` is the account's photo in the people-media bucket, or null: an
+upload from `/account` (`users/…`), or the leadership page's photo of a person
+linked to the account (`people/…`), which migration 0025 gave every account
+linked when it ran. Linking a person later (`people.user_id`, by hand) should
+set it too. See [architecture.md](architecture.md#account-photos).
 
 ### `user_roles`
 

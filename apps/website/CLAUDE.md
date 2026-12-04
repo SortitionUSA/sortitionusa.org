@@ -8,8 +8,10 @@ first, and [README.md](README.md) for commands, CI, previews and deploys.
 An Astro 7 site, built by @astrojs/cloudflare, with no client-side framework.
 It is static but for two routes rendered on request (`prerender = false`): the
 chapters page, which reads the shared D1 database through the Worker's `DB`
-binding (`src/lib/liveDatabase.ts`), and `/people/`, the people's photos from
-the shared people-media bucket (`src/lib/peopleMedia.ts`). Pages are in
+binding (`src/lib/liveDatabase.ts`), and the photos it and the leadership page
+show from the shared people-media bucket (`src/lib/peopleMedia.ts`): `/people/`
+for the people's, and `/photos/users/` for one a co-chair uploaded on chapters,
+whose account's `photo_key` the chapters page reads. Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership page's people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,

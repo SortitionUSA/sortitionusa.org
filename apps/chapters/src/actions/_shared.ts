@@ -81,6 +81,11 @@ export function bucket(_context: ActionAPIContext): R2Bucket {
   return env.CHAPTER_MEDIA;
 }
 
+/** The people-media bucket, where account photos live (lib/accounts/photos.ts). */
+export function peopleMedia(_context: ActionAPIContext): R2Bucket {
+  return env.PEOPLE_MEDIA;
+}
+
 /**
  * The only sanctioned way to define a chapter-scoped action.
  *

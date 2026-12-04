@@ -14,6 +14,8 @@ import Field from "@sortitionusa/astro/components/Field.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import Table from "@sortitionusa/astro/components/Table.astro";
+import Person from "../../theme/components/Person.astro";
+import { personOf } from "../../lib/accounts/photos";
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.roles.view");
 if (denied) return denied;
@@ -83,7 +85,12 @@ const actionError = grantResult?.error ?? decideResult?.error;
         <div style="display: flex; flex-direction: column; gap: var(--space-3);">
           {pending.map((request) => (
             <Card>
-              <p>{memberLabel(request, { withEmail: canSeeMemberEmails })}</p>
+              <p>
+                <Person
+                  {...personOf(request)}
+                  label={memberLabel(request, { withEmail: canSeeMemberEmails })}
+                />
+              </p>
               {canDecide && (
                 <div style="display: flex; gap: var(--space-2);">
                   {canApprove && (
@@ -142,7 +149,9 @@ const actionError = grantResult?.error ?? decideResult?.error;
         {
           grants.map((grant) => (
             <tr>
-              <td>{memberLabel(grant, { withEmail: canSeeMemberEmails })}</td>
+              <td>
+                <Person {...personOf(grant)} label={memberLabel(grant, { withEmail: canSeeMemberEmails })} />
+              </td>
               <td>{grant.role}</td>
               <td>
                 {canRevoke && (

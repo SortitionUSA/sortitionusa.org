@@ -26,6 +26,7 @@ Each deployed Worker resolves these at runtime:
 | ------------------------- | ---------- | -------------------------------------------------------------- |
 | `DB`                      | D1 binding | `wrangler.jsonc`; database created in step 4                   |
 | `CHAPTER_MEDIA`           | R2 binding | `wrangler.jsonc`; bucket created in step 4                     |
+| `PEOPLE_MEDIA`            | R2 binding | `wrangler.jsonc`, restating packages/database's bucket         |
 | `ASSETS`                  | Assets     | `wrangler.jsonc`, served from `dist/client`                    |
 | `SESSION`                 | KV binding | injected by `@astrojs/cloudflare`; see the note below          |
 | `ROOT_DOMAIN`             | var        | `wrangler.jsonc`                                               |
@@ -403,6 +404,7 @@ No Cloudflare account needed — D1 and R2 are emulated by Miniflare.
 nvm use                            # Node from .nvmrc
 npm install
 npm run db:migrate:local           # applies migrations to .wrangler/state
+npm run media:seed:local           # the leadership photos 0025 gives linked accounts
 npm run dev                        # astro dev with real bindings via Miniflare
 ```
 

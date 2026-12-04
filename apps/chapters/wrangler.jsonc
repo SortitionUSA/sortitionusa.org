@@ -60,6 +60,9 @@
       "binding": "CHAPTER_MEDIA",
       "bucket_name": "chapters-media",
     },
+    // The shared people-media bucket, restating packages/database/wrangler.jsonc
+    // (tests/unit/database.spec.ts holds the copy to it): account photos.
+    { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" },
   ],
   "vars": {
     // Which deployment this is, for anything a person reads that must not pass
@@ -126,6 +129,7 @@
           "binding": "CHAPTER_MEDIA",
           "bucket_name": "chapters-media-staging",
         },
+        { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-staging" },
       ],
       "vars": {
         "DEPLOYMENT": "staging",
@@ -183,6 +187,7 @@
           "binding": "CHAPTER_MEDIA",
           "bucket_name": "chapters-media-preview",
         },
+        { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-preview" },
       ],
       "vars": {
         "DEPLOYMENT": "preview",
@@ -228,6 +233,7 @@
           "binding": "CHAPTER_MEDIA",
           "bucket_name": "chapters-media",
         },
+        { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" },
       ],
       "vars": {
         "DEPLOYMENT": "production",

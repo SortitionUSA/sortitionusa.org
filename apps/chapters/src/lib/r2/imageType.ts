@@ -11,7 +11,14 @@
  * format and would defeat the point of the check.
  */
 
-export type AllowedImageType = "image/png" | "image/jpeg" | "image/webp" | "image/gif";
+export const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
+
+export type AllowedImageType = (typeof ALLOWED_IMAGE_TYPES)[number];
+
+/** Whether a stored object's type is one an upload could have been given — the only ones served inline. */
+export function isAllowedImageType(type: string): type is AllowedImageType {
+  return (ALLOWED_IMAGE_TYPES as readonly string[]).includes(type);
+}
 
 export interface DetectedImage {
   contentType: AllowedImageType;
@@ -52,9 +59,22 @@ export function detectImageType(bytes: Uint8Array): DetectedImage | null {
 export type ImageValidationResult =
   { ok: true; bytes: Uint8Array; detected: DetectedImage } | { ok: false; error: string };
 
-export async function validateImageUpload(file: File): Promise<ImageValidationResult> {
-  if (file.size > MAX_IMAGE_BYTES) {
-    return { ok: false, error: "Image must be 5 MB or smaller." };
+/** "5 MB", "512 KB": how a byte limit reads in a hint or an error. */
+function byteSize(bytes: number): string {
+  return bytes >= 1024 * 1024 ? `${bytes / 1024 / 1024} MB` : `${bytes / 1024} KB`;
+}
+
+/** What a person is told about an image over `maxBytes`. */
+export function tooLargeMessage(maxBytes: number): string {
+  return `Image must be ${byteSize(maxBytes)} or smaller.`;
+}
+
+export async function validateImageUpload(
+  file: File,
+  maxBytes = MAX_IMAGE_BYTES,
+): Promise<ImageValidationResult> {
+  if (file.size > maxBytes) {
+    return { ok: false, error: tooLargeMessage(maxBytes) };
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());

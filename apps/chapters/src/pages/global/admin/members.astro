@@ -14,8 +14,15 @@ import { can, requireCapability } from "../../../lib/rbac/authorize";
 import { listNationalMembers, NATIONAL_MEMBER_PAGE_SIZE } from "../../../lib/db/roles";
 import { listStandingRevocations } from "../../../lib/db/revocations";
 import { planRevocation } from "../../../lib/accounts/revoke";
-import { displayNameOf, memberLabel, UNNAMED_MEMBER_LABEL } from "../../../lib/accounts/profile";
+import {
+  displayNameOf,
+  memberLabel,
+  UNNAMED_MEMBER_LABEL,
+  type PublicNames,
+} from "../../../lib/accounts/profile";
 import { formatStoredDay } from "../../../lib/time/stored";
+import Person from "../../../theme/components/Person.astro";
+import { personOf } from "../../../lib/accounts/photos";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -56,7 +63,7 @@ const [listed, plan, blocks] = await Promise.all([
   revokeId ? planRevocation(env.DB, revokeId) : null,
   listStandingRevocations(env.DB, { withEmails }),
 ]);
-const label = (user: { email: string; display_name: string }) => memberLabel(user, { withEmail: withEmails });
+const label = (user: PublicNames & { email: string }) => memberLabel(user, { withEmail: withEmails });
 ---
 
 <GlobalLayout title="Members">
@@ -82,7 +89,7 @@ const label = (user: { email: string; display_name: string }) => memberLabel(use
         <ul>
           {plan.accounts.map(({ user, grants }) => (
             <li>
-              {label(user)}
+              <Person {...personOf(user)} label={label(user)} />
               {grants.length === 0 ? (
                 " — no chapter roles"
               ) : (
@@ -144,7 +151,9 @@ const label = (user: { email: string; display_name: string }) => memberLabel(use
         <tbody>
           {listed.members.map((member) => (
             <tr>
-              <td>{displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}</td>
+              <td>
+                <Person {...personOf(member)} label={displayNameOf(member) ?? UNNAMED_MEMBER_LABEL} />
+              </td>
               {withEmails && <td>{member.email}</td>}
               <td>{formatStoredDay(member.joined_at)}</td>
               {canRevoke && (
@@ -200,10 +209,17 @@ const label = (user: { email: string; display_name: string }) => memberLabel(use
           <tbody>
             {blocks.map((block) => (
               <tr>
-                <td>{displayNameOf(block) ?? UNNAMED_MEMBER_LABEL}</td>
+                <td>
+                  <Person {...personOf(block)} label={displayNameOf(block) ?? UNNAMED_MEMBER_LABEL} />
+                </td>
                 {withEmails && <td>{block.email}</td>}
                 <td>{formatStoredDay(block.revoked_at)}</td>
-                <td>{displayNameOf({ display_name: block.revoked_by_name }) ?? UNNAMED_MEMBER_LABEL}</td>
+                <td>
+                  {displayNameOf({
+                    display_name: block.revoked_by_name,
+                    person_name: block.revoked_by_person,
+                  }) ?? UNNAMED_MEMBER_LABEL}
+                </td>
                 {canUnblock && (
                   <td>
                     <form method="POST" action={actions.globalAdmin.unblockAddress}>

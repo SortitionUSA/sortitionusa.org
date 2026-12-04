@@ -7,7 +7,7 @@
 -- personal email address, which don't belong in the repository. Every chapter the Sheet
 -- names is a state chapter; the two local ones at the end are made up, to show a state with
 -- local chapters too. Two sample accounts, linked to Ethan's and Ian's people rows, take the
--- co-chair slots the Sheet gives them, so the chapters page shows their photos. Rerunnable: it
+-- co-chair slots the Sheet gives them, with their people rows' photos, so the chapters page shows them. Rerunnable: it
 -- replaces only its own rows.
 
 UPDATE people SET user_id = NULL WHERE user_id LIKE 'sample-user-%';
@@ -20,6 +20,9 @@ INSERT INTO users (id, email, display_name) VALUES
 
 UPDATE people SET user_id = 'sample-user-ethan' WHERE id = 'ethan-mccutchen';
 UPDATE people SET user_id = 'sample-user-ian' WHERE id = 'ian-troesoyer';
+-- Their photos, as migration 0025 gave every account linked before it ran.
+UPDATE users SET photo_key = (SELECT 'people/' || photo FROM people WHERE people.user_id = users.id)
+WHERE id LIKE 'sample-user-%';
 
 INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, locality, chapter_level, goal, cochair_1_name, cochair_2_name) VALUES
   ('sheet-ca', 'ca', 'California Chapter', 'public', 'CA', 'state', '', 'leading', 'Charter Review Assembly (completed), Culver City Assembly, Support more asemblies', 'Wayne L', 'Alex L'),

@@ -8,6 +8,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import ChapterLinkIcon from "../theme/components/ChapterLinkIcon.astro";
 import { getUsersByIds } from "../lib/db/users";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
+import Person from "../theme/components/Person.astro";
 import { chapterLinkName, readChapterLinks, visibleChapterLinks } from "../lib/chapters/links";
 import { hasChapterAccess } from "../lib/rbac/authorize";
 import Figure from "@sortitionusa/astro/components/Figure.astro";
@@ -29,7 +30,7 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
 // else — an unnamed member is counted rather than shown by their email
 // address. See src/lib/chapters/cochairs.ts.
 const cochairs = describeCochairs(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
-const cochairCount = cochairs.names.length + cochairs.others;
+const cochairCount = cochairs.named.length + cochairs.others;
 
 // The same question the members-only gate in src/middleware.ts asks, so a
 // members-only link is shown to exactly the people a closed chapter would let
@@ -71,8 +72,10 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
         <p class="empty">This chapter hasn't named its co-chairs yet.</p>
       ) : (
         <ul>
-          {cochairs.names.map((name) => (
-            <li>{name}</li>
+          {cochairs.named.map(({ name, photo }) => (
+            <li>
+              <Person name={name} photo={photo} label={name} />
+            </li>
           ))}
           {cochairs.others > 0 && <li class="others">{othersPhrase(cochairs.others)}</li>}
         </ul>
@@ -139,7 +142,7 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
   }
 
   .cochairs li {
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-pill);

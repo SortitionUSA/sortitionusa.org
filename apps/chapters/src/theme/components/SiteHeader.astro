@@ -2,6 +2,8 @@
 import Header from "@sortitionusa/astro/layouts/website/Header.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
+import Person from "./Person.astro";
+import { personOf } from "../../lib/accounts/photos";
 import { DEFAULT_SKIN } from "../tokens";
 import { accessibleAdminNav } from "../../lib/rbac/authorize";
 import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
@@ -15,6 +17,9 @@ import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
  * The admin link is offered only to someone an admin page would actually let
  * in — asked the same way each of those pages asks it, so the header can't
  * advertise a 403.
+ *
+ * Someone signed in also gets their avatar, the way to their account. It
+ * shows alone, so the link carries the name the avatar can't.
  *
  * The global host has no public page to put it on — its root is the admin
  * dashboard — so on anything but a chapter it renders as nothing rather than
@@ -38,6 +43,19 @@ const adminHref = user && chapter && accessibleAdminNav(roles, chapter.id).lengt
     >
       <NavMenu label="Chapter" items={CHAPTER_NAV} direction="row" />
       {adminHref && <Link href={adminHref}>Admin</Link>}
+      {user && (
+        <Link href="/account" class="account" aria-label="Your account" title="Your account">
+          <Person {...personOf(user)} />
+        </Link>
+      )}
     </Header>
   )
 }
+
+<style>
+  /* The avatar is the link's whole content, so the link is sized to it. */
+  .account {
+    display: inline-flex;
+    border-radius: 50%;
+  }
+</style>

@@ -257,6 +257,29 @@ yet — the first chapter logo or favicon will.
   read an object, never _how_ it is served: a `public/` asset gets exactly the
   same hardening.
 
+### Account photos
+
+A person's photo is not a chapter's: it lives in the shared people-media
+bucket (`PEOPLE_MEDIA`), named by `users.photo_key`, and is served at
+`/photos/<key>` on every host, since the same avatar shows everywhere. The
+two key shapes, which of them chapters may delete, and why serving them on
+every host is safe are in `lib/accounts/photos.ts` and
+`src/pages/photos/[...key].ts`. Both routes build their response with
+`lib/r2/serve.ts`, so an image is served one way whoever may read it.
+
+An upload is unlisted rather than private — anyone with the URL can see it,
+which `/account` says — because a co-chair's photo is on a public page.
+`<Portrait>` (packages/astro, the same one the website's people and co-chairs
+use) draws the photo on a logo dot, else the public name's initials, else a
+plain figure, and `theme/components/Person.astro` puts one beside a
+name. Initials come from the public name alone (`displayNameOf`): never the
+private first and last name, never the address.
+
+With no image service to resize one, `/account` shrinks a photo in the
+browser before it is sent, to 512 pixels on its longer side
+(`lib/accounts/photoResize.client.ts`), and the server refuses an account
+photo over 512 KB, which is all a browser without JavaScript gets.
+
 Astro's `<Image />` is not used and the adapter's image service is set to
 `passthrough`, deliberately: Cloudflare Images is a paid product and there's no
 reason to provision a binding for it.

@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import Portrait from "../components/Portrait.astro";
+import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import ChapterMap from "../components/ChapterMap.astro";
 import { getChapters, levelDot, type Chapter } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
@@ -92,7 +92,7 @@ const listed = [
                 <ul class="cochairs">
                   {cochairs.map(({ name, photo }, index) => (
                     <li>
-                      <Portrait photo={photo} index={index} small />
+                      <Portrait name={name} photo={photo} index={index} size="small" />
                       {name}
                     </li>
                   ))}

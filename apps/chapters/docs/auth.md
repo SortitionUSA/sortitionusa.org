@@ -333,8 +333,8 @@ chapters ──▶ POST wiki/rest.php/pluggableauth/v1/logout  (logout_token)   
 
 The ID token is signed HS256 with the client's secret, so only the wiki can
 check it and there is no key set to publish. It carries the person's id
-(`sub`), email, and a name that is their public name (`display_name`) or
-`Member <id>` (`wikiNameOf`), never their address, because it signs their edits in the wiki's public history. Then
+(`sub`), email, and a name that is their public name (`displayNameOf`: their
+`display_name`, else their leadership-page name) or `Member <id>` (`wikiNameOf`), never their address, because it signs their edits in the wiki's public history. Then
 what they may do there, read through the capability table like any other
 permission (`lib/oidc/wikiAccess.ts`):
 

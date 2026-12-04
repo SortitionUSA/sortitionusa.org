@@ -16,7 +16,7 @@ import {
   stampChapterAlignment,
 } from "./lib/auth/alignment";
 import { originsFor, tenantCspSource } from "./lib/tenant/urls";
-import { requiresChapterAccess } from "./lib/chapters/publicPages";
+import { isNonPageRequest, requiresChapterAccess } from "./lib/chapters/publicPages";
 import { canonicalPath } from "./lib/tenant/paths";
 
 const GLOBAL_PAGE_PATHS = new Set([
@@ -44,7 +44,7 @@ function isAlignableRequest(request: Request, url: URL): boolean {
   if (request.method !== "GET") return false;
   if (!request.headers.get("accept")?.includes("text/html")) return false;
   if (url.searchParams.has("_action")) return false;
-  return !["/api/", "/media/", "/_astro/", "/_image"].some((prefix) => url.pathname.startsWith(prefix));
+  return !isNonPageRequest(canonicalPath(url.pathname));
 }
 
 /**

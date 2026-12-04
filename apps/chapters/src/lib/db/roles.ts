@@ -1,8 +1,8 @@
 import { newId } from "../ids";
-import { getUserById } from "./users";
+import { getUserById, LINKED_PERSON } from "./users";
 import { isEmailBlocked } from "./revocations";
 import { BlockedEmailError, emailBlockKey } from "../accounts/blocks";
-import type { Role, UserRoleRow, UserRow } from "./types";
+import type { PersonColumns, Role, UserRoleRow, UserRow } from "./types";
 
 export async function getUserRoles(db: D1Database, userId: string): Promise<UserRoleRow[]> {
   const { results } = await db
@@ -15,17 +15,19 @@ export async function getUserRoles(db: D1Database, userId: string): Promise<User
 export async function listChapterRoleGrants(
   db: D1Database,
   chapterId: string,
-): Promise<(UserRoleRow & { email: string; display_name: string })[]> {
+): Promise<(UserRoleRow & PersonColumns)[]> {
   const { results } = await db
     .prepare(
-      `SELECT user_roles.*, users.email as email, users.display_name as display_name
+      `SELECT user_roles.*, users.email as email, users.display_name as display_name, people.name as person_name,
+              users.photo_key as photo_key
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
+       ${LINKED_PERSON}
        WHERE user_roles.chapter_id = ?
        ORDER BY users.email, user_roles.role`,
     )
     .bind(chapterId)
-    .all<UserRoleRow & { email: string; display_name: string }>();
+    .all<UserRoleRow & PersonColumns>();
   return results;
 }
 
@@ -41,11 +43,13 @@ export async function listChapterRoleGrants(
 export async function listChapterMembers(db: D1Database, chapterId: string): Promise<UserRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT DISTINCT users.*
+      `SELECT DISTINCT users.*, people.name AS person_name
        FROM users
        JOIN user_roles ON user_roles.user_id = users.id
+       ${LINKED_PERSON}
        WHERE user_roles.chapter_id = ?
-       ORDER BY users.display_name = '', users.display_name, users.email`,
+       ORDER BY COALESCE(NULLIF(trim(users.display_name), ''), people.name) IS NULL,
+                COALESCE(NULLIF(trim(users.display_name), ''), people.name), users.email`,
     )
     .bind(chapterId)
     .all<UserRow>();
@@ -68,18 +72,18 @@ export async function isChapterMember(db: D1Database, chapterId: string, userId:
   return row !== null;
 }
 
-export async function listGlobalAdmins(
-  db: D1Database,
-): Promise<(UserRoleRow & { email: string; display_name: string })[]> {
+export async function listGlobalAdmins(db: D1Database): Promise<(UserRoleRow & PersonColumns)[]> {
   const { results } = await db
     .prepare(
-      `SELECT user_roles.*, users.email as email, users.display_name as display_name
+      `SELECT user_roles.*, users.email as email, users.display_name as display_name, people.name as person_name,
+              users.photo_key as photo_key
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
+       ${LINKED_PERSON}
        WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'admin'
        ORDER BY users.email`,
     )
-    .all<UserRoleRow & { email: string; display_name: string }>();
+    .all<UserRoleRow & PersonColumns>();
   return results;
 }
 
@@ -180,6 +184,8 @@ function likeLiteral(text: string): string {
 export interface NationalMember {
   user_id: string;
   display_name: string;
+  person_name: string | null;
+  photo_key: string | null;
   /** Null unless the caller asked for addresses — see listNationalMembers. */
   email: string | null;
   /** When their national grant was made: when they joined Sortition USA. */
@@ -206,8 +212,8 @@ export async function listNationalMembers(
   const columns = !search
     ? []
     : opts.withEmails
-      ? ["users.display_name", "users.email"]
-      : ["users.display_name"];
+      ? ["users.display_name", "people.name", "users.email"]
+      : ["users.display_name", "people.name"];
   const matches = columns.length
     ? `AND (${columns.map((column) => `${column} LIKE ? ESCAPE '\\'`).join(" OR ")})`
     : "";
@@ -216,11 +222,13 @@ export async function listNationalMembers(
   // One row past the page, to know whether there is more without counting.
   const { results } = await db
     .prepare(
-      `SELECT users.id AS user_id, users.display_name AS display_name,
+      `SELECT users.id AS user_id, users.display_name AS display_name, people.name AS person_name,
+              users.photo_key AS photo_key,
               ${opts.withEmails ? "users.email" : "NULL"} AS email,
               user_roles.created_at AS joined_at
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
+       ${LINKED_PERSON}
        WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'member' ${matches}
        ORDER BY user_roles.created_at DESC, user_roles.user_id
        LIMIT ?`,

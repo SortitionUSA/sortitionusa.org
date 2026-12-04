@@ -82,9 +82,21 @@ export interface UserRow {
   last_name: string;
   /** Their contact on the Squarespace site, once known — see src/lib/squarespace/contacts.ts. */
   squarespace_contact_id: string | null;
+  /** Their photo's key in the people-media bucket, or null for none — see src/lib/accounts/photos.ts. */
+  photo_key: string | null;
   created_at: string;
   last_login_at: string | null;
+  /**
+   * Not a column: the name of the leadership-page person linked to the
+   * account (people.user_id), or null. Every query reading accounts joins it
+   * in (lib/db/users.ts, ACCOUNTS), because displayNameOf names an account
+   * with no public name by it.
+   */
+  person_name: string | null;
 }
+
+/** What a listing joins in from `users` to show a person: their address (for those who may see it), names and photo. */
+export type PersonColumns = Pick<UserRow, "email" | "display_name" | "person_name" | "photo_key">;
 
 export interface SessionRow {
   id: string;

@@ -1,4 +1,5 @@
 import { displayNameOf } from "../accounts/profile";
+import { photoUrlOf } from "../accounts/photos";
 import type { ChapterRow, UserRow } from "../db/types";
 
 /**
@@ -117,11 +118,12 @@ export function cochairUserIds(chapter: ChapterRow): string[] {
 }
 
 /**
- * What to show for a chapter's co-chairs: their names in slot order, and how
- * many more there are that can't be named.
+ * What to show for a chapter's co-chairs: their names in slot order, each with
+ * the photo a member-linked one has, and how many more there are that can't
+ * be named.
  *
- * A member-linked slot resolves to that user's `display_name` and to nothing
- * else. Falling back to their email would publish a member's address to
+ * A member-linked slot resolves to that user's public name (displayNameOf —
+ * their `display_name`, or their leadership-page name) and to nothing else. Falling back to their email would publish a member's address to
  * anonymous visitors as a side effect of an admin picking them from a
  * dropdown, which is exactly what linking by account instead of by name is
  * meant to avoid. Such a member is counted in `others` instead — "Dana Ruiz
@@ -130,25 +132,25 @@ export function cochairUserIds(chapter: ChapterRow): string[] {
  * whose account has gone is neither; `ON DELETE SET NULL` is retiring it.
  */
 export interface CochairListing {
-  names: string[];
+  named: { name: string; photo: string | null }[];
   others: number;
 }
 
 export function describeCochairs(chapter: ChapterRow, usersById: Map<string, UserRow>): CochairListing {
-  const names: string[] = [];
+  const named: CochairListing["named"] = [];
   let unnamed = 0;
   for (const slot of COCHAIR_SLOTS) {
     const cochair = readCochair(chapter, slot);
     if (cochair.kind === "text") {
-      names.push(cochair.name);
+      named.push({ name: cochair.name, photo: null });
     } else if (cochair.kind === "member") {
       const user = usersById.get(cochair.userId);
       const displayName = displayNameOf(user);
-      if (displayName) names.push(displayName);
+      if (displayName) named.push({ name: displayName, photo: photoUrlOf(user) });
       else if (user) unnamed += 1;
     }
   }
-  return { names, others: names.length > 0 ? unnamed : 0 };
+  return { named, others: named.length > 0 ? unnamed : 0 };
 }
 
 /** "and one other", for the co-chairs a listing can count but not name. */

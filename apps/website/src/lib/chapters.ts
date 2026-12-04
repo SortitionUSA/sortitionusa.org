@@ -3,6 +3,8 @@
 // the moment it's saved, or at build time (./database.ts) for a page built ahead. Pages use only
 // `getChapters()`, `Chapter` and `levels`.
 
+import { accountPhotoUrl } from "./peopleMedia";
+
 // In the order the map legend shows them, as chapters (apps/chapters/src/lib/chapters/levels.ts)
 // names them.
 export const levels = ["Starting", "Established", "Leading", "Local Partner", "Not assessed"] as const;
@@ -42,7 +44,7 @@ export interface Chapter {
   // public map; its goal, co-chairs and links are for members.
   membersOnly: boolean;
   goal: string;
-  // A member co-chair linked to a person on the leadership page carries that person's photo.
+  // A member co-chair carries their account's photo (users.photo_key), as chapters shows it.
   cochairs: { name: string; photo: string | null }[];
   links: { label: string; url: string }[];
   site: string;
@@ -75,9 +77,9 @@ export interface ChapterRow {
 // reads no email; one with neither name isn't listed.
 const QUERY = `SELECT c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.goal, c.links,
   c.cochair_1_user_id, c.cochair_1_name, u1.display_name AS cochair_1_member,
-  p1.name AS cochair_1_person, p1.photo AS cochair_1_photo,
+  p1.name AS cochair_1_person, u1.photo_key AS cochair_1_photo,
   c.cochair_2_user_id, c.cochair_2_name, u2.display_name AS cochair_2_member,
-  p2.name AS cochair_2_person, p2.photo AS cochair_2_photo
+  p2.name AS cochair_2_person, u2.photo_key AS cochair_2_photo
 FROM chapters c
 LEFT JOIN users u1 ON u1.id = c.cochair_1_user_id
 LEFT JOIN users u2 ON u2.id = c.cochair_2_user_id
@@ -110,7 +112,7 @@ function cochair(row: ChapterRow, slot: 1 | 2): Chapter["cochairs"][number] | nu
     ? row[`cochair_${slot}_member`]?.trim() || row[`cochair_${slot}_person`]?.trim()
     : row[`cochair_${slot}_name`].trim();
   if (!name) return null;
-  return { name, photo: userId && photo ? `/people/${photo}` : null };
+  return { name, photo: userId ? accountPhotoUrl(photo) : null };
 }
 
 // Only links a chapter has marked public, and only https ones: anything unclear stays private,

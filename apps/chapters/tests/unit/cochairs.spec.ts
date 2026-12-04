@@ -50,8 +50,10 @@ function userRow(overrides: Partial<UserRow> = {}): UserRow {
     first_name: "",
     last_name: "",
     squarespace_contact_id: null,
+    photo_key: null,
     created_at: "2026-01-01 00:00:00",
     last_login_at: null,
+    person_name: null,
     ...overrides,
   };
 }
@@ -95,7 +97,7 @@ describe("the names a chapter shows for its co-chairs", () => {
     const chapter = chapterRow({ cochair_1_user_id: "user-7" });
     const users = new Map([["user-7", userRow({ id: "user-7", display_name: "Dana Ruiz" })]]);
 
-    expect(describeCochairs(chapter, users).names).toEqual(["Dana Ruiz"]);
+    expect(describeCochairs(chapter, users).named.map(({ name }) => name)).toEqual(["Dana Ruiz"]);
   });
 
   it("never falls back to a member's email address", () => {
@@ -105,26 +107,29 @@ describe("the names a chapter shows for its co-chairs", () => {
     const chapter = chapterRow({ cochair_1_user_id: "user-7" });
     const users = new Map([["user-7", userRow({ id: "user-7", display_name: "" })]]);
 
-    expect(describeCochairs(chapter, users).names).toEqual([]);
+    expect(describeCochairs(chapter, users).named.map(({ name }) => name)).toEqual([]);
   });
 
   it("shows nothing for a member whose account has gone", () => {
     const chapter = chapterRow({ cochair_1_user_id: "deleted-user" });
 
-    expect(describeCochairs(chapter, new Map()).names).toEqual([]);
+    expect(describeCochairs(chapter, new Map()).named.map(({ name }) => name)).toEqual([]);
   });
 
   it("keeps slot order and skips the gaps", () => {
     const chapter = chapterRow({ cochair_1_user_id: "user-7", cochair_2_name: "Sam Patel" });
     const users = new Map([["user-7", userRow({ id: "user-7", display_name: "Dana Ruiz" })]]);
 
-    expect(describeCochairs(chapter, users).names).toEqual(["Dana Ruiz", "Sam Patel"]);
+    expect(describeCochairs(chapter, users).named.map(({ name }) => name)).toEqual([
+      "Dana Ruiz",
+      "Sam Patel",
+    ]);
   });
 
   it("shows the second slot alone when the first is empty", () => {
-    expect(describeCochairs(chapterRow({ cochair_2_name: "Sam Patel" }), new Map()).names).toEqual([
-      "Sam Patel",
-    ]);
+    expect(
+      describeCochairs(chapterRow({ cochair_2_name: "Sam Patel" }), new Map()).named.map(({ name }) => name),
+    ).toEqual(["Sam Patel"]);
   });
 });
 
@@ -177,23 +182,37 @@ describe("co-chairs who can be counted but not named", () => {
     const chapter = chapterRow({ cochair_1_user_id: "user-7", cochair_2_name: "Sam Patel" });
 
     const listing = describeCochairs(chapter, new Map([["user-7", unnamed]]));
-    expect(listing).toEqual({ names: ["Sam Patel"], others: 1 });
+    expect(listing).toEqual({ named: [{ name: "Sam Patel", photo: null }], others: 1 });
     expect(othersPhrase(listing.others)).toBe("and one other");
   });
 
   it("are not counted alone, where 'one other' would have nothing to follow", () => {
     const chapter = chapterRow({ cochair_1_user_id: "user-7" });
 
-    expect(describeCochairs(chapter, new Map([["user-7", unnamed]]))).toEqual({ names: [], others: 0 });
+    expect(describeCochairs(chapter, new Map([["user-7", unnamed]]))).toEqual({ named: [], others: 0 });
   });
 
   it("don't include a slot whose account has gone", () => {
     const chapter = chapterRow({ cochair_1_user_id: "deleted-user", cochair_2_name: "Sam Patel" });
 
-    expect(describeCochairs(chapter, new Map())).toEqual({ names: ["Sam Patel"], others: 0 });
+    expect(describeCochairs(chapter, new Map())).toEqual({
+      named: [{ name: "Sam Patel", photo: null }],
+      others: 0,
+    });
   });
 
   it("add nothing to the line when there are none", () => {
     expect(othersPhrase(0)).toBe("");
+  });
+});
+
+describe("a co-chair's photo", () => {
+  it("is a linked member's, and a typed-in co-chair has none", () => {
+    const chapter = chapterRow({ cochair_1_user_id: "user-1", cochair_2_name: "Sam Patel" });
+    const dana = userRow({ display_name: "Dana Ruiz", photo_key: "users/dana.png" });
+    expect(describeCochairs(chapter, new Map([["user-1", dana]])).named).toEqual([
+      { name: "Dana Ruiz", photo: "/photos/users/dana.png" },
+      { name: "Sam Patel", photo: null },
+    ]);
   });
 });

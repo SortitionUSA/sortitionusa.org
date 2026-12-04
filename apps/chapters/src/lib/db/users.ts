@@ -3,16 +3,30 @@ import type { UserRow } from "./types";
 import { emailBlockAddresses, emailBlockKey } from "../accounts/blocks";
 import type { PersonName } from "../accounts/profile";
 
+/**
+ * How every query reading whole accounts reads them: with the linked
+ * person's name as `person_name` (see UserRow). At most one person links to
+ * an account (0016's unique index), so the join never repeats a row.
+ */
+const ACCOUNTS = "users LEFT JOIN people ON people.user_id = users.id";
+const ACCOUNT_COLUMNS = "users.*, people.name AS person_name";
+
+/** The same join, for a query that reads users alongside another table. */
+export const LINKED_PERSON = "LEFT JOIN people ON people.user_id = users.id";
+
 export async function getUserByEmail(db: D1Database, email: string): Promise<UserRow | null> {
   const row = await db
-    .prepare("SELECT * FROM users WHERE email = ?")
+    .prepare(`SELECT ${ACCOUNT_COLUMNS} FROM ${ACCOUNTS} WHERE users.email = ?`)
     .bind(email.toLowerCase())
     .first<UserRow>();
   return row ?? null;
 }
 
 export async function getUserById(db: D1Database, id: string): Promise<UserRow | null> {
-  const row = await db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first<UserRow>();
+  const row = await db
+    .prepare(`SELECT ${ACCOUNT_COLUMNS} FROM ${ACCOUNTS} WHERE users.id = ?`)
+    .bind(id)
+    .first<UserRow>();
   return row ?? null;
 }
 
@@ -44,7 +58,7 @@ export async function getUsersByIds(db: D1Database, ids: string[]): Promise<Map<
   if (ids.length === 0) return new Map();
   const placeholders = ids.map(() => "?").join(", ");
   const { results } = await db
-    .prepare(`SELECT * FROM users WHERE id IN (${placeholders})`)
+    .prepare(`SELECT ${ACCOUNT_COLUMNS} FROM ${ACCOUNTS} WHERE users.id IN (${placeholders})`)
     .bind(...ids)
     .all<UserRow>();
   return new Map(results.map((user) => [user.id, user]));
@@ -72,6 +86,25 @@ export async function setUserProfile(
     .run();
 }
 
+/**
+ * Sets or clears (null) the user's photo, answering the key it replaced, for
+ * the caller to discard. The read and the write are one batch, which D1 runs
+ * as a transaction, so two saves at once can't both answer the same old key
+ * and leave one upload orphaned. Scoped to one user id from the session, as
+ * above.
+ */
+export async function setUserPhotoKey(
+  db: D1Database,
+  userId: string,
+  key: string | null,
+): Promise<string | null> {
+  const [previous] = await db.batch<{ photo_key: string | null }>([
+    db.prepare("SELECT photo_key FROM users WHERE id = ?").bind(userId),
+    db.prepare("UPDATE users SET photo_key = ? WHERE id = ?").bind(key, userId),
+  ]);
+  return previous?.results[0]?.photo_key ?? null;
+}
+
 /** Records the user's Squarespace contact, or forgets it (null) once Squarespace has. */
 export async function setSquarespaceContactId(
   db: D1Database,
@@ -94,9 +127,9 @@ export async function listUsersByEmailKey(db: D1Database, key: string): Promise<
   const local = key.slice(0, key.lastIndexOf("@"));
   const { results } = await db
     .prepare(
-      `SELECT * FROM users
-       WHERE email IN (${addresses.map(() => "?").join(", ")}) OR (email >= ? AND email < ?)
-       ORDER BY email`,
+      `SELECT ${ACCOUNT_COLUMNS} FROM ${ACCOUNTS}
+       WHERE users.email IN (${addresses.map(() => "?").join(", ")}) OR (users.email >= ? AND users.email < ?)
+       ORDER BY users.email`,
     )
     .bind(...addresses, `${local}+`, `${local},`)
     .all<UserRow>();

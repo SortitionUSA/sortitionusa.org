@@ -62,6 +62,7 @@ by Miniflare.
 nvm use                    # Node from .nvmrc
 npm install
 npm run db:migrate:local   # applies migrations into .wrangler/state
+npm run media:seed:local   # the leadership photos 0025 gives linked accounts
 npm run dev                # http://localhost:4321
 ```
 
@@ -94,6 +95,7 @@ in any deployed environment.
 | `npm run dev`               | Astro dev server with real bindings via Miniflare                           |
 | `npm run preview`           | Build, then serve through `wrangler dev` (closer to prod)                   |
 | `npm run db:migrate:local`  | Apply migrations to the local Miniflare D1                                  |
+| `npm run media:seed:local`  | Fill the local people-media bucket from `packages/database/media`           |
 | `npm run lint` / `lint:fix` | ESLint + Prettier                                                           |
 | `npm run typecheck`         | `astro check` + `tsc --noEmit`                                              |
 | `npm run test:unit`         | Pure-function tests, no bindings                                            |

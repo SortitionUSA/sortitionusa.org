@@ -1,4 +1,5 @@
 import { getActiveChapterSlugs } from "../db/chapters";
+import { getUserRoles } from "../db/roles";
 import type { UserRoleRow } from "../db/types";
 import { can } from "../rbac/authorize";
 
@@ -9,8 +10,8 @@ import { can } from "../rbac/authorize";
  *
  * `groups` are MediaWiki user groups, and the wiki makes a login's groups
  * exactly these (PluggableAuth's group sync, in apps/wiki's
- * LocalSettings.php), so revoking a role here takes effect at the next wiki
- * login. `chapterIds` are the chapters whose section of the wiki they may
+ * LocalSettings.php), at sign-in and again every ten minutes at most while
+ * a session lasts, so revoking a role here reaches the wiki within that. `chapterIds` are the chapters whose section of the wiki they may
  * edit through a grant on that chapter. A global grant already covers every
  * chapter, and it arrives as `sysop`, which the wiki lets edit anything, so
  * it isn't spelled out per chapter.
@@ -50,4 +51,15 @@ export async function wikiGrant(db: D1Database, roles: UserRoleRow[]): Promise<W
 /** Whether the wiki should let them in at all: someone it gives no rights to has no business there. */
 export function hasWikiAccess(grant: WikiGrant): boolean {
   return grant.groups.length > 0 || grant.chapters.length > 0;
+}
+
+/**
+ * What someone may do on the wiki now, read afresh from their roles, or null
+ * if they may do nothing there — the one answer both the sign-in and the
+ * wiki's asking again (lib/oidc/provider.ts) give. A deleted account has no
+ * roles, so it is null too.
+ */
+export async function currentWikiGrant(db: D1Database, userId: string): Promise<WikiGrant | null> {
+  const grant = await wikiGrant(db, await getUserRoles(db, userId));
+  return hasWikiAccess(grant) ? grant : null;
 }

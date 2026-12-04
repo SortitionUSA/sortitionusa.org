@@ -2,8 +2,9 @@ import { personOf } from "../accounts/photos";
 import type { UserRow } from "../db/types";
 
 /**
- * A chapter's members as About shows them to other members: the portrait and
- * public name of everyone who hasn't opted out on /account
+ * A chapter's members as About shows them to whoever reads it (anyone, on a
+ * public chapter): the portrait and public name of everyone who hasn't opted
+ * out on /account
  * (`users.show_on_about`), and how many have. Those are counted, never named
  * — "and 3 more" — so the roster stays honest about the chapter's size
  * without saying who chose not to be listed.

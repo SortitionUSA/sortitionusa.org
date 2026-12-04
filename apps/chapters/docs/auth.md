@@ -405,14 +405,30 @@ request that does several separable things is checked for all of them, which is
 why the check helpers take either a single capability or a list — a list means
 _and_, never _or_.
 
-Four roles, mapped to capabilities in `lib/rbac/capabilities.ts`:
+Four roles, and the anonymous one everyone holds, mapped to capabilities in
+`lib/rbac/capabilities.ts`:
 
 | Role          | Chapter-scoped capabilities                                                                                                                                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.wiki.edit`                                             |
-| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.members.view`                                                                                                                                                              |
+| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`                                                                                                                                                                                      |
 | `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.content.edit`, `chapter.photo.manage`, `chapter.cochairs.assign`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.state.edit` |
-| `member`      | `chapter.members.view` — the roster on About, by name and photo — and membership itself, which is what members-only visibility checks                                                                                                                        |
+| `member`      | nothing inside the chapter — membership itself, which is what members-only visibility checks                                                                                                                                                                 |
+| `anonymous`   | `chapter.roster.view` — held by everyone, signed in or not, so by every role above too                                                                                                                                                                       |
+
+### The anonymous role
+
+What a visitor may do is in the table too, rather than being whatever a page
+forgot to check. `ANONYMOUS_ROLE_CAPABILITIES` is not a row in `user_roles`:
+`can` reads it for every caller, on every chapter, the way it reads a global
+grant. Today it holds one capability, `chapter.roster.view` — About's list of
+members who allow it (`users.show_on_about`), by name and photo. That is
+narrower than `chapter.members.view`, which is everyone holding a role,
+opted out or not, for the co-chair picker.
+
+Holding a capability doesn't open the page it is used on. A members-only
+chapter closes About to a visitor in the middleware, before the page asks
+anything, so there only members see the roster.
 
 ### A capability no chapter role holds
 

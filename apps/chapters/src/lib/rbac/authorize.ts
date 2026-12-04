@@ -1,6 +1,7 @@
 import type { UserRoleRow } from "../db/types";
 import {
   ADMIN_NAV_CAPABILITIES,
+  ANONYMOUS_ROLE_CAPABILITIES,
   CHAPTER_ROLE_CAPABILITIES,
   GLOBAL_ROLE_CAPABILITIES,
   type Capability,
@@ -29,6 +30,8 @@ interface Scope {
 }
 
 function holds(roles: UserRoleRow[], capability: Capability, scope: Scope): boolean {
+  // The anonymous role, which every caller holds — see ANONYMOUS_ROLE_CAPABILITIES.
+  if (ANONYMOUS_ROLE_CAPABILITIES.includes(capability)) return true;
   for (const r of roles) {
     if (r.chapter_id === null) {
       const globalCaps = GLOBAL_ROLE_CAPABILITIES[r.role] ?? [];

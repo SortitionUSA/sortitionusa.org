@@ -37,15 +37,15 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
 const isMember = hasChapterAccess(Astro.locals.roles, chapter.id);
 const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
 
-// Who belongs to a chapter is the members' to know, not the public's: joining
-// a public chapter isn't agreeing to be listed on its open About page. The
-// roster is chapter.members.view, which every chapter role holds — each
-// member by public name and photo only, never an address, and anyone who
-// opted out on /account counted rather than shown (describeRoster).
-const canSeeMembers = can(Astro.locals.roles, "chapter.members.view", { chapterId: chapter.id });
+// The chapter's members, by chapter.roster.view — which the anonymous role
+// holds, so anyone reading this page sees them: everyone, on a public
+// chapter. Each by public name and photo only, never an address, and anyone
+// who unticked "Show my chapter membership publicly" on /account counted
+// rather than shown (describeRoster).
+const canSeeRoster = can(Astro.locals.roles, "chapter.roster.view", { chapterId: chapter.id });
 const [cochairUsers, memberRows] = await Promise.all([
   getUsersByIds(env.DB, cochairUserIds(chapter)),
-  canSeeMembers ? listChapterMembers(env.DB, chapter.id) : [],
+  canSeeRoster ? listChapterMembers(env.DB, chapter.id) : [],
 ]);
 const roster = describeRoster(memberRows);
 const hiddenPhrase = hiddenMembersPhrase(roster);

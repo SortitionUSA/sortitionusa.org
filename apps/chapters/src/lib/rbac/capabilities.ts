@@ -66,6 +66,10 @@ export type Capability =
   // Three separate readings of the same roster, from least to most
   // disclosing: who is here, what they may do, and the address they never
   // chose. `chapter.emails.view` is the one an editor lacks.
+  //
+  // `chapter.roster.view` is narrower than all three: the members on About,
+  // only those who allow it (users.show_on_about), by name and photo.
+  | "chapter.roster.view"
   | "chapter.members.view"
   | "chapter.roles.view"
   | "chapter.emails.view"
@@ -225,17 +229,6 @@ const LEVEL_ASSESSMENT = ["chapter.level.edit"] as const satisfies readonly Capa
  */
 const CALENDAR_SUBSCRIPTION = ["chapter.calendar.subscribe"] as const satisfies readonly Capability[];
 
-/**
- * Seeing who else belongs: the roster on About, by public name and photo.
- *
- * Its own group for the same reason as the calendar: every chapter role holds
- * it, `member` included, since knowing who is in a chapter is part of being
- * in it. Admin and editor already hold it through PUBLIC_PAGE_EDITING. It is
- * the least disclosing of the roster's three readings — what each member may
- * do is `chapter.roles.view`, and their address `chapter.emails.view`.
- */
-const ROSTER_READING = ["chapter.members.view"] as const satisfies readonly Capability[];
-
 /** The chapter's own section of the wiki. */
 const WIKI_SECTION_EDITING = ["chapter.wiki.edit"] as const satisfies readonly Capability[];
 
@@ -264,13 +257,12 @@ const ALL_CHAPTER_CAPABILITIES = [
 // `.includes(capability)` for an arbitrary Capability.
 const CHAPTER_ROLES = {
   admin: [...ALL_CHAPTER_CAPABILITIES, ...CALENDAR_SUBSCRIPTION],
-  coordinator: [...EVENT_MANAGEMENT, ...CALENDAR_SUBSCRIPTION, ...ROSTER_READING],
+  coordinator: [...EVENT_MANAGEMENT, ...CALENDAR_SUBSCRIPTION],
   editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS, ...CALENDAR_SUBSCRIPTION],
   // `member` administers nothing in its own chapter. Belonging is what it
-  // records — what opens a members-only chapter (hasChapterAccess) — plus
-  // putting the chapter's meetings in your own calendar and seeing who else
-  // belongs.
-  member: [...CALENDAR_SUBSCRIPTION, ...ROSTER_READING],
+  // records — what opens a members-only chapter (hasChapterAccess) — and
+  // putting the chapter's meetings in your own calendar.
+  member: [...CALENDAR_SUBSCRIPTION],
 } satisfies Record<Role, readonly Capability[]>;
 
 export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = CHAPTER_ROLES;
@@ -356,6 +348,21 @@ const GLOBAL_ROLES = {
 export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[]>> = GLOBAL_ROLES;
 
 /**
+ * The anonymous role: what everyone holds, signed in or not, on every chapter
+ * — so what it holds, every other role holds too. It is not a row in
+ * user_roles; `can` reads it for every caller, answering the way a global
+ * grant does.
+ *
+ * Holding a capability is not reaching the page that uses it: a members-only
+ * chapter's About is closed to a visitor before anything here is asked
+ * (ANONYMOUS_CHAPTER_PAGES), so on such a chapter only its members see the
+ * roster.
+ */
+const ANONYMOUS_ROLE = ["chapter.roster.view"] as const satisfies readonly Capability[];
+
+export const ANONYMOUS_ROLE_CAPABILITIES: readonly Capability[] = ANONYMOUS_ROLE;
+
+/**
  * Every capability is granted to some role — checked by the compiler, because
  * it is a fact about these tables rather than about any behaviour, and the
  * place to catch it is where they are written.
@@ -368,7 +375,9 @@ export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[
  * `Exclude` names the offender in the error.
  */
 type GrantedCapability =
-  (typeof CHAPTER_ROLES)[Role][number] | (typeof GLOBAL_ROLES)[keyof typeof GLOBAL_ROLES][number];
+  | (typeof CHAPTER_ROLES)[Role][number]
+  | (typeof GLOBAL_ROLES)[keyof typeof GLOBAL_ROLES][number]
+  | (typeof ANONYMOUS_ROLE)[number];
 
 type AssertNever<T extends never> = T;
 export type NoUngrantedCapability = AssertNever<Exclude<Capability, GrantedCapability>>;

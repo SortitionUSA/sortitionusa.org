@@ -76,36 +76,31 @@ test("About on a chapter not taking members offers no way to join, and nothing i
   await context.close();
 });
 
-test("About shows a chapter's members to its members, by name and never by address, and to nobody else", async ({
+test("About shows a chapter's members to anyone, by name and never by address, unless they opt out", async ({
   browser,
 }) => {
-  // DC is public: anyone may read About, but only a member sees who belongs.
-  const anonymous = await chapterContext(browser, "dc");
-  const visitor = await anonymous.newPage();
-  await visitor.goto("/about");
-  await expect(visitor.locator(".cochairs")).toBeVisible();
-  await expect(visitor.locator(".members")).toHaveCount(0);
-  await anonymous.close();
-
-  // A plain member, who administers nothing here, still sees who belongs.
+  // A member joins DC; signupAs names every account it makes "Sam Signup".
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await signupAs(page, "roster-check@example.com", "/signup");
-  await page.goto("/about");
-  const members = page.locator(".members li");
-  // signupAs names every account it makes "Sam Signup", so other tests' sign-ups are here too, and
-  // the seed's unnamed admin and coordinator.
+
+  // DC is public, so a visitor reading About sees who belongs.
+  const anonymous = await chapterContext(browser, "dc");
+  const visitor = await anonymous.newPage();
+  await visitor.goto("/about");
+  const members = visitor.locator(".members li");
+  // Other tests' sign-ups are here too, and the seed's unnamed admin and coordinator.
   await expect(members.filter({ hasText: "Sam Signup" }).first().locator(".portrait")).toBeVisible();
   expect(await members.count()).toBeGreaterThanOrEqual(3);
   // Every member is named or read out as unnamed, and never by their address.
-  await expect(page.locator(".members")).not.toContainText("@");
-  await expect(page.locator(".members li > span:not(.portrait)")).toHaveCount(await members.count());
-  for (const unnamed of await page.locator(".members li > .visually-hidden").all()) {
+  await expect(visitor.locator(".members")).not.toContainText("@");
+  await expect(visitor.locator(".members li > span:not(.portrait)")).toHaveCount(await members.count());
+  for (const unnamed of await visitor.locator(".members li > .visually-hidden").all()) {
     await expect(unnamed).toHaveText(UNNAMED_MEMBER_LABEL);
   }
 
   // Shown until they say otherwise, on /account — and then counted, not shown.
-  await expect(page.locator(".members .more")).toHaveCount(0);
+  await expect(visitor.locator(".members .more")).toHaveCount(0);
   const listedCount = await members.count();
   await page.goto("/account");
   const showOnAbout = page.getByLabel("Show my chapter membership publicly");
@@ -115,18 +110,19 @@ test("About shows a chapter's members to its members, by name and never by addre
   await expect(page.locator("p[role=status]")).toContainText("Saved.");
   // The render answering the save shows it, not the session's snapshot from before.
   await expect(showOnAbout).not.toBeChecked();
-  await page.goto("/about");
+  await visitor.goto("/about");
   await expect(members).toHaveCount(listedCount - 1);
-  await expect(page.locator(".members .more")).toHaveText("and one more");
+  await expect(visitor.locator(".members .more")).toHaveText("and one more");
 
   // And back, leaving DC as the seed made it for every test after this one.
   await page.goto("/account");
   await showOnAbout.check();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(showOnAbout).toBeChecked();
-  await page.goto("/about");
+  await visitor.goto("/about");
   await expect(members).toHaveCount(listedCount);
-  await expect(page.locator(".members .more")).toHaveCount(0);
+  await expect(visitor.locator(".members .more")).toHaveCount(0);
 
+  await anonymous.close();
   await context.close();
 });

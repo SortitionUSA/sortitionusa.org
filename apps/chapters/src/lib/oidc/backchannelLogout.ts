@@ -116,6 +116,7 @@ export async function endClientSessions(
       const body = new URLSearchParams({ logout_token: await logoutToken(client, issuer, userId) });
       for (let attempt = 0; ; attempt++) {
         let status: number | null = null;
+        let error: string | undefined;
         try {
           const response = await deps.fetch(client.backchannelLogoutUri, {
             method: "POST",
@@ -125,13 +126,14 @@ export async function endClientSessions(
           });
           status = response.status;
           if (response.ok) return;
-        } catch {
+        } catch (thrown) {
           // Unreachable or timed out: worth another attempt.
+          error = thrown instanceof Error ? thrown.message : String(thrown);
         }
         const delay = RETRY_DELAYS_MS[attempt];
         const final = status !== null && status < 500 && !RETRYABLE_REFUSALS.has(status);
         if (final || delay === undefined) {
-          console.error(`Back-channel logout to ${client.id} failed`, { userId, status });
+          console.error(`Back-channel logout to ${client.id} failed`, { userId, status, error });
           return;
         }
         await deps.sleep(delay);

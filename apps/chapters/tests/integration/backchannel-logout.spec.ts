@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import {
   endClientSessions,
@@ -74,11 +74,21 @@ describe("back-channel logout", () => {
     expect(waited).toEqual([1_000, 4_000]);
   });
 
-  it("gives up after three attempts, without throwing", async () => {
+  it("gives up after three attempts, without throwing, and logs why", async () => {
     const user = await wikiUser("bcl-give-up@example.com");
     const { deps, sent } = deliveries(["unreachable", "unreachable", "unreachable", "unreachable"]);
-    await expect(endClientSessions(env, ISSUER, [user.id], deps)).resolves.toBeUndefined();
-    expect(sent).toHaveLength(3);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(endClientSessions(env, ISSUER, [user.id], deps)).resolves.toBeUndefined();
+      expect(sent).toHaveLength(3);
+      expect(logged).toHaveBeenCalledWith("Back-channel logout to wiki failed", {
+        userId: user.id,
+        status: null,
+        error: "fetch failed",
+      });
+    } finally {
+      logged.mockRestore();
+    }
   });
 
   it("asks again after a refusal that says to: a timeout, or too many at once", async () => {

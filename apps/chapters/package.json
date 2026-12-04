@@ -23,8 +23,8 @@
     "ci": "npm run lint && npm run typecheck && npm run test:unit && npm run test:integration && npm run build"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.2.5",
-    "astro": "^7.2.8",
+    "@astrojs/cloudflare": "^14.4.10",
+    "astro": "^7.4.14",
     "flatpickr": "^4.6.13",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-history": "^1.5.0",
@@ -54,10 +54,19 @@
     "vitest": "^4.1.11",
     "wrangler": "^4.126.0"
   },
+  "overrides": {
+    "@cloudflare/vitest-pool-workers": {
+      "sharp": "^0.35.5",
+      "undici": "7.30.2",
+      "ws": "^8.23.0",
+      "zod": "^4.6.6"
+    }
+  },
   "allowScripts": {
     "workerd@1.20260815.1": true,
-    "workerd@1.20260825.1": true,
+    "workerd@1.20261201.1": true,
     "esbuild@0.28.1": true,
+    "esbuild@0.28.2": true,
     "fsevents@2.3.3": true,
     "fsevents@2.3.2": true
   }

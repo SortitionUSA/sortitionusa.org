@@ -77,9 +77,7 @@ function noisePng(size: number): Buffer {
   ]);
 }
 
-test("a large photo is shrunk in the browser before it's sent, and refused without JavaScript", async ({
-  browser,
-}) => {
+test("a large photo is shrunk in the browser before it's sent", async ({ browser }) => {
   const big = noisePng(1024);
   expect(big.length).toBeGreaterThan(512 * 1024);
 
@@ -106,22 +104,7 @@ test("a large photo is shrunk in the browser before it's sent, and refused witho
   expect({ width, height }).toEqual({ width: 512, height: 512 });
   await context.close();
 
-  // A photo over the limit from a browser that runs no script reaches the
-  // server whole. Under the 1 MB Astro reads an action's body up to: wrangler
-  // dev's proxy dies answering a body it hasn't read, which production doesn't.
-  const heavy = noisePng(480);
-  expect(heavy.length).toBeGreaterThan(512 * 1024);
-  expect(heavy.length).toBeLessThan(1000 * 1000);
-  const noScript = await browser.newContext({
-    baseURL: originFor("dc"),
-    ignoreHTTPSErrors: true,
-    javaScriptEnabled: false,
-  });
-  const plain = await noScript.newPage();
-  await signupAs(plain, "avatar-noscript@example.com", "/signup");
-  await plain.goto("/account");
-  await plain.setInputFiles("#photo", { name: "camera.png", mimeType: "image/png", buffer: heavy });
-  await plain.getByRole("button", { name: "Upload" }).click();
-  await expect(plain.locator("p[role=alert]")).toContainText("Image must be 512 KB or smaller.");
-  await noScript.close();
+  // A browser without JavaScript sends the photo whole, and the server turns
+  // it away; that refusal is tested in tests/integration/user-photos.spec.ts,
+  // not here. Sending it here took wrangler dev down: see docs/testing.md.
 });

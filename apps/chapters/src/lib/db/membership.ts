@@ -1,5 +1,6 @@
 import { newId } from "../ids";
 import { grantStatements } from "./roles";
+import { LINKED_PERSON } from "./users";
 import { BlockedEmailError, emailBlockKey } from "../accounts/blocks";
 import type { MembershipRequestRow, PersonColumns } from "./types";
 
@@ -24,9 +25,11 @@ export async function listPendingMembershipRequests(
 ): Promise<(MembershipRequestRow & PersonColumns)[]> {
   const { results } = await db
     .prepare(
-      `SELECT membership_requests.*, users.email as email, users.display_name as display_name, users.photo_key as photo_key
+      `SELECT membership_requests.*, users.email as email, users.display_name as display_name, people.name as person_name,
+              users.photo_key as photo_key
        FROM membership_requests
        JOIN users ON users.id = membership_requests.user_id
+       ${LINKED_PERSON}
        WHERE membership_requests.chapter_id = ? AND membership_requests.status = 'pending'
        ORDER BY membership_requests.requested_at`,
     )

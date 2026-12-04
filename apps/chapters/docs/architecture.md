@@ -272,8 +272,8 @@ which `/account` says — because a co-chair's photo is on a public page.
 `<Portrait>` (packages/astro, the same one the website's people and co-chairs
 use) draws the photo on a logo dot, else the public name's initials, else a
 plain figure, and `theme/components/Person.astro` puts one beside a
-name. Initials come from `display_name` alone: never the private first and
-last name, never the address.
+name. Initials come from the public name alone (`displayNameOf`): never the
+private first and last name, never the address.
 
 Astro's `<Image />` is not used and the adapter's image service is set to
 `passthrough`, deliberately: Cloudflare Images is a paid product and there's no

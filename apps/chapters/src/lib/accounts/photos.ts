@@ -1,4 +1,4 @@
-import { displayNameOf } from "./profile";
+import { displayNameOf, type PublicNames } from "./profile";
 
 /**
  * An account's photo: an object in the shared people-media bucket, named by
@@ -37,7 +37,7 @@ export function ownsPhotoObject(key: string): boolean {
 }
 
 /** What <Person> draws for an account: its public name and photo, never its address. */
-export function personOf(user: { display_name: string; photo_key: string | null }) {
+export function personOf(user: PublicNames & { photo_key: string | null }) {
   return { name: displayNameOf(user), photo: photoUrlOf(user) };
 }
 

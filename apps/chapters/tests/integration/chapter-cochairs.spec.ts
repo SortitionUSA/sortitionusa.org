@@ -116,6 +116,42 @@ describe("co-chair slots", () => {
   });
 });
 
+describe("an account with no public name, on the leadership page", () => {
+  // The leadership page already names them, so chapters does too, wherever
+  // it names anyone — rather than counting them as "one other".
+  it("is named by the leadership page's name, and sorted with the named", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "cc-leader", displayName: "Leader" });
+    const ethan = await seedUser(env.DB, "leader-ethan@example.com");
+    const nameless = await seedUser(env.DB, "leader-nameless@example.com");
+    await seedRole(env.DB, nameless.id, chapter.id, "member");
+    await seedRole(env.DB, ethan.id, chapter.id, "member");
+    await env.DB.prepare(
+      "INSERT INTO people (id, name, section, position, user_id) VALUES ('cc-ethan', 'Ethan Example', 'staff', 9001, ?)",
+    )
+      .bind(ethan.id)
+      .run();
+    await updateChapterDesign(env.DB, chapter.id, {
+      cochairs: { 1: { kind: "member", userId: ethan.id }, 2: { kind: "member", userId: nameless.id } },
+    });
+
+    const row = await reload(chapter.id);
+    const users = await getUsersByIds(env.DB, cochairUserIds(row));
+    expect(describeCochairs(row, users)).toEqual({
+      named: [{ name: "Ethan Example", photo: null }],
+      others: 1,
+    });
+    expect((await listChapterMembers(env.DB, chapter.id)).map((user) => user.id)).toEqual([
+      ethan.id,
+      nameless.id,
+    ]);
+
+    // Their own public name, once they set one, wins.
+    await setUserDisplayName(env.DB, ethan.id, "Ethan E");
+    const renamed = await getUsersByIds(env.DB, [ethan.id]);
+    expect(describeCochairs(row, renamed).named[0]?.name).toBe("Ethan E");
+  });
+});
+
 describe("who a chapter may name as a co-chair", () => {
   it("accepts someone holding any role in this chapter", async () => {
     const chapter = await seedChapter(env.DB, { slug: "cc-member", displayName: "Member" });

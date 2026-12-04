@@ -53,6 +53,7 @@ function userRow(overrides: Partial<UserRow> = {}): UserRow {
     photo_key: null,
     created_at: "2026-01-01 00:00:00",
     last_login_at: null,
+    person_name: null,
     ...overrides,
   };
 }

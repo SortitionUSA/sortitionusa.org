@@ -3,7 +3,7 @@ import { actions } from "astro:actions";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
-import { MAX_DISPLAY_NAME_LENGTH, MAX_NAME_PART_LENGTH } from "../lib/accounts/profile";
+import { MAX_DISPLAY_NAME_LENGTH, MAX_NAME_PART_LENGTH, displayNameOf } from "../lib/accounts/profile";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
@@ -29,6 +29,9 @@ const saved = result?.data ?? null;
 const firstName = saved?.firstName ?? locals.user.first_name;
 const lastName = saved?.lastName ?? locals.user.last_name;
 const displayName = saved?.displayName ?? locals.user.display_name;
+// What a blank public name leaves them named by: their leadership-page name, if they have one.
+const personName = locals.user.person_name;
+const shownName = displayNameOf({ display_name: displayName, person_name: personName });
 // The same for the photo: either photo action's answer over the snapshot.
 const photoResult =
   Astro.getActionResult(actions.account.updatePhoto) ?? Astro.getActionResult(actions.account.removePhoto);
@@ -84,12 +87,17 @@ const error = result?.error ?? photoResult?.error;
             name="displayName"
             value={displayName}
             maxlength={MAX_DISPLAY_NAME_LENGTH}
-            placeholder="Dana Ruiz"
+            placeholder={personName ?? "Dana Ruiz"}
           />
           <Fragment slot="hint">
             Shown wherever you're named publicly — as a co-chair, for example — and your username on the
             Sortition USA wiki, which keeps the name it was first given. Your email address is never shown to
-            visitors. Leave this blank and you simply aren't named.
+            visitors.{" "}
+            {
+              personName
+                ? `Leave this blank and you're named as on the leadership page: ${personName}.`
+                : "Leave this blank and you simply aren't named."
+            }
           </Fragment>
         </Field>
         <Button type="submit">Save</Button>
@@ -99,7 +107,7 @@ const error = result?.error ?? photoResult?.error;
     <Card class="photo-card">
       <Heading level={2}>Photo</Heading>
       <div class="photo">
-        <Portrait name={displayName} photo={photoUrl} />
+        <Portrait name={shownName} photo={photoUrl} />
         <div class="photo-forms">
           <form
             method="POST"

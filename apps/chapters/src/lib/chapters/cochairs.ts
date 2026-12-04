@@ -122,8 +122,8 @@ export function cochairUserIds(chapter: ChapterRow): string[] {
  * the photo a member-linked one has, and how many more there are that can't
  * be named.
  *
- * A member-linked slot resolves to that user's `display_name` and to nothing
- * else. Falling back to their email would publish a member's address to
+ * A member-linked slot resolves to that user's public name (displayNameOf —
+ * their `display_name`, or their leadership-page name) and to nothing else. Falling back to their email would publish a member's address to
  * anonymous visitors as a side effect of an admin picking them from a
  * dropdown, which is exactly what linking by account instead of by name is
  * meant to avoid. Such a member is counted in `others` instead — "Dana Ruiz

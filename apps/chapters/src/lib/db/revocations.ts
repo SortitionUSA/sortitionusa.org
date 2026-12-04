@@ -33,12 +33,15 @@ export interface Revocation {
   id: string;
   /** The revoked account's name, or '' if it has none or is gone. */
   display_name: string;
+  /** The revoked account's linked person's name, as on UserRow. */
+  person_name: string | null;
   /** The revoked account's photo, or null if it has none or is gone. */
   photo_key: string | null;
   /** Null unless the caller may see addresses, as for the member list. */
   email: string | null;
   revoked_at: string;
   revoked_by_name: string;
+  revoked_by_person: string | null;
 }
 
 /**
@@ -54,13 +57,17 @@ export async function listStandingRevocations(
     .prepare(
       `SELECT membership_revocations.id AS id,
               COALESCE(revoked.display_name, '') AS display_name,
+              revoked_person.name AS person_name,
               revoked.photo_key AS photo_key,
               ${opts.withEmails ? "membership_revocations.email" : "NULL"} AS email,
               membership_revocations.revoked_at AS revoked_at,
-              COALESCE(revoker.display_name, '') AS revoked_by_name
+              COALESCE(revoker.display_name, '') AS revoked_by_name,
+              revoker_person.name AS revoked_by_person
        FROM membership_revocations
        LEFT JOIN users AS revoked ON revoked.id = membership_revocations.user_id
+       LEFT JOIN people AS revoked_person ON revoked_person.user_id = revoked.id
        LEFT JOIN users AS revoker ON revoker.id = membership_revocations.revoked_by
+       LEFT JOIN people AS revoker_person ON revoker_person.user_id = revoker.id
        WHERE membership_revocations.lifted_at IS NULL
        ORDER BY membership_revocations.revoked_at DESC, membership_revocations.id`,
     )

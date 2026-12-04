@@ -14,7 +14,12 @@ import { can, requireCapability } from "../../../lib/rbac/authorize";
 import { listNationalMembers, NATIONAL_MEMBER_PAGE_SIZE } from "../../../lib/db/roles";
 import { listStandingRevocations } from "../../../lib/db/revocations";
 import { planRevocation } from "../../../lib/accounts/revoke";
-import { displayNameOf, memberLabel, UNNAMED_MEMBER_LABEL } from "../../../lib/accounts/profile";
+import {
+  displayNameOf,
+  memberLabel,
+  UNNAMED_MEMBER_LABEL,
+  type PublicNames,
+} from "../../../lib/accounts/profile";
 import { formatStoredDay } from "../../../lib/time/stored";
 import Person from "../../../theme/components/Person.astro";
 import { personOf } from "../../../lib/accounts/photos";
@@ -58,7 +63,7 @@ const [listed, plan, blocks] = await Promise.all([
   revokeId ? planRevocation(env.DB, revokeId) : null,
   listStandingRevocations(env.DB, { withEmails }),
 ]);
-const label = (user: { email: string; display_name: string }) => memberLabel(user, { withEmail: withEmails });
+const label = (user: PublicNames & { email: string }) => memberLabel(user, { withEmail: withEmails });
 ---
 
 <GlobalLayout title="Members">
@@ -209,7 +214,12 @@ const label = (user: { email: string; display_name: string }) => memberLabel(use
                 </td>
                 {withEmails && <td>{block.email}</td>}
                 <td>{formatStoredDay(block.revoked_at)}</td>
-                <td>{displayNameOf({ display_name: block.revoked_by_name }) ?? UNNAMED_MEMBER_LABEL}</td>
+                <td>
+                  {displayNameOf({
+                    display_name: block.revoked_by_name,
+                    person_name: block.revoked_by_person,
+                  }) ?? UNNAMED_MEMBER_LABEL}
+                </td>
                 {canUnblock && (
                   <td>
                     <form method="POST" action={actions.globalAdmin.unblockAddress}>

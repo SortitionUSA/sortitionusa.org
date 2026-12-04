@@ -1,7 +1,7 @@
 /**
- * A stand-in for the Squarespace Contacts API, which every deployment but
- * production talks to (contacts.ts). It answers the calls chapters makes —
- * create, search, update — refusing what the real API documents refusing
+ * A stand-in for the Squarespace Contacts API, for the deployments without a
+ * key (contacts.ts says which). It answers the calls chapters makes — create,
+ * search, update — refusing what the real API documents refusing
  * (developers.squarespace.com/commerce-apis/contacts): no key, no
  * User-Agent, a missing field, an address already a contact (409). Empty
  * names are taken, as contacts.ts takes the real API to. It keeps its
@@ -97,5 +97,5 @@ export function createMockSquarespace() {
   };
 }
 
-/** The one every non-production deployment talks to. */
+/** The shared instance. */
 export const mockSquarespace = createMockSquarespace();

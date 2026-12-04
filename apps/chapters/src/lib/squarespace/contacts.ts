@@ -6,11 +6,12 @@ import { mockSquarespace } from "./mock";
 /**
  * Everyone who confirms a sign-up becomes a contact on the Squarespace site,
  * the mailing list (docs/auth.md, "Signing up"): made when they confirm their
- * address, with no names yet, and named when they become a member. Only
- * production reaches Squarespace; every other deployment — previews, staging,
- * local, the tests — talks to the mock in ./mock.ts, so a test sign-up never
- * lands in the real list. A DEPLOYMENT that isn't exactly "production" gets
- * the mock, so a typo fails safe.
+ * address, with no names yet, and named when they become a member.
+ *
+ * SQUARESPACE_API_KEY decides where that happens: a deployment with the
+ * secret reaches Squarespace, and one without talks to the mock in ./mock.ts.
+ * Production never gets the mock — a sign-up synced there would be lost with
+ * nothing to say so — and without its key syncs nobody, logging why.
  */
 
 export const SQUARESPACE_API_ORIGIN = "https://api.squarespace.com";
@@ -33,8 +34,9 @@ export interface Api {
 
 /** Where a deployment's requests go, and with what key; null for production without one. */
 export function squarespaceFor(env: Omit<SquarespaceEnv, "DB">): Api | null {
+  if (env.SQUARESPACE_API_KEY) return { deps: realDeliveryDeps, apiKey: env.SQUARESPACE_API_KEY };
   if (env.DEPLOYMENT !== "production") return { deps: mockDeps, apiKey: "mock" };
-  return env.SQUARESPACE_API_KEY ? { deps: realDeliveryDeps, apiKey: env.SQUARESPACE_API_KEY } : null;
+  return null;
 }
 
 /** One request to the Contacts API; null, logged, for one that failed. */

@@ -28,7 +28,7 @@ interface Env {
    * and absent where there is no wiki — see src/lib/oidc/clients.ts.
    */
   WIKI_OIDC_CLIENT_SECRET?: string;
-  /** Squarespace's API key, production's alone — see src/lib/squarespace/contacts.ts. */
+  /** Squarespace's API key — see src/lib/squarespace/contacts.ts. */
   SQUARESPACE_API_KEY?: string;
 }
 

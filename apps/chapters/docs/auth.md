@@ -168,9 +168,10 @@ joining:
   is found with a search and adopted. Patching it sends only names chapters
   has, and consent only to give it, never to take back one given elsewhere.
 
-Only production reaches Squarespace: every other deployment, the tests
-included, talks to an in-memory mock of the Contacts API
-(`lib/squarespace/mock.ts`), chosen by `DEPLOYMENT`.
+A deployment reaches Squarespace when it has `SQUARESPACE_API_KEY`, and
+otherwise talks to an in-memory mock of the Contacts API
+(`lib/squarespace/mock.ts`) — production aside, which never falls back to the
+mock. Setting the key: [environments.md](environments.md).
 
 ## Crossing subdomains: session alignment
 

@@ -22,21 +22,21 @@ The top level of `wrangler.jsonc` is neither — it is the local environment for
 
 Each deployed Worker resolves these at runtime:
 
-| Name                      | Kind       | Set by                                                      |
-| ------------------------- | ---------- | ----------------------------------------------------------- |
-| `DB`                      | D1 binding | `wrangler.jsonc`; database created in step 4                |
-| `CHAPTER_MEDIA`           | R2 binding | `wrangler.jsonc`; bucket created in step 4                  |
-| `ASSETS`                  | Assets     | `wrangler.jsonc`, served from `dist/client`                 |
-| `SESSION`                 | KV binding | injected by `@astrojs/cloudflare`; see the note below       |
-| `ROOT_DOMAIN`             | var        | `wrangler.jsonc`                                            |
-| `GLOBAL_ADMIN_SUBDOMAIN`  | var        | `wrangler.jsonc` (`chapters`)                               |
-| `RESEND_FROM_EMAIL`       | var        | `wrangler.jsonc`                                            |
-| `RESEND_FROM_NAME`        | var        | `wrangler.jsonc`; names the environment                     |
-| `RESEND_REPLY_TO_EMAIL`   | var        | optional; set in staging, unset elsewhere                   |
-| `RESEND_API_KEY`          | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc` |
-| `WIKI_ORIGIN`             | var        | `wrangler.jsonc`, staging and production only               |
-| `WIKI_OIDC_CLIENT_SECRET` | secret     | by hand, the same value as the wiki's; see below            |
-| `SQUARESPACE_API_KEY`     | secret     | by hand, production only; see below                         |
+| Name                      | Kind       | Set by                                                         |
+| ------------------------- | ---------- | -------------------------------------------------------------- |
+| `DB`                      | D1 binding | `wrangler.jsonc`; database created in step 4                   |
+| `CHAPTER_MEDIA`           | R2 binding | `wrangler.jsonc`; bucket created in step 4                     |
+| `ASSETS`                  | Assets     | `wrangler.jsonc`, served from `dist/client`                    |
+| `SESSION`                 | KV binding | injected by `@astrojs/cloudflare`; see the note below          |
+| `ROOT_DOMAIN`             | var        | `wrangler.jsonc`                                               |
+| `GLOBAL_ADMIN_SUBDOMAIN`  | var        | `wrangler.jsonc` (`chapters`)                                  |
+| `RESEND_FROM_EMAIL`       | var        | `wrangler.jsonc`                                               |
+| `RESEND_FROM_NAME`        | var        | `wrangler.jsonc`; names the environment                        |
+| `RESEND_REPLY_TO_EMAIL`   | var        | optional; set in staging, unset elsewhere                      |
+| `RESEND_API_KEY`          | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc`    |
+| `WIKI_ORIGIN`             | var        | `wrangler.jsonc`, staging and production only                  |
+| `WIKI_OIDC_CLIENT_SECRET` | secret     | by hand, the same value as the wiki's; see below               |
+| `SQUARESPACE_API_KEY`     | secret     | by hand; required in production, optional elsewhere; see below |
 
 > **Signing in to the wiki.** Chapters is the wiki's OpenID Connect provider
 > ([auth.md](auth.md#signing-in-to-the-wiki)), and the wiki is its client only
@@ -60,8 +60,20 @@ Each deployed Worker resolves these at runtime:
 > ```
 >
 > Without it, production logs an error at each sign-up and adds nobody. No
-> other environment needs one: previews, staging and local development talk to
-> a mock instead, so their sign-ups never reach the real contact list.
+> other environment needs one: without the key, previews, staging and local
+> development talk to a mock instead, so their sign-ups never reach the real
+> contact list. Setting the key on one — staging, say, to check the
+> integration before launch — sends its sign-ups to the real service, so to
+> the real list, until the secret is deleted again:
+>
+> ```sh
+> npx wrangler secret put SQUARESPACE_API_KEY --env staging
+> npx wrangler secret delete SQUARESPACE_API_KEY --env staging
+> ```
+>
+> Contacts made meanwhile stay in Squarespace until deleted there. A stored
+> contact id from the other side of a switch is one the service doesn't know;
+> the next sync of that person makes or adopts a contact afresh.
 
 > **The `SESSION` KV binding is not ours.** `@astrojs/cloudflare` enables Astro
 > sessions and injects a `SESSION` KV binding at build time — you will see it in

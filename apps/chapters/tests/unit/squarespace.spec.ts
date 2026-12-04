@@ -90,16 +90,22 @@ describe("deliverWithRetries", () => {
 });
 
 describe("squarespaceFor", () => {
-  it("reaches Squarespace from production alone, and only with its key", () => {
-    const live = squarespaceFor({ DEPLOYMENT: "production", SQUARESPACE_API_KEY: "real" });
-    expect(live?.deps).toBe(realDeliveryDeps);
-    expect(live?.apiKey).toBe("real");
-    expect(squarespaceFor({ DEPLOYMENT: "production" })).toBeNull();
+  it("reaches Squarespace from any deployment with a key", () => {
+    for (const DEPLOYMENT of ["production", "preview"]) {
+      const live = squarespaceFor({ DEPLOYMENT, SQUARESPACE_API_KEY: "real" });
+      expect(live?.deps).toBe(realDeliveryDeps);
+      expect(live?.apiKey).toBe("real");
+    }
   });
 
-  it("sends every other deployment to the mock, never with a real key", () => {
-    for (const DEPLOYMENT of ["preview", "staging", "local", "Production"]) {
-      const api = squarespaceFor({ DEPLOYMENT, SQUARESPACE_API_KEY: "real" });
+  it("never sends production to the mock: without its key, it syncs nobody", () => {
+    expect(squarespaceFor({ DEPLOYMENT: "production" })).toBeNull();
+    expect(squarespaceFor({ DEPLOYMENT: "production", SQUARESPACE_API_KEY: "" })).toBeNull();
+  });
+
+  it("sends every other deployment without a key to the mock", () => {
+    for (const DEPLOYMENT of ["staging", "Production"]) {
+      const api = squarespaceFor({ DEPLOYMENT });
       expect(api?.deps.fetch).toBe(mockSquarespace.fetch);
       expect(api?.apiKey).toBe("mock");
     }

@@ -67,13 +67,13 @@ describe("a chapter read from the database", () => {
     ]);
   });
 
-  it("gives a member co-chair linked to a person that person's photo, and their name if the account has none", () => {
+  it("gives a member co-chair their account's photo, and their linked person's name if the account has none", () => {
     const chapter = chapterFromRow({
       ...row,
       cochair_1_user_id: "user-1",
       cochair_1_member: "Ada Example",
       cochair_1_person: "Ada Lovelace Example",
-      cochair_1_photo: "ada-example.jpg",
+      cochair_1_photo: "people/ada-example.jpg",
       cochair_2_user_id: "user-2",
       cochair_2_member: "",
       cochair_2_person: "Grace Hopper Example",
@@ -85,8 +85,22 @@ describe("a chapter read from the database", () => {
     ]);
   });
 
+  it("shows a photo a co-chair uploaded on chapters where chapters does", () => {
+    const chapter = chapterFromRow({
+      ...row,
+      cochair_1_user_id: "user-1",
+      cochair_1_member: "Ada Example",
+      cochair_1_photo: "users/0a1b-2c.webp",
+    });
+    expect(chapter.cochairs).toEqual([{ name: "Ada Example", photo: "/photos/users/0a1b-2c.webp" }]);
+  });
+
   it("never gives a typed co-chair a photo", () => {
-    const chapter = chapterFromRow({ ...row, cochair_1_name: "Grace H", cochair_1_photo: "stray.jpg" });
+    const chapter = chapterFromRow({
+      ...row,
+      cochair_1_name: "Grace H",
+      cochair_1_photo: "people/stray.jpg",
+    });
     expect(chapter.cochairs).toEqual([{ name: "Grace H", photo: null }]);
   });
 

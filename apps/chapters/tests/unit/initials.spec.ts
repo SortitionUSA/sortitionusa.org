@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialsOf } from "@sortitionusa/astro/components/initials";
+import { initialsOf } from "@sortitionusa/astro/components/portrait";
 
 describe("initialsOf", () => {
   it.each([
@@ -20,7 +20,7 @@ describe("initialsOf", () => {
     expect(initialsOf("Émile")).toBe("É");
   });
 
-  it.each(["", "   ", "—", "(?)"])("gives nothing for %j, so the avatar shows its icon", (name) => {
+  it.each(["", "   ", "—", "(?)"])("gives nothing for %j, so the portrait shows its figure", (name) => {
     expect(initialsOf(name)).toBe("");
   });
 });

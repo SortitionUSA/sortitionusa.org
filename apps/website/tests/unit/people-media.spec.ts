@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { servePhoto, type Env } from "../../src/lib/peopleMedia";
+import { accountPhotoUrl, servePhoto, type Env } from "../../src/lib/peopleMedia";
 
 function bucket(objects: Record<string, { body: string; contentType?: string }>): R2Bucket {
   return {
@@ -58,7 +58,45 @@ describe("a photo", () => {
     expect(reads).toEqual([]);
   });
 
+  it("is served at /photos/users/<name> when someone uploaded it on chapters", async () => {
+    const response = await servePhoto(
+      get("/photos/users/0a1b-2c.webp"),
+      env({ "users/0a1b-2c.webp": { body: "webp", contentType: "image/webp" } }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("webp");
+  });
+
+  it("reads nothing else under /photos", async () => {
+    const reads: string[] = [];
+    const watched = env();
+    watched.PEOPLE_MEDIA = {
+      get: async (key: string) => (reads.push(key), null),
+    } as unknown as R2Bucket;
+    for (const path of [
+      "/photos/people/ada.jpg",
+      "/photos/users/a/b.jpg",
+      "/photos/users/a..b.jpg",
+      "/photos/x.jpg",
+    ]) {
+      expect((await servePhoto(get(path), watched)).status, path).toBe(404);
+    }
+    expect(reads).toEqual([]);
+  });
+
   it("answers only reads", async () => {
     expect((await servePhoto(get("/people/ada.jpg", "POST"), env())).status).toBe(405);
+  });
+});
+
+describe("an account's photo", () => {
+  it.each([
+    ["people/ada.jpg", "/people/ada.jpg"],
+    ["users/0a1b.png", "/photos/users/0a1b.png"],
+    [null, null],
+    ["users/../x.png", null],
+    ["chapters/dc/x.png", null],
+  ])("at %j is shown from %j", (key, url) => {
+    expect(accountPhotoUrl(key)).toBe(url);
   });
 });

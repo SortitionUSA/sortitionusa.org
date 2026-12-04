@@ -1,5 +1,6 @@
 // The people's photos, out of the shared PEOPLE_MEDIA bucket: what
-// src/pages/people/[photo].ts answers every /people/ request with.
+// src/pages/people/[photo].ts answers every /people/ request with, and
+// src/pages/photos/users/[photo].ts every uploaded account photo's.
 
 export interface Env {
   PEOPLE_MEDIA: R2Bucket;
@@ -8,6 +9,30 @@ export interface Env {
 // The shape the people table's CHECK admits for `photo`, so a path that names
 // no row's photo is refused before it costs a bucket read.
 const PHOTO = /^\/people\/[a-z0-9][a-z0-9.-]*\.[a-z]+$/;
+
+// A photo someone uploaded to their account on chapters, at users/<name> in the
+// same bucket: the shape users.photo_key's CHECK (migration 0025) admits for one,
+// served here at /photos/users/<name>, the path chapters serves it at.
+const UPLOAD = /^\/photos\/users\/[a-z0-9][a-z0-9.-]*\.[a-z][a-z0-9.-]*$/;
+
+/** The bucket key a request names, or null for a path no photo could have. */
+function keyFor(pathname: string): string | null {
+  if (pathname.includes("..")) return null;
+  if (PHOTO.test(pathname)) return pathname.slice(1);
+  if (UPLOAD.test(pathname)) return pathname.slice("/photos/".length);
+  return null;
+}
+
+/**
+ * Where this site shows an account's photo, from its users.photo_key: a
+ * leadership photo (`people/…`) where the leadership page shows it, an upload
+ * (`users/…`) under /photos. Null for none, or a key of neither shape.
+ */
+export function accountPhotoUrl(key: string | null): string | null {
+  if (!key) return null;
+  const path = key.startsWith("people/") ? `/${key}` : `/photos/${key}`;
+  return keyFor(path) ? path : null;
+}
 
 // Only the types the seed and any upload are allowed to store. Anything else
 // in the bucket is downloaded, never rendered from this origin.
@@ -20,9 +45,10 @@ export async function servePhoto(request: Request, env: Env): Promise<Response> 
     return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
   }
   const { pathname } = new URL(request.url);
-  if (!PHOTO.test(pathname)) return notFound();
+  const key = keyFor(pathname);
+  if (!key) return notFound();
 
-  const object = await env.PEOPLE_MEDIA.get(pathname.slice(1));
+  const object = await env.PEOPLE_MEDIA.get(key);
   if (!object) return notFound();
 
   const storedType = object.httpMetadata?.contentType ?? "";

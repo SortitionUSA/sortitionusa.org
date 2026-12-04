@@ -1,0 +1,113 @@
+---
+import { dotColor, dotIndexOf, initialsOf } from "./portrait";
+
+/**
+ * A person's picture on a dot like the ones in the logo: their photo, or else
+ * whatever is passed in (an icon, say), or else their name's initials, or
+ * else a plain figure for someone with no name to show.
+ *
+ * It sits beside the name, never instead of it, so it is hidden from
+ * assistive technology: reading "D R, Dana Ruiz" says nothing the name
+ * doesn't. The initials are drawn by CSS from an attribute rather than
+ * written as text, so they aren't part of the text either — copying
+ * "Dana Ruiz" doesn't copy "DRDana Ruiz". Something that shows the portrait
+ * alone — a header link — labels the thing it is inside.
+ *
+ * `name` is the one the page may show: whatever initials come from it are as
+ * public as the name. `index` picks the dot's color group, for a series of
+ * portraits side by side; without it the name picks, so a person's dot is the
+ * same color wherever they're named. `crop` optionally overrides which part
+ * of the photo shows, as an object-position value. `size` is "large" for a
+ * portrait that stands on its own, "small" for a name in a list, or "inline",
+ * scaled to the text it sits in.
+ */
+interface Props {
+  name?: string | null;
+  photo?: string | null;
+  crop?: string | null;
+  index?: number;
+  size?: "large" | "small" | "inline";
+  class?: string;
+}
+
+const { name, photo, crop, index, size = "large", class: className } = Astro.props;
+const initials = name ? initialsOf(name) : "";
+const dot = dotColor(index ?? dotIndexOf(name ?? ""));
+const hasSlot = Astro.slots.has("default");
+---
+
+<span class:list={["portrait", size, className]} style={dot} aria-hidden="true">
+  {
+    photo ? (
+      <img
+        src={photo}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        style={crop ? `object-position: ${crop}` : undefined}
+      />
+    ) : hasSlot ? (
+      <slot />
+    ) : initials ? (
+      <span class="initials" data-initials={initials} />
+    ) : (
+      <svg viewBox="0 0 24 24" focusable="false">
+        <circle cx="12" cy="9" r="4" />
+        <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" />
+      </svg>
+    )
+  }
+</span>
+
+<style>
+  /* Everything inside is in proportion to --size: the ring of dot around a
+     photo, the icon, the initials. */
+  .portrait {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--size);
+    height: var(--size);
+    padding: calc(var(--size) * 0.0875);
+    border-radius: 50%;
+    background: var(--dot);
+    color: var(--white);
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: middle;
+  }
+
+  .large {
+    --size: 10rem;
+  }
+
+  .small {
+    --size: 3rem;
+  }
+
+  .inline {
+    --size: 1.75em;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center 20%;
+  }
+
+  /* The figure, or an icon passed in. */
+  .portrait > :global(svg) {
+    width: 58%;
+    height: 58%;
+    fill: currentColor;
+  }
+
+  .initials::before {
+    content: attr(data-initials);
+    font-size: calc(var(--size) * 0.4);
+  }
+</style>

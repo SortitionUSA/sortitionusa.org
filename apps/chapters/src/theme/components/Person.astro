@@ -1,14 +1,14 @@
 ---
-import Avatar from "@sortitionusa/astro/components/Avatar.astro";
+import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 
 /**
- * A person as the app names them: their avatar, then `label` — what the page
+ * A person as the app names them: their portrait, then `label` — what the page
  * may say about them, which for an admin can include their address. Without
- * a label, the avatar alone, for something that labels it itself.
+ * a label, the portrait alone, for something that labels it itself.
  *
- * `name` is what the avatar's initials come from, and only ever the public
+ * `name` is what the portrait's initials come from, and only ever the public
  * name: an address, or the stand-in for someone unnamed, isn't a name to take
- * letters from. Null shows the avatar's plain figure. For an account,
+ * letters from. Null shows the portrait's plain figure. For an account,
  * personOf(user) gives both.
  */
 interface Props {
@@ -21,7 +21,7 @@ const { name, photo, label } = Astro.props;
 ---
 
 <span class="person">
-  <Avatar name={name} photo={photo} />
+  <Portrait name={name} photo={photo} size="inline" />
   {label && <span>{label}</span>}
 </span>
 

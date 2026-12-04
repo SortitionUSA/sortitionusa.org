@@ -146,7 +146,8 @@ Chapters binds the bucket too, for account photos: `users.photo_key` names
 either a photo uploaded on chapters' `/account`, at `users/<random>.<ext>`, or
 a person's photo at `people/<photo>` for an account linked to that person
 (`0025`). Chapters deletes only under `users/`; `people/` stays the website's
-to change.
+to change. The website's chapters page shows a co-chair's `photo_key` too,
+serving an upload at `/photos/users/<name>`.
 
 ## Resetting the preview data
 

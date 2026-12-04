@@ -36,7 +36,7 @@ test("a co-chair is picked from one dropdown, which asks for a name only when na
   await page.goto("/about");
   await expect(page.locator(".cochairs li")).toHaveText(["Jane Doe", "and one other"]);
   // Beside the name, drawn from it, and not part of its text (above).
-  await expect(page.locator(".cochairs li .avatar .initials")).toHaveAttribute("data-initials", "JD");
+  await expect(page.locator(".cochairs li .portrait .initials")).toHaveAttribute("data-initials", "JD");
   await page.goto("/");
   await expect(page.locator(".chapter-facts")).toContainText("Co-chairs: Jane Doe and one other");
 

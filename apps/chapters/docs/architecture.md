@@ -269,8 +269,9 @@ every host is safe are in `lib/accounts/photos.ts` and
 
 An upload is unlisted rather than private — anyone with the URL can see it,
 which `/account` says — because a co-chair's photo is on a public page.
-`<Avatar>` (packages/astro) draws the photo, else the public name's initials,
-else a plain figure, and `theme/components/Person.astro` puts one beside a
+`<Portrait>` (packages/astro, the same one the website's people and co-chairs
+use) draws the photo on a logo dot, else the public name's initials, else a
+plain figure, and `theme/components/Person.astro` puts one beside a
 name. Initials come from `display_name` alone: never the private first and
 last name, never the address.
 

@@ -8,7 +8,7 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
-import Avatar from "@sortitionusa/astro/components/Avatar.astro";
+import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "../lib/r2/imageType";
 import { photoUrlOf } from "../lib/accounts/photos";
 
@@ -99,7 +99,7 @@ const error = result?.error ?? photoResult?.error;
     <Card class="photo-card">
       <Heading level={2}>Photo</Heading>
       <div class="photo">
-        <Avatar name={displayName} photo={photoUrl} size="large" />
+        <Portrait name={displayName} photo={photoUrl} />
         <div class="photo-forms">
           <form
             method="POST"

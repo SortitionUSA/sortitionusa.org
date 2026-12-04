@@ -36,7 +36,7 @@ const name = chapter?.display_name ?? "Sortition USA";
 let intro =
   "Enter your email to become a member of Sortition USA. You can join a local chapter now or later.";
 if (chapter?.requires_approval) {
-  intro = "Enter your email to request to join. An organizer will review your request.";
+  intro = `Enter your email to become a member of Sortition USA and ask to join ${chapter.display_name}. An organizer will review your request.`;
 } else if (chapter) {
   intro = "Enter your email to join — you'll be a member right away.";
 }

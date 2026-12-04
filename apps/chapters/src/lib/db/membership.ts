@@ -59,3 +59,18 @@ export async function decideMembershipRequest(
 
   return row ?? null;
 }
+
+/** Denies every request someone still has open, in every chapter; see revokeMembership. */
+export function denyPendingRequestsStatement(
+  db: D1Database,
+  userId: string,
+  decidedBy: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE membership_requests
+       SET status = 'denied', decided_at = datetime('now'), decided_by = ?
+       WHERE user_id = ? AND status = 'pending'`,
+    )
+    .bind(decidedBy, userId);
+}

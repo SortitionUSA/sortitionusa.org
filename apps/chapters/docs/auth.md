@@ -137,12 +137,14 @@ With a chapter, on redemption the chapter must still be active and accepting
 members, then either:
 
 - `requires_approval = 0` → the user is granted the `member` role immediately, or
-- `requires_approval = 1` → a row lands in `membership_requests` and the user is
-  sent to the chapter's `/signup/pending`. A chapter admin approves it from
-  `/admin/roles`, which grants `member`.
+- `requires_approval = 1` → the user is made a national member at once —
+  joining Sortition USA isn't the chapter's to approve — a row lands in
+  `membership_requests`, and the user is sent to the chapter's
+  `/signup/pending`. A chapter admin approves it from `/admin/roles`, which
+  grants `member`.
 
 An approved signup is handed to the chapter with a handoff like any other
-login. A _pending_ one isn't: with no role yet there is no handoff to mint and
+login. A _pending_ one isn't: with no role on the chapter yet there is no handoff to mint and
 nothing a session there would unlock, so the visitor is simply sent to the
 chapter's pending page, which is public.
 
@@ -481,10 +483,27 @@ nothing else, and in particular no chapter capability, since a global grant
 answers chapter questions for every chapter; a national member is in no
 chapter until they join one.
 
+Global admins see national members at `/admin/members` on the global host,
+newest first, searchable by name — and by address only for a reader holding
+`global.members.emails.view`, since matching on an address they can't see
+would disclose it. The page is gated on `global.members.view`, and the
+address column and the revoke control on their own capabilities, so a reader
+ever given one without the others sees the part they may see. Revoking
+(`global.members.revoke`) deletes the national grant and every chapter grant
+in one batch, and denies any request still pending: anything left behind would
+re-admit them, because every chapter grant brings a national one. A global
+`admin` grant is authority rather than membership and stays, for the global
+roles page to revoke. The page asks before it revokes, naming each chapter
+role the person loses and any chapter left without an admin. Revoking is not
+a ban: the person can sign up again, and nothing records that they were
+revoked. It doesn't reach a wiki session already open either, which keeps
+its groups until the wiki asks again.
+
 Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.rename`, `global.chapters.remove`,
 `global.chapters.reactivate`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
+`global.members.view`, `global.members.emails.view`, `global.members.revoke`,
 `global.wiki.edit`, `global.wiki.administer` — **and every chapter
 capability**, written out
 in `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant

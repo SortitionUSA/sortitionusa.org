@@ -156,9 +156,11 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
 
   const user = await findOrCreateUser(db, tokenRow.email);
   await markUserLoggedIn(db, user.id);
+  // Every sign-up joins Sortition USA, whatever a chapter decides — an
+  // applicant waiting on one's approval included.
+  await grantRole(db, user.id, null, "member", null);
 
   if (!chapter) {
-    await grantRole(db, user.id, null, "member", null);
     return { outcome: "signed_up", user, chapterId: null, returnChapterId: null, membershipPending: false };
   }
 

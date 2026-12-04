@@ -45,6 +45,14 @@ export type Capability =
   | "global.admins.revoke"
   | "global.chapters.roles.grant"
   | "global.chapters.roles.revoke"
+  // -- Global host: national members ----------------------------------------
+  // The list of everyone who belongs to Sortition USA. Reading it, reading the
+  // addresses on it, and ending someone's membership are three things, named
+  // apart for the reason the chapter roster's are: an address is the one
+  // piece of identity a member never chose to publish.
+  | "global.members.view"
+  | "global.members.emails.view"
+  | "global.members.revoke"
   // -- The wiki (apps/wiki) ---------------------------------------------------
   // Asked when the wiki logs someone in through chapters (src/lib/oidc), and
   // carried to it as the groups that person gets there. Editing the wiki's
@@ -271,6 +279,19 @@ const AUTHORITY_GRANTING = [
 ] as const satisfies readonly Capability[];
 
 /**
+ * The national member list, and ending a membership on it. Revoking takes
+ * someone out of every chapter too, since every chapter member is a national
+ * member — so it is a global capability, held where every chapter's roles are.
+ */
+const MEMBER_ADMINISTRATION = [
+  "global.members.view",
+  "global.members.revoke",
+] as const satisfies readonly Capability[];
+
+/** Reading national members' addresses; see ADDRESS_DISCLOSURE for why it stands apart. */
+const MEMBER_ADDRESS_DISCLOSURE = ["global.members.emails.view"] as const satisfies readonly Capability[];
+
+/**
  * The wiki's general pages, which every national member writes. A section
  * only some of them may write — admins and editors, say — would be a
  * capability of its own beside this one, not a narrowing of it.
@@ -301,6 +322,8 @@ const GLOBAL_ROLES = {
   admin: [
     ...CHAPTER_REGISTRY,
     ...AUTHORITY_GRANTING,
+    ...MEMBER_ADMINISTRATION,
+    ...MEMBER_ADDRESS_DISCLOSURE,
     ...WIKI_EDITING,
     ...WIKI_ADMINISTRATION,
     ...ALL_CHAPTER_CAPABILITIES,

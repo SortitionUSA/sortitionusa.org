@@ -1,6 +1,5 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { createMembershipRequest } from "../../src/lib/db/membership";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { createCookieJar, fakeContext } from "../helpers/fakeContext";
 import { GET as authorizeRoute } from "../../src/pages/api/oidc/authorize";
@@ -9,7 +8,7 @@ import { POST as verifyRoute } from "../../src/pages/api/auth/verify";
 import { handleOidcProviderRequest } from "../../src/lib/oidc/provider";
 import { generateToken, hashToken, toBase64Url } from "../../src/lib/auth/tokens";
 import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
-import { getUserRoles, revokeRole } from "../../src/lib/db/roles";
+import { getUserRoles, revokeMembership, revokeRole } from "../../src/lib/db/roles";
 import type { UserRow } from "../../src/lib/db/types";
 
 /**
@@ -168,11 +167,12 @@ describe("the authorization endpoint", () => {
   });
 
   it("turns away someone the wiki gives no rights, though they have an account", async () => {
-    // Every member is a national member, who edits the wiki; someone still
-    // waiting on a chapter's approval is not a member of anything yet.
-    const chapter = await seedChapter(env.DB, { slug: "oidc-pending", displayName: "Pending Chapter" });
-    const applicant = await seedUser(env.DB, "oidc-applicant@example.com");
-    await createMembershipRequest(env.DB, applicant.id, chapter.id);
+    // Every member is a national member, who edits the wiki; someone whose
+    // membership was revoked keeps their account and nothing else.
+    const chapter = await seedChapter(env.DB, { slug: "oidc-revoked", displayName: "Revoked Chapter" });
+    const applicant = await seedUser(env.DB, "oidc-revoked@example.com");
+    await seedRole(env.DB, applicant.id, chapter.id, "member");
+    await revokeMembership(env.DB, applicant.id, applicant.id);
     const res = await authorize(authorizeUrl(), applicant);
     expect(new URL(res.headers.get("location")!).searchParams.get("error")).toBe("access_denied");
   });

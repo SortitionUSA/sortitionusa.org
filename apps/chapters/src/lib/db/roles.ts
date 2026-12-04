@@ -1,4 +1,5 @@
 import { newId } from "../ids";
+import { denyPendingRequestsStatement } from "./membership";
 import type { Role, UserRoleRow, UserRow } from "./types";
 
 export async function getUserRoles(db: D1Database, userId: string): Promise<UserRoleRow[]> {
@@ -125,4 +126,133 @@ export async function revokeRole(
     )
     .bind(...(chapterId ? [userId, chapterId, role] : [userId, role]))
     .run();
+}
+
+export interface NationalMember {
+  user_id: string;
+  display_name: string;
+  /** Null unless the caller asked for addresses — see listNationalMembers. */
+  email: string | null;
+  /** When their national grant was made: when they joined Sortition USA. */
+  joined_at: string;
+}
+
+/** The most rows the member list shows at once; a search narrows it. */
+export const NATIONAL_MEMBER_PAGE_SIZE = 100;
+
+/** `text` as a literal LIKE pattern, so `%` and `_` in a search match themselves. */
+function likeContaining(text: string): string {
+  return `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
+/** National members, newest first, with or without their addresses (see listNationalMembers). */
+async function queryNationalMembers(
+  db: D1Database,
+  where: { sql: string; binds: unknown[] },
+  withEmails: boolean,
+  limit: number,
+): Promise<NationalMember[]> {
+  // Every interpolated fragment is chosen from literals, never from input.
+  const { results } = await db
+    .prepare(
+      `SELECT users.id AS user_id, users.display_name AS display_name,
+              ${withEmails ? "users.email" : "NULL"} AS email,
+              user_roles.created_at AS joined_at
+       FROM user_roles
+       JOIN users ON users.id = user_roles.user_id
+       WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'member' ${where.sql}
+       ORDER BY user_roles.created_at DESC, user_roles.user_id
+       LIMIT ?`,
+    )
+    .bind(...where.binds, limit)
+    .all<NationalMember>();
+  return results;
+}
+
+/**
+ * A page of national members, most recently joined first, optionally
+ * narrowed by a search, and whether there are more than the page holds.
+ *
+ * `withEmails` is the caller's `global.members.emails.view` answer, and it
+ * governs the search as well as the column: matching on addresses the reader
+ * may not see would tell them whose address it is, one guess at a time. So
+ * without it the address is neither returned nor searched.
+ */
+export async function listNationalMembers(
+  db: D1Database,
+  opts: { search: string; withEmails: boolean },
+): Promise<{ members: NationalMember[]; more: boolean }> {
+  const search = opts.search.trim();
+  const columns = !search
+    ? []
+    : opts.withEmails
+      ? ["users.display_name", "users.email"]
+      : ["users.display_name"];
+  const where = {
+    sql: columns.length
+      ? `AND (${columns.map((column) => `${column} LIKE ? ESCAPE '\\'`).join(" OR ")})`
+      : "",
+    binds: columns.map(() => likeContaining(search)),
+  };
+  // One past the page, to know whether there is more without counting.
+  const rows = await queryNationalMembers(db, where, opts.withEmails, NATIONAL_MEMBER_PAGE_SIZE + 1);
+  return { members: rows.slice(0, NATIONAL_MEMBER_PAGE_SIZE), more: rows.length > NATIONAL_MEMBER_PAGE_SIZE };
+}
+
+/** One national member, as listNationalMembers would show them, or null if they aren't one. */
+export async function getNationalMember(
+  db: D1Database,
+  userId: string,
+  opts: { withEmails: boolean },
+): Promise<NationalMember | null> {
+  const [member] = await queryNationalMembers(
+    db,
+    { sql: "AND users.id = ?", binds: [userId] },
+    opts.withEmails,
+    1,
+  );
+  return member ?? null;
+}
+
+export interface ChapterGrantHeld {
+  chapter_name: string;
+  role: Role;
+  /** This grant is the chapter's only admin: revoking it leaves the chapter none. */
+  sole_admin: 0 | 1;
+}
+
+/** Every chapter grant someone holds — what revoking their membership takes away. */
+export async function listChapterGrantsHeld(db: D1Database, userId: string): Promise<ChapterGrantHeld[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT chapters.display_name AS chapter_name, user_roles.role AS role,
+              (user_roles.role = 'admin' AND (
+                SELECT COUNT(*) FROM user_roles AS admins
+                WHERE admins.chapter_id = user_roles.chapter_id AND admins.role = 'admin'
+              ) = 1) AS sole_admin
+       FROM user_roles
+       JOIN chapters ON chapters.id = user_roles.chapter_id
+       WHERE user_roles.user_id = ?
+       ORDER BY chapters.display_name, user_roles.role`,
+    )
+    .bind(userId)
+    .all<ChapterGrantHeld>();
+  return results;
+}
+
+/**
+ * Ends someone's membership of Sortition USA: their national grant and every
+ * chapter grant with it, and every request they still have open — in one
+ * batch, since anything left behind would re-admit them: every chapter grant,
+ * including one an approval makes, brings a national grant with it. A global
+ * `admin` grant is authority rather than membership, and is left to the
+ * global roles page.
+ */
+export async function revokeMembership(db: D1Database, userId: string, revokedBy: string): Promise<void> {
+  await db.batch([
+    db
+      .prepare("DELETE FROM user_roles WHERE user_id = ? AND (chapter_id IS NOT NULL OR role = 'member')")
+      .bind(userId),
+    denyPendingRequestsStatement(db, userId, revokedBy),
+  ]);
 }

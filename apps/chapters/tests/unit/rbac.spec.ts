@@ -37,6 +37,13 @@ describe("can", () => {
     expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(true);
   });
 
+  it("gives a chapter admin nothing on the national member list", () => {
+    const roles = [role({ chapter_id: "c1", role: "admin" }), role({ chapter_id: null, role: "member" })];
+    expect(can(roles, "global.members.view", { chapterId: "c1" })).toBe(false);
+    expect(can(roles, "global.members.emails.view", { chapterId: "c1" })).toBe(false);
+    expect(can(roles, "global.members.revoke", { chapterId: "c1" })).toBe(false);
+  });
+
   it("does not leak a chapter admin's capabilities to a different chapter", () => {
     const roles = [role({ chapter_id: "c1", role: "admin" })];
     expect(can(roles, "chapter.roles.grant", { chapterId: "c2" })).toBe(false);
@@ -77,6 +84,9 @@ describe("can", () => {
 
   it("gives a global admin every capability on every chapter", () => {
     const roles = [role({ chapter_id: null, role: "admin" })];
+    expect(can(roles, ["global.members.view", "global.members.emails.view", "global.members.revoke"])).toBe(
+      true,
+    );
     expect(can(roles, "chapter.roles.grant", { chapterId: "any-chapter" })).toBe(true);
     expect(can(roles, "global.chapters.create")).toBe(true);
     expect(can(roles, "global.admins.grant")).toBe(true);
@@ -121,6 +131,9 @@ describe("a national member", () => {
     expect(can(roles, "global.wiki.edit")).toBe(true);
     expect(can(roles, "global.wiki.administer")).toBe(false);
     expect(can(roles, "global.chapters.create")).toBe(false);
+    expect(can(roles, "global.members.view")).toBe(false);
+    expect(can(roles, "global.members.emails.view")).toBe(false);
+    expect(can(roles, "global.members.revoke")).toBe(false);
     expect(isGlobalAdmin(roles)).toBe(false);
   });
 

@@ -11,7 +11,7 @@ import {
 } from "../lib/db/chapters";
 import { applyChapterImport } from "../lib/chapters/chapterImport";
 import { MAX_IMPORT_BYTES, parseChapterCsv } from "../lib/chapters/csvImport";
-import { grantRole, revokeRole } from "../lib/db/roles";
+import { grantRole, revokeMembership as revokeNationalMembership, revokeRole } from "../lib/db/roles";
 import { findOrCreateUser } from "../lib/db/users";
 import { isReservedSlug } from "../lib/chapters/reservedSlugs";
 
@@ -141,6 +141,15 @@ export const revokeChapterRole = defineGlobalAction("global.chapters.roles.revok
   input: z.object({ chapterId: z.string(), userId: z.string(), role: ROLE_ENUM }),
   handler: async (input, context) => {
     await revokeRole(db(context), input.userId, input.chapterId, input.role);
+    return { success: true as const };
+  },
+});
+
+/** Ends someone's membership of Sortition USA, chapters and all; see revokeMembership in lib/db/roles. */
+export const revokeMembership = defineGlobalAction("global.members.revoke", {
+  input: z.object({ userId: z.string() }),
+  handler: async (input, context) => {
+    await revokeNationalMembership(db(context), input.userId, context.locals.user!.id);
     return { success: true as const };
   },
 });

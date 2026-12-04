@@ -224,3 +224,51 @@ test("an approval-required signup can be approved by a chapter admin", async ({ 
   await adminContext.close();
   await sfContext.close();
 });
+
+test("a global admin can find a member and revoke their membership, chapters and all", async ({
+  browser,
+}) => {
+  // A member of their own, so revoking them leaves the seeded accounts alone.
+  const memberCtx = await chapterContext(browser, "dc");
+  const memberPage = await memberCtx.newPage();
+  await signupAs(memberPage, "to-revoke@example.com");
+  await expect(memberPage).toHaveURL(`${originFor("dc")}/`);
+
+  const context = await chapterContext(browser, "chapters");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/admin/members?q=to-revoke");
+  const row = page.locator("tr", { hasText: "to-revoke@example.com" });
+  await expect(row).toHaveCount(1);
+  // A date, without pinning which day: the row was written on the server's clock.
+  await expect(row).toContainText(/[A-Z][a-z]{2} \d{1,2}, \d{4}/);
+
+  // The row's button only asks; the confirmation names what goes with it.
+  await row.locator('a:has-text("Revoke membership")').click();
+  await expect(page.getByRole("heading", { level: 2 })).toContainText("to-revoke@example.com");
+  await expect(page.locator("li", { hasText: "member in DC Chapter" })).toHaveCount(1);
+  await page.click('form button[type="submit"]:has-text("Revoke membership")');
+
+  await expect(page.getByRole("status")).toHaveText("Membership revoked.");
+  await expect(page).toHaveURL(/q=to-revoke/);
+  await expect(page.locator("tr", { hasText: "to-revoke@example.com" })).toHaveCount(0);
+
+  // Out of the chapter too: its roles page no longer lists them.
+  await page.goto(`${originFor("dc")}/admin/roles`);
+  await expect(page.locator("body")).not.toContainText("to-revoke@example.com");
+
+  await memberCtx.close();
+  await context.close();
+});
+
+test("the member list is the global admin's alone", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  const response = await page.goto(`${originFor("chapters")}/admin/members`);
+  expect(response!.status()).toBe(403);
+
+  await context.close();
+});

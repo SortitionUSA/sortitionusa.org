@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { chapterContext, chooseInCombobox, loginAs } from "./helpers";
+import { UNNAMED_MEMBER_LABEL } from "../../src/lib/accounts/profile";
 
 test("a co-chair is picked from one dropdown, which asks for a name only when naming someone", async ({
   browser,
@@ -71,6 +72,32 @@ test("About on a chapter not taking members offers no way to join, and nothing i
   );
   expect(strayText).toEqual([]);
   await expect(page.locator(".join")).toHaveCount(0);
+
+  await context.close();
+});
+
+test("About shows a chapter's members to its members, by name and never by address, and to nobody else", async ({
+  browser,
+}) => {
+  // DC is public: anyone may read About, but only a member sees who belongs.
+  const anonymous = await chapterContext(browser, "dc");
+  const visitor = await anonymous.newPage();
+  await visitor.goto("/about");
+  await expect(visitor.locator(".cochairs")).toBeVisible();
+  await expect(visitor.locator(".members")).toHaveCount(0);
+  await anonymous.close();
+
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+  await page.goto("/about");
+  // The seed's admin and coordinator at least; other tests may have joined more.
+  const members = page.locator(".members li");
+  expect(await members.count()).toBeGreaterThanOrEqual(2);
+  await expect(members.first().locator(".portrait")).toBeVisible();
+  // Neither seeded account has a name: each is a portrait, read out as a member, never as an address.
+  await expect(page.locator(".members")).not.toContainText("@");
+  await expect(page.locator(".members .visually-hidden").first()).toHaveText(UNNAMED_MEMBER_LABEL);
 
   await context.close();
 });

@@ -7,6 +7,11 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import ChapterLinkIcon from "../theme/components/ChapterLinkIcon.astro";
 import { getUsersByIds } from "../lib/db/users";
+import { listChapterMembers } from "../lib/db/roles";
+import { personOf } from "../lib/accounts/photos";
+import Portrait from "@sortitionusa/astro/components/Portrait.astro";
+import Grid from "@sortitionusa/astro/components/Grid.astro";
+import { UNNAMED_MEMBER_LABEL } from "../lib/accounts/profile";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
 import Person from "../theme/components/Person.astro";
 import { chapterLinkName, readChapterLinks, visibleChapterLinks } from "../lib/chapters/links";
@@ -26,17 +31,27 @@ const { chapter } = tenant;
  */
 const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
 
-// A co-chair linked to a member shows that member's chosen name and nothing
-// else — an unnamed member is counted rather than shown by their email
-// address. See src/lib/chapters/cochairs.ts.
-const cochairs = describeCochairs(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
-const cochairCount = cochairs.named.length + cochairs.others;
-
 // The same question the members-only gate in src/middleware.ts asks, so a
 // members-only link is shown to exactly the people a closed chapter would let
 // in — and on a public chapter, to nobody else.
 const isMember = hasChapterAccess(Astro.locals.roles, chapter.id);
 const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
+
+// Who belongs to a chapter is the members' to know, not the public's: joining
+// a public chapter isn't agreeing to be listed on its open About page. So the
+// members are shown to members, by the same check as the links above — each
+// by public name and photo only (personOf), never an address.
+const [cochairUsers, memberRows] = await Promise.all([
+  getUsersByIds(env.DB, cochairUserIds(chapter)),
+  isMember ? listChapterMembers(env.DB, chapter.id) : [],
+]);
+const members = memberRows.map(personOf);
+
+// A co-chair linked to a member shows that member's chosen name and nothing
+// else — an unnamed member is counted rather than shown by their email
+// address. See src/lib/chapters/cochairs.ts.
+const cochairs = describeCochairs(chapter, cochairUsers);
+const cochairCount = cochairs.named.length + cochairs.others;
 ---
 
 <PublicLayout title={`About · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
@@ -82,6 +97,22 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
       )
     }
   </section>
+
+  {
+    members.length > 0 && (
+      <section class="members">
+        <Heading level={2}>Members</Heading>
+        <Grid as="ul" min="6rem">
+          {members.map(({ name, photo }) => (
+            <li>
+              <Portrait name={name} photo={photo} size="small" />
+              {name ? <span>{name}</span> : <span class="visually-hidden">{UNNAMED_MEMBER_LABEL}</span>}
+            </li>
+          ))}
+        </Grid>
+      </section>
+    )
+  }
 
   {
     links.length > 0 && (
@@ -158,6 +189,22 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
 
   .empty {
     color: var(--color-text-muted);
+  }
+
+  .members {
+    margin-top: var(--space-5);
+  }
+
+  /* A name under each portrait; a long name wraps within its column rather
+     than widening it. */
+  .members li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    text-align: center;
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
   }
 
   .links {

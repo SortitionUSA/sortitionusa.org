@@ -63,12 +63,11 @@ export type Capability =
   | "global.wiki.edit"
   | "global.wiki.administer"
   // -- A chapter's people ---------------------------------------------------
-  // Three separate readings of the same roster, from least to most
-  // disclosing: who is here, what they may do, and the address they never
-  // chose. `chapter.emails.view` is the one an editor lacks.
-  //
-  // `chapter.roster.view` is narrower than all three: the members on About,
-  // only those who allow it (users.show_on_about), by name and photo.
+  // Four separate readings of the same roster, from least to most
+  // disclosing: who lets themselves be shown on About (users.show_on_about),
+  // who is here, what they may do, and the address they never chose. The
+  // first is the anonymous role's; `chapter.emails.view` is the one an editor
+  // lacks.
   | "chapter.roster.view"
   | "chapter.members.view"
   | "chapter.roles.view"
@@ -350,8 +349,8 @@ export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[
 /**
  * The anonymous role: what everyone holds, signed in or not, on every chapter
  * — so what it holds, every other role holds too. It is not a row in
- * user_roles; `can` reads it for every caller, answering the way a global
- * grant does.
+ * user_roles; `can` reads it for every caller, for any question that names a
+ * chapter.
  *
  * Holding a capability is not reaching the page that uses it: a members-only
  * chapter's About is closed to a visitor before anything here is asked

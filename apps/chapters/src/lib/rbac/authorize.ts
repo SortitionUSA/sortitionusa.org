@@ -31,7 +31,9 @@ interface Scope {
 
 function holds(roles: UserRoleRow[], capability: Capability, scope: Scope): boolean {
   // The anonymous role, which every caller holds — see ANONYMOUS_ROLE_CAPABILITIES.
-  if (ANONYMOUS_ROLE_CAPABILITIES.includes(capability)) return true;
+  // Only for a question naming its chapter, like any chapter-scoped grant
+  // (see Scope): it answers what a reader of that chapter may see.
+  if (scope.chapterId && ANONYMOUS_ROLE_CAPABILITIES.includes(capability)) return true;
   for (const r of roles) {
     if (r.chapter_id === null) {
       const globalCaps = GLOBAL_ROLE_CAPABILITIES[r.role] ?? [];

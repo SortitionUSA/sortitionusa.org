@@ -84,8 +84,19 @@ describe("can", () => {
     for (const roles of anyone) {
       expect(can(roles, "chapter.roster.view", { chapterId: "c1" })).toBe(true);
       expect(can(roles, "chapter.members.view", { chapterId: "c1" })).toBe(false);
+      // A question naming no chapter is refused, as for any chapter-scoped grant.
+      expect(can(roles, "chapter.roster.view")).toBe(false);
     }
   });
+
+  it.each(["admin", "editor"] as const)(
+    "shows a chapter %s the whole roster of their own chapter only",
+    (name) => {
+      const roles = [role({ chapter_id: "c1", role: name })];
+      expect(can(roles, "chapter.members.view", { chapterId: "c1" })).toBe(true);
+      expect(can(roles, "chapter.members.view", { chapterId: "c2" })).toBe(false);
+    },
+  );
 
   it("gives a member nothing inside their own chapter", () => {
     const roles = [role({ chapter_id: "c1", role: "member" })];

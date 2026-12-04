@@ -104,5 +104,20 @@ test("About shows a chapter's members to its members, by name and never by addre
     await expect(unnamed).toHaveText(UNNAMED_MEMBER_LABEL);
   }
 
+  // Shown until they say otherwise, on /account — and then counted, not shown.
+  await expect(page.locator(".members .more")).toHaveCount(0);
+  const listedCount = await members.count();
+  await page.goto("/account");
+  const showOnAbout = page.getByLabel("Show my chapter membership publicly");
+  await expect(showOnAbout).toBeChecked();
+  await showOnAbout.uncheck();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator("p[role=status]")).toContainText("Saved.");
+  // The render answering the save shows it, not the session's snapshot from before.
+  await expect(showOnAbout).not.toBeChecked();
+  await page.goto("/about");
+  await expect(members).toHaveCount(listedCount - 1);
+  await expect(page.locator(".members .more")).toHaveText("and 1 more");
+
   await context.close();
 });

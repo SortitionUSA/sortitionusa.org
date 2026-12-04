@@ -51,6 +51,7 @@ function userRow(overrides: Partial<UserRow> = {}): UserRow {
     last_name: "",
     squarespace_contact_id: null,
     photo_key: null,
+    show_on_about: 1,
     created_at: "2026-01-01 00:00:00",
     last_login_at: null,
     person_name: null,

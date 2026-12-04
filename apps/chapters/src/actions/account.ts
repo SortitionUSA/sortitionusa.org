@@ -3,7 +3,7 @@ import { ActionError, type ActionAPIContext } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineUserAction, peopleMedia } from "./_shared";
 import { MAX_DISPLAY_NAME_LENGTH, cleanNamePart, fullName } from "../lib/accounts/profile";
-import { setUserPhotoKey, setUserProfile } from "../lib/db/users";
+import { setUserPhotoKey, setUserProfile, setUserShowOnAbout } from "../lib/db/users";
 import { discardUserPhoto, storeUserPhoto } from "../lib/r2/upload";
 import { joinAsMember, joinableChapter } from "../lib/accounts/join";
 import { syncContactLater } from "../lib/squarespace/contacts";
@@ -26,12 +26,16 @@ export const updateProfile = defineUserAction({
     firstName: namePart,
     lastName: namePart,
     displayName,
+    // Whether you're listed among your chapters' members on About. An
+    // unticked checkbox posts nothing, so absent means no.
+    showOnAbout: z.coerce.boolean().optional().default(false),
   }),
   handler: async (input, context, user) => {
     // `user.id` comes from the session, never from the form: this action has
     // no capability check precisely because it can only ever touch the caller
     // — see defineUserAction.
     await setUserProfile(db(context), user.id, input);
+    await setUserShowOnAbout(db(context), user.id, input.showOnAbout);
     // Echoed back because the page that renders next can't see it: this
     // middleware loaded `locals.user` before Astro's action middleware ran,
     // so the row in locals still holds the pre-save name.
@@ -40,6 +44,7 @@ export const updateProfile = defineUserAction({
       firstName: input.firstName,
       lastName: input.lastName,
       displayName: input.displayName,
+      showOnAbout: input.showOnAbout,
     };
   },
 });

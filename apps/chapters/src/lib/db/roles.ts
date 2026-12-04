@@ -41,7 +41,8 @@ export async function listChapterRoleGrants(
  * src/lib/chapters/cochairs.ts), so they are the less useful half of the list.
  *
  * Rows carry the address; a page showing them to anyone without
- * chapter.emails.view takes only what personOf gives it.
+ * chapter.emails.view takes only what personOf gives it — and About, only
+ * for those who haven't opted out (describeRoster).
  */
 export async function listChapterMembers(db: D1Database, chapterId: string): Promise<UserRow[]> {
   const { results } = await db

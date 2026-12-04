@@ -86,6 +86,14 @@ export async function setUserProfile(
     .run();
 }
 
+/** Whether the user is listed on their chapters' About pages. Scoped to one user id from the session, as above. */
+export async function setUserShowOnAbout(db: D1Database, userId: string, show: boolean): Promise<void> {
+  await db
+    .prepare("UPDATE users SET show_on_about = ? WHERE id = ?")
+    .bind(show ? 1 : 0, userId)
+    .run();
+}
+
 /**
  * Sets or clears (null) the user's photo, answering the key it replaced, for
  * the caller to discard. The read and the write are one batch, which D1 runs

@@ -104,7 +104,7 @@ mid-render.
 ### `users`
 
 `id`, unique `email`, `display_name`, `first_name`, `last_name`, `photo_key`,
-`created_at`, `last_login_at`. No password. Rows are created on demand (`findOrCreateUser`)
+`show_on_about`, `created_at`, `last_login_at`. No password. Rows are created on demand (`findOrCreateUser`)
 when someone confirms a sign-up or is granted a role by email.
 
 `display_name` — the "public name" in the interface — is the only part of a
@@ -126,6 +126,13 @@ upload from `/account` (`users/…`), or the leadership page's photo of a person
 linked to the account (`people/…`), which migration 0025 gave every account
 linked when it ran. Linking a person later (`people.user_id`, by hand) should
 set it too. See [architecture.md](architecture.md#account-photos).
+
+`show_on_about` is whether the person is shown among their chapters' members
+on About — a list only members see (`chapter.members.view`); one who isn't
+is counted after it ("and 3 more", `lib/chapters/roster.ts`). It is 1 until
+they untick it on `/account`: opt-out, since knowing who else is in a chapter
+is part of being in it. It governs that list alone; the co-chair picker still
+offers everyone, and a co-chair is still named.
 
 ### `user_roles`
 

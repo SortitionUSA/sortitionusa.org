@@ -8,7 +8,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import ChapterLinkIcon from "../theme/components/ChapterLinkIcon.astro";
 import { getUsersByIds } from "../lib/db/users";
 import { listChapterMembers } from "../lib/db/roles";
-import { personOf } from "../lib/accounts/photos";
+import { describeRoster, hiddenMembersPhrase } from "../lib/chapters/roster";
 import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import Grid from "@sortitionusa/astro/components/Grid.astro";
 import { UNNAMED_MEMBER_LABEL } from "../lib/accounts/profile";
@@ -40,13 +40,15 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
 // Who belongs to a chapter is the members' to know, not the public's: joining
 // a public chapter isn't agreeing to be listed on its open About page. The
 // roster is chapter.members.view, which every chapter role holds — each
-// member by public name and photo only (personOf), never an address.
+// member by public name and photo only, never an address, and anyone who
+// opted out on /account counted rather than shown (describeRoster).
 const canSeeMembers = can(Astro.locals.roles, "chapter.members.view", { chapterId: chapter.id });
 const [cochairUsers, memberRows] = await Promise.all([
   getUsersByIds(env.DB, cochairUserIds(chapter)),
   canSeeMembers ? listChapterMembers(env.DB, chapter.id) : [],
 ]);
-const members = memberRows.map(personOf);
+const roster = describeRoster(memberRows);
+const hiddenPhrase = hiddenMembersPhrase(roster);
 
 // A co-chair linked to a member shows that member's chosen name and nothing
 // else — an unnamed member is counted rather than shown by their email
@@ -100,17 +102,20 @@ const cochairCount = cochairs.named.length + cochairs.others;
   </section>
 
   {
-    members.length > 0 && (
+    memberRows.length > 0 && (
       <section class="members">
         <Heading level={2}>Members</Heading>
-        <Grid as="ul" min="6rem">
-          {members.map(({ name, photo }) => (
-            <li>
-              <Portrait name={name} photo={photo} size="small" />
-              {name ? <span>{name}</span> : <span class="visually-hidden">{UNNAMED_MEMBER_LABEL}</span>}
-            </li>
-          ))}
-        </Grid>
+        {roster.shown.length > 0 && (
+          <Grid as="ul" min="6rem">
+            {roster.shown.map(({ name, photo }) => (
+              <li>
+                <Portrait name={name} photo={photo} size="small" />
+                {name ? <span>{name}</span> : <span class="visually-hidden">{UNNAMED_MEMBER_LABEL}</span>}
+              </li>
+            ))}
+          </Grid>
+        )}
+        {hiddenPhrase && <p class="more">{hiddenPhrase}</p>}
       </section>
     )
   }
@@ -206,6 +211,12 @@ const cochairCount = cochairs.named.length + cochairs.others;
     text-align: center;
     font-size: var(--font-size-sm);
     overflow-wrap: anywhere;
+  }
+
+  /* Reads on from the portraits, like "and one other" after the co-chairs. */
+  .members .more {
+    margin: var(--space-3) 0 0;
+    color: var(--color-text-muted);
   }
 
   .links {

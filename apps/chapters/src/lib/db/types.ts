@@ -84,6 +84,8 @@ export interface UserRow {
   squarespace_contact_id: string | null;
   /** Their photo's key in the people-media bucket, or null for none — see src/lib/accounts/photos.ts. */
   photo_key: string | null;
+  /** Whether they're shown among their chapter's members on About, rather than counted; 1 until they say otherwise on /account (migration 0026). */
+  show_on_about: 0 | 1;
   created_at: string;
   last_login_at: string | null;
   /**

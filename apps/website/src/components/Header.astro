@@ -2,6 +2,7 @@
 import SiteHeader from "@sortitionusa/astro/layouts/website/Header.astro";
 import NavMenu, { type NavItem } from "@sortitionusa/astro/components/NavMenu.astro";
 import { defaultSkin } from "../lib/skins";
+import { nationalSignupUrl } from "../lib/chapters";
 
 // Menu from the "SUSA website" proposal. Items without a page yet go to their menu's page.
 const pages: Record<string, string> = {
@@ -9,6 +10,9 @@ const pages: Record<string, string> = {
   Leadership: "/leadership",
   Chapters: "/chapters",
   Subscribe: "/subscribe",
+  // Joining Sortition USA is a sign-up on the chapters app, which a chapter
+  // can be joined on top of later.
+  Join: nationalSignupUrl(),
   Donate: "/donate",
 };
 const menu = (label: string, href: string, items: string[]): NavItem => ({

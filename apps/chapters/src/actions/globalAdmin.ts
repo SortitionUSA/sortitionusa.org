@@ -11,7 +11,9 @@ import {
 } from "../lib/db/chapters";
 import { applyChapterImport } from "../lib/chapters/chapterImport";
 import { MAX_IMPORT_BYTES, parseChapterCsv } from "../lib/chapters/csvImport";
-import { grantRole, revokeMembership as revokeNationalMembership, revokeRole } from "../lib/db/roles";
+import { grantRole, revokeRole } from "../lib/db/roles";
+import { revokeMembership as revokeNationalMembership } from "../lib/accounts/revoke";
+import { liftBlock } from "../lib/db/revocations";
 import { findOrCreateUser } from "../lib/db/users";
 import { isReservedSlug } from "../lib/chapters/reservedSlugs";
 
@@ -145,11 +147,23 @@ export const revokeChapterRole = defineGlobalAction("global.chapters.roles.revok
   },
 });
 
-/** Ends someone's membership of Sortition USA, chapters and all; see revokeMembership in lib/db/roles. */
+/**
+ * Ends someone's membership of Sortition USA, chapters and all, and blocks
+ * their address; see revokeMembership in lib/accounts/revoke.
+ */
 export const revokeMembership = defineGlobalAction("global.members.revoke", {
   input: z.object({ userId: z.string() }),
   handler: async (input, context) => {
     await revokeNationalMembership(db(context), input.userId, context.locals.user!.id);
+    return { success: true as const };
+  },
+});
+
+/** Lifts the block a revocation left, letting the address sign up again. */
+export const unblockAddress = defineGlobalAction("global.members.unblock", {
+  input: z.object({ revocationId: z.string() }),
+  handler: async (input, context) => {
+    await liftBlock(db(context), input.revocationId, context.locals.user!.id);
     return { success: true as const };
   },
 });

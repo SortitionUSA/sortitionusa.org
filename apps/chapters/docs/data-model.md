@@ -123,6 +123,18 @@ composite. Roles are `admin` / `coordinator` / `editor` / `member`; see
 member, which every chapter grant brings with it
 ([auth.md](auth.md#roles-and-capabilities)).
 
+### `membership_revocations`
+
+One row per national membership a global admin revoked, which is also the
+block on its address: while a row for its `email_key` has no `lifted_at`, the
+address can't sign up, log in, or be granted a role. `email_key` is the
+address lowercased with any `+tag` removed, computed by `emailBlockKey` in
+`src/lib/accounts/blocks.ts` and matched exactly; a unique partial index keeps
+one unlifted row per key, so an inbox is blocked once. `user_id` is `ON DELETE SET
+NULL`, so deleting the account doesn't lift the block; lifting sets
+`lifted_at`/`lifted_by` and keeps the row. See
+[auth.md](auth.md#roles-and-capabilities).
+
 ### `membership_requests`
 
 Pending join requests for chapters with `requires_approval`. A partial unique

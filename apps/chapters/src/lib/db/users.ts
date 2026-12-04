@@ -1,5 +1,6 @@
 import { newId } from "../ids";
 import type { UserRow } from "./types";
+import { emailBlockKey } from "../accounts/blocks";
 
 export async function getUserByEmail(db: D1Database, email: string): Promise<UserRow | null> {
   const row = await db
@@ -55,4 +56,20 @@ export async function getUsersByIds(db: D1Database, ids: string[]): Promise<Map<
  */
 export async function setUserDisplayName(db: D1Database, userId: string, name: string): Promise<void> {
   await db.prepare("UPDATE users SET display_name = ? WHERE id = ?").bind(name, userId).run();
+}
+
+/**
+ * Every account whose address shares a block key — the same inbox, under any
+ * +tag (see emailBlockKey).
+ */
+export async function listUsersByEmailKey(db: D1Database, key: string): Promise<UserRow[]> {
+  // The key itself, and every address whose local part starts with it and a
+  // `+`: stored addresses are lowercase, so a range on the email index finds
+  // them (`,` sorts just after `+`), and the key check drops other domains.
+  const local = key.slice(0, key.lastIndexOf("@"));
+  const { results } = await db
+    .prepare("SELECT * FROM users WHERE email = ? OR (email >= ? AND email < ?) ORDER BY email")
+    .bind(key, `${local}+`, `${local},`)
+    .all<UserRow>();
+  return results.filter((user) => emailBlockKey(user.email) === key);
 }

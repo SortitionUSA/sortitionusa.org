@@ -1,0 +1,81 @@
+import { newId } from "../ids";
+import { emailBlockKey } from "../accounts/blocks";
+
+/** Whether a standing revocation blocks this address, or any +tag of the same inbox. */
+export async function isEmailBlocked(db: D1Database, email: string): Promise<boolean> {
+  const row = await db
+    .prepare(
+      "SELECT 1 AS blocked FROM membership_revocations WHERE email_key = ? AND lifted_at IS NULL LIMIT 1",
+    )
+    .bind(emailBlockKey(email))
+    .first();
+  return row !== null;
+}
+
+/**
+ * Records a revocation, which blocks the address's key from then on. A key
+ * already blocked keeps the block it has: one standing row per key, so the
+ * list shows each blocked inbox once and unblocking lifts what it shows.
+ */
+export function recordRevocationStatement(
+  db: D1Database,
+  revoked: { userId: string; email: string },
+  revokedBy: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      "INSERT INTO membership_revocations (id, user_id, email, email_key, revoked_by) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+    )
+    .bind(newId(), revoked.userId, revoked.email, emailBlockKey(revoked.email), revokedBy);
+}
+
+export interface Revocation {
+  id: string;
+  /** The revoked account's name, or '' if it has none or is gone. */
+  display_name: string;
+  /** Null unless the caller may see addresses, as for the member list. */
+  email: string | null;
+  revoked_at: string;
+  revoked_by_name: string;
+}
+
+/**
+ * Standing blocks, newest first. `withEmails` is the caller's
+ * `global.members.emails.view` answer, as for listNationalMembers.
+ */
+export async function listStandingRevocations(
+  db: D1Database,
+  opts: { withEmails: boolean },
+): Promise<Revocation[]> {
+  // The one interpolation is a literal chosen here, never input.
+  const { results } = await db
+    .prepare(
+      `SELECT membership_revocations.id AS id,
+              COALESCE(revoked.display_name, '') AS display_name,
+              ${opts.withEmails ? "membership_revocations.email" : "NULL"} AS email,
+              membership_revocations.revoked_at AS revoked_at,
+              COALESCE(revoker.display_name, '') AS revoked_by_name
+       FROM membership_revocations
+       LEFT JOIN users AS revoked ON revoked.id = membership_revocations.user_id
+       LEFT JOIN users AS revoker ON revoker.id = membership_revocations.revoked_by
+       WHERE membership_revocations.lifted_at IS NULL
+       ORDER BY membership_revocations.revoked_at DESC, membership_revocations.id`,
+    )
+    .all<Revocation>();
+  return results;
+}
+
+/**
+ * Lifts a block. The record stays, marked lifted. Lifting restores no
+ * membership: the person signs up again like anyone else.
+ */
+export async function liftBlock(db: D1Database, revocationId: string, liftedBy: string): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE membership_revocations
+       SET lifted_at = datetime('now'), lifted_by = ?
+       WHERE id = ? AND lifted_at IS NULL`,
+    )
+    .bind(liftedBy, revocationId)
+    .run();
+}

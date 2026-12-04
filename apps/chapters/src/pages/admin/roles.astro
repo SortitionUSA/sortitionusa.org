@@ -61,10 +61,20 @@ const canRevoke = can(locals.roles, "chapter.roles.revoke", { chapterId: chapter
 // has no events to coordinate now that a chapter's calendar is a linked
 // Google Calendar, so it's left off the list of roles offered here.
 const ROLES = ["admin", "editor", "member"] as const;
+
+// Granting can be refused for a reason worth saying — an address whose
+// membership was revoked — so the two actions that grant report back here.
+const grantResult = Astro.getActionResult(actions.roles.grant);
+if (grantResult && !grantResult.error) return Astro.redirect("/admin/roles");
+const decideResult = Astro.getActionResult(actions.roles.decideMembership);
+if (decideResult && !decideResult.error) return Astro.redirect("/admin/roles");
+const actionError = grantResult?.error ?? decideResult?.error;
 ---
 
 <AdminLayout title="Roles">
   <Heading level={1}>Roles</Heading>
+
+  {actionError && <p role="alert">{actionError.message}</p>}
 
   {
     pending.length > 0 && (

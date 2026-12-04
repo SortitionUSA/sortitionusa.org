@@ -47,12 +47,14 @@ export type Capability =
   | "global.chapters.roles.revoke"
   // -- Global host: national members ----------------------------------------
   // The list of everyone who belongs to Sortition USA. Reading it, reading the
-  // addresses on it, and ending someone's membership are three things, named
-  // apart for the reason the chapter roster's are: an address is the one
-  // piece of identity a member never chose to publish.
+  // addresses on it, ending someone's membership (which blocks their address)
+  // and lifting that block are each named apart for the reason the
+  // chapter roster's are: an address is the one piece of identity a member
+  // never chose to publish, and taking someone out is not letting them back.
   | "global.members.view"
   | "global.members.emails.view"
   | "global.members.revoke"
+  | "global.members.unblock"
   // -- The wiki (apps/wiki) ---------------------------------------------------
   // Asked when the wiki logs someone in through chapters (src/lib/oidc), and
   // carried to it as the groups that person gets there. Editing the wiki's
@@ -279,13 +281,15 @@ const AUTHORITY_GRANTING = [
 ] as const satisfies readonly Capability[];
 
 /**
- * The national member list, and ending a membership on it. Revoking takes
- * someone out of every chapter too, since every chapter member is a national
- * member — so it is a global capability, held where every chapter's roles are.
+ * The national member list, ending a membership on it, and lifting the block
+ * that leaves. Revoking takes someone out of every chapter too, since every
+ * chapter member is a national member — so it is a global capability, held
+ * where every chapter's roles are.
  */
 const MEMBER_ADMINISTRATION = [
   "global.members.view",
   "global.members.revoke",
+  "global.members.unblock",
 ] as const satisfies readonly Capability[];
 
 /** Reading national members' addresses; see ADDRESS_DISCLOSURE for why it stands apart. */

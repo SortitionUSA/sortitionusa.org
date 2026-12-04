@@ -1,19 +1,23 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
+import { getUserRoles, grantRole, listChapterGrantsHeld, listNationalMembers } from "../../src/lib/db/roles";
+import { planRevocation, revokeMembership } from "../../src/lib/accounts/revoke";
+import { Refusal } from "../../src/lib/refusal";
+import { BlockedEmailError } from "../../src/lib/accounts/blocks";
 import {
-  getNationalMember,
-  getUserRoles,
-  listChapterGrantsHeld,
-  listNationalMembers,
-  revokeMembership,
-} from "../../src/lib/db/roles";
+  isEmailBlocked,
+  liftBlock,
+  listStandingRevocations,
+  recordRevocationStatement,
+} from "../../src/lib/db/revocations";
+import { createSessionRecord } from "../../src/lib/db/sessions";
 import { createMembershipRequest, listPendingMembershipRequests } from "../../src/lib/db/membership";
 import { setUserDisplayName } from "../../src/lib/db/users";
 import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
-import { verifyMagicLink } from "../../src/lib/auth/magicLink";
+import { requestMagicLink, verifyMagicLink } from "../../src/lib/auth/magicLink";
 import { generateToken, hashToken } from "../../src/lib/auth/tokens";
-import { hasChapterAccess, isGlobalAdmin, isNationalMember } from "../../src/lib/rbac/authorize";
+import { hasChapterAccess, isNationalMember } from "../../src/lib/rbac/authorize";
 
 async function nationalMember(email: string, name: string) {
   const user = await seedUser(env.DB, email);
@@ -86,37 +90,24 @@ describe("what revoking would take away", () => {
       { chapter_name: "Solo", role: "admin", sole_admin: 1 },
     ]);
   });
-
-  it("finds one member as the list shows them, and nobody who isn't one", async () => {
-    const member = await nationalMember("one@example.com", "Just One");
-    const stranger = await seedUser(env.DB, "stranger@example.com");
-
-    expect(await getNationalMember(env.DB, member.id, { withEmails: false })).toMatchObject({
-      display_name: "Just One",
-      email: null,
-    });
-    expect((await getNationalMember(env.DB, member.id, { withEmails: true }))?.email).toBe("one@example.com");
-    expect(await getNationalMember(env.DB, stranger.id, { withEmails: true })).toBeNull();
-  });
 });
 
 describe("revoking a membership", () => {
-  it("takes them out of every chapter and denies what they have pending, but leaves global admin", async () => {
+  it("takes them out of every chapter, denies what they have pending, and ends their sessions", async () => {
     const dc = await seedChapter(env.DB, { slug: "rv-dc", displayName: "DC" });
     const sf = await seedChapter(env.DB, { slug: "rv-sf", displayName: "SF" });
     const revoker = await seedUser(env.DB, "revoker@example.com");
     const user = await seedUser(env.DB, "revoked@example.com");
     await seedRole(env.DB, user.id, dc.id, "editor");
-    await seedRole(env.DB, user.id, null, "admin");
     await createMembershipRequest(env.DB, user.id, sf.id);
+    await createSessionRecord(env.DB, user.id, "dc.sortitionusa.org", await hashToken(generateToken()));
 
     await revokeMembership(env.DB, user.id, revoker.id);
 
-    const roles = await getUserRoles(env.DB, user.id);
-    expect(isNationalMember(roles)).toBe(false);
-    expect(roles.filter((r) => r.chapter_id !== null)).toEqual([]);
-    expect(isGlobalAdmin(roles)).toBe(true);
+    expect(await getUserRoles(env.DB, user.id)).toEqual([]);
     expect(await listPendingMembershipRequests(env.DB, sf.id)).toEqual([]);
+    const sessions = await env.DB.prepare("SELECT 1 FROM sessions WHERE user_id = ?").bind(user.id).all();
+    expect(sessions.results).toEqual([]);
   });
 
   it("touches nobody else", async () => {
@@ -125,17 +116,132 @@ describe("revoking a membership", () => {
     const bystander = await seedUser(env.DB, "rv-stays@example.com");
     await seedRole(env.DB, revoked.id, chapter.id, "member");
     await seedRole(env.DB, bystander.id, chapter.id, "member");
-    await createMembershipRequest(
-      env.DB,
-      bystander.id,
-      (await seedChapter(env.DB, { slug: "rv-q", displayName: "Q" })).id,
-    );
 
     await revokeMembership(env.DB, revoked.id, revoked.id);
 
     const roles = await getUserRoles(env.DB, bystander.id);
     expect(isNationalMember(roles)).toBe(true);
     expect(hasChapterAccess(roles, chapter.id)).toBe(true);
+    expect(await isEmailBlocked(env.DB, "rv-stays@example.com")).toBe(false);
+  });
+
+  it("refuses to block a global admin, who would be locked out holding every chapter", async () => {
+    const admin = await seedUser(env.DB, "rv-admin+tag@example.com");
+    await seedRole(env.DB, admin.id, null, "admin");
+    const sibling = await seedUser(env.DB, "rv-admin@example.com");
+    await seedRole(env.DB, sibling.id, null, "member");
+
+    // Revoking the sibling would block the admin's address too.
+    await expect(revokeMembership(env.DB, sibling.id, admin.id)).rejects.toThrow(Refusal);
+    expect(isNationalMember(await getUserRoles(env.DB, sibling.id))).toBe(true);
+    expect(await isEmailBlocked(env.DB, "rv-admin@example.com")).toBe(false);
+  });
+});
+
+describe("the block a revocation leaves", () => {
+  it("covers the same inbox under every +tag, and revokes the accounts already there", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "blk", displayName: "Block" });
+    const a = await seedUser(env.DB, "attacker+a@example.com");
+    const b = await seedUser(env.DB, "attacker+b@example.com");
+    const other = await seedUser(env.DB, "attacker2@example.com");
+    await seedRole(env.DB, a.id, chapter.id, "member");
+    await seedRole(env.DB, b.id, chapter.id, "member");
+    await seedRole(env.DB, other.id, chapter.id, "member");
+
+    const plan = await planRevocation(env.DB, a.id);
+    expect(plan?.accounts.map(({ user }) => user.email)).toEqual([
+      "attacker+a@example.com",
+      "attacker+b@example.com",
+    ]);
+
+    await revokeMembership(env.DB, a.id, other.id);
+
+    expect(await getUserRoles(env.DB, b.id)).toEqual([]);
+    for (const address of ["attacker+a@example.com", "Attacker+new@Example.com", "attacker@example.com"]) {
+      expect(await isEmailBlocked(env.DB, address), address).toBe(true);
+    }
+    expect(await isEmailBlocked(env.DB, "attacker2@example.com")).toBe(false);
+    expect(isNationalMember(await getUserRoles(env.DB, other.id))).toBe(true);
+  });
+
+  it("refuses any role to a blocked address, however it is asked for", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "blk-grant", displayName: "Grant" });
+    const revoked = await seedUser(env.DB, "grant-blocked@example.com");
+    await seedRole(env.DB, revoked.id, null, "member");
+    await revokeMembership(env.DB, revoked.id, revoked.id);
+
+    const fresh = await seedUser(env.DB, "grant-blocked+again@example.com");
+    await expect(grantRole(env.DB, fresh.id, chapter.id, "member", null)).rejects.toThrow(BlockedEmailError);
+    await expect(grantRole(env.DB, revoked.id, null, "admin", null)).rejects.toThrow(BlockedEmailError);
+    expect(await getUserRoles(env.DB, fresh.id)).toEqual([]);
+  });
+
+  it("mails a blocked address no link, and won't honour one mailed before the block", async () => {
+    const user = await seedUser(env.DB, "mailed@example.com");
+    await seedRole(env.DB, user.id, null, "member");
+    const early = generateToken();
+    await createMagicLinkToken(
+      env.DB,
+      await hashToken(early),
+      "mailed@example.com",
+      "login",
+      null,
+      null,
+      null,
+    );
+
+    await revokeMembership(env.DB, user.id, user.id);
+
+    const captured: string[] = [];
+    for (const purpose of ["login", "signup"] as const) {
+      await requestMagicLink(
+        env.DB,
+        env as never,
+        { email: "mailed+other@example.com", purpose, chapterId: null, verifyUrlBase: "https://x/verify" },
+        { debugCapture: async (token) => void captured.push(token) },
+      );
+    }
+    expect(captured).toEqual([]);
+    expect(await verifyMagicLink(env.DB, early)).toEqual({ outcome: "invalid" });
+  });
+
+  it("stands once per inbox, however many of its addresses are revoked", async () => {
+    const user = await seedUser(env.DB, "twice@example.com");
+    await revokeMembership(env.DB, user.id, user.id);
+    await recordRevocationStatement(
+      env.DB,
+      { userId: user.id, email: "twice+again@example.com" },
+      user.id,
+    ).run();
+
+    const standing = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM membership_revocations WHERE email_key = 'twice@example.com' AND lifted_at IS NULL",
+    ).first<{ n: number }>();
+    expect(standing?.n).toBe(1);
+  });
+
+  it("is listed until lifted, and lifting lets the address back in without restoring anything", async () => {
+    const user = await seedUser(env.DB, "lifted@example.com");
+    await setUserDisplayName(env.DB, user.id, "Lifted Person");
+    await seedRole(env.DB, user.id, null, "member");
+    const admin = await seedUser(env.DB, "lifter@example.com");
+    await revokeMembership(env.DB, user.id, admin.id);
+
+    const standing = await listStandingRevocations(env.DB, { withEmails: false });
+    const mine = standing.find((r) => r.display_name === "Lifted Person");
+    expect(mine).toMatchObject({ email: null });
+
+    await liftBlock(env.DB, mine!.id, admin.id);
+
+    expect(await isEmailBlocked(env.DB, "lifted@example.com")).toBe(false);
+    expect((await listStandingRevocations(env.DB, { withEmails: true })).map((r) => r.id)).not.toContain(
+      mine!.id,
+    );
+    expect(await getUserRoles(env.DB, user.id)).toEqual([]);
+    const record = await env.DB.prepare("SELECT lifted_by FROM membership_revocations WHERE id = ?")
+      .bind(mine!.id)
+      .first<{ lifted_by: string }>();
+    expect(record?.lifted_by).toBe(admin.id);
   });
 });
 

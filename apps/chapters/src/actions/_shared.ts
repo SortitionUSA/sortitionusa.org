@@ -5,6 +5,7 @@ import { ActionError, defineAction, type ActionAPIContext } from "astro:actions"
 // rather than a namespace, so it offers no types to write these signatures in.
 import type * as z from "zod/v4/core";
 import { can } from "../lib/rbac/authorize";
+import { Refusal } from "../lib/refusal";
 import type { CapabilityRequirement } from "../lib/rbac/capabilities";
 import type { ChangeSet } from "../lib/rbac/changes";
 import type { ChapterRow } from "../lib/db/types";
@@ -48,6 +49,16 @@ export function requireGlobalCapability(context: ActionAPIContext, requirement: 
   // host it was written for.
   if (!can(context.locals.roles, requirement)) {
     throw new ActionError({ code: "FORBIDDEN", message: "Global admin access required." });
+  }
+}
+
+/** A handler's Refusal (src/lib/refusal.ts), answered as the action error it is. */
+async function answeringRefusals<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof Refusal) throw new ActionError({ code: "FORBIDDEN", message: error.message });
+    throw error;
   }
 }
 
@@ -98,7 +109,7 @@ export function defineChapterAction<TInput, TOutput>(
     accept: "form",
     input: config.input,
     handler: (input, context) =>
-      config.handler(input, context, requireChapterCapability(context, requirement)),
+      answeringRefusals(() => config.handler(input, context, requireChapterCapability(context, requirement))),
   });
 }
 
@@ -159,7 +170,7 @@ export function defineChapterUpdateAction<TInput, TUpdate, TOutput>(
       for (const capability of capabilities) {
         requireChapterCapability(context, capability);
       }
-      return config.handler(input, context, chapter, update);
+      return answeringRefusals(() => config.handler(input, context, chapter, update));
     },
   });
 }
@@ -196,7 +207,8 @@ export function defineUserAction<TInput, TOutput>(config: {
   return defineAction({
     accept: "form",
     input: config.input,
-    handler: (input, context) => config.handler(input, context, requireUser(context)),
+    handler: (input, context) =>
+      answeringRefusals(() => config.handler(input, context, requireUser(context))),
   });
 }
 
@@ -213,7 +225,7 @@ export function defineGlobalAction<TInput, TOutput>(
     input: config.input,
     handler: (input, context) => {
       requireGlobalCapability(context, requirement);
-      return config.handler(input, context);
+      return answeringRefusals(() => config.handler(input, context));
     },
   });
 }

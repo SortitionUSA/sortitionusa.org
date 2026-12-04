@@ -488,22 +488,36 @@ newest first, searchable by name — and by address only for a reader holding
 `global.members.emails.view`, since matching on an address they can't see
 would disclose it. The page is gated on `global.members.view`, and the
 address column and the revoke control on their own capabilities, so a reader
-ever given one without the others sees the part they may see. Revoking
-(`global.members.revoke`) deletes the national grant and every chapter grant
-in one batch, and denies any request still pending: anything left behind would
-re-admit them, because every chapter grant brings a national one. A global
-`admin` grant is authority rather than membership and stays, for the global
-roles page to revoke. The page asks before it revokes, naming each chapter
-role the person loses and any chapter left without an admin. Revoking is not
-a ban: the person can sign up again, and nothing records that they were
-revoked. It doesn't reach a wiki session already open either, which keeps
-its groups until the wiki asks again.
+ever given one without the others sees the part they may see.
+
+Revoking (`global.members.revoke`, `lib/accounts/revoke.ts`) is also a block.
+It is recorded in `membership_revocations`, and while that record stands its
+address can't sign up, log in, or be granted a role. The block matches the
+address with any `+tag` removed (`emailBlockKey`), so `name+a@` and `name+b@`
+— one inbox — are blocked together, and every account already sharing that
+key is revoked with it. For each, in one batch: the national grant and every
+chapter grant, any request still pending (an approval would grant a chapter
+role, and with it the membership), and every session here. A wiki session
+already open keeps its groups until the wiki asks again.
+
+The block is enforced where each way in is: `requestMagicLink` mails a blocked
+address nothing, answering exactly as it does an unknown one so the form
+discloses no block; `verifyMagicLink` refuses a link mailed before the block;
+and `grantRole` — every grant's single path — throws `BlockedEmailError`,
+which the action wrappers answer with its message. A revocation is refused
+when any account it would block holds global admin, who would otherwise be
+locked out still holding every chapter; that grant is the global roles page's
+to take first. The page asks before it revokes, naming every account the block
+covers, each chapter role lost and any chapter left without an admin.
+Unblocking (`global.members.unblock`) marks the record lifted rather than
+deleting it, and restores nothing: the address signs up again like anyone.
 
 Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.rename`, `global.chapters.remove`,
 `global.chapters.reactivate`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
 `global.members.view`, `global.members.emails.view`, `global.members.revoke`,
+`global.members.unblock`,
 `global.wiki.edit`, `global.wiki.administer` — **and every chapter
 capability**, written out
 in `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant

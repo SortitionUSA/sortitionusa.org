@@ -8,7 +8,8 @@ import { POST as verifyRoute } from "../../src/pages/api/auth/verify";
 import { handleOidcProviderRequest } from "../../src/lib/oidc/provider";
 import { generateToken, hashToken, toBase64Url } from "../../src/lib/auth/tokens";
 import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
-import { getUserRoles, revokeMembership, revokeRole } from "../../src/lib/db/roles";
+import { getUserRoles, revokeRole } from "../../src/lib/db/roles";
+import { revokeMembership } from "../../src/lib/accounts/revoke";
 import type { UserRow } from "../../src/lib/db/types";
 
 /**
@@ -170,7 +171,7 @@ describe("the authorization endpoint", () => {
     // Every member is a national member, who edits the wiki; someone whose
     // membership was revoked keeps their account and nothing else.
     const chapter = await seedChapter(env.DB, { slug: "oidc-revoked", displayName: "Revoked Chapter" });
-    const applicant = await seedUser(env.DB, "oidc-revoked@example.com");
+    const applicant = await seedUser(env.DB, "oidc-membership-revoked@example.com");
     await seedRole(env.DB, applicant.id, chapter.id, "member");
     await revokeMembership(env.DB, applicant.id, applicant.id);
     const res = await authorize(authorizeUrl(), applicant);

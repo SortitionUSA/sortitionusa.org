@@ -91,6 +91,18 @@ function chapterSite(slug: string): string {
   return import.meta.env.CHAPTER_ORIGIN.replace("{slug}", slug);
 }
 
+/**
+ * The subdomain chapters serves its global host on — GLOBAL_ADMIN_SUBDOMAIN
+ * in apps/chapters/wrangler.jsonc, the same in every environment, which
+ * tests/unit/chapters.spec.ts holds this to.
+ */
+export const CHAPTERS_GLOBAL_SUBDOMAIN = "chapters";
+
+/** Joining Sortition USA, without a chapter: the sign-up on chapters' global host. */
+export function nationalSignupUrl(): string {
+  return `${chapterSite(CHAPTERS_GLOBAL_SUBDOMAIN)}/signup`;
+}
+
 function cochair(row: ChapterRow, slot: 1 | 2): Chapter["cochairs"][number] | null {
   const userId = row[`cochair_${slot}_user_id`];
   const photo = row[`cochair_${slot}_photo`];

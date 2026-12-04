@@ -84,9 +84,14 @@ describe("can", () => {
 
   it("gives a global admin every capability on every chapter", () => {
     const roles = [role({ chapter_id: null, role: "admin" })];
-    expect(can(roles, ["global.members.view", "global.members.emails.view", "global.members.revoke"])).toBe(
-      true,
-    );
+    expect(
+      can(roles, [
+        "global.members.view",
+        "global.members.emails.view",
+        "global.members.revoke",
+        "global.members.unblock",
+      ]),
+    ).toBe(true);
     expect(can(roles, "chapter.roles.grant", { chapterId: "any-chapter" })).toBe(true);
     expect(can(roles, "global.chapters.create")).toBe(true);
     expect(can(roles, "global.admins.grant")).toBe(true);
@@ -134,6 +139,7 @@ describe("a national member", () => {
     expect(can(roles, "global.members.view")).toBe(false);
     expect(can(roles, "global.members.emails.view")).toBe(false);
     expect(can(roles, "global.members.revoke")).toBe(false);
+    expect(can(roles, "global.members.unblock")).toBe(false);
     expect(isGlobalAdmin(roles)).toBe(false);
   });
 

@@ -68,5 +68,10 @@ export async function deleteSession(db: D1Database, hashedToken: string): Promis
  * of whenever their subdomain is next visited.
  */
 export async function deleteAllSessionsForUser(db: D1Database, userId: string): Promise<void> {
-  await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
+  await deleteAllSessionsForUserStatement(db, userId).run();
+}
+
+/** deleteAllSessionsForUser, as a statement to batch with other writes. */
+export function deleteAllSessionsForUserStatement(db: D1Database, userId: string): D1PreparedStatement {
+  return db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId);
 }

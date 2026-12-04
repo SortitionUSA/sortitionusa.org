@@ -11,14 +11,10 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Table from "@sortitionusa/astro/components/Table.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { can, requireCapability } from "../../../lib/rbac/authorize";
-import {
-  getNationalMember,
-  listChapterGrantsHeld,
-  listNationalMembers,
-  NATIONAL_MEMBER_PAGE_SIZE,
-  type NationalMember,
-} from "../../../lib/db/roles";
-import { displayNameOf, UNNAMED_MEMBER_LABEL } from "../../../lib/accounts/profile";
+import { listNationalMembers, NATIONAL_MEMBER_PAGE_SIZE } from "../../../lib/db/roles";
+import { listStandingRevocations } from "../../../lib/db/revocations";
+import { planRevocation } from "../../../lib/accounts/revoke";
+import { displayNameOf, memberLabel, UNNAMED_MEMBER_LABEL } from "../../../lib/accounts/profile";
 import { formatStoredDay } from "../../../lib/time/stored";
 
 const { locals } = Astro;
@@ -26,13 +22,13 @@ if (locals.tenant.kind !== "global") return new Response("Not found", { status: 
 const denied = requireCapability(locals, "global.members.view");
 if (denied) return denied;
 
-// global.members.view opens the page; the address and the revoke control are
-// each their own capability, checked here so that a reader holding the one
-// and not the other sees the half they may see. Global admins hold all
-// three today. Revoking is still authorized by its action — this is only
-// what to show.
+// global.members.view opens the page; the addresses, the revoke control and
+// the unblock control are each their own capability, checked here so that a
+// reader holding some and not others sees the part they may see. Each write is still authorized by its action —
+// this is only what to show.
 const withEmails = can(locals.roles, "global.members.emails.view");
 const canRevoke = can(locals.roles, "global.members.revoke");
+const canUnblock = can(locals.roles, "global.members.unblock");
 
 const search = (Astro.url.searchParams.get("q") ?? "").trim();
 /** This page, keeping the search, with `extra` in its query. */
@@ -43,63 +39,82 @@ function here(extra: Record<string, string> = {}): string {
 
 const result = Astro.getActionResult(actions.globalAdmin.revokeMembership);
 if (result && !result.error) return Astro.redirect(here({ revoked: "1" }));
+const unblockResult = Astro.getActionResult(actions.globalAdmin.unblockAddress);
+if (unblockResult && !unblockResult.error) return Astro.redirect(here({ unblocked: "1" }));
+const actionError = result?.error ?? unblockResult?.error;
 const revoked = Astro.url.searchParams.get("revoked") === "1";
+const unblocked = Astro.url.searchParams.get("unblocked") === "1";
 
-// Revoking takes a confirmation, because it takes everything: the button in
-// a row only asks, by linking here with ?revoke=, and the confirmation names
-// what the person will lose — every chapter role, and any chapter it leaves
-// without an admin.
+// Revoking takes a confirmation, because it takes everything and blocks the
+// address: the button in a row only asks, by linking here with ?revoke=, and
+// the confirmation names what goes — every account the block covers (the
+// same inbox under any +tag), every chapter role each loses, and any chapter
+// left without an admin.
 const revokeId = canRevoke ? Astro.url.searchParams.get("revoke") : null;
-const [listed, toRevoke, grantsLost] = await Promise.all([
+const [listed, plan, blocks] = await Promise.all([
   listNationalMembers(env.DB, { search, withEmails }),
-  revokeId ? getNationalMember(env.DB, revokeId, { withEmails }) : null,
-  revokeId ? listChapterGrantsHeld(env.DB, revokeId) : [],
+  revokeId ? planRevocation(env.DB, revokeId) : null,
+  listStandingRevocations(env.DB, { withEmails }),
 ]);
-
-function label(member: NationalMember): string {
-  const name = displayNameOf(member) ?? UNNAMED_MEMBER_LABEL;
-  return member.email ? `${name} (${member.email})` : name;
-}
+const label = (user: { email: string; display_name: string }) => memberLabel(user, { withEmail: withEmails });
 ---
 
 <GlobalLayout title="Members">
   <Heading level={1}>Members</Heading>
   <p>Everyone who belongs to Sortition USA, newest first. Every chapter member is one.</p>
 
-  {result?.error && <p role="alert">{result.error.message}</p>}
-  {revoked && <p role="status">Membership revoked.</p>}
+  {actionError && <p role="alert">{actionError.message}</p>}
+  {revoked && <p role="status">Membership revoked, and the address blocked.</p>}
+  {unblocked && <p role="status">Address unblocked.</p>}
 
   {
-    toRevoke && (
+    plan && (
       <Card style="margin-bottom: var(--space-4);">
-        <Heading level={2}>Revoke {label(toRevoke)}'s membership?</Heading>
+        <Heading level={2}>Revoke {label(plan.target)}'s membership?</Heading>
         <p>
-          They'll no longer be a member of Sortition USA, and any request they have waiting on a chapter will
-          be denied.
+          They'll no longer be a member of Sortition USA, any request they have waiting on a chapter will be
+          denied, and their address will be blocked: it can't sign up, log in or be given a role again until
+          it's unblocked.
         </p>
-        {grantsLost.length > 0 && (
-          <>
-            <p>They'll also lose every role they hold in a chapter:</p>
-            <ul>
-              {grantsLost.map((grant) => (
-                <li>
-                  {grant.role} in {grant.chapter_name}
-                  {grant.sole_admin === 1 && <strong> — its only admin, so it will have none</strong>}
-                </li>
-              ))}
-            </ul>
-          </>
+        {plan.accounts.length > 1 && (
+          <p>The block covers the same inbox under any +tag, so this revokes each of these accounts:</p>
         )}
-        <form
-          method="POST"
-          action={`${actions.globalAdmin.revokeMembership}${search ? `&q=${encodeURIComponent(search)}` : ""}`}
-        >
-          <input type="hidden" name="userId" value={toRevoke.user_id} />
-          <FieldRow>
-            <Button type="submit">Revoke membership</Button>
-            <Link href={here()}>Cancel</Link>
-          </FieldRow>
-        </form>
+        <ul>
+          {plan.accounts.map(({ user, grants }) => (
+            <li>
+              {label(user)}
+              {grants.length === 0 ? (
+                " — no chapter roles"
+              ) : (
+                <ul>
+                  {grants.map((grant) => (
+                    <li>
+                      loses {grant.role} in {grant.chapter_name}
+                      {grant.sole_admin === 1 && <strong> — its only admin, so it will have none</strong>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+        {plan.refusal ? (
+          <>
+            <p role="alert">{plan.refusal}</p>
+            <Link href={here()}>Back</Link>
+          </>
+        ) : (
+          <form
+            method="POST"
+            action={`${actions.globalAdmin.revokeMembership}${search ? `&q=${encodeURIComponent(search)}` : ""}`}
+          >
+            <input type="hidden" name="userId" value={plan.target.id} />
+            <FieldRow>
+              <Button type="submit">Revoke membership</Button>
+              <Link href={here()}>Cancel</Link>
+            </FieldRow>
+          </form>
+        )}
       </Card>
     )
   }
@@ -161,4 +176,49 @@ function label(member: NationalMember): string {
       </p>
     )
   }
+
+  <section style="margin-top: var(--space-5);">
+    <Heading level={2}>Blocked addresses</Heading>
+    <p>
+      Addresses whose membership was revoked, each with every +tag of the same inbox. Unblocking lets the
+      address sign up again; it restores nothing.
+    </p>
+    {
+      blocks.length === 0 ? (
+        <p>No addresses are blocked.</p>
+      ) : (
+        <Table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              {withEmails && <th>Email</th>}
+              <th>Revoked</th>
+              <th>By</th>
+              {canUnblock && <th />}
+            </tr>
+          </thead>
+          <tbody>
+            {blocks.map((block) => (
+              <tr>
+                <td>{displayNameOf(block) ?? UNNAMED_MEMBER_LABEL}</td>
+                {withEmails && <td>{block.email}</td>}
+                <td>{formatStoredDay(block.revoked_at)}</td>
+                <td>{displayNameOf({ display_name: block.revoked_by_name }) ?? UNNAMED_MEMBER_LABEL}</td>
+                {canUnblock && (
+                  <td>
+                    <form method="POST" action={actions.globalAdmin.unblockAddress}>
+                      <input type="hidden" name="revocationId" value={block.id} />
+                      <Button type="submit" variant="secondary">
+                        Unblock
+                      </Button>
+                    </form>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )
+    }
+  </section>
 </GlobalLayout>

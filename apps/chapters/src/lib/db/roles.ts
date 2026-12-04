@@ -1,5 +1,7 @@
 import { newId } from "../ids";
-import { denyPendingRequestsStatement } from "./membership";
+import { getUserById } from "./users";
+import { isEmailBlocked } from "./revocations";
+import { BlockedEmailError, emailBlockKey } from "../accounts/blocks";
 import type { Role, UserRoleRow, UserRow } from "./types";
 
 export async function getUserRoles(db: D1Database, userId: string): Promise<UserRoleRow[]> {
@@ -84,6 +86,8 @@ export async function listGlobalAdmins(
 /**
  * Grants a role, doing nothing if it is already held.
  *
+ * Throws BlockedEmailError for an address whose membership was revoked.
+ *
  * A chapter grant also makes its holder a national member — a global
  * `member` grant — in the same batch, because every chapter member is a
  * national member, always. This is the app's only SQL that writes user_roles, so
@@ -98,6 +102,14 @@ export async function grantRole(
   role: Role,
   grantedBy: string | null,
 ): Promise<void> {
+  // Refused for an address whose membership was revoked, here rather than at
+  // each caller, because every way into a chapter or Sortition USA comes
+  // through this function: a sign-up, an approval, an admin granting by email.
+  // The block is a condition of the insert itself, not a read before it, so a
+  // revocation landing between the two can't be slipped past.
+  const user = await getUserById(db, userId);
+  const key = user ? emailBlockKey(user.email) : null;
+
   // ON CONFLICT with no target covers both partial unique indexes, so an
   // already-held grant is skipped by the database rather than by a read that
   // a concurrent grant could slip past. It answers only uniqueness: a bad
@@ -105,11 +117,21 @@ export async function grantRole(
   const insert = (scope: string | null, granted: Role) =>
     db
       .prepare(
-        "INSERT INTO user_roles (id, user_id, chapter_id, role, granted_by) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+        `INSERT INTO user_roles (id, user_id, chapter_id, role, granted_by)
+         SELECT ?, ?, ?, ?, ?
+         WHERE NOT EXISTS (SELECT 1 FROM membership_revocations WHERE email_key = ? AND lifted_at IS NULL)
+         ON CONFLICT DO NOTHING`,
       )
-      .bind(newId(), userId, scope, granted, grantedBy);
+      .bind(newId(), userId, scope, granted, grantedBy, key);
 
-  await db.batch(chapterId ? [insert(chapterId, role), insert(null, "member")] : [insert(null, role)]);
+  const written = await db.batch(
+    chapterId ? [insert(chapterId, role), insert(null, "member")] : [insert(null, role)],
+  );
+  // Nothing written is either every grant already held or the block; only
+  // then is it worth asking which.
+  if (key && written.every((r) => r.meta.changes === 0) && (await isEmailBlocked(db, key))) {
+    throw new BlockedEmailError();
+  }
 }
 
 export async function revokeRole(
@@ -128,6 +150,11 @@ export async function revokeRole(
     .run();
 }
 
+/** `text` escaped for a LIKE pattern written with `ESCAPE '\\'`, so `%`, `_` and `\\` match themselves. */
+function likeLiteral(text: string): string {
+  return text.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
 export interface NationalMember {
   user_id: string;
   display_name: string;
@@ -139,35 +166,6 @@ export interface NationalMember {
 
 /** The most rows the member list shows at once; a search narrows it. */
 export const NATIONAL_MEMBER_PAGE_SIZE = 100;
-
-/** `text` as a literal LIKE pattern, so `%` and `_` in a search match themselves. */
-function likeContaining(text: string): string {
-  return `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-}
-
-/** National members, newest first, with or without their addresses (see listNationalMembers). */
-async function queryNationalMembers(
-  db: D1Database,
-  where: { sql: string; binds: unknown[] },
-  withEmails: boolean,
-  limit: number,
-): Promise<NationalMember[]> {
-  // Every interpolated fragment is chosen from literals, never from input.
-  const { results } = await db
-    .prepare(
-      `SELECT users.id AS user_id, users.display_name AS display_name,
-              ${withEmails ? "users.email" : "NULL"} AS email,
-              user_roles.created_at AS joined_at
-       FROM user_roles
-       JOIN users ON users.id = user_roles.user_id
-       WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'member' ${where.sql}
-       ORDER BY user_roles.created_at DESC, user_roles.user_id
-       LIMIT ?`,
-    )
-    .bind(...where.binds, limit)
-    .all<NationalMember>();
-  return results;
-}
 
 /**
  * A page of national members, most recently joined first, optionally
@@ -188,30 +186,29 @@ export async function listNationalMembers(
     : opts.withEmails
       ? ["users.display_name", "users.email"]
       : ["users.display_name"];
-  const where = {
-    sql: columns.length
-      ? `AND (${columns.map((column) => `${column} LIKE ? ESCAPE '\\'`).join(" OR ")})`
-      : "",
-    binds: columns.map(() => likeContaining(search)),
-  };
-  // One past the page, to know whether there is more without counting.
-  const rows = await queryNationalMembers(db, where, opts.withEmails, NATIONAL_MEMBER_PAGE_SIZE + 1);
-  return { members: rows.slice(0, NATIONAL_MEMBER_PAGE_SIZE), more: rows.length > NATIONAL_MEMBER_PAGE_SIZE };
-}
+  const matches = columns.length
+    ? `AND (${columns.map((column) => `${column} LIKE ? ESCAPE '\\'`).join(" OR ")})`
+    : "";
 
-/** One national member, as listNationalMembers would show them, or null if they aren't one. */
-export async function getNationalMember(
-  db: D1Database,
-  userId: string,
-  opts: { withEmails: boolean },
-): Promise<NationalMember | null> {
-  const [member] = await queryNationalMembers(
-    db,
-    { sql: "AND users.id = ?", binds: [userId] },
-    opts.withEmails,
-    1,
-  );
-  return member ?? null;
+  // Every interpolated fragment is chosen from literals, never from input.
+  // One row past the page, to know whether there is more without counting.
+  const { results } = await db
+    .prepare(
+      `SELECT users.id AS user_id, users.display_name AS display_name,
+              ${opts.withEmails ? "users.email" : "NULL"} AS email,
+              user_roles.created_at AS joined_at
+       FROM user_roles
+       JOIN users ON users.id = user_roles.user_id
+       WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'member' ${matches}
+       ORDER BY user_roles.created_at DESC, user_roles.user_id
+       LIMIT ?`,
+    )
+    .bind(...columns.map(() => `%${likeLiteral(search)}%`), NATIONAL_MEMBER_PAGE_SIZE + 1)
+    .all<NationalMember>();
+  return {
+    members: results.slice(0, NATIONAL_MEMBER_PAGE_SIZE),
+    more: results.length > NATIONAL_MEMBER_PAGE_SIZE,
+  };
 }
 
 export interface ChapterGrantHeld {
@@ -241,18 +238,12 @@ export async function listChapterGrantsHeld(db: D1Database, userId: string): Pro
 }
 
 /**
- * Ends someone's membership of Sortition USA: their national grant and every
- * chapter grant with it, and every request they still have open — in one
- * batch, since anything left behind would re-admit them: every chapter grant,
- * including one an approval makes, brings a national grant with it. A global
- * `admin` grant is authority rather than membership, and is left to the
- * global roles page.
+ * Deletes someone's national grant and every chapter grant — the role half of
+ * revoking a membership, which lib/accounts/revoke.ts batches with the rest.
+ * A global `admin` grant is authority rather than membership, and stays.
  */
-export async function revokeMembership(db: D1Database, userId: string, revokedBy: string): Promise<void> {
-  await db.batch([
-    db
-      .prepare("DELETE FROM user_roles WHERE user_id = ? AND (chapter_id IS NOT NULL OR role = 'member')")
-      .bind(userId),
-    denyPendingRequestsStatement(db, userId, revokedBy),
-  ]);
+export function revokeMembershipStatement(db: D1Database, userId: string): D1PreparedStatement {
+  return db
+    .prepare("DELETE FROM user_roles WHERE user_id = ? AND (chapter_id IS NOT NULL OR role = 'member')")
+    .bind(userId);
 }

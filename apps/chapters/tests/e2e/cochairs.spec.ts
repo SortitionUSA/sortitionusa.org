@@ -117,7 +117,16 @@ test("About shows a chapter's members to its members, by name and never by addre
   await expect(showOnAbout).not.toBeChecked();
   await page.goto("/about");
   await expect(members).toHaveCount(listedCount - 1);
-  await expect(page.locator(".members .more")).toHaveText("and 1 more");
+  await expect(page.locator(".members .more")).toHaveText("and one more");
+
+  // And back, leaving DC as the seed made it for every test after this one.
+  await page.goto("/account");
+  await showOnAbout.check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(showOnAbout).toBeChecked();
+  await page.goto("/about");
+  await expect(members).toHaveCount(listedCount);
+  await expect(page.locator(".members .more")).toHaveCount(0);
 
   await context.close();
 });

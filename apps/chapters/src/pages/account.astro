@@ -108,6 +108,7 @@ const error = result?.error ?? photoError;
             }
           </Fragment>
         </Field>
+        <input type="hidden" name="showOnAboutAsked" value="true" />
         <label>
           <input type="checkbox" name="showOnAbout" value="true" checked={showOnAbout} />
           Show my chapter membership publicly

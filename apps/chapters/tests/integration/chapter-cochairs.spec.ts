@@ -5,7 +5,12 @@ import { updateChapterDesign } from "../../src/lib/db/chapters";
 import { getUserRoles, isChapterMember, listChapterMembers } from "../../src/lib/db/roles";
 import { can } from "../../src/lib/rbac/authorize";
 import { memberLabel } from "../../src/lib/accounts/profile";
-import { getUsersByIds, setUserDisplayName, setUserShowOnAbout } from "../../src/lib/db/users";
+import {
+  getUsersByIds,
+  setUserDisplayName,
+  setUserProfile,
+  setUserShowOnAbout,
+} from "../../src/lib/db/users";
 import { cochairUserIds, describeCochairs, readCochairs } from "../../src/lib/chapters/cochairs";
 import { describeRoster } from "../../src/lib/chapters/roster";
 import type { ChapterRow } from "../../src/lib/db/types";
@@ -370,5 +375,18 @@ describe("the roster on About", () => {
 
     await setUserShowOnAbout(env.DB, hidden.id, true);
     expect((await roster()).hidden).toBe(0);
+  });
+
+  it("is kept as it is by a profile save that doesn't ask, as /join's doesn't", async () => {
+    const user = await seedUser(env.DB, "keeps-choice@example.com");
+    const names = { firstName: "Kay", lastName: "Keep", displayName: "Kay Keep" };
+    const stored = async () => (await getUsersByIds(env.DB, [user.id])).get(user.id)?.show_on_about;
+
+    await setUserProfile(env.DB, user.id, { ...names, showOnAbout: false });
+    expect(await stored()).toBe(0);
+    await setUserProfile(env.DB, user.id, names);
+    expect(await stored()).toBe(0);
+    await setUserProfile(env.DB, user.id, { ...names, showOnAbout: true });
+    expect(await stored()).toBe(1);
   });
 });

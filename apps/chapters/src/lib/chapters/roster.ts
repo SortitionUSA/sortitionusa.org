@@ -22,10 +22,12 @@ export function describeRoster(members: UserRow[]): Roster {
 
 /**
  * The line after the portraits for the members not shown: "and 3 more" beside
- * them, or "3 members" when nobody is shown to be beside.
+ * them, or "3 members" when nobody is shown to be beside. One is spelled out,
+ * as the co-chairs' "and one other" is on the same page.
  */
 export function hiddenMembersPhrase({ shown, hidden }: Roster): string {
   if (hidden === 0) return "";
-  if (shown.length > 0) return `and ${hidden} more`;
-  return hidden === 1 ? "1 member" : `${hidden} members`;
+  const count = hidden === 1 ? "one" : String(hidden);
+  if (shown.length > 0) return `and ${count} more`;
+  return hidden === 1 ? "one member" : `${count} members`;
 }

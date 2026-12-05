@@ -73,6 +73,13 @@ function isAlignableRequest(request: Request, url: URL): boolean {
  * without script injection is a defacement/exfil-by-CSS risk, not code
  * execution — the directive that matters for XSS is script-src.
  *
+ * `astro dev` is the exception: Vite serves every stylesheet as an inline
+ * <style> element, so under `style-src 'self'` a dev page renders unstyled.
+ * DEV_STYLE_SOURCE admits them there alone. `import.meta.env.DEV` is replaced
+ * at build time, so no build carries it — `npm run preview`, the e2e suite and
+ * every deployed environment serve the policy as written, and the e2e suite is
+ * still what catches an inline <style> creeping back in.
+ *
  * frame-ancestors closes the two gaps `SameSite=Lax` alone leaves. Lax is what
  * currently keeps a framed page harmless — the session cookie isn't sent
  * cross-site, so an embedded copy of /admin renders logged-out — but that's a
@@ -92,11 +99,13 @@ function isAlignableRequest(request: Request, url: URL): boolean {
  * host rather than widened generally, the same way form-action is widened
  * only to this app's own tenants and no further.
  */
+const DEV_STYLE_SOURCE = import.meta.env.DEV ? " 'unsafe-inline'" : "";
+
 function contentSecurityPolicy(tenantSource: string): string {
   return [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' https://fonts.googleapis.com",
+    `style-src 'self' https://fonts.googleapis.com${DEV_STYLE_SOURCE}`,
     "style-src-attr 'unsafe-inline'",
     "img-src 'self'",
     "font-src 'self' https://fonts.gstatic.com",

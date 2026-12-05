@@ -12,6 +12,7 @@ export function websiteMenu({ wiki, join }: { wiki: string; join: string }): Nav
   const pages: Record<string, string> = {
     Organization: "/about",
     Leadership: "/leadership",
+    Advisors: "/advisors",
     Chapters: "/chapters",
     Subscribe: "/subscribe",
     Wiki: wiki,
@@ -26,7 +27,7 @@ export function websiteMenu({ wiki, join }: { wiki: string; join: string }): Nav
     ),
   });
   return [
-    menu("About", "/coming-soon", ["Organization", "Leadership", "Chapters"]),
+    menu("About", "/coming-soon", ["Organization", "Leadership", "Advisors", "Chapters"]),
     menu("Learn", "/coming-soon", ["Overview", "Subscribe", "Wiki"]),
     // The proposal shows Volunteer instead of Join to signed-in members.
     menu("Act", "/act", ["Join", "Invite", "Shop", "Donate"]),

@@ -8,12 +8,12 @@ first, and [README.md](README.md) for commands, CI, previews and deploys.
 An Astro 7 site, built by @astrojs/cloudflare, with no client-side framework.
 It is static but for two routes rendered on request (`prerender = false`): the
 chapters page, which reads the shared D1 database through the Worker's `DB`
-binding (`src/lib/liveDatabase.ts`), and the photos it and the leadership page
-show from the shared people-media bucket (`src/lib/peopleMedia.ts`): `/people/`
+binding (`src/lib/liveDatabase.ts`), and the photos it and the leadership and advisors
+pages show from the shared people-media bucket (`src/lib/peopleMedia.ts`): `/people/`
 for the people's, and `/photos/users/` for one a co-chair uploaded on chapters,
 whose account's `photo_key` the chapters page reads. Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
-`src/data` as JSON — except the leadership page's people, which the build
+`src/data` as JSON — except the leadership and advisors pages' people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,
 through `src/lib/database.ts`), so changing one is a deploy of the site after a
 change to the database, not an edit here. Chapters are what the chapter sites
@@ -70,7 +70,7 @@ ci` and `npm run test:e2e` are this project's checks
 
 ## Content
 
-The leadership page's people are rows in the `people` table
+The leadership and advisors pages' people are rows in the `people` table
 (`packages/database/migrations/0013_people.sql` says what each column holds).
 Their photos are objects in the shared people-media bucket, named by each row
 and served at `/people/<photo>`; the ones the migrations name start in

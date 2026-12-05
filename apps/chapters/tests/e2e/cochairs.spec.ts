@@ -117,11 +117,14 @@ test("About shows a chapter's members to anyone, by name and never by address, u
   // The home page shows the same members as a stack of portraits, their names
   // read only to a screen reader, and counts the same one.
   await visitor.goto("/");
-  const stacked = visitor.locator(".chapter-facts .portrait-stack li");
+  const stacked = visitor.locator(".chapter-facts .portrait-stack li:not(.more)");
   await expect(stacked).toHaveCount(listedCount - 1);
   await expect(stacked.locator(".visually-hidden")).toHaveCount(listedCount - 1);
   await expect(stacked.locator(".portrait").first()).toBeVisible();
-  await expect(visitor.locator(".chapter-facts .members .more")).toHaveText("+1");
+  // The one more is a last portrait of its own, "+1", heard as "and one more".
+  const more = visitor.locator(".chapter-facts .portrait-stack li.more");
+  await expect(more.locator(".portrait")).toHaveText("+1");
+  await expect(more.locator(".visually-hidden")).toHaveText("and one more");
   await expect(visitor.locator(".chapter-facts")).not.toContainText("@");
 
   // And back, leaving DC as the seed made it for every test after this one.

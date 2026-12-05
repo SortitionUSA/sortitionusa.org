@@ -370,7 +370,10 @@ describe("the roster on About", () => {
     expect((await roster()).hidden).toBe(0);
 
     await setUserShowOnAbout(env.DB, hidden.id, false);
-    expect(await roster()).toEqual({ shown: [{ name: "Lee Listed", photo: null }], hidden: 1 });
+    expect(await roster()).toEqual({
+      shown: [{ name: "Lee Listed", photo: null, label: "Lee Listed" }],
+      hidden: 1,
+    });
     expect((await listChapterMembers(env.DB, chapter.id)).map((user) => user.id)).toContain(hidden.id);
 
     await setUserShowOnAbout(env.DB, hidden.id, true);

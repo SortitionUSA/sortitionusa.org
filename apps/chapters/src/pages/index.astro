@@ -7,8 +7,7 @@ import { getUsersByIds } from "../lib/db/users";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
 import Person from "../theme/components/Person.astro";
 import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
-import { hiddenMembersPhrase, readRoster } from "../lib/chapters/roster";
-import { UNNAMED_MEMBER_LABEL } from "../lib/accounts/profile";
+import { hasMembers, hiddenMembersPhrase, readRoster } from "../lib/chapters/roster";
 import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
 import { resolveChapterTimezone } from "../lib/time/timezones";
 import { TOKENS } from "../theme/tokens";
@@ -31,19 +30,22 @@ const agendaUrl = chapter.google_calendar_id
 
 const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
 
-// A co-chair linked to a member shows that member's chosen name and nothing
-// else — an unnamed member is counted rather than shown by their email
-// address. See src/lib/chapters/cochairs.ts.
-// The members, as a stack of their portraits — names only for screen readers
-// — and anyone who opted out counted after it. See src/lib/chapters/roster.ts.
 const [cochairUsers, roster] = await Promise.all([
   getUsersByIds(env.DB, cochairUserIds(chapter)),
   readRoster(env.DB, Astro.locals.roles, chapter.id),
 ]);
+
+// A co-chair linked to a member shows that member's chosen name and nothing
+// else — an unnamed member is counted rather than shown by their email
+// address. See src/lib/chapters/cochairs.ts.
 const cochairs = describeCochairs(chapter, cochairUsers);
 const cochairCount = cochairs.named.length + cochairs.others;
-const hasMembers = roster.shown.length > 0 || roster.hidden > 0;
+
+// The members, as a stack of their portraits — names only for screen readers
+// — ending in one more portrait counting anyone who opted out, "+3". See
+// src/lib/chapters/roster.ts.
 const hiddenPhrase = hiddenMembersPhrase(roster, "stack");
+const spokenHiddenPhrase = hiddenMembersPhrase(roster, "list");
 ---
 
 <PublicLayout title={chapter.display_name} accentKey={chapter.theme_accent_key}>
@@ -64,7 +66,7 @@ const hiddenPhrase = hiddenMembersPhrase(roster, "stack");
   }
 
   {
-    (chapter.goal || cochairCount > 0 || hasMembers) && (
+    (chapter.goal || cochairCount > 0 || hasMembers(roster)) && (
       <section class="chapter-facts">
         {chapter.goal && (
           <p>
@@ -83,19 +85,13 @@ const hiddenPhrase = hiddenMembersPhrase(roster, "stack");
             {cochairs.others > 0 && ` ${othersPhrase(cochairs.others)}`}
           </p>
         )}
-        {hasMembers && (
+        {hasMembers(roster) && (
           <div class="members">
             <strong>Members:</strong>
-            {roster.shown.length > 0 && (
-              <PortraitStack
-                people={roster.shown.map(({ name, photo }) => ({
-                  name,
-                  photo,
-                  label: name ?? UNNAMED_MEMBER_LABEL,
-                }))}
-              />
-            )}
-            {hiddenPhrase && <span class="more">{hiddenPhrase}</span>}
+            <PortraitStack
+              people={roster.shown}
+              more={hiddenPhrase ? { text: hiddenPhrase, label: spokenHiddenPhrase } : null}
+            />
           </div>
         )}
       </section>
@@ -150,7 +146,7 @@ const hiddenPhrase = hiddenMembersPhrase(roster, "stack");
     margin: 0 0 var(--space-1);
   }
 
-  /* The stack beside its label, and the count after it, on one centred line.
+  /* The stack beside its label, on one centred line.
      A div, not a p like the facts above it: the stack is a list, which a
      paragraph can't hold — the parser would close it at the <ul>. */
   .members {
@@ -159,9 +155,5 @@ const hiddenPhrase = hiddenMembersPhrase(roster, "stack");
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-  }
-
-  .members .more {
-    color: var(--color-text-muted);
   }
 </style>

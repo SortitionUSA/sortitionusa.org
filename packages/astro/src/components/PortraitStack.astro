@@ -14,13 +14,18 @@ import Portrait from "./Portrait.astro";
  * carries `label` as text only a screen reader reads: the person's name, or
  * whatever the page says for someone with none. `name` is what the initials
  * come from, as for Portrait.
+ *
+ * `more`, if given, ends the row with one more portrait in a neutral color
+ * holding its `text` — "+3", for the people the stack counts but doesn't
+ * show — and its `label` for a screen reader, "and three more".
  */
 interface Props {
   people: { name: string | null; photo: string | null; label: string }[];
+  more?: { text: string; label: string } | null;
   class?: string;
 }
 
-const { people, class: className } = Astro.props;
+const { people, more, class: className } = Astro.props;
 ---
 
 <ul class:list={["portrait-stack", className]}>
@@ -32,13 +37,24 @@ const { people, class: className } = Astro.props;
       </li>
     ))
   }
+  {
+    more && (
+      <li class="more">
+        <Portrait size="small">
+          <span class="more-count">{more.text}</span>
+        </Portrait>
+        <span class="visually-hidden">{more.label}</span>
+      </li>
+    )
+  }
 </ul>
 
 <style>
   .portrait-stack {
     list-style: none;
     margin: 0;
-    padding: 0 0 0 var(--space-3);
+    padding: 0;
+    padding-inline-start: var(--space-3);
     display: inline-flex;
     flex-wrap: wrap;
     row-gap: var(--space-2);
@@ -49,7 +65,17 @@ const { people, class: className } = Astro.props;
     margin-inline-start: calc(-1 * var(--space-3));
   }
 
+  /* In proportion to the portrait, as its own ring of dot is. */
   li > :global(.portrait) {
-    box-shadow: 0 0 0 2px var(--color-background);
+    box-shadow: 0 0 0 calc(var(--size) * 0.05) var(--color-background);
+  }
+
+  /* Nobody's dot: the count is not a person. */
+  .more > :global(.portrait) {
+    background: var(--color-text-muted);
+  }
+
+  .more-count {
+    font-size: calc(var(--size) * 0.34);
   }
 </style>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { describeRoster, hiddenMembersPhrase, numberInWords } from "../../src/lib/chapters/roster";
+import { describeRoster, hiddenMembersPhrase } from "../../src/lib/chapters/roster";
+import { numberInWords } from "../../src/lib/words";
 import { userRow } from "../helpers/rows";
 
 const member = (name: string, show_on_about: 0 | 1) =>
@@ -8,7 +9,7 @@ const member = (name: string, show_on_about: 0 | 1) =>
 describe("the roster", () => {
   it("shows who allowed it and counts who didn't, never naming them", () => {
     const roster = describeRoster([member("Ana", 1), member("Ben", 0), member("Cy", 0)]);
-    expect(roster).toEqual({ shown: [{ name: "Ana", photo: null }], hidden: 2 });
+    expect(roster).toEqual({ shown: [{ name: "Ana", photo: null, label: "Ana" }], hidden: 2 });
     expect(JSON.stringify(roster)).not.toContain("Ben");
   });
 
@@ -25,10 +26,10 @@ describe("the roster", () => {
   });
 
   it("counts the members on their own when nobody is shown to follow", () => {
-    expect(hiddenMembersPhrase(describeRoster([member("Ben", 0)]), "stack")).toBe("1 member");
+    expect(hiddenMembersPhrase(describeRoster([member("Ben", 0)]), "stack")).toBe("1");
     expect(hiddenMembersPhrase(describeRoster([member("Ben", 0)]), "list")).toBe("One member");
     const two = describeRoster([member("Ben", 0), member("Cy", 0)]);
-    expect(hiddenMembersPhrase(two, "stack")).toBe("2 members");
+    expect(hiddenMembersPhrase(two, "stack")).toBe("2");
     expect(hiddenMembersPhrase(two, "list")).toBe("Two members");
   });
 });

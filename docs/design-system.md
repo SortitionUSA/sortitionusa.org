@@ -100,7 +100,8 @@ Every website-style page meets its header and footer on the same broad wave.
 A page in sections is a page of bands: `Page` with `bands`, and nothing in it
 but `layouts/website/Band.astro` sections. They run edge to edge, alternating
 between `--color-background` and `--color-background-alt`, each meeting the
-next on that wave too.
+next on that wave too. A `surface` band is white instead, for content with
+tinted parts of its own, like a form's choices.
 
 Both sites use the website style. Both are built on `layouts/Document.astro`,
 the HTML document with the skin's stylesheet and the base styles. A layout

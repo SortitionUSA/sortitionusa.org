@@ -18,6 +18,10 @@ export default defineConfig({
    * flipping this line back would look like it was reopening a hole.
    */
   trailingSlash: "never",
+  // Sign-in sessions are our own (src/lib/auth/session.ts), so Astro's session store goes unused.
+  // Left on, the adapter binds it to a KV namespace with no ID, which wrangler then tries to create
+  // on each preview upload, failing once the namespace exists.
+  session: false,
   adapter: cloudflare({
     // We serve uploaded photos ourselves via src/pages/media, not through
     // Astro's <Image /> component, and don't want a Cloudflare Images

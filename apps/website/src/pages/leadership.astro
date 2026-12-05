@@ -1,21 +1,14 @@
 ---
 import Base from "../layouts/Base.astro";
+import CaptainDot from "../components/CaptainDot.astro";
 import Person from "../components/Person.astro";
 import { getPeople } from "../lib/people";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-const { staff, advisor } = await getPeople();
+const { staff } = await getPeople();
 ---
 
 <Base title="Leadership | Sortition USA">
+  <div class="lotty-aside"><CaptainDot /></div>
   <Heading level={1}>Leadership</Heading>
-
-  <section>
-    <Heading level={2}>Staff, Team leaders, and Chapter chairs</Heading>
-    {staff.map((person, index) => <Person person={person} index={index} />)}
-  </section>
-
-  <section>
-    <Heading level={2}>Advisors</Heading>
-    {advisor.map((person, index) => <Person person={person} index={index} />)}
-  </section>
+  {staff.map((person, index) => <Person person={person} index={index} />)}
 </Base>

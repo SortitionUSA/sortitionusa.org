@@ -2,18 +2,20 @@
 /**
  * A full-width section of a page of bands (./Page.astro with `bands`), its contents in
  * the text column. Bands sit directly in the page's main and take its two grounds in
- * turn, each meeting the one above on a wave.
+ * turn, each meeting the one above on a wave. A `surface` band is white instead, for
+ * content with tinted parts of its own, like a form's choices.
  */
 interface Props {
   class?: string;
+  surface?: boolean;
   /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
   [key: string]: unknown;
 }
 
-const { class: className, ...rest } = Astro.props;
+const { class: className, surface = false, ...rest } = Astro.props;
 ---
 
-<section class:list={["band", className]} {...rest}>
+<section class:list={["band", { surface }, className]} {...rest}>
   <div class="band-content">
     <slot />
   </div>
@@ -33,6 +35,13 @@ const { class: className, ...rest } = Astro.props;
   .band:nth-child(even) {
     --ground-above: var(--color-background);
     background: var(--color-background-alt);
+  }
+
+  .band.surface {
+    background: var(--color-surface);
+  }
+  .band.surface + .band {
+    --ground-above: var(--color-surface);
   }
 
   /* Room for the footer's wave, which rises over the last band. */

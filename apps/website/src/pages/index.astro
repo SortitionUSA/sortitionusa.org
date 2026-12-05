@@ -4,6 +4,7 @@ import { defaultSkin } from "../lib/skins";
 import SkinLogo from "@sortitionusa/astro/skins/SkinLogo.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+import DiceDot from "../assets/dots/dice.svg";
 ---
 
 <Base title="Sortition USA" bands>
@@ -11,10 +12,20 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
     <div class="home-hero-inner">
       <SkinLogo class="home-mark" skin={defaultSkin} file="logo-mark.svg" alt="" />
       <div>
-        <Heading level={1} class="home-name">Sortition USA</Heading>
+        <Heading level={1} class="home-name">Sortition <span class="home-name-usa">USA</span></Heading>
         <p class="home-tagline">for by-the-people people</p>
       </div>
     </div>
+  </Band>
+
+  <Band class="surface home-sortition">
+    <div class="lotty-aside"><DiceDot /></div>
+    <Heading level={2}>What's Sortition??</Heading>
+    <p>
+      Sortition means picking people with lotteries. When courts use lotteries to select citizens for juries,
+      that’s sortition. Sortition empowers everyday people. Elections elevate certain kinds of people:
+      resource-rich power seekers. Sortition elevates any and all of us.
+    </p>
   </Band>
 </Base>
 
@@ -23,16 +34,26 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
     The opening band: the organization's mark and name over a collage of its people, in
     gray (src/assets/home/collage.jpg, photos from the Squarespace site), washed nearly
     to the alternate ground so the words stay the strongest thing on it. The tile repeats
-    across a wide window. `.band` in the selector outweighs Band.astro's own ground.
+    at a fixed size, so the next band's wave, painted in the same collage from its top
+    down, carries on from where this band's ends at its foot. `.band` in the selectors
+    outweighs Band.astro's own grounds.
   */
-  .band.home-hero {
+  .band.home-hero,
+  .band + .band.home-sortition::before {
     background:
       linear-gradient(
         color-mix(in srgb, var(--color-background-alt) var(--opacity-faded), transparent),
         color-mix(in srgb, var(--color-background-alt) var(--opacity-faded), transparent)
       ),
-      url("../assets/home/collage.jpg") center / auto 100% repeat-x var(--color-background-alt);
-    padding-block: calc(var(--wave-height) + var(--space-6)) calc(var(--wave-height) + var(--space-6));
+      url("../assets/home/collage.jpg") center bottom / auto var(--size-home-collage) repeat
+        var(--color-background-alt);
+  }
+  .band + .band.home-sortition::before {
+    background-position: center top;
+  }
+
+  .band.home-hero {
+    padding-block: calc(var(--wave-height) + var(--space-6));
   }
 
   /* Wider than the text column, so the mark and the name sit side by side. */
@@ -56,6 +77,11 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
   .home-hero-inner :global(.home-name) {
     margin: 0;
     font-size: var(--font-size-display);
+  }
+
+  /* Two-toned, as the logo's words are. */
+  .home-name-usa {
+    color: var(--color-text-muted);
   }
 
   .home-tagline {

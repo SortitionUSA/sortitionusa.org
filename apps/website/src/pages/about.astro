@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import MissionIcon from "../components/MissionIcon.astro";
 import VisionIcon from "../components/VisionIcon.astro";
+import TogaDot from "../components/TogaDot.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 
@@ -39,7 +40,10 @@ import { dotColor } from "@sortitionusa/astro/components/portrait";
   </Band>
 
   <Band>
-    <Heading level={2}>History</Heading>
+    <div class="lotty-intro end">
+      <TogaDot />
+      <Heading level={2}>History</Heading>
+    </div>
     <ol class="history">
       {
         history.map(({ year, milestones }, i) => (

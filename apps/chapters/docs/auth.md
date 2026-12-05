@@ -405,7 +405,8 @@ request that does several separable things is checked for all of them, which is
 why the check helpers take either a single capability or a list — a list means
 _and_, never _or_.
 
-Four roles, mapped to capabilities in `lib/rbac/capabilities.ts`:
+Four roles, and the anonymous one everyone holds, mapped to capabilities in
+`lib/rbac/capabilities.ts`:
 
 | Role          | Chapter-scoped capabilities                                                                                                                                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -413,6 +414,23 @@ Four roles, mapped to capabilities in `lib/rbac/capabilities.ts`:
 | `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`                                                                                                                                                                                      |
 | `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.content.edit`, `chapter.photo.manage`, `chapter.cochairs.assign`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.state.edit` |
 | `member`      | nothing inside the chapter — membership itself, which is what members-only visibility checks                                                                                                                                                                 |
+| `anonymous`   | `chapter.roster.view` — held by everyone, signed in or not, so by every role above too                                                                                                                                                                       |
+
+### The anonymous role
+
+What a visitor may do is in the table too, rather than being whatever a page
+forgot to check. `ANONYMOUS_ROLE_CAPABILITIES` is not a row in `user_roles`:
+`can` reads it for every caller, for any question that names a chapter — one
+that doesn't is refused, as it is for every chapter-scoped grant. Today it holds one capability, `chapter.roster.view` — About's list of
+members who allow it (`users.show_on_about`), by name and photo. That is
+narrower than `chapter.members.view`, which is everyone holding a role,
+opted out or not, for the co-chair picker.
+
+Holding a capability doesn't open the page it is used on. A members-only
+chapter closes About to a visitor in the middleware, before the page asks
+anything, so there only members see the roster. That gate covers pages and
+not `/api` or actions, so anything serving the roster there must ask
+`hasChapterAccess` of a members-only chapter itself.
 
 ### A capability no chapter role holds
 
@@ -458,9 +476,11 @@ Reads are separated from writes, and from each other where they disclose
 different things. The Roles page is gated on `chapter.roles.view`; the pending
 queue on it is `chapter.membership.requests.view`, checked in the page rather
 than folded into the gate so that a reader given one and not the other sees the
-half they may see instead of a 403. The same holds for the three readings of a
-chapter's roster: `chapter.members.view` (who is here), `chapter.roles.view`
-(what they may do) and `chapter.emails.view` (the address they never chose).
+half they may see instead of a 403. The same holds for the four readings of a
+chapter's roster: `chapter.roster.view` (who lets themselves be shown on
+About, the anonymous role's), `chapter.members.view` (who is here),
+`chapter.roles.view` (what they may do) and `chapter.emails.view` (the address
+they never chose).
 
 `chapter.emails.view` governs showing one member another member's email
 address: the co-chair picker on the Design form, and both the grants table and

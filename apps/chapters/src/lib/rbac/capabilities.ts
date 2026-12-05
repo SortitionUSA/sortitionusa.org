@@ -63,9 +63,12 @@ export type Capability =
   | "global.wiki.edit"
   | "global.wiki.administer"
   // -- A chapter's people ---------------------------------------------------
-  // Three separate readings of the same roster, from least to most
-  // disclosing: who is here, what they may do, and the address they never
-  // chose. `chapter.emails.view` is the one an editor lacks.
+  // Four separate readings of the same roster, from least to most
+  // disclosing: who lets themselves be shown on About (users.show_on_about),
+  // who is here, what they may do, and the address they never chose. The
+  // first is the anonymous role's; `chapter.emails.view` is the one an editor
+  // lacks.
+  | "chapter.roster.view"
   | "chapter.members.view"
   | "chapter.roles.view"
   | "chapter.emails.view"
@@ -344,6 +347,21 @@ const GLOBAL_ROLES = {
 export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[]>> = GLOBAL_ROLES;
 
 /**
+ * The anonymous role: what everyone holds, signed in or not, on every chapter
+ * — so what it holds, every other role holds too. It is not a row in
+ * user_roles; `can` reads it for every caller, for any question that names a
+ * chapter.
+ *
+ * Holding a capability is not reaching the page that uses it: a members-only
+ * chapter's About is closed to a visitor before anything here is asked
+ * (ANONYMOUS_CHAPTER_PAGES), so on such a chapter only its members see the
+ * roster.
+ */
+const ANONYMOUS_ROLE = ["chapter.roster.view"] as const satisfies readonly Capability[];
+
+export const ANONYMOUS_ROLE_CAPABILITIES: readonly Capability[] = ANONYMOUS_ROLE;
+
+/**
  * Every capability is granted to some role — checked by the compiler, because
  * it is a fact about these tables rather than about any behaviour, and the
  * place to catch it is where they are written.
@@ -356,7 +374,9 @@ export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[
  * `Exclude` names the offender in the error.
  */
 type GrantedCapability =
-  (typeof CHAPTER_ROLES)[Role][number] | (typeof GLOBAL_ROLES)[keyof typeof GLOBAL_ROLES][number];
+  | (typeof CHAPTER_ROLES)[Role][number]
+  | (typeof GLOBAL_ROLES)[keyof typeof GLOBAL_ROLES][number]
+  | (typeof ANONYMOUS_ROLE)[number];
 
 type AssertNever<T extends never> = T;
 export type NoUngrantedCapability = AssertNever<Exclude<Capability, GrantedCapability>>;

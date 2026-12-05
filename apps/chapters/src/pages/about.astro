@@ -7,6 +7,9 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import ChapterLinkIcon from "../theme/components/ChapterLinkIcon.astro";
 import { getUsersByIds } from "../lib/db/users";
+import { hasMembers, hiddenMembersPhrase, readRoster } from "../lib/chapters/roster";
+import Portrait from "@sortitionusa/astro/components/Portrait.astro";
+import Grid from "@sortitionusa/astro/components/Grid.astro";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
 import Person from "../theme/components/Person.astro";
 import { chapterLinkName, readChapterLinks, visibleChapterLinks } from "../lib/chapters/links";
@@ -26,17 +29,26 @@ const { chapter } = tenant;
  */
 const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` : null;
 
-// A co-chair linked to a member shows that member's chosen name and nothing
-// else — an unnamed member is counted rather than shown by their email
-// address. See src/lib/chapters/cochairs.ts.
-const cochairs = describeCochairs(chapter, await getUsersByIds(env.DB, cochairUserIds(chapter)));
-const cochairCount = cochairs.named.length + cochairs.others;
-
 // The same question the members-only gate in src/middleware.ts asks, so a
 // members-only link is shown to exactly the people a closed chapter would let
 // in — and on a public chapter, to nobody else.
 const isMember = hasChapterAccess(Astro.locals.roles, chapter.id);
 const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
+
+// The chapter's members, by public name and photo only, never an address;
+// anyone who unticked "Show my chapter membership publicly" on /account is
+// counted rather than shown. See src/lib/chapters/roster.ts.
+const [cochairUsers, roster] = await Promise.all([
+  getUsersByIds(env.DB, cochairUserIds(chapter)),
+  readRoster(env.DB, Astro.locals.roles, chapter.id),
+]);
+const hiddenPhrase = hiddenMembersPhrase(roster, "list");
+
+// A co-chair linked to a member shows that member's chosen name and nothing
+// else — an unnamed member is counted rather than shown by their email
+// address. See src/lib/chapters/cochairs.ts.
+const cochairs = describeCochairs(chapter, cochairUsers);
+const cochairCount = cochairs.named.length + cochairs.others;
 ---
 
 <PublicLayout title={`About · ${chapter.display_name}`} accentKey={chapter.theme_accent_key}>
@@ -55,15 +67,16 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
 
   <section>
     <p class="description">{chapter.description}</p>
-    {
-      chapter.goal && (
-        <p class="goal">
-          <span class="eyebrow">Goal</span>
-          {chapter.goal}
-        </p>
-      )
-    }
   </section>
+
+  {
+    chapter.goal && (
+      <section class="goal">
+        <Heading level={2}>Goal</Heading>
+        <p>{chapter.goal}</p>
+      </section>
+    )
+  }
 
   <section class="cochairs">
     <Heading level={2}>{cochairCount === 1 ? "Co-chair" : "Co-chairs"}</Heading>
@@ -74,7 +87,7 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
         <ul>
           {cochairs.named.map(({ name, photo }) => (
             <li>
-              <Person name={name} photo={photo} label={name} />
+              <Person name={name} photo={photo} label={name} size="small" />
             </li>
           ))}
           {cochairs.others > 0 && <li class="others">{othersPhrase(cochairs.others)}</li>}
@@ -82,6 +95,25 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
       )
     }
   </section>
+
+  {
+    hasMembers(roster) && (
+      <section class="members">
+        <Heading level={2}>Members</Heading>
+        {roster.shown.length > 0 && (
+          <Grid as="ul" min="6rem">
+            {roster.shown.map(({ name, photo, label }) => (
+              <li>
+                <Portrait name={name} photo={photo} size="small" />
+                <span class:list={{ "visually-hidden": !name }}>{label}</span>
+              </li>
+            ))}
+          </Grid>
+        )}
+        {hiddenPhrase && <p class="more">{hiddenPhrase}</p>}
+      </section>
+    )
+  }
 
   {
     links.length > 0 && (
@@ -121,11 +153,11 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
   }
 
   .goal {
-    margin: 0;
+    margin-top: var(--space-5);
   }
 
-  .goal .eyebrow {
-    display: block;
+  .goal p {
+    margin: 0;
   }
 
   .cochairs {
@@ -157,6 +189,28 @@ const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
   }
 
   .empty {
+    color: var(--color-text-muted);
+  }
+
+  .members {
+    margin-top: var(--space-5);
+  }
+
+  /* A name under each portrait; a long name wraps within its column rather
+     than widening it. */
+  .members li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    text-align: center;
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
+  /* Reads on from the portraits, like "and one other" after the co-chairs. */
+  .members .more {
+    margin: var(--space-3) 0 0;
     color: var(--color-text-muted);
   }
 

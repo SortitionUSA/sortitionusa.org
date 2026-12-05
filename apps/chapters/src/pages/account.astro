@@ -29,6 +29,7 @@ const saved = result?.data ?? null;
 const firstName = saved?.firstName ?? locals.user.first_name;
 const lastName = saved?.lastName ?? locals.user.last_name;
 const displayName = saved?.displayName ?? locals.user.display_name;
+const showOnAbout = saved?.showOnAbout ?? locals.user.show_on_about === 1;
 // What a blank public name leaves them named by: their leadership-page name, if they have one.
 const personName = locals.user.person_name;
 const shownName = displayNameOf({ display_name: displayName, person_name: personName });
@@ -107,6 +108,11 @@ const error = result?.error ?? photoError;
             }
           </Fragment>
         </Field>
+        <input type="hidden" name="showOnAboutAsked" value="true" />
+        <label>
+          <input type="checkbox" name="showOnAbout" value="true" checked={showOnAbout} />
+          Show my chapter membership publicly
+        </label>
         <Button type="submit">Save</Button>
       </form>
     </Card>

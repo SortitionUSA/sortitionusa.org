@@ -10,18 +10,23 @@ import Portrait from "@sortitionusa/astro/components/Portrait.astro";
  * name: an address, or the stand-in for someone unnamed, isn't a name to take
  * letters from. Null shows the portrait's plain figure. For an account,
  * personOf(user) gives both.
+ *
+ * `size` is the portrait's (see Portrait): "inline" by default, scaled to the
+ * text it sits in, or "small" to stand beside the chapter's members, whose
+ * portraits are that size.
  */
 interface Props {
   name: string | null;
   photo: string | null;
   label?: string;
+  size?: "inline" | "small";
 }
 
-const { name, photo, label } = Astro.props;
+const { name, photo, label, size = "inline" } = Astro.props;
 ---
 
 <span class="person">
-  <Portrait name={name} photo={photo} size="inline" />
+  <Portrait name={name} photo={photo} size={size} />
   {label && <span>{label}</span>}
 </span>
 

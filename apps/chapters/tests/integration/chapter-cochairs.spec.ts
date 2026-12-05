@@ -5,8 +5,14 @@ import { updateChapterDesign } from "../../src/lib/db/chapters";
 import { getUserRoles, isChapterMember, listChapterMembers } from "../../src/lib/db/roles";
 import { can } from "../../src/lib/rbac/authorize";
 import { memberLabel } from "../../src/lib/accounts/profile";
-import { getUsersByIds, setUserDisplayName } from "../../src/lib/db/users";
+import {
+  getUsersByIds,
+  setUserDisplayName,
+  setUserProfile,
+  setUserShowOnAbout,
+} from "../../src/lib/db/users";
 import { cochairUserIds, describeCochairs, readCochairs } from "../../src/lib/chapters/cochairs";
+import { describeRoster } from "../../src/lib/chapters/roster";
 import type { ChapterRow } from "../../src/lib/db/types";
 
 async function reload(chapterId: string): Promise<ChapterRow> {
@@ -346,5 +352,44 @@ describe("who the co-chair picker shows an email address to", () => {
     expect(can(editorRoles, "chapter.members.view", { chapterId: chapter.id })).toBe(true);
     expect(can(editorRoles, "chapter.emails.view", { chapterId: chapter.id })).toBe(false);
     expect(can(adminRoles, "chapter.emails.view", { chapterId: chapter.id })).toBe(true);
+  });
+});
+
+describe("the roster on About", () => {
+  it("counts a member who opted out rather than showing them, while the co-chair picker still offers them", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "roster-opt-out", displayName: "Roster" });
+    const listed = await seedUser(env.DB, "listed@example.com");
+    const hidden = await seedUser(env.DB, "hidden@example.com");
+    await seedRole(env.DB, listed.id, chapter.id, "member");
+    await seedRole(env.DB, hidden.id, chapter.id, "member");
+    await setUserDisplayName(env.DB, listed.id, "Lee Listed");
+    await setUserDisplayName(env.DB, hidden.id, "Hana Hidden");
+
+    const roster = async () => describeRoster(await listChapterMembers(env.DB, chapter.id));
+    // Opt-out: everyone starts shown.
+    expect((await roster()).hidden).toBe(0);
+
+    await setUserShowOnAbout(env.DB, hidden.id, false);
+    expect(await roster()).toEqual({
+      shown: [{ name: "Lee Listed", photo: null, label: "Lee Listed" }],
+      hidden: 1,
+    });
+    expect((await listChapterMembers(env.DB, chapter.id)).map((user) => user.id)).toContain(hidden.id);
+
+    await setUserShowOnAbout(env.DB, hidden.id, true);
+    expect((await roster()).hidden).toBe(0);
+  });
+
+  it("is kept as it is by a profile save that doesn't ask, as /join's doesn't", async () => {
+    const user = await seedUser(env.DB, "keeps-choice@example.com");
+    const names = { firstName: "Kay", lastName: "Keep", displayName: "Kay Keep" };
+    const stored = async () => (await getUsersByIds(env.DB, [user.id])).get(user.id)?.show_on_about;
+
+    await setUserProfile(env.DB, user.id, { ...names, showOnAbout: false });
+    expect(await stored()).toBe(0);
+    await setUserProfile(env.DB, user.id, names);
+    expect(await stored()).toBe(0);
+    await setUserProfile(env.DB, user.id, { ...names, showOnAbout: true });
+    expect(await stored()).toBe(1);
   });
 });

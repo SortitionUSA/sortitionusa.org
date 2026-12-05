@@ -1,5 +1,6 @@
 import { displayNameOf } from "../accounts/profile";
 import { photoUrlOf } from "../accounts/photos";
+import { numberInWords } from "../words";
 import type { ChapterRow, UserRow } from "../db/types";
 
 /**
@@ -156,5 +157,5 @@ export function describeCochairs(chapter: ChapterRow, usersById: Map<string, Use
 /** "and one other", for the co-chairs a listing can count but not name. */
 export function othersPhrase(others: number): string {
   if (others === 0) return "";
-  return others === 1 ? "and one other" : `and ${others} others`;
+  return `and ${numberInWords(others)} ${others === 1 ? "other" : "others"}`;
 }

@@ -9,7 +9,8 @@ import {
   readCochairs,
 } from "../../src/lib/chapters/cochairs";
 import { adminLabelFor, displayNameOf } from "../../src/lib/accounts/profile";
-import type { ChapterRow, UserRow } from "../../src/lib/db/types";
+import type { ChapterRow } from "../../src/lib/db/types";
+import { userRow } from "../helpers/rows";
 
 function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
   return {
@@ -38,22 +39,6 @@ function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     status: "active",
     created_at: "2026-01-01 00:00:00",
     updated_at: "2026-01-01 00:00:00",
-    ...overrides,
-  };
-}
-
-function userRow(overrides: Partial<UserRow> = {}): UserRow {
-  return {
-    id: "user-1",
-    email: "dana@example.com",
-    display_name: "",
-    first_name: "",
-    last_name: "",
-    squarespace_contact_id: null,
-    photo_key: null,
-    created_at: "2026-01-01 00:00:00",
-    last_login_at: null,
-    person_name: null,
     ...overrides,
   };
 }

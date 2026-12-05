@@ -26,12 +26,19 @@ export const updateProfile = defineUserAction({
     firstName: namePart,
     lastName: namePart,
     displayName,
+    // Whether you're shown among your chapters' members on About. An unticked
+    // checkbox and a form without one post the same nothing, so the form says
+    // it asked (showOnAboutAsked) and only then does absent mean no — a page
+    // loaded before the checkbox existed, saved after, mustn't opt anyone out.
+    showOnAbout: z.coerce.boolean().optional().default(false),
+    showOnAboutAsked: z.coerce.boolean().optional().default(false),
   }),
   handler: async (input, context, user) => {
+    const showOnAbout = input.showOnAboutAsked ? input.showOnAbout : undefined;
     // `user.id` comes from the session, never from the form: this action has
     // no capability check precisely because it can only ever touch the caller
     // — see defineUserAction.
-    await setUserProfile(db(context), user.id, input);
+    await setUserProfile(db(context), user.id, { ...input, showOnAbout });
     // Echoed back because the page that renders next can't see it: this
     // middleware loaded `locals.user` before Astro's action middleware ran,
     // so the row in locals still holds the pre-save name.
@@ -40,6 +47,7 @@ export const updateProfile = defineUserAction({
       firstName: input.firstName,
       lastName: input.lastName,
       displayName: input.displayName,
+      showOnAbout,
     };
   },
 });

@@ -74,15 +74,32 @@ export async function setUserDisplayName(db: D1Database, userId: string, name: s
   await db.prepare("UPDATE users SET display_name = ? WHERE id = ?").bind(name, userId).run();
 }
 
-/** Everything /account edits, in one write. Scoped to one user id from the session, as below. */
+/**
+ * Everything /account edits, in one write. Scoped to one user id from the
+ * session, as below. `showOnAbout` left out keeps what is stored: /join writes
+ * the names too, and has no say on the About roster.
+ */
 export async function setUserProfile(
   db: D1Database,
   userId: string,
-  profile: PersonName & { displayName: string },
+  profile: PersonName & { displayName: string; showOnAbout?: boolean },
 ): Promise<void> {
+  const showOnAbout = profile.showOnAbout === undefined ? null : profile.showOnAbout ? 1 : 0;
   await db
-    .prepare("UPDATE users SET first_name = ?, last_name = ?, display_name = ? WHERE id = ?")
-    .bind(profile.firstName, profile.lastName, profile.displayName, userId)
+    .prepare(
+      `UPDATE users SET first_name = ?, last_name = ?, display_name = ?,
+              show_on_about = COALESCE(?, show_on_about)
+       WHERE id = ?`,
+    )
+    .bind(profile.firstName, profile.lastName, profile.displayName, showOnAbout, userId)
+    .run();
+}
+
+/** Whether the user is shown on their chapters' About pages — the tests' way to set it; /account uses setUserProfile. */
+export async function setUserShowOnAbout(db: D1Database, userId: string, show: boolean): Promise<void> {
+  await db
+    .prepare("UPDATE users SET show_on_about = ? WHERE id = ?")
+    .bind(show ? 1 : 0, userId)
     .run();
 }
 

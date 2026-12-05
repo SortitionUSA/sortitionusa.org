@@ -2,7 +2,8 @@
 /**
  * What every site's footer says about the organization, in ./Footer.astro's
  * band: what Sortition USA is, a way to donate, the legal pages and how to get
- * in touch, and its accounts elsewhere. The words and links are
+ * in touch, and its accounts elsewhere, each on a dot in the order and colors
+ * the website's Subscribe page gives them. The words and links are
  * ../../organization/footer.ts, which the wiki draws from too, so nothing
  * can drift.
  *
@@ -13,6 +14,7 @@
 import Footer from "./Footer.astro";
 import Button from "../../components/Button.astro";
 import Link from "../../components/Link.astro";
+import Portrait from "../../components/Portrait.astro";
 import { organizationFooter } from "../../organization/footer";
 
 interface Props {
@@ -38,12 +40,14 @@ const { about, donate, legal, socialLabel, social } = organizationFooter(website
   </p>
   <ul class="social" aria-label={socialLabel}>
     {
-      social.map(({ label, href, icon }) => (
+      social.map(({ label, href, icon }, index) => (
         <li>
           <Link href={href} aria-label={label} title={label}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="currentColor" d={icon} />
-            </svg>
+            <Portrait index={index} size="small">
+              <svg viewBox="0 0 24 24">
+                <path d={icon} />
+              </svg>
+            </Portrait>
           </Link>
         </li>
       ))
@@ -57,7 +61,7 @@ const { about, donate, legal, socialLabel, social } = organizationFooter(website
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-2) var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -65,12 +69,13 @@ const { about, donate, legal, socialLabel, social } = organizationFooter(website
 
   .social a {
     display: block;
-    padding: var(--space-1);
+    border-radius: 50%;
   }
 
-  .social svg {
-    display: block;
-    width: 1.5rem;
-    height: 1.5rem;
+  /* Hover rings the dot in the band's text color rather than recoloring it, so each account
+     keeps its color. */
+  .social a:hover :global(.portrait),
+  .social a:focus-visible :global(.portrait) {
+    box-shadow: 0 0 0 2px var(--color-chrome-text);
   }
 </style>

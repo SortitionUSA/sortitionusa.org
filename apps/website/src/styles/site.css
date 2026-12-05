@@ -310,9 +310,17 @@
   .lotty-aside .lotty-dot {
     display: block;
   }
-  /* The leadership entry beside the dot: its text runs on under the dot once past it, so the
-     entry is a block with its photo set in the space at its start, not a row (which would
-     stay narrow its whole height). 10rem is a large portrait's size. */
+  /* Its top level with the heading beside it. */
+  .lotty-aside + :is(h1, h2) {
+    margin-block-start: 0;
+  }
+  /* What starts below the dot instead of beside it. */
+  .lotty-clear {
+    clear: both;
+  }
+  /* The first entry beside such a dot (Leadership, Advisors): its text runs on under the dot
+     once past it, so the entry is a block with its photo set in the space at its start, not a
+     row (which would stay narrow its whole height). 10rem is a large portrait's size. */
   @media (width > 40rem) {
     .lotty-aside ~ .person:first-of-type {
       display: block;
@@ -333,6 +341,10 @@
     flex: none;
     width: 8rem;
     height: auto;
+  }
+  /* A scene of several dots, drawn wider. */
+  .lotty-dot.wide {
+    width: min(11rem, 35%);
   }
   .lotty-dot .body {
     fill: var(--lotty-color);

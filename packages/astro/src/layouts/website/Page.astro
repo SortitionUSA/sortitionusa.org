@@ -2,8 +2,10 @@
 /**
  * A page in the website's style: a dark header band, content in a centered
  * text column, and a dark footer band — ./Header.astro and ./Footer.astro, in
- * the `header` and `footer` slots. A direct child with class="wide" takes the
- * full page width instead of the text column.
+ * the `header` and `footer` slots, each meeting the page on a wave. A direct
+ * child with class="wide" takes the full page width instead of the text column.
+ * With `bands`, the page is ./Band.astro sections instead, running edge to edge
+ * from wave to wave.
  *
  * The footer sits at the bottom of the window on a short page rather than
  * halfway up it.
@@ -11,25 +13,81 @@
 import Document from "../Document.astro";
 import type { DocumentProps } from "../document";
 
-type Props = DocumentProps;
+interface Props extends DocumentProps {
+  bands?: boolean;
+}
+
+const { bands = false, ...document } = Astro.props;
 ---
 
-<Document {...Astro.props as Props}>
+<Document {...document}>
   <slot name="head" slot="head" />
-  <div class="page">
+  <div class:list={["page", { bands }]}>
+    <svg class="wave-shapes" aria-hidden="true" focusable="false">
+      <clipPath id="wave-above" clipPathUnits="objectBoundingBox">
+        <path d="M0,0 H1 V0.24 C0.6667,1 0.3333,0.04 0,0.72 Z"></path>
+      </clipPath>
+      <clipPath id="wave-below" clipPathUnits="objectBoundingBox">
+        <path d="M0,0.72 C0.3333,0.04 0.6667,1 1,0.24 V1 H0 Z"></path>
+      </clipPath>
+    </svg>
     <slot name="header" />
-    <main class="page-main">
-      <slot />
-    </main>
+    <div class="page-body">
+      <main class="page-main">
+        <slot />
+      </main>
+    </div>
     <slot name="footer" />
   </div>
 </Document>
 
 <style>
   .page {
+    --wave-height: clamp(2rem, 6vw, 5rem);
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+  }
+
+  /*
+    Every wave on a page is one curve, so they run parallel: #wave-above clips a layer
+    to the side above it, #wave-below to the side below, both in the layer's own
+    proportions, so a wide window flattens the curve rather than repeating it.
+    Band.astro clips to these too. They're in the page rather than a data: URL, which
+    chapters' CSP (`img-src 'self'`) would refuse.
+  */
+  .wave-shapes {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  /* The header's wave hangs over the top of the page and the footer's rises over its
+     foot, so whatever ground the page shows there runs under them. Both reach 1px past
+     the edge so no hairline shows at a fractional pixel. Over a band, which is
+     positioned, so they need the z-index; the header's dropdowns open over them. */
+  .page-body {
+    position: relative;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  .page-body::before,
+  .page-body::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    height: calc(var(--wave-height) + 1px);
+    background: var(--color-chrome);
+  }
+  .page-body::before {
+    top: -1px;
+    clip-path: url(#wave-above);
+  }
+  .page-body::after {
+    bottom: -1px;
+    clip-path: url(#wave-below);
   }
 
   .page-main {
@@ -37,7 +95,7 @@ type Props = DocumentProps;
     width: 100%;
     max-width: var(--width-page);
     margin: 0 auto;
-    padding: var(--space-5) var(--space-3);
+    padding: calc(var(--wave-height) + var(--space-5)) var(--space-3);
   }
 
   .page-main > :global(*) {
@@ -48,5 +106,15 @@ type Props = DocumentProps;
   }
   .page-main :global(p) {
     max-width: var(--width-text);
+  }
+
+  .bands .page-main {
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    padding: 0;
+  }
+  .bands .page-main > :global(*) {
+    margin-inline: 0;
   }
 </style>

@@ -39,19 +39,22 @@ const { skin, home = "/", homeLabel = "Sortition USA home", title, titleHref = "
 </header>
 
 <style>
+  /* Above the page's wave (Page.astro), so the dropdowns open over it. */
   .site-header {
+    position: relative;
+    z-index: 2;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3) var(--space-5);
-    padding: var(--space-3) max(var(--space-3), calc((100% - var(--width-page)) / 2 + var(--space-3)));
-    border-bottom: 1px solid var(--color-chrome-border);
+    /* No padding below: the page's wave carries the band on under it. */
+    padding: var(--space-2) max(var(--space-3), calc((100% - var(--width-page)) / 2 + var(--space-3))) 0;
     background: var(--color-chrome);
     color: var(--color-chrome-text);
     /* The dark logo has an 8-unit margin of its own on a 64-unit-high logo, so
-       3.75rem draws the logo itself at 3rem. */
-    --logo-height: 3.75rem;
+       4.5rem draws the logo itself at 3.6rem. */
+    --logo-height: 4.5rem;
   }
 
   /* The logo and the site's own name, together at the start of the band; the

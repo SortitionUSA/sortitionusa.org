@@ -71,6 +71,11 @@ page, headings, links, `.button`, `.eyebrow` — over those names, in
 `@layer base`, so a site's own stylesheet wins without needing more
 specificity. A site adds its layout and components after it.
 
+A link that leaves Sortition USA's own sites — anything but
+`sortitionusa.org`, `sortitionusa.dev`, `localhost` and their subdomains —
+carries an arrow after its text, drawn from the `link` tokens. Buttons and
+icon-only links go without.
+
 Something only one skin should look like is a new field in `skin.schema.json`
 — the way heading weight and button radius are — never a branch in a
 stylesheet.

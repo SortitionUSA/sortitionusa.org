@@ -46,6 +46,28 @@
     color: var(--color-accent);
   }
 
+  /* A link that leaves Sortition USA's own sites carries an arrow. Matched here rather than in
+     Link.astro so plain links the rich-text renderer emits get it too. Our sites are
+     sortitionusa.org, staging's sortitionusa.dev and local dev's localhost, each with its
+     subdomains. A button or an icon-only link (one that names itself with aria-label) goes
+     without: the arrow belongs after words. Inline-block keeps the link's underline off it, and
+     the empty alternative text keeps screen readers from reading it out. */
+  a[href^="http"]:not(
+      [href^="https://sortitionusa.org"],
+      [href*=".sortitionusa.org"],
+      [href^="https://sortitionusa.dev"],
+      [href*=".sortitionusa.dev"],
+      [href^="http://localhost"],
+      [href*=".localhost"],
+      .button,
+      [aria-label]
+    )::after {
+    content: var(--link-external-mark) / "";
+    display: inline-block;
+    margin-inline-start: var(--link-external-mark-gap);
+    font-size: var(--link-external-mark-size);
+  }
+
   .button {
     display: inline-flex;
     align-items: center;

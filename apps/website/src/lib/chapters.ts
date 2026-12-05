@@ -105,6 +105,16 @@ export function nationalSignupUrl(): string {
   return `${chapterSite(CHAPTERS_GLOBAL_SUBDOMAIN)}/signup`;
 }
 
+/** Signing in, on the chapters app's global host, where all authentication happens. */
+export function nationalLoginUrl(): string {
+  return `${chapterSite(CHAPTERS_GLOBAL_SUBDOMAIN)}/login`;
+}
+
+/** Whether this browser is signed in, as the global host tells this site's origin alone. */
+export function signInStatusUrl(): string {
+  return `${chapterSite(CHAPTERS_GLOBAL_SUBDOMAIN)}/api/auth/status`;
+}
+
 function cochair(row: ChapterRow, slot: 1 | 2): Chapter["cochairs"][number] | null {
   const userId = row[`cochair_${slot}_user_id`];
   const photo = row[`cochair_${slot}_photo`];

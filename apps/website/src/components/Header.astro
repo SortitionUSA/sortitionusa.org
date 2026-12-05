@@ -3,13 +3,45 @@ import SiteHeader from "@sortitionusa/astro/layouts/website/Header.astro";
 import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
 import { websiteMenu } from "@sortitionusa/astro/organization/menu";
 import { defaultSkin } from "../lib/skins";
-import { nationalSignupUrl } from "../lib/chapters";
+import { nationalLoginUrl, nationalSignupUrl, signInStatusUrl } from "../lib/chapters";
+
+const items = websiteMenu({
+  wiki: `${import.meta.env.WIKI_ORIGIN}/`,
+  join: nationalSignupUrl(),
+  login: nationalLoginUrl(),
+});
+// TEMPORARY: `npm run dev` shows the member menu without asking, since signing in locally isn't
+// set up yet. A build never does.
+const showMembers = import.meta.env.DEV;
 ---
 
 <SiteHeader skin={defaultSkin}>
   <NavMenu
     label="Main"
-    items={websiteMenu({ wiki: `${import.meta.env.WIKI_ORIGIN}/`, join: nationalSignupUrl() })}
+    items={items}
     direction="row"
+    data-sign-in-status={signInStatusUrl()}
+    data-show-members={showMembers ? "" : undefined}
   />
 </SiteHeader>
+
+<script>
+  // The page is static, so it can't know who is signed in: it ships the signed-out menu and asks
+  // the chapters app, which alone can see the session, whether to swap in the member menu. Any
+  // failure leaves the signed-out menu, which is always safe to show.
+  const nav = document.querySelector<HTMLElement>("[data-sign-in-status]");
+  const showMembers = () => {
+    for (const item of nav!.querySelectorAll<HTMLElement>("[data-show]")) {
+      item.hidden = item.dataset.show !== "signed-in";
+    }
+  };
+  if (nav?.dataset.showMembers !== undefined) showMembers();
+  else if (nav?.dataset.signInStatus) {
+    fetch(nav.dataset.signInStatus, { credentials: "include" })
+      .then((response) => (response.ok ? (response.json() as Promise<{ signedIn?: boolean }>) : null))
+      .then((status) => {
+        if (status?.signedIn) showMembers();
+      })
+      .catch(() => {});
+  }
+</script>

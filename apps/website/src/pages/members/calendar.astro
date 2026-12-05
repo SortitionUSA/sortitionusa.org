@@ -1,0 +1,19 @@
+---
+import Base from "../../layouts/Base.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+
+// The organization's Google calendars, as the Squarespace site's /calendar-1 embeds them.
+const embed =
+  "https://calendar.google.com/calendar/embed?src=c_oudcpsfq8dv15shquv78ohk08k%40group.calendar.google.com&src=cfua58ecb62a937c3cea1cd0a18269439caa69fadd82a41d885d0ad87e3fe3%40group.calendar.google.com";
+const subscribe =
+  "https://calendar.google.com/calendar?cid=Y19vdWRjcHNmcThkdjE1c2hxdXY3OG9oazA4a0Bncm91cC5jYWxlbmRhci5nb29nbGUuY29t";
+---
+
+<Base title="Calendar | Sortition USA">
+  <Heading level={1}>Calendar</Heading>
+
+  <iframe class="member-calendar" src={embed} title="Sortition USA events" loading="lazy"></iframe>
+
+  <p><Button href={subscribe}>Add this calendar to your own calendar</Button></p>
+</Base>

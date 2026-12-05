@@ -344,7 +344,7 @@
   }
   /* A scene of several dots, drawn wider. */
   .lotty-dot.wide {
-    width: min(11rem, 35%);
+    width: min(11rem, 35vw);
   }
   .lotty-dot .body {
     fill: var(--lotty-color);
@@ -381,6 +381,50 @@
     .lotty-aside ~ .person {
       clear: both;
     }
+  }
+
+  /* The member steps on /members/connect: each numbered in a dot of its color (--dot). */
+  .member-steps {
+    display: grid;
+    gap: var(--space-4);
+    margin: var(--space-5) 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: member-step;
+  }
+  .member-steps > li {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: var(--space-3);
+    align-items: center;
+    counter-increment: member-step;
+  }
+  .member-steps > li::before {
+    content: counter(member-step);
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: var(--dot);
+    color: var(--white);
+    font-weight: 700;
+  }
+  .member-steps p {
+    margin: 0;
+  }
+  .member-steps a {
+    font-weight: 700;
+  }
+
+  /* The organization's calendar, embedded from Google. */
+  .member-calendar {
+    display: block;
+    /* The text column's width: the page sets its margins, so 100% would overflow them. */
+    width: min(100%, var(--width-text));
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--color-border);
+    border-radius: var(--space-2);
   }
 
   /* Text still to be written, shown as a note in its place. */

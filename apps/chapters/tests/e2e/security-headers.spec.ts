@@ -9,9 +9,10 @@ import { chapterContext, loginAs } from "./helpers";
  * keeps working locally while the browser silently blocks it in production.
  * Only a browser can tell you, so these listen for its own violation events.
  *
- * The header text itself needs no browser and isn't checked here:
- * tests/integration/security-headers.spec.ts drives the same middleware
- * wrapper that applies it.
+ * The header text itself needs no browser and is checked in
+ * tests/integration/security-headers.spec.ts, which drives the same middleware
+ * wrapper that applies it — all but its dev-only exemption, which only a build
+ * can show is absent (below).
  */
 
 /** Collects `securitypolicyviolation` events fired by the page. */
@@ -28,6 +29,18 @@ async function watchCspViolations(page: Page): Promise<void> {
 function cspViolations(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { __cspViolations: string[] }).__cspViolations);
 }
+
+// The middleware admits inline <style> under `astro dev` alone (src/middleware.ts). This suite
+// runs against a build, the only place that can show the exemption never ships.
+test("a build's style-src admits no inline <style>", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  const response = await page.goto("/");
+  const csp = (await response?.headerValue("content-security-policy")) ?? "";
+  expect(csp).toMatch(/style-src 'self' https:\/\/fonts\.googleapis\.com;/);
+
+  await context.close();
+});
 
 test("no page trips its own CSP, including the rich-text editor", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");

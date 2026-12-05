@@ -87,7 +87,7 @@ const cochairCount = cochairs.named.length + cochairs.others;
         <ul>
           {cochairs.named.map(({ name, photo }) => (
             <li>
-              <Person name={name} photo={photo} label={name} />
+              <Person name={name} photo={photo} label={name} size="small" />
             </li>
           ))}
           {cochairs.others > 0 && <li class="others">{othersPhrase(cochairs.others)}</li>}

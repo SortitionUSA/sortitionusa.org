@@ -79,7 +79,7 @@ const spokenHiddenPhrase = hiddenMembersPhrase(roster, "list");
             {cochairs.named.map(({ name, photo }, index) => (
               <>
                 {index > 0 && ", "}
-                <Person name={name} photo={photo} label={name} />
+                <Person name={name} photo={photo} label={name} size="small" />
               </>
             ))}
             {cochairs.others > 0 && ` ${othersPhrase(cochairs.others)}`}

@@ -335,7 +335,7 @@
     }
   }
 
-  /* A Lotty Dot (GiftDot.astro and its siblings): a dot in a group's color (--lotty-color),
+  /* A Lotty Dot (src/assets/dots): a dot in a group's color (--lotty-color),
      drawn in the heading's ink, its props filled white. */
   .lotty-dot {
     flex: none;

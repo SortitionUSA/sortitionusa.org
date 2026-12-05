@@ -1,9 +1,4 @@
----
-// A Lotty Dot reading a book: a dot in group 3's color, holding an open book, in black lines.
-// Colors come from site.css (.lotty-dot), so the drawing follows the skin.
----
-
-<svg class="lotty-dot" style="--lotty-color: var(--color-3)" viewBox="48 68 144 146" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-3)" viewBox="48 68 144 146" aria-hidden="true">
   <path
     class="line"
     stroke-width="2.6"

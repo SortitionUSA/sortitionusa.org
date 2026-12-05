@@ -1,10 +1,4 @@
----
-// A Lotty Dot doing math, from the Lotty Dots concept: a dot in group 1's color, pointing at an
-// easel's sum (one plus one is two, checked), in black lines. Colors come from site.css
-// (.lotty-dot), so the drawing follows the skin.
----
-
-<svg class="lotty-dot" style="--lotty-color: var(--color-1)" viewBox="20 40 208 174" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-1)" viewBox="20 40 208 174" aria-hidden="true">
   <path class="line" stroke-width="2.6" d="M138 130 L130 206 M196 130 L204 206 M134 170 H200"></path>
   <path class="prop" d="M112 46 H224 V130 H112 Z"></path>
   <circle class="ink" cx="131" cy="80" r="5"></circle>

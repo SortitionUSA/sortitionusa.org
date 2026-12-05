@@ -1,11 +1,4 @@
----
-// Three Lotty Dots deliberating at a table, from the Lotty Dots concept: each in a group's color,
-// with speech bubbles of an ellipsis, an exclamation and a question, in black lines. Colors come
-// from site.css (.lotty-dot), so the drawing follows the skin; each dot sets its own
-// --lotty-color.
----
-
-<svg class="lotty-dot wide" viewBox="64 10 350 204" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot wide" viewBox="64 10 350 204" aria-hidden="true">
   <path
     class="prop"
     d="M84 24 H140 a14 14 0 0 1 14 14 v8 a14 14 0 0 1 -14 14 H118 L112 76 L106 60 H84 a14 14 0 0 1 -14 -14 v-8 a14 14 0 0 1 14 -14 Z"

@@ -23,6 +23,14 @@ const { bands = false, ...document } = Astro.props;
 <Document {...document}>
   <slot name="head" slot="head" />
   <div class:list={["page", { bands }]}>
+    <svg class="wave-shapes" aria-hidden="true" focusable="false">
+      <clipPath id="wave-above" clipPathUnits="objectBoundingBox">
+        <path d="M0,0 H1 V0.24 C0.6667,1 0.3333,0.04 0,0.72 Z"></path>
+      </clipPath>
+      <clipPath id="wave-below" clipPathUnits="objectBoundingBox">
+        <path d="M0,0.72 C0.3333,0.04 0.6667,1 1,0.24 V1 H0 Z"></path>
+      </clipPath>
+    </svg>
     <slot name="header" />
     <div class="page-body">
       <main class="page-main">
@@ -34,17 +42,24 @@ const { bands = false, ...document } = Astro.props;
 </Document>
 
 <style>
-  /*
-    Every wave on a page is this one curve, so they run parallel: the mask covers the
-    ground above it, and is stretched to the page's width, so a wide window flattens
-    the curve rather than repeating it. Band.astro draws its waves from these too.
-  */
   .page {
     --wave-height: clamp(2rem, 6vw, 5rem);
-    --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0,0 H1440 V24 C960,100 480,4 0,72 Z'/%3E%3C/svg%3E");
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+  }
+
+  /*
+    Every wave on a page is one curve, so they run parallel: #wave-above clips a layer
+    to the side above it, #wave-below to the side below, both in the layer's own
+    proportions, so a wide window flattens the curve rather than repeating it.
+    Band.astro clips to these too. They're in the page rather than a data: URL, which
+    chapters' CSP (`img-src 'self'`) would refuse.
+  */
+  .wave-shapes {
+    position: absolute;
+    width: 0;
+    height: 0;
   }
 
   /* The header's wave hangs over the top of the page and the footer's rises over its
@@ -65,18 +80,14 @@ const { bands = false, ...document } = Astro.props;
     inset-inline: 0;
     height: calc(var(--wave-height) + 1px);
     background: var(--color-chrome);
-    mask-image: var(--wave);
-    mask-size: 100% 100%;
-    mask-repeat: no-repeat;
   }
   .page-body::before {
     top: -1px;
+    clip-path: url(#wave-above);
   }
-  /* The footer's side of the curve: everything the wave leaves. */
   .page-body::after {
     bottom: -1px;
-    mask-image: var(--wave), linear-gradient(#000 0 0);
-    mask-composite: exclude;
+    clip-path: url(#wave-below);
   }
 
   .page-main {

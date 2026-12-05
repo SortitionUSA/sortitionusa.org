@@ -21,7 +21,7 @@ const { class: className, ...rest } = Astro.props;
 
 <style>
   /* Each band after the first meets the one above on the page's wave (Page.astro): a
-     layer painted in the ground above, masked to its side of the curve, reaching 1px
+     layer painted in the ground above, clipped to its side of the curve, reaching 1px
      past the band so no hairline shows at a fractional pixel. */
   .band {
     --ground-above: var(--color-background-alt);
@@ -48,9 +48,7 @@ const { class: className, ...rest } = Astro.props;
     inset-inline: 0;
     height: calc(var(--wave-height) + 1px);
     background: var(--ground-above);
-    mask-image: var(--wave);
-    mask-size: 100% 100%;
-    mask-repeat: no-repeat;
+    clip-path: url(#wave-above);
   }
 
   .band-content {

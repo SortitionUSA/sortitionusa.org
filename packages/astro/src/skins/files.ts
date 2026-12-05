@@ -268,6 +268,7 @@ export const LOGO_FILES = [
   "logo-large.svg",
   "logo-horizontal.svg",
   "favicon.svg",
+  "logo-mark.svg",
   "logo-large-dark.svg",
   "logo-horizontal-dark.svg",
 ] as const;
@@ -297,6 +298,12 @@ export function logoSvg(file: LogoFile, skin: Skin, logo: Logo, mark: Mark): str
   // The favicon is the innermost ring alone, at the scale the mark is drawn in.
   if (file === "favicon.svg") {
     return `${open("-44 -44 88 88")}\n${dots(skin, mark, mark.rings.slice(0, 1)).join("\n")}\n</svg>\n`;
+  }
+
+  // The mark alone, every ring, framed to the outermost dots.
+  if (file === "logo-mark.svg") {
+    const reach = Math.ceil(Math.max(...mark.rings.flat().map(({ x, y }) => Math.hypot(x, y))) + mark.radius);
+    return `${open(`${-reach} ${-reach} ${2 * reach} ${2 * reach}`)}\n${dots(skin, mark, mark.rings).join("\n")}\n</svg>\n`;
   }
 
   const dark = file.endsWith("-dark.svg");

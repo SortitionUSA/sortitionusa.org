@@ -1,19 +1,74 @@
 ---
 import Base from "../layouts/Base.astro";
-import SkinSample from "../components/SkinSample.astro";
 import { defaultSkin } from "../lib/skins";
 import SkinLogo from "@sortitionusa/astro/skins/SkinLogo.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 ---
 
-<Base title="Sortition USA">
-  <SkinLogo class="logo-large" skin={defaultSkin} file="logo-large.svg" />
-  <Heading level={1}>Welcoming deep democracy</Heading>
-  <p>
-    Sortition USA (SUSA) is an open, welcoming, rapidly-growing community with chapters across America helping
-    democracy go deep: <strong>deep representation</strong>, <strong>deep learning</strong>, and <strong
-      >deep deliberation</strong
-    > towards <strong>deep solutions</strong> to America’s <strong>deepest problems</strong>.
-  </p>
-  <SkinSample />
+<Base title="Sortition USA" bands>
+  <Band class="home-hero">
+    <div class="home-hero-inner">
+      <SkinLogo class="home-mark" skin={defaultSkin} file="logo-mark.svg" alt="" />
+      <div>
+        <Heading level={1} class="home-name">Sortition USA</Heading>
+        <p class="home-tagline">for by-the-people people</p>
+      </div>
+    </div>
+  </Band>
 </Base>
+
+<style>
+  /*
+    The opening band: the organization's mark and name over a collage of its people, in
+    gray (src/assets/home/collage.jpg, photos from the Squarespace site), washed nearly
+    to the alternate ground so the words stay the strongest thing on it. The tile repeats
+    across a wide window. `.band` in the selector outweighs Band.astro's own ground.
+  */
+  .band.home-hero {
+    background:
+      linear-gradient(
+        color-mix(in srgb, var(--color-background-alt) var(--opacity-faded), transparent),
+        color-mix(in srgb, var(--color-background-alt) var(--opacity-faded), transparent)
+      ),
+      url("../assets/home/collage.jpg") center / auto 100% repeat-x var(--color-background-alt);
+    padding-block: calc(var(--wave-height) + var(--space-6)) calc(var(--wave-height) + var(--space-6));
+  }
+
+  /* Wider than the text column, so the mark and the name sit side by side. */
+  .home-hero :global(.band-content) {
+    max-width: var(--width-page);
+  }
+
+  .home-hero-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-5);
+  }
+
+  /* The mark is square, so its height is its width. */
+  .home-hero-inner :global(.home-mark) {
+    --logo-height: var(--size-home-mark);
+    flex: none;
+  }
+
+  .home-hero-inner :global(.home-name) {
+    margin: 0;
+    font-size: var(--font-size-display);
+  }
+
+  .home-tagline {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-h2);
+  }
+
+  /* On a phone, the mark above the words. */
+  @media (max-width: 40rem) {
+    .home-hero-inner {
+      flex-direction: column;
+      text-align: center;
+    }
+  }
+</style>

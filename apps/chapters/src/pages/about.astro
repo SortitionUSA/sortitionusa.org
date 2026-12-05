@@ -7,15 +7,14 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import ChapterLinkIcon from "../theme/components/ChapterLinkIcon.astro";
 import { getUsersByIds } from "../lib/db/users";
-import { listChapterMembers } from "../lib/db/roles";
-import { describeRoster, hiddenMembersPhrase } from "../lib/chapters/roster";
+import { hiddenMembersPhrase, readRoster } from "../lib/chapters/roster";
 import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import Grid from "@sortitionusa/astro/components/Grid.astro";
 import { UNNAMED_MEMBER_LABEL } from "../lib/accounts/profile";
 import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
 import Person from "../theme/components/Person.astro";
 import { chapterLinkName, readChapterLinks, visibleChapterLinks } from "../lib/chapters/links";
-import { can, hasChapterAccess } from "../lib/rbac/authorize";
+import { hasChapterAccess } from "../lib/rbac/authorize";
 import Figure from "@sortitionusa/astro/components/Figure.astro";
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {
@@ -37,18 +36,14 @@ const photoUrl = chapter.group_photo_key ? `/media/${chapter.group_photo_key}` :
 const isMember = hasChapterAccess(Astro.locals.roles, chapter.id);
 const links = visibleChapterLinks(readChapterLinks(chapter), isMember);
 
-// The chapter's members, by chapter.roster.view — which the anonymous role
-// holds, so anyone reading this page sees them: everyone, on a public
-// chapter. Each by public name and photo only, never an address, and anyone
-// who unticked "Show my chapter membership publicly" on /account counted
-// rather than shown (describeRoster).
-const canSeeRoster = can(Astro.locals.roles, "chapter.roster.view", { chapterId: chapter.id });
-const [cochairUsers, memberRows] = await Promise.all([
+// The chapter's members, by public name and photo only, never an address;
+// anyone who unticked "Show my chapter membership publicly" on /account is
+// counted rather than shown. See src/lib/chapters/roster.ts.
+const [cochairUsers, roster] = await Promise.all([
   getUsersByIds(env.DB, cochairUserIds(chapter)),
-  canSeeRoster ? listChapterMembers(env.DB, chapter.id) : [],
+  readRoster(env.DB, Astro.locals.roles, chapter.id),
 ]);
-const roster = describeRoster(memberRows);
-const hiddenPhrase = hiddenMembersPhrase(roster);
+const hiddenPhrase = hiddenMembersPhrase(roster, "list");
 
 // A co-chair linked to a member shows that member's chosen name and nothing
 // else — an unnamed member is counted rather than shown by their email
@@ -73,15 +68,16 @@ const cochairCount = cochairs.named.length + cochairs.others;
 
   <section>
     <p class="description">{chapter.description}</p>
-    {
-      chapter.goal && (
-        <p class="goal">
-          <span class="eyebrow">Goal</span>
-          {chapter.goal}
-        </p>
-      )
-    }
   </section>
+
+  {
+    chapter.goal && (
+      <section class="goal">
+        <Heading level={2}>Goal</Heading>
+        <p>{chapter.goal}</p>
+      </section>
+    )
+  }
 
   <section class="cochairs">
     <Heading level={2}>{cochairCount === 1 ? "Co-chair" : "Co-chairs"}</Heading>
@@ -102,7 +98,7 @@ const cochairCount = cochairs.named.length + cochairs.others;
   </section>
 
   {
-    memberRows.length > 0 && (
+    (roster.shown.length > 0 || roster.hidden > 0) && (
       <section class="members">
         <Heading level={2}>Members</Heading>
         {roster.shown.length > 0 && (
@@ -158,11 +154,11 @@ const cochairCount = cochairs.named.length + cochairs.others;
   }
 
   .goal {
-    margin: 0;
+    margin-top: var(--space-5);
   }
 
-  .goal .eyebrow {
-    display: block;
+  .goal p {
+    margin: 0;
   }
 
   .cochairs {

@@ -128,10 +128,11 @@ linked when it ran. Linking a person later (`people.user_id`, by hand) should
 set it too. See [architecture.md](architecture.md#account-photos).
 
 `show_on_about` is whether the person is shown among their chapters' members
-on About — public on a public chapter, so it is "Show my chapter membership
-publicly" on `/account`; one who isn't shown is counted after the list ("and
-3 more", `lib/chapters/roster.ts`). It is 1 until they untick it: opt-out. It
-governs that list alone; the co-chair picker still offers everyone, and a
+— the list on About and the stack of portraits on the home page, both public
+on a public chapter, so it is "Show my chapter membership publicly" on
+`/account`. One who isn't shown is counted after them ("and three more",
+"+3", `lib/chapters/roster.ts`). It is 1 until they untick it: opt-out. It
+governs those alone; the co-chair picker still offers everyone, and a
 co-chair is still named.
 
 ### `user_roles`

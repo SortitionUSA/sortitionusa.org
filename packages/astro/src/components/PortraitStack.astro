@@ -1,0 +1,55 @@
+---
+import Portrait from "./Portrait.astro";
+
+/**
+ * People as a row of overlapping portraits — a chapter's members, say — where
+ * the faces are the point and a list of names would be a column of its own.
+ *
+ * Each portrait overlaps the one before by the same amount, ringed in the
+ * page's own color so its edge stays clear of the one beneath, and the row
+ * wraps; every item is pulled back by the overlap and the list's padding
+ * gives it back, so a wrapped row starts where the first does.
+ *
+ * The portraits are hidden from assistive technology (see Portrait), so each
+ * carries `label` as text only a screen reader reads: the person's name, or
+ * whatever the page says for someone with none. `name` is what the initials
+ * come from, as for Portrait.
+ */
+interface Props {
+  people: { name: string | null; photo: string | null; label: string }[];
+  class?: string;
+}
+
+const { people, class: className } = Astro.props;
+---
+
+<ul class:list={["portrait-stack", className]}>
+  {
+    people.map(({ name, photo, label }) => (
+      <li>
+        <Portrait name={name} photo={photo} size="small" />
+        <span class="visually-hidden">{label}</span>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .portrait-stack {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 var(--space-3);
+    display: inline-flex;
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+    vertical-align: middle;
+  }
+
+  li {
+    margin-inline-start: calc(-1 * var(--space-3));
+  }
+
+  li > :global(.portrait) {
+    box-shadow: 0 0 0 2px var(--color-background);
+  }
+</style>

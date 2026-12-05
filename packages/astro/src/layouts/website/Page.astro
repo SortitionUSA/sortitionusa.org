@@ -2,8 +2,10 @@
 /**
  * A page in the website's style: a dark header band, content in a centered
  * text column, and a dark footer band — ./Header.astro and ./Footer.astro, in
- * the `header` and `footer` slots. A direct child with class="wide" takes the
- * full page width instead of the text column.
+ * the `header` and `footer` slots, each meeting the page on a wave. A direct
+ * child with class="wide" takes the full page width instead of the text column.
+ * With `bands`, the page is ./Band.astro sections instead, running edge to edge
+ * from wave to wave.
  *
  * The footer sits at the bottom of the window on a short page rather than
  * halfway up it.
@@ -11,25 +13,70 @@
 import Document from "../Document.astro";
 import type { DocumentProps } from "../document";
 
-type Props = DocumentProps;
+interface Props extends DocumentProps {
+  bands?: boolean;
+}
+
+const { bands = false, ...document } = Astro.props;
 ---
 
-<Document {...Astro.props as Props}>
+<Document {...document}>
   <slot name="head" slot="head" />
-  <div class="page">
+  <div class:list={["page", { bands }]}>
     <slot name="header" />
-    <main class="page-main">
-      <slot />
-    </main>
+    <div class="page-body">
+      <main class="page-main">
+        <slot />
+      </main>
+    </div>
     <slot name="footer" />
   </div>
 </Document>
 
 <style>
+  /*
+    Every wave on a page is this one curve, so they run parallel: the mask covers the
+    ground above it, and is stretched to the page's width, so a wide window flattens
+    the curve rather than repeating it. Band.astro draws its waves from these too.
+  */
   .page {
+    --wave-height: clamp(2rem, 6vw, 5rem);
+    --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0,0 H1440 V24 C960,100 480,4 0,72 Z'/%3E%3C/svg%3E");
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+  }
+
+  /* The header's wave hangs over the top of the page and the footer's rises over its
+     foot, so whatever ground the page shows there runs under them. Both reach 1px past
+     the edge so no hairline shows at a fractional pixel. Over a band, which is
+     positioned, so they need the z-index; the header's dropdowns open over them. */
+  .page-body {
+    position: relative;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  .page-body::before,
+  .page-body::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    height: calc(var(--wave-height) + 1px);
+    background: var(--color-chrome);
+    mask-image: var(--wave);
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+  }
+  .page-body::before {
+    top: -1px;
+  }
+  /* The footer's side of the curve: everything the wave leaves. */
+  .page-body::after {
+    bottom: -1px;
+    mask-image: var(--wave), linear-gradient(#000 0 0);
+    mask-composite: exclude;
   }
 
   .page-main {
@@ -37,7 +84,7 @@ type Props = DocumentProps;
     width: 100%;
     max-width: var(--width-page);
     margin: 0 auto;
-    padding: var(--space-5) var(--space-3);
+    padding: calc(var(--wave-height) + var(--space-5)) var(--space-3);
   }
 
   .page-main > :global(*) {
@@ -48,5 +95,15 @@ type Props = DocumentProps;
   }
   .page-main :global(p) {
     max-width: var(--width-text);
+  }
+
+  .bands .page-main {
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    padding: 0;
+  }
+  .bands .page-main > :global(*) {
+    margin-inline: 0;
   }
 </style>

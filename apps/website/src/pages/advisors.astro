@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import MathDot from "../components/MathDot.astro";
 import Person from "../components/Person.astro";
 import { getPeople } from "../lib/people";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
@@ -7,6 +8,7 @@ const { advisor } = await getPeople();
 ---
 
 <Base title="Advisors | Sortition USA">
+  <div class="lotty-aside"><MathDot /></div>
   <Heading level={1}>Advisors</Heading>
   {advisor.map((person, index) => <Person person={person} index={index} />)}
 </Base>

@@ -1,0 +1,65 @@
+---
+/**
+ * A full-width section of a page of bands (./Page.astro with `bands`), its contents in
+ * the text column. Bands sit directly in the page's main and take its two grounds in
+ * turn, each meeting the one above on a wave.
+ */
+interface Props {
+  class?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<section class:list={["band", className]} {...rest}>
+  <div class="band-content">
+    <slot />
+  </div>
+</section>
+
+<style>
+  /* Each band after the first meets the one above on the page's wave (Page.astro): a
+     layer painted in the ground above, clipped to its side of the curve, reaching 1px
+     past the band so no hairline shows at a fractional pixel. */
+  .band {
+    --ground-above: var(--color-background-alt);
+    position: relative;
+    padding: calc(var(--wave-height) + var(--space-4)) var(--space-3) var(--space-5);
+    background: var(--color-background);
+  }
+
+  .band:nth-child(even) {
+    --ground-above: var(--color-background);
+    background: var(--color-background-alt);
+  }
+
+  /* Room for the footer's wave, which rises over the last band. */
+  .band:last-child {
+    flex: 1 0 auto;
+    padding-bottom: calc(var(--wave-height) + var(--space-6));
+  }
+
+  .band + .band::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    inset-inline: 0;
+    height: calc(var(--wave-height) + 1px);
+    background: var(--ground-above);
+    clip-path: url(#wave-above);
+  }
+
+  .band-content {
+    max-width: var(--width-text);
+    margin-inline: auto;
+  }
+
+  .band-content > :global(:first-child) {
+    margin-top: 0;
+  }
+  .band-content > :global(:last-child) {
+    margin-bottom: 0;
+  }
+</style>

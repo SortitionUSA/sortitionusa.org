@@ -45,6 +45,7 @@ same way for every skin:
 | -------------------------------------------------- | -------------------- | ------------------------------------------------------ |
 | `--color-background`                               | snow                 | The page                                               |
 | `--color-surface`                                  | white                | Cards, panels, form boxes, dropdowns                   |
+| `--color-background-alt`                           | pearl                | The page's second ground: every other band             |
 | `--color-text`                                     | charcoal             | Body copy                                              |
 | `--color-heading`                                  | ink                  | Headings, and anything that must be the darkest mark   |
 | `--color-text-muted`                               | graphite             | Supporting copy, eyebrows, metadata                    |
@@ -90,10 +91,16 @@ adds its own controls the same way — chapters' `Combobox` and `DateField`.
 A page's frame is a layout from the package. There are two styles, and every
 site can use either:
 
-| Style    | Layout                                                                                   | Look                                                                      |
-| -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Website  | `layouts/website/Page.astro`, `Header.astro`, `Footer.astro`, `OrganizationFooter.astro` | Dark header and footer bands, content in the text column                  |
-| Chapters | `layouts/chapters/Page.astro`, `SidebarPage.astro`, `Header.astro`, `Footer.astro`       | A light bar, a footer in the accent's wash, a sidebar for working screens |
+| Style    | Layout                                                                                   | Look                                                                               |
+| -------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Website  | `layouts/website/Page.astro`, `Header.astro`, `Footer.astro`, `OrganizationFooter.astro` | Dark header and footer bands meeting the page on waves, content in the text column |
+| Chapters | `layouts/chapters/Page.astro`, `SidebarPage.astro`, `Header.astro`, `Footer.astro`       | A light bar, a footer in the accent's wash, a sidebar for working screens          |
+
+Every website-style page meets its header and footer on the same broad wave.
+A page in sections is a page of bands: `Page` with `bands`, and nothing in it
+but `layouts/website/Band.astro` sections. They run edge to edge, alternating
+between `--color-background` and `--color-background-alt`, each meeting the
+next on that wave too.
 
 Both sites use the website style. Both are built on `layouts/Document.astro`,
 the HTML document with the skin's stylesheet and the base styles. A layout

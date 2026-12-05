@@ -65,11 +65,13 @@ export interface Mark {
  * wherever one fits, so a skin restyles a page through its palette alone. The page is tinted
  * and its cards white, so a card separates from the ground on a 1px border. Hovering the
  * accent goes to ink, because a skin's lighter shades are too light to carry white text. The
- * chrome is the dark band a site's header and footer sit on.
+ * chrome is the dark band a site's header and footer sit on. The alternate background is
+ * the page's second ground, a step darker.
  */
 export type Ref = Gray | [group: number, shade: Shade];
 export const ROLES: Record<string, Ref> = {
   "--color-background": "snow",
+  "--color-background-alt": "pearl",
   "--color-surface": "white",
   "--color-text": "charcoal",
   "--color-heading": "ink",

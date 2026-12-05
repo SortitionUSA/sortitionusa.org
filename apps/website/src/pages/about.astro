@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import MissionIcon from "../components/MissionIcon.astro";
 import VisionIcon from "../components/VisionIcon.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 
 // The history timeline. A milestone's `todo` is a note on what still needs writing, shown as a
@@ -10,47 +11,53 @@ import history from "../data/history.json";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
 ---
 
-<Base title="Organization | Sortition USA">
-  <Heading level={1}>Organization</Heading>
+<Base title="Organization | Sortition USA" bands>
+  <Band>
+    <Heading level={1}>Organization</Heading>
 
-  <ul class="purpose">
-    <li>
-      <VisionIcon />
-      <div>
-        <Heading level={2}>Vision</Heading>
-        <p>A democracy led by people from all walks of life who are selected by lot</p>
-      </div>
-    </li>
-    <li>
-      <MissionIcon />
-      <div>
-        <Heading level={2}>Mission</Heading>
-        <p>To engage, inform, and support people who share our vision of a better democracy.</p>
-      </div>
-    </li>
-  </ul>
+    <ul class="purpose">
+      <li>
+        <VisionIcon />
+        <div>
+          <Heading level={2}>Vision</Heading>
+          <p>A democracy led by people from all walks of life who are selected by lot</p>
+        </div>
+      </li>
+      <li>
+        <MissionIcon />
+        <div>
+          <Heading level={2}>Mission</Heading>
+          <p>To engage, inform, and support people who share our vision of a better democracy.</p>
+        </div>
+      </li>
+    </ul>
+  </Band>
 
-  <Heading level={2}>Members, teams, and chapters</Heading>
-  <p class="placeholder">(write me)</p>
+  <Band>
+    <Heading level={2}>Members, teams, and chapters</Heading>
+    <p class="placeholder">(write me)</p>
+  </Band>
 
-  <Heading level={2}>History</Heading>
-  <ol class="history">
-    {
-      history.map(({ year, milestones }, i) => (
-        <li>
-          <span class="year" style={dotColor(i)}>
-            {year}
-          </span>
-          <ul>
-            {milestones.map(({ title, text, todo }: { title?: string; text?: string; todo?: string }) => (
-              <li>
-                {title && <b>{title}.</b>} {text}
-                {todo && <span class="placeholder">({todo})</span>}
-              </li>
-            ))}
-          </ul>
-        </li>
-      ))
-    }
-  </ol>
+  <Band>
+    <Heading level={2}>History</Heading>
+    <ol class="history">
+      {
+        history.map(({ year, milestones }, i) => (
+          <li>
+            <span class="year" style={dotColor(i)}>
+              {year}
+            </span>
+            <ul>
+              {milestones.map(({ title, text, todo }: { title?: string; text?: string; todo?: string }) => (
+                <li>
+                  {title && <b>{title}.</b>} {text}
+                  {todo && <span class="placeholder">({todo})</span>}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))
+      }
+    </ol>
+  </Band>
 </Base>

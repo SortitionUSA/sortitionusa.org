@@ -85,3 +85,16 @@ describe("every skin's default accent is safe to put white text on", () => {
     expect(contrast(theme["--color-accent"]!, theme["--color-accent-contrast"]!)).toBeGreaterThanOrEqual(AA);
   });
 });
+
+/**
+ * The alternate background is a second page ground, a step darker, under every other band on a
+ * page of bands. Page text has to read on it in every skin, since a skin's grays and its accent
+ * both move.
+ */
+describe.each(skins)("$slug's page text reads on the alternate background", ({ skin }) => {
+  const theme = literalTheme(skin, tokens);
+
+  it.each(["--color-text", "--color-text-muted", "--color-heading", "--color-accent"])("%s", (role) => {
+    expect(contrast(theme[role]!, theme["--color-background-alt"]!)).toBeGreaterThanOrEqual(AA);
+  });
+});

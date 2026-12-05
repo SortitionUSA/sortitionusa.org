@@ -284,6 +284,53 @@
     margin: 0;
   }
 
+  /* The donate page's opening: the gift-giving dot beside its appeal. */
+  .donate-intro {
+    display: flex;
+    gap: var(--space-4);
+    align-items: center;
+  }
+  .donate-intro h2 {
+    margin-block-start: 0;
+  }
+  .donate-intro p {
+    margin-block-end: 0;
+  }
+
+  /* A Lotty Dot (GiftDot.astro): a dot in a group's color, drawn in the heading's ink, its
+     props filled with the page's ground. */
+  .gift-dot {
+    flex: none;
+    width: 8rem;
+    height: auto;
+  }
+  .gift-dot .body {
+    fill: var(--color-5);
+  }
+  .gift-dot .ink {
+    fill: var(--color-heading);
+  }
+  .gift-dot .line,
+  .gift-dot .prop {
+    stroke: var(--color-heading);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .gift-dot .line {
+    fill: none;
+  }
+  .gift-dot .prop {
+    fill: var(--color-background);
+    stroke-width: 2.4;
+  }
+
+  @media (max-width: 40rem) {
+    .donate-intro {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+
   /* Text still to be written, shown as a note in its place. */
   .placeholder {
     color: var(--color-text-muted);

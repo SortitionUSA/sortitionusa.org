@@ -3,6 +3,8 @@ import Base from "../layouts/Base.astro";
 import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import social from "@sortitionusa/astro/organization/social.json";
 import { SQUARESPACE } from "@sortitionusa/astro/organization/squarespace";
+import ReadingDot from "../components/ReadingDot.astro";
+import SelfieDot from "../components/SelfieDot.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
@@ -12,13 +14,24 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
   <Band>
     <Heading level={1}>Subscribe</Heading>
 
-    <Heading level={2}>Newsletter</Heading>
-    <p>News and updates from Sortition USA, by email.</p>
-    <p><Button href={`${SQUARESPACE}/newsletter`}>Sign up for the newsletter</Button></p>
+    <div class="lotty-intro">
+      <ReadingDot />
+      <div>
+        <Heading level={2}>Newsletter</Heading>
+        <p>News and updates from Sortition USA, by email.</p>
+        <p><Button href={`${SQUARESPACE}/newsletter`}>Sign up for the newsletter</Button></p>
+      </div>
+    </div>
   </Band>
 
   <Band>
-    <Heading level={2}>Socials</Heading>
+    <div class="lotty-intro end">
+      <SelfieDot />
+      <div>
+        <Heading level={2}>Socials</Heading>
+        <p>Sortition USA members are busy spreading the word about how real democracy can thrive.</p>
+      </div>
+    </div>
     {
       social
         .filter((link) => link.href)

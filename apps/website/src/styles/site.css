@@ -298,7 +298,7 @@
   }
 
   /* A Lotty Dot (GiftDot.astro): a dot in a group's color, drawn in the heading's ink, its
-     props filled with the page's ground. */
+     props filled white. */
   .gift-dot {
     flex: none;
     width: 8rem;
@@ -320,7 +320,7 @@
     fill: none;
   }
   .gift-dot .prop {
-    fill: var(--color-background);
+    fill: var(--color-surface);
     stroke-width: 2.4;
   }
 

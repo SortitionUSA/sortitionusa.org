@@ -166,9 +166,10 @@ import WheelDots from "../assets/dots/wheel.svg";
           yet have someone exactly like you.
         </p>
         <p class="home-who-actions">
-          <Button href={nationalSignupUrl()}>Become a member</Button>
-          <Button href="/subscribe" variant="secondary">Keep me posted</Button>
+          <Button href={nationalSignupUrl()}>Become a member*</Button>
+          <Button href="/subscribe" variant="secondary">Keep me posted*</Button>
         </p>
+        <p class="home-who-free">*It’s free!</p>
       </div>
     </div>
   </Band>
@@ -318,6 +319,11 @@ import WheelDots from "../assets/dots/wheel.svg";
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-3);
+  }
+
+  .home-who-free {
+    margin-top: var(--space-2);
+    font-size: var(--font-size-sm);
   }
 
   /* A little wider than the text column, for the thinking dot beside the advantages. */

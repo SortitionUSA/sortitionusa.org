@@ -7,6 +7,36 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import assembly from "../assets/home/assembly.jpg";
+import WhyDot from "../assets/dots/why.svg";
+import { dotColor } from "@sortitionusa/astro/components/portrait";
+
+// Sortition's advantages, each opened from its own colored dot.
+const advantages = [
+  {
+    title: "Independence",
+    text: "People chosen by lottery owe nothing to donors, parties, or campaigns, so they're free to decide on the merits.",
+  },
+  {
+    title: "Representativeness",
+    text: "A random sample looks like the public it's drawn from, by age, income, race, region, and politics, in a way elected bodies rarely do.",
+  },
+  {
+    title: "Deliberation",
+    text: "With no reelection to win, participants can take the time to learn, listen to one another, and change their minds.",
+  },
+  {
+    title: "Participation",
+    text: "Anyone can be chosen, so everyday people, not only those with the time, money, and connections to run, get a turn at governing.",
+  },
+  {
+    title: "Cost",
+    text: "There are no campaigns to fund: selecting by lot costs far less than an election, and no one has to raise money to serve.",
+  },
+  {
+    title: "Anti-corruption",
+    text: "No one can buy or campaign their way onto a body chosen by lot, and short terms leave special interests little to work with.",
+  },
+];
 import WheelDots from "../assets/dots/wheel.svg";
 ---
 
@@ -61,6 +91,27 @@ import WheelDots from "../assets/dots/wheel.svg";
         <p><Button href="/coming-soon">Learn more about civic assemblies</Button></p>
       </div>
     </div>
+  </Band>
+
+  <Band class="home-why">
+    <div class="lotty-aside"><WhyDot /></div>
+    <Heading level={2}>Why sortition?</Heading>
+    <p>Sortition has many advantages:</p>
+    <ul class="advantages">
+      {
+        advantages.map(({ title, text }, i) => (
+          <li style={dotColor(i)}>
+            <details>
+              <summary>
+                <span class="advantage-dot" aria-hidden="true" />
+                {title}
+              </summary>
+              <p>{text}</p>
+            </details>
+          </li>
+        ))
+      }
+    </ul>
   </Band>
 </Base>
 
@@ -147,6 +198,47 @@ import WheelDots from "../assets/dots/wheel.svg";
   }
   .home-assemblies-inner p:last-child {
     margin-bottom: 0;
+  }
+
+  /* Sortition's advantages, each a colored dot (portrait.ts's dotColor, by --dot) that opens
+     it: a plus when closed and a minus when open. */
+  .advantages {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .advantages summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: fit-content;
+    font-weight: 700;
+    list-style: none;
+    cursor: pointer;
+  }
+  .advantages summary::-webkit-details-marker {
+    display: none;
+  }
+  .advantage-dot {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--space-4);
+    height: var(--space-4);
+    border-radius: 50%;
+    background: var(--dot);
+    color: var(--color-surface);
+  }
+  .advantage-dot::before {
+    content: "+";
+  }
+  details[open] .advantage-dot::before {
+    content: "\2212";
+  }
+  .advantages details p {
+    margin: var(--space-1) 0 var(--space-2) calc(var(--space-4) + var(--space-2));
   }
 
   /* On a phone, the mark above the words. */

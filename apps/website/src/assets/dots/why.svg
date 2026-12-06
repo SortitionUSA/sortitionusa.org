@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-3)" viewBox="18 6 182 194" aria-hidden="true">
+  <path class="line" stroke-width="2.6" d="M68 154 C 66 170, 62 182, 58 192 M92 154 C 94 170, 98 182, 102 192"></path>
+  <circle class="ink" cx="58" cy="192" r="5"></circle>
+  <circle class="ink" cx="102" cy="192" r="5"></circle>
+  <path class="line" stroke-width="2.6" d="M50 108 C 38 96, 33 80, 36 62 M110 108 C 122 96, 127 80, 124 60"></path>
+  <circle class="body" cx="80" cy="120" r="36"></circle>
+  <circle class="ink" cx="72" cy="107" r="3.4"></circle>
+  <circle class="ink" cx="90" cy="107" r="3.4"></circle>
+  <path class="line" stroke-width="2.6" d="M63 97 L76 101 M99 97 L86 101"></path>
+  <circle class="ink" cx="36" cy="60" r="6.5"></circle>
+  <circle class="ink" cx="124" cy="58" r="6.5"></circle>
+  <path class="line" stroke-width="2" d="M24 52 Q20 59 24 66 M48 46 Q52 52 50 58 M112 46 Q108 52 110 58 M136 50 Q140 57 136 64"></path>
+  <path class="prop" d="M150 14 H182 Q196 14 196 28 V32 Q196 46 182 46 H162 L148 58 L152 46 H150 Q136 46 136 32 V28 Q136 14 150 14 Z"></path>
+  <text class="ink" x="166" y="35.5" text-anchor="middle" font-size="15" font-weight="700">Why??</text>
+</svg>

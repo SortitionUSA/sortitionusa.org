@@ -9,6 +9,7 @@ import commissions from "../assets/sortition/commissions.jpg";
 import oversight from "../assets/sortition/oversight.jpg";
 import reviewPanels from "../assets/sortition/review-panels.jpg";
 import legislativeJuries from "../assets/sortition/legislative-juries.jpg";
+import { dotColor } from "@sortitionusa/astro/components/portrait";
 
 // The uses of democratic lotteries, from the slideshow on the Squarespace site's homepage, with
 // its pictures.
@@ -65,21 +66,31 @@ const uses = [
   <Band>
     <Heading level={2} id="uses">How can democratic lotteries be used?</Heading>
     <section class="slideshow" aria-roledescription="carousel" aria-labelledby="uses">
-      <ol class="slides">
+      <div class="slideshow-frame">
+        <ol class="slides">
+          {
+            uses.map(({ image, alt, title, text }, i) => (
+              <li class="slide" aria-roledescription="slide" aria-label={`${i + 1} of ${uses.length}`}>
+                <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" />
+                <Heading level={3}>{title}</Heading>
+                <p>{text}</p>
+              </li>
+            ))
+          }
+        </ol>
+        <Button class="slideshow-arrow slideshow-previous" style={dotColor(0)} aria-label="Previous" hidden>
+          &larr;
+        </Button>
+        <Button class="slideshow-arrow slideshow-next" style={dotColor(1)} aria-label="Next" hidden>
+          &rarr;
+        </Button>
+      </div>
+      <div class="slideshow-dots" hidden>
         {
-          uses.map(({ image, alt, title, text }, i) => (
-            <li class="slide" aria-roledescription="slide" aria-label={`${i + 1} of ${uses.length}`}>
-              <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" />
-              <Heading level={3}>{title}</Heading>
-              <p>{text}</p>
-            </li>
+          uses.map(({ title }, i) => (
+            <Button class="slideshow-dot" style={dotColor(i)} aria-label={`Slide ${i + 1}: ${title}`} />
           ))
         }
-      </ol>
-      <div class="slideshow-controls" hidden>
-        <Button variant="secondary" class="slideshow-previous" aria-label="Previous">&larr;</Button>
-        <span class="slideshow-count" aria-live="polite">1 of {uses.length}</span>
-        <Button variant="secondary" class="slideshow-next" aria-label="Next">&rarr;</Button>
       </div>
     </section>
     <p>Many of these reforms have already seen successful use across America and around the world.</p>
@@ -88,27 +99,29 @@ const uses = [
 
 <script>
   // The slides are a strip that scrolls sideways, snapping to each, which already works by
-  // swiping or scrolling. This adds the buttons, which step one slide at a time, and keeps
-  // the count in step with whichever slide is showing.
+  // swiping or scrolling. This adds the arrows, which step one slide at a time, and the dots
+  // under the strip, one a slide, which mark the slide showing and jump to any other.
   for (const show of document.querySelectorAll<HTMLElement>(".slideshow")) {
     const strip = show.querySelector<HTMLElement>(".slides")!;
     const slides = [...strip.children] as HTMLElement[];
     const previous = show.querySelector<HTMLButtonElement>(".slideshow-previous")!;
     const next = show.querySelector<HTMLButtonElement>(".slideshow-next")!;
-    const count = show.querySelector<HTMLElement>(".slideshow-count")!;
+    const tray = show.querySelector<HTMLElement>(".slideshow-dots")!;
+    const dots = [...tray.children] as HTMLButtonElement[];
     let current = 0;
     const go = (i: number) =>
       slides[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
     const update = () => {
       current = Math.round(strip.scrollLeft / strip.clientWidth);
-      count.textContent = `${current + 1} of ${slides.length}`;
+      dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === current)));
       previous.disabled = current === 0;
       next.disabled = current === slides.length - 1;
     };
     previous.addEventListener("click", () => go(current - 1));
     next.addEventListener("click", () => go(current + 1));
+    dots.forEach((dot, i) => dot.addEventListener("click", () => go(i)));
     strip.addEventListener("scroll", update, { passive: true });
-    show.querySelector<HTMLElement>(".slideshow-controls")!.hidden = false;
+    previous.hidden = next.hidden = tray.hidden = false;
     update();
   }
 </script>

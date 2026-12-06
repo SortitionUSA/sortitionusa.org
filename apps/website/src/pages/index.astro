@@ -4,6 +4,7 @@ import { defaultSkin } from "../lib/skins";
 import SkinLogo from "@sortitionusa/astro/skins/SkinLogo.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 import WheelDots from "../assets/dots/wheel.svg";
 ---
 
@@ -22,9 +23,8 @@ import WheelDots from "../assets/dots/wheel.svg";
     <div class="lotty-aside"><WheelDots /></div>
     <Heading level={2}>What's <em>sortition</em>?</Heading>
     <p>
-      Sortition means picking people with lotteries. When courts use lotteries to select citizens for juries,
-      that’s sortition. Sortition empowers everyday people. Elections elevate certain kinds of people:
-      resource-rich power seekers. Sortition elevates any and all of us.
+      <Link href="/sortition">Sortition</Link> means picking people with lotteries. When courts use lotteries to
+      select citizens for juries, that’s sortition.
     </p>
   </Band>
 </Base>

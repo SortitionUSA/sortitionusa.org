@@ -521,7 +521,7 @@
   }
 
   /* A slideshow (the Sortition page): a strip of slides, one wide, that scrolls sideways and
-     snaps to each, with buttons and a count under it once its script runs. */
+     snaps to each, with arrows beside it and a dot a slide under it once its script runs. */
   .slideshow {
     margin-block: var(--space-4);
   }
@@ -557,30 +557,69 @@
   .slide p {
     margin: 0;
   }
-  .slideshow-controls {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-3);
-    margin-block-start: var(--space-3);
+  /* The frame is the strip's measure, so the arrows can find the middle of its pictures: a
+     picture is the strip's full width at 3:2, so its middle is a third of that down. */
+  .slideshow-frame {
+    position: relative;
+    container-type: inline-size;
   }
-  .slideshow-controls[hidden] {
-    display: none;
+  /* The arrows and the tracking dots are Lotty Dots: each in a color group's dark shade, by
+     `--dot` (portrait.ts's dotColor). */
+  .slideshow .button {
+    border-color: var(--dot);
+    background: var(--dot);
+    color: var(--color-surface);
   }
-  /* Secondary buttons (Button.astro), made round. */
-  .slideshow-controls .button {
+  .slideshow .button:disabled {
+    border-color: var(--color-border);
+    background: var(--color-border);
+    cursor: default;
+  }
+  /* Beside the pictures, out in the margin where there's room for them, and over the
+     pictures' edges where there isn't. */
+  .slideshow-arrow {
+    position: absolute;
+    top: calc(100cqw / 3);
     width: var(--control-button-height);
     padding: 0;
     font-size: var(--font-size-lg);
+    translate: 0 -50%;
   }
-  .slideshow-controls .button:disabled {
-    color: var(--color-border);
-    cursor: default;
+  .slideshow-previous {
+    left: max(
+      calc(-1 * (var(--control-button-height) + var(--space-3))),
+      calc((100cqw - 100vw) / 2 + var(--space-1))
+    );
   }
-  .slideshow-count {
-    min-width: 4rem;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
-    text-align: center;
+  .slideshow-next {
+    right: max(
+      calc(-1 * (var(--control-button-height) + var(--space-3))),
+      calc((100cqw - 100vw) / 2 + var(--space-1))
+    );
+  }
+  .slideshow-arrow[hidden],
+  .slideshow-dots[hidden] {
+    display: none;
+  }
+  .slideshow-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+  /* The slide showing is the big dot. */
+  .slideshow-dot {
+    width: var(--space-3);
+    height: var(--space-3);
+    min-height: 0;
+    padding: 0;
+    transition:
+      width var(--transition),
+      height var(--transition);
+  }
+  .slideshow-dot[aria-current="true"] {
+    width: var(--space-4);
+    height: var(--space-4);
   }
 }

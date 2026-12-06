@@ -134,17 +134,21 @@ import WheelDots from "../assets/dots/wheel.svg";
         </p>
         <p><Button href="/chapters">Explore chapters</Button></p>
       </div>
-      <ChapterMapSmall
-        byState={byState}
-        label="A map of the United States with the states that have Sortition USA chapters shaded."
-      />
-      <img
-        src={chaptersCollage.src}
-        width={chaptersCollage.width}
-        height={chaptersCollage.height}
-        alt="Snapshots of Sortition USA chapters meeting in Washington, DC, Los Angeles, Culver City, New York, Chicago, and Ann Arbor."
-        loading="lazy"
-      />
+      <Link href="/chapters" class="home-where-link">
+        <ChapterMapSmall
+          byState={byState}
+          label="A map of the United States with the states that have Sortition USA chapters shaded."
+        />
+      </Link>
+      <Link href="/chapters" class="home-where-link home-where-photos">
+        <img
+          src={chaptersCollage.src}
+          width={chaptersCollage.width}
+          height={chaptersCollage.height}
+          alt="Snapshots of Sortition USA chapters meeting in Washington, DC, Los Angeles, Culver City, New York, Chicago, and Ann Arbor."
+          loading="lazy"
+        />
+      </Link>
     </div>
   </Band>
 
@@ -262,13 +266,20 @@ import WheelDots from "../assets/dots/wheel.svg";
   .home-where-text > :last-child {
     margin-bottom: 0;
   }
-  /* The snapshots, under the map and the words, as wide as the text column. */
-  .home-where-inner img {
+  /* The map and the snapshots each link to the chapters page. */
+  .home-where-inner :global(.home-where-link) {
     display: block;
+  }
+  /* The snapshots, under the map and the words, as wide as the text column. */
+  .home-where-inner :global(.home-where-photos) {
     grid-column: 1 / -1;
     justify-self: center;
     width: 100%;
     max-width: var(--width-text);
+  }
+  .home-where-inner img {
+    display: block;
+    width: 100%;
     height: auto;
   }
 

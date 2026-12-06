@@ -12,30 +12,12 @@ import { dotColor } from "@sortitionusa/astro/components/portrait";
 
 // Sortition's advantages, each opened from its own colored dot.
 const advantages = [
-  {
-    title: "Independence",
-    text: "People chosen by lottery owe nothing to donors, parties, or campaigns, so they're free to decide on the merits.",
-  },
-  {
-    title: "Representativeness",
-    text: "A random sample looks like the public it's drawn from, by age, income, race, region, and politics, in a way elected bodies rarely do.",
-  },
-  {
-    title: "Deliberation",
-    text: "With no reelection to win, participants can take the time to learn, listen to one another, and change their minds.",
-  },
-  {
-    title: "Participation",
-    text: "Anyone can be chosen, so everyday people, not only those with the time, money, and connections to run, get a turn at governing.",
-  },
-  {
-    title: "Cost",
-    text: "There are no campaigns to fund: selecting by lot costs far less than an election, and no one has to raise money to serve.",
-  },
-  {
-    title: "Anti-corruption",
-    text: "No one can buy or campaign their way onto a body chosen by lot, and short terms leave special interests little to work with.",
-  },
+  { title: "Independence", text: "[add detail]" },
+  { title: "Representativeness", text: "[add detail]" },
+  { title: "Deliberation", text: "[add detail]" },
+  { title: "Participation", text: "[add detail]" },
+  { title: "Cost", text: "[add detail]" },
+  { title: "Anti-corruption", text: "[add detail]" },
 ];
 import WheelDots from "../assets/dots/wheel.svg";
 ---
@@ -101,7 +83,7 @@ import WheelDots from "../assets/dots/wheel.svg";
       {
         advantages.map(({ title, text }, i) => (
           <li style={dotColor(i)}>
-            <details>
+            <details class="advantage">
               <summary>
                 <span class="advantage-dot" aria-hidden="true" />
                 {title}
@@ -200,45 +182,82 @@ import WheelDots from "../assets/dots/wheel.svg";
     margin-bottom: 0;
   }
 
-  /* Sortition's advantages, each a colored dot (portrait.ts's dotColor, by --dot) that opens
-     it: a plus when closed and a minus when open. */
+  /*
+    Sortition's advantages: each a block that opens and closes slowly from a click anywhere on
+    it (the script below). Its dot (portrait.ts's dotColor, by --dot) has a Lotty Dot's eyes
+    and turns a full circle as it opens.
+  */
   .advantages {
     display: grid;
     gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
+    interpolate-size: allow-keywords;
   }
-  .advantages summary {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: fit-content;
-    font-weight: 700;
-    list-style: none;
+  .advantage {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
     cursor: pointer;
   }
-  .advantages summary::-webkit-details-marker {
+  .advantage summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    list-style: none;
+  }
+  .advantage summary::-webkit-details-marker {
     display: none;
   }
+  .advantage::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--transition-unfold),
+      content-visibility var(--transition-unfold) allow-discrete;
+  }
+  .advantage[open]::details-content {
+    block-size: auto;
+  }
+  .advantage p {
+    margin: 0;
+    padding: 0 var(--space-3) var(--space-3) calc(var(--space-3) + var(--space-5) + var(--space-3));
+  }
   .advantage-dot {
-    display: grid;
+    --eye: var(--space-2);
+    position: relative;
     flex: none;
-    place-items: center;
-    width: var(--space-4);
-    height: var(--space-4);
+    width: var(--space-5);
+    height: var(--space-5);
     border-radius: 50%;
     background: var(--dot);
-    color: var(--color-surface);
+    transition: rotate var(--transition-unfold);
   }
+  /* Two eyes from one: the second is the first's shadow, two eye-widths over. */
   .advantage-dot::before {
-    content: "+";
+    content: "";
+    position: absolute;
+    top: 30%;
+    left: calc(50% - 1.5 * var(--eye));
+    width: var(--eye);
+    height: var(--eye);
+    border-radius: 50%;
+    background: var(--color-surface);
+    box-shadow: calc(2 * var(--eye)) 0 var(--color-surface);
   }
-  details[open] .advantage-dot::before {
-    content: "\2212";
+  .advantage[open] .advantage-dot {
+    rotate: 1turn;
   }
-  .advantages details p {
-    margin: var(--space-1) 0 var(--space-2) calc(var(--space-4) + var(--space-2));
+  @media (prefers-reduced-motion: reduce) {
+    .advantage::details-content,
+    .advantage-dot {
+      transition: none;
+    }
   }
 
   /* On a phone, the mark above the words. */
@@ -252,3 +271,14 @@ import WheelDots from "../assets/dots/wheel.svg";
     }
   }
 </style>
+
+<script>
+  // An advantage opens from its title, as any details does; this lets a click anywhere else on
+  // its block close it too, unless the click was to select some of its text.
+  for (const advantage of document.querySelectorAll<HTMLDetailsElement>(".advantage")) {
+    advantage.addEventListener("click", (event) => {
+      if ((event.target as Element).closest("summary") || String(getSelection())) return;
+      advantage.open = !advantage.open;
+    });
+  }
+</script>

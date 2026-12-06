@@ -4,9 +4,9 @@
   <circle class="ink" cx="102" cy="192" r="5"></circle>
   <path class="line" stroke-width="2.6" d="M50 108 C 38 96, 33 80, 36 62 M110 108 C 122 96, 127 80, 124 60"></path>
   <circle class="body" cx="80" cy="120" r="36"></circle>
-  <circle class="ink" cx="72" cy="107" r="3.4"></circle>
-  <circle class="ink" cx="90" cy="107" r="3.4"></circle>
-  <path class="line" stroke-width="2.6" d="M63 97 L76 101 M99 97 L86 101"></path>
+  <circle class="ink" cx="71" cy="106" r="3.4"></circle>
+  <circle class="ink" cx="92" cy="108" r="3.4"></circle>
+  <path class="line" stroke-width="2.6" d="M64 97 Q70 91 77 95 M86 99 Q92 97 98 100"></path>
   <circle class="ink" cx="36" cy="60" r="6.5"></circle>
   <circle class="ink" cx="124" cy="58" r="6.5"></circle>
   <path class="line" stroke-width="2" d="M24 52 Q20 59 24 66 M48 46 Q52 52 50 58 M112 46 Q108 52 110 58 M136 50 Q140 57 136 64"></path>

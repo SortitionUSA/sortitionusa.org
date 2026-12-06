@@ -134,7 +134,9 @@ and always paired with a 1px border, because on the tinted ground a shadow
 alone leaves a card's top edge blurry. Hover moves color, never position:
 nothing scales or lifts. `--transition` is for hover on anything interactive, and
 `--transition-reveal` for the
-one motion that moves the page around it, a field opening.
+one motion that moves the page around it, a field opening. `--transition-unfold`
+is slower, for a block a reader opens on purpose, such as the homepage's
+advantages.
 
 ## Contrast
 

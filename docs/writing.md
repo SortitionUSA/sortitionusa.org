@@ -61,3 +61,7 @@ Never invent a chapter's name in copy; read `display_name` and print it.
 
 Biographies, chapter descriptions and other text about real people and groups
 are copied from published sources, not written here. Ask for them.
+
+Beyond a heading or a label of a word or two, every word a visitor reads is
+written by a person, not drafted by an assistant. Where a page needs text no
+one has written yet, it says `[add detail]` until someone does.

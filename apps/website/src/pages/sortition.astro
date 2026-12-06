@@ -2,30 +2,50 @@
 import Base from "../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import citizensAssemblies from "../assets/sortition/citizens-assemblies.webp";
+import organizations from "../assets/sortition/organizations.jpg";
+import commissions from "../assets/sortition/commissions.jpg";
+import oversight from "../assets/sortition/oversight.jpg";
+import reviewPanels from "../assets/sortition/review-panels.jpg";
+import legislativeJuries from "../assets/sortition/legislative-juries.jpg";
 
-// The uses of democratic lotteries, from the slideshow on the Squarespace site's homepage.
+// The uses of democratic lotteries, from the slideshow on the Squarespace site's homepage, with
+// its pictures.
 const uses = [
   {
+    image: citizensAssemblies,
+    alt: "Participants seated at tables in a meeting room during a civic assembly, while a facilitator speaks.",
     title: "Citizens’ assemblies",
     text: "A Citizen’s Assembly brings a democratic-lottery-selected, representative group of people together to deliberate and make policy decisions. Citizens’ Assemblies have been used all around the world to deal with divisive and highly politicized issues.",
   },
   {
+    image: organizations,
+    alt: "Students in a classroom, one standing with a notebook while others write at their desks.",
     title: "Democracy in organizations",
     text: "Democratic lotteries are used to make organizations—such as this one—more democratic. They’ve been used successfully to make educational organizations, including student bodies, more fair.",
   },
   {
+    image: commissions,
+    alt: "Close-up of a bronze statue of Lady Justice holding scales and a sword.",
     title: "Impartial commissions",
     text: "Many government procedures, such as redistricting, are vulnerable to partisan power-plays and corruption. Democratic lotteries take them out of the hands of the parties and hand them over to impartial citizens’ commissions, such as the Michigan Independent Citizens’ Redistricting Commission.",
   },
   {
+    image: oversight,
+    alt: "A group of people, many wearing masks, sitting in wooden pews and listening to a speaker.",
     title: "Oversight boards",
     text: "Paid juries can be appointed by democratic lottery to oversee some bureaucratic functions, especially when there is the potential of abuse of power.",
   },
   {
+    image: reviewPanels,
+    alt: "A person in a suit seated in a conference room, facing a panel of three people.",
     title: "Officeholder review panels",
     text: "In principle, elected officials are supposed to be held accountable through elections. In practice, though, party machines and wealthy backers allow favoured officials to evade all accountability. Review panels appointed by democratic lottery allow politicians to be genuinely held to account, digging into their record in depth and handing out rewards or sanctions as appropriate.",
   },
   {
+    image: legislativeJuries,
+    alt: "A stack of books on a dark table, with a notebook and pen beside them.",
     title: "Legislative juries",
     text: "The ultimate power is the power to choose and pass legislation. Rather than allowing elected politicians to decide the law in favour of their donors, the legislative jury is a reform that brings power back to the people by forcing the parties in the elected legislature to each argue for their competing proposals in front of a jury of a hundred or more ordinary citizens appointed by democratic lottery, who can choose to pass one or none of them.",
   },
@@ -43,17 +63,52 @@ const uses = [
   </Band>
 
   <Band>
-    <Heading level={2}>How can democratic lotteries be used?</Heading>
-    <div class="accordion">
-      {
-        uses.map(({ title, text }) => (
-          <details>
-            <summary>{title}</summary>
-            <p>{text}</p>
-          </details>
-        ))
-      }
-    </div>
+    <Heading level={2} id="uses">How can democratic lotteries be used?</Heading>
+    <section class="slideshow" aria-roledescription="carousel" aria-labelledby="uses">
+      <ol class="slides">
+        {
+          uses.map(({ image, alt, title, text }, i) => (
+            <li class="slide" aria-roledescription="slide" aria-label={`${i + 1} of ${uses.length}`}>
+              <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" />
+              <Heading level={3}>{title}</Heading>
+              <p>{text}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="slideshow-controls" hidden>
+        <Button variant="secondary" class="slideshow-previous" aria-label="Previous">&larr;</Button>
+        <span class="slideshow-count" aria-live="polite">1 of {uses.length}</span>
+        <Button variant="secondary" class="slideshow-next" aria-label="Next">&rarr;</Button>
+      </div>
+    </section>
     <p>Many of these reforms have already seen successful use across America and around the world.</p>
   </Band>
 </Base>
+
+<script>
+  // The slides are a strip that scrolls sideways, snapping to each, which already works by
+  // swiping or scrolling. This adds the buttons, which step one slide at a time, and keeps
+  // the count in step with whichever slide is showing.
+  for (const show of document.querySelectorAll<HTMLElement>(".slideshow")) {
+    const strip = show.querySelector<HTMLElement>(".slides")!;
+    const slides = [...strip.children] as HTMLElement[];
+    const previous = show.querySelector<HTMLButtonElement>(".slideshow-previous")!;
+    const next = show.querySelector<HTMLButtonElement>(".slideshow-next")!;
+    const count = show.querySelector<HTMLElement>(".slideshow-count")!;
+    let current = 0;
+    const go = (i: number) =>
+      slides[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
+    const update = () => {
+      current = Math.round(strip.scrollLeft / strip.clientWidth);
+      count.textContent = `${current + 1} of ${slides.length}`;
+      previous.disabled = current === 0;
+      next.disabled = current === slides.length - 1;
+    };
+    previous.addEventListener("click", () => go(current - 1));
+    next.addEventListener("click", () => go(current + 1));
+    strip.addEventListener("scroll", update, { passive: true });
+    show.querySelector<HTMLElement>(".slideshow-controls")!.hidden = false;
+    update();
+  }
+</script>

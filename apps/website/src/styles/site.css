@@ -520,40 +520,67 @@
     --dot: var(--color-5-dark);
   }
 
-  /* An accordion of native <details>: each a row on a hairline, its summary in the heading
-     face with a plus that turns to a minus while it's open. No script, so it works anywhere. */
-  .accordion {
+  /* A slideshow (the Sortition page): a strip of slides, one wide, that scrolls sideways and
+     snaps to each, with buttons and a count under it once its script runs. */
+  .slideshow {
     margin-block: var(--space-4);
-    border-top: 1px solid var(--color-border);
   }
-  .accordion details {
-    border-bottom: 1px solid var(--color-border);
-  }
-  .accordion summary {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-3);
-    padding-block: var(--space-3);
-    color: var(--color-heading);
-    font-family: var(--font-head);
-    font-size: var(--font-size-lg);
-    cursor: pointer;
+  .slides {
+    display: grid;
+    grid-auto-columns: 100%;
+    grid-auto-flow: column;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
     list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
   }
-  .accordion summary::-webkit-details-marker {
+  .slides::-webkit-scrollbar {
     display: none;
   }
-  .accordion summary::after {
-    content: "+";
-    color: var(--color-accent);
-    font-size: var(--font-size-h2);
-    line-height: 1;
+  .slide {
+    scroll-snap-align: start;
   }
-  .accordion details[open] summary::after {
-    content: "\2212";
+  .slide img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
   }
-  .accordion details p {
-    margin: 0 0 var(--space-3);
+  .slide h3 {
+    margin-block: var(--space-3) var(--space-2);
+  }
+  .slide p {
+    margin: 0;
+  }
+  .slideshow-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+  .slideshow-controls[hidden] {
+    display: none;
+  }
+  /* Secondary buttons (Button.astro), made round. */
+  .slideshow-controls .button {
+    width: var(--control-button-height);
+    padding: 0;
+    font-size: var(--font-size-lg);
+  }
+  .slideshow-controls .button:disabled {
+    color: var(--color-border);
+    cursor: default;
+  }
+  .slideshow-count {
+    min-width: 4rem;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    text-align: center;
   }
 }

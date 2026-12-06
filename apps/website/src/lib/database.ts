@@ -36,10 +36,12 @@ export async function readDatabase<Row>(sql: string, what: string): Promise<Row[
     // that environment's database, so a local read goes without it.
     const local = { ...process.env };
     delete local.CLOUDFLARE_ENV;
-    ({ stdout } = await promisify(execFile)("node_modules/.bin/wrangler", args, {
-      maxBuffer: 16 * 1024 * 1024,
-      env: environment ? process.env : local,
-    }));
+    const run = () =>
+      promisify(execFile)("node_modules/.bin/wrangler", args, {
+        maxBuffer: 16 * 1024 * 1024,
+        env: environment ? process.env : local,
+      });
+    ({ stdout } = await retried(run));
   } catch (error) {
     const hint = environment ? "" : " Has `npm run db:migrate:local` been run?";
     throw new Error(
@@ -50,4 +52,19 @@ export async function readDatabase<Row>(sql: string, what: string): Promise<Row[
   // Wrangler can print a banner ahead of the JSON.
   const [result] = JSON.parse(stdout.slice(stdout.indexOf("["))) as [{ results: Row[] }];
   return result.results;
+}
+
+// The local database now and then answers a read with D1's bare "internal error", which the same
+// read a moment later doesn't get: in development, where every load of a page built ahead reads
+// it again, that was a page failing to render once in a while. So a read gets two more tries,
+// a little further apart each time, before its failure counts.
+async function retried<T>(run: () => Promise<T>, tries = 3): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run();
+    } catch (error) {
+      if (attempt >= tries) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+    }
+  }
 }

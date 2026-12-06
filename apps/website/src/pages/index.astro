@@ -175,6 +175,17 @@ import WheelDots from "../assets/dots/wheel.svg";
 
   /* The civic assemblies band: a picture beside the words, wider than the text column, and
      the picture above the words on a phone. */
+  /* The civic assemblies band takes the alternate ground and the advantages the page's,
+     the other way round from the bands' turns; each band's wave is painted in the ground of
+     the band above it (Band.astro), so the advantages' wave follows. */
+  .band.home-assemblies {
+    background: var(--color-background-alt);
+  }
+  .band + .band.home-why {
+    --ground-above: var(--color-background-alt);
+    background: var(--color-background);
+  }
+
   /* A little wider than the text column, for the thinking dot beside the advantages. */
   .home-why :global(.band-content) {
     max-width: calc(var(--width-text) + 2 * var(--space-6));

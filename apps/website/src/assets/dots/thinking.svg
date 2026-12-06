@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-4)" viewBox="12 18 184 196" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-1)" viewBox="12 18 184 196" aria-hidden="true">
   <g transform="translate(240 0) scale(-1 1)">
     <circle class="prop" stroke-width="2" cx="146" cy="94" r="4"></circle>
     <circle class="prop" stroke-width="2" cx="158" cy="77" r="6.5"></circle>

@@ -76,7 +76,10 @@ import WheelDots from "../assets/dots/wheel.svg";
   </Band>
 
   <Band class="home-why">
-    <div class="lotty-aside"><ThinkingDot /></div>
+    <div class="lotty-aside home-why-aside">
+      <ThinkingDot />
+      <Button href="/sortition">More about sortition</Button>
+    </div>
     <Heading level={2}>Why sortition?</Heading>
     <p>Sortition has many advantages:</p>
     <ul class="advantages">
@@ -169,6 +172,13 @@ import WheelDots from "../assets/dots/wheel.svg";
   /* A little wider than the text column, for the thinking dot beside the advantages. */
   .home-why :global(.band-content) {
     max-width: calc(var(--width-text) + 2 * var(--space-6));
+  }
+
+  /* The thinking dot, with the way on to the Sortition page under it. */
+  .home-why-aside {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
   }
 
   .home-assemblies :global(.band-content) {

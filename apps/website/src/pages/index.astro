@@ -256,7 +256,14 @@ const advantages = [
   }
 
   /* The Where band: the words, a small chapter map beside them, the chapters' snapshots under
-     both, and all one above another on a phone. */
+     both, and all one above another on a phone. Its ground is a gray darker than the
+     alternate one, mist, so the white map stands out, and the Who band's wave follows it. */
+  .band.home-where {
+    background: var(--mist);
+  }
+  .band + .band.home-who {
+    --ground-above: var(--mist);
+  }
   .home-where-inner {
     grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
   }

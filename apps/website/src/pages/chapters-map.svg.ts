@@ -14,8 +14,8 @@ import { MAP_VIEWBOX, STATE_OUTLINES } from "../lib/statePaths";
 /*
   The homepage's small chapter map, as a file of its own so the page stays light and the
   browser can cache it: every state, those with chapters in their level's faded dark shade,
-  as on the chapters page, and the rest in white, edged in the alternate ground the homepage
-  shows it on. Built with the site, from the chapters then. Being an image, it can't read the
+  as on the chapters page, and the rest in white, edged in mist, the ground of the homepage's
+  Where band. Built with the site, from the chapters then. Being an image, it can't read the
   page's skin, so it is drawn in the default skin's colors, and its coordinates are rounded
   to whole units, as fine as a map this small shows.
 */
@@ -23,7 +23,7 @@ export const GET: APIRoute = async () => {
   const { skin } = skinNamed(DEFAULT_SKIN);
   const byState = chaptersByState(await getChapters(readDatabase));
   const white = refValue(skin, ROLES["--color-surface"]!);
-  const ground = refValue(skin, ROLES["--color-background-alt"]!);
+  const ground = refValue(skin, "mist");
   // The faded dark shade is the dark one at --opacity-faded, over the band's ground.
   const faded = parseFloat(literalTheme(skin, tokens)["--opacity-faded"]!) / 100;
 

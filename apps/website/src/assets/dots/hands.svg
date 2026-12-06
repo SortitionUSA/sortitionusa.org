@@ -1,11 +1,4 @@
----
-// Three Lotty Dots holding hands up over their heads, working together: dots in groups 3's, 1's
-// and 4's colors, of different sizes, the middle one kicking up a foot and the last one's free
-// hand down, in black lines. Colors come from site.css (.lotty-dot), so the drawing follows the
-// skin; each dot sets its own --lotty-color.
----
-
-<svg class="lotty-dot wide" viewBox="36 68 180 146" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot wide" viewBox="36 68 180 146" aria-hidden="true">
   <path
     class="line"
     stroke-width="2.6"

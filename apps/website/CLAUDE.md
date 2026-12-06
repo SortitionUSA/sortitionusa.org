@@ -16,7 +16,9 @@ whose account's `photo_key` the chapters page reads. Pages are in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,
 through `src/lib/database.ts`), so changing one is a deploy of the site after a
-change to the database, not an edit here. Chapters are what the chapter sites
+change to the database, not an edit here. The homepage's small chapter map,
+`/chapters-map.svg`, is built the same way, so it shows the chapters as of the
+last deploy. Chapters are what the chapter sites
 themselves edit, and this site's chapters page is the organization's one
 chapter map: chapters has none of its own. It reads them on request, so a
 chapter's change — an import included — shows the moment it's saved. The page

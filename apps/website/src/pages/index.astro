@@ -11,13 +11,8 @@ import ThinkingDot from "../assets/dots/thinking.svg";
 import WelcomeDots from "../assets/dots/welcome.svg";
 import chaptersCollage from "../assets/home/chapters.webp";
 import WheelDots from "../assets/dots/wheel.svg";
-import ChapterMapSmall from "../components/ChapterMapSmall.astro";
-import { chaptersByState, getChapters, nationalSignupUrl } from "../lib/chapters";
-import { readDatabase } from "../lib/database";
+import { nationalSignupUrl } from "../lib/chapters";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
-
-// The chapters, read when the site is built, for the Where band's small map.
-const byState = chaptersByState(await getChapters(readDatabase));
 
 // Sortition's advantages, each opened from its own colored dot.
 const advantages = [
@@ -130,9 +125,12 @@ const advantages = [
         <p><Button href="/chapters">Explore chapters</Button></p>
       </div>
       <Link href="/chapters" class="home-where-link">
-        <ChapterMapSmall
-          byState={byState}
-          label="Chapters map: the United States with the states that have Sortition USA chapters shaded."
+        <img
+          src="/chapters-map.svg"
+          width="1017"
+          height="594"
+          alt="Chapters map: the United States with the states that have Sortition USA chapters shaded."
+          loading="lazy"
         />
       </Link>
       <Link href="/chapters" class="home-where-link home-where-photos">

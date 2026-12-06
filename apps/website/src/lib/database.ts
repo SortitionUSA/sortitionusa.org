@@ -41,7 +41,7 @@ export async function readDatabase<Row>(sql: string, what: string): Promise<Row[
         maxBuffer: 16 * 1024 * 1024,
         env: environment ? process.env : local,
       });
-    ({ stdout } = await retried(run));
+    ({ stdout } = await (environment ? run() : retried(run)));
   } catch (error) {
     const hint = environment ? "" : " Has `npm run db:migrate:local` been run?";
     throw new Error(
@@ -56,14 +56,15 @@ export async function readDatabase<Row>(sql: string, what: string): Promise<Row[
 
 // The local database now and then answers a read with D1's bare "internal error", which the same
 // read a moment later doesn't get: in development, where every load of a page built ahead reads
-// it again, that was a page failing to render once in a while. So a read gets two more tries,
-// a little further apart each time, before its failure counts.
+// it again, that was a page failing to render once in a while. So a local read that gets it has
+// two more tries, a little further apart each time, before its failure counts; any other
+// failure counts at once.
 async function retried<T>(run: () => Promise<T>, tries = 3): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await run();
     } catch (error) {
-      if (attempt >= tries) throw error;
+      if (attempt >= tries || !wranglerFailure(error).includes("internal error")) throw error;
       await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
     }
   }

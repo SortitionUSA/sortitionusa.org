@@ -10,18 +10,14 @@ import assembly from "../assets/home/assembly.jpg";
 import ThinkingDot from "../assets/dots/thinking.svg";
 import WelcomeDots from "../assets/dots/welcome.svg";
 import chaptersCollage from "../assets/home/chapters.webp";
+import WheelDots from "../assets/dots/wheel.svg";
 import ChapterMapSmall from "../components/ChapterMapSmall.astro";
-import { getChapters, nationalSignupUrl, type Chapter } from "../lib/chapters";
+import { chaptersByState, getChapters, nationalSignupUrl } from "../lib/chapters";
 import { readDatabase } from "../lib/database";
-import { STATE_OUTLINES } from "../lib/statePaths";
-import { lottyColor } from "../lib/lottyColor";
+import { dotColor } from "@sortitionusa/astro/components/portrait";
 
 // The chapters, read when the site is built, for the Where band's small map.
-const chapters = await getChapters(readDatabase);
-const byState = Map.groupBy(
-  chapters.filter((chapter: Chapter) => STATE_OUTLINES.some((state) => state.code === chapter.state)),
-  (chapter) => chapter.state,
-);
+const byState = chaptersByState(await getChapters(readDatabase));
 
 // Sortition's advantages, each opened from its own colored dot.
 const advantages = [
@@ -32,7 +28,6 @@ const advantages = [
   { title: "Cost", text: "[add detail]" },
   { title: "Anti-corruption", text: "[add detail]" },
 ];
-import WheelDots from "../assets/dots/wheel.svg";
 ---
 
 <Base title="Sortition USA" bands>
@@ -98,15 +93,15 @@ import WheelDots from "../assets/dots/wheel.svg";
         <ul class="advantages">
           {
             advantages.map(({ title, text }, i) => (
-              <li style={lottyColor(i)}>
+              <li style={dotColor(i, "main")}>
                 <details class="advantage">
                   <summary>
-                    <svg class="advantage-dot" viewBox="0 0 40 40" aria-hidden="true">
-                      <circle class="advantage-body" cx="18" cy="23" r="14" />
-                      <circle cx="14.5" cy="20" r="1.8" />
-                      <circle cx="21.5" cy="20" r="1.8" />
-                      <path d="M29 18 C 32 14, 33 10, 32 6" />
-                      <circle cx="32" cy="5" r="3.2" />
+                    <svg class="lotty-dot advantage-dot" viewBox="0 0 40 40" aria-hidden="true">
+                      <circle class="body" cx="18" cy="23" r="14" />
+                      <circle class="ink" cx="14.5" cy="20" r="1.8" />
+                      <circle class="ink" cx="21.5" cy="20" r="1.8" />
+                      <path class="line" stroke-width="2.2" d="M29 18 C 32 14, 33 10, 32 6" />
+                      <circle class="ink" cx="32" cy="5" r="3.2" />
                     </svg>
                     {title}
                   </summary>
@@ -181,20 +176,22 @@ import WheelDots from "../assets/dots/wheel.svg";
     gray (src/assets/home/collage.jpg, photos from the Squarespace site), washed nearly
     to the alternate ground so the words stay the strongest thing on it. The tile repeats
     at a fixed size, so the next band's wave, painted in the same collage from its top
-    down, carries on from where this band's ends at its foot. `.band` in the selectors
-    outweighs Band.astro's own grounds.
+    down, carries on from where this band's ends at its foot. The closing Who band is on
+    the collage too (below). `.band` in the selectors outweighs Band.astro's own grounds.
   */
   .band.home-hero,
-  .band + .band.home-sortition::before {
+  .band + .band.home-sortition::before,
+  .band + .band.home-who {
+    --wash: var(--opacity-faded);
     background:
       linear-gradient(
-        color-mix(in srgb, var(--color-background-alt) var(--opacity-faded), transparent),
-        color-mix(in srgb, var(--color-background-alt) var(--opacity-faded), transparent)
+        color-mix(in srgb, var(--color-background-alt) var(--wash), transparent),
+        color-mix(in srgb, var(--color-background-alt) var(--wash), transparent)
       ),
-      url("../assets/home/collage.jpg") center bottom / auto var(--size-home-collage) repeat
-        var(--color-background-alt);
+      url("../assets/home/collage.jpg") center bottom / auto 30rem repeat var(--color-background-alt);
   }
-  .band + .band.home-sortition::before {
+  .band + .band.home-sortition::before,
+  .band + .band.home-who {
     background-position: center top;
   }
 
@@ -202,9 +199,45 @@ import WheelDots from "../assets/dots/wheel.svg";
     padding-block: calc(var(--wave-height) + var(--space-6)) calc(var(--wave-height) + var(--space-4));
   }
 
-  /* Wider than the text column, so the mark and the name sit side by side. */
-  .home-hero :global(.band-content) {
+  /* The hero and the civic assemblies band are wider than the text column, for the mark
+     beside the name and the picture beside the words. The advantages and the Who band are a
+     little wider, for the drawings beside them. */
+  .home-hero :global(.band-content),
+  .home-assemblies :global(.band-content) {
     max-width: var(--width-page);
+  }
+  .home-why :global(.band-content),
+  .home-who :global(.band-content) {
+    max-width: calc(var(--width-text) + 2 * var(--space-6));
+  }
+
+  /* Each band's columns, one above the other on a phone (at the foot), with the margins at the
+     ends of their words trimmed. */
+  .home-assemblies-inner,
+  .home-why-inner,
+  .home-where-inner,
+  .home-who-inner {
+    display: grid;
+    align-items: center;
+    gap: var(--space-5);
+  }
+  .home-assemblies-inner > div > :first-child,
+  .home-why-inner > div > :first-child,
+  .home-where-text > :first-child,
+  .home-who-inner > div > :first-child {
+    margin-top: 0;
+  }
+  .home-assemblies-inner > div > :last-child,
+  .home-why-inner > div > :last-child,
+  .home-where-text > :last-child,
+  .home-who-inner > div > :last-child {
+    margin-bottom: 0;
+  }
+  .home-assemblies-inner img,
+  .home-where-inner img {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
   .home-hero-inner {
@@ -216,7 +249,7 @@ import WheelDots from "../assets/dots/wheel.svg";
 
   /* The mark is square, so its height is its width. */
   .home-hero-inner :global(.home-mark) {
-    --logo-height: var(--size-home-mark);
+    --logo-height: clamp(9rem, 24vw, 17rem);
     flex: none;
   }
 
@@ -236,8 +269,6 @@ import WheelDots from "../assets/dots/wheel.svg";
     font-size: var(--font-size-h2);
   }
 
-  /* The civic assemblies band: a picture beside the words, wider than the text column, and
-     the picture above the words on a phone. */
   /* The civic assemblies band takes the alternate ground and the advantages the page's,
      the other way round from the bands' turns; each band's wave is painted in the ground of
      the band above it (Band.astro), so the advantages' wave follows. */
@@ -257,16 +288,7 @@ import WheelDots from "../assets/dots/wheel.svg";
     background: var(--color-background-alt);
   }
   .home-where-inner {
-    display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
-    align-items: center;
-    gap: var(--space-5);
-  }
-  .home-where-text > :first-child {
-    margin-top: 0;
-  }
-  .home-where-text > :last-child {
-    margin-bottom: 0;
   }
   /* The map and the snapshots each link to the chapters page. */
   .home-where-inner :global(.home-where-link) {
@@ -279,40 +301,17 @@ import WheelDots from "../assets/dots/wheel.svg";
     width: 100%;
     max-width: var(--width-text);
   }
-  .home-where-inner img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
 
-  /* The closing Who band is on the collage again, meeting the Where band's alternate ground
-     on its wave, and washed further than the opening band, as it holds a paragraph to read. */
+  /* The closing Who band is on the collage again (above), meeting the Where band's alternate
+     ground on its wave, and washed further than the opening band, as it holds a paragraph to
+     read. The welcome dots are to the left of the words. */
   .band + .band.home-who {
     --ground-above: var(--color-background-alt);
-    background:
-      linear-gradient(
-        color-mix(in srgb, var(--color-background-alt) var(--opacity-veiled), transparent),
-        color-mix(in srgb, var(--color-background-alt) var(--opacity-veiled), transparent)
-      ),
-      url("../assets/home/collage.jpg") center top / auto var(--size-home-collage) repeat
-        var(--color-background-alt);
+    --wash: var(--opacity-veiled);
     text-align: center;
   }
-  /* The welcome dots to the left of the words, and above them on a phone. */
-  .home-who :global(.band-content) {
-    max-width: calc(var(--width-text) + 2 * var(--space-6));
-  }
   .home-who-inner {
-    display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-5);
-  }
-  .home-who-inner > div > :first-child {
-    margin-top: 0;
-  }
-  .home-who-inner > div > :last-child {
-    margin-bottom: 0;
   }
   .home-who-actions {
     display: flex;
@@ -326,21 +325,10 @@ import WheelDots from "../assets/dots/wheel.svg";
     font-size: var(--font-size-sm);
   }
 
-  /* A little wider than the text column, for the thinking dot beside the advantages. */
-  .home-why :global(.band-content) {
-    max-width: calc(var(--width-text) + 2 * var(--space-6));
-  }
-
   /* The advantages, with the thinking dot beside them, halfway down, and the way on to the
      Sortition page under its feet. */
   .home-why-inner {
-    display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-5);
-  }
-  .home-why-inner > div > :first-child {
-    margin-top: 0;
   }
   .home-why-aside {
     display: grid;
@@ -357,32 +345,17 @@ import WheelDots from "../assets/dots/wheel.svg";
     text-align: center;
   }
 
-  .home-assemblies :global(.band-content) {
-    max-width: var(--width-page);
-  }
   .home-assemblies-inner {
-    display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-5);
   }
   .home-assemblies-inner img {
-    display: block;
-    width: 100%;
-    height: auto;
     border-radius: var(--radius-lg);
-  }
-  .home-assemblies-inner p:first-child {
-    margin-top: 0;
-  }
-  .home-assemblies-inner p:last-child {
-    margin-bottom: 0;
   }
 
   /*
     Sortition's advantages: each a block that opens and closes slowly from a click anywhere on
-    it (the script below). Its dot (src/lib/lottyColor.ts, by --dot) is a Lotty Dot raising a
-    fist in solidarity, which turns a quarter circle as it opens.
+    it (the script below). Its dot is a Lotty Dot in its group's main shade (dotColor), raising
+    a fist in solidarity, which turns a quarter circle as it opens.
   */
   .advantages {
     display: grid;
@@ -426,23 +399,11 @@ import WheelDots from "../assets/dots/wheel.svg";
     padding: 0 var(--space-3) var(--space-2) calc(var(--space-3) + var(--space-5) + var(--space-2));
   }
   .advantage-dot {
-    flex: none;
+    --lotty-color: var(--dot);
     width: var(--space-5);
     height: var(--space-5);
     overflow: visible;
-    fill: var(--color-heading);
-    stroke: var(--color-heading);
-    stroke-width: 0;
     transition: rotate var(--transition-unfold);
-  }
-  .advantage-dot .advantage-body {
-    fill: var(--dot);
-  }
-  /* The raised fist's arm. */
-  .advantage-dot path {
-    fill: none;
-    stroke-width: 2.2;
-    stroke-linecap: round;
   }
   .advantage[open] .advantage-dot {
     rotate: 0.25turn;

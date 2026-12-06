@@ -19,7 +19,7 @@ type Part = string | { em: string } | { href: string; text: string; external?: b
 const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[] = [
   {
     image: citizensAssemblies,
-    alt: "Participants seated at tables in a meeting room during a civic assembly",
+    alt: "Participants seated at tables in a meeting room during a civic assembly.",
     title: "Civic assemblies",
     text: [
       { href: "/coming-soon", text: "Civic assemblies" },
@@ -36,7 +36,7 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
     title: "Organizational democracy",
     text: [
       "Sortition can be used to make organizations more democratic. Schools have used lotteries to select student bodies. The ",
-      { href: "https://www.ietf.org/", text: "IETF", external: true },
+      { href: "https://www.ietf.org/about/groups/nomcom/", text: "IETF", external: true },
       ", which governs internet protocols, nominates its leadership with a lot-selected committee. And ",
       { href: "/about", text: "Sortition USA" },
       " walks the walk; we use a lottery to select our board.",
@@ -47,7 +47,13 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
     alt: "Close-up of a bronze statue of Lady Justice holding scales and a sword.",
     title: "Impartial commissions",
     text: [
-      "Many government procedures, such as redistricting, are vulnerable to partisan power-plays and corruption. Sortition takes them out of the hands of the parties and hand them over to impartial citizens’ commissions, such as the Michigan Independent Citizens’ Redistricting Commission.",
+      "Many government procedures, such as redistricting, are vulnerable to partisan power-plays and corruption. Sortition takes them out of the hands of the parties and hands them over to impartial citizens’ commissions, such as the ",
+      {
+        href: "https://www.michigan.gov/micrc",
+        text: "Michigan Independent Citizens’ Redistricting Commission",
+        external: true,
+      },
+      ".",
     ],
   },
   {
@@ -55,7 +61,7 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
     alt: "A person in a suit seated in a conference room, facing a panel of three people.",
     title: "Oversight boards",
     text: [
-      "In principle, elected officials are supposed to be held accountable through elections. In practice, party machines and wealthy backers let favored officials evade accountability. Lot-selected oversight board genuinely hold politicians to account, digging into their record and handing out rewards or sanctions as appropriate.",
+      "In principle, elected officials are supposed to be held accountable through elections. In practice, party machines and wealthy backers let favored officials evade accountability. Lot-selected oversight boards genuinely hold politicians to account, digging into their record and handing out rewards or sanctions as appropriate.",
     ],
   },
   {

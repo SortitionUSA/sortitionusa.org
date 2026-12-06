@@ -8,6 +8,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import assembly from "../assets/home/assembly.jpg";
 import ThinkingDot from "../assets/dots/thinking.svg";
+import WelcomeDots from "../assets/dots/welcome.svg";
 import chaptersCollage from "../assets/home/chapters.webp";
 import ChapterMapSmall from "../components/ChapterMapSmall.astro";
 import { getChapters, nationalSignupUrl, type Chapter } from "../lib/chapters";
@@ -148,17 +149,22 @@ import WheelDots from "../assets/dots/wheel.svg";
   </Band>
 
   <Band class="home-who">
-    <Heading level={2}>Who?</Heading>
-    <p>
-      Who’s in Sortition USA? Anyone committed to changing democracy for the better. In other words: <strong
-        >all sorts</strong
-      >! We have folks who’ve written books on sortition and folks who first heard the word “sortition” last
-      week. Well, actually, not <em>all</em> sorts; we don’t yet have someone exactly like you.
-    </p>
-    <p class="home-who-actions">
-      <Button href={nationalSignupUrl()}>Become a member</Button>
-      <Button href="/subscribe" variant="secondary">Keep me posted</Button>
-    </p>
+    <div class="home-who-inner">
+      <WelcomeDots />
+      <div>
+        <Heading level={2}>Who?</Heading>
+        <p>
+          Who’s in Sortition USA? Anyone committed to changing democracy for the better. In other words: <strong
+            >all sorts</strong
+          >! We have folks who’ve written books on sortition and folks who first heard the word “sortition”
+          last week. Well, actually, not <em>all</em> sorts; we don’t yet have someone exactly like you.
+        </p>
+        <p class="home-who-actions">
+          <Button href={nationalSignupUrl()}>Become a member</Button>
+          <Button href="/subscribe" variant="secondary">Keep me posted</Button>
+        </p>
+      </div>
+    </div>
   </Band>
 </Base>
 
@@ -277,6 +283,22 @@ import WheelDots from "../assets/dots/wheel.svg";
       url("../assets/home/collage.jpg") center top / auto var(--size-home-collage) repeat
         var(--color-background-alt);
     text-align: center;
+  }
+  /* The welcome dots to the left of the words, and above them on a phone. */
+  .home-who :global(.band-content) {
+    max-width: calc(var(--width-text) + 2 * var(--space-6));
+  }
+  .home-who-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-5);
+  }
+  .home-who-inner > div > :first-child {
+    margin-top: 0;
+  }
+  .home-who-inner > div > :last-child {
+    margin-bottom: 0;
   }
   .home-who-actions {
     display: flex;
@@ -421,8 +443,12 @@ import WheelDots from "../assets/dots/wheel.svg";
     }
     .home-assemblies-inner,
     .home-why-inner,
-    .home-where-inner {
+    .home-where-inner,
+    .home-who-inner {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .home-who-inner :global(.lotty-dot) {
+      justify-self: center;
     }
   }
 </style>

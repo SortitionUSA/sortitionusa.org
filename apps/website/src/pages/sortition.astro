@@ -3,62 +3,79 @@ import Base from "../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import DiceDot from "../assets/dots/dice.svg";
 import citizensAssemblies from "../assets/sortition/citizens-assemblies.webp";
 import organizations from "../assets/sortition/organizations.jpg";
 import commissions from "../assets/sortition/commissions.jpg";
-import oversight from "../assets/sortition/oversight.jpg";
 import reviewPanels from "../assets/sortition/review-panels.jpg";
 import legislativeJuries from "../assets/sortition/legislative-juries.jpg";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
 
-// The uses of sortition, from the slideshow on the Squarespace site's homepage, with
-// its pictures.
-const uses = [
+// The uses of sortition, each with its picture. A slide's text is plain strings and
+// links and italics, in order.
+import type { ImageMetadata } from "astro";
+type Part = string | { em: string } | { href: string; text: string; external?: boolean };
+const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[] = [
   {
     image: citizensAssemblies,
-    alt: "Participants seated at tables in a meeting room during a civic assembly, while a facilitator speaks.",
-    title: "Citizens’ assemblies",
-    text: "A Citizen’s Assembly brings a sortition-selected, representative group of people together to deliberate and make policy decisions. Citizens’ Assemblies have been used all around the world to deal with divisive and highly politicized issues.",
+    alt: "Participants seated at tables in a meeting room during a civic assembly",
+    title: "Civic assemblies",
+    text: [
+      { href: "/coming-soon", text: "Civic assemblies" },
+      " (also known as ",
+      { em: "citizens’ assemblies" },
+      " or ",
+      { em: "policy juries" },
+      ") bring a sortition-selected, representative group of people together to study issues deeply, deliberate, and propose policies. Civic assemblies all around the world have found supermajority agreement around policy proposals addressing highly politicized issues.",
+    ],
   },
   {
     image: organizations,
     alt: "Students in a classroom, one standing with a notebook while others write at their desks.",
-    title: "Democracy in organizations",
-    text: "Sortition is used to make organizations—such as this one—more democratic. It’s been used successfully to make educational organizations, including student bodies, more fair.",
+    title: "Organizational democracy",
+    text: [
+      "Sortition can be used to make organizations more democratic. Schools have used lotteries to select student bodies. The ",
+      { href: "https://www.ietf.org/", text: "IETF", external: true },
+      ", which governs internet protocols, nominates its leadership with a lot-selected committee. And ",
+      { href: "/about", text: "Sortition USA" },
+      " walks the walk; we use a lottery to select our board.",
+    ],
   },
   {
     image: commissions,
     alt: "Close-up of a bronze statue of Lady Justice holding scales and a sword.",
     title: "Impartial commissions",
-    text: "Many government procedures, such as redistricting, are vulnerable to partisan power-plays and corruption. Sortition takes them out of the hands of the parties and hand them over to impartial citizens’ commissions, such as the Michigan Independent Citizens’ Redistricting Commission.",
-  },
-  {
-    image: oversight,
-    alt: "A group of people, many wearing masks, sitting in wooden pews and listening to a speaker.",
-    title: "Oversight boards",
-    text: "Paid juries can be appointed by sortition to oversee some bureaucratic functions, especially when there is the potential of abuse of power.",
+    text: [
+      "Many government procedures, such as redistricting, are vulnerable to partisan power-plays and corruption. Sortition takes them out of the hands of the parties and hand them over to impartial citizens’ commissions, such as the Michigan Independent Citizens’ Redistricting Commission.",
+    ],
   },
   {
     image: reviewPanels,
     alt: "A person in a suit seated in a conference room, facing a panel of three people.",
-    title: "Officeholder review panels",
-    text: "In principle, elected officials are supposed to be held accountable through elections. In practice, though, party machines and wealthy backers allow favoured officials to evade all accountability. Review panels appointed by sortition allow politicians to be genuinely held to account, digging into their record in depth and handing out rewards or sanctions as appropriate.",
+    title: "Oversight boards",
+    text: [
+      "In principle, elected officials are supposed to be held accountable through elections. In practice, party machines and wealthy backers let favored officials evade accountability. Lot-selected oversight board genuinely hold politicians to account, digging into their record and handing out rewards or sanctions as appropriate.",
+    ],
   },
   {
     image: legislativeJuries,
     alt: "A stack of books on a dark table, with a notebook and pen beside them.",
     title: "Legislative juries",
-    text: "The ultimate power is the power to choose and pass legislation. Rather than allowing elected politicians to decide the law in favour of their donors, the legislative jury is a reform that brings power back to the people by forcing the parties in the elected legislature to each argue for their competing proposals in front of a jury of a hundred or more ordinary citizens appointed by sortition, who can choose to pass one or none of them.",
+    text: [
+      "Rather than allowing elected politicians to decide the law in favor of their donors, legislative juries bring power back to the people by forcing elected legislators to argue for their competing proposals in front of a large jury of everyday citizens appointed by sortition, who can choose to pass one or none of them.",
+    ],
   },
 ];
 ---
 
 <Base title="Sortition | Sortition USA" bands>
   <Band>
+    <div class="lotty-aside"><DiceDot /></div>
     <Heading level={1}>Sortition</Heading>
     <p>
-      Sortition has three main advantages: impartiality, anti-elitism, and statistical representativeness.
-      This allows it to play many different roles, helping democratize politics from top to bottom.
+      Sortition, sometimes called <em>democratic lotteries</em> or <em>civic lotteries</em>, involves using
+      random selection to assign government roles.
     </p>
   </Band>
 
@@ -72,7 +89,19 @@ const uses = [
               <li class="slide" aria-roledescription="slide" aria-label={`${i + 1} of ${uses.length}`}>
                 <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" />
                 <Heading level={3}>{title}</Heading>
-                <p>{text}</p>
+                <p>
+                  {text.map((part) =>
+                    typeof part === "string" ? (
+                      part
+                    ) : "em" in part ? (
+                      <em>{part.em}</em>
+                    ) : (
+                      <Link href={part.href} external={part.external}>
+                        {part.text}
+                      </Link>
+                    ),
+                  )}
+                </p>
               </li>
             ))
           }

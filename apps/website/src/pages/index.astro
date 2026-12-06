@@ -8,7 +8,19 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import assembly from "../assets/home/assembly.jpg";
 import ThinkingDot from "../assets/dots/thinking.svg";
+import chaptersCollage from "../assets/home/chapters.webp";
+import ChapterMapSmall from "../components/ChapterMapSmall.astro";
+import { getChapters, type Chapter } from "../lib/chapters";
+import { readDatabase } from "../lib/database";
+import { STATE_OUTLINES } from "../lib/statePaths";
 import { lottyColor } from "../lib/lottyColor";
+
+// The chapters, read when the site is built, for the Where band's small map.
+const chapters = await getChapters(readDatabase);
+const byState = Map.groupBy(
+  chapters.filter((chapter: Chapter) => STATE_OUTLINES.some((state) => state.code === chapter.state)),
+  (chapter) => chapter.state,
+);
 
 // Sortition's advantages, each opened from its own colored dot.
 const advantages = [
@@ -110,6 +122,27 @@ import WheelDots from "../assets/dots/wheel.svg";
       </div>
     </div>
   </Band>
+
+  <Band class="home-where">
+    <div class="home-where-inner">
+      <ChapterMapSmall
+        byState={byState}
+        label="A map of the United States with the states that have Sortition USA chapters shaded."
+      />
+      <div class="home-where-text">
+        <Heading level={2}>Where?</Heading>
+        <p>We have chapters across the US and are always seeking volunteers to establish and grow more.</p>
+        <p><Button href="/chapters">Explore chapters</Button></p>
+      </div>
+      <img
+        src={chaptersCollage.src}
+        width={chaptersCollage.width}
+        height={chaptersCollage.height}
+        alt="Snapshots of Sortition USA chapters meeting in Washington, DC, Los Angeles, Culver City, New York, Chicago, and Ann Arbor."
+        loading="lazy"
+      />
+    </div>
+  </Band>
 </Base>
 
 <style>
@@ -184,6 +217,37 @@ import WheelDots from "../assets/dots/wheel.svg";
   .band + .band.home-why {
     --ground-above: var(--color-background-alt);
     background: var(--color-background);
+  }
+
+  /* The Where band: the chapter map, the words, and the chapters' snapshots, side by side across
+     the page's width, and one above another on a phone. Its ground is the alternate one, as
+     the advantages above it take the page's (above). */
+  .band + .band.home-where {
+    --ground-above: var(--color-background);
+    background: var(--color-background-alt);
+  }
+  .home-where :global(.band-content) {
+    max-width: var(--width-page);
+  }
+  .home-where-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 16rem) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-5);
+  }
+  .home-where-text {
+    text-align: center;
+  }
+  .home-where-text > :first-child {
+    margin-top: 0;
+  }
+  .home-where-text > :last-child {
+    margin-bottom: 0;
+  }
+  .home-where-inner img {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
   /* A little wider than the text column, for the thinking dot beside the advantages. */
@@ -321,7 +385,8 @@ import WheelDots from "../assets/dots/wheel.svg";
       text-align: center;
     }
     .home-assemblies-inner,
-    .home-why-inner {
+    .home-why-inner,
+    .home-where-inner {
       grid-template-columns: minmax(0, 1fr);
     }
   }

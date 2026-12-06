@@ -70,39 +70,45 @@ import WheelDots from "../assets/dots/wheel.svg";
           In each, lottery-selected participants convened, studied issues deeply, deliberated earnestly, and
           produced policy recommendations endorsed by large supermajorities.
         </p>
-        <p><Button href="/coming-soon">Learn more about civic assemblies</Button></p>
+        <p class="home-assemblies-more">
+          <Button href="/coming-soon" variant="secondary">More about civic assemblies</Button>
+        </p>
       </div>
     </div>
   </Band>
 
   <Band class="home-why">
-    <div class="lotty-aside home-why-aside">
-      <ThinkingDot />
-      <Button href="/sortition">More about sortition</Button>
+    <div class="home-why-inner">
+      <div>
+        <Heading level={2}>Why sortition?</Heading>
+        <p>Sortition has many advantages:</p>
+        <ul class="advantages">
+          {
+            advantages.map(({ title, text }, i) => (
+              <li style={lottyColor(i)}>
+                <details class="advantage">
+                  <summary>
+                    <svg class="advantage-dot" viewBox="0 0 40 40" aria-hidden="true">
+                      <circle class="advantage-body" cx="18" cy="23" r="14" />
+                      <circle cx="14.5" cy="20" r="1.8" />
+                      <circle cx="21.5" cy="20" r="1.8" />
+                      <path d="M29 18 C 32 14, 33 10, 32 6" />
+                      <circle cx="32" cy="5" r="3.2" />
+                    </svg>
+                    {title}
+                  </summary>
+                  <p>{text}</p>
+                </details>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="home-why-aside">
+        <ThinkingDot />
+        <Button href="/sortition" variant="secondary">More about sortition</Button>
+      </div>
     </div>
-    <Heading level={2}>Why sortition?</Heading>
-    <p>Sortition has many advantages:</p>
-    <ul class="advantages">
-      {
-        advantages.map(({ title, text }, i) => (
-          <li style={lottyColor(i)}>
-            <details class="advantage">
-              <summary>
-                <svg class="advantage-dot" viewBox="0 0 40 40" aria-hidden="true">
-                  <circle class="advantage-body" cx="18" cy="23" r="14" />
-                  <circle cx="14.5" cy="20" r="1.8" />
-                  <circle cx="21.5" cy="20" r="1.8" />
-                  <path d="M29 18 C 32 14, 33 10, 32 6" />
-                  <circle cx="32" cy="5" r="3.2" />
-                </svg>
-                {title}
-              </summary>
-              <p>{text}</p>
-            </details>
-          </li>
-        ))
-      }
-    </ul>
   </Band>
 </Base>
 
@@ -174,11 +180,30 @@ import WheelDots from "../assets/dots/wheel.svg";
     max-width: calc(var(--width-text) + 2 * var(--space-6));
   }
 
-  /* The thinking dot, with the way on to the Sortition page under it. */
+  /* The advantages, with the thinking dot beside them, halfway down, and the way on to the
+     Sortition page under its feet. */
+  .home-why-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-5);
+  }
+  .home-why-inner > div > :first-child {
+    margin-top: 0;
+  }
   .home-why-aside {
     display: grid;
     justify-items: center;
     gap: var(--space-3);
+  }
+  /* The drawing's feet stand 70% of the way across it (src/assets/dots/thinking.svg), so it
+     moves left by the difference to put them over the button's middle. */
+  .home-why-aside :global(.lotty-dot) {
+    translate: -20% 0;
+  }
+
+  .home-assemblies-more {
+    text-align: center;
   }
 
   .home-assemblies :global(.band-content) {
@@ -284,7 +309,8 @@ import WheelDots from "../assets/dots/wheel.svg";
       flex-direction: column;
       text-align: center;
     }
-    .home-assemblies-inner {
+    .home-assemblies-inner,
+    .home-why-inner {
       grid-template-columns: minmax(0, 1fr);
     }
   }

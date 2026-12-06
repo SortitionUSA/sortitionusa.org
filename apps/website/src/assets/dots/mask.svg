@@ -1,10 +1,4 @@
----
-// A Lotty Dot in a masquerade mask: a dot in group 2's color, holding a feathered mask up to its
-// eyes on a stick, in black lines. Colors come from site.css (.lotty-dot), so the drawing follows
-// the skin.
----
-
-<svg class="lotty-dot" style="--lotty-color: var(--color-2)" viewBox="48 62 144 152" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-2)" viewBox="48 62 144 152" aria-hidden="true">
   <path
     class="line"
     stroke-width="2.6"

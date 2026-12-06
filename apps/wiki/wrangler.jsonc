@@ -33,6 +33,9 @@
       "durable_objects": { "bindings": [{ "name": "WIKI", "class_name": "Wiki" }] },
       "vars": {
         "DEPLOYMENT": "staging",
+        // How long the container stays up after its last request. Staging
+        // sleeps, and a tester waits for its cold start now and then.
+        "WIKI_SLEEP_AFTER": "15m",
         "WIKI_SERVER": "https://wiki.sortitionusa.dev",
         // Where everyone signs in: chapters' global host, the OpenID Connect
         // provider whose one client is this wiki (apps/chapters, src/lib/oidc).
@@ -62,6 +65,9 @@
       "durable_objects": { "bindings": [{ "name": "WIKI", "class_name": "Wiki" }] },
       "vars": {
         "DEPLOYMENT": "production",
+        // Up for a day after its last request, so editors don't wait for a
+        // cold start; it sleeps only on a day with no visitors at all.
+        "WIKI_SLEEP_AFTER": "24h",
         "WIKI_SERVER": "https://wiki.sortitionusa.org",
         "WIKI_OIDC_ISSUER": "https://chapters.sortitionusa.org",
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",

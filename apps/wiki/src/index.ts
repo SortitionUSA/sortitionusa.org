@@ -26,16 +26,18 @@ const PASSED = [
   "WEBSITE_ORIGIN",
 ] as const;
 
-export type Env = { WIKI: DurableObjectNamespace<Wiki> } & Partial<Record<(typeof PASSED)[number], string>>;
+export type Env = { WIKI: DurableObjectNamespace<Wiki>; WIKI_SLEEP_AFTER?: string } & Partial<
+  Record<(typeof PASSED)[number], string>
+>;
 
 export class Wiki extends Container<Env> {
   defaultPort = 80;
-  // A cold start is a few seconds of the next visitor's time; a sleeping
-  // container bills nothing.
-  sleepAfter = "15m";
-
   constructor(ctx: DurableObjectState<object>, env: Env) {
     super(ctx, env);
+    // A sleeping container bills nothing, and a cold start costs the next
+    // visitor who isn't served from the cache (an editor, say) its wait:
+    // wrangler.jsonc weighs the two for each environment.
+    this.sleepAfter = env.WIKI_SLEEP_AFTER ?? "15m";
     this.envVars = Object.fromEntries(PASSED.flatMap((name) => (env[name] ? [[name, env[name]]] : [])));
   }
 }

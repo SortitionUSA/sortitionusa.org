@@ -33,7 +33,8 @@ next `npm run dev` installs a fresh one.
 | `container/apache.conf`       | `/wiki/<title>` URLs, and the visitor's address from `CF-Connecting-IP`                                                                                          |
 | `compose.yaml`                | The same image locally, against a throwaway MariaDB                                                                                                              |
 
-The container's disk is wiped whenever it sleeps (after 15 idle minutes) or
+The container's disk is wiped whenever it sleeps (after `WIKI_SLEEP_AFTER` in
+`wrangler.jsonc` without a request: 15 minutes on staging, a day on production) or
 redeploys, so nothing may live there: pages, accounts and the parser cache are
 all in the database. That's why **uploads are off** — they would be written to
 that disk. Turning them on means storing them in R2, through MediaWiki's `AWS`

@@ -27,6 +27,7 @@ export function websiteMenu({
     Leadership: "/leadership",
     Advisors: "/advisors",
     Chapters: "/chapters",
+    Sortition: "/sortition",
     Subscribe: "/subscribe",
     Wiki: wiki,
     Join: join,
@@ -47,7 +48,7 @@ export function websiteMenu({
   });
   const site = [
     menu("About", "/coming-soon", ["Organization", "Leadership", "Advisors", "Chapters"]),
-    menu("Learn", "/coming-soon", ["Overview", "Subscribe", "Wiki"]),
+    menu("Learn", "/coming-soon", ["Sortition", "Civic assemblies", "Subscribe", "Wiki"]),
     // The proposal shows Volunteer instead of Join to signed-in members.
     menu("Act", "/act", ["Join", "Invite", "Shop", "Donate"]),
   ];

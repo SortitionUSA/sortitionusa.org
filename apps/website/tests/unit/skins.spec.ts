@@ -24,7 +24,7 @@ const sources = (dir: URL): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory()
       ? sources(new URL(`${entry.name}/`, dir))
-      : /\.(css|astro|ts)$/.test(entry.name)
+      : /\.(css|astro|ts|svg)$/.test(entry.name)
         ? [readFileSync(new URL(entry.name, dir), "utf8")]
         : [],
   );

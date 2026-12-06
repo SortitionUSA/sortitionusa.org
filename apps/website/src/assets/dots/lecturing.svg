@@ -1,10 +1,4 @@
----
-// A Lotty Dot lecturing, from the Lotty Dots concept: a dot in group 2's color at a lectern with a
-// microphone, one hand raised to make a point, in black lines. Colors come from site.css
-// (.lotty-dot), so the drawing follows the skin.
----
-
-<svg class="lotty-dot" style="--lotty-color: var(--color-2)" viewBox="42 30 134 182" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-2)" viewBox="42 30 134 182" aria-hidden="true">
   <circle class="body" cx="124" cy="106" r="36"></circle>
   <circle class="ink" cx="108" cy="96" r="3.4"></circle>
   <circle class="ink" cx="122" cy="96" r="3.4"></circle>

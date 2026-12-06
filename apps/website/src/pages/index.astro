@@ -7,7 +7,7 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import assembly from "../assets/home/assembly.jpg";
-import WhyDot from "../assets/dots/why.svg";
+import ThinkingDot from "../assets/dots/thinking.svg";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
 
 // Sortition's advantages, each opened from its own colored dot.
@@ -76,7 +76,7 @@ import WheelDots from "../assets/dots/wheel.svg";
   </Band>
 
   <Band class="home-why">
-    <div class="lotty-aside"><WhyDot /></div>
+    <div class="lotty-aside"><ThinkingDot /></div>
     <Heading level={2}>Why sortition?</Heading>
     <p>Sortition has many advantages:</p>
     <ul class="advantages">
@@ -85,7 +85,13 @@ import WheelDots from "../assets/dots/wheel.svg";
           <li style={dotColor(i)}>
             <details class="advantage">
               <summary>
-                <span class="advantage-dot" aria-hidden="true" />
+                <svg class="advantage-dot" viewBox="0 0 40 40" aria-hidden="true">
+                  <circle class="advantage-body" cx="18" cy="23" r="14" />
+                  <circle cx="14.5" cy="20" r="1.8" />
+                  <circle cx="21.5" cy="20" r="1.8" />
+                  <path d="M29 18 C 32 14, 33 10, 32 6" />
+                  <circle cx="32" cy="5" r="3.2" />
+                </svg>
                 {title}
               </summary>
               <p>{text}</p>
@@ -160,6 +166,11 @@ import WheelDots from "../assets/dots/wheel.svg";
 
   /* The civic assemblies band: a picture beside the words, wider than the text column, and
      the picture above the words on a phone. */
+  /* A little wider than the text column, for the thinking dot beside the advantages. */
+  .home-why :global(.band-content) {
+    max-width: calc(var(--width-text) + 2 * var(--space-6));
+  }
+
   .home-assemblies :global(.band-content) {
     max-width: var(--width-page);
   }
@@ -184,8 +195,8 @@ import WheelDots from "../assets/dots/wheel.svg";
 
   /*
     Sortition's advantages: each a block that opens and closes slowly from a click anywhere on
-    it (the script below). Its dot (portrait.ts's dotColor, by --dot) has a Lotty Dot's eyes
-    and turns a full circle as it opens.
+    it (the script below). Its dot (portrait.ts's dotColor, by --dot) is a Lotty Dot raising a
+    fist in solidarity, which turns a quarter circle as it opens.
   */
   .advantages {
     display: grid;
@@ -229,29 +240,26 @@ import WheelDots from "../assets/dots/wheel.svg";
     padding: 0 var(--space-3) var(--space-3) calc(var(--space-3) + var(--space-5) + var(--space-3));
   }
   .advantage-dot {
-    --eye: var(--space-2);
-    position: relative;
     flex: none;
     width: var(--space-5);
     height: var(--space-5);
-    border-radius: 50%;
-    background: var(--dot);
+    overflow: visible;
+    fill: var(--color-heading);
+    stroke: var(--color-heading);
+    stroke-width: 0;
     transition: rotate var(--transition-unfold);
   }
-  /* Two eyes from one: the second is the first's shadow, two eye-widths over. */
-  .advantage-dot::before {
-    content: "";
-    position: absolute;
-    top: 30%;
-    left: calc(50% - 1.5 * var(--eye));
-    width: var(--eye);
-    height: var(--eye);
-    border-radius: 50%;
-    background: var(--color-surface);
-    box-shadow: calc(2 * var(--eye)) 0 var(--color-surface);
+  .advantage-dot .advantage-body {
+    fill: var(--dot);
+  }
+  /* The raised fist's arm. */
+  .advantage-dot path {
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
   }
   .advantage[open] .advantage-dot {
-    rotate: 1turn;
+    rotate: 0.25turn;
   }
   @media (prefers-reduced-motion: reduce) {
     .advantage::details-content,

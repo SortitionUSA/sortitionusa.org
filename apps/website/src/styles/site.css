@@ -610,8 +610,8 @@
   }
   /* The slide showing is the big dot. */
   .slideshow-dot {
-    width: var(--space-3);
-    height: var(--space-3);
+    width: var(--space-2);
+    height: var(--space-2);
     min-height: 0;
     padding: 0;
     transition:
@@ -619,7 +619,7 @@
       height var(--transition);
   }
   .slideshow-dot[aria-current="true"] {
-    width: var(--space-4);
-    height: var(--space-4);
+    width: var(--space-3);
+    height: var(--space-3);
   }
 }

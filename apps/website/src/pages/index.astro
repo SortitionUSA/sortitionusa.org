@@ -148,18 +148,16 @@ import WheelDots from "../assets/dots/wheel.svg";
   </Band>
 
   <Band class="home-who">
-    <div class="home-who-card">
-      <Heading level={2}>Who?</Heading>
-      <p>
-        Who’s in Sortition USA? Anyone committed to changing democracy for the better. In other words: all
-        sorts! We have folks who’ve written books on sortition and folks who first heard the word “sortition”
-        last week. Well, actually, not <em>all</em> sorts; we don’t yet have someone exactly like you.
-      </p>
-      <p class="home-who-actions">
-        <Button href={nationalSignupUrl()}>Become a member</Button>
-        <Button href="/subscribe" variant="secondary">Keep me posted</Button>
-      </p>
-    </div>
+    <Heading level={2}>Who?</Heading>
+    <p>
+      Who’s in Sortition USA? Anyone committed to changing democracy for the better. In other words: all
+      sorts! We have folks who’ve written books on sortition and folks who first heard the word “sortition”
+      last week. Well, actually, not <em>all</em> sorts; we don’t yet have someone exactly like you.
+    </p>
+    <p class="home-who-actions">
+      <Button href={nationalSignupUrl()}>Become a member</Button>
+      <Button href="/subscribe" variant="secondary">Keep me posted</Button>
+    </p>
   </Band>
 </Base>
 
@@ -173,8 +171,7 @@ import WheelDots from "../assets/dots/wheel.svg";
     outweighs Band.astro's own grounds.
   */
   .band.home-hero,
-  .band + .band.home-sortition::before,
-  .band + .band.home-who {
+  .band + .band.home-sortition::before {
     background:
       linear-gradient(
         color-mix(in srgb, var(--color-background-alt) var(--opacity-faded), transparent),
@@ -268,24 +265,17 @@ import WheelDots from "../assets/dots/wheel.svg";
   }
 
   /* The closing Who band is on the collage again, meeting the Where band's alternate ground
-     on its wave. */
+     on its wave, and washed further than the opening band, as it holds a paragraph to read. */
   .band + .band.home-who {
     --ground-above: var(--color-background-alt);
+    background:
+      linear-gradient(
+        color-mix(in srgb, var(--color-background-alt) var(--opacity-veiled), transparent),
+        color-mix(in srgb, var(--color-background-alt) var(--opacity-veiled), transparent)
+      ),
+      url("../assets/home/collage.jpg") center top / auto var(--size-home-collage) repeat
+        var(--color-background-alt);
     text-align: center;
-  }
-  /* A card over the collage, so the words read as clearly as on a plain ground. */
-  .home-who-card {
-    padding: var(--space-5);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
-  }
-  .home-who-card > :first-child {
-    margin-top: 0;
-  }
-  .home-who-card > :last-child {
-    margin-bottom: 0;
   }
   .home-who-actions {
     display: flex;

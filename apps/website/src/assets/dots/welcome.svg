@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot wide" viewBox="10 4 222 210" aria-hidden="true">
+  <path class="line" stroke-width="2.2" d="M106 22 L102 15 M120 19 V10 M134 22 L138 15"></path>
+  <path class="line" stroke-width="2" d="M34 64.4 C 28.4 61.2, 24.8 57.2, 24.8 49.2"></path>
+  <circle class="ink" cx="24.8" cy="49.2" r="3"></circle>
+  <path class="line" stroke-width="1.8" d="M19.8 40.2 q-5 4 -4 10"></path>
+  <circle class="body" style="--lotty-color: var(--color-4)" cx="48" cy="66" r="16"></circle>
+  <circle class="ink" cx="43.7" cy="62.8" r="2.4"></circle>
+  <circle class="ink" cx="52.3" cy="62.8" r="2.4"></circle>
+  <path class="line" stroke-width="2" d="M206 64.4 C 211.6 61.2, 215.2 57.2, 215.2 49.2"></path>
+  <circle class="ink" cx="215.2" cy="49.2" r="3"></circle>
+  <path class="line" stroke-width="1.8" d="M220.2 40.2 q5 4 4 10"></path>
+  <circle class="body" style="--lotty-color: var(--color-2)" cx="192" cy="66" r="16"></circle>
+  <circle class="ink" cx="187.7" cy="62.8" r="2.4"></circle>
+  <circle class="ink" cx="196.3" cy="62.8" r="2.4"></circle>
+  <path class="line" stroke-width="2" d="M105 52.3 C 99 48.9, 95.3 44.6, 95.3 36.1"></path>
+  <circle class="ink" cx="95.3" cy="36.1" r="3"></circle>
+  <path class="line" stroke-width="1.8" d="M90.3 27.1 q-5 4 -4 10"></path>
+  <path class="line" stroke-width="2" d="M135 52.3 C 140.9 48.9, 144.7 44.6, 144.7 36.1"></path>
+  <circle class="ink" cx="144.7" cy="36.1" r="3"></circle>
+  <path class="line" stroke-width="1.8" d="M149.7 27.1 q5 4 4 10"></path>
+  <circle class="body" style="--lotty-color: var(--color-3)" cx="120" cy="54" r="17"></circle>
+  <circle class="ink" cx="115.4" cy="50.6" r="2.4"></circle>
+  <circle class="ink" cx="124.6" cy="50.6" r="2.4"></circle>
+  <path class="line" stroke-width="2.4" d="M63 99.9 C 55.6 95.7, 51.5 90.5, 51.5 80"></path>
+  <circle class="ink" cx="51.5" cy="80" r="3.1"></circle>
+  <path class="line" stroke-width="1.8" d="M46.5 71 q-5 4 -4 10"></path>
+  <circle class="body" style="--lotty-color: var(--color-5)" cx="82" cy="102" r="21"></circle>
+  <circle class="ink" cx="76.3" cy="97.8" r="2.7"></circle>
+  <circle class="ink" cx="87.7" cy="97.8" r="2.7"></circle>
+  <path class="line" stroke-width="2.4" d="M177 99.9 C 184.3 95.7, 188.4 90.5, 188.4 80"></path>
+  <circle class="ink" cx="188.4" cy="80" r="3.1"></circle>
+  <path class="line" stroke-width="1.8" d="M193.4 71 q5 4 4 10"></path>
+  <circle class="body" style="--lotty-color: var(--color-1)" cx="158" cy="102" r="21"></circle>
+  <circle class="ink" cx="152.3" cy="97.8" r="2.7"></circle>
+  <circle class="ink" cx="163.7" cy="97.8" r="2.7"></circle>
+  <path class="line" stroke-width="2.6" d="M42 172 C 40 186, 38 196, 36 206"></path>
+  <circle class="ink" cx="36" cy="206" r="5"></circle>
+  <path class="line" stroke-width="2.6" d="M58 172 C 60 186, 62 196, 64 206"></path>
+  <circle class="ink" cx="64" cy="206" r="5"></circle>
+  <path class="line" stroke-width="2.4" d="M26 145.4 C 16.9 140.2, 12.3 133.7, 12.3 120.7"></path>
+  <circle class="ink" cx="12.3" cy="120.7" r="3.9"></circle>
+  <path class="line" stroke-width="1.8" d="M7.3 111.7 q-5 4 -4 10"></path>
+  <circle class="body" style="--lotty-color: var(--color-2)" cx="50" cy="148" r="26"></circle>
+  <circle class="ink" cx="43" cy="142.8" r="3.4"></circle>
+  <circle class="ink" cx="57" cy="142.8" r="3.4"></circle>
+  <path class="line" stroke-width="2.6" d="M182 172 C 180 186, 178 196, 176 206"></path>
+  <circle class="ink" cx="176" cy="206" r="5"></circle>
+  <path class="line" stroke-width="2.6" d="M198 172 C 200 186, 202 196, 204 206"></path>
+  <circle class="ink" cx="204" cy="206" r="5"></circle>
+  <path class="line" stroke-width="2.4" d="M214 145.4 C 223.1 140.2, 227.7 133.7, 227.7 120.7"></path>
+  <circle class="ink" cx="227.7" cy="120.7" r="3.9"></circle>
+  <path class="line" stroke-width="1.8" d="M232.7 111.7 q5 4 4 10"></path>
+  <circle class="body" style="--lotty-color: var(--color-3)" cx="190" cy="148" r="26"></circle>
+  <circle class="ink" cx="183" cy="142.8" r="3.4"></circle>
+  <circle class="ink" cx="197" cy="142.8" r="3.4"></circle>
+  <path class="line" stroke-width="2.6" d="M110 164 C 102 174, 104 184, 110 190"></path>
+  <circle class="ink" cx="110" cy="190" r="5"></circle>
+  <path class="line" stroke-width="2.6" d="M130 164 C 138 174, 136 184, 130 190"></path>
+  <circle class="ink" cx="130" cy="190" r="5"></circle>
+  <path class="line" stroke-width="2.2" d="M100 204 H108 M132 204 H140"></path>
+  <path class="line" stroke-width="2.4" d="M95 135.3 C 85.5 129.9, 80.8 123.2, 80.8 109.7"></path>
+  <circle class="ink" cx="80.8" cy="109.7" r="4"></circle>
+  <path class="line" stroke-width="1.8" d="M75.8 100.7 q-5 4 -4 10"></path>
+  <path class="line" stroke-width="2.4" d="M145 135.3 C 154.4 129.9, 159.2 123.2, 159.2 109.7"></path>
+  <circle class="ink" cx="159.2" cy="109.7" r="4"></circle>
+  <path class="line" stroke-width="1.8" d="M164.2 100.7 q5 4 4 10"></path>
+  <circle class="body" style="--lotty-color: var(--color-1)" cx="120" cy="138" r="27"></circle>
+  <circle class="ink" cx="112.7" cy="132.6" r="3.5"></circle>
+  <circle class="ink" cx="127.3" cy="132.6" r="3.5"></circle>
+</svg>

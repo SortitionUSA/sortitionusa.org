@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-3)" viewBox="12 18 184 196" aria-hidden="true">
+  <g transform="translate(240 0) scale(-1 1)">
+    <circle class="prop" stroke-width="2" cx="146" cy="94" r="4"></circle>
+    <circle class="prop" stroke-width="2" cx="158" cy="77" r="6.5"></circle>
+    <ellipse class="prop" cx="184" cy="46" rx="40" ry="25"></ellipse>
+    <circle class="ink" cx="170" cy="46" r="3.6"></circle>
+    <circle class="ink" cx="184" cy="46" r="3.6"></circle>
+    <circle class="ink" cx="198" cy="46" r="3.6"></circle>
+    <path class="line" stroke-width="2.6" d="M92 167 C 90 182, 86 194, 82 206 M110 167 C 112 182, 116 194, 118 206"></path>
+    <circle class="ink" cx="82" cy="206" r="5"></circle>
+    <circle class="ink" cx="118" cy="206" r="5"></circle>
+    <circle class="body" cx="100" cy="130" r="38"></circle>
+    <circle class="ink" cx="113" cy="109" r="3.4"></circle>
+    <circle class="ink" cx="127" cy="109" r="3.4"></circle>
+    <path class="line" stroke-width="2.6" d="M62 132 C 48 140, 50 156, 66 152 M136 144 C 152 156, 148 174, 131 165 C 124 161, 121 153, 123 145"></path>
+    <circle class="ink" cx="66" cy="152" r="4.2"></circle>
+    <circle class="ink" cx="123" cy="145" r="4.2"></circle>
+  </g>
+</svg>

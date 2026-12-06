@@ -2,20 +2,26 @@
 /**
  * A full-width section of a page of bands (./Page.astro with `bands`), its contents in
  * the text column. Bands sit directly in the page's main and take its two grounds in
- * turn, each meeting the one above on a wave. A `surface` band is white instead, for
- * content with tinted parts of its own, like a form's choices.
+ * turn, each meeting the one above on a wave.
+ *
+ * `ground` sets a band's ground instead of its turn: `page` or `alt` for one of the two,
+ * or `surface`, white, for content with tinted parts of its own, like a form's choices.
+ * The next band's wave follows it either way. `width` widens the contents: `wide` by a
+ * margin on each side, for a drawing beside the text, or `page` to the page's width, for
+ * columns side by side.
  */
 interface Props {
   class?: string;
-  surface?: boolean;
+  ground?: "page" | "alt" | "surface";
+  width?: "text" | "wide" | "page";
   /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
   [key: string]: unknown;
 }
 
-const { class: className, surface = false, ...rest } = Astro.props;
+const { class: className, ground, width = "text", ...rest } = Astro.props;
 ---
 
-<section class:list={["band", { surface }, className]} {...rest}>
+<section class:list={["band", ground && `ground-${ground}`, `width-${width}`, className]} {...rest}>
   <div class="band-content">
     <slot />
   </div>
@@ -37,10 +43,24 @@ const { class: className, surface = false, ...rest } = Astro.props;
     background: var(--color-background-alt);
   }
 
-  .band.surface {
+  /* A ground set rather than taken in turn, and the wave of the band after it. A band in
+     its turn knows the ground above from its own place, as the one above took its turn too. */
+  .band.ground-page {
+    background: var(--color-background);
+  }
+  .band.ground-alt {
+    background: var(--color-background-alt);
+  }
+  .band.ground-surface {
     background: var(--color-surface);
   }
-  .band.surface + .band {
+  .band.ground-page + .band {
+    --ground-above: var(--color-background);
+  }
+  .band.ground-alt + .band {
+    --ground-above: var(--color-background-alt);
+  }
+  .band.ground-surface + .band {
     --ground-above: var(--color-surface);
   }
 
@@ -63,6 +83,12 @@ const { class: className, surface = false, ...rest } = Astro.props;
   .band-content {
     max-width: var(--width-text);
     margin-inline: auto;
+  }
+  .width-wide > .band-content {
+    max-width: calc(var(--width-text) + 2 * var(--space-6));
+  }
+  .width-page > .band-content {
+    max-width: var(--width-page);
   }
 
   .band-content > :global(:first-child) {

@@ -4,6 +4,7 @@
 // `getChapters()`, `Chapter` and `levels`.
 
 import { accountPhotoUrl } from "./peopleMedia";
+import { STATE_OUTLINES } from "./statePaths";
 
 // In the order the map legend shows them, as chapters (apps/chapters/src/lib/chapters/levels.ts)
 // names them.
@@ -183,6 +184,13 @@ export function stateLevel(list: Chapter[]): Level {
     list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best))
   ).level;
 }
+
+/** Whether the chapter map can place a chapter: it has a state the map draws. */
+export const onMap = (chapter: Chapter) => STATE_OUTLINES.some((state) => state.code === chapter.state);
+
+/** The chapters the map can place, by state code, as the map reads them. */
+export const chaptersByState = (chapters: Chapter[]) =>
+  Map.groupBy(chapters.filter(onMap), (chapter) => chapter.state);
 
 export async function getChapters(
   read: <Row>(sql: string, what: string) => Promise<Row[]>,

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-1)" viewBox="12 56 204 158" aria-hidden="true">
+  <g transform="translate(240 0) scale(-1 1)">
+    <path class="line" stroke-width="2.2" stroke-dasharray="1 7" d="M158 104 Q172 72 184 82 M160 116 Q196 104 206 124"></path>
+    <path class="line" stroke-width="2.6" d="M76 154 C 74 176, 70 192, 67 206 M92 154 C 94 176, 98 192, 101 206"></path>
+    <circle class="ink" cx="67" cy="206" r="5"></circle>
+    <circle class="ink" cx="101" cy="206" r="5"></circle>
+    <circle class="body" cx="84" cy="120" r="36"></circle>
+    <circle class="ink" cx="100" cy="110" r="3.4"></circle>
+    <circle class="ink" cx="114" cy="110" r="3.4"></circle>
+    <path class="line" stroke-width="2.6" d="M50 126 C 38 134, 40 148, 52 148 M119 116 C 132 106, 144 104, 154 110"></path>
+    <circle class="ink" cx="52" cy="148" r="4.2"></circle>
+    <circle class="ink" cx="154" cy="110" r="4.2"></circle>
+    <g transform="rotate(18 188 78)">
+      <rect class="prop" x="176" y="66" width="24" height="24" rx="5"></rect>
+      <circle class="ink" cx="182" cy="72" r="2.4"></circle>
+      <circle class="ink" cx="188" cy="78" r="2.4"></circle>
+      <circle class="ink" cx="194" cy="84" r="2.4"></circle>
+    </g>
+    <g transform="rotate(-14 208 134)">
+      <rect class="prop" x="196" y="122" width="24" height="24" rx="5"></rect>
+      <circle class="ink" cx="202" cy="128" r="2.4"></circle>
+      <circle class="ink" cx="214" cy="128" r="2.4"></circle>
+      <circle class="ink" cx="208" cy="134" r="2.4"></circle>
+      <circle class="ink" cx="202" cy="140" r="2.4"></circle>
+      <circle class="ink" cx="214" cy="140" r="2.4"></circle>
+    </g>
+    <g transform="rotate(6 176 194)">
+      <rect class="prop" x="164" y="182" width="24" height="24" rx="5"></rect>
+      <circle class="ink" cx="170" cy="188" r="2.4"></circle>
+      <circle class="ink" cx="182" cy="200" r="2.4"></circle>
+    </g>
+  </g>
+</svg>

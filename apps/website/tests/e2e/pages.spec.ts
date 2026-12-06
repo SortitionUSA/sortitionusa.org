@@ -11,6 +11,7 @@ const PAGES = [
   "/advisors",
   "/chapters",
   "/subscribe",
+  "/sortition",
   "/donate",
   "/code-of-conduct",
   "/privacy-policy",

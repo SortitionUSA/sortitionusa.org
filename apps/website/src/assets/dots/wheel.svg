@@ -38,7 +38,6 @@
   <circle class="ink" cx="104" cy="96" r="3"></circle>
   <path class="line" stroke-width="3.2" d="M104 96 L78 126"></path>
   <rect class="prop" x="70" y="124" width="16" height="7" rx="3.5"></rect>
-  <path class="line" stroke-width="2.2" d="M184 56 L176 52 M188 44 L182 36 M228 70 L236 74"></path>
   <path class="line" stroke-width="2.6" d="M196 48 C 186 42, 182 32, 184 22 M222 48 C 232 42, 236 32, 234 22"></path>
   <circle class="ink" cx="184" cy="22" r="3.4"></circle>
   <circle class="ink" cx="234" cy="22" r="3.4"></circle>

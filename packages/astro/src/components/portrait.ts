@@ -1,10 +1,12 @@
 /**
  * A --dot style for the index-th of a series of dots, cycling through the
- * skin's five color groups' dark shades, as the logo's dots do. White sits on
- * every one of them: chapters' palette test holds each group's dark shade to
- * 4.5:1 under white text, since a chapter's accent is one.
+ * skin's five color groups, as the logo's dots do. By default in the dark
+ * shades, which white sits on: chapters' palette test holds each group's dark
+ * shade to 4.5:1 under white text, since a chapter's accent is one. `main`
+ * gives the main shades instead, as the Lotty Dot drawings fill their dots.
  */
-export const dotColor = (index: number) => `--dot: var(--color-${(index % 5) + 1}-dark)`;
+export const dotColor = (index: number, shade: "dark" | "main" = "dark") =>
+  `--dot: var(--color-${(index % 5) + 1}${shade === "dark" ? "-dark" : ""})`;
 
 /**
  * Which dot a name gets when nothing says which, so a person's dot is the same

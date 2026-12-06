@@ -6,10 +6,11 @@ first, and [README.md](README.md) for commands, CI, previews and deploys.
 ## What this is
 
 An Astro 7 site, built by @astrojs/cloudflare, with no client-side framework.
-It is static but for two routes rendered on request (`prerender = false`): the
-chapters page, which reads the shared D1 database through the Worker's `DB`
-binding (`src/lib/liveDatabase.ts`), and the photos it and the leadership and advisors
-pages show from the shared people-media bucket (`src/lib/peopleMedia.ts`): `/people/`
+It is static but for the routes rendered on request (`prerender = false`): the
+chapters page and the homepage's small map (`/chapters-map.svg`), which read the
+shared D1 database through the Worker's `DB` binding (`src/lib/liveDatabase.ts`),
+and the photos the chapters page and the leadership and advisors pages show
+from the shared people-media bucket (`src/lib/peopleMedia.ts`): `/people/`
 for the people's, and `/photos/users/` for one a co-chair uploaded on chapters,
 whose account's `photo_key` the chapters page reads. Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
@@ -37,7 +38,7 @@ zone, added by the Bootstrap workflow on staging
 
 - **Skin testing.** Each folder in `packages/skins` is a complete visual theme,
   chosen by the yellow testing banner (`packages/astro`'s `SkinTester.astro`)
-  and listed on `/skins`, `SkinSample.astro` showing each, with a style guide
+  and listed on `/skins`, with a style guide
   at `/guides/<skin>`. Once the organization picks one, the banner, `/skins`
   and the unused skins and their guides go, from every site that tests them.
 - **Placeholder pages.** `/act` and `/coming-soon` stand in for pages not built

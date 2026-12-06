@@ -100,8 +100,11 @@ Every website-style page meets its header and footer on the same broad wave.
 A page in sections is a page of bands: `Page` with `bands`, and nothing in it
 but `layouts/website/Band.astro` sections. They run edge to edge, alternating
 between `--color-background` and `--color-background-alt`, each meeting the
-next on that wave too. A `surface` band is white instead, for content with
-tinted parts of its own, like a form's choices.
+next on that wave too. A band's `ground` prop sets its ground instead of its
+turn: `page` or `alt`, or `surface`, white, for content with tinted parts of its
+own, like a form's choices; the next band's wave follows it. Its `width` prop
+widens its contents: `wide`, for a drawing beside the text, or `page`, for
+columns side by side.
 
 Both sites use the website style. Both are built on `layouts/Document.astro`,
 the HTML document with the skin's stylesheet and the base styles. A layout
@@ -134,7 +137,9 @@ and always paired with a 1px border, because on the tinted ground a shadow
 alone leaves a card's top edge blurry. Hover moves color, never position:
 nothing scales or lifts. `--transition` is for hover on anything interactive, and
 `--transition-reveal` for the
-one motion that moves the page around it, a field opening.
+one motion that moves the page around it, a field opening. `--transition-unfold`
+is slower, for a block a reader opens on purpose, such as the homepage's
+advantages.
 
 ## Contrast
 

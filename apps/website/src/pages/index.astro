@@ -125,15 +125,18 @@ import WheelDots from "../assets/dots/wheel.svg";
 
   <Band class="home-where">
     <div class="home-where-inner">
+      <div class="home-where-text">
+        <Heading level={2}>Where?</Heading>
+        <p>
+          Sortition USA has <Link href="/chapters"><strong>chapters</strong></Link> across the US and is always
+          seeking volunteers to establish and grow more.
+        </p>
+        <p><Button href="/chapters">Explore chapters</Button></p>
+      </div>
       <ChapterMapSmall
         byState={byState}
         label="A map of the United States with the states that have Sortition USA chapters shaded."
       />
-      <div class="home-where-text">
-        <Heading level={2}>Where?</Heading>
-        <p>We have chapters across the US and are always seeking volunteers to establish and grow more.</p>
-        <p><Button href="/chapters">Explore chapters</Button></p>
-      </div>
       <img
         src={chaptersCollage.src}
         width={chaptersCollage.width}
@@ -219,24 +222,18 @@ import WheelDots from "../assets/dots/wheel.svg";
     background: var(--color-background);
   }
 
-  /* The Where band: the chapter map, the words, and the chapters' snapshots, side by side across
-     the page's width, and one above another on a phone. Its ground is the alternate one, as
+  /* The Where band: the words, a small chapter map beside them, the chapters' snapshots under
+     both, and all one above another on a phone. Its ground is the alternate one, as
      the advantages above it take the page's (above). */
   .band + .band.home-where {
     --ground-above: var(--color-background);
     background: var(--color-background-alt);
   }
-  .home-where :global(.band-content) {
-    max-width: var(--width-page);
-  }
   .home-where-inner {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 16rem) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
     align-items: center;
     gap: var(--space-5);
-  }
-  .home-where-text {
-    text-align: center;
   }
   .home-where-text > :first-child {
     margin-top: 0;
@@ -244,9 +241,13 @@ import WheelDots from "../assets/dots/wheel.svg";
   .home-where-text > :last-child {
     margin-bottom: 0;
   }
+  /* The snapshots, under the map and the words, as wide as the text column. */
   .home-where-inner img {
     display: block;
+    grid-column: 1 / -1;
+    justify-self: center;
     width: 100%;
+    max-width: var(--width-text);
     height: auto;
   }
 

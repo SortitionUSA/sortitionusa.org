@@ -9,7 +9,7 @@ import commissions from "../assets/sortition/commissions.jpg";
 import oversight from "../assets/sortition/oversight.jpg";
 import reviewPanels from "../assets/sortition/review-panels.jpg";
 import legislativeJuries from "../assets/sortition/legislative-juries.jpg";
-import { lottyColor } from "../lib/lottyColor";
+import { dotColor } from "@sortitionusa/astro/components/portrait";
 
 // The uses of sortition, from the slideshow on the Squarespace site's homepage, with
 // its pictures.
@@ -77,17 +77,17 @@ const uses = [
             ))
           }
         </ol>
-        <Button class="slideshow-arrow slideshow-previous" style={lottyColor(0)} aria-label="Previous" hidden>
+        <Button class="slideshow-arrow slideshow-previous" style={dotColor(0)} aria-label="Previous" hidden>
           &larr;
         </Button>
-        <Button class="slideshow-arrow slideshow-next" style={lottyColor(1)} aria-label="Next" hidden>
+        <Button class="slideshow-arrow slideshow-next" style={dotColor(1)} aria-label="Next" hidden>
           &rarr;
         </Button>
       </div>
       <div class="slideshow-dots" hidden>
         {
           uses.map(({ title }, i) => (
-            <Button class="slideshow-dot" style={lottyColor(i)} aria-label={`Slide ${i + 1}: ${title}`} />
+            <Button class="slideshow-dot" style={dotColor(i)} aria-label={`Slide ${i + 1}: ${title}`} />
           ))
         }
       </div>

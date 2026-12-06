@@ -1,12 +1,17 @@
 ---
 import Base from "../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import DeliberatingDots from "../components/DeliberatingDots.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 // Copied from the Squarespace site's /code-of-conduct, with "Sortitoin" corrected.
 ---
 
-<Base title="Code of Conduct | Sortition USA">
-  <article class="prose">
-    <Heading level={1}>Code of Conduct</Heading>
+<Base title="Code of Conduct | Sortition USA" bands>
+  <Band class="prose">
+    <div class="lotty-intro end">
+      <DeliberatingDots />
+      <Heading level={1}>Code of Conduct</Heading>
+    </div>
 
     <p>To create a welcoming environment, Sortition USA members must observe the following guidelines:</p>
 
@@ -58,7 +63,8 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
         on race, gender, sexuality, religion, disability, or any other personal characteristic.
       </li>
     </ul>
-
+  </Band>
+  <Band class="prose">
     <Heading level={2}>Warnings and Violations Process</Heading>
 
     <p>Violations are determined by the Executive Director.</p>
@@ -75,5 +81,5 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
         timeframe.
       </li>
     </ol>
-  </article>
+  </Band>
 </Base>

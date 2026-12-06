@@ -1,0 +1,73 @@
+---
+import Base from "../../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+
+// How the organization is governed and how a member raises a concern, from the Squarespace
+// site's /member-welcome.
+---
+
+<Base title="Governance | Sortition USA" bands>
+  <Band class="prose">
+    <Heading level={1}>Governance</Heading>
+    <p>
+      Sortition USA operates with open governance principles and with a lottery-based board. You can read more
+      about how this works, and get access to our internal documents, in our <Link
+        href="https://tinyurl.com/3hx6eb9p">governance folder</Link
+      >.
+    </p>
+    <ul>
+      <li>
+        Email the board at <Link href="mailto:dwe-board@democracywithoutelections.org"
+          >dwe-board@democracywithoutelections.org</Link
+        >
+      </li>
+      <li>
+        Email the executive director at <Link href="mailto:executivedirector@democracywithoutelections.org"
+          >executivedirector@democracywithoutelections.org</Link
+        >
+      </li>
+      <li><Link href="https://calendly.com/leonorasc/meeting">Request a meeting</Link></li>
+    </ul>
+  </Band>
+
+  <Band class="prose">
+    <Heading level={2}>Issues and disputes</Heading>
+    <p>
+      <Link href="https://forms.gle/4jPNYTNF41M4bwRe6">Use this form</Link> to submit any issues, complaints, or
+      disputes.
+    </p>
+    <p>
+      Our lottery-selected board empowers us to share the burden of making critical decisions on behalf of the
+      organization, while ensuring equality among members and minimizing the risk of corruption. However, it's
+      natural for conflicts to occasionally come up.
+    </p>
+    <p>
+      As a member in this organization, you have the right to bring any concerns you wish to the board.
+      Additionally, as our organization grows, if you believe the board has made a serious mistake, you can
+      work with other members to address it directly using Article III Section 9 of our <Link
+        href="https://docs.google.com/document/d/1x59Wi5OpxIne0zN9foSofGSbofPtWw9RWk9XQuarhNg/edit"
+        >bylaws</Link
+      >.
+    </p>
+    <p>
+      The following applies when the number of stakeholders exceeds 300 people: if, after raising a concern to
+      the board, stakeholders believe the board has not acted in a manner that the stakeholdership as a whole
+      would support, stakeholders may act with the same force as the board by following this procedure.
+    </p>
+    <p>
+      Five stakeholders in good standing must sign a letter to the board stating their concern and their
+      requested remedy (for example, reversal of a board decision, a new board decision, removal of an
+      officer, or removal of a board member). After receiving this letter, the board shall convene a sortition
+      jury: a sample of 15 stakeholders in good standing, excluding board members and signers of the open
+      letter, by inviting stakeholders at random until 15 have agreed to serve for the selected meeting time.
+      The sortition jury will hear the concerns of the signers of the open letter as well as the defense from
+      the board, with equal time being given to each. The jury will deliberate privately and attempt to reach
+      the greatest consensus possible. If a majority agree on a course of action, they shall act with the same
+      authority as the board of directors. If, in the opinion of the sortition jury, the signers of the open
+      letter intentionally misused the time of the organization in initiating this process, the sortition jury
+      may temporarily or permanently revoke their membership in the organization.
+    </p>
+  </Band>
+</Base>

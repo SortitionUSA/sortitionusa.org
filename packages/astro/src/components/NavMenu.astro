@@ -12,12 +12,17 @@ import Link from "./Link.astro";
  * apart by. The link to the page you're on is marked `aria-current`.
  *
  * A `pending` item has no page yet: it still links somewhere, and is set apart.
+ *
+ * A `show` item is for signed-in or signed-out visitors only. The menu can't
+ * tell which a visitor is, so it draws both, the signed-in ones hidden, and
+ * leaves the page a `data-show` on each to swap them once it knows.
  */
 export interface NavItem {
   label: string;
   href?: string;
   pending?: boolean;
   items?: NavItem[];
+  show?: "signed-in" | "signed-out";
 }
 
 interface Props {
@@ -38,7 +43,7 @@ const here = Astro.url.pathname;
   <ul>
     {
       items.map((item) => (
-        <li>
+        <li data-show={item.show} hidden={item.show === "signed-in"}>
           {item.items ? (
             <details name={label}>
               <summary>{item.label}</summary>

@@ -8,11 +8,16 @@ const PAGES = [
   "/",
   "/about",
   "/leadership",
+  "/advisors",
   "/chapters",
   "/subscribe",
   "/donate",
   "/code-of-conduct",
   "/privacy-policy",
+  "/members/connect",
+  "/members/calendar",
+  "/members/resources",
+  "/members/governance",
   "/skins",
   "/guides/mushroom-forest",
   "/act",
@@ -46,10 +51,12 @@ for (const path of PAGES) {
 
 // Built from the database rather than from files in this project, so an empty
 // query renders a page that passes everything above.
-test("/leadership lists people", async ({ page }) => {
-  await page.goto("/leadership");
-  await expect(page.locator(".person").first()).toBeVisible();
-});
+for (const path of ["/leadership", "/advisors"]) {
+  test(`${path} lists people`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator(".person").first()).toBeVisible();
+  });
+}
 
 // The one page read from the database on request rather than at build time, so a chapter saved
 // after the build shows without a deploy: what lets an import on the chapter sites reach the map.

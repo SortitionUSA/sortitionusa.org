@@ -214,6 +214,18 @@ newer chapter stamp only suppresses alignment (you stay signed out); forging a
 hint only provokes a bounce the global host answers with "nobody is signed in"
 unless its own session cookie is present.
 
+### The website's header
+
+The main website shows a Login link to signed-out visitors and a member menu to
+signed-in ones, but it can't see the session: the cookie is host-only to the
+global host. So it asks `/api/auth/status` there, with credentials. The route
+answers only on the global host, answers `{"signedIn": true|false}` and nothing
+about who, is never cached, and admits by CORS only `WEBSITE_ORIGIN`, so no
+other page can read it. The cookie only travels because the website and the
+global host are the same site; a branch preview's website, on another site,
+always hears "no" and shows Login. Nothing on the website is protected by the
+answer, which only picks a menu.
+
 ### The round trip
 
 `src/middleware.ts` bounces alignable requests — a top-level HTML GET, never a

@@ -1,11 +1,29 @@
 ---
 import Base from "../layouts/Base.astro";
 import DonateForm from "../components/DonateForm.astro";
+import GiftDot from "../components/GiftDot.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 // A draft of the donation form for the Squarespace site; DonateForm.astro says how it's built to move.
 ---
 
-<Base title="Donate | Sortition USA">
-  <Heading level={1}>Donate</Heading>
-  <DonateForm />
+<Base title="Donate | Sortition USA" bands>
+  <Band>
+    <Heading level={1}>Donate</Heading>
+    <div class="lotty-intro">
+      <GiftDot />
+      <div>
+        <Heading level={2}>Make an impact today!</Heading>
+        <p>
+          Donations go to support our mission-driven work and to help local leaders bring sortition to their
+          area. Even small donations have led to major civic assemblies! Please donate today to let your loose
+          change let loose change.
+        </p>
+      </div>
+    </div>
+  </Band>
+
+  <Band surface>
+    <DonateForm />
+  </Band>
 </Base>

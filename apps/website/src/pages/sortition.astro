@@ -144,11 +144,18 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
     let current = 0;
     const go = (i: number) =>
       slides[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
+    // A slide's place in the strip, the gap after it included.
+    const pitch = () => (slides[1] ? slides[1].offsetLeft - slides[0]!.offsetLeft : strip.clientWidth);
     const update = () => {
-      current = Math.round(strip.scrollLeft / strip.clientWidth);
+      current = Math.round(strip.scrollLeft / pitch());
       dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === current)));
+      // An arrow turned off with the focus on it hands the focus to the other, so a keyboard
+      // isn't sent back to the top of the page.
+      const focused = document.activeElement;
       previous.disabled = current === 0;
       next.disabled = current === slides.length - 1;
+      if (focused === previous && previous.disabled) next.focus();
+      if (focused === next && next.disabled) previous.focus();
     };
     previous.addEventListener("click", () => go(current - 1));
     next.addEventListener("click", () => go(current + 1));

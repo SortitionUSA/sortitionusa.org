@@ -64,7 +64,7 @@ async function retried<T>(run: () => Promise<T>, tries = 3): Promise<T> {
     try {
       return await run();
     } catch (error) {
-      if (attempt >= tries || !wranglerFailure(error).includes("internal error")) throw error;
+      if (attempt >= tries || !/internal error/i.test(wranglerFailure(error))) throw error;
       await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
     }
   }

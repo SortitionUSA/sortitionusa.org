@@ -8,7 +8,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import assembly from "../assets/home/assembly.jpg";
 import ThinkingDot from "../assets/dots/thinking.svg";
-import { dotColor } from "@sortitionusa/astro/components/portrait";
+import { lottyColor } from "../lib/lottyColor";
 
 // Sortition's advantages, each opened from its own colored dot.
 const advantages = [
@@ -82,7 +82,7 @@ import WheelDots from "../assets/dots/wheel.svg";
     <ul class="advantages">
       {
         advantages.map(({ title, text }, i) => (
-          <li style={dotColor(i)}>
+          <li style={lottyColor(i)}>
             <details class="advantage">
               <summary>
                 <svg class="advantage-dot" viewBox="0 0 40 40" aria-hidden="true">
@@ -195,7 +195,7 @@ import WheelDots from "../assets/dots/wheel.svg";
 
   /*
     Sortition's advantages: each a block that opens and closes slowly from a click anywhere on
-    it (the script below). Its dot (portrait.ts's dotColor, by --dot) is a Lotty Dot raising a
+    it (the script below). Its dot (src/lib/lottyColor.ts, by --dot) is a Lotty Dot raising a
     fist in solidarity, which turns a quarter circle as it opens.
   */
   .advantages {

@@ -563,12 +563,12 @@
     position: relative;
     container-type: inline-size;
   }
-  /* The arrows and the tracking dots are Lotty Dots: each in a color group's dark shade, by
-     `--dot` (portrait.ts's dotColor). */
+  /* The arrows and the tracking dots are Lotty Dots: each in a color group's main shade, by
+     `--dot` (src/lib/lottyColor.ts), with a black arrow, as a dot's eyes are. */
   .slideshow .button {
     border-color: var(--dot);
     background: var(--dot);
-    color: var(--color-surface);
+    color: var(--color-heading);
   }
   .slideshow .button:disabled {
     border-color: var(--color-border);

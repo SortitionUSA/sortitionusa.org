@@ -1,5 +1,4 @@
 import socialLinks from "./social.json" with { type: "json" };
-import { SQUARESPACE } from "./squarespace.ts";
 
 /*
  * What every footer says about the organization: layouts/website/OrganizationFooter.astro
@@ -10,17 +9,19 @@ import { SQUARESPACE } from "./squarespace.ts";
  */
 export function organizationFooter(website: string) {
   return {
-    // What Sortition USA is, around its former name, which is set in italics.
+    // What Sortition USA is, its name marked with an asterisk, and the asterisk's note in small
+    // type below, which gives its former name in italics.
     about: {
-      before: "Sortition USA (formerly ",
+      before: "Sortition USA*",
+      after: " is a 501(c)(3) public charity.",
+      note: "*formerly ",
       formerly: "Democracy Without Elections",
-      after: ") is a 501(c)(3) public charity.",
     },
     donate: { label: "Donate", href: `${website}/donate` },
     legal: [
       { label: "Code of Conduct", href: `${website}/code-of-conduct` },
       { label: "Privacy Policy", href: `${website}/privacy-policy` },
-      { label: "Contact", href: `${SQUARESPACE}/contact` },
+      { label: "Contact", href: `${website}/contact` },
     ],
     // Icons are Simple Icons (simpleicons.org, CC0) paths on a 24-unit grid. An account with
     // no href yet is left out.

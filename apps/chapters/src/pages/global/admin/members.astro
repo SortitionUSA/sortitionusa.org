@@ -10,6 +10,7 @@ import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Table from "@sortitionusa/astro/components/Table.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
 import { can, requireCapability } from "../../../lib/rbac/authorize";
 import { listNationalMembers, NATIONAL_MEMBER_PAGE_SIZE } from "../../../lib/db/roles";
 import { listStandingRevocations } from "../../../lib/db/revocations";
@@ -70,7 +71,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
   <Heading level={1}>Members</Heading>
   <p>Everyone who belongs to Sortition USA, newest first. Every chapter member is one.</p>
 
-  {actionError && <p role="alert">{actionError.message}</p>}
+  {actionError && <FormError>{actionError.message}</FormError>}
   {revoked && <p role="status">Membership revoked, and the address blocked.</p>}
   {unblocked && <p role="status">Address unblocked.</p>}
 
@@ -107,7 +108,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
         </ul>
         {plan.refusal ? (
           <>
-            <p role="alert">{plan.refusal}</p>
+            <FormError>{plan.refusal}</FormError>
             <Link href={here()}>Back</Link>
           </>
         ) : (

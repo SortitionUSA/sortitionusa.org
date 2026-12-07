@@ -39,6 +39,7 @@ import Field from "@sortitionusa/astro/components/Field.astro";
 import Reveal from "../../theme/components/Reveal.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.design.view");
@@ -123,13 +124,7 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
 <AdminLayout title="Design">
   <Heading level={1}>Design</Heading>
 
-  {
-    actionError && (
-      <p role="alert" class="form-error">
-        {actionError.message}
-      </p>
-    )
-  }
+  {actionError && <FormError>{actionError.message}</FormError>}
   {saved && <p role="status">Saved.</p>}
 
   <form
@@ -392,14 +387,6 @@ const cochairs = COCHAIR_SLOTS.map((slot) => {
 </script>
 
 <style>
-  .form-error {
-    background: var(--color-error-surface);
-    border: 1px solid var(--color-error-border);
-    color: var(--color-error-text);
-    padding: var(--space-3);
-    border-radius: var(--radius);
-  }
-
   .cochairs {
     border: 1px solid var(--color-border);
     border-radius: var(--radius);

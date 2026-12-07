@@ -28,8 +28,10 @@ const advantages = [
 <Base title="Sortition USA" bands>
   <Band class="home-hero" width="page">
     <div class="home-hero-inner">
-      <SkinLogo class="home-mark" skin={defaultSkin} file="logo-mark.svg" alt="" />
-      <div>
+      <div class="home-cloud home-mark-cloud">
+        <SkinLogo class="home-mark" skin={defaultSkin} file="logo-mark.svg" alt="" />
+      </div>
+      <div class="home-cloud">
         <Heading level={1} class="home-name">Sortition <span class="home-name-usa">USA</span></Heading>
         <p class="home-tagline">for by-the-people people</p>
       </div>
@@ -122,7 +124,7 @@ const advantages = [
           Sortition USA has <Link href="/chapters"><strong>chapters</strong></Link> across the US and is seeking
           volunteers to establish and grow more.
         </p>
-        <p><Button href="/chapters">Explore chapters</Button></p>
+        <p class="home-where-more"><Button href="/chapters">Explore chapters</Button></p>
       </div>
       <Link href="/chapters" class="home-where-link">
         <img
@@ -233,10 +235,32 @@ const advantages = [
     gap: var(--space-5);
   }
 
+  /* The mark and the words each sit on a soft, translucent white cloud, so they stand out
+     from the collage: solid as far as their edges, then fading to nothing a quarter of their
+     width and height past them. */
+  .home-cloud {
+    position: relative;
+    isolation: isolate;
+  }
+  .home-cloud::before {
+    content: "";
+    position: absolute;
+    inset: -25%;
+    z-index: -1;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-surface) var(--opacity-hazed), transparent) 66%,
+      transparent
+    );
+  }
+  .home-mark-cloud {
+    flex: none;
+  }
+
   /* The mark is square, so its height is its width. */
   .home-hero-inner :global(.home-mark) {
     --logo-height: clamp(9rem, 24vw, 17rem);
-    flex: none;
+    display: block;
   }
 
   .home-hero-inner :global(.home-name) {
@@ -269,6 +293,10 @@ const advantages = [
     grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
   }
   /* The map and the snapshots each link to the chapters page. */
+  .home-where-more {
+    text-align: center;
+  }
+
   .home-where-inner :global(.home-where-link) {
     display: block;
   }

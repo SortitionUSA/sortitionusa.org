@@ -76,7 +76,7 @@
     // one part of a magic-link email a recipient reads before deciding
     // whether to trust it, so a staging link has to announce itself as one
     // rather than arriving indistinguishable from production. Quoted by
-    // formatFromHeader() in src/lib/auth/email.ts, which is what lets the
+    // formatFromHeader() in packages/astro/src/email/send.ts, which is what lets the
     // parenthesised suffix survive.
     "RESEND_FROM_NAME": "Sortition USA (local)",
     "ROOT_DOMAIN": "sortitionusa.org",

@@ -72,6 +72,12 @@ page, headings, links, `.button`, `.eyebrow` — over those names, in
 `@layer base`, so a site's own stylesheet wins without needing more
 specificity. A site adds its layout and components after it.
 
+A link that leaves Sortition USA's own sites — anything but
+`sortitionusa.org`, `sortitionusa.dev`, `localhost` and their subdomains —
+carries an arrow after its text, drawn from the `link` tokens. Buttons go
+without, and so does a link with the `no-external-mark` class: give it to
+any link without words, such as an icon.
+
 Something only one skin should look like is a new field in `skin.schema.json`
 — the way heading weight and button radius are — never a branch in a
 stylesheet.
@@ -164,6 +170,17 @@ banner and the script that picks a skin before first paint
 (`packages/astro/src/skins/SkinTester.astro`, `SkinHead.astro`):
 `?skin=<slug>` shows a skin, and the last one picked sticks. Each site names
 its own default.
+
+The banner's "Copy and edit" opens an editor over the skin showing, and "New
+skin" one over the default skin with every color a gray, previewed as it
+changes. Saved, an edited skin is kept in that browser's `localStorage`
+and listed under "Your skins": the skin it was copied from, whose stylesheet
+and logo outlines it keeps, with its own values set as custom properties on
+`<html>` (an attribute, which a strict style-src allows) and its logos drawn as
+inline SVG (which a strict img-src allows; its favicon, a data URL, a strict
+img-src may refuse, leaving the tab without one). So a new heading font doesn't
+redraw the logo's words. The editor downloads the skin as a `skin.json`, or
+opens an email with it, for someone to add to `packages/skins`.
 
 ## Changing any of this
 

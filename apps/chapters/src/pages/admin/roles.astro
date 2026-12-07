@@ -14,6 +14,7 @@ import Field from "@sortitionusa/astro/components/Field.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import Table from "@sortitionusa/astro/components/Table.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Person from "../../theme/components/Person.astro";
 import { personOf } from "../../lib/accounts/photos";
 const { locals } = Astro;
@@ -76,7 +77,7 @@ const actionError = grantResult?.error ?? decideResult?.error;
 <AdminLayout title="Roles">
   <Heading level={1}>Roles</Heading>
 
-  {actionError && <p role="alert">{actionError.message}</p>}
+  {actionError && <FormError>{actionError.message}</FormError>}
 
   {
     pending.length > 0 && (

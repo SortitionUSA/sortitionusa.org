@@ -10,6 +10,7 @@ import { MAX_DISPLAY_NAME_LENGTH, MAX_NAME_PART_LENGTH } from "../../lib/account
 import { joinableChapter } from "../../lib/accounts/join";
 import { isNationalMember } from "../../lib/rbac/authorize";
 import { chapterHandoffUrl } from "../../lib/auth/chapterHandoff";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
 
 // Becoming a member: the step after a sign-up proves an address
 // (docs/auth.md, "Signing up"). It asks for the person's names, then makes
@@ -63,13 +64,7 @@ const what = chapter ? `Sortition USA and ${chapter.display_name}` : "Sortition 
     <Heading level={1}>Become a member of {what}</Heading>
     <p>Your email address is confirmed. Tell us your name to become a member.</p>
 
-    {
-      error && (
-        <p role="alert" class="form-error">
-          {error}
-        </p>
-      )
-    }
+    {error && <FormError>{error}</FormError>}
 
     <form method="POST" action={action} class="join-form">
       {chapter && <input type="hidden" name="chapter" value={chapter.slug} />}
@@ -123,13 +118,5 @@ const what = chapter ? `Sortition USA and ${chapter.display_name}` : "Sortition 
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-  }
-
-  .form-error {
-    background: var(--color-error-surface);
-    border: 1px solid var(--color-error-border);
-    color: var(--color-error-text);
-    padding: var(--space-3);
-    border-radius: var(--radius);
   }
 </style>

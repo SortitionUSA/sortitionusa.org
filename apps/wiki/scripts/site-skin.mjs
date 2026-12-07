@@ -275,6 +275,10 @@ body {
   margin: 0;
 }
 
+.susa-footer .susa-formerly {
+  font-size: ${value("--font-size-sm")};
+}
+
 /* Underlined, as a browser draws a link on the website, which Vector doesn't. */
 .susa-footer a,
 .susa-footer a:visited {
@@ -399,7 +403,12 @@ const js = `/* ${generated} */
     var donate = config.footer.donate;
     var button = element("a", { class: "susa-button", href: address(donate.href) }, [donate.label]);
     return element("footer", { class: "susa-footer" }, [
-      element("p", {}, [about.before, element("em", {}, [about.formerly]), about.after]),
+      element("p", {}, [
+        about.before,
+        about.after,
+        element("br", {}, []),
+        element("small", { class: "susa-formerly" }, [about.note, element("em", {}, [about.formerly])])
+      ]),
       element("p", {}, [button]),
       element("p", {}, legal),
       element("ul", { class: "susa-social", "aria-label": config.footer.socialLabel }, social)

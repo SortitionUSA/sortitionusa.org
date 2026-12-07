@@ -8,6 +8,14 @@ import SelfieDot from "../assets/dots/selfie.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import { ago, latestPosts } from "../lib/socialLatest";
+
+// On request, so each channel's latest post is current (src/lib/socialLatest.ts keeps each
+// channel's feed a day).
+export const prerender = false;
+
+const latest = await latestPosts();
 ---
 
 <Base title="Subscribe | Sortition USA" bands>
@@ -45,6 +53,16 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
             <div>
               <Heading level={3}>{label}</Heading>
               <p>{about}</p>
+              {latest.has(label) && (
+                <p class="social-latest">
+                  Latest:{" "}
+                  <Link href={latest.get(label)!.href} external>
+                    {latest.get(label)!.title}
+                  </Link>
+                  ,{" "}
+                  <time datetime={latest.get(label)!.date.toISOString()}>{ago(latest.get(label)!.date)}</time>
+                </p>
+              )}
               <p>
                 <Button href={href!} variant="secondary">
                   {action} on {label.replace(" group", "")}
@@ -56,3 +74,11 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
     }
   </Band>
 </Base>
+
+<style>
+  /* A channel's latest post, under what the channel is for. */
+  .social-latest {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+</style>

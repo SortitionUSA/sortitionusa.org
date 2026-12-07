@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { parse } from "jsonc-parser";
+import { EMAIL_ADDRESS } from "./src/lib/emailAddress.mjs";
 
 function buildVar(environment, name) {
   const config = parse(readFileSync(new URL("./wrangler.jsonc", import.meta.url), "utf8"));
@@ -29,4 +30,33 @@ export function wikiOrigin(environment) {
     throw new Error(`wrangler.jsonc gives ${environment ?? "the local environment"} no WIKI_ORIGIN`);
   }
   return origin;
+}
+
+// The organization's addresses the pages show, by the var naming each: built into the pages
+// that show them, which are built ahead, so changing one is a deploy.
+export const EMAIL_VARS = ["BOARD_EMAIL", "EXECUTIVE_DIRECTOR_EMAIL", "PRIVACY_EMAIL"];
+
+export function emails(environment) {
+  return Object.fromEntries(
+    EMAIL_VARS.map((name) => {
+      const address = buildVar(environment, name);
+      if (!EMAIL_ADDRESS.test(address ?? "")) {
+        throw new Error(`wrangler.jsonc gives ${environment ?? "the local environment"} no ${name}`);
+      }
+      return [name, address];
+    }),
+  );
+}
+
+// Every var above, as the `define` entries that bake them into the bundle (astro.config.mjs,
+// vitest.config.ts).
+export function defines(environment) {
+  const vars = {
+    CHAPTER_ORIGIN: chapterOrigin(environment),
+    WIKI_ORIGIN: wikiOrigin(environment),
+    ...emails(environment),
+  };
+  return Object.fromEntries(
+    Object.entries(vars).map(([name, value]) => [`import.meta.env.${name}`, JSON.stringify(value)]),
+  );
 }

@@ -115,11 +115,20 @@ $wgResourceModules['sortitionusa.styles'] = [
 // A band's links to the website go to this environment's, and the menu's Join
 // to chapters' global host, the one the wiki signs in at (below): unset
 // locally, where it signs nobody in. Read as a page is drawn, so a request
-// that draws none doesn't.
-$siteBand = static fn ( string $file ) => strtr( file_get_contents( "$siteSkin/$file" ), [
-	'{website}' => htmlspecialchars( wikiEnv( 'WEBSITE_ORIGIN' ) ),
-	'{chapters}' => htmlspecialchars( wikiEnv( 'WIKI_OIDC_ISSUER', '' ) ),
-] );
+// that draws none doesn't. Escaped for HTML, and in header.js, where the HTML
+// is a JavaScript string, for that string too.
+$siteBand = static function ( string $file ) use ( $siteSkin ): string {
+	$escape = static function ( string $origin ) use ( $file ): string {
+		$html = htmlspecialchars( $origin );
+		return str_ends_with( $file, '.js' )
+			? substr( json_encode( $html, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR ), 1, -1 )
+			: $html;
+	};
+	return strtr( file_get_contents( "$siteSkin/$file" ), [
+		'{website}' => $escape( wikiEnv( 'WEBSITE_ORIGIN' ) ),
+		'{chapters}' => $escape( wikiEnv( 'WIKI_OIDC_ISSUER', '' ) ),
+	] );
+};
 $wgHooks['BeforePageDisplay'][] = static function ( OutputPage $out ) use ( $siteSkin, $siteBand ) {
 	$out->addLink( [ 'rel' => 'preconnect', 'href' => 'https://fonts.gstatic.com', 'crossorigin' => '' ] );
 	$out->addLink( [ 'rel' => 'stylesheet', 'href' => trim( file_get_contents( "$siteSkin/fonts-url" ) ) ] );

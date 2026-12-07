@@ -8,7 +8,8 @@ import {
 import { isEmailBlocked } from "../db/revocations";
 import { findOrCreateUser, getUserByEmail, markUserLoggedIn } from "../db/users";
 import type { MagicLinkPurpose, UserRow } from "../db/types";
-import { magicLinkEmailHtml, magicLinkEmailText, sendEmail, type EmailEnv } from "./email";
+import { sendEmail, type EmailEnv } from "@sortitionusa/astro/email/send";
+import { magicLinkEmailHtml, magicLinkEmailText } from "./email";
 import { generateToken, hashToken } from "./tokens";
 
 export interface RequestMagicLinkInput {

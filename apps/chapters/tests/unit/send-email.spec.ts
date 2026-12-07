@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatFromHeader, sendEmail, type EmailEnv } from "../../src/lib/auth/email";
+import { formatFromHeader, sendEmail, type EmailEnv } from "@sortitionusa/astro/email/send";
 
 const BASE_ENV: EmailEnv = {
   RESEND_API_KEY: "re_test",
@@ -57,6 +57,16 @@ describe("sendEmail", () => {
     await sendEmail({ ...BASE_ENV, RESEND_REPLY_TO_EMAIL: "hello@sortitionusa.org" }, message);
 
     expect(body().reply_to).toBe("hello@sortitionusa.org");
+  });
+
+  it("points replies at the message's own replyTo over the environment's, without control characters", async () => {
+    const body = stubResend();
+    await sendEmail(
+      { ...BASE_ENV, RESEND_REPLY_TO_EMAIL: "hello@sortitionusa.org" },
+      { ...message, replyTo: "ada@example.com\r\nBcc: x@y.z", subject: "Hi\r\nBcc: x@y.z" },
+    );
+
+    expect(body()).toMatchObject({ reply_to: "ada@example.comBcc: x@y.z", subject: "HiBcc: x@y.z" });
   });
 
   it("throws on a non-2xx so a misconfigured sender surfaces", async () => {

@@ -4,10 +4,12 @@ import Base from "../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { sendEmail } from "@sortitionusa/astro/email/send";
 import EnvelopeDot from "../assets/dots/envelope.svg";
 import {
   LIMITS,
@@ -16,7 +18,6 @@ import {
   passedTurnstile,
   readContact,
   saveContact,
-  sendEmail,
   type ContactField,
   type ContactMessage,
 } from "../lib/contact";
@@ -58,12 +59,12 @@ if (Astro.request.method === "POST") {
         saveContact(env.DB, values),
         secrets.RESEND_API_KEY
           ? sendEmail(
-              secrets.RESEND_API_KEY,
-              contactEmail(values, {
-                to: env.CONTACT_TO_EMAIL,
-                fromEmail: env.RESEND_FROM_EMAIL,
-                fromName: env.RESEND_FROM_NAME,
-              }),
+              {
+                RESEND_API_KEY: secrets.RESEND_API_KEY,
+                RESEND_FROM_EMAIL: env.RESEND_FROM_EMAIL,
+                RESEND_FROM_NAME: env.RESEND_FROM_NAME,
+              },
+              contactEmail(values, env.CONTACT_TO_EMAIL),
             )
           : Promise.reject(new Error("No RESEND_API_KEY")),
       ]);
@@ -99,11 +100,7 @@ const invalid = (field: ContactField) =>
     {
       !sent && (
         <form method="post" action="/contact" class="contact-form" novalidate>
-          {problem && (
-            <p class="contact-problem" role="alert">
-              {problem}
-            </p>
-          )}
+          {problem && <FormError>{problem}</FormError>}
           <FieldRow>
             <Field label="First name" for="firstName">
               <TextInput
@@ -253,14 +250,6 @@ const invalid = (field: ContactField) =>
 
   .contact-form p {
     margin: 0;
-  }
-
-  .contact-problem {
-    background: var(--color-error-surface);
-    border: 1px solid var(--color-error-border);
-    border-radius: var(--radius);
-    color: var(--color-error-text);
-    padding: var(--space-3);
   }
 
   /* Under the field it's about, closer to it than the next field is. */

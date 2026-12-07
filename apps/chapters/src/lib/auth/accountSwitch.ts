@@ -1,4 +1,4 @@
-import { escapeHtml } from "../richtext/render";
+import { escapeHtml } from "@sortitionusa/astro/html";
 import { TOKENS } from "../../theme/tokens";
 import { getBrandColor } from "../../theme/palette";
 

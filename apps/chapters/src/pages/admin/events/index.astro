@@ -8,6 +8,7 @@ import { googleCalendarEmbedUrl } from "../../../lib/events/googleCalendar";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
 
 const { locals } = Astro;
 const denied = requireCapability(locals, "chapter.events.view");
@@ -43,13 +44,7 @@ const embedUrl = chapter.google_calendar_id
 <AdminLayout title="Events">
   <Heading level={1}>Events</Heading>
 
-  {
-    actionError && (
-      <p role="alert" class="form-error">
-        {actionError.message}
-      </p>
-    )
-  }
+  {actionError && <FormError>{actionError.message}</FormError>}
   {saved && <p role="status">Saved.</p>}
 
   <section style="margin-bottom: var(--space-5);">
@@ -103,14 +98,6 @@ const embedUrl = chapter.google_calendar_id
     height: 640px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-  }
-
-  .form-error {
-    background: var(--color-error-surface);
-    border: 1px solid var(--color-error-border);
-    color: var(--color-error-text);
-    padding: var(--space-3);
-    border-radius: var(--radius);
   }
 
   .empty {

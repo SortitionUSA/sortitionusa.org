@@ -1,0 +1,29 @@
+---
+/**
+ * What went wrong with a form as a whole, shown above it after a submission
+ * comes back refused. An alert, so a screen reader announces it as the page
+ * loads with it; in the error roles' box, so it can't be read as content.
+ *
+ * Every form on every site had written this box out for itself, the same five
+ * declarations each time; this is the one copy.
+ */
+interface Props {
+  class?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<p role="alert" class:list={["form-error", className]} {...rest}><slot /></p>
+
+<style>
+  .form-error {
+    background: var(--color-error-surface);
+    border: 1px solid var(--color-error-border);
+    border-radius: var(--radius);
+    color: var(--color-error-text);
+    padding: var(--space-3);
+  }
+</style>

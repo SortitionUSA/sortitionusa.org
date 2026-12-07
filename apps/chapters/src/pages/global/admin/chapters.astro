@@ -11,6 +11,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
 
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
@@ -35,13 +36,7 @@ const actionError =
 <GlobalLayout title="Chapters">
   <Heading level={1}>Chapters</Heading>
 
-  {
-    actionError && (
-      <p role="alert" class="form-error">
-        {actionError.message}
-      </p>
-    )
-  }
+  {actionError && <FormError>{actionError.message}</FormError>}
 
   <section style="margin-bottom: var(--space-5);">
     <Heading level={2}>Add a chapter</Heading>
@@ -175,14 +170,6 @@ const actionError =
 </GlobalLayout>
 
 <style>
-  .form-error {
-    background: var(--color-error-surface);
-    border: 1px solid var(--color-error-border);
-    color: var(--color-error-text);
-    padding: var(--space-3);
-    border-radius: var(--radius);
-  }
-
   .import-result {
     background: var(--color-surface);
     border: 1px solid var(--color-border);

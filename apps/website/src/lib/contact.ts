@@ -2,6 +2,8 @@
 // checking it came from a person, keeping it in the database and emailing it to the
 // organization. Each environment's addresses and keys are vars and secrets in wrangler.jsonc.
 
+import type { SendEmailInput } from "@sortitionusa/astro/email/send";
+import { escapeHtml } from "@sortitionusa/astro/html";
 import { EMAIL_ADDRESS } from "./emailAddress.mjs";
 
 export interface ContactMessage {
@@ -90,33 +92,21 @@ export async function markEmailed(db: D1Database, id: number): Promise<void> {
   await db.prepare(`UPDATE contact_messages SET emailed_at = datetime('now') WHERE id = ?`).bind(id).run();
 }
 
-const ESCAPES: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ESCAPES[char]!);
-
-// A header value can't carry a line break, which would end it and start another header.
+// The sender's name and phone, kept to one line each: a line break would split the subject and
+// the lines above the message.
 // eslint-disable-next-line no-control-regex
 const oneLine = (value: string) => value.replace(/[\u0000-\u001F\u007F-\u009F]+/g, " ").trim();
 
-/** The email a message becomes: from the site, to the organization, replying to the sender. */
-export function contactEmail(
-  message: ContactMessage,
-  { to, fromEmail, fromName }: { to: string; fromEmail: string; fromName: string },
-) {
+/** The email a message becomes: to the organization, replying to the sender. */
+export function contactEmail(message: ContactMessage, to: string): SendEmailInput {
   const name = oneLine(`${message.firstName} ${message.lastName}`);
   const header = [
     `From: ${name} <${message.email}>`,
     ...(message.phone ? [`Phone: ${oneLine(message.phone)}`] : []),
   ];
   return {
-    from: `"${oneLine(fromName).replace(/[\\"]/g, (char) => `\\${char}`)}" <${oneLine(fromEmail)}>`,
     to,
-    reply_to: oneLine(message.email),
+    replyTo: message.email,
     subject: `Contact form: ${name}`,
     text: `${[...header, "", message.message].join("\n")}\n\nSent from the contact form. Reply to answer ${name}.`,
     html: `<p>${header.map(escapeHtml).join("<br>")}</p>${message.message
@@ -124,15 +114,4 @@ export function contactEmail(
       .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br>")}</p>`)
       .join("")}<p>Sent from the contact form. Reply to answer ${escapeHtml(name)}.</p>`,
   };
-}
-
-/** Sends an email through Resend, as the chapter sites do. */
-export async function sendEmail(apiKey: string, email: ReturnType<typeof contactEmail>): Promise<void> {
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify(email),
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok) throw new Error(`Resend answered ${response.status}: ${await response.text()}`);
 }

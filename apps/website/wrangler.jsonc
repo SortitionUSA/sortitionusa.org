@@ -86,7 +86,7 @@
         "CONTACT_TO_EMAIL": "operations@sortitionusa.dev",
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.dev",
         "RESEND_FROM_NAME": "Sortition USA (staging)",
-        "TURNSTILE_SITE_KEY": "REPLACE_WITH_TURNSTILE_SITE_KEY",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGkclzuxW8yynPa1",
       },
     },
     "preview": {
@@ -152,7 +152,7 @@
         "CONTACT_TO_EMAIL": "executivedirector@sortitionusa.org",
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
         "RESEND_FROM_NAME": "Sortition USA",
-        "TURNSTILE_SITE_KEY": "REPLACE_WITH_TURNSTILE_SITE_KEY",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGkclzuxW8yynPa1",
       },
     },
   },

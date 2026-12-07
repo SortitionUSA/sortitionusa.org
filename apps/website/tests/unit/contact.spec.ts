@@ -36,6 +36,14 @@ describe("readContact", () => {
     expect(readContact(form({ ...filled, email: "ada@example" })).errors.email).toBeDefined();
   });
 
+  it("counts a line break once, as the form's maxlength does", () => {
+    const { values, errors } = readContact(
+      form({ ...filled, message: "a\r\n".repeat(LIMITS.message / 2 - 1) + "a" }),
+    );
+    expect(errors).toEqual({});
+    expect(values.message).not.toContain("\r");
+  });
+
   it("turns away a field over its limit", () => {
     const { errors } = readContact(form({ ...filled, message: "x".repeat(LIMITS.message + 1) }));
     expect(Object.keys(errors)).toEqual(["message"]);

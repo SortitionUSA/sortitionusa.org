@@ -33,7 +33,8 @@ export function readContact(form: FormData): {
 } {
   const text = (name: ContactField) => {
     const value = form.get(name);
-    return typeof value === "string" ? value.trim() : "";
+    // A browser sends a textarea's line breaks as \r\n, though its maxlength counted each as one.
+    return typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : "";
   };
   const values: ContactMessage = {
     firstName: text("firstName"),

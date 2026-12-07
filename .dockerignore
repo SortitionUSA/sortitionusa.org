@@ -10,4 +10,5 @@
 !packages/astro/src/skins/default.ts
 !packages/astro/src/skins/files.ts
 !packages/astro/src/organization/
+!packages/astro/src/components/portrait.ts
 packages/skins/node_modules/

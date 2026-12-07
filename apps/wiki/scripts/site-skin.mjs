@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Writes the stylesheet and script that give the wiki the main website's
-// header band and menu above every page, its footer band below, and restyle
-// Vector 2022 in the default skin, into the directory it's given. The Dockerfile runs it, and
-// container/LocalSettings.php loads what it writes on every page. Both are
-// built from what the sites build from — the skin's data in packages/skins,
+// Writes the stylesheet, HTML and script that give the wiki the main
+// website's header band and menu above every page, its footer band below, and
+// restyle Vector 2022 in the default skin, into the directory it's given. The
+// Dockerfile runs it, and container/LocalSettings.php puts what it writes in
+// every page (README.md, "The site's look"). All of it is built from what the sites build from — the skin's data in packages/skins,
 // and the menu, footer and skin rendering in packages/astro — so a restyle or
 // a change to the menu or footer reaches the wiki with its next image.
 //
@@ -17,7 +17,14 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_SKIN } from "../../../packages/astro/src/skins/default.ts";
-import { fontsUrl, literalTheme, logoSvg, tokensFrom } from "../../../packages/astro/src/skins/files.ts";
+import {
+  fontsUrl,
+  literalTheme,
+  logoSvg,
+  refValue,
+  tokensFrom,
+} from "../../../packages/astro/src/skins/files.ts";
+import { dotColor } from "../../../packages/astro/src/components/portrait.ts";
 import { organizationFooter } from "../../../packages/astro/src/organization/footer.ts";
 import { websiteMenu } from "../../../packages/astro/src/organization/menu.ts";
 
@@ -61,16 +68,134 @@ const WIKI = "{wiki}";
 // replaces with its environment's.
 const CHAPTERS = "{chapters}";
 
-// Links are paths on the website, which the page puts its environment's
-// website origin before; the menu's link to the wiki, which stays on the wiki;
-// or whole addresses elsewhere, which it leaves alone.
-const config = {
-  wiki: WIKI,
-  chapters: CHAPTERS,
-  logo: `data:image/svg+xml,${encodeURIComponent(logo)}`,
-  menu: resolve(websiteMenu({ wiki: `${WIKI}/`, join: `${CHAPTERS}/signup` })),
-  footer: organizationFooter(""),
+// Where a link goes: a path on the website gets the environment's website
+// origin, which container/LocalSettings.php puts in place of {website}; the
+// menu's Join goes to chapters' global host, in place of {chapters}; the
+// menu's link to the wiki becomes a path on the wiki; and a whole address
+// elsewhere stays as it is.
+const address = (href) => {
+  if (href.startsWith(WIKI)) return href.slice(WIKI.length);
+  if (href.startsWith(CHAPTERS)) return href;
+  return href.startsWith("/") ? `{website}${href}` : href;
 };
+
+const escape = (text) =>
+  String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// An element's HTML; a string child is text, escaped here.
+const VOID = new Set(["br", "img", "path"]);
+const h = (tag, attributes = {}, ...children) => {
+  const attrs = Object.entries(attributes)
+    .filter(([, value]) => value !== undefined)
+    .map(([name, value]) => ` ${name}="${escape(value)}"`)
+    .join("");
+  if (VOID.has(tag)) return { html: `<${tag}${attrs}${tag === "path" ? " /" : ""}>` };
+  const inner = children.map((child) => (typeof child === "string" ? escape(child) : child.html)).join("");
+  return { html: `<${tag}${attrs}>${inner}</${tag}>` };
+};
+
+// The website's Header.astro and NavMenu.astro: a menu with items is a
+// <details>, so it opens without a script.
+const navItem = (item) => {
+  if (!item.items) return h("li", {}, h("a", { href: address(item.href) }, item.label));
+  const links = item.items.map((inner) =>
+    h(
+      "li",
+      {},
+      h(
+        "a",
+        { href: address(inner.href), class: inner.pending ? "susa-pending" : undefined },
+        h("span", {}, inner.label),
+      ),
+    ),
+  );
+  return h(
+    "li",
+    {},
+    h(
+      "details",
+      { name: "susa-main" },
+      h("summary", {}, item.label),
+      h("ul", { class: "susa-dropdown" }, ...links),
+    ),
+  );
+};
+
+const header = h(
+  "header",
+  { class: "susa-header" },
+  h(
+    "div",
+    { class: "susa-brand" },
+    h(
+      "a",
+      { class: "susa-logo", href: "{website}/" },
+      h("img", { src: `data:image/svg+xml,${encodeURIComponent(logo)}`, alt: "Sortition USA home" }),
+    ),
+    h("a", { class: "susa-title", href: "/" }, "Wiki"),
+  ),
+  h(
+    "div",
+    { class: "susa-header-content" },
+    h(
+      "nav",
+      { class: "susa-nav", "aria-label": "Main" },
+      h("ul", {}, ...resolve(websiteMenu({ wiki: `${WIKI}/`, join: `${CHAPTERS}/signup` })).map(navItem)),
+    ),
+  ),
+);
+
+// The color of the index-th of a series of dots, as the website's Portrait.astro
+// draws it: dotColor() names the skin's variable, which the wiki has no copy
+// of, so this takes its value from the skin.
+const dot = (index) => {
+  const [, group, shade] = dotColor(index).match(/--color-(\d)(-dark)?\)/);
+  return refValue(skin, [Number(group), shade ? "dark" : "base"]);
+};
+
+// The website's Footer.astro, OrganizationFooter.astro and, for each account
+// elsewhere, Portrait.astro.
+const { about, donate, legal, socialLabel, social } = organizationFooter("");
+const footer = h(
+  "footer",
+  { class: "susa-footer" },
+  h(
+    "p",
+    {},
+    about.before,
+    about.after,
+    h("br"),
+    h("small", { class: "susa-formerly" }, about.note, h("em", {}, about.formerly)),
+  ),
+  h("p", {}, h("a", { class: "susa-button", href: address(donate.href) }, donate.label)),
+  h(
+    "p",
+    {},
+    ...legal.flatMap((link, i) => [
+      ...(i > 0 ? [" · "] : []),
+      h("a", { href: address(link.href) }, link.label),
+    ]),
+  ),
+  h(
+    "ul",
+    { class: "susa-social", "aria-label": socialLabel },
+    ...social.map((link, index) =>
+      h(
+        "li",
+        {},
+        h(
+          "a",
+          { href: address(link.href), "aria-label": link.label, title: link.label },
+          h(
+            "span",
+            { class: "susa-dot", style: `background: ${dot(index)}`, "aria-hidden": "true" },
+            h("svg", { viewBox: "0 0 24 24" }, h("path", { d: link.icon })),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
 
 // Vector 2022 reads Codex's custom properties, so setting them to the skin's
 // roles restyles it throughout.
@@ -154,8 +279,26 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: ${value("--space-3")} ${value("--space-5")};
+  margin-bottom: ${value("--space-4")};
   padding-block: ${value("--space-3")};
   border-bottom: 1px solid ${value("--color-chrome-border")};
+  animation: susa-unfold ${value("--transition-unfold")};
+}
+
+/* The band draws itself in from its top edge down when the page appears. Its
+   height is there from the start, so nothing below it moves. */
+@keyframes susa-unfold {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .susa-header {
+    animation: none;
+  }
 }
 
 .susa-brand,
@@ -317,7 +460,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: ${value("--space-2")} ${value("--space-4")};
+  gap: ${value("--space-2")} ${value("--space-3")};
   margin: 0;
   padding: 0;
   list-style: none;
@@ -329,136 +472,85 @@ body {
 
 .susa-social a {
   display: block;
-  padding: ${value("--space-1")};
+  border-radius: 50%;
 }
 
-.susa-social svg {
-  display: block;
-  width: 1.5rem;
-  height: 1.5rem;
+/* Portrait.astro's small dot. Hover rings it in the band's text color rather
+   than recoloring it, so each account keeps its color. */
+.susa-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  padding: calc(3rem * 0.0875);
+  border-radius: 50%;
+  color: ${refValue(skin, "white")};
+  vertical-align: middle;
+}
+.susa-dot svg {
+  width: 58%;
+  height: 58%;
+  fill: currentColor;
+}
+.susa-social a:hover .susa-dot,
+.susa-social a:focus-visible .susa-dot {
+  box-shadow: 0 0 0 2px ${value("--color-chrome-text")};
 }
 `;
 
-// ES2017 at most, and no trailing commas: MediaWiki 1.43 refuses to run site
-// JavaScript its parser doesn't accept, and says so only in the console.
+// Inlined in each page's <head> (container/LocalSettings.php), which puts the
+// header's HTML in place of "{header}", so the header is placed as the parser
+// reaches Vector's own, before the page is first drawn, rather than once
+// ResourceLoader has loaded a module. ES2017 at most, for the browsers
+// MediaWiki supports.
 const js = `/* ${generated} */
 (function () {
-  var config = ${JSON.stringify(config, null, 2).replaceAll("\n", "\n  ")};
+  var template = document.createElement("template");
+  template.innerHTML = "{header}";
+  var header = template.content.firstElementChild;
 
-  // WEBSITE_ORIGIN, which container/LocalSettings.php hands the page.
-  var website = mw.config.get("wgSortitionWebsite");
-
-  // Chapters' global host, the wiki's sign-in issuer (WIKI_OIDC_ISSUER), for
-  // the menu's Join. Unset locally, where the wiki signs nobody in.
-  var chapters = mw.config.get("wgSortitionChapters");
-
-  function address(href) {
-    if (href.indexOf(config.wiki) === 0) return href.slice(config.wiki.length);
-    if (href.indexOf(config.chapters) === 0) return chapters + href.slice(config.chapters.length);
-    return href.charAt(0) === "/" ? website + href : href;
+  // Above Vector's own header, and after its "Jump to content" link, which
+  // stays the first thing a keyboard reaches.
+  function place() {
+    var vector = document.querySelector(".vector-header-container, .mw-page-container");
+    if (vector) vector.parentNode.insertBefore(header, vector);
+    return Boolean(vector);
   }
-
-  // An HTML element, or an SVG one when given SVG's namespace.
-  function element(tag, attributes, children, namespace) {
-    var node = namespace ? document.createElementNS(namespace, tag) : document.createElement(tag);
-    Object.keys(attributes).forEach(function (name) {
-      node.setAttribute(name, attributes[name]);
+  if (!place()) {
+    var observer = new MutationObserver(function () {
+      if (place()) observer.disconnect();
     });
-    (children || []).forEach(function (child) {
-      node.append(child);
-    });
-    return node;
-  }
-
-  // The website's NavMenu: a menu with items is a <details>, so it opens
-  // without a script; this only closes it on a click elsewhere or Escape.
-  function navItem(item) {
-    if (!item.items) return element("li", {}, [element("a", { href: address(item.href) }, [item.label])]);
-    var links = item.items.map(function (inner) {
-      var link = element("a", { href: address(inner.href) }, [element("span", {}, [inner.label])]);
-      if (inner.pending) link.className = "susa-pending";
-      return element("li", {}, [link]);
-    });
-    var dropdown = element("ul", { class: "susa-dropdown" }, links);
-    var summary = element("summary", {}, [item.label]);
-    return element("li", {}, [element("details", { name: "susa-main" }, [summary, dropdown])]);
-  }
-
-  var SVG = "http://www.w3.org/2000/svg";
-
-  // The website's OrganizationFooter, in its Footer band.
-  function footer() {
-    var legal = [];
-    config.footer.legal.forEach(function (link, i) {
-      if (i > 0) legal.push(" · ");
-      legal.push(element("a", { href: address(link.href) }, [link.label]));
-    });
-    var social = config.footer.social.map(function (link) {
-      var path = element("path", { fill: "currentColor", d: link.icon }, [], SVG);
-      var svg = element("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, [path], SVG);
-      var attributes = { href: address(link.href), "aria-label": link.label, title: link.label };
-      return element("li", {}, [element("a", attributes, [svg])]);
-    });
-    var about = config.footer.about;
-    var donate = config.footer.donate;
-    var button = element("a", { class: "susa-button", href: address(donate.href) }, [donate.label]);
-    return element("footer", { class: "susa-footer" }, [
-      element("p", {}, [
-        about.before,
-        about.after,
-        element("br", {}, []),
-        element("small", { class: "susa-formerly" }, [about.note, element("em", {}, [about.formerly])])
-      ]),
-      element("p", {}, [button]),
-      element("p", {}, legal),
-      element("ul", { class: "susa-social", "aria-label": config.footer.socialLabel }, social)
-    ]);
-  }
-
-  function build() {
-    var logo = element("a", { class: "susa-logo", href: website + "/" }, [
-      element("img", { src: config.logo, alt: "Sortition USA home" })
-    ]);
-    var title = element("a", { class: "susa-title", href: "/" }, ["Wiki"]);
-    var nav = element("nav", { class: "susa-nav", "aria-label": "Main" }, [
-      element("ul", {}, config.menu.map(navItem))
-    ]);
-    var header = element("header", { class: "susa-header" }, [
-      element("div", { class: "susa-brand" }, [logo, title]),
-      element("div", { class: "susa-header-content" }, [nav])
-    ]);
-    // Above Vector's own header, and after its "Jump to content" link, which
-    // stays the first thing a keyboard reaches.
-    var page = document.querySelector(".mw-page-container");
-    var vector = document.querySelector(".vector-header-container") || page;
-    document.body.insertBefore(header, vector || document.body.firstChild);
-    // After Vector's page, its own footer included, and before the scripts
-    // that follow it.
-    document.body.insertBefore(footer(), page ? page.nextSibling : null);
-
-    function open() {
-      return header.querySelector("details[open]");
-    }
-    document.addEventListener("click", function (event) {
-      var details = open();
-      if (details && (!details.contains(event.target) || event.target.closest("a"))) details.open = false;
-    });
-    document.addEventListener("keydown", function (event) {
-      var details = open();
-      if (event.key !== "Escape" || !details) return;
-      details.open = false;
-      details.querySelector("summary").focus();
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener("DOMContentLoaded", function () {
+      observer.disconnect();
+      if (!header.isConnected) document.body.prepend(header);
     });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
-  else build();
+  // A menu opens without a script; this only closes it on a click elsewhere
+  // or Escape.
+  function open() {
+    return header.querySelector("details[open]");
+  }
+  document.addEventListener("click", function (event) {
+    var details = open();
+    if (details && (!details.contains(event.target) || event.target.closest("a"))) details.open = false;
+  });
+  document.addEventListener("keydown", function (event) {
+    var details = open();
+    if (event.key !== "Escape" || !details) return;
+    details.open = false;
+    details.querySelector("summary").focus();
+  });
 })();
 `;
 
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "site.css"), css);
-writeFileSync(join(out, "site.js"), js);
+writeFileSync(join(out, "header.js"), js);
+writeFileSync(join(out, "header.html"), header.html);
+writeFileSync(join(out, "footer.html"), footer.html);
 // For LocalSettings.php to link from each page's <head>: in site.css, an
 // @import would be dropped, since ResourceLoader bundles it after other styles.
 writeFileSync(join(out, "fonts-url"), fontsUrl(skin.fonts));

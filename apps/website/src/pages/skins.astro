@@ -4,6 +4,7 @@ import { ROLES, refValue, skins } from "@sortitionusa/astro/skins/index";
 import Grid from "@sortitionusa/astro/components/Grid.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
+import { defaultSkin } from "../lib/skins";
 // TEMPORARY: remove with the skin testing banner once a skin is chosen.
 ---
 
@@ -33,14 +34,18 @@ import Link from "@sortitionusa/astro/components/Link.astro";
   </Grid>
   <p>Each style guide is drawn from its skin's data, so it always matches what the site shows.</p>
 
-  <Heading level={2}>Submit a skin</Heading>
-  <p>You can make a skin right here in your browser and send it in, or add it to the repository yourself.</p>
-
-  <Heading level={3}>In your browser</Heading>
+  <Heading level={2}>Create a skin</Heading>
   <ol>
     <li>
       In the yellow banner at the top of any page, choose <strong>Copy and edit</strong> to start from the skin
       showing, or <strong>New skin</strong> to start from scratch in shades of gray. The page changes as you edit.
+      <p class="aside">
+        <em>
+          Note: changing the heading font doesn't change the logo. Its words are drawn shapes, not text, so
+          they keep the font of the skin you started from. The logo images will need to be updated before the
+          skin is complete.
+        </em>
+      </p>
     </li>
     <li>
       Choose <strong>Save</strong>. Your skin appears in the banner's dropdown under "Your skins", in this
@@ -48,29 +53,33 @@ import Link from "@sortitionusa/astro/components/Link.astro";
       it.
     </li>
     <li>
-      When it's ready, choose <strong>Send to Ethan</strong> to email it. To save it as a file instead, choose <strong
-        >Download skin.json</strong
-      >.
-    </li>
-    <li>
-      Changing the heading font doesn't change the logo: its words keep the font of the skin you started from.
+      Choose <strong>Download skin.json</strong> to save your skin as a file.
     </li>
   </ol>
 
-  <Heading level={3}>With a pull request</Heading>
+  <Heading level={2}>Submit a skin</Heading>
+  <Heading level={3}>By email</Heading>
   <p>
-    A skin is one folder in <code>packages/skins</code> of the{" "}
+    Email your <code>skin.json</code> file to Ethan. The editor's <strong>Send to Ethan</strong> button starts the
+    email for you, with your skin in it.
+  </p>
+
+  <Heading level={3}>On GitHub</Heading>
+  <p>
+    <strong>This is for the technically inclined:</strong> it needs Git, Node and a GitHub account. A skin is one
+    folder in <code>packages/skins</code> of the{" "}
     <Link href="https://github.com/SortitionUSA/sortitionusa.org">SortitionUSA/sortitionusa.org</Link> repository,
     holding its colors and fonts as data. To add one:
   </p>
   <ol>
     <li>
-      Copy an existing skin's folder and give it a new name in lowercase words joined by hyphens, like{" "}
-      <code>my-skin</code>.
+      Copy the folder of the skin you started from (or <code>{defaultSkin}</code>, for a new skin), give it a
+      new name in lowercase words joined by hyphens, like <code>my-skin</code>, and replace its{" "}<code
+        >skin.json</code
+      > with yours.
     </li>
     <li>
-      In <code>skin.json</code>, set your skin's name, its style guide's letter, its fonts, its five color
-      groups and its button radius. The logos are recolored from these automatically.
+      In <code>skin.json</code>, set your style guide's letter: the next letter no other skin uses.
     </li>
     <li>
       If your skin uses a new heading font, redraw the words in <code>logo.json</code>: they are outlines, not
@@ -117,6 +126,10 @@ import Link from "@sortitionusa/astro/components/Link.astro";
   .skin-list p {
     margin: var(--space-1) 0 0;
   }
+  .aside {
+    margin-top: var(--space-2);
+  }
+
   .skin-list .note {
     margin-bottom: var(--space-2);
     font-size: var(--font-size-sm);

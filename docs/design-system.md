@@ -145,7 +145,9 @@ nothing scales or lifts. `--transition` is for hover on anything interactive, an
 `--transition-reveal` for the
 one motion that moves the page around it, a field opening. `--transition-unfold`
 is slower, for a block a reader opens on purpose, such as the homepage's
-advantages.
+advantages. `--transition-thanks` is the one celebration, a Lotty Dot thanking
+someone for what they just sent, as on the contact page; its steps are
+keyframe percentages, so the token is the whole.
 
 ## Contrast
 

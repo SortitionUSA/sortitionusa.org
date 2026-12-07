@@ -8,6 +8,7 @@ import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import EnvelopeDot from "../assets/dots/envelope.svg";
 import {
   LIMITS,
   contactEmail,
@@ -88,7 +89,13 @@ const invalid = (field: ContactField) =>
 
 <Base title="Contact | Sortition USA" bands>
   <Band width="text">
-    <Heading level={1}>Get in touch</Heading>
+    <div class:list={["lotty-intro end contact-intro", { sent }]}>
+      <EnvelopeDot />
+      <div>
+        <Heading level={1}>Get in touch</Heading>
+        <p>We’d love to hear from you</p>
+      </div>
+    </div>
     {
       sent ? (
         <p class="contact-sent" role="status">
@@ -192,6 +199,88 @@ const invalid = (field: ContactField) =>
 {!sent && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}
 
 <style>
+  /* The dot holds out its envelope until the message is sent; then the envelope flies off and
+     the same dot, in the same color, says thank you (src/assets/dots/envelope.svg). */
+  .contact-intro :global(.contact-dot) {
+    overflow: visible;
+  }
+  .contact-intro :global(.contact-dot .thanks) {
+    opacity: 0;
+  }
+  /* One motion, --transition-thanks long, its steps as keyframe percentages: the envelope flies
+     off and the hands let go, then the dot bows and thanks. */
+  .contact-intro.sent :global(.contact-dot :is(.asking, .envelope, .thanks, .stand)) {
+    animation: var(--transition-thanks) both;
+  }
+  .contact-intro.sent :global(.contact-dot .asking) {
+    opacity: 0;
+    animation-name: contact-let-go;
+  }
+  .contact-intro.sent :global(.contact-dot .envelope) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation-name: contact-fly;
+  }
+  .contact-intro.sent :global(.contact-dot .thanks) {
+    opacity: 1;
+    animation-name: contact-thank;
+  }
+  .contact-intro.sent :global(.contact-dot .stand) {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation-name: contact-bow;
+  }
+  @keyframes contact-let-go {
+    0%,
+    25% {
+      opacity: 1;
+    }
+    40% {
+      opacity: 0;
+    }
+  }
+  @keyframes contact-fly {
+    0% {
+      opacity: 1;
+      transform: none;
+    }
+    45% {
+      opacity: 0;
+      transform: translate(70%, -160%) rotate(-25deg) scale(0.5);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(70%, -160%) rotate(-25deg) scale(0.5);
+    }
+  }
+  @keyframes contact-thank {
+    0%,
+    35% {
+      opacity: 0;
+    }
+    55% {
+      opacity: 1;
+    }
+  }
+  @keyframes contact-bow {
+    0%,
+    45% {
+      transform: none;
+    }
+    65% {
+      transform: scaleY(0.9);
+    }
+    85%,
+    100% {
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .contact-intro.sent :global(.contact-dot *) {
+      animation: none;
+    }
+  }
+
   .contact-form {
     display: flex;
     flex-direction: column;

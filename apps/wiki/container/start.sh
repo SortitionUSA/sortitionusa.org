@@ -19,8 +19,9 @@ stamp="wiki-image-$(cat /etc/wiki-image)"
 
 # Everything here runs at the lowest priority: it shares a small CPU with the
 # cold container's first pages, which matter more than finishing first.
+# nice runs the php program, not this function, so it doesn't call itself.
 php() {
-	nice -n 19 command php "$@"
+	nice -n 19 php "$@"
 }
 
 # A cold container's first connection can fail while the database wakes, and

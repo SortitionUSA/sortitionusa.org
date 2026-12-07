@@ -1,7 +1,10 @@
 <?php
 // Compiles the wiki's PHP into opcache.file_cache (container/opcache.ini) as
-// the image is built. Run by the Dockerfile; a file PHP can't compile (a
-// library's code for another PHP version, say) is one the wiki never loads.
+// the image is built. Run by the Dockerfile. Tests, and the command-line tools
+// and scripts libraries ship beside their code, are left out: the wiki never
+// loads them, and some declare the same functions as each other, which is a
+// fatal error once they're compiled in one process. A file PHP otherwise can't
+// compile (a library's code for another PHP version, say) is skipped.
 
 $root = '/var/www/html';
 $compiled = 0;
@@ -12,7 +15,7 @@ foreach ( [ 'includes', 'languages', 'extensions', 'skins', 'vendor', 'maintenan
 	);
 	foreach ( $files as $file ) {
 		$path = $file->getPathname();
-		if ( str_ends_with( $path, '.php' ) && !preg_match( '#/tests?/#', $path ) ) {
+		if ( str_ends_with( $path, '.php' ) && !preg_match( '#/(?:tests?|tools|scripts|benchmarks?)/#', $path ) ) {
 			$paths[] = $path;
 		}
 	}

@@ -40,11 +40,14 @@ COPY --from=extensions /extensions/ /var/www/html/extensions/
 # install.php (container/start.sh), so the installer would only ever be a page
 # that offers to rewrite the configuration, guarded by one key.
 RUN rm -rf /var/www/html/mw-config \
-  && a2enmod remoteip rewrite
+  && a2enmod remoteip rewrite \
+  && mkdir -p /var/cache/opcache
 
 COPY apps/wiki/container/apache.conf /etc/apache2/conf-enabled/wiki.conf
 COPY apps/wiki/container/LocalSettings.php /var/www/html/LocalSettings.php
 COPY apps/wiki/container/start.sh /usr/local/bin/wiki-start
+COPY apps/wiki/container/start-state.php /usr/local/lib/wiki/start-state.php
+COPY apps/wiki/container/opcache.ini /usr/local/etc/php/conf.d/zz-wiki-opcache.ini
 
 # The interface text LocalSettings.php's $wgCacheDirectory points at. The
 # script reads no database; DEPLOYMENT=build tells LocalSettings.php not to
@@ -58,6 +61,15 @@ RUN DEPLOYMENT=build php maintenance/run.php rebuildLocalisationCache --lang en 
 RUN { echo "$MEDIAWIKI_VERSION"; cat LocalSettings.php; \
       find extensions -maxdepth 2 \( -name extension.json -o -name composer.lock \) | sort | xargs cat; } \
     | sha256sum | cut -c1-16 > /etc/wiki-image
+
+# Every PHP file the wiki runs, compiled into opcache.ini's file cache, so a
+# cold start doesn't compile them. After everything PHP reads is in place.
+# Given room for all of them at once, which a running wiki doesn't need; the
+# cache stays writable by Apache for anything this leaves out.
+COPY apps/wiki/container/warm-opcache.php /usr/local/lib/wiki/warm-opcache.php
+RUN php -d opcache.memory_consumption=1024 -d opcache.max_accelerated_files=100000 \
+    /usr/local/lib/wiki/warm-opcache.php \
+  && chown -R www-data /var/cache/opcache
 
 # Outside the document root: ResourceLoader serves them, Apache needn't. Last,
 # so a change to the skin or the menu rebuilds nothing before it.

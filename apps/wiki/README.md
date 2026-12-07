@@ -23,17 +23,18 @@ next `npm run dev` installs a fresh one.
 
 ## How it fits together
 
-| Piece                         | What it does                                                                                             |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/index.ts`                | The Worker: redirects HTTP to HTTPS and hands every request to the one container, with its configuration |
-| `Dockerfile`                  | The official `mediawiki` image, without its web installer, with the files below                          |
-| `scripts/site-skin.mjs`       | The website's header, footer and default skin, as a stylesheet and script the image serves on every page |
-| `container/LocalSettings.php` | The whole configuration; every secret and per-environment value is an environment variable               |
-| `container/start.sh`          | Installs MediaWiki into an empty database, otherwise runs `update.php` once per new image, beside Apache |
-| `container/apache.conf`       | `/wiki/<title>` URLs, and the visitor's address from `CF-Connecting-IP`                                  |
-| `compose.yaml`                | The same image locally, against a throwaway MariaDB                                                      |
+| Piece                         | What it does                                                                                                                                                     |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`                | The Worker: redirects HTTP to HTTPS, answers anonymous reads from Cloudflare's cache, and hands every other request to the one container, with its configuration |
+| `Dockerfile`                  | The official `mediawiki` image, without its web installer, with the files below                                                                                  |
+| `scripts/site-skin.mjs`       | The website's header, footer and default skin, as a stylesheet and script the image serves on every page                                                         |
+| `container/LocalSettings.php` | The whole configuration; every secret and per-environment value is an environment variable                                                                       |
+| `container/start.sh`          | Installs MediaWiki into an empty database, otherwise runs `update.php` once per new image, beside Apache                                                         |
+| `container/apache.conf`       | `/wiki/<title>` URLs, and the visitor's address from `CF-Connecting-IP`                                                                                          |
+| `compose.yaml`                | The same image locally, against a throwaway MariaDB                                                                                                              |
 
-The container's disk is wiped whenever it sleeps (after 15 idle minutes) or
+The container's disk is wiped whenever it sleeps (after `WIKI_SLEEP_AFTER` in
+`wrangler.jsonc` without a request: 15 minutes on staging, a day on production) or
 redeploys, so nothing may live there: pages, accounts and the parser cache are
 all in the database. That's why **uploads are off** — they would be written to
 that disk. Turning them on means storing them in R2, through MediaWiki's `AWS`
@@ -44,8 +45,34 @@ one named instance in `src/index.ts`), because a start may update the schema;
 the old and new overlap only while a deploy hands over. `update.php` runs once
 per image (its stamp is recorded in the `updatelog` table), not on every cold
 start, because it ends by emptying the object cache: a deploy that changes
-the image logs every editor out, and nothing else does. A failed install or
-update stops the container, and the next request tries again.
+the image logs every editor out, and nothing else does. That check reads the
+database in one PHP run (`container/start-state.php`), at the lowest CPU
+priority, and tries for over a minute before it gives up, since a cold
+container's first connection can fail while the database wakes. A failed
+install or update stops the container, and the next request tries again.
+
+A cold start compiles no PHP: the image is built with all of it compiled into
+opcache's file cache (`container/opcache.ini`, `container/warm-opcache.php`),
+which a container reads instead.
+
+## Caching
+
+Reads by visitors who aren't signed in come from Cloudflare's cache, which
+the Worker fills (`src/index.ts`): page views, `load.php`'s styles and
+scripts, and the image's static files. Each is fresh for as long as MediaWiki
+says (`s-maxage`; five minutes for a page, `$wgCdnMaxAge` in
+`LocalSettings.php`) or an hour for a static file, and for a day after that a
+stale copy is still served at once while the Worker fetches a fresh one. So
+a reader rarely waits for the container, its database, or a cold start. A
+response carries `X-Wiki-Cache: HIT`, `STALE` or `MISS`; one without it
+didn't go through the cache.
+
+Anyone with one of MediaWiki's session cookies — signed in, or in the middle
+of signing in — skips the cache both ways, and so sees every page as it is.
+Nothing purges a cached page when it's edited, so an edit takes up to about
+five minutes, and one more read, to reach everyone else. The cache is
+Cloudflare's per data center, so a reader far from the last one may still
+start a miss.
 
 ## Signing in
 

@@ -44,7 +44,7 @@ const { about, donate, legal, socialLabel, social } = organizationFooter(website
     {
       social.map(({ label, href, icon }, index) => (
         <li>
-          <Link href={href} aria-label={label} title={label}>
+          <Link href={href} class="no-external-mark" aria-label={label} title={label}>
             <Portrait index={index} size="small">
               <svg viewBox="0 0 24 24">
                 <path d={icon} />

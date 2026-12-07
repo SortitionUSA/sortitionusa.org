@@ -28,10 +28,10 @@ const advantages = [
 <Base title="Sortition USA" bands>
   <Band class="home-hero" width="page">
     <div class="home-hero-inner">
-      <div class="home-mark-cloud">
+      <div class="home-cloud home-mark-cloud">
         <SkinLogo class="home-mark" skin={defaultSkin} file="logo-mark.svg" alt="" />
       </div>
-      <div>
+      <div class="home-cloud">
         <Heading level={1} class="home-name">Sortition <span class="home-name-usa">USA</span></Heading>
         <p class="home-tagline">for by-the-people people</p>
       </div>
@@ -235,24 +235,26 @@ const advantages = [
     gap: var(--space-5);
   }
 
-  /* The mark sits on a soft, translucent white cloud, so its colors stand out from the
-     collage: solid as far as the mark's edge, then fading to nothing a quarter of the mark's
-     width past it. */
-  .home-mark-cloud {
+  /* The mark and the words each sit on a soft, translucent white cloud, so they stand out
+     from the collage: solid as far as their edges, then fading to nothing a quarter of their
+     width and height past them. */
+  .home-cloud {
     position: relative;
     isolation: isolate;
-    flex: none;
   }
-  .home-mark-cloud::before {
+  .home-cloud::before {
     content: "";
     position: absolute;
     inset: -25%;
     z-index: -1;
     background: radial-gradient(
       closest-side,
-      color-mix(in srgb, var(--color-surface) var(--opacity-faded), transparent) 66%,
+      color-mix(in srgb, var(--color-surface) var(--opacity-hazed), transparent) 66%,
       transparent
     );
+  }
+  .home-mark-cloud {
+    flex: none;
   }
 
   /* The mark is square, so its height is its width. */

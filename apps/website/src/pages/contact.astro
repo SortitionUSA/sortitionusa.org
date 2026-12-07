@@ -93,15 +93,17 @@ const invalid = (field: ContactField) =>
       <EnvelopeDot />
       <div>
         <Heading level={1}>Get in touch</Heading>
-        <p>We’d love to hear from you</p>
+        {
+          sent ? (
+            <p role="status">Thank you for reaching out. We’ll be in touch soon!</p>
+          ) : (
+            <p>We’d love to hear from you</p>
+          )
+        }
       </div>
     </div>
     {
-      sent ? (
-        <p class="contact-sent" role="status">
-          Thank you!
-        </p>
-      ) : (
+      !sent && (
         <form method="post" action="/contact" class="contact-form" novalidate>
           {problem && (
             <p class="contact-problem" role="alert">

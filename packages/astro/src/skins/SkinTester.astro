@@ -1,5 +1,6 @@
 ---
 // TEMPORARY: remove this component, SkinHead's script and each site's use of them once a skin is chosen.
+import { GRAYS, SHADES } from "./files";
 import { skins } from "./index";
 
 interface Props {
@@ -9,22 +10,86 @@ interface Props {
 }
 
 const { skin: defaultSkin, gallery } = Astro.props;
+const groups = [1, 2, 3, 4, 5];
 ---
 
-<div class="skin-tester">
-  <label>
-    TEMPORARY: skin testing
-    <select id="skin-select" autocomplete="off">
+<div class="skin-tester" data-default-skin={defaultSkin}>
+  <div class="bar">
+    <label>
+      TEMPORARY: skin testing
+      <select id="skin-select" autocomplete="off">
+        <optgroup label="Skins">
+          {
+            skins.map(({ slug, skin }) => (
+              <option value={slug} selected={slug === defaultSkin}>
+                {skin.name}
+              </option>
+            ))
+          }
+        </optgroup>
+        <optgroup id="custom-skin-options" label="Your skins" hidden></optgroup>
+      </select>
+    </label>
+    <button type="button" id="skin-edit">Copy and edit</button>
+    {gallery && <a href={gallery}>All skins</a>}
+  </div>
+
+  <form id="skin-editor" hidden>
+    <p>[add detail]</p>
+    <div class="fields">
+      <fieldset>
+        <legend>Skin</legend>
+        <label>Name <input name="name" required /></label>
+        <label>Heading font <input name="head-family" required /></label>
+        <label>Weights <input name="head-weights" pattern="[1-9]00([ ,]+[1-9]00)*" /></label>
+        <label>Body font <input name="body-family" required /></label>
+        <label>Weights <input name="body-weights" pattern="[1-9]00([ ,]+[1-9]00)*" /></label>
+        <label
+          >Heading weight <input
+            name="heading-weight"
+            type="number"
+            min="100"
+            max="900"
+            step="100"
+            required
+          /></label
+        >
+        <label>Button radius <input name="button-radius" required pattern="[0-9.]+(px|rem|em)" /></label>
+      </fieldset>
       {
-        skins.map(({ slug, skin }) => (
-          <option value={slug} selected={slug === defaultSkin}>
-            {skin.name}
-          </option>
+        groups.map((group) => (
+          <fieldset>
+            <legend>Color {group}</legend>
+            <label>
+              Name <input name={`color-${group}-name`} required />
+            </label>
+            {SHADES.map((shade) => (
+              <label>
+                {shade} <input type="color" name={`color-${group}-${shade}`} />
+              </label>
+            ))}
+          </fieldset>
         ))
       }
-    </select>
-  </label>
-  {gallery && <a href={gallery}>All skins</a>}
+      <fieldset class="grays">
+        <legend>Grays</legend>
+        {
+          GRAYS.map((gray) => (
+            <label>
+              {gray} <input type="color" name={`gray-${gray}`} />
+            </label>
+          ))
+        }
+      </fieldset>
+    </div>
+    <div class="actions">
+      <button type="submit">Save</button>
+      <button type="button" id="skin-download">Download skin.json</button>
+      <button type="button" id="skin-send">Send to Ethan</button>
+      <button type="button" id="skin-delete">Delete</button>
+      <button type="button" id="skin-cancel">Cancel</button>
+    </div>
+  </form>
 </div>
 
 <style>
@@ -37,44 +102,387 @@ const { skin: defaultSkin, gallery } = Astro.props;
       sans-serif;
   }
 
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+  }
+
   .skin-tester a {
-    margin-left: 1rem;
     color: #000;
+  }
+
+  select,
+  input,
+  button {
+    font: inherit;
   }
 
   select {
     margin-left: 0.5rem;
-    font: inherit;
+  }
+
+  form {
+    max-height: 70vh;
+    margin-top: 0.5rem;
+    overflow: auto;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  fieldset {
+    display: grid;
+    gap: 0.25rem;
+    align-content: start;
+    margin: 0;
+    border: 1px solid #000;
+  }
+
+  label:has(input) {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  input:not([type="color"]) {
+    width: 9rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
   }
 </style>
 
 <script>
+  import {
+    LOGO_FILES,
+    GRAYS,
+    SHADES,
+    fontsUrl,
+    logoSvg,
+    skinValues,
+    type LogoFile,
+    type Skin,
+  } from "./files";
+  import { skins } from "./index";
+
+  // Ethan's address, once he's ready to list it. Empty, the message opens with no recipient.
+  const SUBMISSION_EMAIL = "";
+
+  // A skin edited here and saved in this browser. pick-skin.js reads the same storage before first
+  // paint, so it holds what that script needs ready-made: `values` and `fonts` to set over the
+  // stylesheet of the skin it was copied from, `base`, and its favicon as a data URL.
+  interface CustomSkin {
+    id: string;
+    base: string;
+    skin: Skin;
+    values: [string, string][];
+    fonts: string;
+    favicon: string;
+  }
+
+  const STORAGE_KEY = "customSkins";
+  const CUSTOM = "custom:";
+  const COLOR = /^#[0-9a-f]{6}$/;
+
+  const tester = document.querySelector<HTMLElement>(".skin-tester")!;
   const select = document.querySelector<HTMLSelectElement>("#skin-select")!;
+  const customOptions = document.querySelector<HTMLOptGroupElement>("#custom-skin-options")!;
+  const editButton = document.querySelector<HTMLButtonElement>("#skin-edit")!;
+  const form = document.querySelector<HTMLFormElement>("#skin-editor")!;
+  const deleteButton = document.querySelector<HTMLButtonElement>("#skin-delete")!;
   const root = document.documentElement;
 
-  function apply(skin: string) {
-    root.dataset.skin = skin;
-    document.querySelector<HTMLLinkElement>("#skin-css")!.href = `/skins/${skin}/skin.css`;
-    document.querySelector<HTMLLinkElement>("#skin-icon")!.href = `/skins/${skin}/favicon.svg`;
-    for (const img of document.querySelectorAll<HTMLImageElement>("img[data-skin-image]")) {
-      img.src = `/skins/${skin}/${img.dataset.skinImage}`;
+  // Only colors are drawn into the inline logos, so a stored skin with anything else in one is
+  // dropped rather than shown.
+  const wellFormed = (custom: CustomSkin) => {
+    try {
+      const { colors, grays } = custom.skin;
+      return (
+        skins.some(({ slug }) => slug === custom.base) &&
+        colors.length === 5 &&
+        [
+          ...colors.flatMap((group) => SHADES.map((shade) => group[shade])),
+          ...GRAYS.map((g) => grays[g]),
+        ].every((color) => COLOR.test(color))
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  function loadCustom(): CustomSkin[] {
+    try {
+      const list: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+      return Array.isArray(list) ? (list as CustomSkin[]).filter(wellFormed) : [];
+    } catch {
+      return [];
     }
   }
 
-  // SkinHead's script has already picked the skin for this visit.
-  const initial = root.dataset.skin!;
-  select.value = initial;
-  apply(initial);
+  let custom = loadCustom();
 
-  select.addEventListener("change", () => {
-    apply(select.value);
+  function storeCustom() {
     try {
-      localStorage.setItem("skin", select.value);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(custom));
+    } catch {
+      alert("This browser won't let the page save skins.");
+    }
+  }
+
+  const customNamed = (value: string) => custom.find((c) => `${CUSTOM}${c.id}` === value);
+
+  // What a dropdown value shows: the skin's data, and the built-in skin whose stylesheet and logo
+  // outlines it is drawn over.
+  function resolve(value: string): { base: string; skin: Skin; own?: CustomSkin } {
+    const own = customNamed(value);
+    if (own) return { base: own.base, skin: own.skin, own };
+    const found = skins.find(({ slug }) => slug === value) ?? skins[0]!;
+    return { base: found.slug, skin: found.skin };
+  }
+
+  function listCustom() {
+    customOptions.replaceChildren(
+      ...custom.map((c) => {
+        const option = document.createElement("option");
+        option.value = `${CUSTOM}${c.id}`;
+        option.textContent = c.skin.name;
+        return option;
+      }),
+    );
+    customOptions.hidden = custom.length === 0;
+  }
+
+  // The logo outlines are every skin's, so they load only once a custom skin is shown.
+  let logoModule: Promise<typeof import("./logos")> | undefined;
+  const logos = () => (logoModule ??= import("./logos"));
+
+  const dataUrl = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  // Every skin sets the same names, so any skin's say which to clear.
+  const valueNames = skinValues(skins[0]!.skin).map(([name]) => name);
+  let shown = 0;
+
+  // Shows a skin: a built-in one through its own files, or `skin` drawn over `base`'s. A custom
+  // skin's logos are inline SVGs beside the hidden images, because a strict img-src refuses a
+  // data URL.
+  async function show(base: string, skin?: Skin) {
+    const showing = ++shown;
+    for (const name of valueNames) root.style.removeProperty(name);
+    document.querySelector("#custom-skin-fonts")?.remove();
+    document.querySelector<HTMLLinkElement>("#skin-css")!.href = `/skins/${base}/skin.css`;
+    const icon = document.querySelector<HTMLLinkElement>("#skin-icon")!;
+    const images = document.querySelectorAll<HTMLImageElement>("img[data-skin-image]");
+
+    if (!skin) {
+      document.querySelectorAll("[data-custom-logo]").forEach((svg) => svg.remove());
+      icon.href = `/skins/${base}/favicon.svg`;
+      for (const img of images) {
+        img.style.removeProperty("display");
+        img.src = `/skins/${base}/${img.dataset.skinImage}`;
+      }
+      return;
+    }
+
+    for (const [name, value] of skinValues(skin)) root.style.setProperty(name, value);
+    const fonts = document.createElement("link");
+    fonts.id = "custom-skin-fonts";
+    fonts.rel = "stylesheet";
+    fonts.href = fontsUrl(skin.fonts);
+    document.head.append(fonts);
+
+    const { logoOf, mark } = await logos();
+    // A later call has already drawn something else.
+    if (showing !== shown) return;
+    const logo = logoOf(base);
+    icon.href = dataUrl(logoSvg("favicon.svg", skin, logo, mark));
+    document.querySelectorAll("[data-custom-logo]").forEach((svg) => svg.remove());
+    for (const img of images) {
+      const file = img.dataset.skinImage as LogoFile;
+      if (!LOGO_FILES.includes(file)) continue;
+      const svg = new DOMParser().parseFromString(
+        logoSvg(file, skin, logo, mark),
+        "image/svg+xml",
+      ).documentElement;
+      // The image's class and Astro's scoping attribute carry its size.
+      for (const { name, value } of img.attributes) {
+        if (name === "class" || name.startsWith("data-astro-cid")) svg.setAttribute(name, value);
+      }
+      svg.setAttribute("aria-label", img.alt);
+      svg.dataset.customLogo = "";
+      // Not `hidden`, which the logo's own `display: block` would override.
+      img.style.display = "none";
+      img.after(document.importNode(svg, true));
+    }
+  }
+
+  const showValue = (value: string) => {
+    const { base, own } = resolve(value);
+    return show(base, own?.skin);
+  };
+
+  function remember(value: string) {
+    try {
+      localStorage.setItem("skin", value);
     } catch {
       // Blocked storage only means the choice isn't remembered next visit.
     }
     const url = new URL(location.href);
-    url.searchParams.set("skin", select.value);
+    url.searchParams.set("skin", value);
     history.replaceState(null, "", url);
+  }
+
+  const labelEdit = (value: string) => {
+    editButton.textContent = customNamed(value) ? "Edit" : "Copy and edit";
+  };
+
+  function pick(value: string) {
+    select.value = value;
+    root.dataset.skin = value;
+    labelEdit(value);
+    void showValue(value);
+    remember(value);
+  }
+
+  // The editor. `editing` is the skin being changed: a custom one's id, or none for a copy of a
+  // built-in skin, which saving adds as a new custom skin.
+  let editing: { base: string; letter: string; id?: string } | undefined;
+
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+  const weights = (text: string) =>
+    [...new Set(text.split(/[ ,]+/).filter(Boolean).map(Number))].sort((a, b) => a - b);
+
+  function fill(skin: Skin, name: string) {
+    field("name").value = name;
+    field("head-family").value = skin.fonts.head.family;
+    field("head-weights").value = skin.fonts.head.weights.join(" ");
+    field("body-family").value = skin.fonts.body.family;
+    field("body-weights").value = skin.fonts.body.weights.join(" ");
+    field("heading-weight").value = String(skin.headingWeight);
+    field("button-radius").value = skin.buttonRadius;
+    skin.colors.forEach((group, i) => {
+      field(`color-${i + 1}-name`).value = group.name;
+      for (const shade of SHADES) field(`color-${i + 1}-${shade}`).value = group[shade];
+    });
+    for (const gray of GRAYS) field(`gray-${gray}`).value = skin.grays[gray];
+  }
+
+  // In skin.json's key order, so a downloaded file reads like the others.
+  const read = (): Skin => ({
+    name: field("name").value.trim(),
+    styleGuide: { letter: editing!.letter },
+    fonts: {
+      head: { family: field("head-family").value.trim(), weights: weights(field("head-weights").value) },
+      body: { family: field("body-family").value.trim(), weights: weights(field("body-weights").value) },
+    },
+    headingWeight: Number(field("heading-weight").value),
+    buttonRadius: field("button-radius").value.trim(),
+    colors: [1, 2, 3, 4, 5].map((i) => ({
+      name: field(`color-${i}-name`).value.trim(),
+      ...(Object.fromEntries(SHADES.map((shade) => [shade, field(`color-${i}-${shade}`).value])) as Record<
+        (typeof SHADES)[number],
+        string
+      >),
+    })),
+    grays: Object.fromEntries(GRAYS.map((gray) => [gray, field(`gray-${gray}`).value])) as Skin["grays"],
   });
+
+  function open() {
+    const { base, skin, own } = resolve(select.value);
+    editing = { base, letter: skin.styleGuide.letter, id: own?.id };
+    fill(skin, own ? skin.name : `${skin.name} copy`);
+    deleteButton.hidden = !own;
+    form.hidden = false;
+    editButton.disabled = select.disabled = true;
+  }
+
+  function close() {
+    editing = undefined;
+    form.hidden = true;
+    editButton.disabled = select.disabled = false;
+  }
+
+  const skinFile = (skin: Skin) =>
+    `${JSON.stringify({ $schema: "../skin.schema.json", ...skin }, null, 2)}\n`;
+
+  form.addEventListener("input", () => {
+    if (editing && form.checkValidity()) void show(editing.base, read());
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!editing) return;
+    const skin = read();
+    const { logoOf, mark } = await logos();
+    const saved: CustomSkin = {
+      id: editing.id ?? crypto.randomUUID(),
+      base: editing.base,
+      skin,
+      values: skinValues(skin),
+      fonts: fontsUrl(skin.fonts),
+      favicon: dataUrl(logoSvg("favicon.svg", skin, logoOf(editing.base), mark)),
+    };
+    custom = [...custom.filter((c) => c.id !== saved.id), saved];
+    storeCustom();
+    listCustom();
+    close();
+    pick(`${CUSTOM}${saved.id}`);
+  });
+
+  document.querySelector("#skin-download")!.addEventListener("click", () => {
+    if (!form.reportValidity()) return;
+    const skin = read();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([skinFile(skin)], { type: "application/json" }));
+    link.download = `${
+      skin.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "skin"
+    }.json`;
+    link.click();
+    // Firefox starts the download after click() returns.
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+
+  document.querySelector("#skin-send")!.addEventListener("click", () => {
+    if (!form.reportValidity()) return;
+    const skin = read();
+    const subject = `Skin: ${skin.name}`;
+    location.href = `mailto:${SUBMISSION_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(skinFile(skin))}`;
+  });
+
+  deleteButton.addEventListener("click", () => {
+    if (!editing?.id || !confirm(`Delete ${field("name").value}?`)) return;
+    custom = custom.filter((c) => c.id !== editing!.id);
+    storeCustom();
+    listCustom();
+    close();
+    pick(tester.dataset.defaultSkin!);
+  });
+
+  document.querySelector("#skin-cancel")!.addEventListener("click", () => {
+    close();
+    void showValue(select.value);
+  });
+
+  editButton.addEventListener("click", open);
+  select.addEventListener("change", () => pick(select.value));
+
+  // SkinHead's script has already picked the skin for this visit, and applied a custom one's
+  // values; this draws its logos.
+  listCustom();
+  const initial = customNamed(root.dataset.skin!) ? root.dataset.skin! : resolve(root.dataset.skin!).base;
+  select.value = initial;
+  root.dataset.skin = initial;
+  labelEdit(initial);
+  void showValue(initial);
 </script>

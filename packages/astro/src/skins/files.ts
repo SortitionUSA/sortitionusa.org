@@ -225,6 +225,23 @@ export function nearestGroup(skin: Skin, targetHue: number): number {
 // The hues the vision and mission icons are drawn in: the skin's bluest and reddest dot colors.
 export const ICON_HUES = { vision: 215, mission: 5 };
 
+const iconVariables = (skin: Skin): [name: string, value: string][] => [
+  ["--vision-color", `var(${groupVariable(nearestGroup(skin, ICON_HUES.vision), "dark")})`],
+  ["--mission-color", `var(${groupVariable(nearestGroup(skin, ICON_HUES.mission), "dark")})`],
+];
+
+// Every custom property whose value differs between skins. The rest of a skin's stylesheet —
+// the faded shades, roles and tokens — is written over these names, so setting these on <html>
+// over another skin's stylesheet shows this skin: how the skin tester previews an edited one.
+export const skinValues = (skin: Skin): [name: string, value: string][] => [
+  ...skin.colors.flatMap((group, i) =>
+    SHADES.map((shade): [string, string] => [groupVariable(i + 1, shade), group[shade]]),
+  ),
+  ...GRAYS.map((gray): [string, string] => [`--${gray}`, skin.grays[gray]]),
+  ...iconVariables(skin),
+  ...skinVariables(skin),
+];
+
 // Only custom properties: what an element looks like is written once, over these names,
 // in ../styles/base.css and the components.
 export function skinCss(skin: Skin, tokens: Tokens): string {
@@ -249,8 +266,7 @@ ${groups.join("\n\n")}
 ${GRAYS.map((gray) => `  --${gray}: ${skin.grays[gray]};`).join("\n")}
 
   /* Icons: the skin's bluest and reddest dot colors, for the vision and mission icons */
-  --vision-color: var(${groupVariable(nearestGroup(skin, ICON_HUES.vision), "dark")});
-  --mission-color: var(${groupVariable(nearestGroup(skin, ICON_HUES.mission), "dark")});
+${declarations(iconVariables(skin))}
 
   /* Type and shape */
 ${declarations(skinVariables(skin))}

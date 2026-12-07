@@ -165,6 +165,15 @@ banner and the script that picks a skin before first paint
 `?skin=<slug>` shows a skin, and the last one picked sticks. Each site names
 its own default.
 
+The banner's "Copy and edit" opens an editor over the skin showing, previewed
+as it changes. Saved, an edited skin is kept in that browser's `localStorage`
+and listed under "Your skins": the skin it was copied from, whose stylesheet
+and logo outlines it keeps, with its own values set as custom properties on
+`<html>` (an attribute, which a strict style-src allows) and its logos drawn as
+inline SVG (which a strict img-src allows). So a new heading font doesn't
+redraw the logo's words. The editor downloads the skin as a `skin.json`, or
+opens an email with it, for someone to add to `packages/skins`.
+
 ## Changing any of this
 
 - **A new value** is a token in `tokens.json`, or a field in `skin.json` if

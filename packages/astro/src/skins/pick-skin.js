@@ -21,7 +21,14 @@
   let own;
   const skin = [new URLSearchParams(location.search).get("skin"), saved].find((s) => {
     if (builtIn.includes(s)) return true;
-    own = custom.find((c) => c.id === s && builtIn.includes(c.base));
+    own = custom.find(
+      (c) =>
+        c.id === s &&
+        builtIn.includes(c.base) &&
+        Array.isArray(c.values) &&
+        typeof c.fonts === "string" &&
+        typeof c.favicon === "string",
+    );
     return own;
   });
   if (!skin) return;

@@ -171,7 +171,8 @@ changes. Saved, an edited skin is kept in that browser's `localStorage`
 and listed under "Your skins": the skin it was copied from, whose stylesheet
 and logo outlines it keeps, with its own values set as custom properties on
 `<html>` (an attribute, which a strict style-src allows) and its logos drawn as
-inline SVG (which a strict img-src allows). So a new heading font doesn't
+inline SVG (which a strict img-src allows; its favicon, a data URL, a strict
+img-src may refuse, leaving the tab without one). So a new heading font doesn't
 redraw the logo's words. The editor downloads the skin as a `skin.json`, or
 opens an email with it, for someone to add to `packages/skins`.
 

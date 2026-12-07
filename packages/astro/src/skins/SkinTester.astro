@@ -96,6 +96,8 @@ const { skin: defaultSkin, gallery } = Astro.props;
 </div>
 
 <style>
+  /* Literal values, not tokens: the banner and editor look the same under every skin, so they
+     stay readable whatever a skin being edited does to the tokens. */
   .skin-tester {
     padding: 0.5rem 1rem;
     background: #ffef5c;
@@ -210,12 +212,17 @@ const { skin: defaultSkin, gallery } = Astro.props;
   const byKey = <K extends string>(keys: readonly K[], value: (key: K) => string) =>
     Object.fromEntries(keys.map((key) => [key, value(key)])) as Record<K, string>;
 
-  // Only colors are drawn into the inline logos, so a stored skin with anything else in one is
-  // dropped rather than shown.
+  // A stored skin is checked before it's drawn: its colors go into the inline logos, so one with
+  // anything else in a color is dropped rather than shown.
   const wellFormed = (custom: CustomSkin) => {
     try {
-      const { colors, grays } = custom.skin;
+      const { name, fonts, colors, grays } = custom.skin;
       return (
+        typeof custom.id === "string" &&
+        typeof name === "string" &&
+        [fonts.head, fonts.body].every(
+          (font) => typeof font.family === "string" && Array.isArray(font.weights),
+        ) &&
         skins.some(({ slug }) => slug === custom.base) &&
         colors.length === COLOR_GROUPS.length &&
         [
@@ -258,12 +265,16 @@ const { skin: defaultSkin, gallery } = Astro.props;
 
   let custom = loadCustom();
 
-  function storeCustom() {
+  // Changes the stored skins as they are now, not as this page loaded them, so a skin saved in
+  // another tab since survives. `quiet` is for a change the person didn't ask for.
+  function changeCustom(change: (list: CustomSkin[]) => CustomSkin[], { quiet = false } = {}) {
+    custom = change(loadCustom());
     try {
       localStorage.setItem(CUSTOM_SKINS_STORAGE, JSON.stringify(custom));
     } catch {
-      alert("This browser won't let the page save skins.");
+      if (!quiet) alert("This browser won't let the page save skins.");
     }
+    listCustom();
   }
 
   const customNamed = (value: string) => custom.find((c) => c.id === value);
@@ -452,16 +463,24 @@ const { skin: defaultSkin, gallery } = Astro.props;
     for (const control of toolbar) control.disabled = false;
   }
 
-  const skinFile = (skin: Skin) =>
-    `${JSON.stringify({ $schema: "../skin.schema.json", ...skin }, null, 2)}\n`;
+  const skinJson = (skin: Skin, indent?: number) =>
+    JSON.stringify({ $schema: "../skin.schema.json", ...skin }, null, indent);
 
-  // A color picker fires on every move of its handle, so the preview waits for a pause.
+  // A color picker fires on every move of its handle, so the preview waits for a pause. A font
+  // family waits until the field is left, so a half-typed name isn't asked of Google Fonts.
   let preview: ReturnType<typeof setTimeout> | undefined;
-  form.addEventListener("input", () => {
+  const isFamily = (event: Event) => (event.target as HTMLInputElement).name.endsWith("-family");
+  function schedulePreview() {
     clearTimeout(preview);
     preview = setTimeout(() => {
       if (editing && form.checkValidity()) void show(editing.base, read());
     }, 100);
+  }
+  form.addEventListener("input", (event) => {
+    if (!isFamily(event)) schedulePreview();
+  });
+  form.addEventListener("change", (event) => {
+    if (isFamily(event)) schedulePreview();
   });
 
   form.addEventListener("submit", async (event) => {
@@ -470,9 +489,7 @@ const { skin: defaultSkin, gallery } = Astro.props;
     clearTimeout(preview);
     const [, mark] = await logoOf(editing.base);
     const saved = rendered(editing.id ?? crypto.randomUUID(), editing.base, read(), mark);
-    custom = [...custom.filter((c) => c.id !== saved.id), saved];
-    storeCustom();
-    listCustom();
+    changeCustom((list) => [...list.filter((c) => c.id !== saved.id), saved]);
     close();
     pick(saved.id);
   });
@@ -481,7 +498,7 @@ const { skin: defaultSkin, gallery } = Astro.props;
     if (!form.reportValidity()) return;
     const skin = read();
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([skinFile(skin)], { type: "application/json" }));
+    link.href = URL.createObjectURL(new Blob([`${skinJson(skin, 2)}\n`], { type: "application/json" }));
     const slug = skin.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
@@ -496,14 +513,14 @@ const { skin: defaultSkin, gallery } = Astro.props;
     if (!form.reportValidity()) return;
     const skin = read();
     const subject = encodeURIComponent(`Skin: ${skin.name}`);
-    location.href = `mailto:${SKIN_SUBMISSION_EMAIL}?subject=${subject}&body=${encodeURIComponent(skinFile(skin))}`;
+    // Compact, because some mail apps cut off a mailto link past about 2,000 characters.
+    location.href = `mailto:${SKIN_SUBMISSION_EMAIL}?subject=${subject}&body=${encodeURIComponent(skinJson(skin))}`;
   });
 
   deleteButton.addEventListener("click", () => {
-    if (!editing?.id || !confirm(`Delete ${field("name").value}?`)) return;
-    custom = custom.filter((c) => c.id !== editing!.id);
-    storeCustom();
-    listCustom();
+    const id = editing?.id;
+    if (!id || !confirm(`Delete ${field("name").value}?`)) return;
+    changeCustom((list) => list.filter((c) => c.id !== id));
     close();
     pick(tester.dataset.defaultSkin!);
   });
@@ -527,8 +544,7 @@ const { skin: defaultSkin, gallery } = Astro.props;
   // Re-derive what pick-skin.js reads, so it follows changes to how a skin is rendered.
   if (custom.length) {
     void markFile().then((mark) => {
-      custom = custom.map((c) => rendered(c.id, c.base, c.skin, mark));
-      storeCustom();
+      changeCustom((list) => list.map((c) => rendered(c.id, c.base, c.skin, mark)), { quiet: true });
     });
   }
 </script>

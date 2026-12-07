@@ -42,6 +42,15 @@ state() {
 
 migrate() {
 	needs=$(state)
+	# Anything but the three answers stops the container: taken for "update",
+	# it would run update.php, and sign every editor out, on every start.
+	case "$needs" in
+	install | update | current) ;;
+	*)
+		echo "wiki-start: start-state.php answered \"$needs\", not install, update or current." >&2
+		return 1
+		;;
+	esac
 	if [ "$needs" = install ]; then
 		echo "wiki-start: the database is empty; installing MediaWiki."
 		# install.php refuses to run beside a LocalSettings.php, and writes

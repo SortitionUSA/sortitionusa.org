@@ -45,8 +45,15 @@ one named instance in `src/index.ts`), because a start may update the schema;
 the old and new overlap only while a deploy hands over. `update.php` runs once
 per image (its stamp is recorded in the `updatelog` table), not on every cold
 start, because it ends by emptying the object cache: a deploy that changes
-the image logs every editor out, and nothing else does. A failed install or
-update stops the container, and the next request tries again.
+the image logs every editor out, and nothing else does. That check reads the
+database in one PHP run (`container/start-state.php`), at the lowest CPU
+priority, and tries for over a minute before it gives up, since a cold
+container's first connection can fail while the database wakes. A failed
+install or update stops the container, and the next request tries again.
+
+A cold start compiles no PHP: the image is built with all of it compiled into
+opcache's file cache (`container/opcache.ini`, `container/warm-opcache.php`),
+which a container reads instead.
 
 ## Caching
 

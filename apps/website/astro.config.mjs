@@ -4,7 +4,7 @@ import process from "node:process";
 import { URL, fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import cloudflare from "@astrojs/cloudflare";
-import { chapterOrigin, wikiOrigin } from "./build-vars.mjs";
+import { chapterOrigin, emails, wikiOrigin } from "./build-vars.mjs";
 
 const MEDIA = fileURLToPath(new URL("../../packages/database/media/", import.meta.url));
 
@@ -48,6 +48,12 @@ export default defineConfig({
     define: {
       "import.meta.env.CHAPTER_ORIGIN": JSON.stringify(chapterOrigin(process.env.CLOUDFLARE_ENV)),
       "import.meta.env.WIKI_ORIGIN": JSON.stringify(wikiOrigin(process.env.CLOUDFLARE_ENV)),
+      ...Object.fromEntries(
+        Object.entries(emails(process.env.CLOUDFLARE_ENV)).map(([name, address]) => [
+          `import.meta.env.${name}`,
+          JSON.stringify(address),
+        ]),
+      ),
     },
     resolve: { dedupe: ["astro"] },
     // Vite's dev server reads only inside this project unless told otherwise, and the pages

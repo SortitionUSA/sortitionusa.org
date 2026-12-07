@@ -15,6 +15,7 @@ const PAGES = [
   "/donate",
   "/code-of-conduct",
   "/privacy-policy",
+  "/contact",
   "/members/connect",
   "/members/calendar",
   "/members/resources",

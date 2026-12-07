@@ -4,6 +4,9 @@ import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 
+const board = import.meta.env.BOARD_EMAIL;
+const director = import.meta.env.EXECUTIVE_DIRECTOR_EMAIL;
+
 // How the organization is governed and how a member raises a concern, from the Squarespace
 // site's /member-welcome.
 ---
@@ -19,12 +22,10 @@ import Link from "@sortitionusa/astro/components/Link.astro";
     </p>
     <ul>
       <li>
-        Email the board at <Link href="mailto:board@sortitionusa.org">board@sortitionusa.org</Link>
+        Email the board at <Link href={`mailto:${board}`}>{board}</Link>
       </li>
       <li>
-        Email the executive director at <Link href="mailto:executivedirector@sortitionusa.org"
-          >executivedirector@sortitionusa.org</Link
-        >
+        Email the executive director at <Link href={`mailto:${director}`}>{director}</Link>
       </li>
       <li><Link href="https://calendly.com/leonorasc/meeting">Request a meeting</Link></li>
     </ul>

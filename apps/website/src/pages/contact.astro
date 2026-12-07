@@ -200,11 +200,15 @@ const invalid = (field: ContactField) =>
   const dot = document.querySelector<SVGSVGElement>(".contact-intro.sent .contact-dot");
   const go = dot?.querySelector<SVGAnimationElement>("#contact-dot-go");
   if (dot && go) {
-    go.beginElement();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      go.beginElement();
       dot.setCurrentTime(dot.getCurrentTime() + 10);
     } else {
-      dot.classList.add("going");
+      // A second's pause first, so the thanks reads before the dot moves.
+      setTimeout(() => {
+        go.beginElement();
+        dot.classList.add("going");
+      }, 1000);
     }
   }
 </script>

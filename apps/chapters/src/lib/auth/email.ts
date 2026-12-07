@@ -1,6 +1,21 @@
 import { escapeHtml } from "@sortitionusa/astro/html";
 import { styleValue } from "../../theme/tokens";
 
+/** What sending a magic link needs from the environment (wrangler.jsonc's vars and secrets). */
+export interface EmailEnv {
+  RESEND_API_KEY: string;
+  RESEND_FROM_EMAIL: string;
+  RESEND_FROM_NAME: string;
+  /**
+   * Optional: set where an environment names a mailbox someone reads (staging
+   * does), left unset elsewhere rather than pointed at an address that bounces.
+   * The From address is a no-reply on a domain that need not accept mail at
+   * all (sortitionusa.dev publishes no MX), so replying to it fails silently
+   * from the sender's point of view.
+   */
+  RESEND_REPLY_TO_EMAIL?: string;
+}
+
 export interface MagicLinkEmailOptions {
   link: string;
   purpose: "login" | "signup";

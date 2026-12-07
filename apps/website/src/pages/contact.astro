@@ -58,14 +58,10 @@ if (Astro.request.method === "POST") {
       const [saved, mailed] = await Promise.allSettled([
         saveContact(env.DB, values),
         secrets.RESEND_API_KEY
-          ? sendEmail(
-              {
-                RESEND_API_KEY: secrets.RESEND_API_KEY,
-                RESEND_FROM_EMAIL: env.RESEND_FROM_EMAIL,
-                RESEND_FROM_NAME: env.RESEND_FROM_NAME,
-              },
-              contactEmail(values, env.CONTACT_TO_EMAIL),
-            )
+          ? sendEmail(secrets.RESEND_API_KEY, {
+              from: { name: env.RESEND_FROM_NAME, address: env.RESEND_FROM_EMAIL },
+              ...contactEmail(values, env.CONTACT_TO_EMAIL),
+            })
           : Promise.reject(new Error("No RESEND_API_KEY")),
       ]);
       if (saved.status === "rejected") console.error("Couldn't keep a contact message", saved.reason);

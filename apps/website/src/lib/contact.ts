@@ -2,7 +2,7 @@
 // checking it came from a person, keeping it in the database and emailing it to the
 // organization. Each environment's addresses and keys are vars and secrets in wrangler.jsonc.
 
-import type { SendEmailInput } from "@sortitionusa/astro/email/send";
+import type { Email } from "@sortitionusa/astro/email/send";
 import { escapeHtml } from "@sortitionusa/astro/html";
 import { EMAIL_ADDRESS } from "./emailAddress.mjs";
 
@@ -98,7 +98,7 @@ export async function markEmailed(db: D1Database, id: number): Promise<void> {
 const oneLine = (value: string) => value.replace(/[\u0000-\u001F\u007F-\u009F]+/g, " ").trim();
 
 /** The email a message becomes: to the organization, replying to the sender. */
-export function contactEmail(message: ContactMessage, to: string): SendEmailInput {
+export function contactEmail(message: ContactMessage, to: string): Omit<Email, "from"> {
   const name = oneLine(`${message.firstName} ${message.lastName}`);
   const header = [
     `From: ${name} <${message.email}>`,

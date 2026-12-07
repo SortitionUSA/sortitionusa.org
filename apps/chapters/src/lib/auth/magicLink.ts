@@ -8,8 +8,8 @@ import {
 import { isEmailBlocked } from "../db/revocations";
 import { findOrCreateUser, getUserByEmail, markUserLoggedIn } from "../db/users";
 import type { MagicLinkPurpose, UserRow } from "../db/types";
-import { sendEmail, type EmailEnv } from "@sortitionusa/astro/email/send";
-import { magicLinkEmailHtml, magicLinkEmailText } from "./email";
+import { sendEmail } from "@sortitionusa/astro/email/send";
+import { magicLinkEmailHtml, magicLinkEmailText, type EmailEnv } from "./email";
 import { generateToken, hashToken } from "./tokens";
 
 export interface RequestMagicLinkInput {
@@ -100,8 +100,10 @@ export async function requestMagicLink(
       chapterName: input.chapterName,
       acceptsMarketing: input.purpose === "signup" && input.acceptsMarketing === true,
     };
-    await sendEmail(env, {
+    await sendEmail(env.RESEND_API_KEY, {
+      from: { name: env.RESEND_FROM_NAME, address: env.RESEND_FROM_EMAIL },
       to: normalizedEmail,
+      replyTo: env.RESEND_REPLY_TO_EMAIL,
       subject: input.purpose === "signup" ? "Confirm your sign-up" : "Your login link",
       html: magicLinkEmailHtml(body),
       text: magicLinkEmailText(body),

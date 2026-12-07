@@ -51,13 +51,13 @@ describe("readContact", () => {
 });
 
 describe("contactEmail", () => {
-  const to = { to: "office@example.org", fromEmail: "no-reply@example.org", fromName: 'Site "test"' };
+  const to = "office@example.org";
 
   it("replies to the sender and names them in the subject", () => {
     const email = contactEmail(readContact(form(filled)).values, to);
-    expect(email.reply_to).toBe("ada@example.com");
+    expect(email.to).toBe("office@example.org");
+    expect(email.replyTo).toBe("ada@example.com");
     expect(email.subject).toBe("Contact form: Ada Lovelace");
-    expect(email.from).toBe('"Site \\"test\\"" <no-reply@example.org>');
     expect(email.text).toContain("How do I start a chapter?");
     expect(email.text).not.toContain("Phone:");
   });

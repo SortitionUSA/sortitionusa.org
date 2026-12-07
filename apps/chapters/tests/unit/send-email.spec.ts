@@ -1,11 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatFromHeader, sendEmail, type EmailEnv } from "../../src/lib/auth/email";
-
-const BASE_ENV: EmailEnv = {
-  RESEND_API_KEY: "re_test",
-  RESEND_FROM_EMAIL: "no-reply@sortitionusa.dev",
-  RESEND_FROM_NAME: "Sortition USA (staging)",
-};
+import { formatFromHeader, sendEmail } from "@sortitionusa/astro/email/send";
 
 /** Captures the JSON body of the single request sendEmail() makes. */
 function stubResend(response = new Response("{}", { status: 200 })) {
@@ -18,7 +12,13 @@ function stubResend(response = new Response("{}", { status: 200 })) {
   };
 }
 
-const message = { to: "someone@example.com", subject: "Your login link", html: "<p>hi</p>", text: "hi" };
+const message = {
+  from: { name: "Sortition USA (staging)", address: "no-reply@sortitionusa.dev" },
+  to: "someone@example.com",
+  subject: "Your login link",
+  html: "<p>hi</p>",
+  text: "hi",
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -27,7 +27,7 @@ afterEach(() => {
 describe("sendEmail", () => {
   it("sends both bodies, so the message isn't HTML-only", async () => {
     const body = stubResend();
-    await sendEmail(BASE_ENV, message);
+    await sendEmail("re_test", message);
 
     // An HTML-only transactional mail is scored as spam on that alone. The
     // text part is not decoration: it is what a filter (and a text-only
@@ -37,14 +37,14 @@ describe("sendEmail", () => {
 
   it("names the environment in the From header", async () => {
     const body = stubResend();
-    await sendEmail(BASE_ENV, message);
+    await sendEmail("re_test", message);
 
     expect(body().from).toBe('"Sortition USA (staging)" <no-reply@sortitionusa.dev>');
   });
 
-  it("omits reply_to entirely when no mailbox is configured", async () => {
+  it("omits reply_to entirely when the message names none", async () => {
     const body = stubResend();
-    await sendEmail(BASE_ENV, message);
+    await sendEmail("re_test", message);
 
     // Sending `reply_to: undefined` would be dropped by JSON.stringify, but
     // sending "" would set a Reply-To header to nothing — worse than having
@@ -52,11 +52,22 @@ describe("sendEmail", () => {
     expect(body()).not.toHaveProperty("reply_to");
   });
 
-  it("points replies at the configured mailbox when there is one", async () => {
+  it("points replies where the message says", async () => {
     const body = stubResend();
-    await sendEmail({ ...BASE_ENV, RESEND_REPLY_TO_EMAIL: "hello@sortitionusa.org" }, message);
+    await sendEmail("re_test", { ...message, replyTo: "hello@sortitionusa.org" });
 
     expect(body().reply_to).toBe("hello@sortitionusa.org");
+  });
+
+  it("drops control characters from the subject and Reply-To", async () => {
+    const body = stubResend();
+    await sendEmail("re_test", {
+      ...message,
+      replyTo: "ada@example.com\r\nBcc: x@y.z",
+      subject: "Hi\r\nBcc: x@y.z",
+    });
+
+    expect(body()).toMatchObject({ reply_to: "ada@example.comBcc: x@y.z", subject: "HiBcc: x@y.z" });
   });
 
   it("throws on a non-2xx so a misconfigured sender surfaces", async () => {
@@ -65,7 +76,7 @@ describe("sendEmail", () => {
     // requestMagicLink() catches this and returns normally on purpose; the
     // throw is what puts the reason in the logs rather than losing the mail
     // silently.
-    await expect(sendEmail(BASE_ENV, message)).rejects.toThrow(/403/);
+    await expect(sendEmail("re_test", message)).rejects.toThrow(/403/);
   });
 });
 

@@ -1,5 +1,6 @@
 import type { BlockNode, InlineNode, ListItemNode, Mark, ParagraphNode, RichTextDoc } from "./schema";
 import { isAllowedHref } from "./schema";
+import { escapeHtml } from "@sortitionusa/astro/html";
 
 /**
  * Turns a validated document into HTML.
@@ -14,15 +15,6 @@ import { isAllowedHref } from "./schema";
  * row written by an older build (or edited out-of-band in the database) still
  * cannot emit a `javascript:` URL.
  */
-
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 function renderMarksOpen(marks: Mark[] | undefined): string {
   if (!marks) return "";

@@ -2,6 +2,8 @@
 // checking it came from a person, keeping it in the database and emailing it to the
 // organization. Each environment's addresses and keys are vars and secrets in wrangler.jsonc.
 
+import { EMAIL_ADDRESS } from "./emailAddress.mjs";
+
 export interface ContactMessage {
   firstName: string;
   lastName: string;
@@ -23,9 +25,6 @@ export const LIMITS: Record<ContactField, number> = {
 };
 
 const REQUIRED: ContactField[] = ["firstName", "lastName", "email", "message"];
-
-// The same rough test a browser's type="email" makes: something, an @, something with a dot.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** What a sent form holds, trimmed, and what's wrong with it, by field; none wrong is `{}`. */
 export function readContact(form: FormData): {
@@ -50,7 +49,7 @@ export function readContact(form: FormData): {
   for (const field of REQUIRED) {
     if (!values[field]) errors[field] = "This is required.";
   }
-  if (values.email && !errors.email && !EMAIL.test(values.email)) {
+  if (values.email && !errors.email && !EMAIL_ADDRESS.test(values.email)) {
     errors.email = "Enter an email address, like name@example.com.";
   }
   return { values, errors };
@@ -109,22 +108,17 @@ export function contactEmail(
   { to, fromEmail, fromName }: { to: string; fromEmail: string; fromName: string },
 ) {
   const name = oneLine(`${message.firstName} ${message.lastName}`);
-  const lines = [
+  const header = [
     `From: ${name} <${message.email}>`,
     ...(message.phone ? [`Phone: ${oneLine(message.phone)}`] : []),
-    "",
-    message.message,
   ];
   return {
     from: `"${oneLine(fromName).replace(/[\\"]/g, (char) => `\\${char}`)}" <${oneLine(fromEmail)}>`,
     to,
     reply_to: oneLine(message.email),
     subject: `Contact form: ${name}`,
-    text: `${lines.join("\n")}\n\nSent from the contact form. Reply to answer ${name}.`,
-    html: `<p>${lines
-      .slice(0, message.phone ? 2 : 1)
-      .map(escapeHtml)
-      .join("<br>")}</p>${message.message
+    text: `${[...header, "", message.message].join("\n")}\n\nSent from the contact form. Reply to answer ${name}.`,
+    html: `<p>${header.map(escapeHtml).join("<br>")}</p>${message.message
       .split(/\n{2,}/)
       .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br>")}</p>`)
       .join("")}<p>Sent from the contact form. Reply to answer ${escapeHtml(name)}.</p>`,

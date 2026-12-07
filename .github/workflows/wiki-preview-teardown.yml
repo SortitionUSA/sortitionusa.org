@@ -1,0 +1,50 @@
+# Deletes a pull request's wiki preview when it closes: its Worker, its
+# container application and its database (apps/wiki/README.md, "Previews").
+#
+# A pull request that closes without this running, or a run that fails, is
+# left for wiki-preview-sweep.yml.
+name: Wiki · Tear down a preview
+
+on:
+  pull_request:
+    types: [closed]
+    # Every pull request, not filtered by path: one whose final diff no longer
+    # touches the wiki may still have had a preview. For one that never did,
+    # this finds nothing and deletes nothing.
+
+permissions:
+  contents: read
+
+# Shares wiki-pull-request.yml's group, so a close that lands mid-deploy waits
+# for it, rather than deleting first and leaving the deploy to land after.
+concurrency:
+  group: wiki-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: apps/wiki
+
+jobs:
+  teardown:
+    name: Delete the preview
+    # Forks never got a preview, and Dependabot's pull requests none of their
+    # own (wiki-pull-request.yml). Its author, not github.actor: that is
+    # whoever closed it.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: wiki-preview
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WIKI_DB_HOST: ${{ vars.WIKI_DB_HOST }}
+      WIKI_DB_PORT: ${{ vars.WIKI_DB_PORT }}
+      WIKI_PREVIEW_USER: ${{ vars.WIKI_PREVIEW_USER }}
+      WIKI_PREVIEW_PASSWORD: ${{ secrets.WIKI_PREVIEW_PASSWORD }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - run: scripts/delete-previews.sh "$PR"

@@ -28,6 +28,10 @@ persist goes in the database (MariaDB Cloud) or, one day, R2 — never on disk.
   `scripts/site-skin.mjs`, which the image runs (README.md, "The site's
   look"). Change the look there or in `packages/`, never through
   `MediaWiki:Common.css` or `Common.js` on the wiki.
+- **A preview's database is a cleaned copy of staging's.** An extension or
+  an upgrade that adds a table or column holding something of a person's —
+  an address, an email, a token, a preference — adds it to
+  `preview/clean.sql` too (README.md, "Previews").
 - **The image is built from the repository's root,** to read `packages/`. A
   file the image reads has to be let in by the root's `.dockerignore`.
 

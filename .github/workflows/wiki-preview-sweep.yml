@@ -1,0 +1,68 @@
+# Deletes every wiki preview with no open pull request behind it.
+#
+# wiki-preview-teardown.yml handles the ordinary case, but only on an event:
+# a run that failed, or a preview whose deploy stopped half way, would
+# otherwise stay — a container application and a database on the staging
+# server each. This asks the opposite question once a week: what is open is
+# what survives.
+#
+# `schedule` only runs from the default branch, so this does nothing until it
+# is merged.
+name: Wiki · Sweep abandoned previews
+
+on:
+  schedule:
+    # Monday, early, beside chapters' and the website's sweeps.
+    - cron: "37 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: wiki-preview-sweep
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: apps/wiki
+
+jobs:
+  sweep:
+    name: Delete previews with no open pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: wiki-preview
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      WIKI_DB_HOST: ${{ vars.WIKI_DB_HOST }}
+      WIKI_DB_PORT: ${{ vars.WIKI_DB_PORT }}
+      WIKI_PREVIEW_USER: ${{ vars.WIKI_PREVIEW_USER }}
+      WIKI_PREVIEW_PASSWORD: ${{ secrets.WIKI_PREVIEW_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Previews first, then what is open: a pull request opened in between
+      # is open by the time it is looked for, and one whose preview appears
+      # in between isn't listed, so the sweep never deletes a preview that
+      # was wanted when it ran. `pipefail` matters: a failed listing of pull
+      # requests would otherwise read as none open, and delete them all.
+      - name: Delete previews with no open pull request
+        run: |
+          set -euo pipefail
+          previews=$(scripts/delete-previews.sh list)
+          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 \
+            --json number --jq '.[].number')
+          abandoned=$(comm -23 <(sort <<< "$previews") <(sort <<< "$open") | sort -n)
+          echo "Previews: ${previews//$'\n'/ }"
+          echo "Open: ${open//$'\n'/ }"
+          if [ -z "$abandoned" ]; then
+            echo "Every preview has an open pull request."
+            exit 0
+          fi
+          # shellcheck disable=SC2086 # one number per word
+          scripts/delete-previews.sh $abandoned

@@ -21,7 +21,7 @@
     "lint": "prettier --check .",
     "lint:fix": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "ci": "npm run lint && npm run typecheck && npm run dry-run -- --env staging && npm run dry-run -- --env production",
+    "ci": "npm run lint && npm run typecheck && npm run dry-run -- --env staging && npm run dry-run -- --env production && npm run dry-run -- --env preview",
     "dry-run": "wrangler deploy --dry-run --containers-rollout none"
   },
   "allowScripts": {

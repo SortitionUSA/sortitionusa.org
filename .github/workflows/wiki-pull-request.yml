@@ -1,14 +1,18 @@
-# Validates every pull request that touches the wiki. There is no preview: a
-# preview would need a database of its own, and the image it would run is the
-# one the smoke test has already installed and loaded.
+# Validates every pull request that touches the wiki, and once that passes,
+# deploys a preview of it: a Worker and container of its own, wiki-pr-<number>,
+# running from its own database, a cleaned copy of staging's. See
+# apps/wiki/README.md, "Previews".
 name: Wiki · Pull request
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+# wiki-preview-teardown.yml joins the group, so a close waits for a deploy
+# rather than tearing down first and being deployed to after. A cancelled
+# deploy is safe: a copy cut off part way is made again on the next run.
 concurrency:
-  group: wiki-pull-request-${{ github.event.pull_request.number }}
+  group: wiki-preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
@@ -38,7 +42,7 @@ jobs:
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
-            echo "Nothing the wiki builds from changed; skipping its validation."
+            echo "Nothing the wiki builds from changed; skipping its validation and preview."
           fi
 
   validate:
@@ -47,10 +51,171 @@ jobs:
     if: needs.changes.outputs.app == 'true'
     uses: ./.github/workflows/_wiki-validate.yml
 
+  preview:
+    name: Deploy preview
+    needs: validate
+    # A fork's run has no Cloudflare token or database login, and nor has
+    # Dependabot's, which gets no environment's secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: wiki-preview
+      url: ${{ steps.names.outputs.url }}
+    defaults:
+      run:
+        working-directory: apps/wiki
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+      # Through the environment rather than interpolated into the scripts
+      # below, which is the difference between a branch name and a branch name
+      # that runs commands.
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      PR: ${{ github.event.pull_request.number }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      WIKI_DB_HOST: ${{ vars.WIKI_DB_HOST }}
+      WIKI_DB_PORT: ${{ vars.WIKI_DB_PORT }}
+      WIKI_STAGING_DB_NAME: ${{ vars.WIKI_STAGING_DB_NAME }}
+      WIKI_COPY_USER: ${{ vars.WIKI_COPY_USER }}
+      WIKI_COPY_PASSWORD: ${{ secrets.WIKI_COPY_PASSWORD }}
+      WIKI_PREVIEW_USER: ${{ vars.WIKI_PREVIEW_USER }}
+      WIKI_PREVIEW_PASSWORD: ${{ secrets.WIKI_PREVIEW_PASSWORD }}
+      WIKI_SECRET_KEY: ${{ secrets.WIKI_SECRET_KEY }}
+      WIKI_OIDC_CLIENT_SECRET: ${{ secrets.WIKI_OIDC_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the environment is set up
+        run: |
+          set -euo pipefail
+          for name in WIKI_DB_HOST WIKI_DB_PORT WIKI_STAGING_DB_NAME WIKI_COPY_USER WIKI_COPY_PASSWORD \
+                      WIKI_PREVIEW_USER WIKI_PREVIEW_PASSWORD WIKI_SECRET_KEY WIKI_OIDC_CLIENT_SECRET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The GitHub Environment 'wiki-preview' has no $name. See apps/wiki/README.md, 'Previews'."
+              exit 1
+            fi
+          done
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: apps/wiki/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/wiki/package-lock.json
+
+      - run: npm ci
+
+      # The branch's prefix is chapters' (apps/chapters/scripts/preview-alias.mjs,
+      # with chapters' preview Worker's name), so the wiki sits beside the
+      # chapters preview it signs in to: <alias>--wiki and <alias>--chapters.
+      - name: Work out the names
+        id: names
+        run: |
+          set -euo pipefail
+          alias=$(node ../chapters/scripts/preview-alias.mjs "$HEAD_REF" chapters-preview)
+          website_alias=$(node ../chapters/scripts/preview-alias.mjs "$HEAD_REF" website-preview)
+          {
+            echo "prefix=$alias--"
+            echo "website_alias=$website_alias"
+            echo "host=$alias--wiki.sortitionusa-previews.dev"
+            echo "url=https://$alias--wiki.sortitionusa-previews.dev"
+          } >> "$GITHUB_OUTPUT"
+
+      # The host is the branch's, and one Worker's route at a time: another
+      # pull request from the same branch, or from one whose name makes the
+      # same alias, may hold it. A closed one's preview is left over, and
+      # goes; an open one keeps it, and this pull request goes without a
+      # preview rather than failing its checks.
+      - name: Check the host is free
+        id: host
+        env:
+          ROUTE: ${{ steps.names.outputs.host }}/*
+        run: |
+          set -euo pipefail
+          call() { curl -sS --fail-with-body -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"; }
+          zone=$(call "https://api.cloudflare.com/client/v4/zones?name=sortitionusa-previews.dev" | jq -er '.result[0].id')
+          owner=$(call "https://api.cloudflare.com/client/v4/zones/$zone/workers/routes" \
+            | jq -er --arg route "$ROUTE" '[.result[] | select(.pattern == $route) | .script][0] // ""')
+          other=$(sed -n 's/^wiki-pr-\([1-9][0-9]*\)$/\1/p' <<< "$owner")
+          if [ -n "$owner" ] && [ "$owner" != "wiki-pr-$PR" ] && [ -z "$other" ]; then
+            echo "::error::$ROUTE belongs to $owner, which isn't a wiki preview."
+            exit 1
+          fi
+          if [ -n "$other" ] && [ "$other" != "$PR" ]; then
+            if [ "$(gh pr view "$other" --repo "$GITHUB_REPOSITORY" --json state --jq .state)" = OPEN ]; then
+              echo "::warning::Pull request #$other's wiki preview is at $ROUTE, so this one gets none. Its branch name makes the same preview alias as this one's."
+              echo "free=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            scripts/delete-previews.sh "$other"
+          fi
+          echo "free=true" >> "$GITHUB_OUTPUT"
+
+      # Unique placeholders rather than structural edits, so none can silently
+      # match something else; see the preview environment in wrangler.jsonc.
+      - name: Point the preview environment at this pull request
+        if: steps.host.outputs.free == 'true'
+        env:
+          PREFIX: ${{ steps.names.outputs.prefix }}
+          WEBSITE_ALIAS: ${{ steps.names.outputs.website_alias }}
+        run: |
+          set -euo pipefail
+          for placeholder in replace-pr-number REPLACE_PER_BRANCH-- REPLACE_WITH_WEBSITE_ALIAS; do
+            grep -q -- "$placeholder" wrangler.jsonc
+          done
+          sed -i -e "s/replace-pr-number/$PR/g" -e "s/REPLACE_PER_BRANCH--/$PREFIX/g" \
+            -e "s/REPLACE_WITH_WEBSITE_ALIAS/$WEBSITE_ALIAS/g" wrangler.jsonc
+
+      # Once per pull request: later pushes keep what was edited in it.
+      - name: Make the preview's database
+        if: steps.host.outputs.free == 'true'
+        run: scripts/preview-database.sh create "$PR"
+
+      # The database and its login are the Worker's secrets, as staging's and
+      # production's are, through a file in the runner's temporary directory
+      # that is gone when the step ends. Builds the image, pushes it and rolls
+      # the container out, as a staging deploy does.
+      - name: Deploy the preview
+        if: steps.host.outputs.free == 'true'
+        run: |
+          set -euo pipefail
+          secrets="$RUNNER_TEMP/wiki-preview-secrets.json"
+          trap 'rm -f "$secrets"' EXIT
+          jq -n --arg server "$WIKI_DB_HOST:$WIKI_DB_PORT" --arg name "wiki_pr_$PR" '{
+            WIKI_DB_SERVER: $server,
+            WIKI_DB_NAME: $name,
+            WIKI_DB_USER: env.WIKI_PREVIEW_USER,
+            WIKI_DB_PASSWORD: env.WIKI_PREVIEW_PASSWORD,
+            WIKI_SECRET_KEY: env.WIKI_SECRET_KEY,
+            WIKI_OIDC_CLIENT_SECRET: env.WIKI_OIDC_CLIENT_SECRET
+          }' > "$secrets"
+          npx wrangler deploy --env preview --secrets-file "$secrets"
+
+      - name: Summarise
+        if: steps.host.outputs.free == 'true'
+        env:
+          URL: ${{ steps.names.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          {
+            echo "### Wiki preview deployed"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| URL | $URL |"
+            echo "| Worker | \`wiki-pr-$PR\` |"
+            echo "| Database | \`wiki_pr_$PR\` |"
+            echo "| Commit | \`$SHA\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # The check main's branch protection requires; see README.md.
   result:
     name: Wiki checks
-    needs: [changes, validate]
+    needs: [changes, validate, preview]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2

@@ -43,6 +43,54 @@
         "WEBSITE_ORIGIN": "https://sortitionusa.dev",
       },
     },
+    // One Worker per pull request, each with a container and a database of
+    // its own: containers roll out only with a deploy, so a preview can't be
+    // an uploaded version of one Worker as chapters' are. Before deploying,
+    // wiki-pull-request.yml puts the pull request's number in place of
+    // replace-pr-number, the branch's prefix — the one chapters' preview of it
+    // has — in place of REPLACE_PER_BRANCH--, and the website preview's alias
+    // in place of REPLACE_WITH_WEBSITE_ALIAS; the placeholders keep a dry run
+    // resolvable. The database and its login are the deploy's secrets
+    // (README.md, "Previews").
+    "preview": {
+      "name": "wiki-pr-replace-pr-number",
+      // More specific than chapters-preview-router's
+      // `*.sortitionusa-previews.dev/*`, so this branch's wiki host reaches
+      // this Worker rather than the router.
+      "routes": [
+        {
+          "pattern": "REPLACE_PER_BRANCH--wiki.sortitionusa-previews.dev/*",
+          "zone_name": "sortitionusa-previews.dev",
+        },
+      ],
+      "containers": [
+        {
+          // Named for the pull request: wrangler would otherwise name it
+          // from the environment, and every preview would share one.
+          "name": "wiki-pr-replace-pr-number",
+          "class_name": "Wiki",
+          "image": "./Dockerfile",
+          // The repository's root, for packages/ (Dockerfile, /.dockerignore).
+          "image_build_context": "../..",
+          "instance_type": "basic",
+          // One at a time: see src/index.ts.
+          "max_instances": 1,
+        },
+      ],
+      "durable_objects": { "bindings": [{ "name": "WIKI", "class_name": "Wiki" }] },
+      "vars": {
+        "DEPLOYMENT": "preview",
+        "WIKI_SERVER": "https://REPLACE_PER_BRANCH--wiki.sortitionusa-previews.dev",
+        // The same branch's chapters preview, whose client this wiki is
+        // (apps/chapters, WIKI_ORIGIN in its wrangler.jsonc). It exists only
+        // if the branch changes something chapters builds from; otherwise
+        // nobody can sign in, and the wiki is read-only.
+        "WIKI_OIDC_ISSUER": "https://REPLACE_PER_BRANCH--chapters.sortitionusa-previews.dev",
+        "RESEND_FROM_EMAIL": "no-reply@sortitionusa-previews.dev",
+        // The same branch's website preview, as chapters' preview links to.
+        "WEBSITE_ORIGIN": "https://REPLACE_WITH_WEBSITE_ALIAS-website-preview.sortition-usa.workers.dev",
+      },
+    },
     "production": {
       "name": "wiki",
       // More specific than chapters' `*.sortitionusa.org/*`, as staging's is

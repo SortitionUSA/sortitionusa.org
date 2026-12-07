@@ -1,8 +1,8 @@
 #!/bin/sh
 # Builds the image, installs it against an empty database as staging's first
 # start will, starts it again as every cold start after that does, and checks
-# each time that a page renders and the installer is gone. Leaves nothing
-# behind.
+# each time that a page renders and the installer is gone; then makes a
+# preview's database from it. Leaves nothing behind.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -59,3 +59,30 @@ if [ "$(compose logs wiki 2>&1 | grep -c "Purging caches")" -ne 1 ]; then
   exit 1
 fi
 check_pages
+
+# What a preview's first deploy does with staging's database
+# (scripts/preview-database.sh), here with this one, as the two users
+# scripts/create-preview-user.sh makes, so preview/clean.sql meets this
+# image's schema. The image makes the root password and logs it.
+echo "A preview's database: copying and cleaning…"
+root_password=$(compose logs database 2>&1 | sed -n 's/.*GENERATED ROOT PASSWORD: *//p' | head -n 1)
+root() { compose exec -T -e MYSQL_PWD="$root_password" database mariadb --user root --batch --skip-column-names "$@"; }
+root <<'SQL'
+CREATE USER wiki_preview_copy IDENTIFIED BY 'local-only';
+GRANT SELECT ON wiki.* TO wiki_preview_copy;
+CREATE USER wiki_preview IDENTIFIED BY 'local-only';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP,
+      CREATE TEMPORARY TABLES, LOCK TABLES
+  ON `wiki\_pr\_%`.* TO wiki_preview;
+UPDATE wiki.user SET user_email = 'someone@example.com';
+SQL
+WIKI_DB_HOST=database WIKI_DB_PORT=3306 WIKI_DB_SSL=false WIKI_DB_NETWORK="${project}_default" \
+  WIKI_STAGING_DB_NAME=wiki WIKI_COPY_USER=wiki_preview_copy WIKI_COPY_PASSWORD=local-only \
+  WIKI_PREVIEW_USER=wiki_preview WIKI_PREVIEW_PASSWORD=local-only \
+  scripts/preview-database.sh create 1
+left=$(echo "SELECT COUNT(*) FROM page; SELECT COUNT(*) FROM user WHERE user_email <> ''" | root wiki_pr_1 | paste -sd ' ')
+if [ "$left" != "1 0" ]; then
+  echo "The preview's copy has pages and emailed users '$left', not '1 0'." >&2
+  exit 1
+fi
+echo "The copy has its page and no email."

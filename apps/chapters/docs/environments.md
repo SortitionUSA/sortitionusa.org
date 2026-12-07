@@ -35,7 +35,7 @@ Each deployed Worker resolves these at runtime:
 | `RESEND_FROM_NAME`        | var        | `wrangler.jsonc`; names the environment                        |
 | `RESEND_REPLY_TO_EMAIL`   | var        | optional; set in staging, unset elsewhere                      |
 | `RESEND_API_KEY`          | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc`    |
-| `WIKI_ORIGIN`             | var        | `wrangler.jsonc`, staging and production only                  |
+| `WIKI_ORIGIN`             | var        | `wrangler.jsonc`; not set locally                              |
 | `WIKI_OIDC_CLIENT_SECRET` | secret     | by hand, the same value as the wiki's; see below               |
 | `SQUARESPACE_API_KEY`     | secret     | by hand; required in production, optional elsewhere; see below |
 
@@ -50,6 +50,11 @@ Each deployed Worker resolves these at runtime:
 > printf '%s' "$secret" | npx wrangler secret put WIKI_OIDC_CLIENT_SECRET --env staging
 > printf '%s' "$secret" | (cd ../wiki && npx wrangler secret put WIKI_OIDC_CLIENT_SECRET --env staging)
 > ```
+>
+> A branch preview's wiki signs in at the same branch's chapters preview
+> (`WIKI_ORIGIN` names it, under the branch's prefix). Every branch shares
+> chapters-preview's one secret with every wiki preview, and
+> apps/wiki's `scripts/create-preview-user.sh` puts both halves in place.
 
 > **The mailing list in Squarespace.** Production adds everyone who confirms a
 > sign-up to the Squarespace site's contacts ([auth.md](auth.md#signing-up)) with an API key

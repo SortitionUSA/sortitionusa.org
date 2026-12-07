@@ -12,7 +12,7 @@ this directory.
 npm install
 npm run dev         # the wiki at http://localhost:8080, against a local MariaDB
 npm run ci          # Prettier, typecheck, and a dry run of each environment's deploy
-npm run test:smoke  # builds the image, installs it against an empty database, loads a page
+npm run test:smoke  # builds the image, installs it against an empty database, loads a page, makes a preview's copy
 npm run lint:fix    # Prettier --write
 ```
 
@@ -23,15 +23,16 @@ next `npm run dev` installs a fresh one.
 
 ## How it fits together
 
-| Piece                         | What it does                                                                                             |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/index.ts`                | The Worker: redirects HTTP to HTTPS and hands every request to the one container, with its configuration |
-| `Dockerfile`                  | The official `mediawiki` image, without its web installer, with the files below                          |
-| `scripts/site-skin.mjs`       | The website's header, footer and default skin, as a stylesheet and script the image serves on every page |
-| `container/LocalSettings.php` | The whole configuration; every secret and per-environment value is an environment variable               |
-| `container/start.sh`          | Installs MediaWiki into an empty database, otherwise runs `update.php` once per new image, beside Apache |
-| `container/apache.conf`       | `/wiki/<title>` URLs, and the visitor's address from `CF-Connecting-IP`                                  |
-| `compose.yaml`                | The same image locally, against a throwaway MariaDB                                                      |
+| Piece                                    | What it does                                                                                             |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`                           | The Worker: redirects HTTP to HTTPS and hands every request to the one container, with its configuration |
+| `Dockerfile`                             | The official `mediawiki` image, without its web installer, with the files below                          |
+| `scripts/site-skin.mjs`                  | The website's header, footer and default skin, as a stylesheet and script the image serves on every page |
+| `container/LocalSettings.php`            | The whole configuration; every secret and per-environment value is an environment variable               |
+| `container/start.sh`                     | Installs MediaWiki into an empty database, otherwise runs `update.php` once per new image, beside Apache |
+| `container/apache.conf`                  | `/wiki/<title>` URLs, and the visitor's address from `CF-Connecting-IP`                                  |
+| `compose.yaml`                           | The same image locally, against a throwaway MariaDB                                                      |
+| `preview/clean.sql`, `scripts/*preview*` | Branch previews; see "Previews" below                                                                    |
 
 The container's disk is wiped whenever it sleeps (after 15 idle minutes) or
 redeploys, so nothing may live there: pages, accounts and the parser cache are
@@ -117,8 +118,8 @@ in the script too.
 
 `wiki-pull-request.yml` runs `npm run ci` and the smoke test on every pull
 request that touches this directory, `packages/astro`, `packages/skins`, the
-root's `.dockerignore` or a `wiki-` workflow. There is no
-preview: it would need a database of its own.
+root's `.dockerignore` or a `wiki-` workflow, and then deploys its preview
+(below).
 
 `wiki-deploy-staging.yml` deploys staging on every push to `main` that touches
 the same paths, and `wiki-deploy-production.yml` production on every push to
@@ -128,6 +129,79 @@ the image on the runner, pushes it to Cloudflare's registry and rolls the
 container out. The wiki isn't part of `deploy-staging.yml` or
 `deploy-production.yml`, which order the projects that read the shared D1
 database behind its migrations; the wiki reads none of it.
+
+## Previews
+
+Each pull request that passes those checks gets a wiki of its own at
+`https://<branch>--wiki.sortitionusa-previews.dev`, linked from the pull
+request's "View deployment". `<branch>` is the prefix chapters' preview of the
+same branch has (apps/chapters, `scripts/preview-alias.mjs`), because that is
+where the preview signs in.
+
+| Piece                         | What it is                                                                                   |
+| ----------------------------- | -------------------------------------------------------------------------------------------- |
+| The Worker `wiki-pr-<n>`      | The `preview` environment in `wrangler.jsonc`, with a container application of the same name |
+| The database `wiki_pr_<n>`    | On staging's server: a copy of staging's wiki, cleaned by `preview/clean.sql`                |
+| `scripts/preview-database.sh` | Makes the copy, once per pull request, and drops it                                          |
+| `scripts/delete-previews.sh`  | Deletes a preview's Worker, container application and database                               |
+
+Unlike chapters' and the website's previews, these aren't versions of one
+Worker: a container rolls out only with a deploy, and each preview has a
+database of its own, so each pull request has a Worker, a container and a
+database, deployed like staging's.
+
+**The database.** The pull request's first deploy copies staging's wiki into
+`wiki_pr_<n>`, leaving out `objectcache`'s rows as a backup does, and cleans
+it. MediaWiki can't delete accounts, so they stay as names alone: their
+passwords, emails, tokens, groups, preferences, watchlists and links to
+chapters accounts go, and so do the IP addresses in recent changes and
+blocks. Every later push
+keeps the database, so what someone edits in a preview lasts as long as the
+pull request; the new image updates its schema as staging's would, which is a
+rehearsal of that update. A copy cut off part way has no stamp
+(`wiki-preview-copied`, in `updatelog`), and the next run makes it again. To
+start a preview over from staging, drop its database
+(`scripts/preview-database.sh drop <n>`) and push again.
+
+**Signing in.** Through the branch's chapters preview, at
+`<branch>--chapters.sortitionusa-previews.dev`, against the preview D1
+database and its people. That preview exists only when the branch changes
+something chapters builds from; for any other branch the wiki preview is
+read-only, since nobody can sign in. Copied staging accounts are never signed
+back in to: the issuer differs, and a name already taken gets a free one.
+
+**Teardown.** `wiki-preview-teardown.yml` deletes a pull request's preview
+when it closes, and `wiki-preview-sweep.yml` deletes every preview with no
+open pull request each Monday, finding them by Worker, container application
+or database. Both go through Cloudflare's API, because `wrangler delete`, run
+in CI, leaves a Worker's container application running and billing.
+
+**No preview** for a pull request from a fork or Dependabot, whose runs get
+no secrets, nor for one whose branch makes the same alias as another open
+pull request's (`feat/x` and `feat-x`, say): the host is that one's, and the
+run says so in a warning. A closed pull request's preview left on the host is
+deleted to make way.
+
+### Setting up previews
+
+Once, after staging's wiki is set up:
+
+1. **The previews' zone** is chapters', `sortitionusa-previews.dev`, with its
+   wildcard DNS record (apps/chapters, `preview/README.md`). Each preview's
+   route is more specific than chapters' router's, so it wins.
+2. **`scripts/create-preview-user.sh`** asks for the staging server's
+   address, staging's database name (`wiki`) and the admin user, and makes
+   two users there: `wiki_preview_copy`, which can only read staging's
+   database, for the copy; and `wiki_preview`, which can do everything to a
+   `wiki_pr_` database and nothing to any other, which CI makes and drops
+   them as and the previews run as. Neither can change staging. It stores
+   their credentials, a `WIKI_SECRET_KEY` and a `WIKI_OIDC_CLIENT_SECRET` on the
+   GitHub Environment `wiki-preview`, and puts the same client secret on
+   chapters' preview Worker. Run it again only to change them all: every open
+   preview then has to be deployed again, by a push or a re-run of its job,
+   before it can reach its database or sign anyone in.
+3. **A Cloudflare token** on `wiki-preview` (or at repository level), with
+   what staging's needs and Workers Routes:Edit on the previews' zone.
 
 ## Backups
 

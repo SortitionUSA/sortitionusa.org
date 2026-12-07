@@ -157,3 +157,17 @@ jobs:
             echo "| URL | ${{ steps.alias.outputs.url }} |"
             echo "| Commit | \`${{ github.event.pull_request.head.sha }}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The check main's branch protection requires; see README.md.
+  result:
+    name: Website checks
+    needs: [changes, validate, database, preview]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fail if a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        # Not the workflow's default: nothing is checked out here.
+        working-directory: ${{ github.workspace }}
+        run: exit 1

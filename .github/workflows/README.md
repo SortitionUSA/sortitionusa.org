@@ -1,7 +1,7 @@
 # Workflows
 
 Every project's workflows live here, because GitHub reads them from the
-repository root only. Each carries its project's name, triggers only on that
+repository root only. Each carries its project's name, acts only on that
 project's paths, and documents itself in the project's own docs.
 
 | Prefix                    | Project                                       | Documented in                                              |
@@ -12,6 +12,7 @@ project's paths, and documents itself in the project's own docs.
 | `skins-`                  | [packages/skins](../../packages/skins/)       | [README.md](../../packages/skins/README.md)                |
 | `astro-`                  | [packages/astro](../../packages/astro/)       | [README.md](../../packages/astro/README.md)                |
 | `database-`, `_database-` | [packages/database](../../packages/database/) | [README.md](../../packages/database/README.md)             |
+| `workflows-`              | [.github](../)                                | [below](#pull-request-checks)                              |
 | none                      | every project, per environment                | below                                                      |
 
 The workflows that act on a whole environment are the exception to one set per
@@ -33,12 +34,48 @@ A step more than one project's workflows take is a composite action in
 `database-backups` bucket, and decides that bucket and its expiry, for the D1
 deploys and the wiki's alike.
 
-A pull request's checks run whatever it touches, so a project's PR workflow
-starts on every pull request and skips its jobs when nothing of the project's
-changed, rather than filtering its trigger by path: a required check whose
-workflow never starts stays pending, and blocks a PR that only touched another
-project. Push-triggered deploys have no required checks to block, so they
-filter by path directly.
+Push-triggered deploys have no required checks to block, so they filter their
+trigger by path directly.
+
+## Pull request checks
+
+A project's PR workflow starts on every pull request, and its first job,
+`changes`, works out from the pull request's files whether anything the project
+builds from changed. When nothing did, the project's jobs are skipped. The
+trigger is not filtered by path: a required check whose workflow never starts
+stays pending, and blocks a pull request that only touched another project.
+
+Each PR workflow ends in a `result` job named `<Project> checks`, and those are
+the only checks main's branch protection requires:
+
+| Check              | Workflow                     |
+| ------------------ | ---------------------------- |
+| `Astro checks`     | `astro-pull-request.yml`     |
+| `Chapters checks`  | `chapters-pull-request.yml`  |
+| `Database checks`  | `database-pull-request.yml`  |
+| `Skins checks`     | `skins-pull-request.yml`     |
+| `Website checks`   | `website-pull-request.yml`   |
+| `Wiki checks`      | `wiki-pull-request.yml`      |
+| `Workflows checks` | `workflows-pull-request.yml` |
+
+`result` needs every other job in its workflow, runs with `if: always()`, and
+fails if any of them failed or was cancelled. So a project nothing touched
+passes, and a project that changed passes only if its jobs did. It has to run
+even when the run is cancelled, because a skipped required check counts as
+passing.
+
+The jobs themselves aren't required. A job in a reusable workflow reports as
+`Validate / <job>` when its caller runs and as `Validate` when it's skipped, so
+no one name reports on every pull request.
+
+`workflows-pull-request.yml` holds every PR workflow to this on any pull
+request that changes `.github/`: a `result` job with `if: always()`, that needs
+every other job, under a name no other `result` job has and that the table
+above lists. A job left out of `needs` could fail without blocking a merge.
+
+A new PR workflow ends in a `result` job like the others. Add its name to the
+table and to branch protection's required checks; until it's in branch
+protection, nothing requires it, and no check can see that it isn't.
 
 A preview job links its preview from the pull request through its GitHub
 Environment's `url` — the "View deployment" button — rather than a comment.

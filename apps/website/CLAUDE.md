@@ -12,7 +12,9 @@ shared D1 database through the Worker's `DB` binding (`src/lib/liveDatabase.ts`)
 and the photos the chapters page and the leadership and advisors pages show
 from the shared people-media bucket (`src/lib/peopleMedia.ts`): `/people/`
 for the people's, and `/photos/users/` for one a co-chair uploaded on chapters,
-whose account's `photo_key` the chapters page reads. Pages are in
+whose account's `photo_key` the chapters page reads; and the subscribe page,
+which shows each channel's latest post from its public feed
+(`src/lib/socialLatest.ts`). Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,

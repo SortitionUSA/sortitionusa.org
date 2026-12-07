@@ -15,6 +15,7 @@ const PAGES = [
   "/donate",
   "/code-of-conduct",
   "/privacy-policy",
+  "/contact",
   "/members/connect",
   "/members/calendar",
   "/members/resources",
@@ -33,6 +34,10 @@ for (const path of PAGES) {
         broken.push(`${response.status()} ${response.url()}`);
       }
     });
+
+    // The contact form's Turnstile widget keeps talking to Cloudflare, so the page would never go
+    // network-idle; it isn't one of the site's own files, which are what this checks.
+    await page.route("https://challenges.cloudflare.com/**", (route) => route.abort());
 
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);

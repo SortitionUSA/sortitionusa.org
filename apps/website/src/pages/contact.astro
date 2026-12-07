@@ -1,0 +1,272 @@
+---
+import { env } from "cloudflare:workers";
+import Base from "../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import EnvelopeDot from "../assets/dots/envelope.svg";
+import {
+  LIMITS,
+  contactEmail,
+  markEmailed,
+  passedTurnstile,
+  readContact,
+  saveContact,
+  sendEmail,
+  type ContactField,
+  type ContactMessage,
+} from "../lib/contact";
+
+// The contact form, as Squarespace's /contact had it: on request, since it takes the form it
+// sends. A message is kept in the database and emailed to CONTACT_TO_EMAIL, replying to the
+// sender, then the page reloads to say thanks, so reloading can't send it twice. Turnstile
+// checks a person sent it. Without RESEND_API_KEY (locally) it is kept and not emailed.
+export const prerender = false;
+
+// The secrets aren't in wrangler.jsonc's vars outside local and previews, so the generated
+// types don't know them.
+const secrets = env as { RESEND_API_KEY?: string; TURNSTILE_SECRET_KEY?: string };
+
+const sent = Astro.url.searchParams.has("sent");
+let values: ContactMessage = { firstName: "", lastName: "", email: "", phone: "", message: "" };
+let errors: Partial<Record<ContactField, string>> = {};
+let problem: string | undefined;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  ({ values, errors } = readContact(form));
+  if (Object.keys(errors).length > 0) {
+    problem = "Check the fields marked below.";
+  } else {
+    const token = form.get("cf-turnstile-response");
+    const person =
+      !!secrets.TURNSTILE_SECRET_KEY &&
+      (await passedTurnstile(
+        secrets.TURNSTILE_SECRET_KEY,
+        typeof token === "string" ? token : "",
+        Astro.request.headers.get("cf-connecting-ip"),
+      ).catch(() => false));
+    if (!person) {
+      problem = "We couldn't check that you're a person. Try sending it again.";
+    } else {
+      // Kept and emailed at once, as neither needs the other; either is enough to say thanks.
+      const [saved, mailed] = await Promise.allSettled([
+        saveContact(env.DB, values),
+        secrets.RESEND_API_KEY
+          ? sendEmail(
+              secrets.RESEND_API_KEY,
+              contactEmail(values, {
+                to: env.CONTACT_TO_EMAIL,
+                fromEmail: env.RESEND_FROM_EMAIL,
+                fromName: env.RESEND_FROM_NAME,
+              }),
+            )
+          : Promise.reject(new Error("No RESEND_API_KEY")),
+      ]);
+      if (saved.status === "rejected") console.error("Couldn't keep a contact message", saved.reason);
+      if (mailed.status === "rejected" && secrets.RESEND_API_KEY) {
+        console.error("Couldn't email a contact message", mailed.reason);
+      }
+      const id = saved.status === "fulfilled" ? saved.value : undefined;
+      const emailed = mailed.status === "fulfilled";
+      if (id !== undefined && emailed) {
+        Astro.locals.cfContext.waitUntil(markEmailed(env.DB, id).catch(() => undefined));
+      }
+      if (id !== undefined || emailed) return Astro.redirect("/contact?sent", 303);
+      problem = "Your message didn't go through. Try again in a little while.";
+    }
+  }
+  Astro.response.status = 400;
+}
+
+const invalid = (field: ContactField) =>
+  errors[field] ? { "aria-invalid": "true", "aria-describedby": `${field}-error` } : {};
+---
+
+<Base title="Contact | Sortition USA" bands>
+  <Band width="text">
+    <div class:list={["lotty-intro end contact-intro", { sent }]}>
+      <EnvelopeDot />
+      <div>
+        <Heading level={1}>{sent ? "Thank you" : "Get in touch"}</Heading>
+        {sent ? <p role="status">We’ll be in touch soon!</p> : <p>We’d love to hear from you!</p>}
+      </div>
+    </div>
+    {
+      !sent && (
+        <form method="post" action="/contact" class="contact-form" novalidate>
+          {problem && (
+            <p class="contact-problem" role="alert">
+              {problem}
+            </p>
+          )}
+          <FieldRow>
+            <Field label="First name" for="firstName">
+              <TextInput
+                id="firstName"
+                name="firstName"
+                value={values.firstName}
+                maxlength={LIMITS.firstName}
+                autocomplete="given-name"
+                required
+                {...invalid("firstName")}
+              />
+            </Field>
+            <Field label="Last name" for="lastName">
+              <TextInput
+                id="lastName"
+                name="lastName"
+                value={values.lastName}
+                maxlength={LIMITS.lastName}
+                autocomplete="family-name"
+                required
+                {...invalid("lastName")}
+              />
+            </Field>
+          </FieldRow>
+          {errors.firstName && (
+            <p class="contact-error" id="firstName-error">
+              First name: {errors.firstName}
+            </p>
+          )}
+          {errors.lastName && (
+            <p class="contact-error" id="lastName-error">
+              Last name: {errors.lastName}
+            </p>
+          )}
+          <Field label="Email" for="email">
+            <TextInput
+              id="email"
+              name="email"
+              type="email"
+              value={values.email}
+              maxlength={LIMITS.email}
+              autocomplete="email"
+              required
+              {...invalid("email")}
+            />
+          </Field>
+          {errors.email && (
+            <p class="contact-error" id="email-error">
+              {errors.email}
+            </p>
+          )}
+          <Field label="Phone (optional)" for="phone">
+            <TextInput
+              id="phone"
+              name="phone"
+              type="tel"
+              value={values.phone}
+              maxlength={LIMITS.phone}
+              autocomplete="tel"
+              {...invalid("phone")}
+            />
+          </Field>
+          {errors.phone && (
+            <p class="contact-error" id="phone-error">
+              {errors.phone}
+            </p>
+          )}
+          <Field label="Message" for="message">
+            <TextArea
+              id="message"
+              name="message"
+              value={values.message}
+              rows={6}
+              maxlength={LIMITS.message}
+              required
+              {...invalid("message")}
+            />
+          </Field>
+          {errors.message && (
+            <p class="contact-error" id="message-error">
+              {errors.message}
+            </p>
+          )}
+          <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} />
+          <p>
+            <Button type="submit">Submit</Button>
+          </p>
+        </form>
+      )
+    }
+  </Band>
+</Base>
+
+{!sent && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}
+
+<script>
+  // Once a message is sent, the dot lets go of its envelope and says thank you; with reduced
+  // motion it goes straight to saying it.
+  const dot = document.querySelector<SVGSVGElement>(".contact-intro.sent .contact-dot");
+  const go = dot?.querySelector<SVGAnimationElement>("#contact-dot-go");
+  if (dot && go) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      go.beginElement();
+      dot.setCurrentTime(dot.getCurrentTime() + 10);
+    } else {
+      // A second's pause first, so the thanks reads before the dot moves.
+      setTimeout(() => {
+        go.beginElement();
+        dot.classList.add("going");
+      }, 1000);
+    }
+  }
+</script>
+
+<style>
+  /* The dot holds its envelope out to the side until the message is sent; then the envelope
+     goes in a puff and both arms come together to say thank you, the same dot in the same
+     color (src/assets/dots/envelope.svg draws both poses and animates between them). The bow
+     is CSS, timed to the drawing's own animations. */
+  .contact-intro :global(.contact-dot) {
+    overflow: visible;
+  }
+  .contact-intro :global(.contact-dot.going .stand) {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: 3.2s ease-in-out both contact-bow;
+  }
+  @keyframes contact-bow {
+    0%,
+    45% {
+      transform: none;
+    }
+    65% {
+      transform: scaleY(0.9);
+    }
+    85%,
+    100% {
+      transform: none;
+    }
+  }
+
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .contact-form p {
+    margin: 0;
+  }
+
+  .contact-problem {
+    background: var(--color-error-surface);
+    border: 1px solid var(--color-error-border);
+    border-radius: var(--radius);
+    color: var(--color-error-text);
+    padding: var(--space-3);
+  }
+
+  /* Under the field it's about, closer to it than the next field is. */
+  .contact-form .contact-error {
+    color: var(--color-error-text);
+    font-size: var(--font-size-sm);
+    margin-top: calc(-1 * var(--space-3));
+  }
+</style>

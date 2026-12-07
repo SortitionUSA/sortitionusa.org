@@ -118,3 +118,37 @@ runs before either Worker. The Bootstrap workflow adds it, with a proxied `www`
 DNS record, if either is missing (`_website-www-redirect.yml`), which needs
 Zone → DNS:Edit and Zone → Single Redirect:Edit on staging's token as well.
 Production is skipped: its `www` is Squarespace's until the website moves.
+
+## The contact form
+
+`/contact` keeps each message in the shared database's `contact_messages`
+table (migration `0027`) and emails it through Resend to `CONTACT_TO_EMAIL`,
+with the sender as Reply-To. Cloudflare Turnstile checks that a person sent it.
+Each environment's addresses are vars in `wrangler.jsonc`; only production's
+`CONTACT_TO_EMAIL` is the organization's, and the others send to the mailbox
+staging's chapters emails reply to. The addresses the governance page and the
+privacy policy show are vars too (`BOARD_EMAIL`, `EXECUTIVE_DIRECTOR_EMAIL`,
+`PRIVACY_EMAIL`), built into those pages, so changing one is a deploy.
+
+Locally and in previews it uses Turnstile's published test keys, which always
+pass. Locally there's no `RESEND_API_KEY`, so a message is kept and not sent;
+to send one, put the key in `.dev.vars`. A preview sends only if its Worker
+has the key.
+
+Staging and production each need, once:
+
+1. A Turnstile widget in the Cloudflare dashboard, for `sortitionusa.dev`,
+   `sortitionusa.org` and `website.sortition-usa.workers.dev`, one for both.
+   Its site key, which is public, is staging's and production's
+   `TURNSTILE_SITE_KEY`; a new widget means changing both.
+2. The widget's secret key and the Resend key, as secrets:
+
+   ```sh
+   npx wrangler secret put TURNSTILE_SECRET_KEY --env staging
+   npx wrangler secret put RESEND_API_KEY --env staging
+   ```
+
+   and the same with `--env production`. Without the Turnstile secret every
+   message is refused; without the Resend key messages are kept but not sent.
+
+Messages are read from the table for now; nothing shows them yet.

@@ -35,6 +35,27 @@
     // Where the wiki is, for the menu's link to it (build-vars.mjs reads it
     // into the build too). Locally, the wiki's `npm run dev`.
     "WIKI_ORIGIN": "http://localhost:8080",
+    // The organization's addresses, as the governance page and the privacy policy
+    // show them (build-vars.mjs reads them into the build). Every environment
+    // shows the real ones.
+    "BOARD_EMAIL": "board@sortitionusa.org",
+    "EXECUTIVE_DIRECTOR_EMAIL": "executivedirector@sortitionusa.org",
+    "PRIVACY_EMAIL": "privacy@sortitionusa.org",
+    // The contact form (src/pages/contact.astro): where its messages go, read on
+    // request. Only production sends them to the organization; the others send
+    // them to the mailbox staging's chapters emails reply to, so a test message
+    // never reaches the executive director. Locally, with no RESEND_API_KEY, a
+    // message is saved and not sent.
+    "CONTACT_TO_EMAIL": "operations@sortitionusa.dev",
+    // Who a message comes from: the address and name chapters sends from.
+    "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
+    "RESEND_FROM_NAME": "Sortition USA (local)",
+    // Cloudflare Turnstile's keys for the form. The site key is public. Locally
+    // and in previews, Cloudflare's published test keys, which always pass, so
+    // the secret can be a var there; staging and production keep theirs a
+    // secret (README.md, "The contact form").
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",
   },
   "env": {
     "staging": {
@@ -59,6 +80,13 @@
       "vars": {
         "CHAPTER_ORIGIN": "https://{slug}.sortitionusa.dev",
         "WIKI_ORIGIN": "https://wiki.sortitionusa.dev",
+        "BOARD_EMAIL": "board@sortitionusa.org",
+        "EXECUTIVE_DIRECTOR_EMAIL": "executivedirector@sortitionusa.org",
+        "PRIVACY_EMAIL": "privacy@sortitionusa.org",
+        "CONTACT_TO_EMAIL": "operations@sortitionusa.dev",
+        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.dev",
+        "RESEND_FROM_NAME": "Sortition USA (staging)",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGkclzuxW8yynPa1",
       },
     },
     "preview": {
@@ -85,6 +113,14 @@
         "CHAPTER_ORIGIN": "https://REPLACE_WITH_CHAPTERS_PREFIX{slug}.sortitionusa-previews.dev",
         // The wiki has no previews, so a preview's menu links to staging's.
         "WIKI_ORIGIN": "https://wiki.sortitionusa.dev",
+        "BOARD_EMAIL": "board@sortitionusa.org",
+        "EXECUTIVE_DIRECTOR_EMAIL": "executivedirector@sortitionusa.org",
+        "PRIVACY_EMAIL": "privacy@sortitionusa.org",
+        "CONTACT_TO_EMAIL": "operations@sortitionusa.dev",
+        "RESEND_FROM_EMAIL": "no-reply@sortitionusa-previews.dev",
+        "RESEND_FROM_NAME": "Sortition USA (preview)",
+        "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+        "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",
       },
     },
     "production": {
@@ -110,6 +146,13 @@
       "vars": {
         "CHAPTER_ORIGIN": "https://{slug}.sortitionusa.org",
         "WIKI_ORIGIN": "https://wiki.sortitionusa.org",
+        "BOARD_EMAIL": "board@sortitionusa.org",
+        "EXECUTIVE_DIRECTOR_EMAIL": "executivedirector@sortitionusa.org",
+        "PRIVACY_EMAIL": "privacy@sortitionusa.org",
+        "CONTACT_TO_EMAIL": "executivedirector@sortitionusa.org",
+        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
+        "RESEND_FROM_NAME": "Sortition USA",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGkclzuxW8yynPa1",
       },
     },
   },

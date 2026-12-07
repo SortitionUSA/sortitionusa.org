@@ -67,6 +67,16 @@ const SESSION_COOKIE = /(?:^|;\s*)[^=;]*(?:_session|UserID|UserName|Token|UseDC|
 // Stored on the cached copy only, and taken off before it is served.
 const FRESH_UNTIL = "X-Wiki-Fresh-Until";
 const ORIGIN_CACHE_CONTROL = "X-Wiki-Cache-Control";
+// The Vary headers a cached copy may carry, since the cache is keyed by URL
+// alone: Cookie because no request with a session reaches the cache,
+// Accept-Encoding because Cloudflare compresses for each reader. They're all
+// MediaWiki sends on what it marks cacheable; anything else (Accept-Language
+// on a wiki with language variants, api.php's Treat-as-Untrusted, or *) means
+// readers of one URL may get different responses, so it isn't cached.
+const VARY_KEYED_BY_URL = new Set(["cookie", "accept-encoding"]);
+// Pages this isolate is refetching, each with when to give up waiting on it:
+// so a burst of reads of one stale page wakes the container once, not per read.
+const refreshing = new Map<string, number>();
 
 function cacheable(request: Request): boolean {
   return (
@@ -80,10 +90,13 @@ function cacheable(request: Request): boolean {
 // Seconds the response is fresh for, or null if it mustn't be cached.
 function freshFor(url: URL, response: Response): number | null {
   if (response.status !== 200 || response.headers.has("Set-Cookie")) return null;
+  const vary = (response.headers.get("Vary") ?? "").split(",").map((name) => name.trim().toLowerCase());
+  if (vary.some((name) => name && !VARY_KEYED_BY_URL.has(name))) return null;
   const cacheControl = response.headers.get("Cache-Control") ?? "";
-  if (/private|no-store|no-cache/i.test(cacheControl)) return null;
-  const sMaxAge = /s-maxage=(\d+)/i.exec(cacheControl);
-  if (sMaxAge) return Number(sMaxAge[1]);
+  if (/\b(?:private|no-store|no-cache)\b/i.test(cacheControl)) return null;
+  // s-maxage=0 is MediaWiki asking that no copy be served without asking it.
+  const sMaxAge = /\bs-maxage=(\d+)/i.exec(cacheControl);
+  if (sMaxAge) return Number(sMaxAge[1]) > 0 ? Number(sMaxAge[1]) : null;
   return STATIC_FILE.test(url.pathname) ? STATIC_FRESH_FOR : null;
 }
 
@@ -97,35 +110,45 @@ function toStore(fresh: number, response: Response): Response {
   return copy;
 }
 
+function withCacheStatus(response: Response, status: "HIT" | "STALE" | "MISS"): Response {
+  const marked = new Response(response.body, response);
+  marked.headers.set("X-Wiki-Cache", status);
+  return marked;
+}
+
 function fromStore(cached: Response, status: "HIT" | "STALE"): Response {
-  const response = new Response(cached.body, cached);
+  const response = withCacheStatus(cached, status);
   const cacheControl = response.headers.get(ORIGIN_CACHE_CONTROL);
   if (cacheControl) response.headers.set("Cache-Control", cacheControl);
   else response.headers.delete("Cache-Control");
   response.headers.delete(ORIGIN_CACHE_CONTROL);
   response.headers.delete(FRESH_UNTIL);
-  response.headers.set("X-Wiki-Cache", status);
   return response;
 }
 
-// Fetches from the container and stores what may be stored. A stale copy
-// that may no longer be cached (its page deleted, say) is dropped, but not
-// for a server error, when the stale copy is better than nothing.
-async function fetchAndStore(
-  wiki: DurableObjectStub<Wiki>,
-  request: Request,
-  url: URL,
-  ctx: ExecutionContext,
-  replacing: boolean,
-): Promise<Response> {
+// Refetches a stale page and replaces its copy. No one reads the response, so
+// it's stored as it is, or its body cancelled. A copy that may no longer be
+// cached (its page deleted, say) is dropped, but not for a server error, when
+// the stale copy is better than nothing.
+async function refetch(wiki: DurableObjectStub<Wiki>, request: Request, url: URL): Promise<void> {
   const response = await wiki.fetch(request);
   const fresh = freshFor(url, response);
-  if (fresh !== null) {
-    ctx.waitUntil(caches.default.put(url.toString(), toStore(fresh, response.clone())));
-  } else if (replacing && response.status < 500) {
-    ctx.waitUntil(caches.default.delete(url.toString()));
-  }
-  return response;
+  if (fresh !== null) return caches.default.put(url.toString(), toStore(fresh, response));
+  await response.body?.cancel();
+  if (response.status < 500) await caches.default.delete(url.toString());
+}
+
+// Refetches a stale page in the background, unless this isolate already is:
+// until its new copy is stored, so reads meanwhile don't start another.
+function refresh(wiki: DurableObjectStub<Wiki>, request: Request, url: URL, ctx: ExecutionContext): void {
+  const key = url.toString();
+  if ((refreshing.get(key) ?? 0) > Date.now()) return;
+  refreshing.set(key, Date.now() + 60_000);
+  ctx.waitUntil(
+    refetch(wiki, request, url)
+      .catch((error) => console.warn("edge cache: refresh", url.pathname, error))
+      .finally(() => refreshing.delete(key)),
+  );
 }
 
 export default {
@@ -150,12 +173,18 @@ export default {
     const cached = await caches.default.match(url.toString());
     if (cached) {
       const stale = Date.now() >= Number(cached.headers.get(FRESH_UNTIL));
-      if (stale) ctx.waitUntil(fetchAndStore(wiki, forwarded, url, ctx, true));
+      if (stale) refresh(wiki, forwarded, url, ctx);
       return fromStore(cached, stale ? "STALE" : "HIT");
     }
-    const response = await fetchAndStore(wiki, forwarded, url, ctx, false);
-    const marked = new Response(response.body, response);
-    marked.headers.set("X-Wiki-Cache", "MISS");
-    return marked;
+    const response = await wiki.fetch(forwarded);
+    const fresh = freshFor(url, response);
+    if (fresh !== null) {
+      ctx.waitUntil(
+        caches.default
+          .put(url.toString(), toStore(fresh, response.clone()))
+          .catch((error) => console.warn("edge cache:", url.pathname, error)),
+      );
+    }
+    return withCacheStatus(response, "MISS");
   },
 } satisfies ExportedHandler<Env>;

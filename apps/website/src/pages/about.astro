@@ -5,6 +5,9 @@ import VisionIcon from "../components/VisionIcon.astro";
 import TogaDot from "../assets/dots/toga.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import { nationalSignupUrl } from "../lib/chapters";
 
 // The history timeline. A milestone's `todo` is a note on what still needs writing, shown as a
 // placeholder.
@@ -36,7 +39,21 @@ import { dotColor } from "@sortitionusa/astro/components/portrait";
 
   <Band>
     <Heading level={2}>Members, teams, and chapters</Heading>
-    <p class="placeholder">(write me)</p>
+    <p>
+      Sortition USA is powered by its brilliant, energetic, resourceful members who are eager to build a
+      movement and, eventually, a better democracy.
+    </p>
+    <p>
+      We organize into teams and chapters. Our Outreach and Education team, for example, creates web content
+      and educational materials to help spread the word. Another team, Model Legislation, develops frameworks
+      for sortition solutions. Our <Link href="/chapters">chapters</Link>, meanwhile, work to bring sortition
+      to their cities and states.
+    </p>
+    <p>Membership is free. Join us and find a team and chapter where you can get involved.</p>
+    <p class="actions">
+      <Button href={nationalSignupUrl()}>Become a member</Button>
+      <Button href="/subscribe" variant="secondary">Keep me posted</Button>
+    </p>
   </Band>
 
   <Band>

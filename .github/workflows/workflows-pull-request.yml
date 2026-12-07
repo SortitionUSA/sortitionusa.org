@@ -1,0 +1,95 @@
+# Checks .github/ on every pull request that changes it: that each PR
+# workflow's `result` job, the check main's branch protection requires, holds
+# to the rules in README.md.
+name: Workflows · Pull request
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: workflows-pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs on every pull request rather than filtering the trigger by path, so
+  # that a required check on a PR touching only another project reports
+  # success instead of staying pending forever.
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      github: ${{ steps.diff.outputs.github }}
+    steps:
+      - id: diff
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          if grep -qE '^\.github/' <<< "$files"; then
+            echo "github=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "github=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing in .github changed; skipping its checks."
+          fi
+
+  ci:
+    name: result jobs
+    needs: changes
+    if: needs.changes.outputs.github == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github
+
+      - name: Check each result job
+        run: |
+          set -uo pipefail
+          status=0
+          fail() { echo "::error file=$1::$2"; status=1; }
+          for workflow in .github/workflows/*-pull-request.yml; do
+            if ! condition=$(yq '.jobs.result.if // "" | sub("^\$\{\{ *(.*?) *\}\}$"; "${1}")' "$workflow"); then
+              fail "$workflow" "yq could not read it."
+              continue
+            fi
+            if [ "$condition" != "always()" ]; then
+              fail "$workflow" "needs a result job with if: always(); a skipped required check passes."
+            fi
+            missing=$(yq '(.jobs | keys) - ([.jobs.result.needs // []] | flatten | . + ["result"]) | .[]' "$workflow")
+            if [ -n "$missing" ]; then
+              fail "$workflow" "result must need every other job; missing: $(paste -sd, <<< "$missing")"
+            fi
+            name=$(yq '.jobs.result.name // ""' "$workflow")
+            if ! grep -qF "| \`$name\`" .github/workflows/README.md; then
+              fail "$workflow" "result's name, '$name', must be in .github/workflows/README.md's table of required checks."
+            fi
+          done
+          duplicates=$(yq --no-doc '.jobs.result.name' .github/workflows/*-pull-request.yml | sort | uniq -d)
+          if [ -n "$duplicates" ]; then
+            fail .github/workflows "Two result jobs share a name: $duplicates"
+          fi
+          exit "$status"
+
+  # The check main's branch protection requires; see README.md.
+  result:
+    name: Workflows checks
+    needs: [changes, ci]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fail if a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        # Not the workflow's default: nothing is checked out here.
+        working-directory: ${{ github.workspace }}
+        run: exit 1

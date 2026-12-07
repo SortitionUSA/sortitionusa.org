@@ -9,11 +9,13 @@ import socialLinks from "./social.json" with { type: "json" };
  */
 export function organizationFooter(website: string) {
   return {
-    // What Sortition USA is, around its former name, which is set in italics.
+    // What Sortition USA is, its name marked with an asterisk, and the asterisk's note in small
+    // type below, which gives its former name in italics.
     about: {
-      before: "Sortition USA (formerly ",
+      before: "Sortition USA*",
+      after: " is a 501(c)(3) public charity.",
+      note: "*formerly ",
       formerly: "Democracy Without Elections",
-      after: ") is a 501(c)(3) public charity.",
     },
     donate: { label: "Donate", href: `${website}/donate` },
     legal: [

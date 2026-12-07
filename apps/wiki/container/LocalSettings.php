@@ -66,6 +66,13 @@ $wgDBservers = [ [
 $wgMainCacheType = CACHE_ACCEL;
 $wgParserCacheType = CACHE_DB;
 $wgSessionCacheType = CACHE_DB;
+// Anonymous page views say they may be cached for this long, and the Worker
+// in front (src/index.ts) caches them. Nothing purges a copy when its page
+// changes: MediaWiki purges through $wgCdnServers, which a Worker can't be.
+// So an edit reaches readers who aren't signed in within about this long;
+// editors, who are, always see the page as it is.
+$wgUseCdn = true;
+$wgCdnMaxAge = 300;
 // MediaWiki's own interface text, built into the image by the Dockerfile, so
 // a page doesn't read it from the remote database.
 $wgCacheDirectory = "$IP/cache";

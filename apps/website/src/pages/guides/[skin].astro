@@ -52,7 +52,7 @@ const color = (ref: Ref) =>
 const role = (name: string) => color(ROLES[name]!);
 const spec = {
   headings: `All headers: ${head.family}, weight ${skin.headingWeight}, in ${role("--color-heading")}.`,
-  body: `Body: ${body.family}, in ${role("--color-text")} on ${role("--color-background")}. Links: ${role("--color-accent")}, underlined.`,
+  body: `Body: ${body.family}, in ${role("--color-text")} on ${role("--color-background")}. Links: ${role("--color-accent")}, underlined. A link off Sortition USA's own sites carries an arrow.`,
   chrome: `This page's header and footer are the site's: ${role("--color-chrome")}, with ${role("--color-chrome-text")} links that turn ${role("--color-accent-light")} on hover, meeting the page on a wave. Open the guides menu to see a dropdown: ${role("--color-surface")} with a ${role("--color-border")} border.`,
   buttons: `Point at a button to see its hover. ${skin.buttonRadius === "999px" ? "Fully rounded ends" : `${skin.buttonRadius} corners`}. Primary: ${role("--color-accent-contrast")} on ${role("--color-accent")}; hover ${role("--color-accent-hover")}. Secondary: ${role("--color-accent")} on ${role("--color-surface")}; hover ${role("--color-accent-soft")}.`,
   darkLogos: `For dark backgrounds. Each sits on ${color("charcoal")}, with dots in each color group's main shade, “Sortition” in ${color("white")} and “USA” in ${color("silver")}.`,
@@ -181,7 +181,11 @@ const sizes = [
     <p class="spec">{spec.headings}</p>
 
     <Heading level={2} class="label">Body text and links</Heading>
-    <p>Everyday people <b>study issues</b> more profoundly. <Link href="#">Learn more</Link></p>
+    <p>
+      Everyday people <b>study issues</b> more profoundly. <Link href="#">Learn more</Link> or <Link
+        href="https://en.wikipedia.org/wiki/Sortition">read elsewhere</Link
+      >
+    </p>
     <p class="spec">{spec.body}</p>
 
     <Heading level={2} class="label">Header, menu and footer</Heading>

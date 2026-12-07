@@ -31,6 +31,7 @@ const groups = [1, 2, 3, 4, 5];
       </select>
     </label>
     <button type="button" id="skin-edit">Copy and edit</button>
+    <button type="button" id="skin-new">New skin</button>
     {gallery && <a href={gallery}>All skins</a>}
   </div>
 
@@ -198,6 +199,7 @@ const groups = [1, 2, 3, 4, 5];
   const select = document.querySelector<HTMLSelectElement>("#skin-select")!;
   const customOptions = document.querySelector<HTMLOptGroupElement>("#custom-skin-options")!;
   const editButton = document.querySelector<HTMLButtonElement>("#skin-edit")!;
+  const newButton = document.querySelector<HTMLButtonElement>("#skin-new")!;
   const form = document.querySelector<HTMLFormElement>("#skin-editor")!;
   const deleteButton = document.querySelector<HTMLButtonElement>("#skin-delete")!;
   const root = document.documentElement;
@@ -395,19 +397,47 @@ const groups = [1, 2, 3, 4, 5];
     grays: Object.fromEntries(GRAYS.map((gray) => [gray, field(`gray-${gray}`).value])) as Skin["grays"],
   });
 
-  function open() {
-    const { base, skin, own } = resolve(select.value);
+  // A skin to start from scratch: the default skin's fonts and shapes, with every color a gray, so
+  // nothing is left of another skin's palette. Its grays run evenly from near black to white.
+  function blank(): Skin {
+    const { skin } = resolve(tester.dataset.defaultSkin!);
+    const gray = (i: number, steps: number) =>
+      `#${Math.round(0x11 + ((0xff - 0x11) * i) / (steps - 1))
+        .toString(16)
+        .padStart(2, "0")
+        .repeat(3)}`;
+    return {
+      ...skin,
+      name: "New skin",
+      colors: [1, 2, 3, 4, 5].map((i) => ({
+        name: `Color ${i}`,
+        dark: "#555555",
+        base: "#888888",
+        light: "#cccccc",
+        lightest: "#eeeeee",
+      })),
+      grays: Object.fromEntries(GRAYS.map((name, i) => [name, gray(i, GRAYS.length)])) as Skin["grays"],
+    };
+  }
+
+  const toolbar = [select, editButton, newButton];
+
+  function open(fromScratch: boolean) {
+    const { base, skin, own } = fromScratch
+      ? { base: tester.dataset.defaultSkin!, skin: blank(), own: undefined }
+      : resolve(select.value);
     editing = { base, letter: skin.styleGuide.letter, id: own?.id };
-    fill(skin, own ? skin.name : `${skin.name} copy`);
+    fill(skin, own || fromScratch ? skin.name : `${skin.name} copy`);
     deleteButton.hidden = !own;
     form.hidden = false;
-    editButton.disabled = select.disabled = true;
+    for (const control of toolbar) control.disabled = true;
+    void show(base, skin);
   }
 
   function close() {
     editing = undefined;
     form.hidden = true;
-    editButton.disabled = select.disabled = false;
+    for (const control of toolbar) control.disabled = false;
   }
 
   const skinFile = (skin: Skin) =>
@@ -474,7 +504,8 @@ const groups = [1, 2, 3, 4, 5];
     void showValue(select.value);
   });
 
-  editButton.addEventListener("click", open);
+  editButton.addEventListener("click", () => open(false));
+  newButton.addEventListener("click", () => open(true));
   select.addEventListener("change", () => pick(select.value));
 
   // SkinHead's script has already picked the skin for this visit, and applied a custom one's

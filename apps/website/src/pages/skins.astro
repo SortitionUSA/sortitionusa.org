@@ -34,6 +34,29 @@ import Link from "@sortitionusa/astro/components/Link.astro";
   <p>Each style guide is drawn from its skin's data, so it always matches what the site shows.</p>
 
   <Heading level={2}>Submit a skin</Heading>
+  <p>[add detail]</p>
+  {/* The two routes: make one in the browser and send it, or add it to the repository yourself. */}
+
+  <Heading level={3}>In your browser</Heading>
+  {
+    /*
+    What each step needs to say (SkinTester.astro):
+    1. "Copy and edit" in the yellow banner starts from the skin showing; "New skin" starts from scratch,
+       all grays, with the default skin's fonts. The page previews every change.
+    2. "Save" keeps it in this browser only, listed in the banner's dropdown under "Your skins". "Edit"
+       changes it later; "Delete" removes it.
+    3. "Send to Ethan" opens an email with the skin in it; "Download skin.json" saves the file.
+    4. A new heading font doesn't redraw the logo's words, which stay in the font of the skin it started from.
+  */
+  }
+  <ol>
+    <li>[add detail]</li>
+    <li>[add detail]</li>
+    <li>[add detail]</li>
+    <li>[add detail]</li>
+  </ol>
+
+  <Heading level={3}>With a pull request</Heading>
   <p>
     A skin is one folder in <code>packages/skins</code> of the{" "}
     <Link href="https://github.com/SortitionUSA/sortitionusa.org">SortitionUSA/sortitionusa.org</Link> repository,

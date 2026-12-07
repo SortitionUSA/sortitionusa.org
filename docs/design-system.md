@@ -165,8 +165,9 @@ banner and the script that picks a skin before first paint
 `?skin=<slug>` shows a skin, and the last one picked sticks. Each site names
 its own default.
 
-The banner's "Copy and edit" opens an editor over the skin showing, previewed
-as it changes. Saved, an edited skin is kept in that browser's `localStorage`
+The banner's "Copy and edit" opens an editor over the skin showing, and "New
+skin" one over the default skin with every color a gray, previewed as it
+changes. Saved, an edited skin is kept in that browser's `localStorage`
 and listed under "Your skins": the skin it was copied from, whose stylesheet
 and logo outlines it keeps, with its own values set as custom properties on
 `<html>` (an attribute, which a strict style-src allows) and its logos drawn as

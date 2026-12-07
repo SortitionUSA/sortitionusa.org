@@ -124,7 +124,7 @@ const advantages = [
           Sortition USA has <Link href="/chapters"><strong>chapters</strong></Link> across the US and is seeking
           volunteers to establish and grow more.
         </p>
-        <p><Button href="/chapters">Explore chapters</Button></p>
+        <p class="home-where-more"><Button href="/chapters">Explore chapters</Button></p>
       </div>
       <Link href="/chapters" class="home-where-link">
         <img
@@ -293,6 +293,10 @@ const advantages = [
     grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
   }
   /* The map and the snapshots each link to the chapters page. */
+  .home-where-more {
+    text-align: center;
+  }
+
   .home-where-inner :global(.home-where-link) {
     display: block;
   }

@@ -128,9 +128,14 @@ const invalid = (field: ContactField) =>
               />
             </Field>
           </FieldRow>
-          {(errors.firstName || errors.lastName) && (
-            <p class="contact-error" id={errors.firstName ? "firstName-error" : "lastName-error"}>
-              {errors.firstName ?? errors.lastName}
+          {errors.firstName && (
+            <p class="contact-error" id="firstName-error">
+              First name: {errors.firstName}
+            </p>
+          )}
+          {errors.lastName && (
+            <p class="contact-error" id="lastName-error">
+              Last name: {errors.lastName}
             </p>
           )}
           <Field label="Email" for="email">

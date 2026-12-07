@@ -92,14 +92,8 @@ const invalid = (field: ContactField) =>
     <div class:list={["lotty-intro end contact-intro", { sent }]}>
       <EnvelopeDot />
       <div>
-        <Heading level={1}>Get in touch</Heading>
-        {
-          sent ? (
-            <p role="status">Thank you for reaching out. We’ll be in touch soon!</p>
-          ) : (
-            <p>We’d love to hear from you</p>
-          )
-        }
+        <Heading level={1}>{sent ? "Thank you" : "Get in touch"}</Heading>
+        {sent ? <p role="status">We’ll be in touch soon!</p> : <p>We’d love to hear from you!</p>}
       </div>
     </div>
     {

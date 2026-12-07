@@ -1,0 +1,219 @@
+---
+import { env } from "cloudflare:workers";
+import Base from "../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import {
+  LIMITS,
+  contactEmail,
+  markEmailed,
+  passedTurnstile,
+  readContact,
+  saveContact,
+  sendEmail,
+  type ContactField,
+  type ContactMessage,
+} from "../lib/contact";
+
+// The contact form, as Squarespace's /contact had it: on request, since it takes the form it
+// sends. A message is kept in the database and emailed to CONTACT_TO_EMAIL, replying to the
+// sender, then the page reloads to say thanks, so reloading can't send it twice. Turnstile
+// checks a person sent it. Without RESEND_API_KEY (locally) it is kept and not emailed.
+export const prerender = false;
+
+// The secrets aren't in wrangler.jsonc's vars outside local and previews, so the generated
+// types don't know them.
+const secrets = env as { RESEND_API_KEY?: string; TURNSTILE_SECRET_KEY?: string };
+
+const sent = Astro.url.searchParams.has("sent");
+let values: ContactMessage = { firstName: "", lastName: "", email: "", phone: "", message: "" };
+let errors: Partial<Record<ContactField, string>> = {};
+let problem: string | undefined;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  ({ values, errors } = readContact(form));
+  if (Object.keys(errors).length > 0) {
+    problem = "Check the fields marked below.";
+  } else {
+    const token = form.get("cf-turnstile-response");
+    const person =
+      !!secrets.TURNSTILE_SECRET_KEY &&
+      (await passedTurnstile(
+        secrets.TURNSTILE_SECRET_KEY,
+        typeof token === "string" ? token : "",
+        Astro.request.headers.get("cf-connecting-ip"),
+      ).catch(() => false));
+    if (!person) {
+      problem = "We couldn't check that you're a person. Try sending it again.";
+    } else {
+      let id: number | undefined;
+      let emailed = false;
+      try {
+        id = await saveContact(env.DB, values);
+      } catch (error) {
+        console.error("Couldn't keep a contact message", error);
+      }
+      if (secrets.RESEND_API_KEY) {
+        try {
+          await sendEmail(
+            secrets.RESEND_API_KEY,
+            contactEmail(values, {
+              to: env.CONTACT_TO_EMAIL,
+              fromEmail: env.RESEND_FROM_EMAIL,
+              fromName: env.RESEND_FROM_NAME,
+            }),
+          );
+          emailed = true;
+        } catch (error) {
+          console.error("Couldn't email a contact message", error);
+        }
+      }
+      if (id !== undefined && emailed) await markEmailed(env.DB, id).catch(() => undefined);
+      if (id !== undefined || emailed) return Astro.redirect("/contact?sent", 303);
+      problem = "Your message didn't go through. Try again in a little while.";
+    }
+  }
+  Astro.response.status = 400;
+}
+
+const invalid = (field: ContactField) =>
+  errors[field] ? { "aria-invalid": "true", "aria-describedby": `${field}-error` } : {};
+---
+
+<Base title="Contact | Sortition USA" bands>
+  <Band width="text">
+    <Heading level={1}>Get in touch</Heading>
+    {
+      sent ? (
+        <p class="contact-sent" role="status">
+          Thank you!
+        </p>
+      ) : (
+        <form method="post" action="/contact" class="contact-form" novalidate>
+          {problem && (
+            <p class="contact-problem" role="alert">
+              {problem}
+            </p>
+          )}
+          <FieldRow>
+            <Field label="First name" for="firstName">
+              <TextInput
+                id="firstName"
+                name="firstName"
+                value={values.firstName}
+                maxlength={LIMITS.firstName}
+                autocomplete="given-name"
+                required
+                {...invalid("firstName")}
+              />
+            </Field>
+            <Field label="Last name" for="lastName">
+              <TextInput
+                id="lastName"
+                name="lastName"
+                value={values.lastName}
+                maxlength={LIMITS.lastName}
+                autocomplete="family-name"
+                required
+                {...invalid("lastName")}
+              />
+            </Field>
+          </FieldRow>
+          {(errors.firstName || errors.lastName) && (
+            <p class="contact-error" id={errors.firstName ? "firstName-error" : "lastName-error"}>
+              {errors.firstName ?? errors.lastName}
+            </p>
+          )}
+          <Field label="Email" for="email">
+            <TextInput
+              id="email"
+              name="email"
+              type="email"
+              value={values.email}
+              maxlength={LIMITS.email}
+              autocomplete="email"
+              required
+              {...invalid("email")}
+            />
+          </Field>
+          {errors.email && (
+            <p class="contact-error" id="email-error">
+              {errors.email}
+            </p>
+          )}
+          <Field label="Phone (optional)" for="phone">
+            <TextInput
+              id="phone"
+              name="phone"
+              type="tel"
+              value={values.phone}
+              maxlength={LIMITS.phone}
+              autocomplete="tel"
+              {...invalid("phone")}
+            />
+          </Field>
+          {errors.phone && (
+            <p class="contact-error" id="phone-error">
+              {errors.phone}
+            </p>
+          )}
+          <Field label="Message" for="message">
+            <TextArea
+              id="message"
+              name="message"
+              value={values.message}
+              rows={6}
+              maxlength={LIMITS.message}
+              required
+              {...invalid("message")}
+            />
+          </Field>
+          {errors.message && (
+            <p class="contact-error" id="message-error">
+              {errors.message}
+            </p>
+          )}
+          <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} />
+          <p>
+            <Button type="submit">Submit</Button>
+          </p>
+        </form>
+      )
+    }
+  </Band>
+</Base>
+
+{!sent && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}
+
+<style>
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .contact-form p {
+    margin: 0;
+  }
+
+  .contact-problem {
+    background: var(--color-error-surface);
+    border: 1px solid var(--color-error-border);
+    border-radius: var(--radius);
+    color: var(--color-error-text);
+    padding: var(--space-3);
+  }
+
+  /* Under the field it's about, closer to it than the next field is. */
+  .contact-form .contact-error {
+    color: var(--color-error-text);
+    font-size: var(--font-size-sm);
+    margin-top: calc(-1 * var(--space-3));
+  }
+</style>

@@ -1,5 +1,4 @@
 import socialLinks from "./social.json" with { type: "json" };
-import { SQUARESPACE } from "./squarespace.ts";
 
 /*
  * What every footer says about the organization: layouts/website/OrganizationFooter.astro
@@ -22,7 +21,7 @@ export function organizationFooter(website: string) {
     legal: [
       { label: "Code of Conduct", href: `${website}/code-of-conduct` },
       { label: "Privacy Policy", href: `${website}/privacy-policy` },
-      { label: "Contact", href: `${SQUARESPACE}/contact` },
+      { label: "Contact", href: `${website}/contact` },
     ],
     // Icons are Simple Icons (simpleicons.org, CC0) paths on a 24-unit grid. An account with
     // no href yet is left out.

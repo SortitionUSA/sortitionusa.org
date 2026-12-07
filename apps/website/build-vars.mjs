@@ -30,3 +30,19 @@ export function wikiOrigin(environment) {
   }
   return origin;
 }
+
+// The organization's addresses the pages show, by the var naming each: built into the pages
+// that show them, which are built ahead, so changing one is a deploy.
+export const EMAIL_VARS = ["BOARD_EMAIL", "EXECUTIVE_DIRECTOR_EMAIL", "PRIVACY_EMAIL"];
+
+export function emails(environment) {
+  return Object.fromEntries(
+    EMAIL_VARS.map((name) => {
+      const address = buildVar(environment, name);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address ?? "")) {
+        throw new Error(`wrangler.jsonc gives ${environment ?? "the local environment"} no ${name}`);
+      }
+      return [name, address];
+    }),
+  );
+}

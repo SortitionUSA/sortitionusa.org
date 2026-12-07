@@ -1,6 +1,8 @@
 // Renders a skin's data (packages/skins) into the files a site links to. Pure, so
 // tests can render a skin without a build.
 
+// Every skin has five color groups, numbered from 1 as the --color-N variables are.
+export const COLOR_GROUPS = [1, 2, 3, 4, 5] as const;
 export const SHADES = ["dark", "base", "light", "lightest"] as const;
 export const GRAYS = [
   "ink",
@@ -225,6 +227,15 @@ export function nearestGroup(skin: Skin, targetHue: number): number {
 // The hues the vision and mission icons are drawn in: the skin's bluest and reddest dot colors.
 export const ICON_HUES = { vision: 215, mission: 5 };
 
+const groupValues = (group: Skin["colors"][number], i: number): [name: string, value: string][] =>
+  SHADES.map((shade) => [groupVariable(i + 1, shade), group[shade]]);
+
+const grayValues = (skin: Skin): [name: string, value: string][] =>
+  GRAYS.map((gray) => [`--${gray}`, skin.grays[gray]]);
+
+const declarations = (entries: [string, string][]) =>
+  entries.map(([name, value]) => `  ${name}: ${value};`).join("\n");
+
 const iconVariables = (skin: Skin): [name: string, value: string][] => [
   ["--vision-color", `var(${groupVariable(nearestGroup(skin, ICON_HUES.vision), "dark")})`],
   ["--mission-color", `var(${groupVariable(nearestGroup(skin, ICON_HUES.mission), "dark")})`],
@@ -234,10 +245,8 @@ const iconVariables = (skin: Skin): [name: string, value: string][] => [
 // the faded shades, roles and tokens — is written over these names, so setting these on <html>
 // over another skin's stylesheet shows this skin: how the skin tester previews an edited one.
 export const skinValues = (skin: Skin): [name: string, value: string][] => [
-  ...skin.colors.flatMap((group, i) =>
-    SHADES.map((shade): [string, string] => [groupVariable(i + 1, shade), group[shade]]),
-  ),
-  ...GRAYS.map((gray): [string, string] => [`--${gray}`, skin.grays[gray]]),
+  ...skin.colors.flatMap(groupValues),
+  ...grayValues(skin),
   ...iconVariables(skin),
   ...skinVariables(skin),
 ];
@@ -248,13 +257,10 @@ export function skinCss(skin: Skin, tokens: Tokens): string {
   const groups = skin.colors.map((group, i) =>
     [
       `  /* Color ${i + 1}: ${group.name} */`,
-      ...SHADES.map((shade) => `  ${groupVariable(i + 1, shade)}: ${group[shade]};`),
+      declarations(groupValues(group, i)),
       `  ${darkFadedVariable(i + 1)}: color-mix(in srgb, var(${groupVariable(i + 1, "dark")}) var(--opacity-faded), transparent);`,
     ].join("\n"),
   );
-  const declarations = (entries: [string, string][]) =>
-    entries.map(([name, value]) => `  ${name}: ${value};`).join("\n");
-
   return `/* ${skin.name} (style guide ${skin.styleGuide.letter}) */
 
 @import url("${fontsUrl(skin.fonts)}");
@@ -263,7 +269,7 @@ export function skinCss(skin: Skin, tokens: Tokens): string {
 ${groups.join("\n\n")}
 
   /* Grayscale */
-${GRAYS.map((gray) => `  --${gray}: ${skin.grays[gray]};`).join("\n")}
+${declarations(grayValues(skin))}
 
   /* Icons: the skin's bluest and reddest dot colors, for the vision and mission icons */
 ${declarations(iconVariables(skin))}
@@ -307,19 +313,21 @@ function dots(skin: Skin, mark: Mark, rings: Mark["rings"], shade: "dark" | "bas
   });
 }
 
-export function logoSvg(file: LogoFile, skin: Skin, logo: Logo, mark: Mark): string {
-  const open = (viewBox: string) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="Sortition USA">\n<title>Sortition USA</title>\n`;
+const openSvg = (viewBox: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="Sortition USA">\n<title>Sortition USA</title>\n`;
 
-  // The favicon is the innermost ring alone, at the scale the mark is drawn in.
-  if (file === "favicon.svg") {
-    return `${open("-44 -44 88 88")}\n${dots(skin, mark, mark.rings.slice(0, 1)).join("\n")}\n</svg>\n`;
-  }
+// The favicon is the innermost ring alone, at the scale the mark is drawn in. It needs no words,
+// so it is drawn without a skin's logo.json.
+export const faviconSvg = (skin: Skin, mark: Mark): string =>
+  `${openSvg("-44 -44 88 88")}\n${dots(skin, mark, mark.rings.slice(0, 1)).join("\n")}\n</svg>\n`;
+
+export function logoSvg(file: LogoFile, skin: Skin, logo: Logo, mark: Mark): string {
+  if (file === "favicon.svg") return faviconSvg(skin, mark);
 
   // The mark alone, every ring, framed to the outermost dots.
   if (file === "logo-mark.svg") {
     const reach = Math.ceil(Math.max(...mark.rings.flat().map(({ x, y }) => Math.hypot(x, y))) + mark.radius);
-    return `${open(`${-reach} ${-reach} ${2 * reach} ${2 * reach}`)}\n${dots(skin, mark, mark.rings).join("\n")}\n</svg>\n`;
+    return `${openSvg(`${-reach} ${-reach} ${2 * reach} ${2 * reach}`)}\n${dots(skin, mark, mark.rings).join("\n")}\n</svg>\n`;
   }
 
   const dark = file.endsWith("-dark.svg");
@@ -346,5 +354,5 @@ export function logoSvg(file: LogoFile, skin: Skin, logo: Logo, mark: Mark): str
     ({ gray, d }) => `<path fill="${hex(skin.grays[dark ? DARK_WORD_GRAY[gray] : gray])}" d="${d}"/>`,
   );
   const circles = dots(skin, mark, mark.rings, dark ? "base" : "dark");
-  return `${open(box.join(" "))}${background}<g transform="${transform}">\n${circles.join("\n")}</g>\n${paths.join("\n")}\n</svg>\n`;
+  return `${openSvg(box.join(" "))}${background}<g transform="${transform}">\n${circles.join("\n")}</g>\n${paths.join("\n")}\n</svg>\n`;
 }

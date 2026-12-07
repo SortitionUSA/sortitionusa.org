@@ -2,30 +2,31 @@
 // before first paint, so a picked skin replaces it without a flash: ?skin= first, then the last
 // skin picked. A file rather than inline, so a strict script-src can allow it.
 //
-// A skin edited in the tester (SkinTester.astro) is `custom:<id>`, saved in this browser under
-// "customSkins": the skin it was copied from, whose stylesheet it keeps, and the custom
+// A skin edited in the tester (SkinTester.astro) is picked by its id and saved in this browser
+// under `storage`: the skin it was copied from, whose stylesheet it keeps, and the custom
 // properties it sets over that on <html>, as an attribute because a strict style-src refuses an
 // inline <style>. The tester redraws its logos once the page has loaded.
 (() => {
-  const { skins, base } = document.currentScript.dataset;
+  const { skins, base, storage } = document.currentScript.dataset;
   const builtIn = skins.split(" ");
   let saved;
   let custom = [];
   try {
     saved = localStorage.getItem("skin");
-    custom = JSON.parse(localStorage.getItem("customSkins") ?? "[]");
+    custom = JSON.parse(localStorage.getItem(storage) ?? "[]");
   } catch {
     // Blocked storage only means the default skin shows.
   }
   if (!Array.isArray(custom)) custom = [];
-  const edited = (s) => custom.find((c) => `custom:${c.id}` === s && builtIn.includes(c.base));
-  const skin = [new URLSearchParams(location.search).get("skin"), saved].find(
-    (s) => builtIn.includes(s) || edited(s),
-  );
+  let own;
+  const skin = [new URLSearchParams(location.search).get("skin"), saved].find((s) => {
+    if (builtIn.includes(s)) return true;
+    own = custom.find((c) => c.id === s && builtIn.includes(c.base));
+    return own;
+  });
   if (!skin) return;
   const root = document.documentElement;
   root.dataset.skin = skin;
-  const own = edited(skin);
   document.getElementById("skin-css").href = `${base}${own ? own.base : skin}/skin.css`;
   document.getElementById("skin-icon").href = own ? own.favicon : `${base}${skin}/favicon.svg`;
   if (!own) return;

@@ -7,6 +7,11 @@ export { DEFAULT_SKIN } from "./default";
 
 export const tokens = tokensFrom(tokenData);
 
+// TEMPORARY, for skin testing: where the skin tester (SkinTester.astro) keeps skins edited in a
+// browser, which pick-skin.js reads before first paint, and where it sends one to be added.
+export const CUSTOM_SKINS_STORAGE = "customSkins";
+export const SKIN_SUBMISSION_EMAIL = "treasurer@sortitionusa.org";
+
 // Every folder in packages/skins with a skin.json is a skin, listed in style guide order.
 // The logos are ./logos.ts, apart, so a server importing this for a skin's values doesn't
 // carry every skin's outlines too.

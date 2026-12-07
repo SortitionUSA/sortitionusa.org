@@ -86,7 +86,7 @@ const { skin: defaultSkin, gallery } = Astro.props;
       </fieldset>
     </div>
     <div class="actions">
-      <button type="submit">Save</button>
+      <button type="button" id="skin-save">Save</button>
       <button type="button" id="skin-download">Download skin.json</button>
       <button type="button" id="skin-send">Send to Ethan</button>
       <button type="button" id="skin-delete">Delete</button>
@@ -483,9 +483,11 @@ const { skin: defaultSkin, gallery } = Astro.props;
     if (isFamily(event)) schedulePreview();
   });
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!editing) return;
+  // Save is a plain button, not a submit one: the banner tops every page, and a hidden submit
+  // button there would be the first `button[type="submit"]` a page's own form is looked up by.
+  form.addEventListener("submit", (event) => event.preventDefault());
+  document.querySelector("#skin-save")!.addEventListener("click", async () => {
+    if (!editing || !form.reportValidity()) return;
     clearTimeout(preview);
     const [, mark] = await logoOf(editing.base);
     const saved = rendered(editing.id ?? crypto.randomUUID(), editing.base, read(), mark);

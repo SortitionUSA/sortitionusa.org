@@ -1,11 +1,8 @@
 #!/usr/bin/env node
-// Writes the stylesheet, HTML and script that give the wiki the main
-// website's header band and menu above every page, its footer band below, and
-// restyle Vector 2022 in the default skin, into the directory it's given. The
-// Dockerfile runs it, and container/LocalSettings.php puts what it writes in
-// every page (README.md, "The site's look"). All of it is built from what the sites build from — the skin's data in packages/skins,
-// and the menu, footer and skin rendering in packages/astro — so a restyle or
-// a change to the menu or footer reaches the wiki with its next image.
+// Writes the stylesheet, footer HTML and header script that give the wiki the
+// main website's header and footer bands and restyle Vector 2022 in the
+// default skin, into the directory it's given, from what the sites themselves
+// draw from. How the image and the page use them: README.md, "The site's look".
 //
 //   node apps/wiki/scripts/site-skin.mjs <directory>
 //
@@ -24,7 +21,8 @@ import {
   refValue,
   tokensFrom,
 } from "../../../packages/astro/src/skins/files.ts";
-import { dotColor } from "../../../packages/astro/src/components/portrait.ts";
+import { dotRef } from "../../../packages/astro/src/components/portrait.ts";
+import { escapeHtml } from "../../../packages/astro/src/html.ts";
 import { organizationFooter } from "../../../packages/astro/src/organization/footer.ts";
 import { websiteMenu } from "../../../packages/astro/src/organization/menu.ts";
 
@@ -64,33 +62,30 @@ const resolve = (items, parent) =>
 // Stands in for the wiki's own origin in the menu's link to it: the page drops
 // it, leaving a path on the wiki.
 const WIKI = "{wiki}";
-// Stands in for chapters' global host in the menu's Join, which the page
-// replaces with its environment's.
+// Chapters' global host, for the menu's Join. container/LocalSettings.php puts
+// each environment's in its place, as it does the website's origin for
+// {website}.
 const CHAPTERS = "{chapters}";
 
-// Where a link goes: a path on the website gets the environment's website
-// origin, which container/LocalSettings.php puts in place of {website}; the
-// menu's Join goes to chapters' global host, in place of {chapters}; the
-// menu's link to the wiki becomes a path on the wiki; and a whole address
-// elsewhere stays as it is.
+// Where a link goes: a path on the website gets the website's origin; the
+// menu's link to the wiki becomes a path on the wiki; and anything else, Join
+// included, stays as it is.
 const address = (href) => {
   if (href.startsWith(WIKI)) return href.slice(WIKI.length);
-  if (href.startsWith(CHAPTERS)) return href;
   return href.startsWith("/") ? `{website}${href}` : href;
 };
 
-const escape = (text) =>
-  String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-
 // An element's HTML; a string child is text, escaped here.
-const VOID = new Set(["br", "img", "path"]);
+const VOID = new Set(["br", "img"]);
 const h = (tag, attributes = {}, ...children) => {
   const attrs = Object.entries(attributes)
     .filter(([, value]) => value !== undefined)
-    .map(([name, value]) => ` ${name}="${escape(value)}"`)
+    .map(([name, value]) => ` ${name}="${escapeHtml(String(value))}"`)
     .join("");
-  if (VOID.has(tag)) return { html: `<${tag}${attrs}${tag === "path" ? " /" : ""}>` };
-  const inner = children.map((child) => (typeof child === "string" ? escape(child) : child.html)).join("");
+  if (VOID.has(tag)) return { html: `<${tag}${attrs}>` };
+  const inner = children
+    .map((child) => (typeof child === "string" ? escapeHtml(child) : child.html))
+    .join("");
   return { html: `<${tag}${attrs}>${inner}</${tag}>` };
 };
 
@@ -145,13 +140,10 @@ const header = h(
   ),
 );
 
-// The color of the index-th of a series of dots, as the website's Portrait.astro
-// draws it: dotColor() names the skin's variable, which the wiki has no copy
-// of, so this takes its value from the skin.
-const dot = (index) => {
-  const [, group, shade] = dotColor(index).match(/--color-(\d)(-dark)?\)/);
-  return refValue(skin, [Number(group), shade ? "dark" : "base"]);
-};
+// The color of the index-th of a series of dots, as the website's
+// Portrait.astro draws it, from the skin: the wiki has no copy of its
+// variables.
+const dot = (index) => refValue(skin, dotRef(index));
 
 // The website's Footer.astro, OrganizationFooter.astro and, for each account
 // elsewhere, Portrait.astro.
@@ -499,34 +491,29 @@ body {
 }
 `;
 
-// Inlined in each page's <head> (container/LocalSettings.php), which puts the
-// header's HTML in place of "{header}", so the header is placed as the parser
-// reaches Vector's own, before the page is first drawn, rather than once
-// ResourceLoader has loaded a module. ES2017 at most, for the browsers
+// The header's HTML, in a script inlined in each page's <head>, which places it
+// as the browser reads Vector's own header. A JSON string, with "<" escaped so
+// that nothing in it can close the <script>. ES2017 at most, for the browsers
 // MediaWiki supports.
 const js = `/* ${generated} */
 (function () {
   var template = document.createElement("template");
-  template.innerHTML = "{header}";
+  template.innerHTML = ${JSON.stringify(header.html).replaceAll("<", "\\u003C")};
   var header = template.content.firstElementChild;
 
   // Above Vector's own header, and after its "Jump to content" link, which
   // stays the first thing a keyboard reaches.
-  function place() {
+  var observer = new MutationObserver(function () {
     var vector = document.querySelector(".vector-header-container, .mw-page-container");
-    if (vector) vector.parentNode.insertBefore(header, vector);
-    return Boolean(vector);
-  }
-  if (!place()) {
-    var observer = new MutationObserver(function () {
-      if (place()) observer.disconnect();
-    });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
-    document.addEventListener("DOMContentLoaded", function () {
-      observer.disconnect();
-      if (!header.isConnected) document.body.prepend(header);
-    });
-  }
+    if (!vector) return;
+    vector.parentNode.insertBefore(header, vector);
+    observer.disconnect();
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener("DOMContentLoaded", function () {
+    observer.disconnect();
+    if (!header.isConnected) document.body.prepend(header);
+  });
 
   // A menu opens without a script; this only closes it on a click elsewhere
   // or Escape.
@@ -549,7 +536,6 @@ const js = `/* ${generated} */
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "site.css"), css);
 writeFileSync(join(out, "header.js"), js);
-writeFileSync(join(out, "header.html"), header.html);
 writeFileSync(join(out, "footer.html"), footer.html);
 // For LocalSettings.php to link from each page's <head>: in site.css, an
 // @import would be dropped, since ResourceLoader bundles it after other styles.

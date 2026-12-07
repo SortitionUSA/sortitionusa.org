@@ -102,41 +102,32 @@ if ( $wgEnableEmail ) {
 $wgDefaultSkin = 'vector-2022';
 wfLoadSkin( 'Vector' );
 
-// The main website's header band above every page and its footer band below,
-// and Vector restyled in the default skin: what the Dockerfile builds with
-// scripts/site-skin.mjs. The image's own rather than MediaWiki:Common.css and
-// .js, so a deploy brings them, and they reach the sign-in pages, which
-// MediaWiki keeps the wiki-editable ones off. The stylesheet is a module, which
-// the page loads in its <head>; the bands are in the page's own HTML, so they
-// are there when it is first drawn: the footer at the end of <body>, and the
-// header in an inline script that puts it above Vector's own as the browser
-// reads that, since no hook writes into the top of <body>.
+// The main website's header and footer bands, and Vector restyled in the
+// default skin: what the Dockerfile builds with scripts/site-skin.mjs
+// (README.md, "The site's look"). The image's own rather than
+// MediaWiki:Common.css and .js, so a deploy brings them, and they reach the
+// sign-in pages, which MediaWiki keeps the wiki-editable ones off.
 $siteSkin = '/var/www/site-skin';
 $wgResourceModules['sortitionusa.styles'] = [
 	'localBasePath' => $siteSkin,
 	'styles' => [ 'site.css' ],
 ];
-// The bands' links to the website go to this environment's, and the menu's
-// Join to chapters' global host, where it signs someone up: the same host the
-// wiki signs in at, below, and unset locally, where it signs nobody in.
+// A band's links to the website go to this environment's, and the menu's Join
+// to chapters' global host, the one the wiki signs in at (below): unset
+// locally, where it signs nobody in. Read as a page is drawn, so a request
+// that draws none doesn't.
 $siteBand = static fn ( string $file ) => strtr( file_get_contents( "$siteSkin/$file" ), [
 	'{website}' => htmlspecialchars( wikiEnv( 'WEBSITE_ORIGIN' ) ),
 	'{chapters}' => htmlspecialchars( wikiEnv( 'WIKI_OIDC_ISSUER', '' ) ),
 ] );
-$siteHeader = str_replace(
-	'"{header}"',
-	json_encode( $siteBand( 'header.html' ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR ),
-	file_get_contents( "$siteSkin/header.js" )
-);
-$siteFooter = $siteBand( 'footer.html' );
-$wgHooks['BeforePageDisplay'][] = static function ( OutputPage $out ) use ( $siteSkin, $siteHeader ) {
+$wgHooks['BeforePageDisplay'][] = static function ( OutputPage $out ) use ( $siteSkin, $siteBand ) {
 	$out->addLink( [ 'rel' => 'preconnect', 'href' => 'https://fonts.gstatic.com', 'crossorigin' => '' ] );
 	$out->addLink( [ 'rel' => 'stylesheet', 'href' => trim( file_get_contents( "$siteSkin/fonts-url" ) ) ] );
 	$out->addModuleStyles( 'sortitionusa.styles' );
-	$out->addHeadItem( 'sortitionusa-header', \MediaWiki\Html\Html::inlineScript( $siteHeader ) );
+	$out->addHeadItem( 'sortitionusa-header', \MediaWiki\Html\Html::inlineScript( $siteBand( 'header.js' ) ) );
 };
-$wgHooks['SkinAfterBottomScripts'][] = static function ( $skin, &$html ) use ( $siteFooter ) {
-	$html .= $siteFooter;
+$wgHooks['SkinAfterBottomScripts'][] = static function ( $skin, &$html ) use ( $siteBand ) {
+	$html .= $siteBand( 'footer.html' );
 };
 
 wfLoadExtensions( [

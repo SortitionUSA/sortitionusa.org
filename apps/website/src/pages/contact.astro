@@ -200,69 +200,33 @@ const invalid = (field: ContactField) =>
 
 {!sent && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}
 
+<script>
+  // Once a message is sent, the dot lets go of its envelope and says thank you; with reduced
+  // motion it goes straight to saying it.
+  const dot = document.querySelector<SVGSVGElement>(".contact-intro.sent .contact-dot");
+  const go = dot?.querySelector<SVGAnimationElement>("#contact-dot-go");
+  if (dot && go) {
+    go.beginElement();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      dot.setCurrentTime(dot.getCurrentTime() + 10);
+    } else {
+      dot.classList.add("going");
+    }
+  }
+</script>
+
 <style>
-  /* The dot holds out its envelope until the message is sent; then the envelope flies off and
-     the same dot, in the same color, says thank you (src/assets/dots/envelope.svg). */
+  /* The dot holds its envelope out to the side until the message is sent; then the envelope
+     goes in a puff and both arms come together to say thank you, the same dot in the same
+     color (src/assets/dots/envelope.svg draws both poses and animates between them). The bow
+     is CSS, over --transition-thanks, its steps as keyframe percentages. */
   .contact-intro :global(.contact-dot) {
     overflow: visible;
   }
-  .contact-intro :global(.contact-dot .thanks) {
-    opacity: 0;
-  }
-  /* One motion, --transition-thanks long, its steps as keyframe percentages: the envelope flies
-     off and the hands let go, then the dot bows and thanks. */
-  .contact-intro.sent :global(.contact-dot :is(.asking, .envelope, .thanks, .stand)) {
-    animation: var(--transition-thanks) both;
-  }
-  .contact-intro.sent :global(.contact-dot .asking) {
-    opacity: 0;
-    animation-name: contact-let-go;
-  }
-  .contact-intro.sent :global(.contact-dot .envelope) {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation-name: contact-fly;
-  }
-  .contact-intro.sent :global(.contact-dot .thanks) {
-    opacity: 1;
-    animation-name: contact-thank;
-  }
-  .contact-intro.sent :global(.contact-dot .stand) {
+  .contact-intro :global(.contact-dot.going .stand) {
     transform-box: fill-box;
     transform-origin: bottom;
-    animation-name: contact-bow;
-  }
-  @keyframes contact-let-go {
-    0%,
-    25% {
-      opacity: 1;
-    }
-    40% {
-      opacity: 0;
-    }
-  }
-  @keyframes contact-fly {
-    0% {
-      opacity: 1;
-      transform: none;
-    }
-    45% {
-      opacity: 0;
-      transform: translate(70%, -160%) rotate(-25deg) scale(0.5);
-    }
-    100% {
-      opacity: 0;
-      transform: translate(70%, -160%) rotate(-25deg) scale(0.5);
-    }
-  }
-  @keyframes contact-thank {
-    0%,
-    35% {
-      opacity: 0;
-    }
-    55% {
-      opacity: 1;
-    }
+    animation: var(--transition-thanks) both contact-bow;
   }
   @keyframes contact-bow {
     0%,
@@ -275,11 +239,6 @@ const invalid = (field: ContactField) =>
     85%,
     100% {
       transform: none;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .contact-intro.sent :global(.contact-dot *) {
-      animation: none;
     }
   }
 

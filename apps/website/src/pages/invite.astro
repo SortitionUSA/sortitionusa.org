@@ -9,6 +9,7 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import EnvelopeIntro from "../components/EnvelopeIntro.astro";
+import Turnstile from "../components/Turnstile.astro";
 import {
   DEFAULT_MESSAGE,
   DEFAULT_SUBJECT,
@@ -21,7 +22,7 @@ import {
   type Invite,
   type InviteField,
 } from "../lib/invite";
-import { passedTurnstile } from "../lib/turnstile";
+import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 
 // The invite from Squarespace's "Spread the Word" page: on request, since it takes the form it
 // sends. Each send button keeps who invited whom first, then opens that place's email with the
@@ -48,20 +49,14 @@ if (Astro.request.method === "POST") {
   if (Object.keys(errors).length > 0) {
     problem = "Check the fields marked below.";
   } else {
-    const token = form.get("cf-turnstile-response");
-    const person =
-      !!secrets.TURNSTILE_SECRET_KEY &&
-      (await passedTurnstile(
-        secrets.TURNSTILE_SECRET_KEY,
-        typeof token === "string" ? token : "",
-        Astro.request.headers.get("cf-connecting-ip"),
-      ).catch(() => false));
-    if (!person) {
-      problem = "We couldn't check that you're a person. Try sending it again.";
+    if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
+      problem = NOT_A_PERSON;
     } else {
-      // Keeping it is only for counting, so the invite still opens if that fails.
-      await saveInvite(env.DB, values.name, emails).catch((error: unknown) =>
-        console.error("Couldn't keep an invite", error),
+      // Keeping it is only for counting, so the invite opens without waiting for it, or if it fails.
+      Astro.locals.cfContext.waitUntil(
+        saveInvite(env.DB, values.name, emails).catch((error: unknown) =>
+          console.error("Couldn't keep an invite", error),
+        ),
       );
       const url = composeUrl(isSender(via) ? via : "app", emails, values.subject, values.message);
       if (Astro.request.headers.get("accept") === "application/json") return Response.json({ url });
@@ -178,9 +173,9 @@ const invalid = (field: InviteField) =>
             <li>
               <fieldset>
                 <legend>Send it</legend>
-                <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} />
+                <Turnstile />
                 <p class="actions">
-                  {Object.entries(SENDERS).map(([via, label], index) => (
+                  {Object.entries(SENDERS).map(([via, { label }], index) => (
                     <Button
                       type="submit"
                       name="via"
@@ -200,25 +195,23 @@ const invalid = (field: InviteField) =>
   }
 </Base>
 
-{!sent && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}
-
 <script>
   // A send button keeps the invite, then opens its email. A web page's tab opens at the click,
   // while the browser still allows it, and goes to the invite once it's kept; the device's own
   // email app opens from this tab, before it moves on to say thanks. If the browser blocks the
-  // tab, the web page opens in this one instead. If the invite isn't kept,
-  // the form is sent again without the script, so the page says what's wrong.
+  // tab, the web page opens in this one instead. If the form is refused, it's sent again without
+  // the script, so the page says what's wrong.
   const inviteForm = document.querySelector<HTMLFormElement>(".invite-form");
   let sending = false;
+  let fallback = false;
   inviteForm?.addEventListener("submit", async (event) => {
     const form = event.currentTarget as HTMLFormElement;
     const button = event.submitter;
-    if (!(button instanceof HTMLButtonElement) || button.name !== "via") return;
+    if (fallback || !(button instanceof HTMLButtonElement) || button.name !== "via") return;
     event.preventDefault();
     if (sending) return;
     sending = true;
-    const data = new FormData(form);
-    data.set("via", button.value);
+    const data = new FormData(form, button);
     const web = button.value !== "app";
     const tab = web ? window.open("", "_blank") : null;
     try {
@@ -242,13 +235,8 @@ const invalid = (field: InviteField) =>
       }
     } catch {
       tab?.close();
-      const via = Object.assign(document.createElement("input"), {
-        type: "hidden",
-        name: "via",
-        value: button.value,
-      });
-      form.appendChild(via);
-      form.submit();
+      fallback = true;
+      form.requestSubmit(button);
     }
   });
 </script>

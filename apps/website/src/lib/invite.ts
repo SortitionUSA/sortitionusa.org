@@ -4,6 +4,7 @@
 // stranger's list.
 
 import { EMAIL_ADDRESS } from "./emailAddress.mjs";
+import { formText } from "./form";
 
 export interface Invite {
   name: string;
@@ -15,16 +16,17 @@ export interface Invite {
 
 export type InviteField = keyof Invite;
 
-// The most each field takes, as the form's maxlength says too.
+/** The most friends one invite goes to, as on Squarespace's page. */
+export const MAX_EMAILS = 10;
+
+// The most each field takes, as the form's maxlength says too: for the addresses, room for
+// MAX_EMAILS of the longest an address can be, and a separator each.
 export const LIMITS: Record<InviteField, number> = {
   name: 100,
-  emails: 2600,
+  emails: MAX_EMAILS * 256,
   subject: 200,
   message: 5000,
 };
-
-/** The most friends one invite goes to, as on Squarespace's page. */
-export const MAX_EMAILS = 10;
 
 // Squarespace's "Spread the Word" page's invite, word for word, which the visitor can change.
 export const DEFAULT_SUBJECT = "You're invited to join Sortition USA!";
@@ -48,10 +50,7 @@ export function readInvite(form: FormData): {
   emails: string[];
   errors: Partial<Record<InviteField, string>>;
 } {
-  const text = (name: InviteField) => {
-    const value = form.get(name);
-    return typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : "";
-  };
+  const text = (name: InviteField) => formText(form, name);
   const values: Invite = {
     name: text("name"),
     emails: text("emails"),
@@ -82,12 +81,36 @@ export async function saveInvite(db: D1Database, name: string, emails: string[])
     .run();
 }
 
-/** Where an invite can be sent from, as Squarespace's page offered, by each button's label. */
+// A query string with spaces as %20: an email app reads + as itself.
+const query = (fields: Record<string, string>) =>
+  new URLSearchParams(fields).toString().replace(/\+/g, "%20");
+
+/**
+ * Where an invite can be sent from, as Squarespace's page offered: each button's label, and the
+ * link that opens that place with the invite written, a web page or the device's own email app.
+ */
 export const SENDERS = {
-  gmail: "Send via Gmail",
-  outlook: "Send via Outlook",
-  yahoo: "Send via Yahoo",
-  app: "Send via mail app",
+  gmail: {
+    label: "Send via Gmail",
+    url: (to: string[], subject: string, body: string) =>
+      `https://mail.google.com/mail/?${query({ view: "cm", to: to.join(","), su: subject, body })}`,
+  },
+  outlook: {
+    label: "Send via Outlook",
+    url: (to: string[], subject: string, body: string) =>
+      `https://outlook.live.com/mail/0/deeplink/compose?${query({ to: to.join(","), subject, body })}`,
+  },
+  yahoo: {
+    label: "Send via Yahoo",
+    url: (to: string[], subject: string, body: string) =>
+      `https://compose.mail.yahoo.com/?${query({ to: to.join(","), subject, body })}`,
+  },
+  app: {
+    label: "Send via mail app",
+    // An address keeps its @, which some email apps read literally rather than decoding.
+    url: (to: string[], subject: string, body: string) =>
+      `mailto:${to.map((email) => encodeURIComponent(email).replace(/%40/g, "@")).join(",")}?${query({ subject, body })}`,
+  },
 } as const;
 
 export type Sender = keyof typeof SENDERS;
@@ -95,20 +118,7 @@ export type Sender = keyof typeof SENDERS;
 export const isSender = (value: unknown): value is Sender =>
   typeof value === "string" && Object.hasOwn(SENDERS, value);
 
-/** The link that opens `via` with the invite written: a web page, or the device's own email app. */
+/** The link that opens `via` with the invite written. */
 export function composeUrl(via: Sender, emails: string[], subject: string, message: string): string {
-  const to = emails.join(",");
-  const query = (fields: Record<string, string>) =>
-    new URLSearchParams(fields).toString().replace(/\+/g, "%20");
-  switch (via) {
-    case "gmail":
-      return `https://mail.google.com/mail/?${query({ view: "cm", to, su: subject, body: message })}`;
-    case "outlook":
-      return `https://outlook.live.com/mail/0/deeplink/compose?${query({ to, subject, body: message })}`;
-    case "yahoo":
-      return `https://compose.mail.yahoo.com/?${query({ to, subject, body: message })}`;
-    case "app":
-      // An address keeps its @, which some email apps read literally rather than decoding.
-      return `mailto:${emails.map((email) => encodeURIComponent(email).replace(/%40/g, "@")).join(",")}?${query({ subject, body: message })}`;
-  }
+  return SENDERS[via].url(emails, subject, message);
 }

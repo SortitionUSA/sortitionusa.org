@@ -5,6 +5,7 @@
 import type { Email } from "@sortitionusa/astro/email/send";
 import { escapeHtml } from "@sortitionusa/astro/html";
 import { EMAIL_ADDRESS } from "./emailAddress.mjs";
+import { formText } from "./form";
 
 export interface ContactMessage {
   firstName: string;
@@ -33,11 +34,7 @@ export function readContact(form: FormData): {
   values: ContactMessage;
   errors: Partial<Record<ContactField, string>>;
 } {
-  const text = (name: ContactField) => {
-    const value = form.get(name);
-    // A browser sends a textarea's line breaks as \r\n, though its maxlength counted each as one.
-    return typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : "";
-  };
+  const text = (name: ContactField) => formText(form, name);
   const values: ContactMessage = {
     firstName: text("firstName"),
     lastName: text("lastName"),

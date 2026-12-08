@@ -11,6 +11,7 @@ import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { sendEmail } from "@sortitionusa/astro/email/send";
 import EnvelopeIntro from "../components/EnvelopeIntro.astro";
+import Turnstile from "../components/Turnstile.astro";
 import {
   LIMITS,
   contactEmail,
@@ -20,7 +21,7 @@ import {
   type ContactField,
   type ContactMessage,
 } from "../lib/contact";
-import { passedTurnstile } from "../lib/turnstile";
+import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 
 // The contact form, as Squarespace's /contact had it: on request, since it takes the form it
 // sends. A message is kept in the database and emailed to CONTACT_TO_EMAIL, replying to the
@@ -43,16 +44,8 @@ if (Astro.request.method === "POST") {
   if (Object.keys(errors).length > 0) {
     problem = "Check the fields marked below.";
   } else {
-    const token = form.get("cf-turnstile-response");
-    const person =
-      !!secrets.TURNSTILE_SECRET_KEY &&
-      (await passedTurnstile(
-        secrets.TURNSTILE_SECRET_KEY,
-        typeof token === "string" ? token : "",
-        Astro.request.headers.get("cf-connecting-ip"),
-      ).catch(() => false));
-    if (!person) {
-      problem = "We couldn't check that you're a person. Try sending it again.";
+    if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
+      problem = NOT_A_PERSON;
     } else {
       // Kept and emailed at once, as neither needs the other; either is enough to say thanks.
       const [saved, mailed] = await Promise.allSettled([
@@ -196,7 +189,7 @@ const invalid = (field: ContactField) =>
               </fieldset>
             </li>
           </ol>
-          <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} />
+          <Turnstile />
           <p>
             <Button type="submit">Submit</Button>
           </p>
@@ -205,5 +198,3 @@ const invalid = (field: ContactField) =>
     )
   }
 </Base>
-
-{!sent && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}

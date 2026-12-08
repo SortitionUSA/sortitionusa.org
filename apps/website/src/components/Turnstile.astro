@@ -1,0 +1,8 @@
+---
+import { env } from "cloudflare:workers";
+
+/** Cloudflare Turnstile's check that a person is sending a form, and the script that draws it. */
+---
+
+<div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY}></div>
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>

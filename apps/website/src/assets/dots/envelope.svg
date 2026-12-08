@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot contact-dot" style="--lotty-color: var(--color-5)" viewBox="64 80 146 134" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot envelope-dot" style="--lotty-color: var(--color-5)" viewBox="64 80 146 134" aria-hidden="true">
   <!--
     Two poses over one body: holding an envelope out to the side, then saying thank you. The
-    animations wait for the page to begin "contact-dot-go" (src/pages/contact.astro); the rest
+    animations wait for the page to begin "envelope-dot-go" (src/components/EnvelopeIntro.astro); the rest
     are timed from it. Each arm keeps one curve, so it can bend from one pose to the other.
   -->
   <g class="stand">
@@ -17,17 +17,17 @@
   <g class="open-eyes">
     <circle class="ink" cx="120" cy="108" r="3.4"></circle>
     <circle class="ink" cx="136" cy="108" r="3.4"></circle>
-    <animate attributeName="opacity" to="0" begin="contact-dot-go.begin+1.4s" dur="0.3s" fill="freeze"></animate>
+    <animate attributeName="opacity" to="0" begin="envelope-dot-go.begin+1.4s" dur="0.3s" fill="freeze"></animate>
   </g>
   <path class="line closed-eyes" stroke-width="2.6" opacity="0" d="M103 112 q5 -6 10 0 M125 112 q5 -6 10 0">
-    <animate attributeName="opacity" to="1" begin="contact-dot-go.begin+1.5s" dur="0.3s" fill="freeze"></animate>
+    <animate attributeName="opacity" to="1" begin="envelope-dot-go.begin+1.5s" dur="0.3s" fill="freeze"></animate>
   </path>
 
   <g class="envelope">
     <path class="prop" d="M172 106 H206 V130 H172 Z"></path>
     <path class="line" stroke-width="2" d="M172 106 L189 119 L206 106"></path>
     <animate
-      id="contact-dot-go"
+      id="envelope-dot-go"
       attributeName="opacity"
       to="0"
       begin="indefinite"
@@ -37,34 +37,34 @@
 
   <g class="puff" opacity="0">
     <circle class="prop" cx="189" cy="104" r="0">
-      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="contact-dot-go.begin" dur="1s" fill="freeze"></animate>
+      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="envelope-dot-go.begin" dur="1s" fill="freeze"></animate>
     </circle>
     <circle class="prop" cx="203" cy="113" r="0">
-      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="contact-dot-go.begin" dur="1s" fill="freeze"></animate>
+      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="envelope-dot-go.begin" dur="1s" fill="freeze"></animate>
     </circle>
     <circle class="prop" cx="201" cy="129" r="0">
-      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="contact-dot-go.begin" dur="1s" fill="freeze"></animate>
+      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="envelope-dot-go.begin" dur="1s" fill="freeze"></animate>
     </circle>
     <circle class="prop" cx="186" cy="135" r="0">
-      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="contact-dot-go.begin" dur="1s" fill="freeze"></animate>
+      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="envelope-dot-go.begin" dur="1s" fill="freeze"></animate>
     </circle>
     <circle class="prop" cx="174" cy="125" r="0">
-      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="contact-dot-go.begin" dur="1s" fill="freeze"></animate>
+      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="envelope-dot-go.begin" dur="1s" fill="freeze"></animate>
     </circle>
     <circle class="prop" cx="176" cy="109" r="0">
-      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="contact-dot-go.begin" dur="1s" fill="freeze"></animate>
+      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="envelope-dot-go.begin" dur="1s" fill="freeze"></animate>
     </circle>
     <circle class="prop" cx="189" cy="119" r="0">
-      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="contact-dot-go.begin" dur="1s" fill="freeze"></animate>
+      <animate attributeName="r" values="0;7;5" keyTimes="0;0.4;1" begin="envelope-dot-go.begin" dur="1s" fill="freeze"></animate>
     </circle>
-    <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.6;1" begin="contact-dot-go.begin" dur="1s" fill="freeze"></animate>
+    <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.6;1" begin="envelope-dot-go.begin" dur="1s" fill="freeze"></animate>
   </g>
 
   <path class="line" stroke-width="2.6" d="M83 128 C 74 140, 72 152, 76 162">
     <animate
       attributeName="d"
       to="M83 132 C 88 152, 106 158, 117 148"
-      begin="contact-dot-go.begin+0.6s"
+      begin="envelope-dot-go.begin+0.6s"
       dur="1s"
       calcMode="spline"
       keyTimes="0;1"
@@ -72,14 +72,14 @@
       fill="freeze"></animate>
   </path>
   <circle class="ink" cx="76" cy="162" r="4.2">
-    <animate attributeName="cx" to="117" begin="contact-dot-go.begin+0.6s" dur="1s" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" fill="freeze"></animate>
-    <animate attributeName="cy" to="148" begin="contact-dot-go.begin+0.6s" dur="1s" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" fill="freeze"></animate>
+    <animate attributeName="cx" to="117" begin="envelope-dot-go.begin+0.6s" dur="1s" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" fill="freeze"></animate>
+    <animate attributeName="cy" to="148" begin="envelope-dot-go.begin+0.6s" dur="1s" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" fill="freeze"></animate>
   </circle>
   <path class="line" stroke-width="2.6" d="M157 128 C 164 134, 170 134, 176 128">
     <animate
       attributeName="d"
       to="M157 132 C 152 152, 134 158, 123 148"
-      begin="contact-dot-go.begin+0.6s"
+      begin="envelope-dot-go.begin+0.6s"
       dur="1s"
       calcMode="spline"
       keyTimes="0;1"
@@ -87,7 +87,7 @@
       fill="freeze"></animate>
   </path>
   <circle class="ink" cx="176" cy="128" r="4.2">
-    <animate attributeName="cx" to="123" begin="contact-dot-go.begin+0.6s" dur="1s" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" fill="freeze"></animate>
-    <animate attributeName="cy" to="148" begin="contact-dot-go.begin+0.6s" dur="1s" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" fill="freeze"></animate>
+    <animate attributeName="cx" to="123" begin="envelope-dot-go.begin+0.6s" dur="1s" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" fill="freeze"></animate>
+    <animate attributeName="cy" to="148" begin="envelope-dot-go.begin+0.6s" dur="1s" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" fill="freeze"></animate>
   </circle>
 </svg>

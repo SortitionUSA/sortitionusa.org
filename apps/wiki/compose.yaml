@@ -37,6 +37,9 @@ services:
       WIKI_DB_SSL: "false"
       WIKI_ADMIN_USER: Admin
       WIKI_ADMIN_PASSWORD: local-only-password
+      # No edge cache in front locally, so nothing to purge (LocalSettings.php).
+      WIKI_CDN_ZONE_ID: ""
+      WIKI_CDN_PURGE_TOKEN: ""
       # The website's dev server, as chapters' local configuration has it.
       WEBSITE_ORIGIN: http://sortitionusa.localhost:4322
 

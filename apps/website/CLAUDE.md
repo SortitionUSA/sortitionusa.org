@@ -16,9 +16,11 @@ whose account's `photo_key` the chapters page reads; the subscribe page,
 which shows each channel's latest post from its public feed
 (`src/lib/socialLatest.ts`); the contact form (`/contact`), which keeps
 each message in the same database and emails it (README.md, "The contact
-form"); and the account pages, the global admin under `/admin` and becoming a
-member at `/join`, which sign in on chapters' accounts host and hold a session
-of their own here (README.md, "Signing in"; `src/lib/accountRequest.ts`, which
+form"); the invite page (`/invite`), which opens the visitor's own email
+to send an invite and keeps nothing of it (README.md, "The invite page"); and
+the account pages, the global admin under `/admin` and becoming a member at
+`/join`, which sign in on chapters' accounts host and hold a session of their
+own here (README.md, "Signing in"; `src/lib/accountRequest.ts`, which
 `src/middleware.ts` loads only for them). Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build
@@ -52,7 +54,7 @@ zone, added by the Bootstrap workflow (`_website-www-redirect.yml`).
   the menu the wiki's header shares. Join is the national sign-up on the
   accounts host (`nationalSignupUrl` in `src/lib/chapters.ts`), which ends on
   this site's `/join`;
-  the other Act items (Subscribe, Invite, Shop, Donate) will live on Squarespace at `members.sortitionusa.org`, so they
+  the other Act items (Subscribe, Shop, Donate) will live on Squarespace at `members.sortitionusa.org`, so they
   become links there rather than pages here.
 
 ## Styling rules

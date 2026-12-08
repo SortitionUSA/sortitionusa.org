@@ -149,27 +149,33 @@ export const fourthwallJs = `/* ${generated} */
   var observer = new MutationObserver(function () {
     if (place()) observer.disconnect();
   });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  if (!place()) observer.observe(document.documentElement, { childList: true, subtree: true });
 
-  // The Cart link says how many items the cart holds, as Fourthwall's hidden header does.
+  // The Cart link says how many items the cart holds, as Fourthwall's hidden header does. The
+  // header is watched rather than its count, which Fourthwall may draw late or redraw.
   function countCart() {
-    var quantity = document.querySelector('#fw-section-header [data-cart-widget="quantity"]');
+    var section = document.getElementById("fw-section-header");
     var cart = header.querySelector('a[href="/cart"]');
-    if (!quantity || !cart) return;
+    if (!section || !cart) return;
     function show() {
-      var count = parseInt(quantity.textContent, 10) || 0;
-      cart.textContent = count > 0 ? "Cart (" + count + ")" : "Cart";
+      var quantity = section.querySelector('[data-cart-widget="quantity"]');
+      var count = (quantity && parseInt(quantity.textContent, 10)) || 0;
+      var text = count > 0 ? "Cart (" + count + ")" : "Cart";
+      if (cart.textContent !== text) cart.textContent = text;
     }
-    new MutationObserver(show).observe(quantity, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(show).observe(section, { childList: true, characterData: true, subtree: true });
     show();
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  // Once the page is read, or now if it already has been, as when the script is loaded late.
+  function finish() {
     observer.disconnect();
     if (!header.isConnected && !place()) document.body.prepend(header);
     (page() || header).after(element(${scriptString(bands.footer)}));
     countCart();
-  });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", finish);
+  else finish();
 
   ${MENU_SCRIPT}
 })();

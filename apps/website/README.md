@@ -157,8 +157,9 @@ Enable header code:
 ```
 
 with production's origin, which becomes `https://sortitionusa.org` once this
-site takes the bare domain. Browsers keep both files for five minutes before
-asking for them again (`public/_headers`), so a deploy reaches the shop within
+site takes the bare domain. Browsers keep both files for five minutes, then
+use what they have once more while they fetch them again behind the page
+(`public/_headers`), so a reader sees a deploy from their second page after
 that. Then, in Fourthwall:
 
 1. Checkout's styling (Site design → Layout → Checkout) is Light.

@@ -274,23 +274,6 @@ body {
   margin-bottom: ${value("--space-4")};
   padding-block: ${value("--space-3")};
   border-bottom: 1px solid ${value("--color-chrome-border")};
-  animation: susa-unfold ${value("--transition-unfold")};
-}
-
-/* The band draws itself in from its top edge down when the page appears. Its
-   height is there from the start, so nothing below it moves. */
-@keyframes susa-unfold {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .susa-header {
-    animation: none;
-  }
 }
 
 .susa-brand,

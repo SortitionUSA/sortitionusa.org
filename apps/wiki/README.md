@@ -149,9 +149,8 @@ The bands' styles and markup copy `packages/astro`'s
 `layouts/website/Header.astro`, `Footer.astro` and `OrganizationFooter.astro`,
 `components/NavMenu.astro` and `Portrait.astro`, and `styles/base.css`'s
 `.button`, which MediaWiki can't render, so a change to how those look is made
-in the script too. Two things are the wiki's own, on purpose: space under the
-header, between it and Vector's, and the header unfolding from its top edge
-as the page appears, unless the reader asks for reduced motion.
+in the script too. One thing is the wiki's own, on purpose: space under the
+header, between it and Vector's.
 
 ## CI and deploys
 

@@ -120,17 +120,14 @@ const actionError =
             {/*
               Renaming and removing are separate forms rather than one with two
               submit buttons: a form posts to a single action, and these are
-              two capabilities.
+              two capabilities. Remove sits on Rename's line all the same,
+              submitting its own form through the `form` attribute.
 
               The subdomain is shown above but has no input, because it isn't
               editable — it is where the site lives, and moving it would break
               every link to the chapter.
             */}
-            <form
-              method="POST"
-              action={actions.globalAdmin.renameChapter}
-              style="margin-bottom: var(--space-3);"
-            >
+            <form method="POST" action={actions.globalAdmin.renameChapter}>
               <input type="hidden" name="chapterId" value={chapter.id} />
               <FieldRow>
                 {/* Ids have to be unique across the whole list, not just this card. */}
@@ -144,9 +141,13 @@ const actionError =
                   />
                 </Field>
                 <Button type="submit">Rename</Button>
+                <Button type="submit" variant="secondary" form={`status-${chapter.id}`}>
+                  {chapter.status === "active" ? "Remove" : "Reactivate"}
+                </Button>
               </FieldRow>
             </form>
             <form
+              id={`status-${chapter.id}`}
               method="POST"
               action={
                 chapter.status === "active"
@@ -155,9 +156,6 @@ const actionError =
               }
             >
               <input type="hidden" name="chapterId" value={chapter.id} />
-              <Button type="submit" variant="secondary">
-                {chapter.status === "active" ? "Remove" : "Reactivate"}
-              </Button>
             </form>
           </Card>
         ))

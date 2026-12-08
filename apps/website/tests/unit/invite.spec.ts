@@ -3,7 +3,8 @@ import {
   DEFAULT_MESSAGE,
   DEFAULT_SUBJECT,
   MAX_EMAILS,
-  composeLinks,
+  composeUrl,
+  isSender,
   readInvite,
   splitEmails,
 } from "../../src/lib/invite";
@@ -53,21 +54,27 @@ describe("readInvite", () => {
   });
 });
 
-describe("composeLinks", () => {
-  const links = composeLinks(["grace@example.com", "alan@example.com"], "Hi & welcome", "Line one\n\nA+B");
+describe("composeUrl", () => {
+  const emails = ["grace@example.com", "alan@example.com"];
 
-  it("writes the invite into each place's compose link", () => {
-    const gmail = new URL(links[0]!.href);
+  it("writes the invite into a web page's compose link", () => {
+    const gmail = new URL(composeUrl("gmail", emails, "Hi & welcome", "Line one\n\nA+B"));
     expect(gmail.searchParams.get("to")).toBe("grace@example.com,alan@example.com");
     expect(gmail.searchParams.get("su")).toBe("Hi & welcome");
     expect(gmail.searchParams.get("body")).toBe("Line one\n\nA+B");
   });
 
   it("encodes spaces as %20, which an email app reads, not +", () => {
-    const mailto = links.at(-1)!;
-    expect(mailto.web).toBe(false);
-    expect(mailto.href).toBe(
+    expect(composeUrl("app", emails, "Hi & welcome", "Line one\n\nA+B")).toBe(
       "mailto:grace@example.com,alan@example.com?subject=Hi%20%26%20welcome&body=Line%20one%0A%0AA%2BB",
     );
+  });
+});
+
+describe("isSender", () => {
+  it("knows each button's place and nothing else", () => {
+    expect(isSender("gmail")).toBe(true);
+    expect(isSender("toString")).toBe(false);
+    expect(isSender(null)).toBe(false);
   });
 });

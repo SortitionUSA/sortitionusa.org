@@ -13,32 +13,36 @@ import {
   DEFAULT_MESSAGE,
   DEFAULT_SUBJECT,
   LIMITS,
-  composeLinks,
+  SENDERS,
+  composeUrl,
+  isSender,
   readInvite,
   saveInvite,
-  type ComposeLink,
   type Invite,
   type InviteField,
 } from "../lib/invite";
 import { passedTurnstile } from "../lib/turnstile";
 
 // The invite from Squarespace's "Spread the Word" page: on request, since it takes the form it
-// sends. The site keeps who invited whom, then the page says thanks and offers links that open
-// the visitor's own email with the invite written, to send from their own address. Turnstile
-// checks a person sent it.
+// sends. Each send button keeps who invited whom first, then opens that place's email with the
+// invite written, to send from the visitor's own address; the page then says thanks at
+// /invite?sent, so reloading can't keep it twice. With a script (below) the page asks for the
+// link as JSON and opens it in a new tab; without one it redirects there. Turnstile checks a
+// person sent it.
 export const prerender = false;
 
 // The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
 // don't know it.
 const secrets = env as { TURNSTILE_SECRET_KEY?: string };
 
+const sent = Astro.url.searchParams.has("sent");
 let values: Invite = { name: "", emails: "", subject: DEFAULT_SUBJECT, message: DEFAULT_MESSAGE };
 let errors: Partial<Record<InviteField, string>> = {};
 let problem: string | undefined;
-let links: ComposeLink[] | undefined;
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
+  const via = form.get("via");
   let emails: string[];
   ({ values, emails, errors } = readInvite(form));
   if (Object.keys(errors).length > 0) {
@@ -55,17 +59,18 @@ if (Astro.request.method === "POST") {
     if (!person) {
       problem = "We couldn't check that you're a person. Try sending it again.";
     } else {
-      // Keeping it is only for counting, so the links are offered even if it fails.
+      // Keeping it is only for counting, so the invite still opens if that fails.
       await saveInvite(env.DB, values.name, emails).catch((error: unknown) =>
         console.error("Couldn't keep an invite", error),
       );
-      links = composeLinks(emails, values.subject, values.message);
+      const url = composeUrl(isSender(via) ? via : "app", emails, values.subject, values.message);
+      if (Astro.request.headers.get("accept") === "application/json") return Response.json({ url });
+      return Astro.redirect(url, 303);
     }
   }
-  if (!links) Astro.response.status = 400;
+  Astro.response.status = 400;
 }
 
-const sent = links !== undefined;
 const invalid = (field: InviteField) =>
   errors[field] ? { "aria-invalid": "true", "aria-describedby": `${field}-error` } : {};
 ---
@@ -76,30 +81,15 @@ const invalid = (field: InviteField) =>
       <Heading level={1}>{sent ? "Thank you" : "Invite a friend"}</Heading>
       {
         sent ? (
-          <p role="status">[add detail]</p>
+          <p role="status">You're a movement builder! Thanks for inviting others to join.</p>
         ) : (
           <p>Share the movement! Customize the message below and send personal invites.</p>
         )
       }
     </EnvelopeIntro>
     {
-      links && (
-        <p class="actions">
-          {links.map((link, index) => (
-            <Button
-              href={link.href}
-              variant={index === 0 ? "primary" : "secondary"}
-              {...(link.web ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-            >
-              {link.label}
-            </Button>
-          ))}
-        </p>
-      )
-    }
-    {
       !sent && (
-        <form method="post" action="/invite" class="site-form" novalidate>
+        <form method="post" action="/invite" class="site-form invite-form" novalidate>
           {problem && <FormError>{problem}</FormError>}
           <Field label="Your name" for="name">
             <TextInput
@@ -168,8 +158,12 @@ const invalid = (field: InviteField) =>
             </p>
           )}
           <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} />
-          <p>
-            <Button type="submit">Send invite</Button>
+          <p class="actions">
+            {Object.entries(SENDERS).map(([via, label], index) => (
+              <Button type="submit" name="via" value={via} variant={index === 0 ? "primary" : "secondary"}>
+                {label}
+              </Button>
+            ))}
           </p>
         </form>
       )
@@ -180,7 +174,52 @@ const invalid = (field: InviteField) =>
 {!sent && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}
 
 <script>
-  // The thanks is this POST's response; with the address put back, reloading shows the form
-  // again rather than asking to send the invite twice.
-  if (document.querySelector(".envelope-intro.sent")) history.replaceState(null, "", "/invite");
+  // A send button keeps the invite, then opens its email. A web page's tab opens at the click,
+  // while the browser still allows it, and goes to the invite once it's kept; the device's own
+  // email app opens from this tab, before it moves on to say thanks. If the browser blocks the
+  // tab, the web page opens in this one instead. If the invite isn't kept,
+  // the form is sent again without the script, so the page says what's wrong.
+  const inviteForm = document.querySelector<HTMLFormElement>(".invite-form");
+  let sending = false;
+  inviteForm?.addEventListener("submit", async (event) => {
+    const form = event.currentTarget as HTMLFormElement;
+    const button = event.submitter;
+    if (!(button instanceof HTMLButtonElement) || button.name !== "via") return;
+    event.preventDefault();
+    if (sending) return;
+    sending = true;
+    const data = new FormData(form);
+    data.set("via", button.value);
+    const web = button.value !== "app";
+    const tab = web ? window.open("", "_blank") : null;
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        body: data,
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) throw new Error(`The invite wasn't kept: ${response.status}`);
+      const { url } = (await response.json()) as { url: string };
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = url;
+        location.assign("/invite?sent");
+      } else if (web) {
+        // The browser blocked the new tab, so the invite opens in this one.
+        location.assign(url);
+      } else {
+        location.href = url;
+        setTimeout(() => location.assign("/invite?sent"), 600);
+      }
+    } catch {
+      tab?.close();
+      const via = Object.assign(document.createElement("input"), {
+        type: "hidden",
+        name: "via",
+        value: button.value,
+      });
+      form.appendChild(via);
+      form.submit();
+    }
+  });
 </script>

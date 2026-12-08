@@ -1,5 +1,5 @@
 // The invite page's work, apart from its page (src/pages/invite.astro): reading what was sent,
-// keeping who invited whom, and the links that open the visitor's own email with the invite
+// keeping who invited whom, and the link that opens the visitor's own email with the invite
 // written. The site sends no invite itself, so it never emails a stranger's words to a
 // stranger's list.
 
@@ -82,39 +82,33 @@ export async function saveInvite(db: D1Database, name: string, emails: string[])
     .run();
 }
 
-export interface ComposeLink {
-  label: string;
-  href: string;
-  /** Whether it's a web page, opened in a new tab, rather than the device's own email app. */
-  web: boolean;
-}
+/** Where an invite can be sent from, as Squarespace's page offered, by each button's label. */
+export const SENDERS = {
+  gmail: "Send via Gmail",
+  outlook: "Send via Outlook",
+  yahoo: "Send via Yahoo",
+  app: "Send invite",
+} as const;
 
-/** A link to each place Squarespace's page offered to send from, with the invite written. */
-export function composeLinks(emails: string[], subject: string, message: string): ComposeLink[] {
+export type Sender = keyof typeof SENDERS;
+
+export const isSender = (value: unknown): value is Sender =>
+  typeof value === "string" && Object.hasOwn(SENDERS, value);
+
+/** The link that opens `via` with the invite written: a web page, or the device's own email app. */
+export function composeUrl(via: Sender, emails: string[], subject: string, message: string): string {
   const to = emails.join(",");
   const query = (fields: Record<string, string>) =>
     new URLSearchParams(fields).toString().replace(/\+/g, "%20");
-  return [
-    {
-      label: "Send via Gmail",
-      href: `https://mail.google.com/mail/?${query({ view: "cm", to, su: subject, body: message })}`,
-      web: true,
-    },
-    {
-      label: "Send via Outlook",
-      href: `https://outlook.live.com/mail/0/deeplink/compose?${query({ to, subject, body: message })}`,
-      web: true,
-    },
-    {
-      label: "Send via Yahoo",
-      href: `https://compose.mail.yahoo.com/?${query({ to, subject, body: message })}`,
-      web: true,
-    },
-    {
-      label: "Send invite",
+  switch (via) {
+    case "gmail":
+      return `https://mail.google.com/mail/?${query({ view: "cm", to, su: subject, body: message })}`;
+    case "outlook":
+      return `https://outlook.live.com/mail/0/deeplink/compose?${query({ to, subject, body: message })}`;
+    case "yahoo":
+      return `https://compose.mail.yahoo.com/?${query({ to, subject, body: message })}`;
+    case "app":
       // An address keeps its @, which some email apps read literally rather than decoding.
-      href: `mailto:${emails.map((email) => encodeURIComponent(email).replace(/%40/g, "@")).join(",")}?${query({ subject, body: message })}`,
-      web: false,
-    },
-  ];
+      return `mailto:${emails.map((email) => encodeURIComponent(email).replace(/%40/g, "@")).join(",")}?${query({ subject, body: message })}`;
+  }
 }

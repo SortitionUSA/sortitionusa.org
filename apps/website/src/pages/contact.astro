@@ -85,106 +85,119 @@ const invalid = (field: ContactField) =>
 ---
 
 <Base title="Contact | Sortition USA" bands>
-  <Band width="text">
+  <Band>
     <EnvelopeIntro sent={sent}>
       <Heading level={1}>{sent ? "Thank you" : "Get in touch"}</Heading>
       {sent ? <p role="status">We’ll be in touch soon!</p> : <p>We’d love to hear from you!</p>}
     </EnvelopeIntro>
-    {
-      !sent && (
+  </Band>
+  {
+    !sent && (
+      <Band ground="surface">
         <form method="post" action="/contact" class="site-form" novalidate>
           {problem && <FormError>{problem}</FormError>}
-          <FieldRow>
-            <Field label="First name" for="firstName">
-              <TextInput
-                id="firstName"
-                name="firstName"
-                value={values.firstName}
-                maxlength={LIMITS.firstName}
-                autocomplete="given-name"
-                required
-                {...invalid("firstName")}
-              />
-            </Field>
-            <Field label="Last name" for="lastName">
-              <TextInput
-                id="lastName"
-                name="lastName"
-                value={values.lastName}
-                maxlength={LIMITS.lastName}
-                autocomplete="family-name"
-                required
-                {...invalid("lastName")}
-              />
-            </Field>
-          </FieldRow>
-          {errors.firstName && (
-            <p class="field-error" id="firstName-error">
-              First name: {errors.firstName}
-            </p>
-          )}
-          {errors.lastName && (
-            <p class="field-error" id="lastName-error">
-              Last name: {errors.lastName}
-            </p>
-          )}
-          <Field label="Email" for="email">
-            <TextInput
-              id="email"
-              name="email"
-              type="email"
-              value={values.email}
-              maxlength={LIMITS.email}
-              autocomplete="email"
-              required
-              {...invalid("email")}
-            />
-          </Field>
-          {errors.email && (
-            <p class="field-error" id="email-error">
-              {errors.email}
-            </p>
-          )}
-          <Field label="Phone (optional)" for="phone">
-            <TextInput
-              id="phone"
-              name="phone"
-              type="tel"
-              value={values.phone}
-              maxlength={LIMITS.phone}
-              autocomplete="tel"
-              {...invalid("phone")}
-            />
-          </Field>
-          {errors.phone && (
-            <p class="field-error" id="phone-error">
-              {errors.phone}
-            </p>
-          )}
-          <Field label="Message" for="message">
-            <TextArea
-              id="message"
-              name="message"
-              value={values.message}
-              rows={6}
-              maxlength={LIMITS.message}
-              required
-              {...invalid("message")}
-            />
-          </Field>
-          {errors.message && (
-            <p class="field-error" id="message-error">
-              {errors.message}
-            </p>
-          )}
+          <div class="form-sections">
+            <fieldset>
+              <legend>Your name</legend>
+              <FieldRow>
+                <Field label="First name" for="firstName">
+                  <TextInput
+                    id="firstName"
+                    name="firstName"
+                    value={values.firstName}
+                    maxlength={LIMITS.firstName}
+                    autocomplete="given-name"
+                    required
+                    {...invalid("firstName")}
+                  />
+                </Field>
+                <Field label="Last name" for="lastName">
+                  <TextInput
+                    id="lastName"
+                    name="lastName"
+                    value={values.lastName}
+                    maxlength={LIMITS.lastName}
+                    autocomplete="family-name"
+                    required
+                    {...invalid("lastName")}
+                  />
+                </Field>
+              </FieldRow>
+              {errors.firstName && (
+                <p class="field-error" id="firstName-error">
+                  First name: {errors.firstName}
+                </p>
+              )}
+              {errors.lastName && (
+                <p class="field-error" id="lastName-error">
+                  Last name: {errors.lastName}
+                </p>
+              )}
+            </fieldset>
+            <fieldset>
+              <legend>How to reach you</legend>
+              <Field label="Email" for="email">
+                <TextInput
+                  id="email"
+                  name="email"
+                  type="email"
+                  value={values.email}
+                  maxlength={LIMITS.email}
+                  autocomplete="email"
+                  required
+                  {...invalid("email")}
+                />
+              </Field>
+              {errors.email && (
+                <p class="field-error" id="email-error">
+                  {errors.email}
+                </p>
+              )}
+              <Field label="Phone (optional)" for="phone">
+                <TextInput
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  value={values.phone}
+                  maxlength={LIMITS.phone}
+                  autocomplete="tel"
+                  {...invalid("phone")}
+                />
+              </Field>
+              {errors.phone && (
+                <p class="field-error" id="phone-error">
+                  {errors.phone}
+                </p>
+              )}
+            </fieldset>
+            <fieldset>
+              <legend>Your message</legend>
+              <Field label="Message" for="message" hideLabel>
+                <TextArea
+                  id="message"
+                  name="message"
+                  value={values.message}
+                  rows={6}
+                  maxlength={LIMITS.message}
+                  required
+                  {...invalid("message")}
+                />
+              </Field>
+              {errors.message && (
+                <p class="field-error" id="message-error">
+                  {errors.message}
+                </p>
+              )}
+            </fieldset>
+          </div>
           <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} />
           <p>
             <Button type="submit">Submit</Button>
           </p>
         </form>
-      )
-    }
-  </Band>
+      </Band>
+    )
+  }
 </Base>
 
 {!sent && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}

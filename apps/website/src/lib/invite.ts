@@ -44,10 +44,20 @@ export function splitEmails(emails: string): string[] {
     .filter((email) => email && !seen.has(email.toLowerCase()) && seen.add(email.toLowerCase()));
 }
 
-/** What a sent form holds, trimmed, its addresses, and what's wrong with it, by field. */
+/**
+ * The longest link an invite may open. The whole invite goes in it, and a longer one is cut
+ * short or refused by some email apps and webmail, and by Windows' mailto handlers past 2,048.
+ */
+export const MAX_URL_LENGTH = 2000;
+
+/**
+ * What a sent form holds, trimmed: its addresses, where to send it from (the device's own
+ * email app unless a known place was asked for), and what's wrong with it, by field.
+ */
 export function readInvite(form: FormData): {
   values: Invite;
   emails: string[];
+  via: Sender;
   errors: Partial<Record<InviteField, string>>;
 } {
   const text = (name: InviteField) => formText(form, name);
@@ -70,7 +80,15 @@ export function readInvite(form: FormData): {
       errors.emails = "Enter email addresses, like name@example.com, separated by commas.";
     }
   }
-  return { values, emails, errors };
+  const asked = form.get("via");
+  const via = isSender(asked) ? asked : "app";
+  if (
+    Object.keys(errors).length === 0 &&
+    composeUrl(via, emails, values.subject, values.message).length > MAX_URL_LENGTH
+  ) {
+    errors.message = "Shorten the subject or message: it’s too long to send by email.";
+  }
+  return { values, emails, via, errors };
 }
 
 /** Keeps who invited whom. */

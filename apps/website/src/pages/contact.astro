@@ -80,8 +80,12 @@ const invalid = (field: ContactField) =>
 <Base title="Contact | Sortition USA" bands>
   <Band>
     <EnvelopeIntro sent={sent}>
-      <Heading level={1}>{sent ? "Thank you" : "Get in touch"}</Heading>
-      {sent ? <p role="status">We’ll be in touch soon!</p> : <p>We’d love to hear from you!</p>}
+      <Heading level={1}>Get in touch</Heading>
+      <p>We’d love to hear from you!</p>
+      <Fragment slot="thanks">
+        <Heading level={1}>Thank you</Heading>
+        <p role="status">We’ll be in touch soon!</p>
+      </Fragment>
     </EnvelopeIntro>
   </Band>
   {

@@ -16,19 +16,19 @@ import {
   LIMITS,
   SENDERS,
   composeUrl,
-  isSender,
   readInvite,
   saveInvite,
   type Invite,
   type InviteField,
+  type Sender,
 } from "../lib/invite";
 import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 
 // The invite from Squarespace's "Spread the Word" page: on request, since it takes the form it
 // sends. Each send button keeps who invited whom first, then opens that place's email with the
-// invite written, to send from the visitor's own address; the page then says thanks at
-// /invite?sent, so reloading can't keep it twice. With a script (below) the page asks for the
-// link as JSON and opens it in a new tab; without one it redirects there. Turnstile checks a
+// invite written, to send from the visitor's own address. With a script (below) the page asks
+// for the link as JSON, opens it, and says thanks where it is, its address now /invite?sent so
+// reloading can't keep it twice; without one it redirects to the link. Turnstile checks a
 // person sent it.
 export const prerender = false;
 
@@ -43,9 +43,9 @@ let problem: string | undefined;
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
-  const via = form.get("via");
   let emails: string[];
-  ({ values, emails, errors } = readInvite(form));
+  let via: Sender;
+  ({ values, emails, via, errors } = readInvite(form));
   if (Object.keys(errors).length > 0) {
     problem = "Check the fields marked below.";
   } else {
@@ -58,7 +58,7 @@ if (Astro.request.method === "POST") {
           console.error("Couldn't keep an invite", error),
         ),
       );
-      const url = composeUrl(isSender(via) ? via : "app", emails, values.subject, values.message);
+      const url = composeUrl(via, emails, values.subject, values.message);
       if (Astro.request.headers.get("accept") === "application/json") return Response.json({ url });
       return Astro.redirect(url, 303);
     }
@@ -73,14 +73,12 @@ const invalid = (field: InviteField) =>
 <Base title="Invite | Sortition USA" bands>
   <Band>
     <EnvelopeIntro sent={sent}>
-      <Heading level={1}>{sent ? "Thank you" : "Invite a friend"}</Heading>
-      {
-        sent ? (
-          <p role="status">You're a movement builder! Thanks for inviting others to join.</p>
-        ) : (
-          <p>Share the movement! Customize the message below and send personal invites.</p>
-        )
-      }
+      <Heading level={1}>Invite a friend</Heading>
+      <p>Share the movement! Customize the message below and send personal invites.</p>
+      <Fragment slot="thanks">
+        <Heading level={1}>Thank you</Heading>
+        <p role="status">You're a movement builder! Thanks for inviting others to join.</p>
+      </Fragment>
     </EnvelopeIntro>
   </Band>
   {
@@ -196,11 +194,11 @@ const invalid = (field: InviteField) =>
 </Base>
 
 <script>
-  // A send button keeps the invite, then opens its email. A web page's tab opens at the click,
-  // while the browser still allows it, and goes to the invite once it's kept; the device's own
-  // email app opens from this tab, before it moves on to say thanks. If the browser blocks the
-  // tab, the web page opens in this one instead. If the form is refused, it's sent again without
-  // the script, so the page says what's wrong.
+  // A send button keeps the invite, then opens its email and says thanks without leaving the
+  // page: loading another page straight after could stop the device's email app opening. A web
+  // page's tab opens at the click, while the browser still allows it, and goes to the invite
+  // once it's kept; if the browser blocks the tab, the web page opens in this one instead. If
+  // the form is refused, it's sent again without the script, so the page says what's wrong.
   const inviteForm = document.querySelector<HTMLFormElement>(".invite-form");
   let sending = false;
   let fallback = false;
@@ -222,17 +220,20 @@ const invalid = (field: InviteField) =>
       });
       if (!response.ok) throw new Error(`The invite wasn't kept: ${response.status}`);
       const { url } = (await response.json()) as { url: string };
+      if (web && !tab) {
+        location.assign(url);
+        return;
+      }
       if (tab) {
         tab.opener = null;
         tab.location.href = url;
-        location.assign("/invite?sent");
-      } else if (web) {
-        // The browser blocked the new tab, so the invite opens in this one.
-        location.assign(url);
       } else {
         location.href = url;
-        setTimeout(() => location.assign("/invite?sent"), 600);
       }
+      history.replaceState(null, "", "/invite?sent");
+      form.closest(".band")?.remove();
+      scrollTo(0, 0);
+      document.querySelector(".envelope-intro")?.dispatchEvent(new Event("envelope-intro:thank"));
     } catch {
       tab?.close();
       fallback = true;

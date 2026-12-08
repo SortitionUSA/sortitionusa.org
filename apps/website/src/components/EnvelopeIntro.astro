@@ -3,8 +3,13 @@ import EnvelopeDot from "../assets/dots/envelope.svg";
 
 /**
  * A form page's opening heading and text, with the Lotty Dot that holds an envelope beside
- * them. Once the form is `sent`, the dot lets go of its envelope and says thank you; with
- * reduced motion it goes straight to saying it. Contact and Invite both open with it.
+ * them. Once the form is `sent`, the text is the `thanks` slot's and the dot lets go of its
+ * envelope and says thank you; with reduced motion it goes straight to saying it. Contact and
+ * Invite both open with it.
+ *
+ * A page that sends its form from a script, without loading another page, dispatches
+ * `envelope-intro:thank` on the intro instead: the thanks, kept in a template until then,
+ * takes the text's place, and the dot says it the same way.
  */
 interface Props {
   sent: boolean;
@@ -15,13 +20,22 @@ const { sent } = Astro.props;
 
 <div class:list={["lotty-intro end envelope-intro", { sent }]}>
   <EnvelopeDot />
-  <div><slot /></div>
+  <div class="envelope-intro-text">{sent ? <slot name="thanks" /> : <slot />}</div>
+  {
+    !sent && (
+      <template>
+        <slot name="thanks" />
+      </template>
+    )
+  }
 </div>
 
 <script>
-  const dot = document.querySelector<SVGSVGElement>(".envelope-intro.sent .envelope-dot");
-  const go = dot?.querySelector<SVGAnimationElement>("#envelope-dot-go");
-  if (dot && go) {
+  function thank(intro: HTMLElement) {
+    intro.classList.add("sent");
+    const dot = intro.querySelector<SVGSVGElement>(".envelope-dot");
+    const go = dot?.querySelector<SVGAnimationElement>("#envelope-dot-go");
+    if (!dot || !go) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       go.beginElement();
       dot.setCurrentTime(dot.getCurrentTime() + 10);
@@ -32,6 +46,16 @@ const { sent } = Astro.props;
         dot.classList.add("going");
       }, 1000);
     }
+  }
+
+  for (const intro of document.querySelectorAll<HTMLElement>(".envelope-intro")) {
+    if (intro.classList.contains("sent")) thank(intro);
+    intro.addEventListener("envelope-intro:thank", () => {
+      const thanks = intro.querySelector("template");
+      if (thanks)
+        intro.querySelector(".envelope-intro-text")?.replaceChildren(thanks.content.cloneNode(true));
+      thank(intro);
+    });
   }
 </script>
 

@@ -3,6 +3,7 @@ import {
   DEFAULT_MESSAGE,
   DEFAULT_SUBJECT,
   MAX_EMAILS,
+  MAX_URL_LENGTH,
   composeUrl,
   isSender,
   readInvite,
@@ -51,6 +52,19 @@ describe("readInvite", () => {
   it(`invites at most ${MAX_EMAILS} people at a time`, () => {
     const emails = Array.from({ length: MAX_EMAILS + 1 }, (_, i) => `friend${i}@example.com`).join(",");
     expect(readInvite(form({ ...filled, emails })).errors.emails).toBeDefined();
+  });
+});
+
+describe("readInvite's link", () => {
+  it("opens the place asked for, or the device's email app for anything else", () => {
+    expect(readInvite(form({ ...filled, via: "gmail" })).via).toBe("gmail");
+    expect(readInvite(form({ ...filled, via: "toString" })).via).toBe("app");
+    expect(readInvite(form(filled)).via).toBe("app");
+  });
+
+  it(`refuses an invite whose link would be over ${MAX_URL_LENGTH} characters`, () => {
+    const message = "word ".repeat(MAX_URL_LENGTH / 5);
+    expect(readInvite(form({ ...filled, message })).errors.message).toBeDefined();
   });
 });
 

@@ -17,7 +17,6 @@ import {
   SENDERS,
   composeUrl,
   readInvite,
-  saveInvite,
   type Invite,
   type InviteField,
   type Sender,
@@ -25,11 +24,11 @@ import {
 import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 
 // The invite from Squarespace's "Spread the Word" page: on request, since it takes the form it
-// sends. Each send button keeps who invited whom first, then opens that place's email with the
-// invite written, to send from the visitor's own address. With a script (below) the page asks
-// for the link as JSON, opens it, and says thanks where it is, its address now /invite?sent so
-// reloading can't keep it twice; without one it redirects to the link. Turnstile checks a
-// person sent it.
+// sends. Each send button opens that place's email with the invite written, to send from the
+// visitor's own address; the site keeps nothing of it. With a script (below) the page asks for
+// the link as JSON, opens it, and says thanks where it is, its address now /invite?sent so
+// reloading shows the thanks rather than the form; without one it redirects to the link.
+// Turnstile checks a person sent it.
 export const prerender = false;
 
 // The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
@@ -52,12 +51,6 @@ if (Astro.request.method === "POST") {
     if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
       problem = NOT_A_PERSON;
     } else {
-      // Keeping it is only for counting, so the invite opens without waiting for it, or if it fails.
-      Astro.locals.cfContext.waitUntil(
-        saveInvite(env.DB, values.name, emails).catch((error: unknown) =>
-          console.error("Couldn't keep an invite", error),
-        ),
-      );
       const url = composeUrl(via, emails, values.subject, values.message);
       if (Astro.request.headers.get("accept") === "application/json") return Response.json({ url });
       return Astro.redirect(url, 303);
@@ -197,10 +190,10 @@ const invalid = (field: InviteField) =>
 </Base>
 
 <script>
-  // A send button keeps the invite, then opens its email and says thanks without leaving the
+  // A send button has the invite checked, then opens its email and says thanks without leaving the
   // page: loading another page straight after could stop the device's email app opening. A web
   // page's tab opens at the click, while the browser still allows it, and goes to the invite
-  // once it's kept; if the browser blocks the tab, the web page opens in this one instead. If
+  // once it's checked; if the browser blocks the tab, the web page opens in this one instead. If
   // the form is refused, it's sent again without the script, so the page says what's wrong. If
   // the connection drops instead, the visitor is asked to try again with a new Turnstile check:
   // the server may already have spent the old one.

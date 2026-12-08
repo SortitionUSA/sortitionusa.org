@@ -156,14 +156,14 @@ Messages are read from the table for now; nothing shows them yet.
 ## The invite page
 
 `/invite` is the invite from Squarespace's "Spread the Word" page. The site
-sends no invite: it keeps the visitor's name and the addresses they invited in
-the shared database's `invites` table (migration `0028`), as Squarespace's page
-kept them in a Google Sheet. Each of the form's send buttons keeps the invite
-first, then opens Gmail, Outlook, Yahoo or the device's own email app with the
-invite written, to send from the visitor's own address, and the page says
-thanks. That way the site never emails a stranger's words to a list a stranger
-typed. Turnstile checks a person sent it, with the contact
-form's keys (above); the envelope dot and its thanks are the contact form's
-too (`src/components/EnvelopeIntro.astro`).
+sends no invite: each of the form's send buttons opens Gmail, Outlook, Yahoo or
+the device's own email app with the invite written, to send from the visitor's
+own address, and the page says thanks. That way the site never emails a
+stranger's words to a list a stranger typed. Turnstile checks a person sent it,
+with the contact form's keys (above); the envelope dot and its thanks are the
+contact form's too (`src/components/EnvelopeIntro.astro`).
 
-Invites are read from the table for now; nothing shows them yet.
+The site keeps nothing of an invite. Squarespace's page sent each sender's name
+and their friends' addresses to a Google Sheet; this one keeps no one's address.
+A count of each signed-in member's invites is planned for once the chapters app
+and this site are one, when the invite can see who is signed in.

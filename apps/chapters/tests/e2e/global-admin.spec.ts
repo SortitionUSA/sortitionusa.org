@@ -28,6 +28,18 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
   await chapterCtx.close();
 });
 
+test("the admin bar's Global admin leads to the dashboard, not the website's home", async ({ browser }) => {
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.getByRole("link", { name: "Global admin", exact: true }).click();
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin`);
+
+  await context.close();
+});
+
 test("a global admin can import chapters from a spreadsheet", async ({ browser }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();

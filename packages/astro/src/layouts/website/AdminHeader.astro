@@ -7,7 +7,7 @@ import Person from "../../components/Person.astro";
 
 /**
  * The bar above an admin screen, in the website's style: the site's name
- * leading back to its public home, the admin sections, and the account they
+ * leading back to its home, the admin sections, and the account they
  * are signed in as. Admin screens have no footer — nobody arrives at one from
  * the marketing site.
  */
@@ -17,6 +17,8 @@ interface Props {
   home: string;
   /** The site the admin side belongs to: a chapter's name, or the organization's. */
   site: string;
+  /** Where the site's name leads: a chapter's public home, or the global admin's dashboard. */
+  siteHref?: string;
   label: string;
   items: readonly NavItem[];
   /** Who is signed in: their address, and what <Person> draws for them (personOf). */
@@ -31,6 +33,7 @@ const {
   skin,
   home,
   site,
+  siteHref = "/",
   label,
   items,
   account,
@@ -39,7 +42,7 @@ const {
 } = Astro.props;
 ---
 
-<Header skin={skin} home={home} homeLabel="Sortition USA" title={site}>
+<Header skin={skin} home={home} homeLabel="Sortition USA" title={site} titleHref={siteHref}>
   <NavMenu label={label} items={items} direction="row" />
   <div class="admin-user">
     {account && <span>{account.email}</span>}

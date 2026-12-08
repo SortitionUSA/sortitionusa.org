@@ -73,12 +73,12 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
   });
 }
 
-const prepared = await Promise.all(
-  ["db:migrate:local", "media:seed:local"].map((script) => run("chapters", script).exited),
-);
-const failed = prepared.find((code) => code !== 0);
-if (stopped) process.exit(0);
-if (failed !== undefined) process.exit(failed);
+// One after the other: each opens the same local state, and two at once can find it locked.
+for (const script of ["db:migrate:local", "media:seed:local"]) {
+  const code = await run("chapters", script).exited;
+  if (stopped) process.exit(0);
+  if (code !== 0) process.exit(code);
+}
 
 const servers = PROJECTS.map((project) => run(project, "dev"));
 

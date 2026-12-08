@@ -91,10 +91,11 @@ calls the REST API and why the newest version survives).
 3. Give the Worker the previews router's shared secret, the one chapters'
    preview Worker and the router hold (apps/chapters/preview/README.md): without
    it the entry believes no forwarded hostname, so the preview answers as
-   workers.dev and its forms fail Astro's origin check.
+   workers.dev and its forms fail Astro's origin check. `versions secret put`,
+   as chapters' does (`apps/chapters/docs/environments.md`, step 6).
 
    ```sh
-   printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --env preview
+   printf '%s' "$SECRET" | npx wrangler versions secret put PREVIEW_SHARED_SECRET --env preview
    ```
 
 A pull request from a fork gets no preview, because GitHub withholds the token

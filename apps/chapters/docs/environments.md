@@ -312,10 +312,13 @@ ones create:
 
 6. **The same secret on the app's preview Worker**, which is what makes it
    believe a forwarded hostname. After step 4, because that is when there is a
-   Worker to put it on:
+   Worker to put it on. `versions secret put`, because once a branch has
+   uploaded, the latest version is that preview rather than the deployed one,
+   and `secret put` refuses; previews uploaded later take their secrets from
+   the latest version:
 
    ```bash
-   printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --env preview
+   printf '%s' "$SECRET" | npx wrangler versions secret put PREVIEW_SHARED_SECRET --env preview
    ```
 
 A pull request from a fork gets no preview: it needs the Cloudflare token,

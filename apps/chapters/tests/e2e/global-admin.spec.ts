@@ -1,5 +1,17 @@
-import { test, expect } from "@playwright/test";
-import { WEBSITE_ORIGIN, chapterContext, loginAs, loginFromHere, originFor, signupAs } from "./helpers";
+import { test, expect, type Page } from "@playwright/test";
+import {
+  ROOT_DOMAIN,
+  WEBSITE_ORIGIN,
+  chapterContext,
+  loginAs,
+  loginFromHere,
+  originFor,
+  signupAs,
+} from "./helpers";
+
+/** A chapter's card on /admin/chapters, which names it by its host: its name is in the rename field. */
+const chapterCard = (page: Page, slug: string) =>
+  page.locator(".card").filter({ hasText: `${slug}.${ROOT_DOMAIN}` });
 
 // The global admin is the main website's (apps/website's src/pages/admin), signed in to through
 // the accounts host's handoff, as a chapter's admin is: each test signs in on the accounts host,
@@ -16,7 +28,9 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
   await page.click('button[type="submit"]:has-text("Add")');
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  await expect(page.locator("body")).toContainText("Boston Chapter");
+  await expect(chapterCard(page, "boston").locator('input[name="displayName"]')).toHaveValue(
+    "Boston Chapter",
+  );
 
   // The new chapter is immediately routable.
   const chapterCtx = await chapterContext(browser, "boston");
@@ -82,12 +96,14 @@ test("a global admin can rename a chapter, and its site follows", async ({ brows
   await page.click('button[type="submit"]:has-text("Add")');
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  const card = page.locator(".card").filter({ hasText: "Austin Chpater" });
+  const card = chapterCard(page, "austin");
   await card.locator('input[name="displayName"]').fill("Austin Chapter");
   await card.locator('button:has-text("Rename")').click();
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  await expect(page.locator("body")).toContainText("Austin Chapter");
+  await expect(chapterCard(page, "austin").locator('input[name="displayName"]')).toHaveValue(
+    "Austin Chapter",
+  );
 
   // The name is the chapter's heading; the subdomain it is reached at is not
   // part of the rename, so the site is still exactly where it was.
@@ -111,7 +127,7 @@ test("a global admin can remove a chapter, taking its site offline", async ({ br
   await page.click('button[type="submit"]:has-text("Add")');
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  const card = page.locator(".card").filter({ hasText: "Portland Chapter" });
+  const card = chapterCard(page, "portland");
   await card.locator('button:has-text("Remove")').click();
 
   const chapterCtx = await chapterContext(browser, "portland");
@@ -135,14 +151,10 @@ test("an active chapter links to its site and to managing it; a removed one does
   await page.fill("#displayName", "Denver Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  await page
-    .locator(".card")
-    .filter({ hasText: "Denver Chapter" })
-    .locator('button:has-text("Remove")')
-    .click();
+  await chapterCard(page, "denver").locator('button:has-text("Remove")').click();
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  const removed = page.locator(".card").filter({ hasText: "Denver Chapter" });
+  const removed = chapterCard(page, "denver");
   await expect(removed).toContainText("(removed)");
   await expect(removed.locator("a")).toHaveCount(0);
 
@@ -151,9 +163,9 @@ test("an active chapter links to its site and to managing it; a removed one does
   await expect(header).toContainText("Global admin");
   await expect(header.getByRole("link", { name: "Chapter map" })).toHaveCount(0);
 
-  const dc = page.locator(".card").filter({ hasText: "DC Chapter" });
+  const dc = chapterCard(page, "dc");
   await expect(dc).not.toContainText("(active)");
-  await expect(dc.getByRole("link", { name: "DC Chapter" })).toHaveAttribute("href", originFor("dc"));
+  await expect(dc.getByRole("link", { name: "Visit" })).toHaveAttribute("href", originFor("dc"));
 
   // Manage is the SSO handoff: it lands signed in on the chapter's own admin.
   await dc.getByRole("link", { name: "Manage" }).click();

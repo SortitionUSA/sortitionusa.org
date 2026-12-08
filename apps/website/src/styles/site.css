@@ -310,6 +310,67 @@
     margin-top: calc(-1 * var(--space-3));
   }
 
+  /* A form's parts as numbered steps, each number in a dot of the next theme color, as the
+     donation form has them (src/components/DonateForm.astro). Each step is a fieldset, its
+     legend the step's heading. */
+  .form-steps {
+    display: grid;
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: form-step;
+  }
+  .form-steps > li {
+    --step-dot: calc(2 * var(--space-3));
+    position: relative;
+    padding-inline-start: calc(var(--step-dot) + var(--space-3));
+    counter-increment: form-step;
+  }
+  .form-steps > li::before {
+    content: counter(form-step);
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    display: grid;
+    place-items: center;
+    width: var(--step-dot);
+    height: var(--step-dot);
+    border-radius: var(--radius-pill);
+    background: var(--step-color);
+    color: var(--white);
+    font-weight: 700;
+  }
+  .form-steps > li:nth-child(4n + 1) {
+    --step-color: var(--color-1-dark);
+  }
+  .form-steps > li:nth-child(4n + 2) {
+    --step-color: var(--color-2-dark);
+  }
+  .form-steps > li:nth-child(4n + 3) {
+    --step-color: var(--color-3-dark);
+  }
+  .form-steps > li:nth-child(4n + 4) {
+    --step-color: var(--color-4-dark);
+  }
+  .form-steps fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .form-steps legend {
+    margin-block-end: var(--space-3);
+    padding: 0;
+    color: var(--color-heading);
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    line-height: var(--step-dot);
+  }
+
   /* A Lotty Dot beside a page's opening heading and text, as on Donate and Subscribe. */
   .lotty-intro {
     display: flex;

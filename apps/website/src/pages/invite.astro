@@ -76,7 +76,7 @@ const invalid = (field: InviteField) =>
 ---
 
 <Base title="Invite | Sortition USA" bands>
-  <Band width="text">
+  <Band>
     <EnvelopeIntro sent={sent}>
       <Heading level={1}>{sent ? "Thank you" : "Invite a friend"}</Heading>
       {
@@ -87,88 +87,117 @@ const invalid = (field: InviteField) =>
         )
       }
     </EnvelopeIntro>
-    {
-      !sent && (
+  </Band>
+  {
+    !sent && (
+      <Band ground="surface">
         <form method="post" action="/invite" class="site-form invite-form" novalidate>
           {problem && <FormError>{problem}</FormError>}
-          <Field label="Your name" for="name">
-            <TextInput
-              id="name"
-              name="name"
-              value={values.name}
-              maxlength={LIMITS.name}
-              autocomplete="name"
-              required
-              {...invalid("name")}
-            />
-          </Field>
-          {errors.name && (
-            <p class="field-error" id="name-error">
-              {errors.name}
-            </p>
-          )}
-          <Field label="Friends’ emails" for="emails">
-            <TextInput
-              id="emails"
-              name="emails"
-              type="email"
-              multiple
-              value={values.emails}
-              maxlength={LIMITS.emails}
-              placeholder="friend@example.com"
-              autocomplete="off"
-              required
-              {...invalid("emails")}
-            />
-          </Field>
-          {errors.emails && (
-            <p class="field-error" id="emails-error">
-              {errors.emails}
-            </p>
-          )}
-          <Field label="Subject" for="subject">
-            <TextInput
-              id="subject"
-              name="subject"
-              value={values.subject}
-              maxlength={LIMITS.subject}
-              required
-              {...invalid("subject")}
-            />
-          </Field>
-          {errors.subject && (
-            <p class="field-error" id="subject-error">
-              {errors.subject}
-            </p>
-          )}
-          <Field label="Message" for="message">
-            <TextArea
-              id="message"
-              name="message"
-              value={values.message}
-              rows={8}
-              maxlength={LIMITS.message}
-              required
-              {...invalid("message")}
-            />
-          </Field>
-          {errors.message && (
-            <p class="field-error" id="message-error">
-              {errors.message}
-            </p>
-          )}
-          <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} />
-          <p class="actions">
-            {Object.entries(SENDERS).map(([via, label], index) => (
-              <Button type="submit" name="via" value={via} variant={index === 0 ? "primary" : "secondary"}>
-                {label}
-              </Button>
-            ))}
-          </p>
+          <ol class="form-steps">
+            <li>
+              <fieldset>
+                <legend>Your name</legend>
+                <Field label="Your name" for="name" hideLabel>
+                  <TextInput
+                    id="name"
+                    name="name"
+                    value={values.name}
+                    maxlength={LIMITS.name}
+                    autocomplete="name"
+                    required
+                    {...invalid("name")}
+                  />
+                </Field>
+                {errors.name && (
+                  <p class="field-error" id="name-error">
+                    {errors.name}
+                  </p>
+                )}
+              </fieldset>
+            </li>
+            <li>
+              <fieldset>
+                <legend>Who you're inviting</legend>
+                <Field label="Friends’ emails" for="emails" hideLabel>
+                  <TextInput
+                    id="emails"
+                    name="emails"
+                    type="email"
+                    multiple
+                    value={values.emails}
+                    maxlength={LIMITS.emails}
+                    placeholder="friend@example.com"
+                    autocomplete="off"
+                    required
+                    {...invalid("emails")}
+                  />
+                </Field>
+                {errors.emails && (
+                  <p class="field-error" id="emails-error">
+                    {errors.emails}
+                  </p>
+                )}
+              </fieldset>
+            </li>
+            <li>
+              <fieldset>
+                <legend>Your message</legend>
+                <Field label="Subject" for="subject">
+                  <TextInput
+                    id="subject"
+                    name="subject"
+                    value={values.subject}
+                    maxlength={LIMITS.subject}
+                    required
+                    {...invalid("subject")}
+                  />
+                </Field>
+                {errors.subject && (
+                  <p class="field-error" id="subject-error">
+                    {errors.subject}
+                  </p>
+                )}
+                <Field label="Message" for="message">
+                  <TextArea
+                    id="message"
+                    name="message"
+                    value={values.message}
+                    rows={8}
+                    maxlength={LIMITS.message}
+                    required
+                    {...invalid("message")}
+                  />
+                </Field>
+                {errors.message && (
+                  <p class="field-error" id="message-error">
+                    {errors.message}
+                  </p>
+                )}
+              </fieldset>
+            </li>
+            <li>
+              <fieldset>
+                <legend>Send it</legend>
+                <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} />
+                <p class="actions">
+                  {Object.entries(SENDERS).map(([via, label], index) => (
+                    <Button
+                      type="submit"
+                      name="via"
+                      value={via}
+                      variant={index === 0 ? "primary" : "secondary"}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </p>
+              </fieldset>
+            </li>
+          </ol>
         </form>
-      )
-    }
-  </Band>
+      </Band>
+    )
+  }
 </Base>
 
 {!sent && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}

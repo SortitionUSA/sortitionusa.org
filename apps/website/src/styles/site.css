@@ -284,6 +284,16 @@
     margin: 0;
   }
 
+  /* A row of buttons, as under the homepage's Who and Organization's members. */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .actions.centered {
+    justify-content: center;
+  }
+
   /* A Lotty Dot beside a page's opening heading and text, as on Donate and Subscribe. */
   .lotty-intro {
     display: flex;

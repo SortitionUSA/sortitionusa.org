@@ -1,0 +1,186 @@
+---
+import { env } from "cloudflare:workers";
+import Base from "../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import EnvelopeIntro from "../components/EnvelopeIntro.astro";
+import {
+  DEFAULT_MESSAGE,
+  DEFAULT_SUBJECT,
+  LIMITS,
+  composeLinks,
+  readInvite,
+  saveInvite,
+  type ComposeLink,
+  type Invite,
+  type InviteField,
+} from "../lib/invite";
+import { passedTurnstile } from "../lib/turnstile";
+
+// The invite from Squarespace's "Spread the Word" page: on request, since it takes the form it
+// sends. The site keeps who invited whom, then the page says thanks and offers links that open
+// the visitor's own email with the invite written, to send from their own address. Turnstile
+// checks a person sent it.
+export const prerender = false;
+
+// The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
+// don't know it.
+const secrets = env as { TURNSTILE_SECRET_KEY?: string };
+
+let values: Invite = { name: "", emails: "", subject: DEFAULT_SUBJECT, message: DEFAULT_MESSAGE };
+let errors: Partial<Record<InviteField, string>> = {};
+let problem: string | undefined;
+let links: ComposeLink[] | undefined;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  let emails: string[];
+  ({ values, emails, errors } = readInvite(form));
+  if (Object.keys(errors).length > 0) {
+    problem = "Check the fields marked below.";
+  } else {
+    const token = form.get("cf-turnstile-response");
+    const person =
+      !!secrets.TURNSTILE_SECRET_KEY &&
+      (await passedTurnstile(
+        secrets.TURNSTILE_SECRET_KEY,
+        typeof token === "string" ? token : "",
+        Astro.request.headers.get("cf-connecting-ip"),
+      ).catch(() => false));
+    if (!person) {
+      problem = "We couldn't check that you're a person. Try sending it again.";
+    } else {
+      // Keeping it is only for counting, so the links are offered even if it fails.
+      await saveInvite(env.DB, values.name, emails).catch((error: unknown) =>
+        console.error("Couldn't keep an invite", error),
+      );
+      links = composeLinks(emails, values.subject, values.message);
+    }
+  }
+  if (!links) Astro.response.status = 400;
+}
+
+const sent = links !== undefined;
+const invalid = (field: InviteField) =>
+  errors[field] ? { "aria-invalid": "true", "aria-describedby": `${field}-error` } : {};
+---
+
+<Base title="Invite | Sortition USA" bands>
+  <Band width="text">
+    <EnvelopeIntro sent={sent}>
+      <Heading level={1}>{sent ? "Thank you" : "Invite a friend"}</Heading>
+      {
+        sent ? (
+          <p role="status">[add detail]</p>
+        ) : (
+          <p>Share the movement! Customize the message below and send personal invites.</p>
+        )
+      }
+    </EnvelopeIntro>
+    {
+      links && (
+        <p class="actions">
+          {links.map((link, index) => (
+            <Button
+              href={link.href}
+              variant={index === 0 ? "primary" : "secondary"}
+              {...(link.web ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            >
+              {link.label}
+            </Button>
+          ))}
+        </p>
+      )
+    }
+    {
+      !sent && (
+        <form method="post" action="/invite" class="site-form" novalidate>
+          {problem && <FormError>{problem}</FormError>}
+          <Field label="Your name" for="name">
+            <TextInput
+              id="name"
+              name="name"
+              value={values.name}
+              maxlength={LIMITS.name}
+              autocomplete="name"
+              required
+              {...invalid("name")}
+            />
+          </Field>
+          {errors.name && (
+            <p class="field-error" id="name-error">
+              {errors.name}
+            </p>
+          )}
+          <Field label="Friends’ emails" for="emails">
+            <TextInput
+              id="emails"
+              name="emails"
+              type="email"
+              multiple
+              value={values.emails}
+              maxlength={LIMITS.emails}
+              placeholder="friend@example.com"
+              autocomplete="off"
+              required
+              {...invalid("emails")}
+            />
+          </Field>
+          {errors.emails && (
+            <p class="field-error" id="emails-error">
+              {errors.emails}
+            </p>
+          )}
+          <Field label="Subject" for="subject">
+            <TextInput
+              id="subject"
+              name="subject"
+              value={values.subject}
+              maxlength={LIMITS.subject}
+              required
+              {...invalid("subject")}
+            />
+          </Field>
+          {errors.subject && (
+            <p class="field-error" id="subject-error">
+              {errors.subject}
+            </p>
+          )}
+          <Field label="Message" for="message">
+            <TextArea
+              id="message"
+              name="message"
+              value={values.message}
+              rows={8}
+              maxlength={LIMITS.message}
+              required
+              {...invalid("message")}
+            />
+          </Field>
+          {errors.message && (
+            <p class="field-error" id="message-error">
+              {errors.message}
+            </p>
+          )}
+          <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} />
+          <p>
+            <Button type="submit">Send invite</Button>
+          </p>
+        </form>
+      )
+    }
+  </Band>
+</Base>
+
+{!sent && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}
+
+<script>
+  // The thanks is this POST's response; with the address put back, reloading shows the form
+  // again rather than asking to send the invite twice.
+  if (document.querySelector(".envelope-intro.sent")) history.replaceState(null, "", "/invite");
+</script>

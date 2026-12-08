@@ -31,6 +31,7 @@ export function websiteMenu({
     Subscribe: "/subscribe",
     Wiki: wiki,
     Join: join,
+    Invite: "/invite",
     Donate: "/donate",
     Connect: "/members/connect",
     Calendar: "/members/calendar",

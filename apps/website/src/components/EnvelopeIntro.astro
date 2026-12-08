@@ -1,0 +1,64 @@
+---
+import EnvelopeDot from "../assets/dots/envelope.svg";
+
+/**
+ * A form page's opening heading and text, with the Lotty Dot that holds an envelope beside
+ * them. Once the form is `sent`, the dot lets go of its envelope and says thank you; with
+ * reduced motion it goes straight to saying it. Contact and Invite both open with it.
+ */
+interface Props {
+  sent: boolean;
+}
+
+const { sent } = Astro.props;
+---
+
+<div class:list={["lotty-intro end envelope-intro", { sent }]}>
+  <EnvelopeDot />
+  <div><slot /></div>
+</div>
+
+<script>
+  const dot = document.querySelector<SVGSVGElement>(".envelope-intro.sent .envelope-dot");
+  const go = dot?.querySelector<SVGAnimationElement>("#envelope-dot-go");
+  if (dot && go) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      go.beginElement();
+      dot.setCurrentTime(dot.getCurrentTime() + 10);
+    } else {
+      // A second's pause first, so the thanks reads before the dot moves.
+      setTimeout(() => {
+        go.beginElement();
+        dot.classList.add("going");
+      }, 1000);
+    }
+  }
+</script>
+
+<style>
+  /* The dot holds its envelope out to the side until the form is sent; then the envelope goes
+     in a puff and both arms come together to say thank you, the same dot in the same color
+     (src/assets/dots/envelope.svg draws both poses and animates between them). The bow is
+     CSS, timed to the drawing's own animations. */
+  .envelope-intro :global(.envelope-dot) {
+    overflow: visible;
+  }
+  .envelope-intro :global(.envelope-dot.going .stand) {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: 3.2s ease-in-out both envelope-bow;
+  }
+  @keyframes envelope-bow {
+    0%,
+    45% {
+      transform: none;
+    }
+    65% {
+      transform: scaleY(0.9);
+    }
+    85%,
+    100% {
+      transform: none;
+    }
+  }
+</style>

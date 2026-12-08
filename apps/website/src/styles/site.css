@@ -294,6 +294,22 @@
     justify-content: center;
   }
 
+  /* A form a visitor sends, as on Contact and Invite: its fields one under another. */
+  .site-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .site-form p {
+    margin: 0;
+  }
+  /* Under the field it's about, closer to it than the next field is. */
+  .site-form .field-error {
+    color: var(--color-error-text);
+    font-size: var(--font-size-sm);
+    margin-top: calc(-1 * var(--space-3));
+  }
+
   /* A Lotty Dot beside a page's opening heading and text, as on Donate and Subscribe. */
   .lotty-intro {
     display: flex;

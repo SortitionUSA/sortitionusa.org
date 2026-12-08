@@ -58,23 +58,6 @@ export function readContact(form: FormData): {
   return { values, errors };
 }
 
-/** Whether Cloudflare Turnstile says the form was sent by a person. */
-export async function passedTurnstile(secret: string, token: string, ip: string | null): Promise<boolean> {
-  if (!token) return false;
-  const body = new FormData();
-  body.set("secret", secret);
-  body.set("response", token);
-  if (ip) body.set("remoteip", ip);
-  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body,
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) return false;
-  const { success } = (await response.json()) as { success?: boolean };
-  return success === true;
-}
-
 /** Keeps a message, returning its id, so it survives an email that fails. */
 export async function saveContact(db: D1Database, message: ContactMessage): Promise<number> {
   const row = await db

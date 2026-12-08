@@ -16,6 +16,7 @@ const PAGES = [
   "/code-of-conduct",
   "/privacy-policy",
   "/contact",
+  "/invite",
   "/members/connect",
   "/members/calendar",
   "/members/resources",
@@ -35,7 +36,7 @@ for (const path of PAGES) {
       }
     });
 
-    // The contact form's Turnstile widget keeps talking to Cloudflare, so the page would never go
+    // The contact and invite forms' Turnstile widget keeps talking to Cloudflare, so the page would never go
     // network-idle; it isn't one of the site's own files, which are what this checks.
     await page.route("https://challenges.cloudflare.com/**", (route) => route.abort());
 

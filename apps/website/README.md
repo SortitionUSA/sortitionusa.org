@@ -152,3 +152,17 @@ Staging and production each need, once:
    message is refused; without the Resend key messages are kept but not sent.
 
 Messages are read from the table for now; nothing shows them yet.
+
+## The invite page
+
+`/invite` is the invite from Squarespace's "Spread the Word" page. The site
+sends no invite: it keeps the visitor's name and the addresses they invited in
+the shared database's `invites` table (migration `0028`), as Squarespace's page
+kept them in a Google Sheet, then offers links that open Gmail, Outlook, Yahoo
+or the device's own email app with the invite written, to send from the
+visitor's own address. That way the site never emails a stranger's words to a
+list a stranger typed. Turnstile checks a person sent it, with the contact
+form's keys (above); the envelope dot and its thanks are the contact form's
+too (`src/components/EnvelopeIntro.astro`).
+
+Invites are read from the table for now; nothing shows them yet.

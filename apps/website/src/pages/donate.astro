@@ -8,24 +8,29 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import { getChapters } from "../lib/chapters";
 import {
   EMPTY_PLEDGE,
-  SQUARESPACE_DONATION,
+  checkoutParams,
   readPledge,
   savePledge,
+  setCheckoutSession,
   type Pledge,
   type PledgeField,
 } from "../lib/donation";
 import { readLiveDatabase } from "../lib/liveDatabase";
+import { createCheckoutSession } from "../lib/stripe";
 import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 
 // The donation form: on request, since it takes the form it sends and lists chapters as they are
-// now. What the gift is for and how it's listed is kept in the database, then the donor goes to
-// Squarespace's donation page to pay (src/lib/donation.ts). Turnstile checks a person sent it.
+// now. A sent form is kept as a pledge, then the donor pays it through Stripe Checkout, which
+// sends them back to /donate?thanks (src/lib/donation.ts; README.md, "The donation form").
+// Turnstile checks a person sent it. Without STRIPE_SECRET_KEY (locally, unless .dev.vars has
+// one) nothing is kept or paid.
 export const prerender = false;
 
-// The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
-// don't know it.
-const secrets = env as { TURNSTILE_SECRET_KEY?: string };
+// The secrets aren't in wrangler.jsonc's vars outside local and previews, so the generated
+// types don't know them.
+const secrets = env as { STRIPE_SECRET_KEY?: string; TURNSTILE_SECRET_KEY?: string };
 
+const thanks = Astro.url.searchParams.has("thanks");
 const chapters = (await getChapters(readLiveDatabase))
   .filter((chapter) => chapter.level !== "Local Partner")
   .sort((a, b) => a.name.localeCompare(b.name));
@@ -40,7 +45,8 @@ if (linked) values = { ...values, fund: "chapter", chapter: linked.slug };
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
-  ({ values, errors } = readPledge(
+  let cents: number;
+  ({ values, cents, errors } = readPledge(
     form,
     chapters.map(({ slug }) => slug),
   ));
@@ -48,13 +54,23 @@ if (Astro.request.method === "POST") {
     problem = "Check the fields marked below.";
   } else if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
     problem = NOT_A_PERSON;
+  } else if (!secrets.STRIPE_SECRET_KEY) {
+    problem = "Payments aren't set up here.";
   } else {
-    // Paying matters more than keeping the pledge, so the donor goes on without waiting for it,
-    // or if it fails.
-    Astro.locals.cfContext.waitUntil(
-      savePledge(env.DB, values).catch((error: unknown) => console.error("Couldn't keep a pledge", error)),
-    );
-    return Astro.redirect(SQUARESPACE_DONATION, 303);
+    try {
+      const id = await savePledge(env.DB, values, cents);
+      const chapterName = chapters.find(({ slug }) => slug === values.chapter)?.name;
+      const session = await createCheckoutSession(
+        secrets.STRIPE_SECRET_KEY,
+        checkoutParams(id, values, cents, Astro.url.origin, chapterName),
+        `pledge-${id}`,
+      );
+      await setCheckoutSession(env.DB, id, session.id);
+      return Astro.redirect(session.url, 303);
+    } catch (error) {
+      console.error("Couldn't start paying a pledge", error);
+      problem = "Your gift didn't go through. Try again in a little while.";
+    }
   }
   Astro.response.status = 400;
 }
@@ -62,21 +78,33 @@ if (Astro.request.method === "POST") {
 
 <Base title="Donate | Sortition USA" bands>
   <Band>
-    <Heading level={1}>Donate</Heading>
+    <Heading level={1}>{thanks ? "Thank you" : "Donate"}</Heading>
     <div class="lotty-intro">
       <GiftDot />
       <div>
-        <Heading level={2}>Make an impact today!</Heading>
-        <p>
-          Donations go to support our mission-driven work and to help local leaders bring sortition to their
-          area. Even small donations have led to major civic assemblies! Please donate today to let your loose
-          change let loose change.
-        </p>
+        {
+          thanks ? (
+            <p role="status">[add detail]</p>
+          ) : (
+            <>
+              <Heading level={2}>Make an impact today!</Heading>
+              <p>
+                Donations go to support our mission-driven work and to help local leaders bring sortition to
+                their area. Even small donations have led to major civic assemblies! Please donate today to
+                let your loose change let loose change.
+              </p>
+            </>
+          )
+        }
       </div>
     </div>
   </Band>
 
-  <Band ground="surface">
-    <DonateForm chapters={chapters} values={values} errors={errors} problem={problem} />
-  </Band>
+  {
+    !thanks && (
+      <Band ground="surface">
+        <DonateForm chapters={chapters} values={values} errors={errors} problem={problem} />
+      </Band>
+    )
+  }
 </Base>

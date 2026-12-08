@@ -1,19 +1,21 @@
-// The donation form's work, apart from its page (src/pages/donate.astro): reading what was sent
-// and keeping it in the database, before the donor pays on Squarespace. Squarespace's donation
-// block takes the payment, amount and frequency included, but can't ask what the gift is for or
-// how it's listed, so that's kept here (packages/database, migration 0029).
+// The donation form's work, apart from its page (src/pages/donate.astro) and Stripe's webhook
+// (src/pages/donate/stripe-webhook.ts): reading what was sent, keeping it in the database, the
+// Stripe Checkout Session the donor pays through, and recording what Stripe says was paid
+// (packages/database, migration 0029; README.md, "The donation form").
 
-import { SQUARESPACE } from "@sortitionusa/astro/organization/squarespace";
-import { EMAIL_ADDRESS } from "./emailAddress.mjs";
 import { formText } from "./form";
 
-/** The Squarespace page whose donation block takes the payment. */
-export const SQUARESPACE_DONATION = `${SQUARESPACE}/give`;
-
+// The amounts offered as buttons, in dollars; "other" takes any amount within the limits below.
 export const AMOUNTS = [10, 25, 42, 100] as const;
 export const FREQUENCIES = ["monthly", "once"] as const;
 export const LISTINGS = ["named", "anonymous", "tribute"] as const;
 export const TRIBUTE_TYPES = ["In honor of", "In memory of", "On behalf of"] as const;
+
+// The least and most another amount can be, in dollars. The least keeps the form from being
+// used to test stolen cards with small charges; the most catches a mistyped zero, and a gift
+// bigger than that is one to arrange with the organization.
+export const MIN_AMOUNT = 5;
+export const MAX_AMOUNT = 50_000;
 
 export interface Pledge {
   fund: "general" | "chapter";
@@ -23,9 +25,11 @@ export interface Pledge {
   display: string;
   tributeType: (typeof TRIBUTE_TYPES)[number];
   tributeName: string;
-  amount: (typeof AMOUNTS)[number];
+  /** One of AMOUNTS, as text, or "other" for `otherAmount`. */
+  amount: string;
+  /** What the donor typed for another amount, in dollars. */
+  otherAmount: string;
   frequency: (typeof FREQUENCIES)[number];
-  email: string;
 }
 
 export type PledgeField = keyof Pledge;
@@ -38,30 +42,38 @@ export const EMPTY_PLEDGE: Pledge = {
   display: "",
   tributeType: TRIBUTE_TYPES[0],
   tributeName: "",
-  amount: 42,
+  amount: "42",
+  otherAmount: "",
   frequency: "monthly",
-  email: "",
 };
 
 // The most each text takes, as the form's maxlength says too.
-export const LIMITS = { display: 100, tributeName: 100, email: 254 } as const;
+export const LIMITS = { display: 100, tributeName: 100, otherAmount: 12 } as const;
 
 // One of a fixed set of choices, or the first if the form sent anything else; a choice can only
 // be off by someone writing the request themselves.
-const oneOf = <T extends string | number>(choices: readonly T[], sent: string): T =>
-  choices.find((choice) => String(choice) === sent) ?? choices[0]!;
+const oneOf = <T extends string>(choices: readonly T[], sent: string): T =>
+  choices.find((choice) => choice === sent) ?? choices[0]!;
+
+/** Dollars as a donor might type them — "50", "$1,000", "12.50" — in cents, or null if they aren't. */
+export function parseDollars(text: string): number | null {
+  const match = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(text.trim());
+  if (!match) return null;
+  return Number(match[1]!.replace(/,/g, "")) * 100 + Number((match[2] ?? "0").padEnd(2, "0"));
+}
 
 /**
- * What a sent form holds, trimmed, and what's wrong with it, by field; none wrong is `{}`.
- * `chapters` are the slugs a gift can go to.
+ * What a sent form holds, trimmed; what it gives, in cents; and what's wrong with it, by field,
+ * none wrong being `{}`. `chapters` are the slugs a gift can go to.
  */
 export function readPledge(
   form: FormData,
   chapters: readonly string[],
-): { values: Pledge; errors: Partial<Record<PledgeField, string>> } {
+): { values: Pledge; cents: number; errors: Partial<Record<PledgeField, string>> } {
   const text = (name: PledgeField) => formText(form, name);
   const fund = oneOf(["general", "chapter"] as const, text("fund"));
   const listing = oneOf(LISTINGS, text("listing"));
+  const amount = oneOf([...AMOUNTS.map(String), "other"], text("amount"));
   const values: Pledge = {
     fund,
     chapter: fund === "chapter" ? text("chapter") : "",
@@ -69,9 +81,9 @@ export function readPledge(
     display: listing === "named" ? text("display") : "",
     tributeType: oneOf(TRIBUTE_TYPES, text("tributeType")),
     tributeName: listing === "tribute" ? text("tributeName") : "",
-    amount: oneOf(AMOUNTS, text("amount")),
+    amount,
+    otherAmount: amount === "other" ? text("otherAmount") : "",
     frequency: oneOf(FREQUENCIES, text("frequency")),
-    email: text("email"),
   };
   const errors: Partial<Record<PledgeField, string>> = {};
   if (fund === "chapter" && !chapters.includes(values.chapter)) errors.chapter = "Choose a chapter.";
@@ -79,21 +91,27 @@ export function readPledge(
     if (values[field].length > LIMITS[field]) errors[field] = `Keep this under ${LIMITS[field]} characters.`;
   }
   if (listing === "tribute" && !values.tributeName) errors.tributeName = "Add the name you're giving in.";
-  if (!values.email) errors.email = "This is required.";
-  else if (!errors.email && !EMAIL_ADDRESS.test(values.email)) {
-    errors.email = "Enter an email address, like name@example.com.";
+
+  let cents = Number(amount) * 100;
+  if (amount === "other") {
+    cents = parseDollars(values.otherAmount) ?? 0;
+    if (!values.otherAmount) errors.otherAmount = "Enter an amount.";
+    else if (!cents && !errors.otherAmount) errors.otherAmount = "Enter an amount in dollars, like 50.";
+    else if (cents < MIN_AMOUNT * 100 || cents > MAX_AMOUNT * 100) {
+      errors.otherAmount = `Enter an amount from $${MIN_AMOUNT} to $${MAX_AMOUNT.toLocaleString("en-US")}.`;
+    }
   }
-  return { values, errors };
+  return { values, cents, errors };
 }
 
-/** Keeps a pledge. */
-export async function savePledge(db: D1Database, pledge: Pledge): Promise<void> {
+/** Keeps a pledge, returning its id, before the donor pays. */
+export async function savePledge(db: D1Database, pledge: Pledge, cents: number): Promise<number> {
   const tribute = pledge.listing === "tribute";
-  await db
+  const row = await db
     .prepare(
       `INSERT INTO donation_pledges
-         (fund, chapter_id, listing, display_name, tribute_type, tribute_name, amount, frequency, email)
-       VALUES (?, (SELECT id FROM chapters WHERE slug = ?), ?, ?, ?, ?, ?, ?, ?)`,
+         (fund, chapter_id, listing, display_name, tribute_type, tribute_name, amount_cents, frequency)
+       VALUES (?, (SELECT id FROM chapters WHERE slug = ?), ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .bind(
       pledge.fund,
@@ -102,9 +120,141 @@ export async function savePledge(db: D1Database, pledge: Pledge): Promise<void> 
       pledge.display || null,
       tribute ? pledge.tributeType : null,
       tribute ? pledge.tributeName : null,
-      pledge.amount,
+      cents,
       pledge.frequency,
-      pledge.email,
     )
+    .first<{ id: number }>();
+  return row!.id;
+}
+
+// Marks what this site sends to Stripe, as the account takes other payments too (Substack's):
+// the webhook acts only on events that carry it.
+export const SOURCE = "sortitionusa-website";
+
+/**
+ * The Checkout Session a pledge is paid through, as Stripe's API takes it: a one-time payment,
+ * or a subscription billed monthly. `origin` is this site's, for Stripe to send the donor back
+ * to; `chapterName` is the chapter's name, shown on Stripe's page, when the gift is for one.
+ */
+export function checkoutParams(
+  pledgeId: number,
+  pledge: Pledge,
+  cents: number,
+  origin: string,
+  chapterName?: string,
+): Record<string, string> {
+  const monthly = pledge.frequency === "monthly";
+  const metadata = { pledge_id: String(pledgeId), source: SOURCE };
+  const params: Record<string, string> = {
+    mode: monthly ? "subscription" : "payment",
+    client_reference_id: String(pledgeId),
+    success_url: `${origin}/donate?thanks`,
+    cancel_url: `${origin}/donate`,
+    "line_items[0][quantity]": "1",
+    "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][unit_amount]": String(cents),
+    "line_items[0][price_data][product_data][name]": "Donation to Sortition USA",
+  };
+  if (chapterName) params["line_items[0][price_data][product_data][description]"] = chapterName;
+  for (const [key, value] of Object.entries(metadata)) {
+    params[`metadata[${key}]`] = value;
+    // On the subscription or payment too, so each month's invoice carries it.
+    params[`${monthly ? "subscription_data" : "payment_intent_data"}[metadata][${key}]`] = value;
+  }
+  if (monthly) params["line_items[0][price_data][recurring][interval]"] = "month";
+  else params.submit_type = "donate";
+  return params;
+}
+
+/** Records which Checkout Session a pledge was sent to. */
+export async function setCheckoutSession(db: D1Database, pledgeId: number, sessionId: string): Promise<void> {
+  await db
+    .prepare(`UPDATE donation_pledges SET checkout_session_id = ? WHERE id = ?`)
+    .bind(sessionId, pledgeId)
     .run();
+}
+
+// The parts of Stripe's events this reads.
+interface Metadata {
+  pledge_id?: string;
+  source?: string;
+}
+interface CheckoutSession {
+  id: string;
+  mode: "payment" | "subscription" | "setup";
+  payment_status: "paid" | "unpaid" | "no_payment_required";
+  amount_total: number | null;
+  payment_intent: string | null;
+  subscription: string | null;
+  customer_details: { email: string | null; name: string | null } | null;
+  metadata: Metadata | null;
+}
+interface Invoice {
+  id: string;
+  amount_paid: number;
+  // Where an invoice's subscription metadata is, in Stripe's API versions from 2025 and before.
+  parent?: { subscription_details?: { metadata?: Metadata | null } | null } | null;
+  subscription_details?: { metadata?: Metadata | null } | null;
+}
+export interface StripeEvent {
+  type: string;
+  data: { object: unknown };
+}
+
+/** The pledge an event's metadata names, if this site sent it. */
+const pledgeOf = (metadata: Metadata | null | undefined): number | null => {
+  if (metadata?.source !== SOURCE) return null;
+  const id = Number(metadata.pledge_id);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+};
+
+const recordPayment = (db: D1Database, pledgeId: number, stripeId: string, cents: number) =>
+  db
+    .prepare(
+      `INSERT INTO donation_payments (pledge_id, stripe_id, amount_cents)
+       SELECT id, ?, ? FROM donation_pledges WHERE id = ?
+       ON CONFLICT (stripe_id) DO NOTHING`,
+    )
+    .bind(stripeId, cents, pledgeId)
+    .run();
+
+/**
+ * Records what a Stripe event says of a pledge: who paid it, and each payment. Ignores events
+ * this site didn't start, and adds nothing for an event Stripe sends again.
+ */
+export async function recordStripeEvent(db: D1Database, event: StripeEvent): Promise<void> {
+  if (
+    event.type === "checkout.session.completed" ||
+    event.type === "checkout.session.async_payment_succeeded"
+  ) {
+    const session = event.data.object as CheckoutSession;
+    const pledgeId = pledgeOf(session.metadata);
+    if (pledgeId === null) return;
+    await db
+      .prepare(
+        `UPDATE donation_pledges
+         SET checkout_session_id = ?, subscription_id = COALESCE(?, subscription_id),
+             email = COALESCE(?, email), name = COALESCE(?, name)
+         WHERE id = ?`,
+      )
+      .bind(
+        session.id,
+        session.subscription,
+        session.customer_details?.email ?? null,
+        session.customer_details?.name ?? null,
+        pledgeId,
+      )
+      .run();
+    // A monthly gift's payments, the first included, come as its invoices, below.
+    if (session.mode === "payment" && session.payment_status === "paid" && session.payment_intent) {
+      await recordPayment(db, pledgeId, session.payment_intent, session.amount_total ?? 0);
+    }
+  } else if (event.type === "invoice.paid") {
+    const invoice = event.data.object as Invoice;
+    const pledgeId = pledgeOf(
+      invoice.parent?.subscription_details?.metadata ?? invoice.subscription_details?.metadata,
+    );
+    if (pledgeId === null) return;
+    await recordPayment(db, pledgeId, invoice.id, invoice.amount_paid);
+  }
 }

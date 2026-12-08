@@ -17,8 +17,9 @@ which shows each channel's latest post from its public feed
 (`src/lib/socialLatest.ts`); the contact form (`/contact`), which keeps
 each message in the same database and emails it (README.md, "The contact
 form"); and the donation form (`/donate`), which keeps what a gift is for in
-the same database before the donor pays on Squarespace (README.md, "The
-donation form"). Pages are in
+the same database before the donor pays through Stripe Checkout, and Stripe's
+webhook (`/donate/stripe-webhook`), which records the payments (README.md,
+"The donation form"). Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,

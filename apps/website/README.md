@@ -171,20 +171,50 @@ Invites are read from the table for now; nothing shows them yet.
 ## The donation form
 
 `/donate` asks what a gift is for (where it's needed most, or a chapter),
-how it's listed (by name, anonymously, or in someone else's name), the amount,
-how often, and the donor's email. Squarespace takes the payment, and its
-donation block can't ask the first two, so the site keeps the whole pledge in
-the shared database's `donation_pledges` table (migration `0029`), as the
-sponsorship form kept it in a Google Sheet, then sends the donor to
-Squarespace's `/give` page to pay (`SQUARESPACE_DONATION` in
-`src/lib/donation.ts`). The donor picks the amount and frequency again there.
-Turnstile checks a person sent it, with the contact form's keys (above).
+how it's listed (by name, anonymously, or in someone else's name), the amount
+(one of four, or another from $5 to $50,000, `MIN_AMOUNT` and `MAX_AMOUNT` in
+`src/lib/donation.ts`) and how often. Turnstile checks a person sent it, with
+the contact form's keys (above). The site keeps the form as a pledge in the
+shared database's `donation_pledges` table (migration `0029`), which replaces
+the sponsorship form's Google Sheet, then sends the donor to a Stripe
+Checkout page for that amount: a one-time payment, or a subscription billed
+monthly. Stripe sends them back to `/donate?thanks`.
+
+Stripe then tells the site, through a webhook at `/donate/stripe-webhook`,
+who paid and each payment, one-time or monthly, into `donation_payments`. A
+pledge with no payment was never paid. The webhook reads only requests signed
+with its secret, and acts only on payments this site started (each carries
+`source: sortitionusa-website` in its metadata), since the Stripe account
+takes Substack's payments too.
 
 The chapters it lists are the database's on request, as the chapters page
 reads them, and `?chapter=<name>` chooses one, as that page's Sponsor buttons
-link. A pledge isn't a payment: nothing matches one to the contribution
-Squarespace records yet, so pledges are read from the table, beside
-Squarespace's donations, for now.
+link. Pledges and payments are read from the tables, or in Stripe's
+dashboard, for now; nothing shows them yet.
 
-`/give` is a Squarespace page with a donation block, which has to exist
-before this form goes live.
+Locally there's no Stripe key, so the form refuses to go on to pay. To try
+it, put a test-mode `STRIPE_SECRET_KEY` (`sk_test_…`) in `.dev.vars`, and to
+receive the webhook, run the Stripe CLI's
+`stripe listen --forward-to localhost:4322/donate/stripe-webhook` and put the
+`whsec_…` it prints there as `STRIPE_WEBHOOK_SECRET`.
+
+Staging and production each need, once:
+
+1. A webhook endpoint in Stripe's dashboard (Developers → Webhooks), at
+   `https://<the site>/donate/stripe-webhook`, sending
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`
+   and `invoice.paid`. Staging's is in test mode, production's live.
+2. The account's secret key and the endpoint's signing secret, as secrets:
+
+   ```sh
+   npx wrangler secret put STRIPE_SECRET_KEY --env staging
+   npx wrangler secret put STRIPE_WEBHOOK_SECRET --env staging
+   ```
+
+   with test-mode values for staging, and the same with `--env production`
+   and live ones. Without the key the form refuses to go on to pay; without
+   the webhook secret, gifts are paid but not recorded here.
+
+3. In Stripe's settings, its customer emails: a receipt for each payment,
+   and a link in them to the customer portal, where a monthly donor changes
+   their card or stops giving.

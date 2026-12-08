@@ -1,10 +1,18 @@
 ---
 // The donation form, which src/pages/donate.astro reads when it's sent (src/lib/donation.ts):
-// what the gift is for and how it's listed, the amount and how often, and the donor's email.
+// what the gift is for and how it's listed, and the amount, any within limits, and how often.
 // Each step's follow-up fields show only for the choice they belong to; without a script they
 // all show, and what the choices leave out is ignored.
 import type { Chapter } from "../lib/chapters";
-import { AMOUNTS, LIMITS, TRIBUTE_TYPES, type Pledge, type PledgeField } from "../lib/donation";
+import {
+  AMOUNTS,
+  LIMITS,
+  MAX_AMOUNT,
+  MIN_AMOUNT,
+  TRIBUTE_TYPES,
+  type Pledge,
+  type PledgeField,
+} from "../lib/donation";
 import Turnstile from "./Turnstile.astro";
 import { skins } from "@sortitionusa/astro/skins/index";
 import { defaultSkin } from "../lib/skins";
@@ -151,12 +159,39 @@ const tokens = [
           {
             AMOUNTS.map((amount) => (
               <label class="donate-chip">
-                <input type="radio" name="amount" value={amount} checked={amount === values.amount} />
+                <input type="radio" name="amount" value={amount} checked={String(amount) === values.amount} />
                 <span>${amount}</span>
               </label>
             ))
           }
+          <label class="donate-chip">
+            <input type="radio" name="amount" value="other" checked={values.amount === "other"} />
+            <span>Other</span>
+          </label>
         </div>
+        <label class="donate-field" data-show="amount=other">
+          Amount in dollars
+          <input
+            type="text"
+            name="otherAmount"
+            value={values.otherAmount}
+            inputmode="decimal"
+            maxlength={LIMITS.otherAmount}
+            autocomplete="off"
+            aria-describedby={errors.otherAmount ? "donate-otherAmount-error" : "donate-otherAmount-range"}
+            aria-invalid={errors.otherAmount ? "true" : undefined}
+          />
+          <small id="donate-otherAmount-range">
+            ${MIN_AMOUNT} to ${MAX_AMOUNT.toLocaleString("en-US")}
+          </small>
+        </label>
+        {
+          errors.otherAmount && (
+            <p class="donate-field-error" id="donate-otherAmount-error">
+              {errors.otherAmount}
+            </p>
+          )
+        }
       </fieldset>
     </li>
 
@@ -175,36 +210,9 @@ const tokens = [
         </div>
       </fieldset>
     </li>
-
-    <li>
-      <fieldset>
-        <legend>Your email</legend>
-        <label class="donate-field">
-          Email
-          <input
-            type="email"
-            name="email"
-            value={values.email}
-            maxlength={LIMITS.email}
-            autocomplete="email"
-            required
-            {...invalid("email")}
-          />
-          <small>[add detail]</small>
-        </label>
-        {
-          errors.email && (
-            <p class="donate-field-error" id="donate-email-error">
-              {errors.email}
-            </p>
-          )
-        }
-      </fieldset>
-    </li>
   </ol>
 
   <Turnstile />
-  <p>[add detail]</p>
   <button type="submit" class="donate-submit">Continue to payment</button>
   <p class="donate-fine">
     Sortition USA is a 501(c)(3) nonprofit. Your gift is tax-deductible to the extent allowed by law.
@@ -259,9 +267,6 @@ const tokens = [
   }
   .donate-steps > li:nth-child(4) {
     --donate-dot: var(--donate-dot-4);
-  }
-  .donate-steps > li:nth-child(5) {
-    --donate-dot: var(--donate-dot-1);
   }
 
   .donate-form fieldset {

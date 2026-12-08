@@ -1,18 +1,25 @@
 ---
-// The donation form, built to be copied into a Squarespace code block: its styles and script are
-// inline and global, every class starts with "donate-", and where a skin's variables aren't
-// defined, its tokens fall back to the default skin's values. Chapters are listed as they are at
-// build time.
-import { getChapters } from "../lib/chapters";
-import { readDatabase } from "../lib/database";
+// The donation form, which src/pages/donate.astro reads when it's sent (src/lib/donation.ts):
+// what the gift is for and how it's listed, the amount and how often, and the donor's email.
+// Each step's follow-up fields show only for the choice they belong to; without a script they
+// all show, and what the choices leave out is ignored.
+import type { Chapter } from "../lib/chapters";
+import { AMOUNTS, LIMITS, TRIBUTE_TYPES, type Pledge, type PledgeField } from "../lib/donation";
+import Turnstile from "./Turnstile.astro";
 import { skins } from "@sortitionusa/astro/skins/index";
 import { defaultSkin } from "../lib/skins";
 
-const chapters = (await getChapters(readDatabase))
-  .filter((chapter) => chapter.level !== "Local Partner")
-  .map((chapter) => chapter.name)
-  .sort((a, b) => a.localeCompare(b));
-const amounts = [10, 25, 42, 100];
+interface Props {
+  chapters: Chapter[];
+  values: Pledge;
+  errors: Partial<Record<PledgeField, string>>;
+  problem?: string | undefined;
+}
+
+const { chapters, values, errors, problem } = Astro.props;
+
+const invalid = (field: PledgeField) =>
+  errors[field] ? { "aria-invalid": "true" as const, "aria-describedby": `donate-${field}-error` } : {};
 
 const { skin } = skins.find(({ slug }) => slug === defaultSkin)!;
 const tokens = [
@@ -29,28 +36,48 @@ const tokens = [
 ].join("; ");
 ---
 
-<form class="donate-form" style={tokens} novalidate>
+<form class="donate-form" method="post" action="/donate" style={tokens} novalidate>
+  {
+    problem && (
+      <p class="donate-error" role="alert">
+        {problem}
+      </p>
+    )
+  }
   <ol class="donate-steps">
     <li>
       <fieldset>
         <legend>What you're funding</legend>
         <label class="donate-choice">
-          <input type="radio" name="fund" value="general" checked />
+          <input type="radio" name="fund" value="general" checked={values.fund === "general"} />
           <span class="donate-choice-title">Where it's needed most</span>
           <span class="donate-tag">Most flexible</span>
           <span class="donate-choice-desc">Placed where it goes furthest.</span>
         </label>
         <label class="donate-choice">
-          <input type="radio" name="fund" value="chapter" />
+          <input type="radio" name="fund" value="chapter" checked={values.fund === "chapter"} />
           <span class="donate-choice-title">A specific chapter</span>
           <span class="donate-choice-desc">Support one chapter's events, outreach and leaders.</span>
         </label>
-        <label class="donate-field" data-show="fund=chapter" hidden>
+        <label class="donate-field" data-show="fund=chapter">
           Chapter
-          <select name="chapter">
-            {chapters.map((name) => <option>{name}</option>)}
+          <select name="chapter" {...invalid("chapter")}>
+            {
+              chapters.map(({ slug, name }) => (
+                <option value={slug} selected={slug === values.chapter}>
+                  {name}
+                </option>
+              ))
+            }
           </select>
         </label>
+        {
+          errors.chapter && (
+            <p class="donate-field-error" id="donate-chapter-error">
+              {errors.chapter}
+            </p>
+          )
+        }
       </fieldset>
     </li>
 
@@ -58,35 +85,62 @@ const tokens = [
       <fieldset>
         <legend>How to list your gift</legend>
         <label class="donate-choice">
-          <input type="radio" name="listing" value="named" checked />
+          <input type="radio" name="listing" value="named" checked={values.listing === "named"} />
           <span class="donate-choice-title">Use my name</span>
         </label>
         <label class="donate-choice">
-          <input type="radio" name="listing" value="anon" />
+          <input type="radio" name="listing" value="anonymous" checked={values.listing === "anonymous"} />
           <span class="donate-choice-title">Keep me anonymous</span>
         </label>
         <label class="donate-choice">
-          <input type="radio" name="listing" value="tribute" />
+          <input type="radio" name="listing" value="tribute" checked={values.listing === "tribute"} />
           <span class="donate-choice-title">Give in someone else's name</span>
         </label>
         <label class="donate-field" data-show="listing=named">
           Name to show (optional)
-          <input type="text" name="display" placeholder="Same as your name" autocomplete="off" />
+          <input
+            type="text"
+            name="display"
+            value={values.display}
+            maxlength={LIMITS.display}
+            placeholder="Same as your name"
+            autocomplete="off"
+            {...invalid("display")}
+          />
         </label>
-        <div class="donate-pair" data-show="listing=tribute" hidden>
+        {
+          errors.display && (
+            <p class="donate-field-error" id="donate-display-error">
+              {errors.display}
+            </p>
+          )
+        }
+        <div class="donate-pair" data-show="listing=tribute">
           <label class="donate-field">
             This gift is
             <select name="tributeType">
-              <option>In honor of</option>
-              <option>In memory of</option>
-              <option>On behalf of</option>
+              {TRIBUTE_TYPES.map((type) => <option selected={type === values.tributeType}>{type}</option>)}
             </select>
           </label>
           <label class="donate-field">
             Their name
-            <input type="text" name="tributeName" autocomplete="off" />
+            <input
+              type="text"
+              name="tributeName"
+              value={values.tributeName}
+              maxlength={LIMITS.tributeName}
+              autocomplete="off"
+              {...invalid("tributeName")}
+            />
           </label>
         </div>
+        {
+          errors.tributeName && (
+            <p class="donate-field-error" id="donate-tributeName-error">
+              {errors.tributeName}
+            </p>
+          )
+        }
       </fieldset>
     </li>
 
@@ -95,9 +149,9 @@ const tokens = [
         <legend>How much</legend>
         <div class="donate-chips">
           {
-            amounts.map((amount, i) => (
+            AMOUNTS.map((amount) => (
               <label class="donate-chip">
-                <input type="radio" name="amount" value={amount} checked={i === 2} />
+                <input type="radio" name="amount" value={amount} checked={amount === values.amount} />
                 <span>${amount}</span>
               </label>
             ))
@@ -111,19 +165,46 @@ const tokens = [
         <legend>How often</legend>
         <div class="donate-chips">
           <label class="donate-chip">
-            <input type="radio" name="frequency" value="monthly" checked />
+            <input type="radio" name="frequency" value="monthly" checked={values.frequency === "monthly"} />
             <span>Monthly</span>
           </label>
           <label class="donate-chip">
-            <input type="radio" name="frequency" value="once" />
+            <input type="radio" name="frequency" value="once" checked={values.frequency === "once"} />
             <span>One time</span>
           </label>
         </div>
       </fieldset>
     </li>
+
+    <li>
+      <fieldset>
+        <legend>Your email</legend>
+        <label class="donate-field">
+          Email
+          <input
+            type="email"
+            name="email"
+            value={values.email}
+            maxlength={LIMITS.email}
+            autocomplete="email"
+            required
+            {...invalid("email")}
+          />
+          <small>[add detail]</small>
+        </label>
+        {
+          errors.email && (
+            <p class="donate-field-error" id="donate-email-error">
+              {errors.email}
+            </p>
+          )
+        }
+      </fieldset>
+    </li>
   </ol>
 
-  <p class="donate-error" role="alert" hidden></p>
+  <Turnstile />
+  <p>[add detail]</p>
   <button type="submit" class="donate-submit">Continue to payment</button>
   <p class="donate-fine">
     Sortition USA is a 501(c)(3) nonprofit. Your gift is tax-deductible to the extent allowed by law.
@@ -178,6 +259,9 @@ const tokens = [
   }
   .donate-steps > li:nth-child(4) {
     --donate-dot: var(--donate-dot-4);
+  }
+  .donate-steps > li:nth-child(5) {
+    --donate-dot: var(--donate-dot-1);
   }
 
   .donate-form fieldset {
@@ -325,7 +409,12 @@ const tokens = [
   }
 
   .donate-error {
-    margin: 1.5rem 0 0;
+    margin: 0 0 1.5rem;
+    font-weight: 600;
+  }
+
+  .donate-field-error {
+    margin: 0;
     font-weight: 600;
   }
 
@@ -337,64 +426,14 @@ const tokens = [
 <script is:inline>
   (function () {
     const form = document.querySelector(".donate-form");
-    const value = function (name) {
-      const field = form.elements[name];
-      return field && field.value ? field.value.trim() : "";
-    };
-
     // Show each step's follow-up fields only for the choice they belong to.
     function sync() {
       form.querySelectorAll("[data-show]").forEach(function (el) {
         const rule = el.getAttribute("data-show").split("=");
-        el.hidden = value(rule[0]) !== rule[1];
+        el.hidden = form.elements[rule[0]].value !== rule[1];
       });
     }
-    // A link can choose the chapter: ?chapter=Michigan, as the chapters page's Sponsor buttons do.
-    const chapter = new URLSearchParams(location.search).get("chapter");
-    const option = [...form.elements.chapter.options].find(function (o) {
-      return o.value === chapter;
-    });
-    if (option) {
-      form.elements.fund.value = "chapter";
-      form.elements.chapter.value = option.value;
-    }
-
     form.addEventListener("change", sync);
     sync();
-
-    // Everything the form asks for, as one gift.
-    function gift() {
-      const listing = value("listing");
-      return {
-        for: value("fund") === "chapter" ? value("chapter") : "Where it's needed most",
-        listedAs:
-          listing === "anon"
-            ? "Anonymous"
-            : listing === "tribute"
-              ? value("tributeType") + " " + value("tributeName")
-              : // Empty means the name the donor pays with.
-                value("display"),
-        amount: Number(value("amount")),
-        frequency: value("frequency"),
-      };
-    }
-
-    function problem() {
-      if (value("listing") === "tribute" && !value("tributeName")) return "Add the name you're giving in.";
-      return "";
-    }
-
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      const error = form.querySelector(".donate-error");
-      error.textContent = problem();
-      error.hidden = !error.textContent;
-      if (error.hidden) {
-        // Where the gift goes next is still to be decided; whatever sends it can listen for this.
-        form.dispatchEvent(new CustomEvent("donate:gift", { detail: gift() }));
-        error.textContent = "Payments aren't connected yet.";
-        error.hidden = false;
-      }
-    });
   })();
 </script>

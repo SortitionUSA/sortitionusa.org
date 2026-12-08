@@ -1,10 +1,63 @@
 ---
+import { env } from "cloudflare:workers";
 import Base from "../layouts/Base.astro";
 import DonateForm from "../components/DonateForm.astro";
 import GiftDot from "../assets/dots/gift.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-// A draft of the donation form for the Squarespace site; DonateForm.astro says how it's built to move.
+import { getChapters } from "../lib/chapters";
+import {
+  EMPTY_PLEDGE,
+  SQUARESPACE_DONATION,
+  readPledge,
+  savePledge,
+  type Pledge,
+  type PledgeField,
+} from "../lib/donation";
+import { readLiveDatabase } from "../lib/liveDatabase";
+import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
+
+// The donation form: on request, since it takes the form it sends and lists chapters as they are
+// now. What the gift is for and how it's listed is kept in the database, then the donor goes to
+// Squarespace's donation page to pay (src/lib/donation.ts). Turnstile checks a person sent it.
+export const prerender = false;
+
+// The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
+// don't know it.
+const secrets = env as { TURNSTILE_SECRET_KEY?: string };
+
+const chapters = (await getChapters(readLiveDatabase))
+  .filter((chapter) => chapter.level !== "Local Partner")
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+let values: Pledge = { ...EMPTY_PLEDGE };
+let errors: Partial<Record<PledgeField, string>> = {};
+let problem: string | undefined;
+
+// A link can choose the chapter by its name, as the chapters page's Sponsor buttons do.
+const linked = chapters.find(({ name }) => name === Astro.url.searchParams.get("chapter"));
+if (linked) values = { ...values, fund: "chapter", chapter: linked.slug };
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  ({ values, errors } = readPledge(
+    form,
+    chapters.map(({ slug }) => slug),
+  ));
+  if (Object.keys(errors).length > 0) {
+    problem = "Check the fields marked below.";
+  } else if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
+    problem = NOT_A_PERSON;
+  } else {
+    // Paying matters more than keeping the pledge, so the donor goes on without waiting for it,
+    // or if it fails.
+    Astro.locals.cfContext.waitUntil(
+      savePledge(env.DB, values).catch((error: unknown) => console.error("Couldn't keep a pledge", error)),
+    );
+    return Astro.redirect(SQUARESPACE_DONATION, 303);
+  }
+  Astro.response.status = 400;
+}
 ---
 
 <Base title="Donate | Sortition USA" bands>
@@ -24,6 +77,6 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
   </Band>
 
   <Band ground="surface">
-    <DonateForm />
+    <DonateForm chapters={chapters} values={values} errors={errors} problem={problem} />
   </Band>
 </Base>

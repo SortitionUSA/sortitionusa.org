@@ -167,3 +167,24 @@ form's keys (above); the envelope dot and its thanks are the contact form's
 too (`src/components/EnvelopeIntro.astro`).
 
 Invites are read from the table for now; nothing shows them yet.
+
+## The donation form
+
+`/donate` asks what a gift is for (where it's needed most, or a chapter),
+how it's listed (by name, anonymously, or in someone else's name), the amount,
+how often, and the donor's email. Squarespace takes the payment, and its
+donation block can't ask the first two, so the site keeps the whole pledge in
+the shared database's `donation_pledges` table (migration `0029`), as the
+sponsorship form kept it in a Google Sheet, then sends the donor to
+Squarespace's `/give` page to pay (`SQUARESPACE_DONATION` in
+`src/lib/donation.ts`). The donor picks the amount and frequency again there.
+Turnstile checks a person sent it, with the contact form's keys (above).
+
+The chapters it lists are the database's on request, as the chapters page
+reads them, and `?chapter=<name>` chooses one, as that page's Sponsor buttons
+link. A pledge isn't a payment: nothing matches one to the contribution
+Squarespace records yet, so pledges are read from the table, beside
+Squarespace's donations, for now.
+
+`/give` is a Squarespace page with a donation block, which has to exist
+before this form goes live.

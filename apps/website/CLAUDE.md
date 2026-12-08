@@ -14,9 +14,11 @@ from the shared people-media bucket (`src/lib/peopleMedia.ts`): `/people/`
 for the people's, and `/photos/users/` for one a co-chair uploaded on chapters,
 whose account's `photo_key` the chapters page reads; the subscribe page,
 which shows each channel's latest post from its public feed
-(`src/lib/socialLatest.ts`); and the contact form (`/contact`), which keeps
+(`src/lib/socialLatest.ts`); the contact form (`/contact`), which keeps
 each message in the same database and emails it (README.md, "The contact
-form"). Pages are in
+form"); and the donation form (`/donate`), which keeps what a gift is for in
+the same database before the donor pays on Squarespace (README.md, "The
+donation form"). Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,

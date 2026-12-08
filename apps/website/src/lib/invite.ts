@@ -87,7 +87,7 @@ export const SENDERS = {
   gmail: "Send via Gmail",
   outlook: "Send via Outlook",
   yahoo: "Send via Yahoo",
-  app: "Send invite",
+  app: "Send via mail app",
 } as const;
 
 export type Sender = keyof typeof SENDERS;

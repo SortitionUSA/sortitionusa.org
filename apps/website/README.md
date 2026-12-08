@@ -130,7 +130,8 @@ this site's `/embed/fourthwall.css` and `/embed/fourthwall.js`
 header and footer, draw this site's bands on their waves in their place, with
 a Cart link that shows the hidden cart's count, and set Fourthwall's theme
 properties (colors, fonts, button and image corners) to the default skin, on
-the page and on each of its sections. Checkout is Fourthwall's alone: no code
+the page and on each of its sections, so a color scheme chosen for a section in
+Fourthwall's editor doesn't show. Checkout is Fourthwall's alone: no code
 reaches it, so it's set to its light style.
 
 Both files are built with the site, so a change to the skin, the menu or the
@@ -156,10 +157,14 @@ Enable header code:
 ```
 
 with production's origin, which becomes `https://sortitionusa.org` once this
-site takes the bare domain. Then, in Fourthwall:
+site takes the bare domain. Browsers keep both files for five minutes before
+asking for them again (`public/_headers`), so a deploy reaches the shop within
+that. Then, in Fourthwall:
 
 1. Checkout's styling (Site design → Layout → Checkout) is Light.
-2. The domain is `store.sortitionusa.org`: in Cloudflare, the records
+2. The theme's fonts (Site design → Style → Fonts) are the skin's, so the shop
+   doesn't load a second set of its own.
+3. The domain is `store.sortitionusa.org`: in Cloudflare, the records
    Fourthwall's Settings → Domain asks for, **DNS only**, as Fourthwall says,
    and as chapters' `*.sortitionusa.org/*` route needs (`store` is reserved,
    so no chapter can take it).

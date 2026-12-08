@@ -7,4 +7,4 @@ import { STORE } from "@sortitionusa/astro/organization/store";
  * Fourthwall shop's front page. Its product pages have addresses of their own, so none is
  * carried over.
  */
-export const toStore: APIRoute = () => Response.redirect(`${STORE}/`, 301);
+export const toStore: APIRoute = () => Response.redirect(STORE, 301);

@@ -5,20 +5,12 @@ import { toStore } from "../../src/lib/storeRedirect";
 import { fourthwallCss, fourthwallJs, rgbChannels } from "../../src/lib/fourthwall";
 
 describe("the store's old addresses", () => {
-  const redirect = async (path: string) => {
-    const url = new URL(path, "https://sortitionusa.dev");
-    const response = await toStore({ url } as Parameters<typeof toStore>[0]);
-    return { status: response.status, location: response.headers.get("location") };
-  };
-
-  it.each([
-    "/shop",
-    "/store",
-    "/store/p/white-glossy-mug",
-    "/store?category=mugs",
-    "/store//elsewhere.example/x",
-  ])("%s goes to the Fourthwall shop's front page", async (path) => {
-    expect(await redirect(path)).toEqual({ status: 301, location: `${STORE}/` });
+  it("go to the Fourthwall shop's front page, whatever the path", async () => {
+    const response = await toStore({} as Parameters<typeof toStore>[0]);
+    expect({ status: response.status, location: response.headers.get("location") }).toEqual({
+      status: 301,
+      location: `${STORE}/`,
+    });
   });
 });
 

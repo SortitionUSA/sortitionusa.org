@@ -5,12 +5,12 @@ import {
   isThrottled,
   peekMagicLinkToken,
 } from "../db/magicLinks";
-import { isEmailBlocked } from "../db/revocations";
-import { findOrCreateUser, getUserByEmail, markUserLoggedIn } from "../db/users";
-import type { MagicLinkPurpose, UserRow } from "../db/types";
+import { isEmailBlocked } from "@sortitionusa/accounts/db/revocations";
+import { findOrCreateUser, getUserByEmail, markUserLoggedIn } from "@sortitionusa/accounts/db/users";
+import type { MagicLinkPurpose, UserRow } from "@sortitionusa/accounts/db/types";
 import { sendEmail } from "@sortitionusa/astro/email/send";
 import { magicLinkEmailHtml, magicLinkEmailText, type EmailEnv } from "./email";
-import { generateToken, hashToken } from "./tokens";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 
 export interface RequestMagicLinkInput {
   email: string;
@@ -25,7 +25,7 @@ export interface RequestMagicLinkInput {
    */
   returnChapterId?: string | null;
   /**
-   * For a login started on the global host, the page there to come back to
+   * For a login started on the accounts host, the page there to come back to
    * — the wiki's sign-in request, say. Recorded on the token for the reason
    * above, and only when there is no chapter to return to.
    */
@@ -33,7 +33,7 @@ export interface RequestMagicLinkInput {
   /** For a signup, whether the form asked to be sent news. */
   acceptsMarketing?: boolean;
   chapterName?: string;
-  verifyUrlBase: string; // e.g. https://chapters.sortitionusa.org/api/auth/verify
+  verifyUrlBase: string; // e.g. https://accounts.sortitionusa.org/api/auth/verify
 }
 
 /**

@@ -6,13 +6,13 @@ import { GET as authorizeRoute } from "../../src/pages/api/oidc/authorize";
 import { POST as magicLinkRoute } from "../../src/pages/api/auth/magic-link";
 import { POST as verifyRoute } from "../../src/pages/api/auth/verify";
 import { handleOidcProviderRequest } from "../../src/lib/oidc/provider";
-import { generateToken, hashToken } from "../../src/lib/auth/tokens";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 import { verifiedClaims } from "../helpers/jwt";
 import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
-import { filterSignedInTo } from "../../src/lib/db/oidc";
-import { getUserRoles, revokeRole } from "../../src/lib/db/roles";
-import { revokeMembership } from "../../src/lib/accounts/revoke";
-import type { UserRow } from "../../src/lib/db/types";
+import { filterSignedInTo } from "@sortitionusa/accounts/db/oidc";
+import { getUserRoles, revokeRole } from "@sortitionusa/accounts/db/roles";
+import { revokeMembership } from "@sortitionusa/accounts/accounts/revoke";
+import type { UserRow } from "@sortitionusa/accounts/db/types";
 
 /**
  * Chapters as the wiki's OpenID Connect provider (src/lib/oidc,
@@ -21,7 +21,7 @@ import type { UserRow } from "../../src/lib/db/types";
  * client, configured for this pool in vitest.integration.config.ts.
  */
 
-const GLOBAL = "https://chapters.sortitionusa.org";
+const GLOBAL = "https://accounts.sortitionusa.org";
 const REDIRECT_URI = `${env.WIKI_ORIGIN}/wiki/Special:PluggableAuthLogin`;
 const SECRET = env.WIKI_OIDC_CLIENT_SECRET!;
 
@@ -82,7 +82,7 @@ function tokenRequest(
   const credentials = `${encodeURIComponent("wiki")}:${encodeURIComponent(opts.secret ?? SECRET)}`;
   const headers = new Headers({
     "content-type": "application/x-www-form-urlencoded",
-    host: opts.host ?? "chapters.sortitionusa.org",
+    host: opts.host ?? "accounts.sortitionusa.org",
   });
   if (opts.basic !== null) headers.set("authorization", opts.basic ?? `Basic ${btoa(credentials)}`);
   return new Request(`${GLOBAL}/api/oidc/token`, {
@@ -109,7 +109,7 @@ function idTokenClaims(idToken: string): Promise<Record<string, unknown>> {
 }
 
 describe("the authorization endpoint", () => {
-  it("answers only on the global host", async () => {
+  it("answers only on the accounts host", async () => {
     const admin = await seedUser(env.DB, "oidc-host@example.com");
     const res = await authorize(authorizeUrl(), admin, "chapter");
     expect(res.status).toBe(404);
@@ -305,7 +305,7 @@ describe("the token endpoint", () => {
     expect(await (await exchange(code, verifier)).json()).toEqual({ error: "invalid_grant" });
   });
 
-  it("answers only on the global host, leaving every other host to Astro", async () => {
+  it("answers only on the accounts host, leaving every other host to Astro", async () => {
     const res = await handleOidcProviderRequest(
       tokenRequest({ grant_type: "authorization_code" }, { host: "dc.sortitionusa.org" }),
       env,
@@ -323,7 +323,7 @@ describe("the token endpoint", () => {
   it("publishes a discovery document naming this provider's endpoints", async () => {
     const res = await handleOidcProviderRequest(
       new Request(`${GLOBAL}/.well-known/openid-configuration`, {
-        headers: { host: "chapters.sortitionusa.org" },
+        headers: { host: "accounts.sortitionusa.org" },
       }),
       env,
     );
@@ -338,7 +338,7 @@ describe("the token endpoint", () => {
   });
 });
 
-describe("coming back to the global host after logging in", () => {
+describe("coming back to the accounts host after logging in", () => {
   const RETURN = "/api/oidc/authorize?client_id=wiki&state=s";
 
   it("records the page a login started on, and lands there once the link is followed", async () => {

@@ -1,0 +1,180 @@
+---
+import Portrait from "@sortitionusa/astro/components/Portrait.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import ChapterMap from "./ChapterMap.astro";
+import { chaptersByState, levelDot, onMap, type Chapter } from "../lib/chapters";
+import { STATE_OUTLINES } from "../lib/statePaths";
+
+interface Props {
+  chapters: Chapter[];
+  /** Where a chapter's admin is, for a reader who may manage it: the global admin's dashboard. */
+  manage?: (chapterId: string) => string;
+}
+
+const { chapters, manage } = Astro.props;
+const stateName = (code: string) => STATE_OUTLINES.find((state) => state.code === code)?.name;
+const byState = chaptersByState(chapters);
+// A chapter with no state set, or one the map can't draw, has a section of its own.
+const unplaced = chapters.filter((chapter) => !onMap(chapter));
+
+// Every chapter, under the map: by state, as the map reads, then those with no state. A state
+// chapter is known by its state; a local one by its state and its own name.
+const listed = [
+  ...STATE_OUTLINES.flatMap((state) =>
+    (byState.get(state.code) ?? []).map((chapter) => ({
+      chapter,
+      href: `#${state.code}`,
+      label: chapter.scope === "state" ? state.name : null,
+      above: chapter.scope === "state" ? null : state.name,
+    })),
+  ),
+  ...unplaced.map((chapter) => ({ chapter, href: `#chapter-${chapter.slug}`, label: null, above: null })),
+];
+---
+
+<!-- Sections show when targeted, from the map or from the list of chapters under it, and cover
+     the list until closed. -->
+<ChapterMap byState={byState} />
+
+<div class="chapter-panel" id="chapters">
+  <ul class="chapter-list">
+    {
+      listed.map(({ chapter, href, label, above }) => (
+        <li>
+          <Link href={href}>
+            {above && <small>{above}</small>}
+            <span>{label ?? chapter.name}</span>
+            <span class="level" style={levelDot(chapter.level)}>
+              {chapter.level}
+              <i />
+            </span>
+          </Link>
+        </li>
+      ))
+    }
+  </ul>
+
+  {
+    [
+      ...[...byState].map(([state, list]) => ({ id: state, list })),
+      ...unplaced.map((chapter) => ({ id: `chapter-${chapter.slug}`, list: [chapter] })),
+    ].map(({ id: section, list }) => (
+      <Card class="chapter" id={section} tabindex="-1">
+        {/* Back to the list: targeting the panel untargets every section. */}
+        <Link href="#chapters" class="chapter-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6 L18 18 M18 6 L6 18" />
+          </svg>
+        </Link>
+        {list.map(({ id, name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
+          <Fragment>
+            <div class="chapter-heading">
+              {/* A state chapter is known by its state. */}
+              <Heading level={2}>{scope === "state" ? (stateName(state) ?? name) : name}</Heading>
+              <span class="level" style={levelDot(level)}>
+                {level}
+                <i />
+              </span>
+            </div>
+            {scope === "local" && <p>{`Local chapter${locality ? ` · ${locality}` : ""}`}</p>}
+            {goal && <Heading level={3}>Current goal</Heading>}
+            {goal && <p>{goal}</p>}
+            {cochairs.length > 0 && <Heading level={3}>Co-chairs</Heading>}
+            {cochairs.length > 0 && (
+              <ul class="cochairs">
+                {cochairs.map(({ name, photo }) => (
+                  <li>
+                    <Portrait name={name} photo={photo} size="small" />
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Heading level={3}>Get involved</Heading>
+            {membersOnly && <p>This chapter shares its details with members only.</p>}
+            <p>
+              <Link href={site}>Visit the chapter's site</Link>
+              {links.map(({ label, url }) => (
+                <>
+                  {" · "}
+                  <Link href={url}>{label}</Link>
+                </>
+              ))}
+            </p>
+            {manage && (
+              <p>
+                <Button href={manage(id)}>Manage {name}</Button>
+              </p>
+            )}
+            {level !== "Local Partner" && (
+              <p>
+                <Button href={`/donate?${new URLSearchParams({ chapter: name })}`}>Sponsor {name}</Button>
+              </p>
+            )}
+          </Fragment>
+        ))}
+      </Card>
+    ))
+  }
+</div>
+
+<script>
+  // Without this, opening a chapter jumps to it and closing one jumps to the list. With it,
+  // opening scrolls there slowly and closing stays put, and the hash still drives :target, so the
+  // page reads the same with or without script and a shared #XX link opens its chapter.
+  const panel = document.getElementById("chapters")!;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const userScrolls = ["wheel", "touchstart", "keydown"];
+  let opener: HTMLElement | null = null;
+  let frame = 0;
+
+  // One scroll at a time, and the reader's own scrolling stops it.
+  function stopScrolling() {
+    cancelAnimationFrame(frame);
+    userScrolls.forEach((type) => removeEventListener(type, stopScrolling));
+  }
+
+  function scrollSlowly(to: number) {
+    stopScrolling();
+    if (reduceMotion.matches) {
+      window.scrollTo(window.scrollX, to);
+      return;
+    }
+    const from = window.scrollY;
+    const start = performance.now();
+    function step(now: number) {
+      const t = Math.min(1, (now - start) / 900);
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      window.scrollTo(window.scrollX, from + (to - from) * eased);
+      if (t < 1) frame = requestAnimationFrame(step);
+      else stopScrolling();
+    }
+    userScrolls.forEach((type) => addEventListener(type, stopScrolling, { passive: true }));
+    frame = requestAnimationFrame(step);
+  }
+
+  document.addEventListener("click", (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href^='#']");
+    const hash = link?.getAttribute("href");
+    const target = hash && document.getElementById(hash.slice(1));
+    if (!target || !panel.contains(target)) return;
+    event.preventDefault();
+    const x = window.scrollX;
+    const y = window.scrollY;
+    location.hash = hash;
+    window.scrollTo(x, y);
+    if (target === panel) {
+      stopScrolling();
+      opener?.focus({ preventScroll: true });
+      return;
+    }
+    opener = link ?? null;
+    target.focus({ preventScroll: true });
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    scrollSlowly(target.getBoundingClientRect().top + y - margin);
+  });
+</script>

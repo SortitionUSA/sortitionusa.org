@@ -35,7 +35,7 @@ describe("the tenant a hostname names", () => {
 describe("a preview's hostnames", () => {
   it("strips the configured prefix to find the tenant", () => {
     expect(tenantSlug(`pr42--dc.${PREVIEWS}`, PREVIEWS, PREFIX)).toBe("dc");
-    expect(tenantSlug(`pr42--chapters.${PREVIEWS}`, PREVIEWS, PREFIX)).toBe("chapters");
+    expect(tenantSlug(`pr42--accounts.${PREVIEWS}`, PREVIEWS, PREFIX)).toBe("accounts");
   });
 
   /*
@@ -69,9 +69,9 @@ describe("the origins a page links to", () => {
   const url = new URL("https://dc.sortitionusa.org/events");
 
   it("addresses siblings on the root domain", () => {
-    const origins = tenantOrigins(url, { rootDomain: ROOT, globalSubdomain: "chapters", website: WEBSITE });
+    const origins = tenantOrigins(url, { rootDomain: ROOT, globalSubdomain: "accounts", website: WEBSITE });
     expect(origins.chapter("nyc")).toBe("https://nyc.sortitionusa.org");
-    expect(origins.global()).toBe("https://chapters.sortitionusa.org");
+    expect(origins.global()).toBe("https://accounts.sortitionusa.org");
     expect(origins.website()).toBe(WEBSITE);
   });
 
@@ -79,12 +79,12 @@ describe("the origins a page links to", () => {
     const previewUrl = new URL(`https://pr42--dc.${PREVIEWS}/events`);
     const origins = tenantOrigins(previewUrl, {
       rootDomain: PREVIEWS,
-      globalSubdomain: "chapters",
+      globalSubdomain: "accounts",
       previewPrefix: PREFIX,
       website: WEBSITE,
     });
     expect(origins.chapter("nyc")).toBe(`https://pr42--nyc.${PREVIEWS}`);
-    expect(origins.global()).toBe(`https://pr42--chapters.${PREVIEWS}`);
+    expect(origins.global()).toBe(`https://pr42--accounts.${PREVIEWS}`);
     // The website isn't this app, so the prefix doesn't reach it: it is
     // wherever the environment says.
     expect(origins.website()).toBe(WEBSITE);
@@ -95,9 +95,9 @@ describe("the origins a page links to", () => {
   it("keeps the port the request came in on", () => {
     const origins = tenantOrigins(new URL("http://dc.localhost:4321/"), {
       rootDomain: "localhost",
-      globalSubdomain: "chapters",
+      globalSubdomain: "accounts",
       website: WEBSITE,
     });
-    expect(origins.global()).toBe("https://chapters.localhost:4321");
+    expect(origins.global()).toBe("https://accounts.localhost:4321");
   });
 });

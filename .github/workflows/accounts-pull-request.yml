@@ -1,0 +1,82 @@
+# Checks packages/accounts on every pull request: its formatting, lint and types.
+# What a project makes of the code is that project's own check
+# (chapters-pull-request.yml, website-pull-request.yml).
+name: Accounts · Pull request
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: accounts-pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: packages/accounts
+
+jobs:
+  # Runs on every pull request rather than filtering the trigger by path, so
+  # that a required check on a PR touching only another project reports
+  # success instead of staying pending forever.
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      package: ${{ steps.diff.outputs.package }}
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
+    steps:
+      - id: diff
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          if grep -qE '^(packages/accounts/|\.github/workflows/accounts-)' <<< "$files"; then
+            echo "package=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "package=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing in packages/accounts changed; skipping its checks."
+          fi
+
+  ci:
+    name: lint · typecheck
+    needs: changes
+    if: needs.changes.outputs.package == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: packages/accounts/.nvmrc
+          cache: npm
+          cache-dependency-path: packages/accounts/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run ci
+
+  # The check main's branch protection requires; see README.md.
+  result:
+    name: Accounts checks
+    needs: [changes, ci]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fail if a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        # Not the workflow's default: nothing is checked out here.
+        working-directory: ${{ github.workspace }}
+        run: exit 1

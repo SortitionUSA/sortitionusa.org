@@ -36,6 +36,7 @@ export default tseslint.config(
     files: ["**/*.astro"],
     ignores: [
       "src/components/Button.astro",
+      "src/components/Combobox.astro",
       "src/components/Field.astro",
       "src/components/Figure.astro",
       "src/components/Heading.astro",

@@ -35,6 +35,15 @@
     // Where the wiki is, for the menu's link to it (build-vars.mjs reads it
     // into the build too). Locally, the wiki's `npm run dev`.
     "WIKI_ORIGIN": "http://localhost:8080",
+    // The domain the accounts host and the chapters are subdomains of, as chapters' own
+    // ROOT_DOMAIN: what the handoff that signs someone in here scopes its one shared cookie to
+    // (packages/accounts' auth/handoffNonce.ts). The site serves its bare name. Locally it is
+    // off it, on localhost, where the cookie stays host-only.
+    "ROOT_DOMAIN": "sortitionusa.org",
+    // Which environment this is: production alone reaches Squarespace with no fallback when
+    // becoming a member updates someone's mailing-list contact (packages/accounts'
+    // squarespace/contacts.ts). The same values as chapters'.
+    "DEPLOYMENT": "local",
     // The organization's addresses, as the governance page and the privacy policy
     // show them (build-vars.mjs reads them into the build). Every environment
     // shows the real ones.
@@ -80,6 +89,8 @@
       "vars": {
         "CHAPTER_ORIGIN": "https://{slug}.sortitionusa.dev",
         "WIKI_ORIGIN": "https://wiki.sortitionusa.dev",
+        "ROOT_DOMAIN": "sortitionusa.dev",
+        "DEPLOYMENT": "staging",
         "BOARD_EMAIL": "board@sortitionusa.org",
         "EXECUTIVE_DIRECTOR_EMAIL": "executivedirector@sortitionusa.org",
         "PRIVACY_EMAIL": "privacy@sortitionusa.org",
@@ -113,6 +124,11 @@
         "CHAPTER_ORIGIN": "https://REPLACE_WITH_CHAPTERS_PREFIX{slug}.sortitionusa-previews.dev",
         // The wiki has no previews, so a preview's menu links to staging's.
         "WIKI_ORIGIN": "https://wiki.sortitionusa.dev",
+        // The chapters preview's. The website preview itself is on workers.dev, off it, so the
+        // handoff's cookie can't reach it and its account pages can't sign anyone in (README.md,
+        // "CI and previews").
+        "ROOT_DOMAIN": "sortitionusa-previews.dev",
+        "DEPLOYMENT": "preview",
         "BOARD_EMAIL": "board@sortitionusa.org",
         "EXECUTIVE_DIRECTOR_EMAIL": "executivedirector@sortitionusa.org",
         "PRIVACY_EMAIL": "privacy@sortitionusa.org",
@@ -125,16 +141,14 @@
     },
     "production": {
       "name": "website",
-      // Served at website.sortition-usa.workers.dev, not sortitionusa.org:
-      // the bare domain is the Squarespace site until someone decides it
-      // isn't, and a route here would take it over on the next deploy. To
-      // move it, delete the bare domain's Squarespace DNS records, add a
-      // proxied one, and replace this with
-      //
-      //   "routes": [{ "pattern": "sortitionusa.org/*", "zone_name": "sortitionusa.org" }],
-      //
-      // which chapters' `*.sortitionusa.org/*` never matches.
-      "workers_dev": true,
+      // The bare domain only, as staging's: chapters' `*.sortitionusa.org/*` never matches it.
+      // Needs a proxied DNS record for sortitionusa.org itself, in place of Squarespace's.
+      "routes": [
+        {
+          "pattern": "sortitionusa.org/*",
+          "zone_name": "sortitionusa.org",
+        },
+      ],
       "d1_databases": [
         {
           "binding": "DB",
@@ -146,6 +160,8 @@
       "vars": {
         "CHAPTER_ORIGIN": "https://{slug}.sortitionusa.org",
         "WIKI_ORIGIN": "https://wiki.sortitionusa.org",
+        "ROOT_DOMAIN": "sortitionusa.org",
+        "DEPLOYMENT": "production",
         "BOARD_EMAIL": "board@sortitionusa.org",
         "EXECUTIVE_DIRECTOR_EMAIL": "executivedirector@sortitionusa.org",
         "PRIVACY_EMAIL": "privacy@sortitionusa.org",

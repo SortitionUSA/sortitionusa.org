@@ -3,7 +3,7 @@ import {
   crossSubdomainCookie,
   hostOnlyCookie,
   type CookieAttributes,
-} from "../../src/lib/auth/cookieOptions";
+} from "@sortitionusa/accounts/auth/cookieOptions";
 
 /**
  * Cookie policy, asserted where it can be read at a glance. A browser enforces
@@ -101,7 +101,7 @@ describe("cookies a deployment issues", () => {
 
   it("scopes the two crossing cookies to the root domain", () => {
     const hint = crossSubdomainCookie({
-      host: "chapters.sortitionusa.org",
+      host: "accounts.sortitionusa.org",
       rootDomain: "sortitionusa.org",
       path: "/",
     });
@@ -114,7 +114,7 @@ describe("cookies a deployment issues", () => {
 
   it("keeps the handoff nonce off every request but the one that reads it", () => {
     const nonce = crossSubdomainCookie({
-      host: "chapters.sortitionusa.org",
+      host: "accounts.sortitionusa.org",
       rootDomain: "sortitionusa.org",
       path: "/api/auth/sso",
     });

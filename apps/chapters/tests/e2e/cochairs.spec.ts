@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { chapterContext, chooseInCombobox, loginAs, signupAs } from "./helpers";
-import { UNNAMED_MEMBER_LABEL } from "../../src/lib/accounts/profile";
+import { UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
 
 test("a co-chair is picked from one dropdown, which asks for a name only when naming someone", async ({
   browser,

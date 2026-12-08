@@ -3,7 +3,7 @@ import { buildIcsCalendar, icsEventLines } from "../../src/lib/events/ics";
 
 const TZ = "America/New_York";
 const ROOT = "sortitionusa.org";
-import type { EventRow } from "../../src/lib/db/types";
+import type { EventRow } from "@sortitionusa/accounts/db/types";
 
 const event: EventRow = {
   id: "event-1",

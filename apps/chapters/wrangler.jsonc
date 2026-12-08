@@ -80,7 +80,7 @@
     // parenthesised suffix survive.
     "RESEND_FROM_NAME": "Sortition USA (local)",
     "ROOT_DOMAIN": "sortitionusa.org",
-    "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
+    "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
     // Where the main website (apps/website) is, for every link to it — the
     // chapter map above all. Its own setting rather than derived from
     // ROOT_DOMAIN, because the website isn't always there: see each
@@ -145,7 +145,7 @@
         // lost.
         "RESEND_REPLY_TO_EMAIL": "operations@sortitionusa.dev",
         "ROOT_DOMAIN": "sortitionusa.dev",
-        "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
+        "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
         "WEBSITE_ORIGIN": "https://sortitionusa.dev",
         // The wiki (apps/wiki), the one client chapters signs people in to
         // (src/lib/oidc/clients.ts). With WIKI_OIDC_CLIENT_SECRET, a Worker
@@ -197,7 +197,7 @@
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa-previews.dev",
         "RESEND_FROM_NAME": "Sortition USA (preview)",
         "ROOT_DOMAIN": "sortitionusa-previews.dev",
-        "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
+        "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
         // Rewritten per branch by the preview workflow before the build, which
         // is also what tells scripts/build-preview-entry.mjs that a bundle is
         // a preview at all. A value is kept here so the environment resolves
@@ -213,7 +213,7 @@
       "name": "chapters",
       // The bare apex (sortitionusa.org) is intentionally excluded — it is
       // the main website (apps/website) and must not be captured by
-      // this Worker. Each chapter subdomain plus chapters.sortitionusa.org
+      // this Worker. Each chapter subdomain plus accounts.sortitionusa.org
       // still needs its own proxied DNS record before it resolves.
       "routes": [
         {
@@ -240,7 +240,7 @@
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
         "RESEND_FROM_NAME": "Sortition USA",
         "ROOT_DOMAIN": "sortitionusa.org",
-        "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
+        "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
         // The bare domain, where the website is meant to be, though until it
         // takes it from the Squarespace site (apps/website's wrangler.jsonc,
         // env.production, says how) these links reach Squarespace.

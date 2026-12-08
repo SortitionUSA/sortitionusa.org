@@ -1,13 +1,13 @@
-import { wikiNameOf } from "../accounts/profile";
-import { generateToken, hashToken } from "../auth/tokens";
-import { consumeOidcAuthorizationCode, recordOidcSignIn } from "../db/oidc";
-import { getUserRoles } from "../db/roles";
-import { getUserById } from "../db/users";
+import { wikiNameOf } from "@sortitionusa/accounts/accounts/profile";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
+import { consumeOidcAuthorizationCode, recordOidcSignIn } from "@sortitionusa/accounts/db/oidc";
+import { getUserRoles } from "@sortitionusa/accounts/db/roles";
+import { getUserById } from "@sortitionusa/accounts/db/users";
 import { isGlobalHost } from "../tenant/resolve";
 import { originsFor } from "../tenant/urls";
-import { findOidcClient, type OidcClient, type OidcClientEnv } from "./clients";
-import { signIdToken } from "./idToken";
-import { hasWikiAccess, wikiGrant } from "./wikiAccess";
+import { findOidcClient, type OidcClient, type OidcClientEnv } from "@sortitionusa/accounts/oidc/clients";
+import { signIdToken } from "@sortitionusa/accounts/oidc/idToken";
+import { hasWikiAccess, wikiGrant } from "@sortitionusa/accounts/oidc/wikiAccess";
 
 /**
  * The two endpoints of chapters' OpenID Connect provider that the wiki's
@@ -22,7 +22,7 @@ import { hasWikiAccess, wikiGrant } from "./wikiAccess";
  * refuses as a cross-site form submission, with no way to exempt one route.
  * Answering it here keeps that guard whole for everything Astro serves. Being
  * outside Astro, nothing here gets the middleware's host check or headers, so
- * each response is built complete, and only the global host is answered.
+ * each response is built complete, and only the accounts host is answered.
  */
 
 export type ProviderEnv = OidcClientEnv & {
@@ -43,7 +43,7 @@ const ID_TOKEN_TTL_SECONDS = 300;
 /** RFC 7636 §4.1: 43 to 128 characters, all unreserved. */
 const CODE_VERIFIER = /^[A-Za-z0-9\-._~]{43,128}$/;
 
-/** The issuer, which is the global host: where authentication happens (docs/auth.md). */
+/** The issuer, which is the accounts host: where authentication happens (docs/auth.md). */
 export function oidcIssuer(url: URL, env: ProviderEnv): string {
   return originsFor(url, env).global();
 }
@@ -90,7 +90,7 @@ export async function handleOidcProviderRequest(
   const url = new URL(request.url);
   if (url.pathname !== DISCOVERY_PATH && url.pathname !== TOKEN_PATH) return null;
 
-  // Anything but the global host falls through to Astro, which answers it as
+  // Anything but the accounts host falls through to Astro, which answers it as
   // it answers any path it doesn't serve on that host.
   if (!isGlobalHost(request.headers.get("host") ?? "", env)) return null;
 

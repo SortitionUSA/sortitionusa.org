@@ -12,7 +12,7 @@ in `src/lib/tenant/resolve.ts`:
 
 | Tenant      | Host                                  | Meaning                             |
 | ----------- | ------------------------------------- | ----------------------------------- |
-| `global`    | `chapters.<root domain>`              | The global admin site               |
+| `global`    | `accounts.<root domain>`              | The accounts host: sign-in for all  |
 | `chapter`   | `<slug>.<root domain>`                | One chapter, loaded from `chapters` |
 | `not_found` | an unknown slug under the root domain | Renders `/tenant-unavailable`       |
 
@@ -39,8 +39,15 @@ its branch's own website preview, not its root domain — so every link to it
 reads `WEBSITE_ORIGIN`, set per environment in `wrangler.jsonc`, through
 `locals.origins.website()`.
 
-Adding a chapter is two steps and no deploy: create it in the global admin UI,
-then add a proxied DNS record for its subdomain.
+Adding a chapter is two steps and no deploy: create it in the global admin (the
+main website's `/admin/chapters`), then add a proxied DNS record for its
+subdomain.
+
+The website signs in through this Worker too. It holds a session of its own,
+host-only, in the same `sessions` table, made by the same handoff a chapter
+redeems and kept in step by the same alignment ([auth.md](auth.md)); the code
+both run is `packages/accounts`. So the global admin and `/join` are the
+website's pages, and the accounts host is left only signing people in.
 
 ### Isolation
 
@@ -75,12 +82,12 @@ edge:
 3. **Load the user's role grants** → `locals.roles`.
 4. **Route by tenant kind:**
    - `not_found` → `next("/tenant-unavailable")`
-   - `global` → the global page paths (`/`, `/login`, `/signup`, `/admin`,
-     `/admin/chapters`, `/admin/roles`) are rewritten to their
-     `src/pages/global/*` counterparts;
+   - `global` → the global page paths (`/`, `/login`, `/signup`) are
+     rewritten to their `src/pages/global/*` counterparts; `/join`, `/admin`
+     and everything under it, the main website's now, redirect there; and
      everything else (API routes, media, actions) passes through and branches
      on `locals.tenant` itself.
-   - `chapter` → first, **session alignment**: if the global host has logged
+   - `chapter` → first, **session alignment**: if the accounts host has logged
      in or out since this chapter last checked, the request is bounced there
      and back (see [auth.md](auth.md#crossing-subdomains-session-alignment)).
      Then a members-only chapter redirects visitors with no role there to
@@ -124,20 +131,25 @@ Two details worth knowing before editing it:
 ```
 pages/ + actions/     request handling, capability checks, redirects
    ↓
-lib/{auth,rbac,events,richtext,r2,tenant}/    domain logic, no D1 access of its own
+lib/{auth,events,richtext,r2,tenant}/, packages/accounts' {auth,rbac,accounts}/
+                      domain logic, no D1 access of its own
    ↓
-lib/db/*              one module per table, hand-written SQL, returns typed rows
+lib/db/*, packages/accounts' db/*
+                      one module per table, hand-written SQL, returns typed rows
    ↓
 D1
 ```
 
 Rules that hold throughout:
 
-- `lib/db/*` is the only place SQL lives. Row types are in `lib/db/types.ts`.
+- `db/*` is the only place SQL lives: packages/accounts' for every table the
+  main website shares, `lib/db/*` for the few only chapters reads (events,
+  calendar feeds, magic links). Row types are in
+  `packages/accounts/src/db/types.ts`.
 - Bindings are read via `import { env } from "cloudflare:workers"`, not from
   `locals` — that's what this adapter version supports. Actions go through the
   `db()` / `bucket()` helpers in `src/actions/_shared.ts`.
-- Ids are `crypto.randomUUID()` (`lib/ids.ts`). Timestamps are SQLite
+- Ids are `crypto.randomUUID()` (`packages/accounts/src/ids.ts`). Timestamps are SQLite
   `datetime('now')` strings, computed SQL-side so they compare correctly
   against each other — a JS `toISOString()` value sorts _above_ every stored
   timestamp, which would quietly make expired tokens look valid.
@@ -263,7 +275,7 @@ A person's photo is not a chapter's: it lives in the shared people-media
 bucket (`PEOPLE_MEDIA`), named by `users.photo_key`, and is served at
 `/photos/<key>` on every host, since the same avatar shows everywhere. The
 two key shapes, which of them chapters may delete, and why serving them on
-every host is safe are in `lib/accounts/photos.ts` and
+every host is safe are in `packages/accounts/src/accounts/photos.ts` and
 `src/pages/photos/[...key].ts`. Both routes build their response with
 `lib/r2/serve.ts`, so an image is served one way whoever may read it.
 

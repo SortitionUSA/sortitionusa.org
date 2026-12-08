@@ -3,10 +3,10 @@ import type { APIRoute } from "astro";
 import { listActiveEvents } from "../../../../lib/db/events";
 import { buildIcsFeed } from "../../../../lib/events/icsFeed";
 import { resolveChapterTimezone } from "../../../../lib/time/timezones";
-import { hashToken } from "../../../../lib/auth/tokens";
+import { hashToken } from "@sortitionusa/accounts/auth/tokens";
 import { getCalendarFeedToken, touchCalendarFeedToken } from "../../../../lib/db/calendarFeeds";
-import { getUserRoles } from "../../../../lib/db/roles";
-import { hasChapterAccess } from "../../../../lib/rbac/authorize";
+import { getUserRoles } from "@sortitionusa/accounts/db/roles";
+import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 
 /**
  * One person's own feed for one chapter's calendar.

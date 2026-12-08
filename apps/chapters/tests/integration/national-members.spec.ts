@@ -1,24 +1,29 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
-import { getUserRoles, grantRole, listChapterGrantsHeld, listNationalMembers } from "../../src/lib/db/roles";
-import { planRevocation, revokeMembership } from "../../src/lib/accounts/revoke";
-import { Refusal } from "../../src/lib/refusal";
-import { BlockedEmailError } from "../../src/lib/accounts/blocks";
+import {
+  getUserRoles,
+  grantRole,
+  listChapterGrantsHeld,
+  listNationalMembers,
+} from "@sortitionusa/accounts/db/roles";
+import { planRevocation, revokeMembership } from "@sortitionusa/accounts/accounts/revoke";
+import { Refusal } from "@sortitionusa/accounts/refusal";
+import { BlockedEmailError } from "@sortitionusa/accounts/accounts/blocks";
 import {
   isEmailBlocked,
   liftBlock,
   listStandingRevocations,
   recordRevocationStatement,
-} from "../../src/lib/db/revocations";
-import { createSessionRecord } from "../../src/lib/db/sessions";
-import { createMembershipRequest, listPendingMembershipRequests } from "../../src/lib/db/membership";
-import { setUserDisplayName } from "../../src/lib/db/users";
+} from "@sortitionusa/accounts/db/revocations";
+import { createSessionRecord } from "@sortitionusa/accounts/db/sessions";
+import { createMembershipRequest, listPendingMembershipRequests } from "@sortitionusa/accounts/db/membership";
+import { setUserDisplayName } from "@sortitionusa/accounts/db/users";
 import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
 import { requestMagicLink, verifyMagicLink } from "../../src/lib/auth/magicLink";
-import { generateToken, hashToken } from "../../src/lib/auth/tokens";
-import { hasChapterAccess, isNationalMember } from "../../src/lib/rbac/authorize";
-import { joinAsMember, joinableChapter } from "../../src/lib/accounts/join";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
+import { hasChapterAccess, isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { joinAsMember, joinableChapter } from "@sortitionusa/accounts/accounts/join";
 
 async function nationalMember(email: string, name: string) {
   const user = await seedUser(env.DB, email);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { shouldAlign } from "../../src/lib/auth/alignmentPolicy";
-import { CROSS_HOST_SCHEME, safeReturnPath } from "../../src/lib/tenant/returnPath";
+import { shouldAlign } from "@sortitionusa/accounts/auth/alignmentPolicy";
+import { CROSS_HOST_SCHEME, safeReturnPath } from "@sortitionusa/accounts/tenant/returnPath";
 
 const NOW = 1_700_000_000;
 const HOUR = 3600;
@@ -8,7 +8,7 @@ const HOUR = 3600;
 function align(overrides: Partial<Parameters<typeof shouldAlign>[0]> = {}) {
   return shouldAlign({
     hint: null,
-    chapterStamp: null,
+    localStamp: null,
     hasSession: false,
     maxAgeSeconds: 24 * HOUR,
     now: NOW,
@@ -16,50 +16,50 @@ function align(overrides: Partial<Parameters<typeof shouldAlign>[0]> = {}) {
   });
 }
 
-describe("a chapter aligns only when the global host has news for it", () => {
+describe("a chapter aligns only when the accounts host has news for it", () => {
   it("leaves a browser that has never authenticated alone", () => {
     // The common case for public pages and crawlers: no hint, no session,
     // nothing to sync. Bouncing here would route anonymous traffic through
-    // the global host for nothing.
+    // the accounts host for nothing.
     expect(align()).toBe(false);
-    expect(align({ chapterStamp: NOW - 10 * HOUR })).toBe(false);
+    expect(align({ localStamp: NOW - 10 * HOUR })).toBe(false);
   });
 
-  it("aligns on the first visit after a login on the global host", () => {
+  it("aligns on the first visit after a login on the accounts host", () => {
     expect(align({ hint: NOW - 60 })).toBe(true);
   });
 
   it("stops once the chapter has recorded that it looked", () => {
-    expect(align({ hint: NOW - 600, chapterStamp: NOW - 300 })).toBe(false);
+    expect(align({ hint: NOW - 600, localStamp: NOW - 300 })).toBe(false);
   });
 
-  it("aligns again after a later event on the global host", () => {
+  it("aligns again after a later event on the accounts host", () => {
     // Same comparison carries a logout across as a login does: the chapter
     // only knows that something happened, and asks.
-    expect(align({ hint: NOW - 60, chapterStamp: NOW - 300 })).toBe(true);
+    expect(align({ hint: NOW - 60, localStamp: NOW - 300 })).toBe(true);
   });
 
   it("re-checks a session whose hint cookie has gone missing", () => {
     // Sessions here only ever come from an alignment, so a hint existed once.
     // Its absence means the browser dropped it, not that nobody ever signed
     // in — and the session now has nothing vouching for it.
-    expect(align({ hint: null, chapterStamp: NOW - 60, hasSession: true })).toBe(true);
+    expect(align({ hint: null, localStamp: NOW - 60, hasSession: true })).toBe(true);
   });
 
   it("re-checks a session that has gone too long without one", () => {
     // The backstop for a global session that lapsed or was revoked without
     // any logout to stamp a hint.
-    const stale = { hint: NOW - 40 * HOUR, chapterStamp: NOW - 25 * HOUR, hasSession: true };
+    const stale = { hint: NOW - 40 * HOUR, localStamp: NOW - 25 * HOUR, hasSession: true };
     expect(align(stale)).toBe(true);
     expect(align({ ...stale, maxAgeSeconds: 48 * HOUR })).toBe(false);
     // Admin pages carry a shorter leash.
-    expect(align({ ...stale, chapterStamp: NOW - 2 * HOUR, maxAgeSeconds: HOUR })).toBe(true);
+    expect(align({ ...stale, localStamp: NOW - 2 * HOUR, maxAgeSeconds: HOUR })).toBe(true);
   });
 
   it("doesn't put a signed-out chapter on the max-age treadmill", () => {
-    // Nothing to correct, and a login on the global host would stamp a hint
+    // Nothing to correct, and a login on the accounts host would stamp a hint
     // and be noticed anyway.
-    expect(align({ hint: NOW - 40 * HOUR, chapterStamp: NOW - 25 * HOUR, hasSession: false })).toBe(false);
+    expect(align({ hint: NOW - 40 * HOUR, localStamp: NOW - 25 * HOUR, hasSession: false })).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wikiNameOf } from "../../src/lib/accounts/profile";
+import { wikiNameOf } from "@sortitionusa/accounts/accounts/profile";
 
 describe("wikiNameOf", () => {
   it("is the public name, or a stand-in — never the address", () => {

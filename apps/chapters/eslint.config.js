@@ -74,8 +74,8 @@ export default tseslint.config(
   },
   {
     // Every action is a mutation, and every mutation needs a capability check.
-    // defineChapterAction/defineGlobalAction take the capability as a required
-    // argument, so an unguarded action can't be written; raw defineAction is
+    // defineChapterAction takes the capability as a required argument, and
+    // defineUserAction the signed-in user, so an unguarded action can't be written; raw defineAction is
     // the only way back to one, and it stays available solely to _shared.ts,
     // which is what builds the wrappers.
     files: ["src/actions/**/*.ts"],
@@ -89,7 +89,7 @@ export default tseslint.config(
               name: "astro:actions",
               importNames: ["defineAction"],
               message:
-                "Use defineChapterAction or defineGlobalAction from ./_shared — they make the capability check unskippable.",
+                "Use defineChapterAction or defineUserAction from ./_shared — they make the capability check unskippable.",
             },
           ],
         },
@@ -111,21 +111,17 @@ export default tseslint.config(
     },
   },
   {
-    // The shared primitives (packages/astro/eslint/primitives.js), and the two
-    // controls only this app has. The exemptions are the components that render
-    // the element in question. The confirmation page in src/lib/auth/accountSwitch.ts is outside
+    // The shared primitives (packages/astro/eslint/primitives.js), and the
+    // control only this app has. The exemption is the component that renders
+    // the element in question. The confirmation page in packages/accounts/src/auth/accountSwitch.ts is outside
     // it too, for a different reason — it is built as a string under a CSP
     // that loads no stylesheet, so it restates the styling from the same tokens.
     files: ["**/*.astro"],
-    ignores: ["src/theme/components/Combobox.astro", "src/theme/components/DateField.astro"],
+    ignores: ["src/theme/components/DateField.astro"],
     rules: {
       "no-restricted-syntax": [
         "error",
         ...PRIMITIVES,
-        {
-          selector: 'JSXOpeningElement > JSXIdentifier[name="select"]',
-          message: "Use <Combobox> from src/theme/components/Combobox.astro rather than a raw <select>.",
-        },
         {
           selector:
             'JSXOpeningElement[name.name="input"] > JSXAttribute[name.name="type"][value.value=/^(date|time)$/]',

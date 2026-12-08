@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
-          if grep -qE '^(apps/chapters/|packages/astro/|packages/skins/|packages/database/|\.github/workflows/_?(chapters|database)-)' <<< "$files"; then
+          if grep -qE '^(apps/chapters/|apps/website/|packages/accounts/|packages/astro/|packages/skins/|packages/database/|\.github/workflows/_?(chapters|database)-)' <<< "$files"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
@@ -140,7 +140,7 @@ jobs:
             echo "alias=$alias"
             echo "website_alias=$website_alias"
             echo "prefix=$alias--"
-            echo "url=https://$alias--chapters.$PREVIEWS_ROOT_DOMAIN"
+            echo "url=https://$alias--accounts.$PREVIEWS_ROOT_DOMAIN"
           } >> "$GITHUB_OUTPUT"
 
       # The prefix is what every hostname of this preview carries, and what

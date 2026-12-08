@@ -113,7 +113,7 @@ $wgResourceModules['sortitionusa.styles'] = [
 	'styles' => [ 'site.css' ],
 ];
 // A band's links to the website go to this environment's, and the menu's Join
-// to chapters' global host, the one the wiki signs in at (below): unset
+// to chapters' accounts host, the one the wiki signs in at (below): unset
 // locally, where it signs nobody in. Read as a page is drawn, so a request
 // that draws none doesn't. Escaped for HTML, and in header.js, where the HTML
 // is a JavaScript string, for that string too.

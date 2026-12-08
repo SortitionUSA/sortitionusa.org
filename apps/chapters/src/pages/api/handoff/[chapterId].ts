@@ -1,15 +1,15 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
-import { getChapterById } from "../../../lib/db/chapters";
-import { issueSsoHandoff } from "../../../lib/auth/sso";
-import { setHandoffNonce } from "../../../lib/auth/handoffNonce";
+import { getChapterById } from "@sortitionusa/accounts/db/chapters";
+import { issueSsoHandoff } from "@sortitionusa/accounts/auth/sso";
+import { setHandoffNonce } from "@sortitionusa/accounts/auth/handoffNonce";
 
 function redirectTo(path: string): Response {
   return new Response(null, { status: 302, headers: { Location: path } });
 }
 
 /**
- * Only reachable on chapters.sortitionusa.org (the global tenant). Mints a
+ * Only reachable on accounts.sortitionusa.org (the global tenant). Mints a
  * short-lived SSO handoff token and redirects straight to the target
  * chapter's own /api/auth/sso endpoint, which establishes a normal
  * host-scoped session there. No *session* cookie is ever shared across
@@ -27,7 +27,7 @@ export const GET: APIRoute = async ({ params, locals, cookies, request }) => {
   const chapter = await getChapterById(env.DB, chapterId);
   if (!chapter || chapter.status !== "active") return new Response("Not found", { status: 404 });
 
-  const issued = await issueSsoHandoff(env.DB, locals.user.id, chapter.id);
+  const issued = await issueSsoHandoff(env.DB, locals.user.id, { kind: "chapter", chapterId: chapter.id });
   if (!issued) return new Response("Forbidden", { status: 403 });
 
   setHandoffNonce(

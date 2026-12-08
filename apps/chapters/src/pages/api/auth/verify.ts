@@ -1,14 +1,14 @@
 import { env } from "cloudflare:workers";
 import type { APIContext, APIRoute } from "astro";
 import { peekMagicLink, verifyMagicLink } from "../../../lib/auth/magicLink";
-import { accountSwitchPrompt } from "../../../lib/auth/accountSwitch";
-import { rememberedEmail } from "../../../lib/auth/rememberedBrowser";
-import { establishSession } from "../../../lib/auth/session";
-import { stampGlobalAuthEvent } from "../../../lib/auth/alignment";
-import { chapterHandoffUrl } from "../../../lib/auth/chapterHandoff";
-import { getChapterById } from "../../../lib/db/chapters";
+import { accountSwitchPrompt } from "@sortitionusa/accounts/auth/accountSwitch";
+import { rememberedEmail } from "@sortitionusa/accounts/auth/rememberedBrowser";
+import { establishSession } from "@sortitionusa/accounts/auth/session";
+import { stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
+import { chapterHandoffUrl } from "@sortitionusa/accounts/auth/chapterHandoff";
+import { getChapterById } from "@sortitionusa/accounts/db/chapters";
 import { safeReturnPath, tenantCspSource } from "../../../lib/tenant/urls";
-import { syncContactLater } from "../../../lib/squarespace/contacts";
+import { syncContactLater } from "@sortitionusa/accounts/squarespace/contacts";
 
 function redirectTo(path: string): Response {
   return new Response(null, { status: 302, headers: { Location: path } });
@@ -29,18 +29,26 @@ async function completeVerification(context: APIContext, token: string): Promise
   stampGlobalAuthEvent(cookies, host, env.ROOT_DOMAIN);
 
   // A sign-up proves an address and nothing more: becoming a member is the
-  // next step, here on the global host, with the chapter it started from.
+  // next step, on the main website, with the chapter it started from. The
+  // website aligns with this host on arrival, against the stamp just written,
+  // and so is signed in by the time /join renders.
   if (result.outcome === "signed_up") {
     // A confirmed address joins the mailing list, named or not.
     syncContactLater(context.locals.cfContext, env, result.user.id, {
       acceptsMarketing: result.acceptsMarketing,
     });
     const chapter = result.chapterId ? await getChapterById(db, result.chapterId) : null;
-    return redirectTo(chapter ? `/join?${new URLSearchParams({ chapter: chapter.slug })}` : "/join");
+    const query = chapter ? `?${new URLSearchParams({ chapter: chapter.slug })}` : "";
+    return redirectTo(`${context.locals.origins.website()}/join${query}`);
   }
 
   if (result.returnChapterId) {
-    const handoff = await chapterHandoffUrl(context, result.user.id, result.returnChapterId, "/");
+    const handoff = await chapterHandoffUrl(
+      { db, cookies, host, rootDomain: env.ROOT_DOMAIN, chapterOrigin: context.locals.origins.chapter },
+      result.user.id,
+      result.returnChapterId,
+      "/",
+    );
     if (handoff) return redirectTo(handoff);
   }
 
@@ -72,7 +80,7 @@ async function completeVerification(context: APIContext, token: string): Promise
  * gives nothing away — and it keeps the confirmation off the routine path of
  * anyone logging back in where they logged in before.
  *
- * Only reachable on the global host: all authentication happens there now, and
+ * Only reachable on the accounts host: all authentication happens there now, and
  * a chapter's /login and /signup are redirects to it (docs/auth.md).
  */
 export const GET: APIRoute = async (context) => {
@@ -102,7 +110,7 @@ export const GET: APIRoute = async (context) => {
 
   if (!recognized) {
     return accountSwitchPrompt({
-      tenantCspSource: tenantCspSource(context.url, env.ROOT_DOMAIN),
+      tenantCspSource: tenantCspSource(context.url, env.ROOT_DOMAIN, env.WEBSITE_ORIGIN),
       action: "/api/auth/verify",
       token,
       currentEmail: current?.email ?? null,

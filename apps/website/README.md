@@ -97,27 +97,56 @@ is why a change to the people is a deploy and not an edit here, and runs
 `wrangler deploy`. The "Bootstrap environment" workflow makes the first deploy
 the same way.
 
-| Environment | Worker            | Served at                                   |
-| ----------- | ----------------- | ------------------------------------------- |
-| staging     | `website-staging` | `https://sortitionusa.dev`                  |
-| production  | `website`         | `https://website.sortition-usa.workers.dev` |
+| Environment | Worker            | Served at                  |
+| ----------- | ----------------- | -------------------------- |
+| staging     | `website-staging` | `https://sortitionusa.dev` |
+| production  | `website`         | `https://sortitionusa.org` |
 
-Production is on workers.dev on purpose. The bare domain is the Squarespace
-site, and a route in `wrangler.jsonc` would take it over on the next deploy;
-the comment on `env.production` there says what moving it takes.
+Production's route takes the bare domain from the Squarespace site: its DNS
+record has to be replaced by a proxied one before the route answers there.
 
 Each needs a GitHub Environment, `website-staging` and `website-production`,
 holding a `CLOUDFLARE_API_TOKEN` with Account → Workers Scripts:Edit and
-Account → D1:Edit, and a `CLOUDFLARE_ACCOUNT_ID` variable. Staging's token also
-needs Zone → Zone:Read and Zone → Workers Routes:Edit on `sortitionusa.dev`, for
-its route, and staging needs a proxied DNS record for `sortitionusa.dev` itself.
+Account → D1:Edit, and a `CLOUDFLARE_ACCOUNT_ID` variable. Each token also
+needs Zone → Zone:Read and Zone → Workers Routes:Edit on its zone, for its
+route, and each environment a proxied DNS record for the bare domain itself.
 
-`www.sortitionusa.dev` redirects to the bare domain. chapters' `*.sortitionusa.dev/*`
+`www` redirects to the bare domain. chapters' `*.sortitionusa.dev/*`
 route matches `www`, so the redirect is a Single Redirect rule on the zone, which
 runs before either Worker. The Bootstrap workflow adds it, with a proxied `www`
 DNS record, if either is missing (`_website-www-redirect.yml`), which needs
-Zone → DNS:Edit and Zone → Single Redirect:Edit on staging's token as well.
-Production is skipped: its `www` is Squarespace's until the website moves.
+Zone → DNS:Edit and Zone → Single Redirect:Edit on the token as well. An
+existing `www` record is left alone, so production's, Squarespace's, has to be
+deleted first.
+
+## Signing in
+
+The global admin (`/admin`, `/admin/chapters`, `/admin/roles`, `/admin/members`)
+and becoming a member (`/join`) are pages someone is signed in on. They sign in
+on chapters' accounts host (`accounts.<root domain>`), which hands the browser
+back here with a single-use handoff, as it does to a chapter; this site then
+holds a session of its own, host-only, in the shared database's `sessions`
+table. apps/chapters' [docs/auth.md](../chapters/docs/auth.md) says how, and
+`src/lib/accountRequest.ts` is this site's half: only these pages and the
+routes behind them (`/api/auth/`, `/_actions/`) load a session, under their own
+security headers, and every other page is as it was. The code both apps run is
+`packages/accounts`.
+
+A deployed site needs two secrets, which the actions here read as chapters'
+do: `SQUARESPACE_API_KEY`, for the mailing-list contact `/join` updates, and
+`WIKI_OIDC_CLIENT_SECRET`, for ending someone's wiki sessions when a global
+admin revokes them.
+
+```sh
+npx wrangler secret put SQUARESPACE_API_KEY --env staging
+npx wrangler secret put WIKI_OIDC_CLIENT_SECRET --env staging
+```
+
+The handoff's one shared cookie is scoped to the root domain, so signing in
+needs this site on it. A preview, on workers.dev, can't: its `/admin` and
+`/join` send to the preview's accounts host and never come back signed in.
+`npm run dev`, on `localhost`, is the same. apps/chapters' e2e suite runs both
+sites on one test domain, and is where these pages are tested.
 
 ## The contact form
 

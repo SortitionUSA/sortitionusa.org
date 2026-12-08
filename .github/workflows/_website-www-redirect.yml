@@ -11,10 +11,9 @@
 # left alone (it may point somewhere on purpose), and a rule is recognised by
 # its `ref`, so one an operator has edited is never put back.
 #
-# Callers: bootstrap-environment.yml, for staging only. Production's bare
-# domain is the Squarespace site and its `www` is Squarespace's too; a rule
-# here would take it over, so production gets this when its website moves
-# (see env.production in apps/website/wrangler.jsonc).
+# Callers: bootstrap-environment.yml, for staging and production. An existing
+# `www` record, such as one left from the Squarespace site, is left alone, so
+# moving production's `www` off Squarespace means deleting that record first.
 #
 # Callers must pass `secrets: inherit` for CLOUDFLARE_API_TOKEN, which lives on
 # the GitHub Environment `website-<environment>`, with Zone → Zone:Read,

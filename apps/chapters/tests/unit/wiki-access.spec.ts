@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Role, UserRoleRow } from "../../src/lib/db/types";
-import { wikiAccess, wikiGroupsReduced } from "../../src/lib/oidc/wikiAccess";
+import type { Role, UserRoleRow } from "@sortitionusa/accounts/db/types";
+import { wikiAccess, wikiGroupsReduced } from "@sortitionusa/accounts/oidc/wikiAccess";
 
 function role(role: Role, chapterId: string | null): UserRoleRow {
   return {

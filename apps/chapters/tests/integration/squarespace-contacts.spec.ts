@@ -4,16 +4,16 @@ import { fakeContext, createCookieJar } from "../helpers/fakeContext";
 import { POST as requestMagicLinkRoute } from "../../src/pages/api/auth/magic-link";
 import { POST as verifyConfirmRoute } from "../../src/pages/api/auth/verify";
 import { GET as lastTokenRoute } from "../../src/pages/api/test/last-token";
-import { mockSquarespace } from "../../src/lib/squarespace/mock";
-import { squarespaceFor, syncContact } from "../../src/lib/squarespace/contacts";
-import { getUserByEmail, setUserProfile } from "../../src/lib/db/users";
+import { mockSquarespace } from "@sortitionusa/accounts/squarespace/mock";
+import { squarespaceFor, syncContact } from "@sortitionusa/accounts/squarespace/contacts";
+import { getUserByEmail, setUserProfile } from "@sortitionusa/accounts/db/users";
 
 /**
  * The mailing list, against the mock Squarespace every deployment but
  * production talks to (src/lib/squarespace/contacts.ts).
  */
 const GLOBAL = { kind: "global" as const };
-const ORIGIN = "https://chapters.sortitionusa.org";
+const ORIGIN = "https://accounts.sortitionusa.org";
 const api = squarespaceFor({ DEPLOYMENT: "local" })!;
 
 function formRequest(path: string, fields: Record<string, string>): Request {

@@ -1,8 +1,8 @@
 import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { bucket, db, defineChapterUpdateAction } from "./_shared";
-import { updateChapterDesign } from "../lib/db/chapters";
-import { isChapterMember } from "../lib/db/roles";
+import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
+import { isChapterMember } from "@sortitionusa/accounts/db/roles";
 import {
   COCHAIR_SLOTS,
   MAX_COCHAIR_NAME_LENGTH,
@@ -10,7 +10,7 @@ import {
   parseCochairChoice,
   type ChapterCochair,
   type CochairSlot,
-} from "../lib/chapters/cochairs";
+} from "@sortitionusa/accounts/chapters/cochairs";
 import { designChanges } from "../lib/chapters/designChanges";
 import {
   CHAPTER_LINK_KINDS,
@@ -19,7 +19,7 @@ import {
   parseChapterLinkSubmission,
   type ChapterLinkKind,
   type ChapterLinkSubmission,
-} from "../lib/chapters/links";
+} from "@sortitionusa/accounts/chapters/links";
 import { replaceChapterPhoto } from "../lib/r2/upload";
 import {
   MAX_DOC_JSON_BYTES,
@@ -30,8 +30,8 @@ import {
 import { richTextToPlainText } from "../lib/richtext/render";
 import { BRAND_PALETTE } from "../theme/palette";
 import { CHAPTER_TIMEZONE_IDS } from "../lib/time/timezones";
-import { CHAPTER_STATE_CODES } from "../lib/chapters/states";
-import { CHAPTER_LEVEL_KEYS } from "../lib/chapters/levels";
+import { CHAPTER_STATE_CODES } from "@sortitionusa/accounts/chapters/states";
+import { CHAPTER_LEVEL_KEYS } from "@sortitionusa/accounts/chapters/levels";
 
 const ACCENT_KEYS = BRAND_PALETTE.map((c) => c.key) as [string, ...string[]];
 

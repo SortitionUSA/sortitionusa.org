@@ -1,12 +1,12 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { requestMagicLink } from "../../../lib/auth/magicLink";
-import { getChapterBySlug } from "../../../lib/db/chapters";
+import { getChapterBySlug } from "@sortitionusa/accounts/db/chapters";
 import { safeReturnPath } from "../../../lib/tenant/urls";
-import { joinableChapter } from "../../../lib/accounts/join";
+import { joinableChapter } from "@sortitionusa/accounts/accounts/join";
 
 /**
- * Only reachable on the global host: all authentication happens there, so
+ * Only reachable on the accounts host: all authentication happens there, so
  * there is one place that issues links and one origin they come back to.
  *
  * The chapter a visitor started from arrives as a slug in the form, since the
@@ -23,7 +23,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const slug = String(form.get("chapter") ?? "");
   const chapter = slug ? await getChapterBySlug(env.DB, slug) : null;
   const activeChapter = chapter && chapter.status === "active" ? chapter : null;
-  // A page of the global host's own to come back to, which only a login with
+  // A page of the accounts host's own to come back to, which only a login with
   // no chapter to return to has any use for. safeReturnPath() makes anything
   // else "/", which is the same as having none.
   const safeReturn = safeReturnPath(String(form.get("return") ?? ""));

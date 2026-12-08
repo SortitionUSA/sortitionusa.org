@@ -1,9 +1,9 @@
-import { createChapter, type CreateChapterInput } from "../../src/lib/db/chapters";
-import { findOrCreateUser } from "../../src/lib/db/users";
-import { grantRole } from "../../src/lib/db/roles";
-import type { ChapterDesignUpdate } from "../../src/lib/db/chapters";
-import { updateChapterDesign } from "../../src/lib/db/chapters";
-import type { ChapterRow, Role, UserRow } from "../../src/lib/db/types";
+import { createChapter, type CreateChapterInput } from "@sortitionusa/accounts/db/chapters";
+import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
+import { grantRole } from "@sortitionusa/accounts/db/roles";
+import type { ChapterDesignUpdate } from "@sortitionusa/accounts/db/chapters";
+import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
+import type { ChapterRow, Role, UserRow } from "@sortitionusa/accounts/db/types";
 
 export async function seedChapter(
   db: D1Database,

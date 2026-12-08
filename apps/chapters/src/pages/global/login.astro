@@ -3,44 +3,50 @@ import { env } from "cloudflare:workers";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
-import { getChapterBySlug } from "../../lib/db/chapters";
 import { safeReturnPath } from "../../lib/tenant/urls";
+import { destinationFrom, destinationParams } from "../../lib/tenant/destination";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
-import { rememberedEmail } from "../../lib/auth/rememberedBrowser";
+import { rememberedEmail } from "@sortitionusa/accounts/auth/rememberedBrowser";
 
 if (Astro.locals.tenant.kind !== "global") {
   return new Response("Not found", { status: 404 });
 }
 
-// A chapter's /login redirects here with its slug. It's a query parameter
-// rather than a host, so it's resolved against the chapters table and only
-// the row is used from here on.
-const slug = Astro.url.searchParams.get("chapter");
-const chapter = slug ? await getChapterBySlug(env.DB, slug) : null;
-const activeChapter = chapter && chapter.status === "active" ? chapter : null;
+// A chapter's /login redirects here with its slug, and the main website's
+// account pages (/admin, /join) with `site=website`. A query parameter rather
+// than a host, so it's resolved, and only what it resolves to is used from
+// here on (src/lib/tenant/destination.ts).
+const destination = await destinationFrom(env.DB, Astro.url.searchParams);
+const activeChapter = destination?.kind === "chapter" ? destination.chapter : null;
 const returnPath = safeReturnPath(Astro.url.searchParams.get("return"));
 
 const error = Astro.url.searchParams.get("error");
 
-// Already signed in and heading for a chapter: there's nothing to ask. Align
-// instead, which is the same round trip the chapter would have started itself.
+// Already signed in and heading for a chapter or the website: there's nothing
+// to ask. Align instead, which is the same round trip it would have started
+// itself.
 //
-// Unless the chapter sent the visitor here *because* an alignment just failed:
-// minting another handoff would send them straight back into it, and the two
-// pages would volley until the browser gave up.
-if (Astro.locals.user && activeChapter && !error) {
-  const params = new URLSearchParams({ chapter: activeChapter.slug, return: returnPath });
+// Unless it sent the visitor here *because* an alignment just failed: minting
+// another handoff would send them straight back into it, and the two pages
+// would volley until the browser gave up.
+if (Astro.locals.user && destination && !error) {
+  const params = new URLSearchParams({ ...destinationParams(destination), return: returnPath });
   return Astro.redirect(`/api/auth/align?${params}`, 302);
 }
 
-// Already signed in and heading for a page here, such as the wiki's sign-in
-// request: go straight there. Otherwise the path rides along in the form, to
-// be recorded on the emailed link (api/auth/magic-link.ts).
-const globalReturnPath = !activeChapter && returnPath !== "/" ? returnPath : null;
-if (Astro.locals.user && globalReturnPath) {
+// A path to come back to on this host rides along in the form, to be recorded
+// on the emailed link (api/auth/magic-link.ts): a page here, such as the wiki's
+// sign-in request, or one of the website's, which this host sends on to it
+// (src/middleware.ts). A chapter's path goes back by the chapter instead.
+const globalReturnPath = destination?.kind !== "chapter" && returnPath !== "/" ? returnPath : null;
+
+// Already signed in and heading for a page here: go straight there. Not for
+// the website, which aligns above, unless its handoff just failed, when
+// sending the visitor on would put them straight back into it.
+if (Astro.locals.user && globalReturnPath && !destination) {
   return Astro.redirect(globalReturnPath, 302);
 }
 

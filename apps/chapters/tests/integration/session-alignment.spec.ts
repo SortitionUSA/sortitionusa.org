@@ -11,10 +11,10 @@ import {
   ALIGNMENT_TICKET_COOKIE,
   SSO_HINT_COOKIE,
   issueAlignmentTicket,
-} from "../../src/lib/auth/alignment";
-import { SESSION_COOKIE_NAME, establishSession } from "../../src/lib/auth/session";
-import { generateToken, hashToken } from "../../src/lib/auth/tokens";
-import { createSessionRecord, getValidSession } from "../../src/lib/db/sessions";
+} from "@sortitionusa/accounts/auth/alignment";
+import { SESSION_COOKIE_NAME, establishSession } from "@sortitionusa/accounts/auth/session";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
+import { createSessionRecord, getValidSession } from "@sortitionusa/accounts/db/sessions";
 
 function wrote(cookies: FakeCookieJar, name: string): boolean {
   return cookies.writes.some((w) => w.name === name && !w.deleted);
@@ -26,10 +26,10 @@ function deleted(cookies: FakeCookieJar, name: string): boolean {
 
 function alignRequest(chapterSlug: string, extra: Record<string, string> = {}): Request {
   const params = new URLSearchParams({ chapter: chapterSlug, ticket: "ticket-1", ...extra });
-  return new Request(`https://chapters.sortitionusa.org/api/auth/align?${params}`);
+  return new Request(`https://accounts.sortitionusa.org/api/auth/align?${params}`);
 }
 
-describe("the global host answers a chapter's alignment", () => {
+describe("the accounts host answers a chapter's alignment", () => {
   it("says signed_out when nobody is signed in here", async () => {
     const chapter = await seedChapter(env.DB, { slug: "al1", displayName: "AL1" });
 
@@ -109,7 +109,7 @@ describe("the global host answers a chapter's alignment", () => {
     expect(unknown.status).toBe(404);
   });
 
-  it("is only reachable on the global host", async () => {
+  it("is only reachable on the accounts host", async () => {
     const chapter = await seedChapter(env.DB, { slug: "al6", displayName: "AL6" });
     const res = await alignRoute(
       fakeContext({
@@ -129,7 +129,7 @@ describe("a chapter acts on the answer only if it asked the question", () => {
     return { user, raw };
   }
 
-  it("ends the session when the global host says nobody is signed in", async () => {
+  it("ends the session when the accounts host says nobody is signed in", async () => {
     const chapter = await seedChapter(env.DB, { slug: "al7", displayName: "AL7" });
     const { user, raw } = await seedChapterSession(chapter, "al7.sortitionusa.org");
 
@@ -184,7 +184,7 @@ describe("logging out ends every session everywhere", () => {
     const chapterCookies = createCookieJar();
     await establishSession(env.DB, chapterCookies as never, user.id, "al9.sortitionusa.org");
     const globalCookies = createCookieJar();
-    await establishSession(env.DB, globalCookies as never, user.id, "chapters.sortitionusa.org");
+    await establishSession(env.DB, globalCookies as never, user.id, "accounts.sortitionusa.org");
 
     const chapterToken = chapterCookies.writes.find((w) => w.name === SESSION_COOKIE_NAME)!.value;
     const globalToken = globalCookies.writes.find((w) => w.name === SESSION_COOKIE_NAME)!.value;
@@ -200,15 +200,15 @@ describe("logging out ends every session everywhere", () => {
     );
 
     // Both rows are gone — a chapter-only logout would be undone by the next
-    // alignment, which would find the global host still signed in.
+    // alignment, which would find the accounts host still signed in.
     expect(await getValidSession(env.DB, await hashToken(chapterToken), "al9.sortitionusa.org")).toBeNull();
     expect(
-      await getValidSession(env.DB, await hashToken(globalToken), "chapters.sortitionusa.org"),
+      await getValidSession(env.DB, await hashToken(globalToken), "accounts.sortitionusa.org"),
     ).toBeNull();
 
-    // And the browser is sent to the global host so the hint gets stamped.
+    // And the browser is sent to the accounts host so the hint gets stamped.
     const location = new URL(res.headers.get("location")!);
-    expect(location.origin).toBe("https://chapters.sortitionusa.org");
+    expect(location.origin).toBe("https://accounts.sortitionusa.org");
     expect(location.pathname).toBe("/api/auth/logged-out");
     expect(location.searchParams.get("chapter")).toBe("al9");
   });
@@ -219,7 +219,7 @@ describe("logging out ends every session everywhere", () => {
     const cookies = createCookieJar();
     const res = await loggedOutRoute(
       fakeContext({
-        request: new Request(`https://chapters.sortitionusa.org/api/auth/logged-out?chapter=${chapter.slug}`),
+        request: new Request(`https://accounts.sortitionusa.org/api/auth/logged-out?chapter=${chapter.slug}`),
         tenant: { kind: "global" },
         cookies,
       }) as never,
@@ -251,7 +251,7 @@ describe("the cookies alignment relies on are scoped the way it assumes", () => 
     const globalCookies = createCookieJar();
     await loggedOutRoute(
       fakeContext({
-        request: new Request(`https://chapters.sortitionusa.org/api/auth/logged-out?chapter=${chapter.slug}`),
+        request: new Request(`https://accounts.sortitionusa.org/api/auth/logged-out?chapter=${chapter.slug}`),
         tenant: { kind: "global" },
         cookies: globalCookies,
       }) as never,
@@ -298,7 +298,7 @@ describe("the cookies alignment relies on are scoped the way it assumes", () => 
 
 describe("no hop in the alignment flow can be pointed off-origin", () => {
   /**
-   * Regression. `return` travels chapter -> global host -> chapter and ends up
+   * Regression. `return` travels chapter -> accounts host -> chapter and ends up
    * in a Location header, so it is the one attacker-supplied value in the flow
    * that a browser acts on. A tab used to survive safeReturnPath: the URL
    * parser strips it before resolving, turning "/<tab>/evil.example" into the
@@ -354,5 +354,79 @@ describe("no hop in the alignment flow can be pointed off-origin", () => {
       const relayed = new URL(res.headers.get("location")!).searchParams.get("return") ?? "";
       expect(resolvedOrigin(relayed, origin), JSON.stringify(hostile)).toBe(origin);
     }
+  });
+});
+
+describe("the accounts host aligns the main website too", () => {
+  const WEBSITE = "http://localhost:4322";
+  const websiteAlign = (extra: Record<string, string> = {}) =>
+    new Request(
+      `https://accounts.sortitionusa.org/api/auth/align?${new URLSearchParams({ site: "website", ticket: "t", ...extra })}`,
+    );
+
+  it("mints the website a handoff for anyone signed in, role or none", async () => {
+    // What a session on the website opens is decided page by page, so having
+    // one asks no role — someone who has just confirmed an address has none.
+    const user = await seedUser(env.DB, "website-al@example.com");
+    const cookies = createCookieJar();
+    const res = await alignRoute(
+      fakeContext({
+        request: websiteAlign({ return: "/join" }),
+        tenant: { kind: "global" },
+        user,
+        cookies,
+      }) as never,
+    );
+
+    const location = new URL(res.headers.get("location")!);
+    expect(location.origin).toBe(WEBSITE);
+    expect(location.pathname).toBe("/api/auth/sso");
+    expect(location.searchParams.get("token")).toBeTruthy();
+    expect(location.searchParams.get("return")).toBe("/join");
+  });
+
+  it("says signed_out to the website when nobody is signed in here", async () => {
+    const res = await alignRoute(
+      fakeContext({ request: websiteAlign(), tenant: { kind: "global" } }) as never,
+    );
+    const location = new URL(res.headers.get("location")!);
+    expect(location.origin).toBe(WEBSITE);
+    expect(location.searchParams.get("state")).toBe("signed_out");
+  });
+
+  it("won't let a chapter redeem a handoff minted for the website", async () => {
+    // The two destinations share a token table; each redeems only its own.
+    const chapter = await seedChapter(env.DB, { slug: "al15", displayName: "AL15" });
+    const user = await seedUser(env.DB, "website-al15@example.com");
+    await seedRole(env.DB, user.id, chapter.id, "member");
+
+    const minted = createCookieJar();
+    const res = await alignRoute(
+      fakeContext({ request: websiteAlign(), tenant: { kind: "global" }, user, cookies: minted }) as never,
+    );
+    const token = new URL(res.headers.get("location")!).searchParams.get("token")!;
+    const nonce = minted.writes.find((w) => w.name.startsWith("__Secure-sso_handoff_nonce_"))!;
+
+    const cookies = createCookieJar({ [nonce.name]: nonce.value });
+    const redeemed = await ssoRoute(
+      fakeContext({
+        request: new Request(`https://al15.sortitionusa.org/api/auth/sso?token=${encodeURIComponent(token)}`),
+        tenant: { kind: "chapter", chapter },
+        cookies,
+      }) as never,
+    );
+
+    expect(redeemed.headers.get("location")).toBe("/login?error=invalid_handoff");
+    expect(wrote(cookies, SESSION_COOKIE_NAME)).toBe(false);
+  });
+
+  it("sends a logout that started on the website back there", async () => {
+    const res = await loggedOutRoute(
+      fakeContext({
+        request: new Request("https://accounts.sortitionusa.org/api/auth/logged-out?site=website"),
+        tenant: { kind: "global" },
+      }) as never,
+    );
+    expect(res.headers.get("location")).toBe(`${WEBSITE}/`);
   });
 });

@@ -1,9 +1,9 @@
 import { z } from "astro:schema";
 import { db, defineChapterAction, logoutScope, requireChapterCapability, requireUser } from "./_shared";
-import { revokeRoleEndingSessions } from "../lib/oidc/backchannelLogout";
-import { grantRole } from "../lib/db/roles";
-import { findOrCreateUser } from "../lib/db/users";
-import { approveMembershipRequest, denyMembershipRequest } from "../lib/db/membership";
+import { revokeRoleEndingSessions } from "@sortitionusa/accounts/oidc/backchannelLogout";
+import { grantRole } from "@sortitionusa/accounts/db/roles";
+import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
+import { approveMembershipRequest, denyMembershipRequest } from "@sortitionusa/accounts/db/membership";
 
 const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
 

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { parse } from "jsonc-parser";
 import { describe, expect, it } from "vitest";
 import {
-  CHAPTERS_GLOBAL_SUBDOMAIN,
+  ACCOUNTS_SUBDOMAIN,
   chapterFromRow,
   nationalSignupUrl,
   stateLevel,
@@ -10,6 +10,7 @@ import {
 } from "../../src/lib/chapters";
 
 const row: ChapterRow = {
+  id: "chapter-dc",
   slug: "dc",
   display_name: "DC Chapter",
   state_code: "dc",
@@ -157,8 +158,8 @@ describe("the level a state is shaded with", () => {
 });
 
 describe("joining Sortition USA from the menu", () => {
-  it("goes to the sign-up on chapters' global host", () => {
-    expect(nationalSignupUrl()).toBe("http://chapters.localhost:4321/signup");
+  it("goes to the sign-up on chapters' accounts host", () => {
+    expect(nationalSignupUrl()).toBe("http://accounts.localhost:4321/signup");
   });
 
   it("names the subdomain chapters actually serves it on, in every environment", () => {
@@ -173,6 +174,6 @@ describe("joining Sortition USA from the menu", () => {
       (config) => config.vars?.GLOBAL_ADMIN_SUBDOMAIN,
     );
     expect(subdomains.length).toBeGreaterThan(1);
-    expect(new Set(subdomains)).toEqual(new Set([CHAPTERS_GLOBAL_SUBDOMAIN]));
+    expect(new Set(subdomains)).toEqual(new Set([ACCOUNTS_SUBDOMAIN]));
   });
 });

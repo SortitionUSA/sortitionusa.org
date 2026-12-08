@@ -1,4 +1,4 @@
-import type { EventRow } from "../db/types";
+import type { EventRow } from "@sortitionusa/accounts/db/types";
 import { zonedTimeToUtc } from "./occurrences";
 
 /**

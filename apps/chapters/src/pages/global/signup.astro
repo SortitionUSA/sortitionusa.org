@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
-import { joinableChapter } from "../../lib/accounts/join";
+import { joinableChapter } from "@sortitionusa/accounts/accounts/join";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
@@ -24,10 +24,12 @@ const slug = Astro.url.searchParams.get("chapter");
 const chapter = await joinableChapter(env.DB, slug);
 if (slug && !chapter) return new Response("Not found", { status: 404 });
 
-// Someone already signed in has no address to prove: /join takes it from here,
-// and sends on anyone who already belongs.
-if (Astro.locals.user)
-  return Astro.redirect(chapter ? `/join?${new URLSearchParams({ chapter: chapter.slug })}` : "/join");
+// Someone already signed in has no address to prove: the website's /join takes
+// it from here, and sends on anyone who already belongs.
+if (Astro.locals.user) {
+  const query = chapter ? `?${new URLSearchParams({ chapter: chapter.slug })}` : "";
+  return Astro.redirect(`${Astro.locals.origins.website()}/join${query}`);
+}
 
 const sent = Astro.url.searchParams.get("sent") === "1";
 const name = chapter?.display_name ?? "Sortition USA";

@@ -19,8 +19,14 @@ export function originFor(slug: string): string {
   return `https://${slug}.${ROOT_DOMAIN}:${PORT}`;
 }
 
-/** The global admin host, which now owns every login, signup and logout. */
-export const GLOBAL_ORIGIN = originFor("chapters");
+/** The accounts host, which owns every login, signup and logout. */
+export const GLOBAL_ORIGIN = originFor("accounts");
+
+/**
+ * The main website, where /join and the global admin are: on the bare test domain, a port of its
+ * own (playwright.config.ts).
+ */
+export const WEBSITE_ORIGIN = `https://${ROOT_DOMAIN}:8789`;
 
 /**
  * Playwright's request contexts run in Node, which has no equivalent of the
@@ -72,6 +78,18 @@ export function chapterContext(browser: Browser, slug: string): Promise<BrowserC
 }
 
 /**
+ * The cookies a tenant's host holds. Playwright's `context.cookies(url)` also
+ * returns the main website's host-only cookies, set on the bare test domain,
+ * for any subdomain of it, though a browser would never send them there.
+ */
+export async function cookiesOn(context: BrowserContext, slug: string) {
+  const host = `${slug}.${ROOT_DOMAIN}`;
+  return (await context.cookies(originFor(slug))).filter(
+    (c) => c.domain === host || c.domain === `.${ROOT_DOMAIN}`,
+  );
+}
+
+/**
  * `context.request`/`page.request` don't automatically attach the browser
  * context's cookie jar (at least for Secure cookies over this http://
  * baseURL) — build a Cookie header explicitly from the context's stored
@@ -83,11 +101,11 @@ export async function cookieHeader(context: BrowserContext): Promise<string> {
 }
 
 async function fetchDebugToken(request: APIRequestContext, email: string, purpose: "login" | "signup") {
-  // Links are issued on the global host, and the caller may be pinned to a
+  // Links are issued on the accounts host, and the caller may be pinned to a
   // chapter — so this is addressed there explicitly.
   const res = await request.get(
     `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=${purpose}`,
-    { headers: hostHeaderFor("chapters") },
+    { headers: hostHeaderFor("accounts") },
   );
   if (!res.ok()) throw new Error(`No debug token found for ${email}/${purpose}`);
   const body = (await res.json()) as { token: string };
@@ -108,12 +126,17 @@ export async function confirmSignInIfPrompted(page: Page): Promise<void> {
 
 /**
  * Signs in from wherever the page currently is. A chapter's /login redirects
- * to the global host, the form posts there, and verifying hands the browser
+ * to the accounts host, the form posts there, and verifying hands the browser
  * back to the chapter — so this walks the same path a person would and ends up
  * wherever that lands.
  */
 export async function loginAs(page: Page, email: string): Promise<void> {
   await page.goto("/login");
+  await loginFromHere(page, email);
+}
+
+/** Completes the login form the page is on, as loginAs does from /login. */
+export async function loginFromHere(page: Page, email: string): Promise<void> {
   await page.fill("#email", email);
   await page.click('button[type="submit"]');
   await page.waitForURL(/sent=1/);

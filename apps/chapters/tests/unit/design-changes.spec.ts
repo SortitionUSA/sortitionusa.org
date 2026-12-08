@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { designChanges, type DesignIntent } from "../../src/lib/chapters/designChanges";
 import { plainTextToRichTextDoc } from "../../src/lib/richtext/schema";
-import { readChapterLinks } from "../../src/lib/chapters/links";
-import type { ChapterRow } from "../../src/lib/db/types";
+import { readChapterLinks } from "@sortitionusa/accounts/chapters/links";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 
 const LOCATION = JSON.stringify(plainTextToRichTextDoc("The library, second floor"));
 

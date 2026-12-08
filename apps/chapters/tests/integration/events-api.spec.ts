@@ -4,7 +4,7 @@ import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { fakeContext } from "../helpers/fakeContext";
 import { createEvent } from "../../src/lib/db/events";
 import { GET as icsRoute } from "../../src/pages/api/events/[eventId]/ics";
-import { getUserRoles } from "../../src/lib/db/roles";
+import { getUserRoles } from "@sortitionusa/accounts/db/roles";
 
 describe("event ICS download", () => {
   it("returns a calendar attachment for a valid occurrence", async () => {

@@ -136,7 +136,7 @@ included:
 Both bands' links to the website go to the environment's `WEBSITE_ORIGIN`,
 which `LocalSettings.php` puts in place of `{website}` as it serves a page,
 but for the menu's Wiki item, which stays on the wiki, and Join, which goes to
-sign-up on chapters' global host (the environment's `WIKI_OIDC_ISSUER`, in
+sign-up on chapters' accounts host (the environment's `WIKI_OIDC_ISSUER`, in
 place of `{chapters}`). So one image serves both environments.
 
 A change to the skin, the default skin, the menu or the footer reaches the

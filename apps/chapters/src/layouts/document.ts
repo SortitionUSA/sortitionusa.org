@@ -1,6 +1,6 @@
 import type { DocumentProps } from "@sortitionusa/astro/layouts/document";
 import { accentStyle } from "../theme/palette";
-import { DEFAULT_SKIN } from "../theme/tokens";
+import { DEFAULT_SKIN } from "@sortitionusa/astro/skins/tokens";
 
 /**
  * What every layout here hands packages/astro's document: the default skin,

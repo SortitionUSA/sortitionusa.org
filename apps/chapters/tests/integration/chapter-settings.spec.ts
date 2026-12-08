@@ -2,12 +2,12 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedUser } from "../helpers/seed";
 import { designChanges, type DesignIntent } from "../../src/lib/chapters/designChanges";
-import { readCochairs } from "../../src/lib/chapters/cochairs";
-import { readChapterLinks } from "../../src/lib/chapters/links";
+import { readCochairs } from "@sortitionusa/accounts/chapters/cochairs";
+import { readChapterLinks } from "@sortitionusa/accounts/chapters/links";
 import { parseRichTextJson } from "../../src/lib/richtext/schema";
-import { getChapterById } from "../../src/lib/db/chapters";
-import type { ChapterRow } from "../../src/lib/db/types";
-import { updateChapterDesign } from "../../src/lib/db/chapters";
+import { getChapterById } from "@sortitionusa/accounts/db/chapters";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
 import { listActiveEvents, createEvent } from "../../src/lib/db/events";
 import { expandOccurrences } from "../../src/lib/events/occurrences";
 import {

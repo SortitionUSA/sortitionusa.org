@@ -3,14 +3,14 @@ import type { APIRoute } from "astro";
 /**
  * Whether this browser is signed in, for the main website's header to choose
  * between a Login link and the member menu. The website can't tell for itself:
- * the session cookie is host-only to the global host (docs/auth.md).
+ * the session cookie is host-only to the accounts host (docs/auth.md).
  *
- * Only reachable on the global host, where sessions begin, and readable only
+ * Only reachable on the accounts host, where sessions begin, and readable only
  * by the website's origin (`WEBSITE_ORIGIN`): CORS admits that one origin,
  * with credentials, and no other page can read the answer. The answer is a
  * yes or no and nothing about who, so a menu is all it can ever decide.
  *
- * The cookie reaches this request because the website and the global host are
+ * The cookie reaches this request because the website and the accounts host are
  * the same site (sortitionusa.org); a branch preview's website, on another
  * site, always hears "no".
  */

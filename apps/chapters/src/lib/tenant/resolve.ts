@@ -1,5 +1,5 @@
-import { getChapterBySlug } from "../db/chapters";
-import type { ChapterRow } from "../db/types";
+import { getChapterBySlug } from "@sortitionusa/accounts/db/chapters";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 
 export type Tenant =
   { kind: "global" } | { kind: "chapter"; chapter: ChapterRow } | { kind: "not_found"; slug: string };
@@ -86,7 +86,7 @@ export function tenantSlug(host: string, rootDomain: string, previewPrefix = "")
 }
 
 /**
- * Whether a Host header names the global host, read as the middleware reads
+ * Whether a Host header names the accounts host, read as the middleware reads
  * it — for what answers before the middleware runs (src/lib/oidc/provider.ts).
  */
 export function isGlobalHost(

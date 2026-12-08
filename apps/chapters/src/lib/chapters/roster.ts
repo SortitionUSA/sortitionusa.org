@@ -1,9 +1,9 @@
-import { personOf } from "../accounts/photos";
-import { listChapterMembers } from "../db/roles";
-import { can } from "../rbac/authorize";
-import { UNNAMED_MEMBER_LABEL } from "../accounts/profile";
-import { numberInWords } from "../words";
-import type { UserRoleRow, UserRow } from "../db/types";
+import { personOf } from "@sortitionusa/accounts/accounts/photos";
+import { listChapterMembers } from "@sortitionusa/accounts/db/roles";
+import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
+import { numberInWords } from "@sortitionusa/accounts/words";
+import type { UserRoleRow, UserRow } from "@sortitionusa/accounts/db/types";
 
 /**
  * A chapter's members as its pages show them — a grid on About, a stack of

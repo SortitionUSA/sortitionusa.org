@@ -7,11 +7,12 @@ import {
   hostHeaderFor,
   loginAs,
   originFor,
+  cookiesOn,
 } from "./helpers";
 
 /**
  * Logging in starts on a chapter and finishes there, but every step in
- * between happens on the global host: the chapter's /login is a redirect, the
+ * between happens on the accounts host: the chapter's /login is a redirect, the
  * form and the link both belong to local.*, and verifying hands the browser
  * back with a handoff (docs/auth.md).
  */
@@ -23,17 +24,17 @@ function verifyUrl(token: string): string {
 async function debugToken(page: import("@playwright/test").Page, email: string): Promise<string> {
   const res = await page.request.get(
     `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=login`,
-    { headers: hostHeaderFor("chapters") },
+    { headers: hostHeaderFor("accounts") },
   );
   return ((await res.json()) as { token: string }).token;
 }
 
-test("logging in from a chapter goes through the global host and comes back", async ({ browser }) => {
+test("logging in from a chapter goes through the accounts host and comes back", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
   await page.goto("/login");
-  // The form is on the global host, and it knows which chapter asked.
+  // The form is on the accounts host, and it knows which chapter asked.
   await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/login?chapter=dc&return=%2F`);
   await expect(page.locator("h1")).toContainText("DC Chapter");
 
@@ -44,7 +45,7 @@ test("logging in from a chapter goes through the global host and comes back", as
   await page.goto("/admin");
   await expect(page.locator("text=admin@example.com")).toBeVisible();
 
-  const cookies = await context.cookies(originFor("dc"));
+  const cookies = await cookiesOn(context, "dc");
   expect(cookies.filter((c) => c.name === SESSION_COOKIE)).toHaveLength(1);
 
   await context.close();
@@ -61,7 +62,7 @@ test("unknown email does not create a session (no debug token issued)", async ({
 
   const res = await page.request.get(
     `${LOOPBACK_ORIGIN}/api/test/last-token?email=nobody@example.com&purpose=login`,
-    { headers: hostHeaderFor("chapters") },
+    { headers: hostHeaderFor("accounts") },
   );
   expect(res.status()).toBe(404);
 
@@ -101,7 +102,7 @@ test("a login link opened by an already-signed-in visitor asks before switching 
   await victimPage.click('button[type="submit"]');
 
   // And the chapter asks a second time, on its own account: the visitor
-  // consented to becoming coordinator on the global host, which says nothing
+  // consented to becoming coordinator on the accounts host, which says nothing
   // about replacing the admin session this chapter is still holding.
   await expect(victimPage).toHaveURL(new RegExp(`^${originFor("dc")}/api/auth/sso`));
   await expect(victimPage.locator("h1")).toHaveText("Confirm sign-in");

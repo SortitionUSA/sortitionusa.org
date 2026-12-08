@@ -1,0 +1,150 @@
+---
+import { env } from "cloudflare:workers";
+import { actions, isInputError } from "astro:actions";
+import Base from "../layouts/Base.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { MAX_DISPLAY_NAME_LENGTH, MAX_NAME_PART_LENGTH } from "@sortitionusa/accounts/accounts/profile";
+import { joinableChapter } from "@sortitionusa/accounts/accounts/join";
+import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { chapterHandoffUrl } from "@sortitionusa/accounts/auth/chapterHandoff";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import { chapterOrigin } from "../lib/accounts";
+import { refuseUnless } from "../lib/signedIn";
+
+export const prerender = false;
+
+// Becoming a member: the step after a sign-up on the accounts host proves an address
+// (apps/chapters' docs/auth.md, "Signing up"). It asks for the person's names, then makes them a
+// member of Sortition USA, and of the chapter they signed up from.
+const refused = refuseUnless(Astro, () => true);
+if (refused) return refused;
+const user = Astro.locals.user!;
+
+const result = Astro.getActionResult(actions.account.becomeMember);
+const joined = result && !result.error && result.data.joined ? result.data : null;
+if (joined?.chapterId && joined.chapterSlug) {
+  // An applicant has no role there to sign in with; the pending page is public.
+  if (joined.awaitingApproval) return Astro.redirect(`${chapterOrigin(joined.chapterSlug)}/signup/pending`);
+  // Handed over signed in: see chapterHandoffUrl for why not left to alignment.
+  const handoff = await chapterHandoffUrl(
+    {
+      db: env.DB,
+      cookies: Astro.cookies,
+      host: Astro.request.headers.get("host") ?? "",
+      rootDomain: env.ROOT_DOMAIN,
+      chapterOrigin,
+    },
+    user.id,
+    joined.chapterId,
+    "/",
+  );
+  return Astro.redirect(handoff ?? `${chapterOrigin(joined.chapterSlug)}/`);
+}
+
+// A chapter that has closed since the sign-up is left out rather than refused:
+// joining Sortition USA doesn't depend on it.
+const chapter = await joinableChapter(env.DB, Astro.url.searchParams.get("chapter"));
+// Holding a role in the chapter, not having access to it, which a global
+// admin has everywhere without being anyone's member.
+const roles = Astro.locals.roles;
+// Somebody who just joined with no chapter is shown so, below, rather than sent on.
+const alreadyMember =
+  !joined && isNationalMember(roles) && (!chapter || roles.some((role) => role.chapter_id === chapter.id));
+if (alreadyMember) return Astro.redirect(chapter ? `${chapterOrigin(chapter.slug)}/` : "/");
+
+// What was typed, if a submission came back refused; otherwise the account's.
+const typed = result?.data && !result.data.joined ? result.data.values : null;
+const firstName = typed?.firstName ?? user.first_name;
+const lastName = typed?.lastName ?? user.last_name;
+const displayName = typed?.displayName ?? user.display_name;
+// The form's action replaces the page's query, so the chapter rides on it too:
+// a submission that fails comes back to the same chapter.
+const action = chapter
+  ? `${actions.account.becomeMember}&${new URLSearchParams({ chapter: chapter.slug })}`
+  : actions.account.becomeMember;
+const error = result?.error
+  ? ((isInputError(result.error) ? Object.values(result.error.fields).flat()[0] : undefined) ??
+    result.error.message)
+  : typed && result?.data && !result.data.joined
+    ? result.data.message
+    : null;
+const what = chapter ? `Sortition USA and ${chapter.display_name}` : "Sortition USA";
+---
+
+<Base title={joined ? "Welcome | Sortition USA" : `Become a member of ${what} | Sortition USA`}>
+  {
+    joined ? (
+      <Fragment>
+        <Heading level={1}>Welcome to Sortition USA</Heading>
+        <p>
+          You're a member now. <Link href="/chapters">Find a chapter near you</Link>, or go back to the{" "}
+          <Link href="/">homepage</Link>.
+        </p>
+      </Fragment>
+    ) : (
+      <Fragment>
+        <Heading level={1}>Become a member of {what}</Heading>
+        <p>Your email address is confirmed. Tell us your name to become a member.</p>
+
+        {error && <FormError>{error}</FormError>}
+
+        <form method="POST" action={action} class="join-form">
+          {chapter && <input type="hidden" name="chapter" value={chapter.slug} />}
+          <Field label="First name" for="firstName">
+            <TextInput
+              id="firstName"
+              name="firstName"
+              value={firstName}
+              required
+              autocomplete="given-name"
+              maxlength={MAX_NAME_PART_LENGTH}
+            />
+          </Field>
+          <Field label="Last name" for="lastName">
+            <TextInput
+              id="lastName"
+              name="lastName"
+              value={lastName}
+              required
+              autocomplete="family-name"
+              maxlength={MAX_NAME_PART_LENGTH}
+            />
+          </Field>
+          <Field label="Public name" for="displayName">
+            <TextInput
+              id="displayName"
+              name="displayName"
+              value={displayName}
+              maxlength={MAX_DISPLAY_NAME_LENGTH}
+            />
+            <Fragment slot="hint">
+              How you're shown publicly, and your username on the Sortition USA wiki, which can't be changed
+              once you've signed in there. It starts as your first and last name; change it if you'd rather be
+              known by another.
+            </Fragment>
+          </Field>
+          <Button type="submit">Become a member</Button>
+        </form>
+      </Fragment>
+    )
+  }
+</Base>
+
+<script>
+  import { followNames } from "@sortitionusa/accounts/accounts/publicName.client";
+
+  followNames("firstName", "lastName", "displayName");
+</script>
+
+<style>
+  .join-form {
+    margin-top: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+</style>

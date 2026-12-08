@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chapterContext, fetchAsTenant, loginAs } from "./helpers";
+import { WEBSITE_ORIGIN, chapterContext, fetchAsTenant, loginAs } from "./helpers";
 
 /**
  * Every form page answers its own POST by rendering a page, and that render
@@ -147,11 +147,11 @@ test.skip("Events renders the event it just added and the one it just cancelled"
 });
 
 test("Chapters renders the chapter it just added", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto("/admin/chapters");
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
   await page.fill("#slug", "sacramento");
   await page.fill("#displayName", "Sacramento Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
@@ -162,11 +162,11 @@ test("Chapters renders the chapter it just added", async ({ browser }) => {
 });
 
 test("Global roles renders the admin it just granted and revoked", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto("/admin/roles");
+  await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
   await page.fill("#email", "render-check-global@example.com");
   await page.click('button[type="submit"]:has-text("Grant global admin")');
 

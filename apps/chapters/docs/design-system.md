@@ -36,7 +36,7 @@ magic-link email always uses the default accent.
 The chapter map is the main website's ([apps/website](../../website/)), which
 colors it from its own skins. What this app keeps of the reference map's tier
 scale (`#8BBCB1`, `#3A8F7D`, `#1B5E6E`, `#D4A853`) is the level badge, in
-`src/lib/chapters/levels.ts` — a record per level carrying the badge's dot and
+`packages/accounts/src/chapters/levels.ts` — a record per level carrying the badge's dot and
 a wash/ink pair. It is the one set of colors that isn't the skin's: it is a
 scale rather than a palette, and it reaches the DOM the way the per-chapter
 accent does, on a `style` attribute (`levelStyle()`, the counterpart of
@@ -138,10 +138,11 @@ running none of it gets the whole form with every field answerable.
 
 Every page with a frame is in the website's style
 ([`packages/astro`](../../../packages/astro/)'s `layouts/website/`): public
-pages through `PublicLayout`, the admin screens through `AdminLayout` and
-`GlobalLayout`. The header band leads with the skin's logo on every host, and
-the logo leads to the main website. The global host is admin-only, so its only
-frame is the admin one.
+pages through `PublicLayout`, the admin screens through `AdminLayout`. The
+header band leads with the skin's logo on every host, and the logo leads to the
+main website. The accounts host's pages, signing in and `/account`, are bare
+`BaseLayout` pages; the global admin, the main website's now, wears
+`packages/astro`'s `AdminHeader` there.
 
 A chapter host adds its own name — the way back to the chapter's home, and on
 the home page the only place it shows, so the page doesn't repeat it (its

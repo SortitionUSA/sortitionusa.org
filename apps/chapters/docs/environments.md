@@ -30,7 +30,7 @@ Each deployed Worker resolves these at runtime:
 | `ASSETS`                  | Assets     | `wrangler.jsonc`, served from `dist/client`                    |
 | `SESSION`                 | KV binding | injected by `@astrojs/cloudflare`; see the note below          |
 | `ROOT_DOMAIN`             | var        | `wrangler.jsonc`                                               |
-| `GLOBAL_ADMIN_SUBDOMAIN`  | var        | `wrangler.jsonc` (`chapters`)                                  |
+| `GLOBAL_ADMIN_SUBDOMAIN`  | var        | `wrangler.jsonc` (`accounts`)                                  |
 | `RESEND_FROM_EMAIL`       | var        | `wrangler.jsonc`                                               |
 | `RESEND_FROM_NAME`        | var        | `wrangler.jsonc`; names the environment                        |
 | `RESEND_REPLY_TO_EMAIL`   | var        | optional; set in staging, unset elsewhere                      |
@@ -79,7 +79,7 @@ Each deployed Worker resolves these at runtime:
 > **The `SESSION` KV binding is not ours.** `@astrojs/cloudflare` enables Astro
 > sessions and injects a `SESSION` KV binding at build time — you will see it in
 > every deploy's binding list. This app does not use Astro's session API; logins
-> are D1-backed (`src/lib/auth/session.ts`). Wrangler provisions the namespace
+> are D1-backed (`packages/accounts/src/auth/session.ts`). Wrangler provisions the namespace
 > during the first deploy, which is why the API token below needs KV access.
 
 ## 1. Cloudflare
@@ -237,10 +237,10 @@ The Worker route covers the whole wildcard, but a hostname with no DNS record
 does not resolve. Add a **proxied** record (CNAME or AAAA) in the environment's
 zone for:
 
-- `chapters.<root domain>` — the global admin site
+- `accounts.<root domain>` — the accounts host, where everyone signs in
 - one per chapter subdomain, e.g. `dc.<root domain>`
 
-Then log in at `https://chapters.<root domain>` as the admin you seeded, and add
+Then log in at `https://accounts.<root domain>` as the admin you seeded, and add
 chapters through the Chapters page. Adding a chapter is always two steps: create
 it in the UI, then add its DNS record. No redeploy is needed for a new chapter.
 

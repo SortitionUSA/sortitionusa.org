@@ -4,7 +4,7 @@ import { getEventById } from "../../../../lib/db/events";
 import { expandOccurrences } from "../../../../lib/events/occurrences";
 import { resolveChapterTimezone } from "../../../../lib/time/timezones";
 import { buildIcsCalendar } from "../../../../lib/events/ics";
-import { hasChapterAccess } from "../../../../lib/rbac/authorize";
+import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 
 export const GET: APIRoute = async ({ params, url, locals }) => {
   const tenant = locals.tenant;

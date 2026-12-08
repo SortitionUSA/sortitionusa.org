@@ -1,6 +1,6 @@
-import { CROSS_HOST_SCHEME } from "./returnPath";
+import { CROSS_HOST_SCHEME } from "@sortitionusa/accounts/tenant/returnPath";
 
-export { safeReturnPath } from "./returnPath";
+export { safeReturnPath } from "@sortitionusa/accounts/tenant/returnPath";
 
 /**
  * Builds URLs pointing at a sibling tenant, and sanitizes the paths that
@@ -84,9 +84,10 @@ export function originsFor(
 }
 
 /**
- * A CSP source covering every tenant this deployment serves, e.g.
+ * CSP sources covering every tenant this deployment serves, e.g.
  * `https://*.sortitionusa.org` (or `http://*.localhost:8787` under
- * `wrangler dev`).
+ * `wrangler dev`), and the main website, which the wildcard misses on the bare
+ * domain and which signing up, and signing in for its account pages, end on.
  *
  * `form-action 'self'` is not enough once authentication lives on one host and
  * the chapters live on others: the browser applies form-action to the *whole*
@@ -96,7 +97,7 @@ export function originsFor(
  * own tenants keeps the directive doing its real job — a form injected into a
  * page still can't ship what the visitor types to an origin we don't serve.
  */
-export function tenantCspSource(currentUrl: URL, rootDomain: string): string {
+export function tenantCspSource(currentUrl: URL, rootDomain: string, websiteOrigin: string): string {
   const port = currentUrl.port ? `:${currentUrl.port}` : "";
-  return `${CROSS_HOST_SCHEME}//*.${rootDomain}${port}`;
+  return `${CROSS_HOST_SCHEME}//*.${rootDomain}${port} ${websiteOrigin}`;
 }

@@ -2,7 +2,7 @@
 
 D1 (SQLite), shared with the other projects. Schema lives in
 [packages/database/migrations](../../../packages/database/migrations/); typed row shapes in
-`src/lib/db/types.ts`; all SQL in `src/lib/db/*.ts`, one module per table.
+`packages/accounts/src/db/types.ts`; all SQL in `src/lib/db/*.ts`, one module per table.
 
 ## Tables
 
@@ -31,7 +31,7 @@ One row per chapter site. `slug` is the subdomain and is unique.
 
 `display_name` and `slug` are both set when a chapter is created, and only the
 first can be changed afterwards — by a global admin, from the chapter list at
-`chapters.<root>/admin/chapters`, under `global.chapters.rename`. The slug is where the
+the main website's `/admin/chapters`, under `global.chapters.rename`. The slug is where the
 site lives rather than what it is called: it is what the `Host` header resolves
 to and the prefix every R2 key already carries, so changing it would relocate a
 live site and orphan its uploads. Renaming is a registry capability, held by no
@@ -42,7 +42,7 @@ Each co-chair slot is a **pair of columns with a `CHECK` that keeps only one
 populated**: a member link or a plain name, never both. A single polymorphic
 column would have forced every reader to invent a precedence rule; a copied-in
 name would keep naming someone after their account is gone, which is why the
-member form is a real foreign key. `src/lib/chapters/cochairs.ts` is the only
+member form is a real foreign key. `packages/accounts/src/chapters/cochairs.ts` is the only
 place that reads the pair back into one value, and a member-linked slot renders
 from the account's public name alone (below) — never from the address, which no
 visitor ever sees.
@@ -63,7 +63,7 @@ branch goes). The columns, and everything that reads them, stay.
 
 `links` is one JSON column rather than a table because the Design form saves
 it, and that form's per-field authorization diffs the submission against the
-chapter row alone. `src/lib/chapters/links.ts` is the only reader: it
+chapter row alone. `packages/accounts/src/chapters/links.ts` is the only reader: it
 re-validates every entry on read (https only, a known kind, at most one of
 each) and keeps an entry members-only unless it is plainly marked public, since
 an invite link to a private group can't be unpublished. The About page shows
@@ -91,7 +91,7 @@ not be known yet, while a level is a standing every chapter has from the moment
 it exists. That is also what keeps the write path honest: every option the form
 can submit has a non-empty value, so a `NULL` arriving at the action means the
 control was never rendered, which is exactly what happens for a reader who may
-not edit it. See `src/lib/chapters/levels.ts`.
+not edit it. See `packages/accounts/src/chapters/levels.ts`.
 
 `timezone` carries no `CHECK`, unlike its neighbours. The valid ids are ICU's
 and they move with every tzdata release, so a frozen `IN (...)` list in a
@@ -115,7 +115,7 @@ somewhere that would otherwise print an email address prints nothing instead —
 unless a `people` row is linked to the account, whose name is public already
 on the leadership page. `displayNameOf` names the account by it while
 `display_name` is blank, and every query reading accounts joins it in as
-`person_name` (`lib/db/users.ts`), which is not a column.
+`person_name` (`packages/accounts/src/db/users.ts`), which is not a column.
 
 `first_name` and `last_name` are required on `/join`, where the person becomes
 a member, and never shown publicly. `/join` fills the public name from them
@@ -153,7 +153,7 @@ block on its address: while a row for its `email_key` has no `lifted_at`, the
 address can't sign up, log in, or be granted a role. `email_key` is the
 address lowercased with any `+tag` removed and `googlemail.com` read as
 `gmail.com`, computed by `emailBlockKey` in
-`src/lib/accounts/blocks.ts` and matched exactly; a unique partial index keeps
+`packages/accounts/src/accounts/blocks.ts` and matched exactly; a unique partial index keeps
 one unlifted row per key, so an inbox is blocked once. `user_id` is `ON DELETE SET
 NULL`, so deleting the account doesn't lift the block; lifting sets
 `lifted_at`/`lifted_by` and keeps the row. See
@@ -163,7 +163,7 @@ NULL`, so deleting the account doesn't lift the block; lifting sets
 
 One row per person per OpenID Connect client they have signed in to — the
 wiki, today — written when the token endpoint answers. Back-channel logout
-(`src/lib/oidc/backchannelLogout.ts`) is sent only to someone here, because
+(`packages/accounts/src/oidc/backchannelLogout.ts`) is sent only to someone here, because
 the wiki answers a logout for a person it has never seen with an error. The
 migration backfilled it from redeemed authorization codes. See
 [auth.md](auth.md#what-the-wiki-is-told).
@@ -211,7 +211,7 @@ flag is unset.
 
 ## Conventions
 
-- **Ids are UUIDs** (`crypto.randomUUID()` via `src/lib/ids.ts`), generated in
+- **Ids are UUIDs** (`crypto.randomUUID()` via `packages/accounts/src/ids.ts`), generated in
   application code rather than by the database.
 - **Timestamps are SQLite `datetime('now')` strings** (`YYYY-MM-DD HH:MM:SS`),
   computed SQL-side. Don't bind a JS `toISOString()` value into a timestamp

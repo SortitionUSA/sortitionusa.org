@@ -4,11 +4,11 @@ import type { NavItem } from "../components/NavMenu.astro";
  * The main website's menu, from the "SUSA website" proposal: the website's header draws it,
  * and so does the wiki's (apps/wiki, scripts/site-skin.mjs), linking each item back to the
  * website. Paths are the website's own; `wiki` is where the wiki's home page is, and `join`
- * the national sign-up on the chapters app's global host — joining Sortition USA, which a
+ * the national sign-up on the chapters app's accounts host — joining Sortition USA, which a
  * chapter can be joined on top of later — each of which the caller knows for its
  * environment. Items without a page yet go to their menu's page.
  *
- * Given `login` (the sign-in page on the chapters app's global host), the menu also offers a
+ * Given `login` (the sign-in page on the chapters app's accounts host), the menu also offers a
  * Login link to signed-out visitors and a Members menu to signed-in ones, whose `show` the
  * caller swaps once it knows which a visitor is. The wiki doesn't pass it, so its copy of the menu
  * goes without both.

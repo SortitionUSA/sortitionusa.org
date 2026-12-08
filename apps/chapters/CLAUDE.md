@@ -6,10 +6,13 @@ first, and [README.md](README.md) for what the project is.
 ## What this is, in one paragraph
 
 A single Astro app deployed as one Cloudflare Worker, serving every Sortition USA
-local chapter from its own subdomain (`dc.sortitionusa.org`) plus a global admin
-site (`chapters.sortitionusa.org`). D1 for data, R2 for uploads, Resend for email,
+local chapter from its own subdomain (`dc.sortitionusa.org`) plus the accounts
+host (`accounts.sortitionusa.org`), where everyone signs in, for the chapters,
+the main website and the wiki. D1 for data, R2 for uploads, Resend for email,
 magic links for login. Tenancy is derived from the `Host` header on every
-request.
+request. The global admin and becoming a member (`/join`) are the main
+website's (apps/website); the accounts, roles and sign-in code both apps run is
+`packages/accounts`.
 
 ## Docs
 
@@ -47,7 +50,7 @@ Actions — don't run `wrangler deploy` by hand.
 non-member except the few in `ANONYMOUS_CHAPTER_PAGES` — the ways someone
 stops being anonymous. Listing the pages to _close_ instead reads as the same
 rule and behaves as its opposite, since a page nobody listed is public. Paths
-are canonicalized (`src/lib/tenant/paths.ts`) before any match, and
+are canonicalized (`packages/accounts/src/tenant/paths.ts`) before any match, and
 `trailingSlash: "never"` makes Astro redirect the other spelling first; the
 canonicalizing stays regardless, because an authorization rule that is only
 correct while a framework config says so is one config edit from being wrong.
@@ -82,8 +85,9 @@ were handed and nothing else (reading a change set open in an action is an
 ESLint error).
 
 **Every mutation is an Astro action, and every action carries a capability
-check.** Actions are built with `defineChapterAction` / `defineGlobalAction`
-from `src/actions/_shared.ts`, which take the requirement as a required argument
+check.** Actions are built with `defineChapterAction` from
+`src/actions/_shared.ts` (the global admin's, on the main website, with its own
+`defineGlobalAction`), which take the requirement as a required argument
 and hand the authorized chapter to the handler — so an unguarded action can't
 be written rather than merely being caught in review. The single exception is
 `defineUserAction`, for the one thing no capability describes: editing your own
@@ -101,12 +105,14 @@ goes through the SSO handoff. Do not widen the session cookie's scope; the
 framing policy, the media route, and the handoff design all assume it stays
 host-only.
 
-**All authentication happens on the global host, and chapters align to it.**
-A chapter's `/login` and `/signup` redirect there; `/api/auth/magic-link` and
-`/api/auth/verify` 404 on a chapter. Chapters follow the global host by
+**All authentication happens on the accounts host, and chapters and the main
+website align to it.** A chapter's `/login` and `/signup` redirect there;
+`/api/auth/magic-link` and `/api/auth/verify` 404 on a chapter. Chapters follow
+the accounts host by
 comparing two timestamp cookies and bouncing when they're behind
-(`lib/auth/alignment.ts`), which means a chapter session can only ever come
-from a handoff — several guards assume that. Logout is global by necessity:
+(`packages/accounts/src/auth/alignment.ts`), which means a chapter session can only ever come
+from a handoff — several guards assume that. The main website signs in the
+same way, as a handoff destination of its own (`site=website`). Logout is global by necessity:
 anything less is undone by the next alignment.
 
 **Tokens are stored as SHA-256, consumed with a conditional `UPDATE`.** Never
@@ -180,26 +186,27 @@ file types come from magic bytes, not filenames.
 
 ## Where things go
 
-| Adding…                 | Goes in                                                                      |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| SQL                     | `src/lib/db/<table>.ts` — nowhere else                                       |
-| A row shape             | `src/lib/db/types.ts`, mirroring the `CHECK` constraint                      |
-| A write path            | `src/actions/`, per-field capabilities in the `changes` callback             |
-| A new permission        | `src/lib/rbac/capabilities.ts`, a role that holds it, the checks             |
-| A chapter setting       | A column, `ChapterDesignUpdate`, the action, the Design form                 |
-| Domain logic            | `src/lib/<area>/`, keeping D1 access in `lib/db`                             |
-| A chapter page          | `src/pages/` + `CHAPTER_NAV` in `src/lib/chapters/publicPages.ts`            |
-| A calendar feed         | `src/lib/events/icsFeed.ts` — one VEVENT per event, carrying its RRULE       |
-| A global admin page     | `src/pages/global/admin/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts`       |
-| A visual primitive      | `packages/astro/src/components/` — buttons, links, headings, fields, tables  |
-| A visual value          | A token in `packages/skins` ([design system](../../docs/design-system.md))   |
-| A form control          | `packages/astro/src/components/field.css` — one skin, every control wears it |
-| A labelled field        | `<Field>`, in a `<FieldRow>` if it shares a line                             |
-| A sometimes-asked field | `<Reveal>`, naming the control it follows — closed means disabled            |
-| User-facing copy        | Follow [docs/writing.md](../../docs/writing.md)                              |
-| A chapter accent        | `src/theme/palette.ts` — one key naming one of the skin's color groups       |
-| A schema change         | A new file in `packages/database/migrations/`, explaining why                |
-| A sign-in client        | `src/lib/oidc/clients.ts` — the only list; there is no registration          |
+| Adding…                 | Goes in                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| SQL                     | `packages/accounts/src/db/<table>.ts`, or `src/lib/db/` for chapters' own         |
+| A row shape             | `packages/accounts/src/db/types.ts`, mirroring the `CHECK` constraint             |
+| A write path            | `src/actions/`, per-field capabilities in the `changes` callback                  |
+| A new permission        | `packages/accounts/src/rbac/capabilities.ts`, a role that holds it, the checks    |
+| A chapter setting       | A column, `ChapterDesignUpdate`, the action, the Design form                      |
+| Domain logic            | `src/lib/<area>/`, or `packages/accounts` if the website needs it too             |
+| A chapter page          | `src/pages/` + `CHAPTER_NAV` in `src/lib/chapters/publicPages.ts`                 |
+| A calendar feed         | `src/lib/events/icsFeed.ts` — one VEVENT per event, carrying its RRULE            |
+| A global admin page     | apps/website's `src/pages/admin/`, guarded by its `refuseUnless`                  |
+| An accounts host page   | `src/pages/global/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts`                  |
+| A visual primitive      | `packages/astro/src/components/` — buttons, links, headings, fields, tables       |
+| A visual value          | A token in `packages/skins` ([design system](../../docs/design-system.md))        |
+| A form control          | `packages/astro/src/components/field.css` — one skin, every control wears it      |
+| A labelled field        | `<Field>`, in a `<FieldRow>` if it shares a line                                  |
+| A sometimes-asked field | `<Reveal>`, naming the control it follows — closed means disabled                 |
+| User-facing copy        | Follow [docs/writing.md](../../docs/writing.md)                                   |
+| A chapter accent        | `src/theme/palette.ts` — one key naming one of the skin's color groups            |
+| A schema change         | A new file in `packages/database/migrations/`, explaining why                     |
+| A sign-in client        | `packages/accounts/src/oidc/clients.ts` — the only list; there is no registration |
 
 ## Testing expectations
 

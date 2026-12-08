@@ -23,8 +23,9 @@ The [design system](../../docs/design-system.md) says how all of it is used.
 
 A project imports from `@sortitionusa/astro/…`, a path alias onto `src/` set in
 both its `tsconfig.json` (`compilerOptions.paths`) and, for its tests, its
-Vitest config (`resolve.alias`). Its Astro config dedupes `astro`, so the
-project's own copy is the one that runs, and lists this package in
+Vitest config (`resolve.alias`). Its Astro config dedupes `astro`, and
+`tom-select` if it uses `Combobox`, which the project lists as a dependency of
+its own, so the project's copies are the ones that run, and lists this package in
 `vite.server.fs.allow` beside the project itself, or Vite's dev server refuses
 the package's files to any page rendered on request. A project serving skins
 adds two prerendered routes, `src/pages/skins/[skin]/skin.css.ts` and

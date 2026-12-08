@@ -1,6 +1,10 @@
 import { chapterPhotoKey } from "./keys";
 import { validateImageUpload } from "./imageType";
-import { MAX_USER_PHOTO_BYTES, ownsPhotoObject, uploadedPhotoKey } from "../accounts/photos";
+import {
+  MAX_USER_PHOTO_BYTES,
+  ownsPhotoObject,
+  uploadedPhotoKey,
+} from "@sortitionusa/accounts/accounts/photos";
 
 export type ReplacePhotoResult = { ok: true; key: string } | { ok: false; error: string };
 

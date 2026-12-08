@@ -12,6 +12,7 @@
  */
 import Document from "../Document.astro";
 import type { DocumentProps } from "../document";
+import { WAVE_ABOVE, WAVE_BELOW, WAVE_HEIGHT } from "./wave";
 
 interface Props extends DocumentProps {
   bands?: boolean;
@@ -22,13 +23,13 @@ const { bands = false, ...document } = Astro.props;
 
 <Document {...document}>
   <slot name="head" slot="head" />
-  <div class:list={["page", { bands }]}>
+  <div class:list={["page", { bands }]} style={`--wave-height: ${WAVE_HEIGHT}`}>
     <svg class="wave-shapes" aria-hidden="true" focusable="false">
       <clipPath id="wave-above" clipPathUnits="objectBoundingBox">
-        <path d="M0,0 H1 V0.24 C0.6667,1 0.3333,0.04 0,0.72 Z"></path>
+        <path d={WAVE_ABOVE}></path>
       </clipPath>
       <clipPath id="wave-below" clipPathUnits="objectBoundingBox">
-        <path d="M0,0.72 C0.3333,0.04 0.6667,1 1,0.24 V1 H0 Z"></path>
+        <path d={WAVE_BELOW}></path>
       </clipPath>
     </svg>
     <slot name="header" />
@@ -43,7 +44,6 @@ const { bands = false, ...document } = Astro.props;
 
 <style>
   .page {
-    --wave-height: clamp(2rem, 6vw, 5rem);
     display: flex;
     flex-direction: column;
     min-height: 100vh;

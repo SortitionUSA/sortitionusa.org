@@ -119,6 +119,45 @@ DNS record, if either is missing (`_website-www-redirect.yml`), which needs
 Zone → DNS:Edit and Zone → Single Redirect:Edit on staging's token as well.
 Production is skipped: its `www` is Squarespace's until the website moves.
 
+## The Squarespace shop
+
+The store stays on Squarespace, which has the products, the cart and checkout,
+but the shop readers reach from the menu's Shop is a Squarespace page drawn
+like this site: `/shop`, a page of Product blocks whose own code injection
+loads this site's `/embed/squarespace.css` and `/embed/squarespace.js`
+(`src/lib/squarespaceShop.ts`). They hide Squarespace's header and footer on
+that page, draw this site's bands on its waves in their place, with a Cart
+link for the hidden header's cart, and set the page's ground, type, links and
+buttons in the default skin. They're built with the site, so a change to the
+skin, the menu or the bands reaches the shop with the next deploy and
+nothing is pasted again. Only a page that loads them changes: the rest of the
+Squarespace site, `/store` and its product pages included, keeps its own
+look, as do the cart and checkout.
+
+The bands are `packages/astro`'s `src/organization/bands.ts`, which the wiki
+draws too. The menu has no Login or Members, since only this site's own origin
+is told whether a reader is signed in. Links to this site take the origin the
+script was loaded from, so the snippet names the environment's website; the
+wiki and Join are the build's.
+
+To set the page up, in Squarespace: add a page with the slug `shop`, add a
+Product block for each product, and in the page's settings, under Advanced →
+Page Header Code Injection, paste
+
+```html
+<link rel="stylesheet" href="https://website.sortition-usa.workers.dev/embed/squarespace.css" />
+<script src="https://website.sortition-usa.workers.dev/embed/squarespace.js"></script>
+```
+
+with production's origin, which becomes `https://sortitionusa.org` when this
+site moves there. Squarespace keeps the products under `/store`, so its
+collection keeps that slug.
+
+Once this site serves the bare domain, `/shop`, `/store` and anything under
+`/store/` redirect to the same path on the Squarespace site (`SQUARESPACE`
+in `packages/astro`'s `src/organization/squarespace.ts`), so an old link to
+the store or a product still reaches it.
+
 ## The contact form
 
 `/contact` keeps each message in the shared database's `contact_messages`

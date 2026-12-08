@@ -177,6 +177,14 @@ export function literalTheme(skin: Skin, tokens: Tokens, accentGroup = 1): Recor
   );
 }
 
+/** A lookup into literalTheme()'s values, which refuses a name the skin doesn't define. */
+export const themeValue =
+  (theme: Record<string, string>) =>
+  (name: string): string => {
+    if (!(name in theme)) throw new Error(`The skin defines no ${name}`);
+    return theme[name];
+  };
+
 export function fontsUrl({ head, body }: Skin["fonts"]): string {
   const weights = new Map<string, Set<number>>();
   for (const { family, weights: own } of [head, body]) {

@@ -15,10 +15,14 @@
  * 403. Restoring the URL first means the check sees what it sees in
  * production, rather than being taught an exception.
  *
+ * Shared by every site with a preview on the previews zone: chapters', which
+ * answers as any of its tenants, and the website's, which answers as one
+ * hostname alone (`PREVIEW_HOST_LABEL`, below).
+ *
  * None of this is reachable outside a preview. Staging and production set none
  * of the three values below, and the build only writes this file into the
- * bundle for the preview environment (scripts/build-preview-entry.mjs) — so
- * there the code is not merely inert, it is absent.
+ * bundle for the preview environment (../wrap-entry.mjs) — so there the code
+ * is not merely inert, it is absent.
  */
 
 const HOST_HEADER = "x-preview-host";
@@ -41,7 +45,9 @@ async function secretMatches(offered, expected) {
 
 /**
  * The hostnames this preview is allowed to be told it is serving: one label
- * under its own root domain, carrying its own prefix.
+ * under its own root domain, carrying its own prefix — and where the site has
+ * one hostname of its own (`PREVIEW_HOST_LABEL`, the website's `www`), that
+ * label and no other.
  *
  * Checked even though the secret already vouched for the caller, because the
  * two answer different questions. The secret says the router sent this; this
@@ -55,7 +61,9 @@ function namesThisPreview(claimed, env) {
   if (!claimed.endsWith(`.${root}`)) return false;
 
   const label = claimed.slice(0, -(root.length + 1));
-  return !label.includes(".") && label.startsWith(env.PREVIEW_HOST_PREFIX.toLowerCase());
+  const prefix = env.PREVIEW_HOST_PREFIX.toLowerCase();
+  if (env.PREVIEW_HOST_LABEL) return label === `${prefix}${env.PREVIEW_HOST_LABEL.toLowerCase()}`;
+  return !label.includes(".") && label.startsWith(prefix);
 }
 
 /**
@@ -96,8 +104,9 @@ export async function restorePreviewRequest(request, env) {
  * `wrangler versions upload` prints that URL and the dashboard lists it, so it
  * is the address people actually have — and on it the app knows no tenant and
  * every hostname it builds points somewhere else, so what it can honestly do
- * is say where the preview really lives. Answering the branch's global admin
- * host is the one choice that needs nothing from a URL that names no tenant.
+ * is say where the preview really lives: the site's own hostname, or for
+ * chapters, which has many, the branch's accounts host, the one choice that
+ * needs nothing from a URL that names no tenant.
  *
  * Only for a request that arrived on some other hostname: one already under
  * the preview's own root domain is the app's to answer, whether or not it
@@ -105,7 +114,8 @@ export async function restorePreviewRequest(request, env) {
  * body and silently losing a form submission is worse than refusing it.
  */
 export function previewRedirect(request, env) {
-  if (!isPreview(env) || !env.GLOBAL_ADMIN_SUBDOMAIN) return null;
+  const label = env.PREVIEW_HOST_LABEL ?? env.GLOBAL_ADMIN_SUBDOMAIN;
+  if (!isPreview(env) || !label) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return null;
 
   const url = new URL(request.url);
@@ -113,7 +123,7 @@ export function previewRedirect(request, env) {
   const host = (request.headers.get("host") ?? url.host).toLowerCase().split(":")[0];
   if (host === root || host.endsWith(`.${root}`)) return null;
 
-  const home = `${env.PREVIEW_HOST_PREFIX.toLowerCase()}${env.GLOBAL_ADMIN_SUBDOMAIN.toLowerCase()}.${root}`;
+  const home = `${env.PREVIEW_HOST_PREFIX.toLowerCase()}${label.toLowerCase()}.${root}`;
   return new Response(null, {
     status: 302,
     headers: { location: `https://${home}${url.pathname}${url.search}` },

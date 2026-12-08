@@ -253,8 +253,9 @@ its own set of hostnames. How that works — and why it needs a second Worker �
 is [preview/README.md](../preview/README.md).
 
 A preview's links to the main website go to the same branch's website preview,
-`https://<alias>-website-preview.<workers.dev subdomain>`: the pull request
-workflow writes the website's alias for the branch into `WEBSITE_ORIGIN`.
+`https://<alias>--www.sortitionusa-previews.dev`, which the same router serves
+(preview/README.md, "The main website"): the pull request workflow writes the
+branch's prefix into `WEBSITE_ORIGIN` with the rest.
 `website-pull-request.yml` uploads that preview only for a branch that changes
 something the website builds from, so on any other branch those links 404.
 
@@ -327,8 +328,8 @@ annotation on that version — so deleting the version is what takes the hostnam
 away. There is no wrangler command for it (as of 4.132 `wrangler versions`
 offers deploy, list, upload, view and the secret subcommands, and
 `versions secret delete` deletes a secret, not a version), so
-`scripts/preview-cleanup.mjs` calls the REST API, whose shape is taken from the
-client wrangler itself bundles.
+`packages/astro/preview/cleanup.mjs` calls the REST API, whose shape is taken
+from the client wrangler itself bundles.
 
 Two things drive it:
 

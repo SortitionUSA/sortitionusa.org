@@ -68,6 +68,7 @@ describe("what the router asks the branch's version for", () => {
   const ENV = {
     PREVIEWS_ROOT_DOMAIN: ZONE,
     PREVIEW_WORKER_NAME: "chapters-preview",
+    PREVIEW_WEBSITE_WORKER_NAME: "website-preview",
     PREVIEW_WORKERS_SUBDOMAIN: "acct",
     PREVIEW_SHARED_SECRET: "the-real-secret",
   };
@@ -124,6 +125,25 @@ describe("what the router asks the branch's version for", () => {
     expect(asked!.headers.get("x-preview-host")).toBe(`pr42--new--york.${ZONE}`);
     // Replaced, never added to: a client cannot smuggle its own.
     expect(asked!.headers.get("x-preview-secret")).toBe("the-real-secret");
+  });
+
+  it("asks the website's preview for the branch's www, and chapters' for every other tenant", async () => {
+    const website = await forward(`pr42--www.${ZONE}`, "/admin");
+    expect(new URL(website.asked!.url).origin).toBe("https://pr42-website-preview.acct.workers.dev");
+    expect(website.asked!.headers.get("x-preview-host")).toBe(`pr42--www.${ZONE}`);
+
+    for (const tenant of ["accounts", "dc", "www2", "wwww"]) {
+      const { asked } = await forward(`pr42--${tenant}.${ZONE}`, "/");
+      expect(new URL(asked!.url).origin, tenant).toBe(BRANCH_ORIGIN);
+    }
+  });
+
+  it("asks for nothing for www when its config names no website Worker", async () => {
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("asked")));
+    const { PREVIEW_WEBSITE_WORKER_NAME: _, ...older } = ENV;
+    const request = new Request(`https://pr42--www.${ZONE}/`, { headers: { host: `pr42--www.${ZONE}` } });
+
+    expect((await router.fetch(request, older as typeof ENV)).status).toBe(404);
   });
 
   it("asks for nothing at all when it cannot parse the hostname", async () => {

@@ -39,7 +39,6 @@ async function completeVerification(context: APIContext, token: string): Promise
     cookies,
     host,
     rootDomain: env.ROOT_DOMAIN,
-    chapterOrigin: context.locals.origins.chapter,
   };
   // Where to send the browser to land signed in on `destination`, at `path`.
   const handOff = (destination: Destination, path: string) =>

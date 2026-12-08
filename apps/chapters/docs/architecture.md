@@ -36,9 +36,9 @@ end in `.localhost`.
 The apex (`sortitionusa.org`) is deliberately **not** routed to this Worker —
 it is the main website ([apps/website](../../website/)). See the route patterns in
 `wrangler.jsonc`. Where the website is differs by environment — a preview's is
-its branch's own website preview, not its root domain — so every link to it
-reads `WEBSITE_ORIGIN`, set per environment in `wrangler.jsonc`, through
-`locals.origins.website()`.
+its branch's own website preview, `<prefix>www` on the previews zone, not its
+root domain — so every link to it reads `WEBSITE_ORIGIN`, set per environment
+in `wrangler.jsonc`, through `locals.origins.website()`.
 
 Adding a chapter is two steps and no deploy: create it in the global admin (the
 main website's `/admin/chapters`), then add a proxied DNS record for its

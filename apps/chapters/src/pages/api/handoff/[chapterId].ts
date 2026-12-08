@@ -1,8 +1,7 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { getChapterById } from "@sortitionusa/accounts/db/chapters";
-import { issueSsoHandoff } from "@sortitionusa/accounts/auth/sso";
-import { setHandoffNonce } from "@sortitionusa/accounts/auth/handoffNonce";
+import { handoffUrl } from "@sortitionusa/accounts/auth/chapterHandoff";
 
 function redirectTo(path: string): Response {
   return new Response(null, { status: 302, headers: { Location: path } });
@@ -14,7 +13,7 @@ function redirectTo(path: string): Response {
  * chapter's own /api/auth/sso endpoint, which establishes a normal
  * host-scoped session there. No *session* cookie is ever shared across
  * subdomains — the one cookie set here is the handoff nonce, which
- * authenticates nothing by itself (see ../../../lib/auth/handoffNonce.ts) and
+ * authenticates nothing by itself (see packages/accounts' auth/handoffNonce.ts) and
  * exists so the resulting URL is useless in any browser but this one.
  */
 export const GET: APIRoute = async ({ params, locals, cookies, request }) => {
@@ -27,18 +26,12 @@ export const GET: APIRoute = async ({ params, locals, cookies, request }) => {
   const chapter = await getChapterById(env.DB, chapterId);
   if (!chapter || chapter.status !== "active") return new Response("Not found", { status: 404 });
 
-  const issued = await issueSsoHandoff(env.DB, locals.user.id, { kind: "chapter", chapterId: chapter.id });
-  if (!issued) return new Response("Forbidden", { status: 403 });
-
-  setHandoffNonce(
-    cookies,
-    issued.nonce,
-    request.headers.get("host") ?? "",
-    env.ROOT_DOMAIN,
-    issued.hashedToken,
+  const handoff = await handoffUrl(
+    { db: env.DB, cookies, host: request.headers.get("host") ?? "", rootDomain: env.ROOT_DOMAIN },
+    locals.user.id,
+    { kind: "chapter", chapterId: chapter.id },
+    locals.origins.chapter(chapter.slug),
+    "/admin",
   );
-
-  const origin = locals.origins.chapter(chapter.slug);
-  const query = new URLSearchParams({ token: issued.token, return: "/admin" });
-  return redirectTo(`${origin}/api/auth/sso?${query}`);
+  return handoff ? redirectTo(handoff) : new Response("Forbidden", { status: 403 });
 };

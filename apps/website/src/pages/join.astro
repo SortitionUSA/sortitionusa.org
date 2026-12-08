@@ -36,10 +36,10 @@ if (joined?.chapterId && joined.chapterSlug) {
       cookies: Astro.cookies,
       host: Astro.request.headers.get("host") ?? "",
       rootDomain: env.ROOT_DOMAIN,
-      chapterOrigin,
     },
     user.id,
     joined.chapterId,
+    chapterOrigin,
     "/",
   );
   return Astro.redirect(handoff ?? `${chapterOrigin(joined.chapterSlug)}/`);

@@ -31,6 +31,29 @@ export default tseslint.config(
     },
   },
   {
+    // A preview's Worker entry (preview/entry), plain ESM because it is copied into a built bundle
+    // rather than compiled with it — see preview/wrap-entry.mjs — so the Workers globals it uses
+    // are named here.
+    files: ["preview/entry/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        crypto: "readonly",
+        Headers: "readonly",
+        Request: "readonly",
+        Response: "readonly",
+        TextEncoder: "readonly",
+        URL: "readonly",
+      },
+    },
+  },
+  {
+    // The scripts the preview workflows run with node.
+    files: ["preview/*.mjs"],
+    languageOptions: {
+      globals: { console: "readonly", process: "readonly", URL: "readonly", fetch: "readonly" },
+    },
+  },
+  {
     // The components that render each element are where it is spelled out; everything else
     // here goes through them, as a site does.
     files: ["**/*.astro"],

@@ -1,8 +1,9 @@
 /*
- * Wraps a built preview bundle in preview/entry/preview-entry.mjs, so the
- * Worker puts the browser's hostname back before Astro handles the request.
+ * Wraps a built preview bundle in ./entry/preview-entry.mjs, so the Worker
+ * puts the browser's hostname back before Astro handles the request. Run from
+ * the site's own directory, chapters' or the website's:
  *
- *   CLOUDFLARE_ENV=preview npm run build && node scripts/build-preview-entry.mjs
+ *   CLOUDFLARE_ENV=preview npm run build && node ../../packages/astro/preview/wrap-entry.mjs
  *
  * @astrojs/cloudflare owns the entry: it writes dist/server/entry.mjs and
  * names it in dist/server/wrangler.json, and offers no hook to wrap it. So the
@@ -20,10 +21,10 @@
  * disable, and cannot be made to by running the wrong command.
  */
 import { copyFile, readFile, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-const repoRoot = new URL("../", import.meta.url);
-const serverDir = new URL("dist/server/", repoRoot);
+const here = new URL("./", import.meta.url);
+const serverDir = new URL("dist/server/", pathToFileURL(`${process.cwd()}/`));
 const configPath = new URL("wrangler.json", serverDir);
 
 const ENTRY = "preview-entry.mjs";
@@ -51,8 +52,8 @@ if (config.main !== "entry.mjs") {
   process.exit(1);
 }
 
-await copyFile(new URL("preview/entry/restore.mjs", repoRoot), new URL(RESTORE, serverDir));
-await copyFile(new URL("preview/entry/preview-entry.mjs", repoRoot), new URL(ENTRY, serverDir));
+await copyFile(new URL("entry/restore.mjs", here), new URL(RESTORE, serverDir));
+await copyFile(new URL("entry/preview-entry.mjs", here), new URL(ENTRY, serverDir));
 
 config.main = ENTRY;
 await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`);

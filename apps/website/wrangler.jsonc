@@ -105,8 +105,9 @@
       // `<alias>-<name>.<subdomain>.workers.dev`, and the alias and this name
       // share one 63-character DNS label.
       "name": "website-preview",
-      // No `routes`, so nothing here is reached through a zone. CI uploads a
-      // version per branch and never promotes one; each is reached at its own
+      // No `routes`: CI uploads a version per branch and never promotes one.
+      // Each is reached at `<prefix>www.sortitionusa-previews.dev`, where
+      // chapters' previews router (apps/chapters/preview/router) fetches its
       // alias URL, which is what preview URLs are for.
       "preview_urls": true,
       "d1_databases": [
@@ -117,17 +118,25 @@
         },
       ],
       "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-preview" }],
-      // The same branch's chapters preview: the pull request workflow writes
-      // chapters' alias for the branch in. It exists only if the branch
-      // changes chapters; otherwise these links don't resolve.
+      // The same branch's chapters preview, beside this one on the previews
+      // zone. It exists only if the branch changes chapters; otherwise these
+      // links don't resolve.
       "vars": {
-        "CHAPTER_ORIGIN": "https://REPLACE_WITH_CHAPTERS_PREFIX{slug}.sortitionusa-previews.dev",
+        "CHAPTER_ORIGIN": "https://REPLACE_PER_BRANCH--{slug}.sortitionusa-previews.dev",
         // The wiki has no previews, so a preview's menu links to staging's.
         "WIKI_ORIGIN": "https://wiki.sortitionusa.dev",
-        // The chapters preview's. The website preview itself is on workers.dev, off it, so the
-        // handoff's cookie can't reach it and its account pages can't sign anyone in (README.md,
-        // "CI and previews").
+        // The previews zone, which this preview answers on as `<prefix>www`, so the handoff's
+        // cookie reaches it and its account pages sign in as they do deployed.
         "ROOT_DOMAIN": "sortitionusa-previews.dev",
+        // The branch's hostname prefix, its alias and `--`, which the pull request workflow writes
+        // in: what packages/astro/preview/wrap-entry.mjs reads to know a bundle is a preview, and
+        // what the entry it wraps in checks a forwarded hostname against, with the label below.
+        // The entry also needs the router's PREVIEW_SHARED_SECRET, a secret on this Worker
+        // (README.md, "CI and previews").
+        "PREVIEW_HOST_PREFIX": "REPLACE_PER_BRANCH--",
+        // The one label this preview answers as. Chapters' answers as any of its tenants, so it
+        // sets none.
+        "PREVIEW_HOST_LABEL": "www",
         "DEPLOYMENT": "preview",
         "BOARD_EMAIL": "board@sortitionusa.org",
         "EXECUTIVE_DIRECTOR_EMAIL": "executivedirector@sortitionusa.org",

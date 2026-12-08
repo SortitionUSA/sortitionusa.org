@@ -2,7 +2,7 @@
  * The preview environment's Worker entry: the adapter's own entry, with the
  * request's hostname put back first. See ./restore.mjs.
  *
- * Copied next to the built entry by scripts/build-preview-entry.mjs, which
+ * Copied next to the built entry by ../wrap-entry.mjs, which
  * also points wrangler's `main` at this file — and only ever for the preview
  * environment, so no other deployment contains it.
  */

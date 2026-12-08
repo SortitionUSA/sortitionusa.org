@@ -46,30 +46,35 @@ page renders with its skin and that nothing it loads is missing. Once those
 pass, the shared database deploys to the preview database — the one every
 preview of every project shares (`packages/database/README.md#deploying`) — and
 the preview job builds against it and uploads a version of the Worker in `wrangler.jsonc`'s `preview`
-environment (`website-preview`) under an alias named for the branch, linked from
-the pull request as its `website-preview` deployment:
+environment (`website-preview`) under the branch's alias, linked from the pull
+request as its `website-preview` deployment:
 
 ```
-https://<branch>-website-preview.sortition-usa.workers.dev
+https://<alias>--www.sortitionusa-previews.dev
 ```
 
-A preview links each chapter to the same branch's chapters preview (its
-`CHAPTER_ORIGIN` in `wrangler.jsonc`, which the workflow points at chapters'
-alias for the branch); on a branch that doesn't change chapters there is none,
-and those links don't resolve. The wiki has no previews, so a preview's menu
-links to staging's (`WIKI_ORIGIN`).
-
-The Worker renders `/chapters` from the shared database and serves `/people/`
-from the shared people-media bucket; everything else is the static build.
-Nothing reads the Host header,
-so the workers.dev alias URL is the whole preview, which is why the website has
-nothing like chapters' preview router.
+That is on the previews zone, beside the same branch's chapters preview
+(`<alias>--accounts…`, `<alias>--<slug>…`), so the handoff's cookie reaches it
+and its account pages sign in as they do deployed. chapters' previews router
+(apps/chapters/preview/router) answers the zone and fetches this upload's alias
+URL for `<alias>--www`, which is why the alias is the branch's one alias, the
+same chapters' preview has (`packages/astro/preview/alias.mjs`). The workflow
+wraps the build's entry, as chapters' does, so the Worker answers as the
+hostname the router forwards rather than as workers.dev
+(`packages/astro/preview/wrap-entry.mjs`); opened at its workers.dev alias URL
+directly, a page it renders on request redirects to the zone, while a
+prerendered one is served there as is, off the shared cookie domain. Links to
+chapters go to the same branch's chapters preview (`CHAPTER_ORIGIN`), and
+signing in happens there: each project previews a branch that changes the
+other too, so a branch with one preview has both. The wiki has no
+previews, so a preview's menu links to staging's (`WIKI_ORIGIN`).
 
 `website-preview-teardown.yml` deletes a branch's versions when its pull request
 closes, and `website-preview-sweep.yml` deletes, weekly, every preview with no
-open pull request behind it. Both use `scripts/preview-cleanup.mjs`, a copy of
-chapters' (`apps/chapters/docs/environments.md#when-a-preview-goes-away`
-explains why it calls the REST API and why the newest version survives).
+open pull request behind it. Both use the shared cleanup,
+`packages/astro/preview/cleanup.mjs`
+(`apps/chapters/docs/environments.md#when-a-preview-goes-away` explains why it
+calls the REST API and why the newest version survives).
 
 ### Setting previews up, once
 
@@ -82,8 +87,15 @@ explains why it calls the REST API and why the newest version survives).
    `database-preview`, which needs its own token
    ([packages/database/README.md](../../packages/database/README.md#deploying)).
 2. Run the "Bootstrap environment" workflow for `preview`, which creates the
-   Worker that `versions upload` needs to exist. Having no routes, what it
-   deploys is reached only at `website-preview.sortition-usa.workers.dev`.
+   Worker that `versions upload` needs to exist.
+3. Give the Worker the previews router's shared secret, the one chapters'
+   preview Worker and the router hold (apps/chapters/preview/README.md): without
+   it the entry believes no forwarded hostname, so the preview answers as
+   workers.dev and its forms fail Astro's origin check.
+
+   ```sh
+   printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --env preview
+   ```
 
 A pull request from a fork gets no preview, because GitHub withholds the token
 from a fork's run.
@@ -144,12 +156,12 @@ npx wrangler secret put WIKI_OIDC_CLIENT_SECRET --env staging
 ```
 
 The handoff's one shared cookie is scoped to the root domain, so signing in
-needs this site on it. Locally it is: `npm run dev:all` runs this site and
-chapters together under `sortitionusa.localhost`
-([packages/database's README](../../packages/database/README.md#locally)). A
-preview, on workers.dev, isn't: its `/admin` and `/join` send to the preview's
-accounts host and never come back signed in. apps/chapters' e2e suite runs both
-sites on one test domain, and is where these pages are tested.
+needs this site on it. It is everywhere: locally, `npm run dev:all` runs this
+site and chapters together under `sortitionusa.localhost`
+([packages/database's README](../../packages/database/README.md#locally)), and a
+preview is at `<alias>--www` on the previews zone ("CI and previews", above).
+apps/chapters' e2e suite runs both sites on one test domain, and is where these
+pages are tested.
 
 ## The contact form
 

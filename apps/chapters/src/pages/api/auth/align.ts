@@ -1,7 +1,6 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
-import { issueSsoHandoff } from "@sortitionusa/accounts/auth/sso";
-import { setHandoffNonce } from "@sortitionusa/accounts/auth/handoffNonce";
+import { handoffUrl, ssoUrl } from "@sortitionusa/accounts/auth/chapterHandoff";
 import { safeReturnPath } from "../../../lib/tenant/urls";
 import { destinationFrom, destinationOrigin, handoffTargetOf } from "../../../lib/tenant/destination";
 
@@ -41,7 +40,7 @@ export const GET: APIRoute = async ({ locals, url, cookies, request }) => {
   const ticket = url.searchParams.get("ticket") ?? "";
   const origin = destinationOrigin(destination, locals.origins);
   const back = (params: Record<string, string>) =>
-    redirectTo(`${origin}/api/auth/sso?${new URLSearchParams({ ...params, return: returnPath, ticket })}`);
+    redirectTo(ssoUrl(origin, { ...params, return: returnPath, ticket }));
 
   if (!locals.user) return back({ state: "signed_out" });
 
@@ -49,15 +48,13 @@ export const GET: APIRoute = async ({ locals, url, cookies, request }) => {
   // Alignment made this the whole cross-tenant boundary: before, a handoff
   // began with a deliberate click on a chapter the dashboard had already
   // filtered; now any visit to any chapter's URL asks for one.
-  const issued = await issueSsoHandoff(env.DB, locals.user.id, handoffTargetOf(destination));
-  if (!issued) return back({ state: "denied" });
-
-  setHandoffNonce(
-    cookies,
-    issued.nonce,
-    request.headers.get("host") ?? "",
-    env.ROOT_DOMAIN,
-    issued.hashedToken,
+  const handoff = await handoffUrl(
+    { db: env.DB, cookies, host: request.headers.get("host") ?? "", rootDomain: env.ROOT_DOMAIN },
+    locals.user.id,
+    handoffTargetOf(destination),
+    origin,
+    returnPath,
+    { ticket },
   );
-  return back({ token: issued.token });
+  return handoff ? redirectTo(handoff) : back({ state: "denied" });
 };

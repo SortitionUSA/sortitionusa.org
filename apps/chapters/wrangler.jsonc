@@ -205,14 +205,16 @@
         "ROOT_DOMAIN": "sortitionusa-previews.dev",
         "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
         // Rewritten per branch by the preview workflow before the build, which
-        // is also what tells scripts/build-preview-entry.mjs that a bundle is
+        // is also what tells packages/astro/preview/wrap-entry.mjs that a bundle is
         // a preview at all. A value is kept here so the environment resolves
         // on its own — `wrangler deploy --dry-run` in CI reads it.
         "PREVIEW_HOST_PREFIX": "REPLACE_PER_BRANCH--",
-        // The same branch's website preview, rewritten per branch with the
-        // website's own alias for it. It exists only if the branch changes
-        // something the website builds from; otherwise these links 404.
-        "WEBSITE_ORIGIN": "https://REPLACE_WITH_WEBSITE_ALIAS-website-preview.sortition-usa.workers.dev",
+        // The same branch's website preview, on the previews zone beside this
+        // one's tenants, where the router sends `<prefix>www` to it — so the
+        // handoff's cookie reaches it as it reaches the website deployed. The
+        // prefix is rewritten with the one above. It exists only if the branch
+        // changes something the website builds from; otherwise these links 404.
+        "WEBSITE_ORIGIN": "https://REPLACE_PER_BRANCH--www.sortitionusa-previews.dev",
       },
     },
     "production": {

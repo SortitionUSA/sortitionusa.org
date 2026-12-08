@@ -10,7 +10,9 @@
  * Names this app already gives a meaning. `www` resolves to the root
  * (apps/chapters' src/lib/tenant/resolve.ts), which is the organization's main website
  * (apps/website) — a chapter there would be unreachable, and a record
- * pointing it at us would hand the website's address to a chapter. The accounts
+ * pointing it at us would hand the website's address to a chapter. In a
+ * branch preview, `<alias>--www` is the website's preview, which the previews
+ * router sends to the website's Worker (apps/chapters/preview/router). The accounts
  * host's own label is passed in rather than listed, because it is
  * configuration.
  *

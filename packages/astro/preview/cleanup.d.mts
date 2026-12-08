@@ -1,4 +1,4 @@
-/** Types for ./preview-cleanup.mjs, which is plain ESM so the workflows can
+/** Types for ./cleanup.mjs, which is plain ESM so the workflows can
  * run it with node directly. */
 export interface PreviewVersion {
   id: string;

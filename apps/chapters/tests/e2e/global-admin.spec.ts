@@ -146,7 +146,7 @@ test("an active chapter links to its site and to managing it; a removed one does
   await expect(removed).toContainText("(removed)");
   await expect(removed.locator("a")).toHaveCount(0);
 
-  // The header's name is the way back to the website's own home.
+  // The header names the global admin, and its links are the admin's own.
   const header = page.locator("header.site-header");
   await expect(header).toContainText("Global admin");
   await expect(header.getByRole("link", { name: "Chapter map" })).toHaveCount(0);

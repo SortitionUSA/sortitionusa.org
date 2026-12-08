@@ -22,8 +22,7 @@ const manage = (chapterId: string) => `${accountsOrigin()}/api/handoff/${encodeU
 ---
 
 <Admin title="Dashboard">
-  <Heading level={1}>Chapter map</Heading>
-  <p>Select a state to see its chapter, and manage it from there.</p>
+  <Heading level={1} class="visually-hidden">Dashboard</Heading>
 
   <ChapterDirectory chapters={chapters} manage={manage} />
 

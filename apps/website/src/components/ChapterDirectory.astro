@@ -10,7 +10,10 @@ import { STATE_OUTLINES } from "../lib/statePaths";
 
 interface Props {
   chapters: Chapter[];
-  /** Where a chapter's admin is, for a reader who may manage it: the global admin's dashboard. */
+  /**
+   * Where a chapter's admin is, for a reader who may manage it: the global admin's dashboard,
+   * whose sections leave out what only a visitor is asked, getting involved and sponsoring.
+   */
   manage?: (chapterId: string) => string;
 }
 
@@ -93,7 +96,7 @@ const listed = [
                 ))}
               </ul>
             )}
-            <Heading level={3}>Get involved</Heading>
+            {!manage && <Heading level={3}>Get involved</Heading>}
             {membersOnly && <p>This chapter shares its details with members only.</p>}
             <p>
               <Link href={site}>Visit the chapter's site</Link>
@@ -109,7 +112,7 @@ const listed = [
                 <Button href={manage(id)}>Manage {name}</Button>
               </p>
             )}
-            {level !== "Local Partner" && (
+            {!manage && level !== "Local Partner" && (
               <p>
                 <Button href={`/donate?${new URLSearchParams({ chapter: name })}`}>Sponsor {name}</Button>
               </p>

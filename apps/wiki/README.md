@@ -27,7 +27,7 @@ next `npm run dev` installs a fresh one.
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/index.ts`                | The Worker: redirects HTTP to HTTPS, answers anonymous reads from Cloudflare's cache, and hands every other request to the one container, with its configuration |
 | `Dockerfile`                  | The official `mediawiki` image, without its web installer, with the files below                                                                                  |
-| `scripts/site-skin.mjs`       | The website's header, footer and default skin, as a stylesheet and script the image serves on every page                                                         |
+| `scripts/site-skin.mjs`       | The website's header, footer and default skin, as the stylesheet, HTML and script the image puts in every page                                                   |
 | `container/LocalSettings.php` | The whole configuration; every secret and per-environment value is an environment variable                                                                       |
 | `container/start.sh`          | Installs MediaWiki into an empty database, otherwise runs `update.php` once per new image, beside Apache                                                         |
 | `container/apache.conf`       | `/wiki/<title>` URLs, and the visitor's address from `CF-Connecting-IP`                                                                                          |
@@ -116,29 +116,42 @@ not at all until then.
 
 Every page carries the main website's header band and menu above it and its
 footer band below, after Vector's own footer, and Vector 2022 is restyled in
-the default skin. `scripts/site-skin.mjs` makes a stylesheet and a
-script of what the sites themselves draw from — the skin in `packages/skins`,
-and the menu, footer and skin rendering in `packages/astro`
+the default skin. `scripts/site-skin.mjs` makes them of what the sites
+themselves draw from — the skin in `packages/skins`, and the menu, footer, dot
+colors, HTML escaping and skin rendering in `packages/astro`
 (`src/organization/menu.ts`, `src/organization/footer.ts`,
-`src/skins/files.ts`, `src/skins/default.ts`).
-The Dockerfile runs it, and `container/LocalSettings.php` loads both on every
-page as ResourceLoader modules, sign-in pages included. The menu's and
-footer's links to the website go to the environment's `WEBSITE_ORIGIN`, but for
-the menu's Wiki item, which stays on the wiki, and Join, which goes to sign-up
-on chapters' global host (the environment's `WIKI_OIDC_ISSUER`), so one image
-serves both environments.
+`src/components/portrait.ts`, `src/html.ts`, `src/skins/files.ts`,
+`src/skins/default.ts`). The Dockerfile runs it, and
+`container/LocalSettings.php` puts what it writes in every page, sign-in pages
+included:
 
-So a change to the skin, the default skin, the menu or the footer reaches the wiki with
-its next deploy, and nothing about the look is edited on the wiki itself. The
-image is built from the repository's root to read `packages/`, and the root's
-`.dockerignore` lets in only the files it reads: one more file the script
-imports goes there.
+- the stylesheet, as a ResourceLoader module;
+- the footer's HTML, at the end of `<body>`;
+- the header's HTML, in a script inlined in `<head>` that places it above
+  Vector's header as soon as the browser reads that. No hook writes into the
+  top of `<body>`, so the header can't simply be HTML too; this way it is
+  still there when the page is first drawn, without waiting for
+  ResourceLoader to fetch a module.
 
-The bands appear a moment after the page, once the script runs. Their styles
-copy `packages/astro`'s `layouts/website/Header.astro`, `Footer.astro` and
-`OrganizationFooter.astro`, `components/NavMenu.astro` and `styles/base.css`'s
+Both bands' links to the website go to the environment's `WEBSITE_ORIGIN`,
+which `LocalSettings.php` puts in place of `{website}` as it serves a page,
+but for the menu's Wiki item, which stays on the wiki, and Join, which goes to
+sign-up on chapters' global host (the environment's `WIKI_OIDC_ISSUER`, in
+place of `{chapters}`). So one image serves both environments.
+
+A change to the skin, the default skin, the menu or the footer reaches the
+wiki with its next deploy, and nothing about the look is edited on the wiki
+itself. The image is built from the repository's root to read `packages/`,
+and the root's `.dockerignore` lets in only the files it reads: one more file
+the script imports goes there.
+
+The bands' styles and markup copy `packages/astro`'s
+`layouts/website/Header.astro`, `Footer.astro` and `OrganizationFooter.astro`,
+`components/NavMenu.astro` and `Portrait.astro`, and `styles/base.css`'s
 `.button`, which MediaWiki can't render, so a change to how those look is made
-in the script too.
+in the script too. Two things are the wiki's own, on purpose: space under the
+header, between it and Vector's, and the header unfolding from its top edge
+as the page appears, unless the reader asks for reduced motion.
 
 ## CI and deploys
 

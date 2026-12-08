@@ -102,31 +102,41 @@ if ( $wgEnableEmail ) {
 $wgDefaultSkin = 'vector-2022';
 wfLoadSkin( 'Vector' );
 
-// The main website's header band above every page, and Vector restyled in
-// the default skin: what the Dockerfile builds with scripts/site-skin.mjs.
-// Modules of the image's own rather than MediaWiki:Common.css and .js, so a
-// deploy brings them, and they reach the sign-in pages, which MediaWiki keeps
-// the wiki-editable ones off.
+// The main website's header and footer bands, and Vector restyled in the
+// default skin: what the Dockerfile builds with scripts/site-skin.mjs
+// (README.md, "The site's look"). The image's own rather than
+// MediaWiki:Common.css and .js, so a deploy brings them, and they reach the
+// sign-in pages, which MediaWiki keeps the wiki-editable ones off.
 $siteSkin = '/var/www/site-skin';
 $wgResourceModules['sortitionusa.styles'] = [
 	'localBasePath' => $siteSkin,
 	'styles' => [ 'site.css' ],
 ];
-$wgResourceModules['sortitionusa.header'] = [
-	'localBasePath' => $siteSkin,
-	'scripts' => [ 'site.js' ],
-];
-$websiteOrigin = wikiEnv( 'WEBSITE_ORIGIN' );
-// Chapters' global host, where the menu's Join signs someone up: the same
-// host the wiki signs in at, below.
-$chaptersOrigin = wikiEnv( 'WIKI_OIDC_ISSUER', '' );
-$wgHooks['BeforePageDisplay'][] = static function ( OutputPage $out ) use ( $siteSkin, $websiteOrigin, $chaptersOrigin ) {
+// A band's links to the website go to this environment's, and the menu's Join
+// to chapters' global host, the one the wiki signs in at (below): unset
+// locally, where it signs nobody in. Read as a page is drawn, so a request
+// that draws none doesn't. Escaped for HTML, and in header.js, where the HTML
+// is a JavaScript string, for that string too.
+$siteBand = static function ( string $file ) use ( $siteSkin ): string {
+	$escape = static function ( string $origin ) use ( $file ): string {
+		$html = htmlspecialchars( $origin );
+		return str_ends_with( $file, '.js' )
+			? substr( json_encode( $html, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR ), 1, -1 )
+			: $html;
+	};
+	return strtr( file_get_contents( "$siteSkin/$file" ), [
+		'{website}' => $escape( wikiEnv( 'WEBSITE_ORIGIN' ) ),
+		'{chapters}' => $escape( wikiEnv( 'WIKI_OIDC_ISSUER', '' ) ),
+	] );
+};
+$wgHooks['BeforePageDisplay'][] = static function ( OutputPage $out ) use ( $siteSkin, $siteBand ) {
 	$out->addLink( [ 'rel' => 'preconnect', 'href' => 'https://fonts.gstatic.com', 'crossorigin' => '' ] );
 	$out->addLink( [ 'rel' => 'stylesheet', 'href' => trim( file_get_contents( "$siteSkin/fonts-url" ) ) ] );
 	$out->addModuleStyles( 'sortitionusa.styles' );
-	$out->addModules( 'sortitionusa.header' );
-	$out->addJsConfigVars( 'wgSortitionWebsite', $websiteOrigin );
-	$out->addJsConfigVars( 'wgSortitionChapters', $chaptersOrigin );
+	$out->addHeadItem( 'sortitionusa-header', \MediaWiki\Html\Html::inlineScript( $siteBand( 'header.js' ) ) );
+};
+$wgHooks['SkinAfterBottomScripts'][] = static function ( $skin, &$html ) use ( $siteBand ) {
+	$html .= $siteBand( 'footer.html' );
 };
 
 wfLoadExtensions( [

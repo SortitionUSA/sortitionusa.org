@@ -1,12 +1,22 @@
+import { groupVariable } from "../skins/files.ts";
+
 /**
- * A --dot style for the index-th of a series of dots, cycling through the
- * skin's five color groups, as the logo's dots do. By default in the dark
- * shades, which white sits on: chapters' palette test holds each group's dark
- * shade to 4.5:1 under white text, since a chapter's accent is one. `main`
- * gives the main shades instead, as the Lotty Dot drawings fill their dots.
+ * The color of the index-th of a series of dots, cycling through the skin's
+ * five color groups, as the logo's dots do. By default in the dark shades,
+ * which white sits on: chapters' palette test holds each group's dark shade to
+ * 4.5:1 under white text, since a chapter's accent is one. `main` gives the
+ * main shades instead, as the Lotty Dot drawings fill their dots. As data, for
+ * the wiki (apps/wiki, scripts/site-skin.mjs), which takes the value from the
+ * skin; a page uses dotColor().
  */
+export const dotRef = (index: number, shade: "dark" | "main" = "dark"): [number, "dark" | "base"] => [
+  (index % 5) + 1,
+  shade === "dark" ? "dark" : "base",
+];
+
+/** dotRef() as a --dot style, pointing at the skin's variable. */
 export const dotColor = (index: number, shade: "dark" | "main" = "dark") =>
-  `--dot: var(--color-${(index % 5) + 1}${shade === "dark" ? "-dark" : ""})`;
+  `--dot: var(${groupVariable(...dotRef(index, shade))})`;
 
 /**
  * Which dot a name gets when nothing says which, so a person's dot is the same

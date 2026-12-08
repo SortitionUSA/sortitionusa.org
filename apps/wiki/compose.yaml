@@ -38,7 +38,7 @@ services:
       WIKI_ADMIN_USER: Admin
       WIKI_ADMIN_PASSWORD: local-only-password
       # The website's dev server, as chapters' local configuration has it.
-      WEBSITE_ORIGIN: http://localhost:4322
+      WEBSITE_ORIGIN: http://sortitionusa.localhost:4322
 
 volumes:
   database:

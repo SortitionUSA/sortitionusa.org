@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { shouldAlign } from "@sortitionusa/accounts/auth/alignmentPolicy";
-import { CROSS_HOST_SCHEME, safeReturnPath } from "@sortitionusa/accounts/tenant/returnPath";
+import { crossHostScheme, safeReturnPath } from "@sortitionusa/accounts/tenant/returnPath";
 
 const NOW = 1_700_000_000;
 const HOUR = 3600;
@@ -113,13 +113,24 @@ describe("return paths can't leave the host we resolved", () => {
 });
 
 describe("cross-host URLs", () => {
-  it("are https in every environment, whatever the request claims", () => {
+  it("are https on every root domain but a local one, whatever the request claims", () => {
     // A static-assets binding sits in front of the Worker, and the request
     // that reaches it has been through an internal hop: it arrives as http://
     // even when the browser asked for https. Believing it would email login
     // links over http, break the alignment redirects, and declare a
-    // form-action that blocks our own login POST. Every environment — dev and
-    // test included — is served over https, so this is simply a constant.
-    expect(CROSS_HOST_SCHEME).toBe("https:");
+    // form-action that blocks our own login POST. So the scheme follows the
+    // configured root domain, which only the dev servers' puts under
+    // `.localhost`.
+    for (const root of [
+      "sortitionusa.org",
+      "sortitionusa.dev",
+      "sortitionusa-previews.dev",
+      "sortitionusa.test",
+    ]) {
+      expect(crossHostScheme(root), root).toBe("https:");
+    }
+    expect(crossHostScheme("sortitionusa.localhost")).toBe("http:");
+    // A label merely spelled like it is not under it.
+    expect(crossHostScheme("evil-localhost")).toBe("https:");
   });
 });

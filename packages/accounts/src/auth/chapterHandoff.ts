@@ -1,6 +1,6 @@
 import type { Cookies } from "./cookieOptions";
 import { getChapterById } from "../db/chapters";
-import { issueSsoHandoff } from "./sso";
+import { issueSsoHandoff, type HandoffTarget } from "./sso";
 import { setHandoffNonce } from "./handoffNonce";
 
 /** The request a handoff is minted from, and where it sends the browser. */
@@ -15,8 +15,27 @@ export interface HandoffFrom {
 }
 
 /**
- * Where to send a browser just signed in, or just given a role, to land
- * signed in on a chapter: a handoff minted for it (apps/chapters' docs/auth.md).
+ * Where to send a browser just signed in to land signed in on `origin`, the
+ * site `target` names: a handoff minted for it (apps/chapters' docs/auth.md),
+ * or null when this account may not go there.
+ */
+export async function handoffUrl(
+  from: HandoffFrom,
+  userId: string,
+  target: HandoffTarget,
+  origin: string,
+  path: string,
+): Promise<string | null> {
+  const issued = await issueSsoHandoff(from.db, userId, target);
+  if (!issued) return null;
+
+  setHandoffNonce(from.cookies, issued.nonce, from.host, from.rootDomain, issued.hashedToken);
+  return `${origin}/api/auth/sso?${new URLSearchParams({ token: issued.token, return: path })}`;
+}
+
+/**
+ * handoffUrl, for a chapter: where to send a browser just signed in, or just
+ * given a role, to land signed in on it.
  *
  * The alignment the chapter would perform on its own gets there too, but only
  * for news it hasn't seen, by a stamp a second wide — so not for a role given
@@ -32,12 +51,11 @@ export async function chapterHandoffUrl(
 ): Promise<string | null> {
   const chapter = await getChapterById(from.db, chapterId);
   if (!chapter || chapter.status !== "active") return null;
-
-  const issued = await issueSsoHandoff(from.db, userId, { kind: "chapter", chapterId: chapter.id });
-  if (!issued) return null;
-
-  setHandoffNonce(from.cookies, issued.nonce, from.host, from.rootDomain, issued.hashedToken);
-
-  const origin = from.chapterOrigin(chapter.slug);
-  return `${origin}/api/auth/sso?${new URLSearchParams({ token: issued.token, return: path })}`;
+  return handoffUrl(
+    from,
+    userId,
+    { kind: "chapter", chapterId: chapter.id },
+    from.chapterOrigin(chapter.slug),
+    path,
+  );
 }

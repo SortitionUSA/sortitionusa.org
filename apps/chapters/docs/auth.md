@@ -46,23 +46,27 @@ a stray cookie on one chapter's subdomain is not access to another's.
 
 Every authentication interaction belongs to the accounts host. A chapter's
 `/login` and `/signup` are redirects to `accounts.<root>/login?chapter=<slug>`
-(carrying `return`, and any error), the form posts there, and the browser is
-handed back to the chapter afterwards. `/api/auth/magic-link` and
+(carrying `return`, and any error), and the main website's account pages send
+to `accounts.<root>/login?site=website&return=<path>`. The form posts there,
+and the browser is handed back afterwards. `/api/auth/magic-link` and
 `/api/auth/verify` 404 on a chapter host.
 
-That makes the chapter a query parameter rather than a Host header — the one
-place tenancy isn't derived from the host. It is resolved against the
-`chapters` table immediately, and only the row is used after that, which is
-also what keeps the return leg from being an open redirect: the origin is
-rebuilt from the row's own slug, and the path goes through `safeReturnPath`
-(`lib/tenant/urls.ts`).
+That makes the destination a query parameter rather than a Host header — the
+one place tenancy isn't derived from the host. It is resolved immediately
+(`lib/tenant/destination.ts`): a slug against the `chapters` table, and
+`website` to the one origin the environment names. Only what it resolves to is
+used after that, which is also what keeps the return leg from being an open
+redirect: the origin is rebuilt from the row's own slug or the environment,
+and the path goes through `safeReturnPath` (`lib/tenant/urls.ts`).
 
-The chapter to come back to has to survive the email round trip — a link is
-often opened on another device — so it is recorded on the token row
-(`magic_link_tokens.return_chapter_id`), not in a cookie.
+Where to come back to has to survive the email round trip — a link is often
+opened on another device — so it is recorded on the token row, not in a
+cookie: `return_chapter_id` (migration 0005) or `return_site` (0029) for the
+site, and `return_path` for the page on it.
 
 1. `POST /api/auth/magic-link` with an email and a purpose (`login` or
-   `signup`), plus the chapter slug when one started the flow.
+   `signup`), plus the destination (`chapter` or `site`) and `return` path
+   when one started the flow.
 2. `requestMagicLink` normalizes the address and returns **quietly** — sending
    nothing — when the account doesn't exist (for `login`), when the address is
    throttled (3 unconsumed tokens in 15 minutes), or when Resend errors. The
@@ -75,17 +79,16 @@ often opened on another device — so it is recorded on the token row
    leaves the token unconsumed; the session is created by the POST from that
    page.
 5. That POST establishes the session on the accounts host, stamps the hint, and
-   mints a handoff to the chapter the flow started from — the same round trip
-   alignment would have made a moment later.
+   mints a handoff to the chapter or website the flow started from, returning
+   to its page — one hop, where alignment would have made the same round trip
+   a moment later. A sign-up is handed to the website's `/join` the same way.
 
 A login can also start on the accounts host itself and need to come back to a
 page there: the wiki's sign-in request, below, sends a visitor who isn't
-signed in to `/login?return=<path>`. The path goes through the form to the
-token's `return_path` (migration 0017) — on the token for the same reason as
-the chapter, since the link may be opened on another device — and the POST
-above redirects to it when there is no chapter to hand off to. It is checked
-with `safeReturnPath` when it is stored and again when it is followed, so the
-most it can name is another page of ours.
+signed in to `/login?return=<path>`, with no destination, and the POST above
+redirects to the path. Whichever site it names, the path is checked with
+`safeReturnPath` when it is stored and again when it is followed, so the most
+it can name is another page of ours.
 
 ### Why the confirmation step exists
 
@@ -759,5 +762,12 @@ Worker:
 - Magic-link tokens are written to `dev_magic_link_debug` instead of being
   emailed, and read back via `GET /api/test/last-token`. That route 404s
   unconditionally when the flag is unset.
-  Nothing else varies by environment: the dev and test servers run https and set
-  the same cookies, with the same names and attributes, that a deployment does.
+
+Without the flag, the local environment (`DEPLOYMENT` "local", the top level
+of `wrangler.jsonc`, which nothing deploys) prints each link in the dev
+server's output instead of emailing it.
+
+Nothing else varies by environment: the dev and test servers set the same
+cookies, with the same names and attributes, that a deployment does — over
+https, or on the dev servers' `sortitionusa.localhost`, over http, which
+browsers treat as secure (`crossHostScheme`).

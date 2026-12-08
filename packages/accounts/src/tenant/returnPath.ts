@@ -52,17 +52,23 @@ export function safeReturnPath(raw: string | null | undefined): string {
 }
 
 /**
- * The scheme to build cross-tenant URLs with — always https, including the
- * dev and test servers, which is why cookies can be unconditionally `Secure`
- * and carry `__Host-` / `__Secure-` prefixes (see auth/cookieOptions.ts).
+ * The scheme to build cross-tenant URLs with: https, except on a local root
+ * domain under `.localhost` (`sortitionusa.localhost`, the dev servers'), where
+ * it is http. Either way, cookies can be unconditionally `Secure` and carry
+ * `__Host-` / `__Secure-` prefixes (see auth/cookieOptions.ts): browsers count
+ * `*.localhost` as a secure context and keep such cookies over http there —
+ * Chrome and Firefox do; Safari doesn't, so local sign-in needs one of those.
  *
- * A constant rather than a read of the incoming request, because that request
- * is not to be believed: with a static-assets binding in front of the Worker,
- * what reaches it has been through an internal hop and arrives as `http://`
- * even when the browser asked for https. Trusting it would emit http://
- * redirects to a browser that came in over https, put http:// links in login
- * emails, and — worst — declare a `form-action` of `http://*.<root>`, which
- * would then block the login POST's own redirect to the https tenant it
- * targets.
+ * Read from the configured root domain rather than the incoming request,
+ * because that request is not to be believed: with a static-assets binding in
+ * front of the Worker, what reaches it has been through an internal hop and
+ * arrives as `http://` even when the browser asked for https. Trusting it
+ * would emit http:// redirects to a browser that came in over https, put
+ * http:// links in login emails, and — worst — declare a `form-action` of
+ * `http://*.<root>`, which would then block the login POST's own redirect to
+ * the https tenant it targets. No deployment's root domain can be under
+ * `.localhost`, which no DNS answers for.
  */
-export const CROSS_HOST_SCHEME = "https:";
+export function crossHostScheme(rootDomain: string): "https:" | "http:" {
+  return rootDomain.toLowerCase().endsWith(".localhost") ? "http:" : "https:";
+}

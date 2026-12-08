@@ -1,3 +1,4 @@
+import type { WEBSITE_SITE } from "../auth/sso";
 export type ChapterVisibility = "public" | "members_only";
 export type ChapterStatus = "active" | "removed";
 
@@ -133,7 +134,9 @@ export interface MagicLinkTokenRow {
   chapter_id: string | null;
   /** Where to hand the browser back to after verifying — see migration 0005. */
   return_chapter_id: string | null;
-  /** A page on the accounts host to come back to, for a login started there — see migration 0017. */
+  /** `website` to hand the browser back to the main website instead — see migration 0029. */
+  return_site: typeof WEBSITE_SITE | null;
+  /** The page to come back to, on whichever site the two above name, else the accounts host's — see migrations 0017 and 0029. */
   return_path: string | null;
   /** For a signup, whether its form asked to be sent news — see migration 0024. */
   accepts_marketing: 0 | 1;

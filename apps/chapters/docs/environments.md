@@ -403,9 +403,10 @@ No Cloudflare account needed — D1 and R2 are emulated by Miniflare.
 ```bash
 nvm use                            # Node from .nvmrc
 npm install
-npm run db:migrate:local           # applies migrations to .wrangler/state
+npm run db:migrate:local           # applies migrations to the local database (packages/database)
 npm run media:seed:local           # the leadership photos 0025 gives linked accounts
 npm run dev                        # astro dev with real bindings via Miniflare
+npm run dev:all                    # and the website's beside it, signing in across both
 ```
 
 `npm run preview` builds and serves through `wrangler dev`, which is closer to
@@ -416,8 +417,11 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Chapter routing in local dev falls back to the leftmost hostname label, so
-`dc.localhost:4321` resolves to the `dc` chapter. The e2e suite instead sends an
+Locally the root domain is `sortitionusa.localhost`, so
+`dc.sortitionusa.localhost:4321` is the `dc` chapter, and every site shares a
+cookie domain, as deployed (packages/database's README, "Locally"). Off it,
+routing falls back to the leftmost hostname label: `dc.localhost:4321` is the
+`dc` chapter too, but can't sign in across hosts. The e2e suite instead sends an
 `X-Dev-Chapter-Slug` header, gated behind `ENABLE_DEV_TENANT_HEADER`, which is
 not set in `wrangler.jsonc` and so is inert in every deployed environment.
 

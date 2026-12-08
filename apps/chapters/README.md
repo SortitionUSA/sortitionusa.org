@@ -64,24 +64,34 @@ by Miniflare.
 ```bash
 nvm use                    # Node from .nvmrc
 npm install
-npm run db:migrate:local   # applies migrations into .wrangler/state
+npm run db:migrate:local   # applies migrations to the local database, shared with the website
 npm run media:seed:local   # the leadership photos 0025 gives linked accounts
-npm run dev                # http://localhost:4321
+npm run dev                # http://accounts.sortitionusa.localhost:4321
+npm run dev:all            # this and the website together (below)
 ```
 
-Chapter routing locally falls back to the leftmost hostname label, so
-`http://dc.localhost:4321` resolves to the `dc` chapter and
-`http://accounts.localhost:4321` to the accounts host. The database starts
-empty; the fastest way to get something to look at is the e2e seed:
+Locally every site sits under one root domain, `sortitionusa.localhost`, which
+browsers resolve to this machine for every subdomain: `dc.sortitionusa.localhost:4321`
+is the `dc` chapter and `accounts.sortitionusa.localhost:4321` the accounts host.
+`npm run dev:all` runs the website beside it, at `sortitionusa.localhost:4322`,
+against the same local database, so signing in works across all of them as it
+does deployed ([packages/database's README](../../packages/database/README.md#locally)).
+Use Chrome or Firefox.
+
+The database starts empty; the fastest way to get something to look at is the
+e2e seed:
 
 ```bash
-npx wrangler d1 execute DB --local --file=./tests/e2e/seed.sql
+npx wrangler d1 execute DB --local --persist-to ../../packages/database/.wrangler/state \
+  --file=./tests/e2e/seed.sql
 ```
 
 That creates three chapters (`dc`, `nyc`, `sf`) and users including
-`admin@example.com` (DC admin) and `global@example.com` (global admin). Since
-no email provider is configured locally, complete a login by reading the token
-back from the dev-only route the tests use:
+`admin@example.com` (DC admin) and `global@example.com` (global admin). No
+email is sent locally: the dev server prints each sign-in link in its output
+instead, for you to open.
+
+The e2e suite reads its links back from a dev-only route instead:
 
 ```
 GET /api/test/last-token?email=admin@example.com&purpose=login
@@ -96,6 +106,7 @@ in any deployed environment.
 | Command                     | What it does                                                                |
 | --------------------------- | --------------------------------------------------------------------------- |
 | `npm run dev`               | Astro dev server with real bindings via Miniflare                           |
+| `npm run dev:all`           | This dev server and the website's together, signing in across both          |
 | `npm run preview`           | Build, then serve through `wrangler dev` (closer to prod)                   |
 | `npm run db:migrate:local`  | Apply migrations to the local Miniflare D1                                  |
 | `npm run media:seed:local`  | Fill the local people-media bucket from `packages/database/media`           |

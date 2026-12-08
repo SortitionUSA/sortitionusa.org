@@ -21,7 +21,7 @@ async function expireRow(table: string, id: string): Promise<void> {
 
 describe("expiry is enforced against SQLite's clock", () => {
   it("rejects an expired magic link token", async () => {
-    await createMagicLinkToken(env.DB, "hashed-magic", "user@example.com", "login", null, null, null);
+    await createMagicLinkToken(env.DB, "hashed-magic", "user@example.com", "login", null, null, null, null);
     await expireRow("magic_link_tokens", "hashed-magic");
 
     expect(await consumeMagicLinkToken(env.DB, "hashed-magic")).toBeNull();
@@ -34,7 +34,7 @@ describe("expiry is enforced against SQLite's clock", () => {
   const SQLITE_DATETIME = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
   it("writes magic link expiry in SQLite's datetime format", async () => {
-    await createMagicLinkToken(env.DB, "hashed-fmt", "user2@example.com", "login", null, null, null);
+    await createMagicLinkToken(env.DB, "hashed-fmt", "user2@example.com", "login", null, null, null, null);
     const row = await env.DB.prepare(
       "SELECT expires_at, expires_at > datetime('now') AS still_valid FROM magic_link_tokens WHERE id = ?",
     )
@@ -98,7 +98,7 @@ describe("expiry is enforced against SQLite's clock", () => {
 
 describe("single-use tokens are claimed atomically", () => {
   it("only one of two concurrent magic-link redemptions succeeds", async () => {
-    await createMagicLinkToken(env.DB, "hashed-race", "race@example.com", "login", null, null, null);
+    await createMagicLinkToken(env.DB, "hashed-race", "race@example.com", "login", null, null, null, null);
 
     const results = await Promise.all([
       consumeMagicLinkToken(env.DB, "hashed-race"),

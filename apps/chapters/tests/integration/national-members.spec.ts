@@ -215,6 +215,7 @@ describe("the block a revocation leaves", () => {
       null,
       null,
       null,
+      null,
     );
 
     await revokeMembership(env.DB, user.id, user.id);
@@ -275,7 +276,7 @@ describe("the block a revocation leaves", () => {
 describe("becoming a member, the step after a sign-up", () => {
   async function signedUp(email: string, chapterId: string | null) {
     const raw = generateToken();
-    await createMagicLinkToken(env.DB, await hashToken(raw), email, "signup", chapterId, null, null);
+    await createMagicLinkToken(env.DB, await hashToken(raw), email, "signup", chapterId, null, null, null);
     const result = await verifyMagicLink(env.DB, raw);
     if (result.outcome !== "signed_up") throw new Error(`expected a sign-up, got ${result.outcome}`);
     return result;

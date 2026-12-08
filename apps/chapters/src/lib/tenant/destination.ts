@@ -1,6 +1,6 @@
-import { getChapterBySlug } from "@sortitionusa/accounts/db/chapters";
+import { getChapterById, getChapterBySlug } from "@sortitionusa/accounts/db/chapters";
 import { WEBSITE_DESTINATION, WEBSITE_SITE, type HandoffTarget } from "@sortitionusa/accounts/auth/sso";
-import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import type { ChapterRow, MagicLinkTokenRow } from "@sortitionusa/accounts/db/types";
 import type { TenantOrigins } from "./urls";
 
 /**
@@ -20,6 +20,19 @@ export async function destinationFrom(db: D1Database, params: URLSearchParams): 
   if (params.get("site") === WEBSITE_SITE) return { kind: "website" };
   const slug = params.get("chapter");
   const chapter = slug ? await getChapterBySlug(db, slug) : null;
+  return chapter && chapter.status === "active" ? { kind: "chapter", chapter } : null;
+}
+
+/**
+ * The destination a magic link recorded (api/auth/magic-link.ts): the website,
+ * or a chapter that is still active, by its id. None names the accounts host.
+ */
+export async function recordedDestination(
+  db: D1Database,
+  recorded: { returnSite: MagicLinkTokenRow["return_site"]; returnChapterId: string | null },
+): Promise<Destination | null> {
+  if (recorded.returnSite === WEBSITE_SITE) return { kind: "website" };
+  const chapter = recorded.returnChapterId ? await getChapterById(db, recorded.returnChapterId) : null;
   return chapter && chapter.status === "active" ? { kind: "chapter", chapter } : null;
 }
 

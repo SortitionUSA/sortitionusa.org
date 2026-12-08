@@ -90,14 +90,14 @@ describe("the origins a page links to", () => {
     expect(origins.website()).toBe(WEBSITE);
   });
 
-  // The dev server puts every tenant on one non-default port. The scheme
-  // stays https regardless — see CROSS_HOST_SCHEME.
+  // The dev server puts every tenant on one non-default port, over http on its
+  // root under `.localhost` — see crossHostScheme.
   it("keeps the port the request came in on", () => {
-    const origins = tenantOrigins(new URL("http://dc.localhost:4321/"), {
-      rootDomain: "localhost",
+    const origins = tenantOrigins(new URL("http://dc.sortitionusa.localhost:4321/"), {
+      rootDomain: "sortitionusa.localhost",
       globalSubdomain: "accounts",
       website: WEBSITE,
     });
-    expect(origins.global()).toBe("https://accounts.localhost:4321");
+    expect(origins.global()).toBe("http://accounts.sortitionusa.localhost:4321");
   });
 });

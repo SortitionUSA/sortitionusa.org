@@ -374,6 +374,7 @@ describe("coming back to the accounts host after logging in", () => {
       "login",
       null,
       null,
+      null,
       "//evil.example/x",
     );
     expect((await verify(raw)).headers.get("location")).toBe("/");

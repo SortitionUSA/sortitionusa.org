@@ -31,15 +31,15 @@
     // setting because a preview's chapters aren't at a root domain, and vars
     // don't inherit, so each environment names it. Locally, chapters' dev
     // server.
-    "CHAPTER_ORIGIN": "http://{slug}.localhost:4321",
+    "CHAPTER_ORIGIN": "http://{slug}.sortitionusa.localhost:4321",
     // Where the wiki is, for the menu's link to it (build-vars.mjs reads it
     // into the build too). Locally, the wiki's `npm run dev`.
     "WIKI_ORIGIN": "http://localhost:8080",
     // The domain the accounts host and the chapters are subdomains of, as chapters' own
     // ROOT_DOMAIN: what the handoff that signs someone in here scopes its one shared cookie to
-    // (packages/accounts' auth/handoffNonce.ts). The site serves its bare name. Locally it is
-    // off it, on localhost, where the cookie stays host-only.
-    "ROOT_DOMAIN": "sortitionusa.org",
+    // (packages/accounts' auth/handoffNonce.ts). The site serves its bare name: locally,
+    // sortitionusa.localhost:4322, beside chapters' dev server (apps/chapters' wrangler.jsonc).
+    "ROOT_DOMAIN": "sortitionusa.localhost",
     // Which environment this is: production alone reaches Squarespace with no fallback when
     // becoming a member updates someone's mailing-list contact (packages/accounts'
     // squarespace/contacts.ts). The same values as chapters'.

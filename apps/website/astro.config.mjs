@@ -35,6 +35,9 @@ export default defineConfig({
     // The pages built ahead read the database through the wrangler CLI (src/lib/database.ts),
     // which needs Node rather than workerd.
     prerenderEnvironment: "node",
+    // The local copy of the shared database and people-media bucket, which chapters' dev server
+    // reads and writes too (src/lib/database.ts).
+    persistState: { path: "../../packages/database/.wrangler/state" },
   }),
   // Astro's sessions go unused: the account pages sign in with packages/accounts' own
   // (src/middleware.ts), and the adapter would otherwise bind a KV namespace for them and have

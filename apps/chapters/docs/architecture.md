@@ -27,10 +27,11 @@ visitor isn't on. The resolver used to read the leftmost label of any hostname
 as a slug, which meant `dc.<anything>` served the DC chapter.
 
 `ROOT_DOMAIN` and `GLOBAL_ADMIN_SUBDOMAIN` are wrangler vars, so the same code
-serves `sortitionusa.org`, `sortitionusa.dev` and `localhost`. `localhost` is
-the one carve-out from the rule above — the leftmost label still stands in for
-a subdomain there, which is what makes `dc.localhost:4321` work in development,
-and no deployed hostname can end in `.localhost`.
+serves `sortitionusa.org`, `sortitionusa.dev` and, in development,
+`sortitionusa.localhost`. `localhost` is the one carve-out from the rule above —
+off the root domain, the leftmost label still stands in for a subdomain there,
+which is what makes `dc.localhost:4321` work too, and no deployed hostname can
+end in `.localhost`.
 
 The apex (`sortitionusa.org`) is deliberately **not** routed to this Worker —
 it is the main website ([apps/website](../../website/)). See the route patterns in

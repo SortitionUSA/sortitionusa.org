@@ -37,7 +37,7 @@ describe("a chapter read from the database", () => {
     const chapter = chapterFromRow(row);
     expect(chapter.level).toBe("Leading");
     expect(chapter.state).toBe("DC");
-    expect(chapter.site).toBe("http://dc.localhost:4321");
+    expect(chapter.site).toBe("http://dc.sortitionusa.localhost:4321");
     expect(chapter.goal).toBe("Local meetups");
   });
 
@@ -132,7 +132,7 @@ describe("a chapter read from the database", () => {
       links: JSON.stringify([{ kind: "signal", url: "https://signal.group/#x", membersOnly: false }]),
     });
     expect(chapter).toMatchObject({ membersOnly: true, goal: "", cochairs: [], links: [] });
-    expect(chapter.site).toBe("http://dc.localhost:4321");
+    expect(chapter.site).toBe("http://dc.sortitionusa.localhost:4321");
   });
 });
 
@@ -159,7 +159,7 @@ describe("the level a state is shaded with", () => {
 
 describe("joining Sortition USA from the menu", () => {
   it("goes to the sign-up on chapters' accounts host", () => {
-    expect(nationalSignupUrl()).toBe("http://accounts.localhost:4321/signup");
+    expect(nationalSignupUrl()).toBe("http://accounts.sortitionusa.localhost:4321/signup");
   });
 
   it("names the subdomain chapters actually serves it on, in every environment", () => {

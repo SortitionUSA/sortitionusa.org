@@ -79,13 +79,19 @@
     // formatFromHeader() in packages/astro/src/email/send.ts, which is what lets the
     // parenthesised suffix survive.
     "RESEND_FROM_NAME": "Sortition USA (local)",
-    "ROOT_DOMAIN": "sortitionusa.org",
+    // Locally, a root under `.localhost`, which browsers resolve to this
+    // machine for every subdomain and count as a secure context: the dev
+    // servers answer `accounts.sortitionusa.localhost:4321`,
+    // `dc.sortitionusa.localhost:4321` and the website's
+    // `sortitionusa.localhost:4322`, which share a cookie domain, as deployed
+    // ones do (packages/database's README, "Locally").
+    "ROOT_DOMAIN": "sortitionusa.localhost",
     "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
     // Where the main website (apps/website) is, for every link to it — the
     // chapter map above all. Its own setting rather than derived from
     // ROOT_DOMAIN, because the website isn't always there: see each
     // environment's. Locally, the website's dev server.
-    "WEBSITE_ORIGIN": "http://localhost:4322",
+    "WEBSITE_ORIGIN": "http://sortitionusa.localhost:4322",
   },
 
   // The top-level config above is the *local* environment: `npm run dev`,

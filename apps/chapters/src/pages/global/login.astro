@@ -37,17 +37,20 @@ if (Astro.locals.user && destination && !error) {
   return Astro.redirect(`/api/auth/align?${params}`, 302);
 }
 
-// A path to come back to on this host rides along in the form, to be recorded
-// on the emailed link (api/auth/magic-link.ts): a page here, such as the wiki's
-// sign-in request, or one of the website's, which this host sends on to it
-// (src/middleware.ts). A chapter's path goes back by the chapter instead.
-const globalReturnPath = destination?.kind !== "chapter" && returnPath !== "/" ? returnPath : null;
+// Where to come back to rides along in the form, to be recorded on the emailed
+// link (api/auth/magic-link.ts), so following it lands there in one handoff:
+// a page of the chapter's or the website's, or with no destination, one here,
+// such as the wiki's sign-in request.
+const returnTo = {
+  ...(destination && destinationParams(destination)),
+  ...(returnPath !== "/" && { return: returnPath }),
+};
 
-// Already signed in and heading for a page here: go straight there. Not for
-// the website, which aligns above, unless its handoff just failed, when
+// Already signed in and heading for a page here: go straight there. Not for a
+// destination, which aligns above, unless its handoff just failed, when
 // sending the visitor on would put them straight back into it.
-if (Astro.locals.user && globalReturnPath && !destination) {
-  return Astro.redirect(globalReturnPath, 302);
+if (Astro.locals.user && !destination && returnPath !== "/") {
+  return Astro.redirect(returnPath, 302);
 }
 
 // The address this browser last logged in as goes into the page body, so the
@@ -100,8 +103,7 @@ const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log i
       style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;"
     >
       <input type="hidden" name="purpose" value="login" />
-      {activeChapter && <input type="hidden" name="chapter" value={activeChapter.slug} />}
-      {globalReturnPath && <input type="hidden" name="return" value={globalReturnPath} />}
+      {Object.entries(returnTo).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
       <Field label="Email address" for="email">
         <TextInput id="email" name="email" type="email" required autocomplete="email" value={email ?? ""} />
       </Field>

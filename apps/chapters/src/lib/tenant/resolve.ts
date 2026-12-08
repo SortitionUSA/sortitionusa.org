@@ -69,7 +69,7 @@ export function tenantSlug(host: string, rootDomain: string, previewPrefix = "")
   } else if (hostname.endsWith(`.${rootLower}`)) {
     label = hostname.slice(0, -(rootLower.length + 1));
   } else if (isLoopbackHost(hostname)) {
-    // Local dev runs off the root domain entirely — `dc.localhost:4321` — so
+    // A dev server reached off its root domain — `dc.localhost:4321` — where
     // the leftmost label stands in for the subdomain. See the README.
     label = hostname.split(".")[0] ?? "";
   } else {

@@ -5,9 +5,15 @@ import { accountSwitchPrompt } from "@sortitionusa/accounts/auth/accountSwitch";
 import { rememberedEmail } from "@sortitionusa/accounts/auth/rememberedBrowser";
 import { establishSession } from "@sortitionusa/accounts/auth/session";
 import { stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
-import { chapterHandoffUrl } from "@sortitionusa/accounts/auth/chapterHandoff";
+import { handoffUrl, type HandoffFrom } from "@sortitionusa/accounts/auth/chapterHandoff";
 import { getChapterById } from "@sortitionusa/accounts/db/chapters";
 import { safeReturnPath, tenantCspSource } from "../../../lib/tenant/urls";
+import {
+  destinationOrigin,
+  handoffTargetOf,
+  recordedDestination,
+  type Destination,
+} from "../../../lib/tenant/destination";
 import { syncContactLater } from "@sortitionusa/accounts/squarespace/contacts";
 
 function redirectTo(path: string): Response {
@@ -28,37 +34,49 @@ async function completeVerification(context: APIContext, token: string): Promise
   // Every chapter learns about this login by comparing against this stamp.
   stampGlobalAuthEvent(cookies, host, env.ROOT_DOMAIN);
 
+  const from: HandoffFrom = {
+    db,
+    cookies,
+    host,
+    rootDomain: env.ROOT_DOMAIN,
+    chapterOrigin: context.locals.origins.chapter,
+  };
+  // Where to send the browser to land signed in on `destination`, at `path`.
+  const handOff = (destination: Destination, path: string) =>
+    handoffUrl(
+      from,
+      result.user.id,
+      handoffTargetOf(destination),
+      destinationOrigin(destination, context.locals.origins),
+      path,
+    );
+
   // A sign-up proves an address and nothing more: becoming a member is the
-  // next step, on the main website, with the chapter it started from. The
-  // website aligns with this host on arrival, against the stamp just written,
-  // and so is signed in by the time /join renders.
+  // next step, on the main website, with the chapter it started from. Handed
+  // over signed in, rather than left to the website's alignment, which would
+  // take another round trip through here to get there.
   if (result.outcome === "signed_up") {
     // A confirmed address joins the mailing list, named or not.
     syncContactLater(context.locals.cfContext, env, result.user.id, {
       acceptsMarketing: result.acceptsMarketing,
     });
     const chapter = result.chapterId ? await getChapterById(db, result.chapterId) : null;
-    const query = chapter ? `?${new URLSearchParams({ chapter: chapter.slug })}` : "";
-    return redirectTo(`${context.locals.origins.website()}/join${query}`);
-  }
-
-  if (result.returnChapterId) {
-    const handoff = await chapterHandoffUrl(
-      { db, cookies, host, rootDomain: env.ROOT_DOMAIN, chapterOrigin: context.locals.origins.chapter },
-      result.user.id,
-      result.returnChapterId,
-      "/",
+    const join = `/join${chapter ? `?${new URLSearchParams({ chapter: chapter.slug })}` : ""}`;
+    return redirectTo(
+      (await handOff({ kind: "website" }, join)) ?? `${context.locals.origins.website()}${join}`,
     );
-    if (handoff) return redirectTo(handoff);
   }
 
-  // A login started here comes back to the page that started it. Checked
-  // again on the way out, so a row written by anything else still can't
-  // name more than a path of ours.
-  if (result.returnPath) {
-    return redirectTo(safeReturnPath(result.returnPath));
-  }
-  return redirectTo("/");
+  // A login comes back to the page that started it, on the site that started
+  // it. The path is checked again on the way out, so a row written by
+  // anything else still can't name more than a page of ours.
+  const returnPath = safeReturnPath(result.returnPath);
+  const destination = await recordedDestination(db, result);
+  const handoff = destination && (await handOff(destination, returnPath));
+  if (handoff) return redirectTo(handoff);
+  // A chapter's or the website's path means nothing here; one that has gone
+  // away, or that this account may not enter, leaves the visitor at home.
+  return redirectTo(result.returnSite || result.returnChapterId ? "/" : returnPath);
 }
 
 /**

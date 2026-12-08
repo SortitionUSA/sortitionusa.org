@@ -12,9 +12,10 @@ Needs Node 26.8.1 (see `.nvmrc`), the same as chapters. Run commands from this d
 ```sh
 nvm use
 npm install
-npm run db:migrate:local  # the local D1 the site reads people and chapters from; again after a migration
+npm run db:migrate:local  # the local D1 the site reads people and chapters from, shared with chapters; again after a migration
 npm run db:seed:local     # optional: sample chapters, from the Google Sheet the site used to read
-npm run dev      # localhost:4322, beside chapters on 4321
+npm run dev      # sortitionusa.localhost:4322
+npm run dev:all  # this and chapters together, signing in across both (below)
 npm run build    # outputs to dist/
 npm run preview  # build, then serve dist/ through wrangler, as a preview does
 npm run ci       # lint, typecheck, unit tests and build, as CI does
@@ -143,9 +144,11 @@ npx wrangler secret put WIKI_OIDC_CLIENT_SECRET --env staging
 ```
 
 The handoff's one shared cookie is scoped to the root domain, so signing in
-needs this site on it. A preview, on workers.dev, can't: its `/admin` and
-`/join` send to the preview's accounts host and never come back signed in.
-`npm run dev`, on `localhost`, is the same. apps/chapters' e2e suite runs both
+needs this site on it. Locally it is: `npm run dev:all` runs this site and
+chapters together under `sortitionusa.localhost`
+([packages/database's README](../../packages/database/README.md#locally)). A
+preview, on workers.dev, isn't: its `/admin` and `/join` send to the preview's
+accounts host and never come back signed in. apps/chapters' e2e suite runs both
 sites on one test domain, and is where these pages are tested.
 
 ## The contact form

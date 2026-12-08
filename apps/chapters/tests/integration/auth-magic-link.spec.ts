@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { seedChapter } from "../helpers/seed";
+import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { fakeContext, createCookieJar } from "../helpers/fakeContext";
 import { POST as requestMagicLinkRoute } from "../../src/pages/api/auth/magic-link";
 import { GET as verifyRoute, POST as verifyConfirmRoute } from "../../src/pages/api/auth/verify";
@@ -18,6 +18,25 @@ import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
  * global tenant, and the chapter is named rather than implied by the Host.
  */
 const GLOBAL = { kind: "global" as const };
+
+/** Where a handoff URL sends the browser, and the page it returns to there. */
+function handoffTo(location: string | null): { origin: string; path: string; return: string | null } {
+  const url = new URL(location ?? "");
+  return { origin: url.origin, path: url.pathname, return: url.searchParams.get("return") };
+}
+
+/** The token the dev-only route captured for an address, in place of an email. */
+async function lastToken(email: string, purpose: "login" | "signup"): Promise<string> {
+  const res = await lastTokenRoute(
+    fakeContext({
+      request: new Request(
+        `https://accounts.sortitionusa.org/api/test/last-token?${new URLSearchParams({ email, purpose })}`,
+      ),
+      tenant: GLOBAL,
+    }) as never,
+  );
+  return (await res.json<{ token: string }>()).token;
+}
 
 function formRequest(url: string, fields: Record<string, string>): Request {
   return new Request(url, {
@@ -109,9 +128,13 @@ describe("magic link auth flow", () => {
     expect(cookies.writes.some((w) => w.name === SSO_HINT_COOKIE && !w.deleted)).toBe(true);
 
     // Not a member of anything yet: becoming one is the website's /join (its
-    // local WEBSITE_ORIGIN in wrangler.jsonc), which carries the
-    // chapter it started from.
-    expect(verifyRes.headers.get("location")).toBe("http://localhost:4322/join?chapter=dc");
+    // local WEBSITE_ORIGIN in wrangler.jsonc), which carries the chapter it
+    // started from. Handed over signed in, in one hop.
+    expect(handoffTo(verifyRes.headers.get("location"))).toEqual({
+      origin: "http://localhost:4322",
+      path: "/api/auth/sso",
+      return: "/join?chapter=dc",
+    });
     const user = await getUserByEmail(env.DB, "new@example.com");
     expect(await getUserRoles(env.DB, user!.id)).toEqual([]);
 
@@ -157,11 +180,65 @@ describe("magic link auth flow", () => {
       }) as never,
     );
     expect(verifyRes.status).toBe(302);
-    expect(verifyRes.headers.get("location")).toBe("http://localhost:4322/join");
+    expect(handoffTo(verifyRes.headers.get("location"))).toEqual({
+      origin: "http://localhost:4322",
+      path: "/api/auth/sso",
+      return: "/join",
+    });
     expect(cookies.writes.some((w) => w.name === SESSION_COOKIE_NAME && !w.deleted)).toBe(true);
 
     const user = await getUserByEmail(env.DB, "national-signup@example.com");
     expect(isNationalMember(await getUserRoles(env.DB, user!.id))).toBe(false);
+  });
+
+  it("a login comes back to the page it started from, on the site it started from, in one handoff", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "dc-return", displayName: "DC Return" });
+    const user = await seedUser(env.DB, "returning@example.com");
+    await seedRole(env.DB, user.id, chapter.id, "member");
+
+    const login = async (fields: Record<string, string>) => {
+      const sent = await requestMagicLinkRoute(
+        fakeContext({
+          request: formRequest("https://accounts.sortitionusa.org/api/auth/magic-link", {
+            email: user.email,
+            purpose: "login",
+            ...fields,
+          }),
+          tenant: GLOBAL,
+        }) as never,
+      );
+      const token = await lastToken(user.email, "login");
+      const verified = await verifyConfirmRoute(
+        fakeContext({
+          request: formRequest("https://accounts.sortitionusa.org/api/auth/verify", { token }),
+          tenant: GLOBAL,
+          cookies: createCookieJar(),
+        }) as never,
+      );
+      return { sent: sent.headers.get("location"), verified: verified.headers.get("location") };
+    };
+
+    const website = await login({ site: "website", return: "/admin/members" });
+    expect(website.sent).toBe("/login?sent=1&site=website&return=%2Fadmin%2Fmembers");
+    expect(handoffTo(website.verified)).toEqual({
+      origin: "http://localhost:4322",
+      path: "/api/auth/sso",
+      return: "/admin/members",
+    });
+
+    const onChapter = await login({ chapter: chapter.slug, return: "/events" });
+    expect(handoffTo(onChapter.verified)).toEqual({
+      origin: "https://dc-return.sortitionusa.org",
+      path: "/api/auth/sso",
+      return: "/events",
+    });
+
+    // A path names a page on the site it came with, never somewhere else.
+    expect(handoffTo((await login({ site: "website", return: "//evil.example" })).verified).return).toBe("/");
+    // A chapter that names nothing takes its path with it: never a page here.
+    expect((await login({ chapter: "no-such-chapter", return: "/events" })).verified).toBe("/");
+    // With no site, it is a page here.
+    expect((await login({ return: "/api/oidc/authorize?x=1" })).verified).toBe("/api/oidc/authorize?x=1");
   });
 
   it("a signup naming a chapter that doesn't exist is refused, not made national", async () => {

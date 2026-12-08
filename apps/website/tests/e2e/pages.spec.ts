@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
+import { LOCAL_STATE } from "../../src/lib/database";
 
 // The content is static and checked by reading it; what can break unseen is
 // whether a page renders at all, with its skin and the files it points at.
@@ -69,7 +70,7 @@ for (const path of ["/leadership", "/advisors"]) {
 test("/chapters shows a chapter saved after the build", async ({ page }) => {
   const sql = (command: string) =>
     promisify(execFile)("node_modules/.bin/wrangler", [
-      ...["d1", "execute", "DB", "--local", "--persist-to", ".wrangler/state"],
+      ...["d1", "execute", "DB", "--local", "--persist-to", LOCAL_STATE],
       ...["--config", "../../packages/database/wrangler.jsonc", "--command", command],
     ]);
   await sql("DELETE FROM chapters WHERE id = 'e2e-live'");

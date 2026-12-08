@@ -27,6 +27,9 @@ export default defineConfig({
     // Astro's <Image /> component, and don't want a Cloudflare Images
     // binding (a paid product) provisioned for no reason.
     imageService: "passthrough",
+    // The local copy of the shared database and buckets, which the website's dev server reads
+    // and writes too (packages/database's README, "Locally"). The e2e suite keeps its own.
+    persistState: { path: "../../packages/database/.wrangler/state" },
   }),
   build: {
     // Astro inlines small stylesheets into <style> blocks by default. Those

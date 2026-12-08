@@ -194,13 +194,13 @@ are expanded at read time by `src/lib/events/occurrences.ts`:
 All five store `sha256(raw token)` as the primary key; the raw value only ever
 exists in a cookie, an email, or a URL.
 
-| Table                      | Purpose                                                                                         |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| `sessions`                 | Host-scoped login sessions. `host` is compared on every load                                    |
-| `magic_link_tokens`        | Login/signup links. `purpose`, `chapter_id`, `return_chapter_id`, `return_path`, `consumed_at`  |
-| `sso_handoff_tokens`       | 60s cross-subdomain handoffs, bound to a browser via `browser_nonce`                            |
-| `remembered_browsers`      | Marks a browser as having completed a login as a user; waives a confirmation                    |
-| `oidc_authorization_codes` | 60s codes the wiki trades for an ID token, bound to its client, redirect URI and PKCE challenge |
+| Table                      | Purpose                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `sessions`                 | Host-scoped login sessions. `host` is compared on every load                                                  |
+| `magic_link_tokens`        | Login/signup links. `purpose`, `chapter_id`, `return_chapter_id`, `return_site`, `return_path`, `consumed_at` |
+| `sso_handoff_tokens`       | 60s cross-subdomain handoffs, bound to a browser via `browser_nonce`                                          |
+| `remembered_browsers`      | Marks a browser as having completed a login as a user; waives a confirmation                                  |
+| `oidc_authorization_codes` | 60s codes the wiki trades for an ID token, bound to its client, redirect URI and PKCE challenge               |
 
 ### `dev_magic_link_debug`
 

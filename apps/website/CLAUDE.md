@@ -16,8 +16,8 @@ whose account's `photo_key` the chapters page reads; the subscribe page,
 which shows each channel's latest post from its public feed
 (`src/lib/socialLatest.ts`); the contact form (`/contact`), which keeps
 each message in the same database and emails it (README.md, "The contact
-form"); and the invite page (`/invite`), which keeps who invited whom there
-and opens the visitor's own email to send it (README.md, "The invite page").
+form"); and the invite page (`/invite`), which opens the visitor's own email
+to send an invite and keeps nothing of it (README.md, "The invite page").
 Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build

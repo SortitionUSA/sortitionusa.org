@@ -310,10 +310,9 @@
     margin-top: calc(-1 * var(--space-3));
   }
 
-  /* A form's parts, each a fieldset whose legend is its heading, as the donation form has them
-     (src/components/DonateForm.astro): .form-sections, or .form-steps, an <ol> whose steps are
-     numbered, each number in a dot of the next theme color. */
-  .form-sections,
+  /* A form's parts as numbered steps, each number in a dot of the next theme color, as the
+     donation form has them (src/components/DonateForm.astro). Each step is a fieldset, its
+     legend the step's heading. */
   .form-steps {
     display: grid;
     gap: var(--space-5);
@@ -354,7 +353,6 @@
   .form-steps > li:nth-child(4n + 4) {
     --step-color: var(--color-4-dark);
   }
-  .form-sections fieldset,
   .form-steps fieldset {
     display: flex;
     flex-direction: column;
@@ -364,14 +362,13 @@
     padding: 0;
     border: 0;
   }
-  .form-sections legend,
   .form-steps legend {
     margin-block-end: var(--space-3);
     padding: 0;
     color: var(--color-heading);
     font-size: var(--font-size-lg);
     font-weight: 700;
-    line-height: var(--step-dot, var(--line-height-heading));
+    line-height: var(--step-dot);
   }
 
   /* A Lotty Dot beside a page's opening heading and text, as on Donate and Subscribe. */

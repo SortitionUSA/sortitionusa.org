@@ -103,6 +103,43 @@ const actionError =
       {
         chapters.map((chapter) => (
           <Card>
+            {/*
+              The name, and behind its pencil the field that renames it: a
+              <details>, so it opens without a script. Renaming and the line
+              below it are separate forms, each posting to its own action, as
+              they are two capabilities.
+
+              The subdomain is shown but has no input, because it isn't
+              editable — it is where the site lives, and moving it would break
+              every link to the chapter.
+            */}
+            <details class="chapter-name">
+              <summary>
+                <Heading level={3}>{chapter.display_name}</Heading>
+                <span class="edit-name">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                  </svg>
+                  <span class="visually-hidden">Rename</span>
+                </span>
+              </summary>
+              <form method="POST" action={actions.globalAdmin.renameChapter}>
+                <input type="hidden" name="chapterId" value={chapter.id} />
+                <FieldRow>
+                  {/* Ids have to be unique across the whole list, not just this card. */}
+                  <Field label="Display name" for={`displayName-${chapter.id}`}>
+                    <TextInput
+                      id={`displayName-${chapter.id}`}
+                      name="displayName"
+                      value={chapter.display_name}
+                      required
+                      maxlength="200"
+                    />
+                  </Field>
+                  <Button type="submit">Rename</Button>
+                </FieldRow>
+              </form>
+            </details>
             {chapter.status === "active" ? (
               <p>
                 <strong>{`${chapter.slug}.${rootDomain}`}</strong>{" "}
@@ -114,43 +151,10 @@ const actionError =
               </p>
             ) : (
               <p>
-                <strong>
-                  {chapter.slug}.{rootDomain}
-                </strong>{" "}
-                <em>({chapter.status})</em>
+                <strong>{`${chapter.slug}.${rootDomain}`}</strong> <em>({chapter.status})</em>
               </p>
             )}
-            {/*
-              Renaming and removing are separate forms rather than one with two
-              submit buttons: a form posts to a single action, and these are
-              two capabilities. Remove sits on Rename's line all the same,
-              submitting its own form through the `form` attribute.
-
-              The subdomain is shown above but has no input, because it isn't
-              editable — it is where the site lives, and moving it would break
-              every link to the chapter.
-            */}
-            <form method="POST" action={actions.globalAdmin.renameChapter}>
-              <input type="hidden" name="chapterId" value={chapter.id} />
-              <FieldRow>
-                {/* Ids have to be unique across the whole list, not just this card. */}
-                <Field label="Display name" for={`displayName-${chapter.id}`}>
-                  <TextInput
-                    id={`displayName-${chapter.id}`}
-                    name="displayName"
-                    value={chapter.display_name}
-                    required
-                    maxlength="200"
-                  />
-                </Field>
-                <Button type="submit">Rename</Button>
-                <Button type="submit" variant="secondary" form={`status-${chapter.id}`}>
-                  {chapter.status === "active" ? "Remove" : "Reactivate"}
-                </Button>
-              </FieldRow>
-            </form>
             <form
-              id={`status-${chapter.id}`}
               method="POST"
               action={
                 chapter.status === "active"
@@ -159,6 +163,9 @@ const actionError =
               }
             >
               <input type="hidden" name="chapterId" value={chapter.id} />
+              <Button type="submit" variant="link">
+                {chapter.status === "active" ? "Remove" : "Reactivate"}
+              </Button>
             </form>
           </Card>
         ))
@@ -179,6 +186,43 @@ const actionError =
   .import-result p,
   .import-result ul {
     margin: 0;
+  }
+
+  /* The name, with the pencil that opens its rename field: a quiet control until it's wanted. */
+  .chapter-name summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .chapter-name summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .chapter-name summary :global(.heading) {
+    margin: 0;
+  }
+
+  .edit-name {
+    display: inline-flex;
+    color: var(--color-text-muted);
+  }
+
+  .edit-name svg {
+    width: 1em;
+    height: 1em;
+    fill: currentColor;
+  }
+
+  .chapter-name summary:hover .edit-name,
+  .chapter-name[open] .edit-name {
+    color: var(--color-accent);
+  }
+
+  .chapter-name form {
+    margin-top: var(--space-2);
   }
 
   .hint {

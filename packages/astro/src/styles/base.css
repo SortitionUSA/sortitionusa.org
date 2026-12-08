@@ -104,6 +104,17 @@
     background: var(--color-accent-soft);
   }
 
+  /* A button that reads as the link beside it: no box, the link's color and underline. */
+  .link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
   /* Off the screen, still read by assistive technology: for a label or heading
      whose job something visible beside it already does. */
   .visually-hidden {

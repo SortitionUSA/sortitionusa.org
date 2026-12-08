@@ -97,6 +97,9 @@ test("a global admin can rename a chapter, and its site follows", async ({ brows
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
   const card = chapterCard(page, "austin");
+  // The rename field is behind the name's pencil.
+  await expect(card.locator('input[name="displayName"]')).toBeHidden();
+  await card.locator("summary").click();
   await card.locator('input[name="displayName"]').fill("Austin Chapter");
   await card.locator('button:has-text("Rename")').click();
 

@@ -14,9 +14,11 @@ from the shared people-media bucket (`src/lib/peopleMedia.ts`): `/people/`
 for the people's, and `/photos/users/` for one a co-chair uploaded on chapters,
 whose account's `photo_key` the chapters page reads; the subscribe page,
 which shows each channel's latest post from its public feed
-(`src/lib/socialLatest.ts`); and the contact form (`/contact`), which keeps
+(`src/lib/socialLatest.ts`); the contact form (`/contact`), which keeps
 each message in the same database and emails it (README.md, "The contact
-form"). Pages are in
+form"); and the invite page (`/invite`), which keeps who invited whom there
+and opens the visitor's own email to send it (README.md, "The invite page").
+Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,
@@ -49,7 +51,7 @@ zone, added by the Bootstrap workflow on staging
   yet; menu items point at them from `packages/astro/src/organization/menu.ts`,
   the menu the wiki's header shares. Join is the national sign-up on the
   chapters app's global host (`nationalSignupUrl` in `src/lib/chapters.ts`);
-  the other Act items (Subscribe, Invite, Shop, Donate) will live on Squarespace at `members.sortitionusa.org`, so they
+  the other Act items (Subscribe, Shop, Donate) will live on Squarespace at `members.sortitionusa.org`, so they
   become links there rather than pages here.
 
 ## Styling rules

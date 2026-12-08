@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { SQUARESPACE } from "@sortitionusa/astro/organization/squarespace";
+import { SQUARESPACE, SQUARESPACE_SKINNED_PAGES } from "@sortitionusa/astro/organization/squarespace";
 import { WEBSITE } from "@sortitionusa/astro/organization/bands";
 import { toSquarespace } from "../../src/lib/squarespaceRedirect";
-import { squarespaceCss, squarespaceJs } from "../../src/lib/squarespaceShop";
+import { squarespaceCss, squarespaceJs } from "../../src/lib/squarespacePages";
 
 describe("the store's old addresses", () => {
   const redirect = async (path: string) => {
@@ -24,7 +24,7 @@ describe("the store's old addresses", () => {
   });
 });
 
-describe("the Squarespace page's bands", () => {
+describe("the Squarespace pages' bands", () => {
   it("leave the website's origin for the page to fill in", () => {
     expect(squarespaceJs).toContain(JSON.stringify(WEBSITE));
     expect(squarespaceJs).toContain(`${WEBSITE}/about`);
@@ -40,9 +40,20 @@ describe("the Squarespace page's bands", () => {
     expect(squarespaceJs).toContain(`${SQUARESPACE}/shop`);
   });
 
-  it("start the stylesheet with the skin's fonts, as @import must come first", () => {
-    expect(squarespaceCss.split("\n").find((line) => !line.startsWith("/*"))).toMatch(
-      /^@import url\("https:\/\/fonts\.googleapis\.com\//,
-    );
+  it("are drawn only on the listed pages", () => {
+    expect(squarespaceJs).toContain(JSON.stringify(SQUARESPACE_SKINNED_PAGES));
+  });
+
+  it("restyle none of Squarespace's own parts on a page that isn't listed", () => {
+    const rules = squarespaceCss
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split("}")
+      .map((rule) => rule.split("{")[0].trim())
+      .filter((selectors) => selectors && !selectors.startsWith("@") && !/^(from|to)$/.test(selectors));
+    for (const selectors of rules) {
+      for (const selector of selectors.split(/,(?![^(]*\))/).map((one) => one.trim())) {
+        expect(selector).toMatch(/^(\.susa-skinned |\.susa-)/);
+      }
+    }
   });
 });

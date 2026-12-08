@@ -33,7 +33,7 @@ export function websiteMenu({
     Wiki: wiki,
     Join: join,
     Donate: "/donate",
-    // On Squarespace, for its cart (apps/website, README.md, "The Squarespace shop").
+    // On Squarespace, for its cart (apps/website, README.md, "The Squarespace pages").
     Shop: `${SQUARESPACE}/shop`,
     Connect: "/members/connect",
     Calendar: "/members/calendar",

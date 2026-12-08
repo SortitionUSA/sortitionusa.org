@@ -105,11 +105,9 @@ const actionError =
           <Card>
             {chapter.status === "active" ? (
               <p>
-                <strong>
-                  {chapter.slug}.{rootDomain}
-                </strong>{" "}
+                <strong>{`${chapter.slug}.${rootDomain}`}</strong>{" "}
                 <Link href={chapterOrigin(chapter.slug)} external>
-                  Visit
+                  {"Visit"}
                 </Link>
                 {" · "}
                 <Link href={`${accountsOrigin()}/api/handoff/${chapter.id}`}>Manage</Link>

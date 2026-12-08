@@ -9,7 +9,7 @@ import { organizationFooter } from "./footer.ts";
 /*
  * The website's header and footer bands as HTML and CSS strings, for pages the
  * sites don't draw: the wiki (apps/wiki, scripts/site-skin.mjs) and the
- * Squarespace pages that load the website's /embed/squarespace files. They copy
+ * Fourthwall shop, which loads the website's /embed/fourthwall files. They copy
  * layouts/website/Header.astro, Footer.astro, OrganizationFooter.astro and
  * Page.astro's waves, components/NavMenu.astro and Portrait.astro, and
  * styles/base.css's .button, which neither page can render, so a change to how
@@ -81,11 +81,8 @@ const resolve = (items: NavItem[], parent?: string): Resolved[] =>
     items: inner && resolve(inner, href),
   }));
 
-/**
- * base.css's .button's colors and corners, for a primary button: the footer's Donate here, and
- * a page's own, such as Squarespace's Add to cart. Sizes stay the selector's own.
- */
-export function primaryButtonCss(selectors: string[], theme: Record<string, string>): string {
+/** base.css's .button's colors and corners, for the footer's Donate. Sizes stay the selector's own. */
+function primaryButtonCss(selectors: string[], theme: Record<string, string>): string {
   const value = themeValue(theme);
   return `${selectors.join(",\n")} {
   border: 2px solid ${value("--color-accent")};

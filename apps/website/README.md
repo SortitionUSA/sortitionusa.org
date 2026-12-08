@@ -119,25 +119,27 @@ DNS record, if either is missing (`_website-www-redirect.yml`), which needs
 Zone → DNS:Edit and Zone → Single Redirect:Edit on staging's token as well.
 Production is skipped: its `www` is Squarespace's until the website moves.
 
-## The Squarespace pages
+## The Fourthwall shop
 
-The shop and donations stay on Squarespace, which has the products, the cart,
-checkout and payments, but the pages readers reach from the menu are drawn like
-this site. Every Squarespace page loads this site's `/embed/squarespace.css` and
-`/embed/squarespace.js` (`src/lib/squarespacePages.ts`), from the site-wide code
-injection, and only the pages listed in `SQUARESPACE_SKINNED_PAGES`
-(`packages/astro`'s `src/organization/squarespace.ts`) use them. On those, the
-script hides Squarespace's header and footer, draws this site's bands on its
-waves in their place, with a Cart link for the hidden header's cart, and sets
-the page's ground, type, links and buttons in the default skin. Every other
-page, `/store` and its product pages included, keeps Squarespace's look, as do
-the cart and checkout.
+The shop is on Fourthwall, at `store.sortitionusa.org` (`STORE`, in
+`packages/astro`'s `src/organization/store.ts`, which the menu's Shop links
+to). Fourthwall keeps the products, the cart and checkout, and prints, ships
+and collects sales tax. Its pages are drawn like this site: every page loads
+this site's `/embed/fourthwall.css` and `/embed/fourthwall.js`
+(`src/lib/fourthwall.ts`) from the shop's header code, which hide Fourthwall's
+header and footer, draw this site's bands on their waves in their place, with
+a Cart link that shows the hidden cart's count, and set Fourthwall's theme
+properties (colors, fonts, button and image corners) to the default skin, on
+the page and on each of its sections. Checkout is Fourthwall's alone: no code
+reaches it, so it's set to its light style.
 
 Both files are built with the site, so a change to the skin, the menu or the
-bands reaches every listed page with the next deploy, and nothing in
-Squarespace is edited again. To draw another page this way, build it in
-Squarespace, add its path to `SQUARESPACE_SKINNED_PAGES`, and deploy; to give a
-page back its own look, take its path out.
+bands reaches the shop with the next deploy, and nothing in Fourthwall is
+edited again. They rely on Fourthwall's page structure — its header in
+`#fw-section-header`, its footer in `#fw-section-footer`, the page in
+`body > .page`, each section a `.fw-section` — and its theme properties
+(`--color-primary`, `--font-family-base` and the rest), which its themes
+share; a change there is a change here.
 
 The bands are `src/organization/bands.ts`, which the wiki draws too. The menu
 has no Login or Members, since only this site's own origin is told whether a
@@ -145,35 +147,26 @@ reader is signed in. Links to this site take the origin the script was loaded
 from, so the snippet names the environment's website; the wiki and Join are
 the build's.
 
-Set up once, in Squarespace, under Settings → Developer Tools → Code Injection
-→ Header:
+Set up once, in Fourthwall, under Site design → Style → Edit HTML code, with
+Enable header code:
 
 ```html
-<link rel="stylesheet" href="https://website.sortition-usa.workers.dev/embed/squarespace.css" />
-<script src="https://website.sortition-usa.workers.dev/embed/squarespace.js"></script>
+<link rel="stylesheet" href="https://website.sortition-usa.workers.dev/embed/fourthwall.css" />
+<script src="https://website.sortition-usa.workers.dev/embed/fourthwall.js"></script>
 ```
 
-with production's origin. The shop is a page with the slug `shop` and a
-Product block for each product; Squarespace keeps the products themselves under
-`/store`, so that collection keeps its slug.
+with production's origin, which becomes `https://sortitionusa.org` once this
+site takes the bare domain. Then, in Fourthwall:
 
-### When this site takes the bare domain
+1. Checkout's styling (Site design → Layout → Checkout) is Light.
+2. The domain is `store.sortitionusa.org`: in Cloudflare, the records
+   Fourthwall's Settings → Domain asks for, **DNS only**, as Fourthwall says,
+   and as chapters' `*.sortitionusa.org/*` route needs (`store` is reserved,
+   so no chapter can take it).
 
-Squarespace moves to `store.sortitionusa.org` (`store` is reserved, so no
-chapter can take it). In this order:
-
-1. In Cloudflare, a `CNAME` for `store` to `ext-cust.squarespace.com`, **DNS
-   only**: proxied, chapters' `*.sortitionusa.org/*` route would answer it.
-2. In Squarespace, connect `store.sortitionusa.org` and make it the primary
-   domain.
-3. `SQUARESPACE` becomes `https://store.sortitionusa.org`, deployed with the
-   other projects.
-4. The bare domain moves to this site (`wrangler.jsonc`, `env.production`).
-5. The code injection's origin becomes `https://sortitionusa.org`.
-
-From then, `/shop`, `/store` and anything under `/store/` here redirect to the
-same path on Squarespace, so an old link to the shop or a product still reaches
-it.
+`/shop`, `/store` and anything under `/store/` here redirect to the shop's
+front page, so an old link to the Squarespace store still reaches the shop.
+Its products have new addresses on Fourthwall, so none is carried over.
 
 ## The contact form
 

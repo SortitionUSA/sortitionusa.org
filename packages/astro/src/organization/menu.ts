@@ -1,5 +1,5 @@
 import type { NavItem } from "../components/navItem.ts";
-import { SQUARESPACE } from "./squarespace.ts";
+import { STORE } from "./store.ts";
 
 /*
  * The main website's menu, from the "SUSA website" proposal: the website's header draws it,
@@ -33,8 +33,8 @@ export function websiteMenu({
     Wiki: wiki,
     Join: join,
     Donate: "/donate",
-    // On Squarespace, for its cart (apps/website, README.md, "The Squarespace pages").
-    Shop: `${SQUARESPACE}/shop`,
+    // On Fourthwall (apps/website, README.md, "The Fourthwall shop").
+    Shop: STORE,
     Connect: "/members/connect",
     Calendar: "/members/calendar",
     Resources: "/members/resources",

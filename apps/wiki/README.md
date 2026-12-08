@@ -118,7 +118,7 @@ Every page carries the main website's header band and menu above it and its
 footer band below, after Vector's own footer, and Vector 2022 is restyled in
 the default skin. `scripts/site-skin.mjs` makes them of what the sites
 themselves draw from — the skin in `packages/skins`, and in `packages/astro` the
-bands, which the website's Squarespace pages share (`src/organization/bands.ts`),
+bands, which the Fourthwall shop shares (`src/organization/bands.ts`),
 and the menu and skin rendering they're drawn with (`src/organization/`,
 `src/components/portrait.ts`, `src/html.ts`, `src/skins/files.ts`,
 `src/skins/default.ts`). The Dockerfile runs it, and

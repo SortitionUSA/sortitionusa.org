@@ -62,7 +62,7 @@ const resolve = (items, parent) =>
 // Stands in for the wiki's own origin in the menu's link to it: the page drops
 // it, leaving a path on the wiki.
 const WIKI = "{wiki}";
-// Chapters' global host, for the menu's Join. container/LocalSettings.php puts
+// Chapters' accounts host, for the menu's Join. container/LocalSettings.php puts
 // each environment's in its place, as it does the website's origin for
 // {website}.
 const CHAPTERS = "{chapters}";

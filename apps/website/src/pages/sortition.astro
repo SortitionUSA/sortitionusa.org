@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import DiceDot from "../assets/dots/dice.svg";
 import citizensAssemblies from "../assets/sortition/citizens-assemblies.webp";
@@ -112,12 +113,12 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
             ))
           }
         </ol>
-        <Button class="slideshow-arrow slideshow-previous" style={dotColor(0)} aria-label="Previous" hidden>
+        <IconButton label="Previous" class="slideshow-arrow slideshow-previous" style={dotColor(0)} hidden>
           &larr;
-        </Button>
-        <Button class="slideshow-arrow slideshow-next" style={dotColor(1)} aria-label="Next" hidden>
+        </IconButton>
+        <IconButton label="Next" class="slideshow-arrow slideshow-next" style={dotColor(1)} hidden>
           &rarr;
-        </Button>
+        </IconButton>
       </div>
       <div class="slideshow-dots" hidden>
         {

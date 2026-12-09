@@ -104,6 +104,37 @@
     background: var(--color-accent-soft);
   }
 
+  /* A button that reads as the link beside it: no box, the link's color and underline. */
+  .link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* A button that is an icon alone (IconButton), in any variant: square at a button's height,
+     its corners the skin's button's, and its icon at --control-icon-size in the button's text
+     color. */
+  .icon-button {
+    flex: none;
+    width: var(--control-button-height);
+    min-width: var(--control-button-height);
+    height: var(--control-button-height);
+    padding: 0;
+  }
+  .link-button.icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-button svg {
+    width: var(--control-icon-size);
+    height: var(--control-icon-size);
+  }
+
   /* Off the screen, still read by assistive technology: for a label or heading
      whose job something visible beside it already does. */
   .visually-hidden {

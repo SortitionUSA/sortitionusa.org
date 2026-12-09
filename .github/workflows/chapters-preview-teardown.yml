@@ -21,8 +21,13 @@ on:
     # have been uploaded for it. Anything that slips past is the sweep's.
     paths:
       - apps/chapters/**
+      - apps/website/**
+      - packages/accounts/**
+      - packages/astro/**
+      - packages/skins/**
       - packages/database/**
       - .github/workflows/*chapters-*
+      - .github/workflows/*database-*
 
 permissions:
   contents: read
@@ -67,5 +72,5 @@ jobs:
       - name: Delete the versions wearing this branch's alias
         run: |
           set -euo pipefail
-          alias=$(node scripts/preview-alias.mjs "$HEAD_REF" "$PREVIEW_WORKER_NAME")
-          node scripts/preview-cleanup.mjs --worker "$PREVIEW_WORKER_NAME" --alias "$alias"
+          alias=$(node ../../packages/astro/preview/alias.mjs "$HEAD_REF")
+          node ../../packages/astro/preview/cleanup.mjs --worker "$PREVIEW_WORKER_NAME" --alias "$alias"

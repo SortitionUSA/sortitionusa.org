@@ -54,9 +54,9 @@ describe("every routed response carries the app-wide security headers", () => {
     }
   });
 
-  it("sets them on the global host too", async () => {
-    for (const path of ["/", "/admin/chapters", "/admin/roles"]) {
-      const headers = await headersFor(`https://chapters.sortitionusa.org${path}`);
+  it("sets them on the accounts host too", async () => {
+    for (const path of ["/", "/login", "/signup", "/account"]) {
+      const headers = await headersFor(`https://accounts.sortitionusa.org${path}`);
 
       expect(headers.get("content-security-policy"), path).toContain("script-src 'self'");
       expect(headers.get("x-frame-options"), path).toBe("SAMEORIGIN");
@@ -69,10 +69,9 @@ describe("every routed response carries the app-wide security headers", () => {
     const chapter = await seedChapter(env.DB, { slug: "sh-frame", displayName: "SH Frame" });
     for (const url of [
       `https://${chapter.slug}.sortitionusa.org/`,
-      "https://chapters.sortitionusa.org/",
-      "https://chapters.sortitionusa.org/login",
-      "https://chapters.sortitionusa.org/embed/chapters",
-      "https://chapters.sortitionusa.org/admin/chapters",
+      "https://accounts.sortitionusa.org/",
+      "https://accounts.sortitionusa.org/login",
+      "https://accounts.sortitionusa.org/embed/chapters",
     ]) {
       const headers = await headersFor(url);
       expect(headers.get("content-security-policy"), url).toContain("frame-ancestors 'self';");
@@ -94,10 +93,21 @@ describe("every routed response carries the app-wide security headers", () => {
 
   it("names our own tenants in form-action, because logging in answers across hosts", async () => {
     // The loop above only checks the prefix. The sibling source is the part a
-    // `'self'`-only policy would silently break: /login POSTs on the global
+    // `'self'`-only policy would silently break: /login POSTs on the accounts
     // host and redirects back to the chapter that asked.
     const headers = await headersFor("https://dc.sortitionusa.org/login");
 
     expect(headers.get("content-security-policy")).toContain("form-action 'self' https://*.sortitionusa.org");
+  });
+
+  it("names the main website in form-action, which the wildcard misses on the bare domain", async () => {
+    // Confirming a sign-up answers with a redirect to the website's /join.
+    const headers = await headersFor("https://accounts.sortitionusa.org/login");
+
+    const formAction = headers
+      .get("content-security-policy")
+      ?.split("; ")
+      .find((directive) => directive.startsWith("form-action "));
+    expect(formAction?.split(" ")).toContain(env.WEBSITE_ORIGIN);
   });
 });

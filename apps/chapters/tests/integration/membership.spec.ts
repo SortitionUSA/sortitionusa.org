@@ -6,12 +6,12 @@ import {
   createMembershipRequest,
   denyMembershipRequest,
   listPendingMembershipRequests,
-} from "../../src/lib/db/membership";
-import { getUserRoles } from "../../src/lib/db/roles";
-import { recordRevocationStatement } from "../../src/lib/db/revocations";
-import { BlockedEmailError } from "../../src/lib/accounts/blocks";
-import { setUserDisplayName } from "../../src/lib/db/users";
-import { memberLabel } from "../../src/lib/accounts/profile";
+} from "@sortitionusa/accounts/db/membership";
+import { getUserRoles } from "@sortitionusa/accounts/db/roles";
+import { recordRevocationStatement } from "@sortitionusa/accounts/db/revocations";
+import { BlockedEmailError } from "@sortitionusa/accounts/accounts/blocks";
+import { setUserDisplayName } from "@sortitionusa/accounts/db/users";
+import { memberLabel } from "@sortitionusa/accounts/accounts/profile";
 
 describe("membership request decisions are chapter-scoped", () => {
   it("approves a request belonging to the deciding chapter", async () => {

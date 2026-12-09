@@ -1,11 +1,11 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedUser } from "../helpers/seed";
-import { applyChapterImport } from "../../src/lib/chapters/chapterImport";
-import { parseChapterCsv, type ImportedChapter } from "../../src/lib/chapters/csvImport";
-import { readChapterLinks } from "../../src/lib/chapters/links";
-import { getChapterBySlugAnyStatus, setChapterStatus } from "../../src/lib/db/chapters";
-import type { ChapterRow } from "../../src/lib/db/types";
+import { applyChapterImport } from "@sortitionusa/accounts/chapters/chapterImport";
+import { parseChapterCsv, type ImportedChapter } from "@sortitionusa/accounts/chapters/csvImport";
+import { readChapterLinks } from "@sortitionusa/accounts/chapters/links";
+import { getChapterBySlugAnyStatus, setChapterStatus } from "@sortitionusa/accounts/db/chapters";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 
 const HEADER = "state_code,state_name,goal,cochairs,platform,platform_url,chapter_level";
 

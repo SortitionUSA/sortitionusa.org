@@ -74,27 +74,39 @@ describe("hosts this Worker does serve", () => {
   });
 
   it("serves the global admin host", async () => {
-    const { reached } = await through("https://chapters.sortitionusa.org/");
+    const { reached } = await through("https://accounts.sortitionusa.org/");
     expect(reached).toBe(true);
   });
 
-  it("answers the global host's root with its own page, and /admin with the dashboard", async () => {
+  it("answers the accounts host's root with its own page", async () => {
     const rewrites: (string | undefined)[] = [];
     const next = (path?: string) => {
       rewrites.push(path);
       return Promise.resolve(new Response("served"));
     };
-    for (const path of ["/", "/admin"]) {
-      await onRequest(
+    await onRequest(
+      fakeContext({
+        request: new Request("https://accounts.sortitionusa.org/"),
+        tenant: PLACEHOLDER,
+      }) as never,
+      next as never,
+    );
+
+    expect(rewrites).toEqual(["/global"]);
+  });
+
+  it("sends the pages that moved to the website there, query and all", async () => {
+    for (const path of ["/admin", "/admin/members?q=ann", "/join?chapter=dc", "/admin/"]) {
+      const res = (await onRequest(
         fakeContext({
-          request: new Request(`https://chapters.sortitionusa.org${path}`),
+          request: new Request(`https://accounts.sortitionusa.org${path}`),
           tenant: PLACEHOLDER,
         }) as never,
-        next as never,
-      );
+        (() => Promise.resolve(new Response("served"))) as never,
+      )) as Response;
+      expect(res.status, path).toBe(302);
+      expect(res.headers.get("location"), path).toBe(`http://localhost:4322${path.replace(/\/$/, "")}`);
     }
-
-    expect(rewrites).toEqual(["/global", "/global/admin"]);
   });
 
   // The carve-out that keeps `npm run dev` working off the root domain. It

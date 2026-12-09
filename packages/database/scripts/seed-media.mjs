@@ -4,7 +4,7 @@
 // not this folder.
 //
 //   node scripts/seed-media.mjs <bucket> --remote
-//   node scripts/seed-media.mjs <bucket> --local --persist-to .wrangler/state
+//   node scripts/seed-media.mjs <bucket> --local --persist-to ../../packages/database/.wrangler/state
 //
 // Run from a project that has wrangler installed; the flags after the bucket
 // go to every `wrangler r2 object` call. The bucket is an argument rather than

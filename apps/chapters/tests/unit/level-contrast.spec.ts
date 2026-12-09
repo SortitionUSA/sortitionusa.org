@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CHAPTER_LEVELS } from "../../src/lib/chapters/levels";
-import { TOKENS } from "../../src/theme/tokens";
+import { CHAPTER_LEVELS } from "@sortitionusa/accounts/chapters/levels";
+import { TOKENS } from "@sortitionusa/astro/skins/tokens";
 
 /** WCAG 2.1 relative luminance of a `#rrggbb` colour. */
 function luminance(hex: string): number {

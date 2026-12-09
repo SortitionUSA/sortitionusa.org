@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { chapterContext, loginAs, originFor } from "./helpers";
+import { WEBSITE_ORIGIN, chapterContext, loginAs, originFor } from "./helpers";
 
 /**
  * The level is the one field on the Design form whose control depends on who
@@ -41,12 +41,15 @@ test("a global admin can set a chapter's level", async ({ browser }) => {
   // Global admins reach a chapter's admin area through the SSO handoff, which
   // is how this capability is exercised in practice: the grant is scoped to no
   // chapter, and it answers on whichever one they land in.
-  const context = await chapterContext(browser, "chapters");
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto(`${originFor("chapters")}/admin`);
-  await page.click('a[href="/api/handoff/chapter-sf"]');
+  // From the global admin's chapter map, on the main website: California's section, and its
+  // chapter's way in.
+  await page.goto(`${WEBSITE_ORIGIN}/admin#CA`);
+  await page.getByRole("link", { name: "Manage SF Chapter" }).click();
+  await expect(page).toHaveURL(`${originFor("sf")}/admin`);
   await page.goto(`${originFor("sf")}/admin/design`);
 
   await expect(page.locator("#level")).toHaveValue("starting");

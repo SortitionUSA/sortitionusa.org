@@ -44,7 +44,7 @@ const latest = await latestPosts();
       social
         .filter((link) => link.href)
         .map(({ label, href, action, about, icon }, index) => (
-          <article class="person">
+          <article class="profile">
             <Portrait index={index}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="currentColor" d={icon} />

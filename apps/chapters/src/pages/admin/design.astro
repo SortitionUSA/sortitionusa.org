@@ -3,16 +3,16 @@ import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
-import { can, requireCapability } from "../../lib/rbac/authorize";
+import { can, requireCapability } from "@sortitionusa/accounts/rbac/authorize";
 import { BRAND_PALETTE } from "../../theme/palette";
 import { parseRichTextJson } from "../../lib/richtext/schema";
 import { richTextToPlainText } from "../../lib/richtext/render";
 import { CHAPTER_TIMEZONES } from "../../lib/time/timezones";
-import { US_STATES } from "../../lib/chapters/states";
+import { US_STATES } from "@sortitionusa/accounts/chapters/states";
 import LevelBadge from "../../theme/components/LevelBadge.astro";
-import { CHAPTER_LEVELS, getChapterLevel } from "../../lib/chapters/levels";
-import { listChapterMembers } from "../../lib/db/roles";
-import { displayNameOf, memberLabel } from "../../lib/accounts/profile";
+import { CHAPTER_LEVELS, getChapterLevel } from "@sortitionusa/accounts/chapters/levels";
+import { listChapterMembers } from "@sortitionusa/accounts/db/roles";
+import { displayNameOf, memberLabel } from "@sortitionusa/accounts/accounts/profile";
 import {
   COCHAIR_CHOICE_NONE,
   COCHAIR_CHOICE_TEXT,
@@ -22,19 +22,19 @@ import {
   cochairChoiceOf,
   memberCochairChoice,
   readCochair,
-} from "../../lib/chapters/cochairs";
+} from "@sortitionusa/accounts/chapters/cochairs";
 import {
   CHAPTER_LINK_KINDS,
   CHAPTER_LINK_KIND_INFO,
   MAX_LINK_LABEL_LENGTH,
   MAX_LINK_URL_LENGTH,
   readChapterLinks,
-} from "../../lib/chapters/links";
+} from "@sortitionusa/accounts/chapters/links";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import ChapterLinkIcon from "../../theme/components/ChapterLinkIcon.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
-import Combobox from "../../theme/components/Combobox.astro";
+import Combobox from "@sortitionusa/astro/components/Combobox.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import Reveal from "../../theme/components/Reveal.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";

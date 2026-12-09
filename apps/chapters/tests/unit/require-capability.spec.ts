@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { accessibleAdminNav, requireCapability, type AuthLocals } from "../../src/lib/rbac/authorize";
-import { ADMIN_NAV_CAPABILITIES } from "../../src/lib/rbac/capabilities";
-import type { UserRoleRow } from "../../src/lib/db/types";
+import {
+  accessibleAdminNav,
+  requireCapability,
+  type AuthLocals,
+} from "@sortitionusa/accounts/rbac/authorize";
+import { ADMIN_NAV_CAPABILITIES } from "@sortitionusa/accounts/rbac/capabilities";
+import type { UserRoleRow } from "@sortitionusa/accounts/db/types";
 
 function role(overrides: Partial<UserRoleRow>): UserRoleRow {
   return {

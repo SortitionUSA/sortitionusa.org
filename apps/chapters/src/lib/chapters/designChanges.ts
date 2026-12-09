@@ -1,9 +1,14 @@
-import type { ChapterDesignUpdate } from "../db/chapters";
-import type { ChapterRow, ChapterVisibility } from "../db/types";
-import { changeSet, type ChangeSet } from "../rbac/changes";
+import type { ChapterDesignUpdate } from "@sortitionusa/accounts/db/chapters";
+import type { ChapterRow, ChapterVisibility } from "@sortitionusa/accounts/db/types";
+import { changeSet, type ChangeSet } from "@sortitionusa/accounts/rbac/changes";
 import { parseRichTextJson } from "../richtext/schema";
-import { readCochairs, sameCochairs, type ChapterCochair, type CochairSlot } from "./cochairs";
-import { readChapterLinks, sameChapterLinks, type ChapterLink } from "./links";
+import {
+  readCochairs,
+  sameCochairs,
+  type ChapterCochair,
+  type CochairSlot,
+} from "@sortitionusa/accounts/chapters/cochairs";
+import { readChapterLinks, sameChapterLinks, type ChapterLink } from "@sortitionusa/accounts/chapters/links";
 
 /**
  * What a submission of the Design form is asking for, once the handler has

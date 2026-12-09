@@ -52,6 +52,27 @@ export default tseslint.config(
     },
   },
   {
+    // Every action needs its check: the wrappers in ./_shared take the capability, or hand over
+    // the signed-in user, as a required argument, and raw defineAction is the way around them.
+    files: ["src/actions/**/*.ts"],
+    ignores: ["src/actions/_shared.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "astro:actions",
+              importNames: ["defineAction"],
+              message:
+                "Use defineGlobalAction or defineUserAction from ./_shared — they make the check unskippable.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Raw elements go through packages/astro's components (packages/astro/eslint/primitives.js).
     // The donation form is the exception: it is copied into a Squarespace code block, where
     // none of the components exist (DonateForm.astro says how it's built to move).

@@ -1,0 +1,173 @@
+import { ActionError } from "astro:actions";
+import { z } from "astro:schema";
+import { db, defineGlobalAction, logoutScope } from "./_shared";
+import { endSessionsLater, revokeRoleEndingSessions } from "@sortitionusa/accounts/oidc/backchannelLogout";
+import {
+  createChapter,
+  getChapterById,
+  getChapterBySlug,
+  setChapterDisplayName,
+  setChapterStatus,
+} from "@sortitionusa/accounts/db/chapters";
+import { applyChapterImport } from "@sortitionusa/accounts/chapters/chapterImport";
+import { MAX_IMPORT_BYTES, parseChapterCsv } from "@sortitionusa/accounts/chapters/csvImport";
+import { grantRole } from "@sortitionusa/accounts/db/roles";
+import { revokeMembership as revokeNationalMembership } from "@sortitionusa/accounts/accounts/revoke";
+import { liftBlock } from "@sortitionusa/accounts/db/revocations";
+import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
+import { isReservedSlug } from "@sortitionusa/accounts/chapters/reservedSlugs";
+import { ACCOUNTS_SUBDOMAIN } from "../lib/chapters";
+
+const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
+const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
+
+// What a chapter may be called, shared by the two actions that set it so that
+// adding a chapter and renaming one can't drift into different answers.
+// Trimmed before the length check, not after: a name of nothing but spaces
+// satisfies min(1) and then renders as a blank heading on the chapter's home
+// page, a blank label on the map, and a blank subject line in its emails.
+const DISPLAY_NAME = z.string().trim().min(1, "A chapter needs a name.").max(200);
+
+export const addChapter = defineGlobalAction("global.chapters.create", {
+  input: z.object({
+    slug: z.string().regex(SLUG_PATTERN, "Lowercase letters, numbers, hyphens only."),
+    displayName: DISPLAY_NAME,
+  }),
+  handler: async (input, context) => {
+    if (isReservedSlug(input.slug, ACCOUNTS_SUBDOMAIN)) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "That subdomain is reserved." });
+    }
+    const database = db(context);
+    const existing = await getChapterBySlug(database, input.slug);
+    if (existing) {
+      throw new ActionError({ code: "CONFLICT", message: "That subdomain is already in use." });
+    }
+    const chapter = await createChapter(database, { slug: input.slug, displayName: input.displayName });
+    return { success: true as const, chapterId: chapter.id };
+  },
+});
+
+/**
+ * Renames a chapter. Only the name: the slug is left alone, because it is the
+ * chapter's address rather than its title — see setChapterDisplayName.
+ */
+export const renameChapter = defineGlobalAction("global.chapters.rename", {
+  input: z.object({ chapterId: z.string(), displayName: DISPLAY_NAME }),
+  handler: async (input, context) => {
+    const database = db(context);
+    // Without this, renaming a chapter that isn't there is an UPDATE matching
+    // no rows, which reads exactly like a rename that worked: the list comes
+    // back, simply without the change.
+    const chapter = await getChapterById(database, input.chapterId);
+    if (!chapter) {
+      throw new ActionError({ code: "NOT_FOUND", message: "That chapter no longer exists." });
+    }
+    await setChapterDisplayName(database, chapter.id, input.displayName);
+    return { success: true as const };
+  },
+});
+
+export const importChapters = defineGlobalAction("global.chapters.import", {
+  input: z.object({ file: z.instanceof(File) }),
+  handler: async (input, context) => {
+    if (input.file.size === 0) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "Choose a CSV file to upload." });
+    }
+    if (input.file.size > MAX_IMPORT_BYTES) {
+      throw new ActionError({
+        code: "BAD_REQUEST",
+        message: "That file is too large to be the chapter sheet.",
+      });
+    }
+    const parsed = parseChapterCsv(await input.file.text());
+    if (!parsed.ok) {
+      throw new ActionError({ code: "BAD_REQUEST", message: parsed.errors.join(" ") });
+    }
+    const applied = await applyChapterImport(db(context), parsed.chapters, ACCOUNTS_SUBDOMAIN);
+    if (!applied.ok) {
+      throw new ActionError({ code: "CONFLICT", message: applied.problems.join(" ") });
+    }
+    return {
+      success: true as const,
+      created: applied.created,
+      updated: applied.updated,
+      warnings: parsed.warnings,
+    };
+  },
+});
+
+export const removeChapter = defineGlobalAction("global.chapters.remove", {
+  input: z.object({ chapterId: z.string() }),
+  handler: async (input, context) => {
+    await setChapterStatus(db(context), input.chapterId, "removed");
+    return { success: true as const };
+  },
+});
+
+export const reactivateChapter = defineGlobalAction("global.chapters.reactivate", {
+  input: z.object({ chapterId: z.string() }),
+  handler: async (input, context) => {
+    await setChapterStatus(db(context), input.chapterId, "active");
+    return { success: true as const };
+  },
+});
+
+export const grantGlobalRole = defineGlobalAction("global.admins.grant", {
+  input: z.object({ email: z.email() }),
+  handler: async (input, context) => {
+    const database = db(context);
+    const target = await findOrCreateUser(database, input.email);
+    await grantRole(database, target.id, null, "admin", context.locals.user!.id);
+    return { success: true as const };
+  },
+});
+
+export const revokeGlobalRole = defineGlobalAction("global.admins.revoke", {
+  input: z.object({ userId: z.string() }),
+  handler: async (input, context) => {
+    await revokeRoleEndingSessions(logoutScope(context), input.userId, null, "admin");
+    return { success: true as const };
+  },
+});
+
+export const grantChapterRole = defineGlobalAction("global.chapters.roles.grant", {
+  input: z.object({ chapterId: z.string(), email: z.email(), role: ROLE_ENUM }),
+  handler: async (input, context) => {
+    const database = db(context);
+    const target = await findOrCreateUser(database, input.email);
+    await grantRole(database, target.id, input.chapterId, input.role, context.locals.user!.id);
+    return { success: true as const };
+  },
+});
+
+export const revokeChapterRole = defineGlobalAction("global.chapters.roles.revoke", {
+  input: z.object({ chapterId: z.string(), userId: z.string(), role: ROLE_ENUM }),
+  handler: async (input, context) => {
+    await revokeRoleEndingSessions(logoutScope(context), input.userId, input.chapterId, input.role);
+    return { success: true as const };
+  },
+});
+
+/**
+ * Ends someone's membership of Sortition USA, chapters and all, and blocks
+ * their address; see revokeMembership in lib/accounts/revoke.
+ */
+export const revokeMembership = defineGlobalAction("global.members.revoke", {
+  input: z.object({ userId: z.string() }),
+  handler: async (input, context) => {
+    endSessionsLater(
+      logoutScope(context),
+      await revokeNationalMembership(db(context), input.userId, context.locals.user!.id),
+    );
+    return { success: true as const };
+  },
+});
+
+/** Lifts the block a revocation left, letting the address sign up again. */
+export const unblockAddress = defineGlobalAction("global.members.unblock", {
+  input: z.object({ revocationId: z.string() }),
+  handler: async (input, context) => {
+    await liftBlock(db(context), input.revocationId, context.locals.user!.id);
+    return { success: true as const };
+  },
+});

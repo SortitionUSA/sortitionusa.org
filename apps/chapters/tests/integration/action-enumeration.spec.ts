@@ -3,14 +3,14 @@ import { describe, expect, it } from "vitest";
 import { seedUser } from "../helpers/seed";
 import { createCookieJar, fakeContext } from "../helpers/fakeContext";
 import { onRequest } from "../../src/middleware";
-import { SESSION_COOKIE_NAME } from "../../src/lib/auth/session";
-import { createSessionRecord } from "../../src/lib/db/sessions";
-import { generateToken, hashToken } from "../../src/lib/auth/tokens";
+import { SESSION_COOKIE_NAME } from "@sortitionusa/accounts/auth/session";
+import { createSessionRecord } from "@sortitionusa/accounts/db/sessions";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 import type { Tenant } from "../../src/lib/tenant/resolve";
 import type { FakeCookieJar } from "../helpers/fakeContext";
 
 const PLACEHOLDER: Tenant = { kind: "not_found", slug: "" };
-const GLOBAL_HOST = "https://chapters.sortitionusa.org";
+const GLOBAL_HOST = "https://accounts.sortitionusa.org";
 
 async function post(path: string, cookies?: FakeCookieJar) {
   let reached = false;
@@ -32,7 +32,7 @@ async function post(path: string, cookies?: FakeCookieJar) {
 async function signedInJar(email: string): Promise<FakeCookieJar> {
   const user = await seedUser(env.DB, email);
   const raw = generateToken();
-  await createSessionRecord(env.DB, user.id, "chapters.sortitionusa.org", await hashToken(raw));
+  await createSessionRecord(env.DB, user.id, "accounts.sortitionusa.org", await hashToken(raw));
   return createCookieJar({ [SESSION_COOKIE_NAME]: raw });
 }
 
@@ -55,13 +55,6 @@ describe("the action RPC surface is invisible to anonymous callers", () => {
     // Never reaching next() is the point — Astro's action route is where the
     // input parsing that leaks the schema happens.
     expect(real.reached).toBe(false);
-  });
-
-  it("404s a global-admin action for an anonymous caller", async () => {
-    const { response, reached } = await post("/_actions/globalAdmin.removeChapter");
-
-    expect(response.status).toBe(404);
-    expect(reached).toBe(false);
   });
 
   it("lets a signed-in caller through to the action route", async () => {

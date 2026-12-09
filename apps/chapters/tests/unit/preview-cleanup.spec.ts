@@ -1,16 +1,24 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parse } from "jsonc-parser";
 import { describe, expect, it } from "vitest";
-import { previewAlias } from "../../scripts/preview-alias.mjs";
-import { aliasOf, versionsToDelete, type PreviewVersion } from "../../scripts/preview-cleanup.mjs";
+import { PREVIEW_WORKERS, previewAlias } from "../../../../packages/astro/preview/alias.mjs";
+import {
+  aliasOf,
+  versionsToDelete,
+  type PreviewVersion,
+} from "../../../../packages/astro/preview/cleanup.mjs";
 
-const WORKER = "chapters-preview";
+const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
+const LONGEST = PREVIEW_WORKERS.reduce((a, b) => (b.length > a.length ? b : a));
 
 describe("the alias a branch gets", () => {
   it("passes an ordinary branch name through", () => {
-    expect(previewAlias("preview-host-prefix", WORKER)).toBe("preview-host-prefix");
+    expect(previewAlias("preview-host-prefix")).toBe("preview-host-prefix");
   });
 
   it("makes a hostname out of one that isn't", () => {
-    expect(previewAlias("feat/Add_Thing", WORKER)).toBe("feat-add-thing");
+    expect(previewAlias("feat/Add_Thing")).toBe("feat-add-thing");
   });
 
   /*
@@ -20,28 +28,39 @@ describe("the alias a branch gets", () => {
    * the rest of its own name.
    */
   it("never doubles a hyphen", () => {
-    expect(previewAlias("a--b", WORKER)).toBe("a-b");
-    expect(previewAlias("release/v2--rc1", WORKER)).toBe("release-v2-rc1");
+    expect(previewAlias("a--b")).toBe("a-b");
+    expect(previewAlias("release/v2--rc1")).toBe("release-v2-rc1");
   });
 
-  // The alias and the Worker name share one 63-character DNS label.
-  it("leaves room for the Worker name", () => {
-    const alias = previewAlias("x".repeat(80), WORKER);
-    expect(`${alias}-${WORKER}`.length).toBe(63);
+  // The alias and a Worker's name share one 63-character DNS label, and one
+  // alias reaches every preview Worker the router serves.
+  it("leaves room for the longest Worker name", () => {
+    expect(`${previewAlias("x".repeat(80))}-${LONGEST}`.length).toBe(63);
+  });
+
+  // The budget is only as good as the list it is taken from.
+  it("is budgeted for the Workers each project's preview uploads", () => {
+    const previewName = (project: string) =>
+      (
+        parse(readFileSync(`${REPO}/apps/${project}/wrangler.jsonc`, "utf8")) as {
+          env: { preview: { name: string } };
+        }
+      ).env.preview.name;
+    expect([...PREVIEW_WORKERS].sort()).toEqual(["chapters", "website"].map(previewName).sort());
   });
 
   it("does not end on the hyphen a truncation landed on", () => {
     // Cut where the label runs out, which is the hyphen standing in for "/".
-    const fill = 63 - WORKER.length - 2;
+    const fill = 63 - LONGEST.length - 2;
     expect(fill).toBe(45);
-    expect(previewAlias(`${"x".repeat(fill)}/thing`, WORKER)).toBe("x".repeat(fill));
-    expect(previewAlias("-lead-and-trail-", WORKER)).toBe("lead-and-trail");
+    expect(previewAlias(`${"x".repeat(fill)}/thing`)).toBe("x".repeat(fill));
+    expect(previewAlias("-lead-and-trail-")).toBe("lead-and-trail");
   });
 
   // The workflow turns this into an error rather than uploading an unnamed
   // preview; the empty string is how it finds out.
   it("gives nothing back for a branch that is all punctuation", () => {
-    expect(previewAlias("///", WORKER)).toBe("");
+    expect(previewAlias("///")).toBe("");
   });
 });
 

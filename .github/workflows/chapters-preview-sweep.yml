@@ -55,7 +55,7 @@ jobs:
       # the listing fails, the keep list would come out empty and the sweep
       # would read that as "nothing is open" and delete every live preview.
       #
-      # Which is also why the two ways preview-alias.mjs can fail are told
+      # Which is also why the two ways alias.mjs can fail are told
       # apart rather than both swallowed. Exit 1 is by design — the branch had
       # nothing usable in it, so it never got a preview and there is nothing to
       # keep — and it must not stop the sweep, or anyone able to open a pull
@@ -72,13 +72,13 @@ jobs:
           keep=""
           while IFS= read -r ref; do
             [ -n "$ref" ] || continue
-            alias=$(node scripts/preview-alias.mjs "$ref" "$PREVIEW_WORKER_NAME") && status=0 || status=$?
+            alias=$(node ../../packages/astro/preview/alias.mjs "$ref") && status=0 || status=$?
             if [ "$status" -eq 0 ]; then
               keep="${keep:+$keep,}$alias"
             elif [ "$status" -eq 1 ]; then
               echo "Skipping '$ref': nothing usable as an alias, so it never had a preview."
             else
-              echo "::error::scripts/preview-alias.mjs failed for '$ref' (exit $status)."
+              echo "::error::packages/astro/preview/alias.mjs failed for '$ref' (exit $status)."
               exit "$status"
             fi
           done <<< "$refs"
@@ -88,5 +88,5 @@ jobs:
       - name: Delete the rest
         run: |
           set -euo pipefail
-          node scripts/preview-cleanup.mjs --worker "$PREVIEW_WORKER_NAME" \
+          node ../../packages/astro/preview/cleanup.mjs --worker "$PREVIEW_WORKER_NAME" \
             --keep "${{ steps.keep.outputs.aliases }}"

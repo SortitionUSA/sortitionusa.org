@@ -167,17 +167,18 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
               </form>
             </details>
             <p class="chapter-host">
-              <strong>{`${chapter.slug}.${rootDomain}`}</strong>
+              {chapter.status === "active" ? (
+                <Link href={chapterOrigin(chapter.slug)} external class="host-link">
+                  <strong>{`${chapter.slug}.${rootDomain}`}</strong>
+                </Link>
+              ) : (
+                <strong>{`${chapter.slug}.${rootDomain}`}</strong>
+              )}
               {chapter.status !== "active" && <em> ({chapter.status})</em>}
             </p>
             <div class="chapter-actions">
               {chapter.status === "active" && (
-                <>
-                  <Link href={chapterOrigin(chapter.slug)} external>
-                    {"Visit"}
-                  </Link>
-                  <Link href={`${accountsOrigin()}/api/handoff/${chapter.id}`}>Manage</Link>
-                </>
+                <Link href={`${accountsOrigin()}/api/handoff/${chapter.id}`}>Manage</Link>
               )}
               <form
                 method="POST"
@@ -261,6 +262,16 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
     font-size: var(--font-size-sm);
   }
 
+  /* The hostname is the way to the chapter's site, worded as itself rather than as a link. */
+  .chapter-host :global(.host-link) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .chapter-host :global(.host-link:hover) {
+    text-decoration: underline;
+  }
+
   /* The list's heading, with adding to it set to the right. */
   .chapters-heading {
     display: flex;
@@ -299,7 +310,7 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
     margin-top: var(--space-3);
   }
 
-  /* Visiting and managing on the left, deactivating set apart on the right, even alone. */
+  /* Managing on the left, deactivating set apart on the right, even alone. */
   .chapter-actions {
     display: flex;
     flex-wrap: wrap;

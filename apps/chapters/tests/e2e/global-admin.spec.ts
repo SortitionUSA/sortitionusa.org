@@ -184,7 +184,9 @@ test("an active chapter links to its site and to managing it; a removed one does
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
   const removed = chapterCard(page, "denver");
   await expect(removed).toContainText("(removed)");
-  await expect(removed.getByRole("link", { name: /^(Visit|Manage)$/ })).toHaveCount(0);
+  await expect(
+    removed.getByRole("link", { name: new RegExp(`^(denver\\.${ROOT_DOMAIN}|Manage)$`) }),
+  ).toHaveCount(0);
 
   // The header names the global admin, and its links are the admin's own.
   const header = page.locator("header.site-header");
@@ -193,7 +195,7 @@ test("an active chapter links to its site and to managing it; a removed one does
 
   const dc = chapterCard(page, "dc");
   await expect(dc).not.toContainText("(active)");
-  await expect(dc.getByRole("link", { name: "Visit" })).toHaveAttribute("href", originFor("dc"));
+  await expect(dc.getByRole("link", { name: `dc.${ROOT_DOMAIN}` })).toHaveAttribute("href", originFor("dc"));
 
   // Manage is the SSO handoff: it lands signed in on the chapter's own admin.
   await dc.getByRole("link", { name: "Manage" }).click();

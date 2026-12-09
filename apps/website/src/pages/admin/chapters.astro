@@ -3,14 +3,16 @@ import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
-import { accountsOrigin, chapterOrigin } from "../../lib/accounts";
-import Card from "@sortitionusa/astro/components/Card.astro";
+import ChapterAdmin from "../../components/ChapterAdmin.astro";
+import ChapterDirectory from "../../components/ChapterDirectory.astro";
+import { getChapters } from "../../lib/chapters";
+import { readLiveDatabase } from "../../lib/liveDatabase";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { listChapters } from "@sortitionusa/accounts/db/chapters";
 import { IMPORT_COLUMNS } from "@sortitionusa/accounts/chapters/csvImport";
+import Card from "@sortitionusa/astro/components/Card.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
@@ -21,7 +23,14 @@ export const prerender = false;
 const refused = refuseUnless(Astro, isGlobalAdmin);
 if (refused) return refused;
 
-const chapters = await listChapters(env.DB, { includeRemoved: true });
+// The public chapters page's map and list, each chapter's section the admin's card for it. The
+// map is of active chapters, so a deactivated one is listed below it, where it can come back.
+const [mapped, rows] = await Promise.all([
+  getChapters(readLiveDatabase),
+  listChapters(env.DB, { includeRemoved: true }),
+]);
+const byId = new Map(rows.map((row) => [row.id, row]));
+const deactivated = rows.filter((row) => row.status !== "active");
 const rootDomain = env.ROOT_DOMAIN;
 
 // Both writes on this page can be refused — a subdomain already taken, a name
@@ -57,6 +66,35 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
       </div>
     )
   }
+
+  <ChapterDirectory chapters={mapped}>
+    {
+      (chapter: { id: string }, section: string) => {
+        const row = byId.get(chapter.id);
+        return (
+          row && <ChapterAdmin chapter={row} rootDomain={rootDomain} section={section} headingLevel={2} />
+        );
+      }
+    }
+  </ChapterDirectory>
+
+  {
+    deactivated.length > 0 && (
+      <section class="deactivated">
+        <Heading level={2}>Deactivated chapters</Heading>
+        {deactivated.map((row) => (
+          <Card>
+            <ChapterAdmin chapter={row} rootDomain={rootDomain} />
+          </Card>
+        ))}
+      </section>
+    )
+  }
+
+  <div class="chapter-tools">
+    <Button variant="secondary" commandfor="add-chapter" command="show-modal">Add a chapter</Button>
+    <Button variant="secondary" commandfor="import-chapters" command="show-modal">Import CSV</Button>
+  </div>
 
   <Dialog id="add-chapter" title="Add a chapter" open={Boolean(addError)}>
     {addError && <FormError>{addError.message}</FormError>}
@@ -110,94 +148,6 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
       </div>
     </form>
   </Dialog>
-
-  <section>
-    <div class="chapters-heading">
-      <Heading level={2}>All chapters</Heading>
-      <div class="chapter-tools">
-        <Button variant="secondary" commandfor="add-chapter" command="show-modal">Add a chapter</Button>
-        <Button variant="secondary" commandfor="import-chapters" command="show-modal">Import CSV</Button>
-      </div>
-    </div>
-    <div style="display: flex; flex-direction: column; gap: var(--space-3);">
-      {
-        chapters.map((chapter) => (
-          <Card class="chapter-card">
-            {/*
-              The name, and behind its pencil the field that renames it, in
-              the card's place: a <details>, so it opens without a script, its
-              summary and the rest of the card hidden while it's open. Cancel reloads the page, which
-              closes it; the script below does that in place. Renaming
-              and the line below it are separate forms, each posting to its
-              own action, as they are two capabilities.
-
-              The subdomain is shown but has no input, because it isn't
-              editable — it is where the site lives, and moving it would break
-              every link to the chapter.
-            */}
-            <details class="chapter-name">
-              <summary>
-                <Heading level={3}>{chapter.display_name}</Heading>
-                <span class="edit-name">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
-                  </svg>
-                  <span class="visually-hidden">Rename</span>
-                </span>
-              </summary>
-              <form method="POST" action={actions.globalAdmin.renameChapter}>
-                <input type="hidden" name="chapterId" value={chapter.id} />
-                {/* Ids have to be unique across the whole list, not just this card. */}
-                <Field label="Display name" for={`displayName-${chapter.id}`} hideLabel>
-                  <TextInput
-                    id={`displayName-${chapter.id}`}
-                    name="displayName"
-                    value={chapter.display_name}
-                    required
-                    maxlength="200"
-                  />
-                </Field>
-                <div class="form-actions">
-                  <Button href="/admin/chapters" variant="secondary" class="cancel-rename">
-                    Cancel
-                  </Button>
-                  <Button type="submit">Rename</Button>
-                </div>
-              </form>
-            </details>
-            <p class="chapter-host">
-              {chapter.status === "active" ? (
-                <Link href={chapterOrigin(chapter.slug)} external class="host-link">
-                  <strong>{`${chapter.slug}.${rootDomain}`}</strong>
-                </Link>
-              ) : (
-                <strong>{`${chapter.slug}.${rootDomain}`}</strong>
-              )}
-              {chapter.status !== "active" && <em> ({chapter.status})</em>}
-            </p>
-            <div class="chapter-actions">
-              {chapter.status === "active" && (
-                <Link href={`${accountsOrigin()}/api/handoff/${chapter.id}`}>Manage</Link>
-              )}
-              <form
-                method="POST"
-                action={
-                  chapter.status === "active"
-                    ? actions.globalAdmin.removeChapter
-                    : actions.globalAdmin.reactivateChapter
-                }
-              >
-                <input type="hidden" name="chapterId" value={chapter.id} />
-                <Button type="submit" variant="link">
-                  {chapter.status === "active" ? "Deactivate" : "Reactivate"}
-                </Button>
-              </form>
-            </div>
-          </Card>
-        ))
-      }
-    </div>
-  </section>
 </Admin>
 
 <style>
@@ -214,80 +164,27 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
     margin: 0;
   }
 
-  /* The name, with the pencil that swaps it for its rename field: a quiet control until it's
-     wanted. */
-  .chapter-name summary {
+  /* A chapter's card is short beside the list it covers, so it's as tall as itself, not the list. */
+  :global(.chapter-panel > .chapter) {
+    align-self: start;
+  }
+
+  .deactivated {
     display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    list-style: none;
-    cursor: pointer;
-  }
-
-  .chapter-name summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .chapter-name[open] summary {
-    display: none;
-  }
-
-  .chapter-name summary :global(.heading) {
-    margin: 0;
-  }
-
-  .edit-name {
-    display: inline-flex;
-    color: var(--color-text-muted);
-  }
-
-  .edit-name svg {
-    width: 1em;
-    height: 1em;
-    fill: currentColor;
-  }
-
-  .chapter-name summary:hover .edit-name {
-    color: var(--color-accent);
-  }
-
-  /* While renaming, the field is all the card holds. */
-  :global(.chapter-card:has(> .chapter-name[open])) > :not(.chapter-name) {
-    display: none;
-  }
-
-  .chapter-host {
-    margin-top: var(--space-1);
-    font-size: var(--font-size-sm);
-  }
-
-  /* The hostname is the way to the chapter's site, worded as itself rather than as a link. */
-  .chapter-host :global(.host-link) {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .chapter-host :global(.host-link:hover) {
-    text-decoration: underline;
-  }
-
-  /* The list's heading, with adding to it set to the right. */
-  .chapters-heading {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
+    flex-direction: column;
     gap: var(--space-3);
-    margin-bottom: var(--space-4);
+    margin-block: var(--space-5);
   }
 
-  .chapters-heading :global(.heading) {
+  .deactivated :global(.heading) {
     margin: 0;
   }
 
+  /* Adding to the list, under it. */
   .chapter-tools {
     display: flex;
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: var(--space-2);
   }
 
@@ -297,28 +194,11 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
     gap: var(--space-3);
   }
 
-  .dialog-form .form-actions {
-    margin-top: 0;
-  }
-
   .form-actions {
     display: flex;
     justify-content: flex-end;
     align-items: center;
     gap: var(--space-3);
-    margin-top: var(--space-3);
-  }
-
-  /* Managing on the left, deactivating set apart on the right, even alone. */
-  .chapter-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-3);
-  }
-
-  .chapter-actions form {
-    margin-inline-start: auto;
   }
 
   .hint {
@@ -354,29 +234,3 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
     flex: 0 1 7rem;
   }
 </style>
-
-<script>
-  // The pencil disappears as it's pressed, which would drop keyboard focus at the top of the page:
-  // opening moves it into the field instead, the name selected to type over, and Cancel — or
-  // Escape — closes in place, puts the name back as it was, and hands focus back.
-  for (const details of document.querySelectorAll<HTMLDetailsElement>(".chapter-name")) {
-    const cancel = () => {
-      details.querySelector("form")?.reset();
-      details.open = false;
-      details.querySelector<HTMLElement>("summary")?.focus();
-    };
-    details.addEventListener("toggle", () => {
-      if (details.open) details.querySelector<HTMLInputElement>("input:not([type=hidden])")?.select();
-    });
-    details.querySelector(".cancel-rename")?.addEventListener("click", (event) => {
-      event.preventDefault();
-      cancel();
-    });
-    details.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && details.open) {
-        event.preventDefault();
-        cancel();
-      }
-    });
-  }
-</script>

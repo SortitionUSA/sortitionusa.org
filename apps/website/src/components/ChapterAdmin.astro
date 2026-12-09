@@ -1,0 +1,212 @@
+---
+import { actions } from "astro:actions";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { accountsOrigin, chapterOrigin } from "../lib/accounts";
+
+/**
+ * One chapter as the global admin works on it: its name, which its pencil swaps for the field
+ * that renames it, its host, linked to its site, and the ways to manage and to deactivate or
+ * reactivate it.
+ *
+ * `section` is where on /admin/chapters it is shown, the map's `#XX` popup or none for the list
+ * of deactivated chapters: what it posts comes back there, so the popup it was changed in is
+ * still open over the result.
+ */
+interface Props {
+  chapter: ChapterRow;
+  rootDomain: string;
+  section?: string;
+  headingLevel?: 2 | 3;
+}
+
+const { chapter, rootDomain, section, headingLevel = 3 } = Astro.props;
+const back = section ? `#${section}` : "";
+const host = `${chapter.slug}.${rootDomain}`;
+const active = chapter.status === "active";
+---
+
+<div class="chapter-card">
+  {
+    /*
+    The name, and behind its pencil the field that renames it, in the card's place: a
+    <details>, so it opens without a script, its summary and the rest of the card hidden while
+    it's open. Cancel reloads the page, which closes it; the script below does that in place.
+    Renaming and the line below it are separate forms, each posting to its own action, as they
+    are two capabilities.
+
+    The subdomain is shown but has no input, because it isn't editable — it is where the site
+    lives, and moving it would break every link to the chapter.
+  */
+  }
+  <details class="chapter-name">
+    <summary>
+      <Heading level={headingLevel}>{chapter.display_name}</Heading>
+      <span class="edit-name">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+          ></path>
+        </svg>
+        <span class="visually-hidden">Rename</span>
+      </span>
+    </summary>
+    <form method="POST" action={`${actions.globalAdmin.renameChapter}${back}`}>
+      <input type="hidden" name="chapterId" value={chapter.id} />
+      {/* Ids have to be unique across the whole page, not just this card. */}
+      <Field label="Display name" for={`displayName-${chapter.id}`} hideLabel>
+        <TextInput
+          id={`displayName-${chapter.id}`}
+          name="displayName"
+          value={chapter.display_name}
+          required
+          maxlength="200"
+        />
+      </Field>
+      <div class="form-actions">
+        <Button href={`/admin/chapters${back}`} variant="secondary" class="cancel-rename">Cancel</Button>
+        <Button type="submit">Rename</Button>
+      </div>
+    </form>
+  </details>
+  <p class="chapter-host">
+    {
+      active ? (
+        <Link href={chapterOrigin(chapter.slug)} external class="host-link">
+          <strong>{host}</strong>
+        </Link>
+      ) : (
+        <strong>{host}</strong>
+      )
+    }
+    {!active && <em> ({chapter.status})</em>}
+  </p>
+  <div class="chapter-actions">
+    {
+      active && (
+        <Link href={`${accountsOrigin()}/api/handoff/${encodeURIComponent(chapter.id)}`}>
+          {"Manage"}
+          <span class="visually-hidden">{` ${chapter.display_name}`}</span>
+        </Link>
+      )
+    }
+    <form
+      method="POST"
+      action={`${active ? actions.globalAdmin.removeChapter : actions.globalAdmin.reactivateChapter}${back}`}
+    >
+      <input type="hidden" name="chapterId" value={chapter.id} />
+      <Button type="submit" variant="link">
+        {active ? "Deactivate" : "Reactivate"}
+      </Button>
+    </form>
+  </div>
+</div>
+
+<style>
+  /* The name, with the pencil that swaps it for its rename field: a quiet control until it's
+     wanted. */
+  .chapter-name summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .chapter-name summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .chapter-name[open] summary {
+    display: none;
+  }
+
+  .chapter-name summary :global(.heading) {
+    margin: 0;
+  }
+
+  .edit-name {
+    display: inline-flex;
+    color: var(--color-text-muted);
+  }
+
+  .edit-name svg {
+    width: 1em;
+    height: 1em;
+    fill: currentColor;
+  }
+
+  .chapter-name summary:hover .edit-name {
+    color: var(--color-accent);
+  }
+
+  /* While renaming, the field is all the card holds. */
+  .chapter-card:has(> .chapter-name[open]) > :not(.chapter-name) {
+    display: none;
+  }
+
+  .chapter-host {
+    margin-top: var(--space-1);
+    font-size: var(--font-size-sm);
+  }
+
+  /* The hostname is the way to the chapter's site, worded as itself rather than as a link. */
+  .chapter-host :global(.host-link) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .chapter-host :global(.host-link:hover) {
+    text-decoration: underline;
+  }
+
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+
+  /* Managing on the left, deactivating set apart on the right, even alone. */
+  .chapter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .chapter-actions form {
+    margin-inline-start: auto;
+  }
+</style>
+
+<script>
+  // The pencil disappears as it's pressed, which would drop keyboard focus at the top of the page:
+  // opening moves it into the field instead, the name selected to type over, and Cancel — or
+  // Escape — closes in place, puts the name back as it was, and hands focus back.
+  for (const details of document.querySelectorAll<HTMLDetailsElement>(".chapter-name")) {
+    const cancel = () => {
+      details.querySelector("form")?.reset();
+      details.open = false;
+      details.querySelector<HTMLElement>("summary")?.focus();
+    };
+    details.addEventListener("toggle", () => {
+      if (details.open) details.querySelector<HTMLInputElement>("input:not([type=hidden])")?.select();
+    });
+    details.querySelector(".cancel-rename")?.addEventListener("click", (event) => {
+      event.preventDefault();
+      cancel();
+    });
+    details.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && details.open) {
+        event.preventDefault();
+        cancel();
+      }
+    });
+  }
+</script>

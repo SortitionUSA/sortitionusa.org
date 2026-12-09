@@ -10,9 +10,20 @@ import {
   accountMenu,
 } from "./helpers";
 
-/** A chapter's card on /admin/chapters, which names it by its host: its name is in the rename field. */
-const chapterCard = (page: Page, slug: string) =>
-  page.locator(".card").filter({ hasText: `${slug}.${ROOT_DOMAIN}` });
+/**
+ * A chapter's card on /admin/chapters, which names it by its host: its name is in the rename
+ * field. An active chapter's is its section of the map, opened as the map or the list would;
+ * a deactivated one's is in the list under the map.
+ */
+async function chapterCard(page: Page, slug: string) {
+  const host = `${slug}.${ROOT_DOMAIN}`;
+  const section = page.locator(".chapter").filter({ hasText: host });
+  if ((await section.count()) === 0)
+    return page.locator(".deactivated .chapter-card").filter({ hasText: host });
+  const id = await section.getAttribute("id");
+  await page.evaluate((hash) => (location.hash = hash), id!);
+  return section.locator(".chapter-card").filter({ hasText: host });
+}
 
 // The global admin is the main website's (apps/website's src/pages/admin), signed in to through
 // the accounts host's handoff, as a chapter's admin is: each test signs in on the accounts host,
@@ -30,7 +41,7 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
   await page.click('button[type="submit"]:has-text("Add")');
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  await expect(chapterCard(page, "boston").locator('input[name="displayName"]')).toHaveValue(
+  await expect((await chapterCard(page, "boston")).locator('input[name="displayName"]')).toHaveValue(
     "Boston Chapter",
   );
 
@@ -44,14 +55,14 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
   await chapterCtx.close();
 });
 
-test("the admin bar's Global admin leads to the dashboard, not the website's home", async ({ browser }) => {
+test("the admin bar's Global admin leads to its chapters, not the website's home", async ({ browser }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
   await page.getByRole("link", { name: "Global admin", exact: true }).click();
-  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin`);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters`);
 
   await context.close();
 });
@@ -100,7 +111,7 @@ test("a global admin can rename a chapter, and its site follows", async ({ brows
   await page.click('button[type="submit"]:has-text("Add")');
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  const card = chapterCard(page, "austin");
+  const card = await chapterCard(page, "austin");
   // The rename field is behind the name's pencil.
   await expect(card.locator('input[name="displayName"]')).toBeHidden();
   await card.locator("summary").click();
@@ -128,7 +139,7 @@ test("a global admin can rename a chapter, and its site follows", async ({ brows
   await card.locator('button:has-text("Rename")').click();
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  await expect(chapterCard(page, "austin").locator('input[name="displayName"]')).toHaveValue(
+  await expect((await chapterCard(page, "austin")).locator('input[name="displayName"]')).toHaveValue(
     "Austin Chapter",
   );
 
@@ -155,7 +166,7 @@ test("a global admin can remove a chapter, taking its site offline", async ({ br
   await page.click('button[type="submit"]:has-text("Add")');
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  const card = chapterCard(page, "portland");
+  const card = await chapterCard(page, "portland");
   await card.locator('button:has-text("Deactivate")').click();
 
   const chapterCtx = await chapterContext(browser, "portland");
@@ -180,10 +191,10 @@ test("an active chapter links to its site and to managing it; a removed one does
   await page.fill("#displayName", "Denver Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  await chapterCard(page, "denver").locator('button:has-text("Deactivate")').click();
+  await (await chapterCard(page, "denver")).locator('button:has-text("Deactivate")').click();
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  const removed = chapterCard(page, "denver");
+  const removed = await chapterCard(page, "denver");
   await expect(removed).toContainText("(removed)");
   await expect(
     removed.getByRole("link", { name: new RegExp(`^(denver\\.${ROOT_DOMAIN}|Manage)$`) }),
@@ -194,7 +205,7 @@ test("an active chapter links to its site and to managing it; a removed one does
   await expect(header).toContainText("Global admin");
   await expect(header.getByRole("link", { name: "Chapter map" })).toHaveCount(0);
 
-  const dc = chapterCard(page, "dc");
+  const dc = await chapterCard(page, "dc");
   await expect(dc).not.toContainText("(active)");
   await expect(dc.getByRole("link", { name: `dc.${ROOT_DOMAIN}` })).toHaveAttribute("href", originFor("dc"));
 

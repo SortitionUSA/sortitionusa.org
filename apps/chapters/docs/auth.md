@@ -306,7 +306,7 @@ session, and every other page on the site stays as it was.
   on the accounts host to becoming someone else does not consent to replacing the
   session a chapter is still holding, so that confirmation is asked separately.
 
-`GET /api/handoff/<chapterId>` still exists for the dashboard's "Manage" link —
+`GET /api/handoff/<chapterId>` still exists for the global admin's "Manage" link —
 the same mint, started by a click instead of a comparison.
 
 ### Logging out

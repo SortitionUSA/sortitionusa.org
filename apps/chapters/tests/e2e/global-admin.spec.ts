@@ -276,6 +276,8 @@ test("a global admin can grant global admin, and revoke it once they confirm", a
   await loginAs(page, "global@example.com");
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
+  await page.getByRole("button", { name: "Grant…" }).click();
+  await page.getByRole("button", { name: "Global admin", exact: true }).click();
   await page.fill("#email", "second-root@example.com");
   await page.click('button[type="submit"]:has-text("Grant global admin")');
 
@@ -311,6 +313,8 @@ test("a global admin can't revoke their own global admin", async ({ browser }) =
   await expect(own.getByRole("button")).toHaveCount(0);
 
   // Nor by posting it anyway: another admin's revoke form, pointed at their own id (seed.sql's).
+  await page.getByRole("button", { name: "Grant…" }).click();
+  await page.getByRole("button", { name: "Global admin", exact: true }).click();
   await page.fill("#email", "self-check-root@example.com");
   await page.click('button[type="submit"]:has-text("Grant global admin")');
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
@@ -339,11 +343,20 @@ test("a global admin can grant a role on a specific chapter", async ({ browser }
   await loginAs(page, "global@example.com");
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
+  // Granting asks which kind of role first; Back returns to that choice.
+  await page.getByRole("button", { name: "Grant…" }).click();
+  const choice = page.getByRole("dialog", { name: "Grant a role" });
+  const form = page.getByRole("dialog", { name: "Grant a chapter role" });
+  await choice.getByRole("button", { name: "Chapter role" }).click();
+  await expect(form).toBeVisible();
+  await form.getByRole("button", { name: "Back" }).click();
+  await expect(form).toBeHidden();
+  await expect(choice).toBeVisible();
+  await choice.getByRole("button", { name: "Chapter role" }).click();
   await page.selectOption("#chapterId", { label: "DC Chapter" });
   await page.fill("#email2", "granted-from-global@example.com");
   await page.selectOption("#role", "editor");
-  // Exact match: ":has-text('Grant')" would also match "Grant global admin".
-  await page.getByRole("button", { name: "Grant", exact: true }).click();
+  await form.getByRole("button", { name: "Grant chapter role" }).click();
 
   // Verify on the chapter's own roles page.
   const dcContext = await chapterContext(browser, "dc");

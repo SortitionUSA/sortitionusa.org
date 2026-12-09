@@ -13,7 +13,6 @@ import { adminLabelFor, displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionus
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Combobox from "@sortitionusa/astro/components/Combobox.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
-import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import IconButton from "@sortitionusa/astro/components/IconButton.astro";
@@ -39,21 +38,74 @@ const confirmId = (userId: string) => `revoke-${userId}`;
 
 // Granting can be refused for a reason worth saying — an address whose
 // membership was revoked — and revoking your own global admin is, so the
-// forms report back here.
-const actionError =
-  Astro.getActionResult(actions.globalAdmin.revokeGlobalRole)?.error ??
-  Astro.getActionResult(actions.globalAdmin.grantGlobalRole)?.error ??
-  Astro.getActionResult(actions.globalAdmin.grantChapterRole)?.error;
+// forms report back here. Granting is in dialogs, each of which opens again
+// with its own refusal.
+const revokeError = Astro.getActionResult(actions.globalAdmin.revokeGlobalRole)?.error;
+const grantError = Astro.getActionResult(actions.globalAdmin.grantGlobalRole)?.error;
+const chapterGrantError = Astro.getActionResult(actions.globalAdmin.grantChapterRole)?.error;
 ---
 
 <Admin title="Roles">
-  <Heading level={1}>Roles</Heading>
+  <div class="page-heading">
+    <Heading level={1}>Roles</Heading>
+    <Button variant="secondary" commandfor="grant-role" command="show-modal">Grant…</Button>
+  </div>
 
-  {actionError && <FormError>{actionError.message}</FormError>}
+  {revokeError && <FormError>{revokeError.message}</FormError>}
 
-  <section style="margin-bottom: var(--space-5);">
+  {
+    /*
+    Granting is two steps, each a dialog: which kind of role, then its form, which takes the
+    choice's place (Dialog). Back opens the choice again.
+  */
+  }
+  <Dialog id="grant-role" title="Grant a role" closeButton>
+    <p>Which kind of role?</p>
+    <div class="actions">
+      <Button variant="secondary" commandfor="grant-global-admin" command="show-modal">Global admin</Button>
+      <Button variant="secondary" commandfor="grant-chapter-role" command="show-modal">Chapter role</Button>
+    </div>
+  </Dialog>
+
+  <Dialog id="grant-global-admin" title="Grant global admin" open={Boolean(grantError)}>
+    {grantError && <FormError>{grantError.message}</FormError>}
+    <form method="POST" action={actions.globalAdmin.grantGlobalRole} class="site-form">
+      <Field label="Email" for="email">
+        <TextInput id="email" name="email" type="email" required />
+      </Field>
+      <div class="actions end">
+        <Button variant="secondary" commandfor="grant-role" command="show-modal">Back</Button>
+        <Button type="submit">Grant global admin</Button>
+      </div>
+    </form>
+  </Dialog>
+
+  <Dialog id="grant-chapter-role" title="Grant a chapter role" open={Boolean(chapterGrantError)}>
+    {chapterGrantError && <FormError>{chapterGrantError.message}</FormError>}
+    <form method="POST" action={actions.globalAdmin.grantChapterRole} class="site-form">
+      <Field label="Chapter" for="chapterId">
+        <Combobox
+          id="chapterId"
+          name="chapterId"
+          options={chapters.map((chapter) => ({ value: chapter.id, label: chapter.display_name }))}
+        />
+      </Field>
+      <Field label="Email" for="email2">
+        <TextInput id="email2" name="email" type="email" required />
+      </Field>
+      <Field label="Role" for="role">
+        <Combobox id="role" name="role" options={ROLES.map((role) => ({ value: role, label: role }))} />
+      </Field>
+      <div class="actions end">
+        <Button variant="secondary" commandfor="grant-role" command="show-modal">Back</Button>
+        <Button type="submit">Grant chapter role</Button>
+      </div>
+    </form>
+  </Dialog>
+
+  <section>
     <Heading level={2}>Global admins</Heading>
-    <Table align="middle" style="margin-bottom: var(--space-3);">
+    <Table align="middle">
       <thead>
         <tr>
           <th>Name</th>
@@ -108,35 +160,16 @@ const actionError =
         </Dialog>
       ))
     }
-    <form method="POST" action={actions.globalAdmin.grantGlobalRole}>
-      <FieldRow>
-        <Field label="Email" for="email">
-          <TextInput id="email" name="email" type="email" required />
-        </Field>
-        <Button type="submit">Grant global admin</Button>
-      </FieldRow>
-    </form>
-  </section>
-
-  <section>
-    <Heading level={2}>Grant a role on a specific chapter</Heading>
-    <form method="POST" action={actions.globalAdmin.grantChapterRole}>
-      <FieldRow>
-        <Field label="Chapter" for="chapterId">
-          <Combobox
-            id="chapterId"
-            name="chapterId"
-            options={chapters.map((chapter) => ({ value: chapter.id, label: chapter.display_name }))}
-          />
-        </Field>
-        <Field label="Email" for="email2">
-          <TextInput id="email2" name="email" type="email" required />
-        </Field>
-        <Field label="Role" for="role">
-          <Combobox id="role" name="role" options={ROLES.map((role) => ({ value: role, label: role }))} />
-        </Field>
-        <Button type="submit">Grant</Button>
-      </FieldRow>
-    </form>
   </section>
 </Admin>
+
+<style>
+  /* The page's heading with what adds to it at the end of the line. */
+  .page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+</style>

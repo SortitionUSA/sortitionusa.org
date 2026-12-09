@@ -14,7 +14,9 @@ import IconButton from "./IconButton.astro";
  * <Button>, and closes it with `command="close"`: the browser's own invoker
  * commands, so neither needs a script of this page's. The script below stands
  * in for them where a browser doesn't have them yet. Escape closes it either
- * way.
+ * way. A dialog opened from a button inside another takes that one's place,
+ * so a dialog of several steps shows one at a time, each step's Back opening
+ * the step before.
  *
  * A dialog without a `title` is named by `label` instead, for one whose
  * content heads itself. `closeButton` adds a close button hanging off its
@@ -71,15 +73,30 @@ const { id, title, label, closeButton = false, open = false, class: className, .
     dialog.showModal();
   }
 
-  if (!("command" in HTMLButtonElement.prototype)) {
+  // The dialog a button opening another sits in closes, so the new one takes its place.
+  function closeOpener(button: Element | null, opened: HTMLDialogElement) {
+    const from = button?.closest("dialog");
+    if (from && from !== opened && from.open) from.close();
+  }
+
+  if ("command" in HTMLButtonElement.prototype) {
+    for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog.dialog")) {
+      dialog.addEventListener("command", (event) => {
+        const { command, source } = event as Event & { command: string; source: Element | null };
+        if (command === "show-modal") closeOpener(source, dialog);
+      });
+    }
+  } else {
     document.addEventListener("click", (event) => {
       const button = (event.target as Element).closest<HTMLButtonElement>("button[commandfor]");
       if (!button) return;
       const dialog = document.getElementById(button.getAttribute("commandfor") ?? "");
       if (!(dialog instanceof HTMLDialogElement)) return;
       const command = button.getAttribute("command");
-      if (command === "show-modal") dialog.showModal();
-      else if (command === "close") dialog.close();
+      if (command === "show-modal") {
+        closeOpener(button, dialog);
+        dialog.showModal();
+      } else if (command === "close") dialog.close();
     });
   }
 </script>

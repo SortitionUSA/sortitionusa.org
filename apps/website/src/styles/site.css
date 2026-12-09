@@ -310,6 +310,24 @@
     font-weight: normal;
   }
 
+  /* What only the global admin is shown (src/components/AdminOnly.astro), and the footnote saying
+     so: a small asterisk in the first series group (seriesGroup), never the primary. */
+  .admin-only {
+    color: var(--color-2-dark);
+    font-family: var(--font-body);
+    font-weight: bold;
+  }
+  /* In a button, whose contents sit a gap apart, it closes up to the word it marks and sits
+     above it. */
+  .button .admin-only {
+    align-self: flex-start;
+    margin-inline-start: calc(-1 * var(--space-2));
+  }
+  .admin-only-note {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
   .sponsorship-footnotes,
   .sponsorship-fine {
     color: var(--color-text-muted);

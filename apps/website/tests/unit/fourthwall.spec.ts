@@ -57,7 +57,7 @@ describe("the Fourthwall shop's bands and skin", () => {
     for (const selectors of rules) {
       for (const selector of selectors.split(/,(?![^(]*\))/).map((one) => one.trim())) {
         expect(selector).toMatch(
-          /^(html:root$|html \.fw-section:not\(#susa\)$|#fw-section-(header|footer)$|body > \.page$|\.susa-)/,
+          /^(html:root$|html \.fw-section:not\(#susa\)$|#fw-section-header > :not\(aside, dialog, \[role="dialog"\]\)$|#fw-section-footer$|body > \.page$|\.susa-)/,
         );
       }
     }

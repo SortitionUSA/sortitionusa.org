@@ -93,7 +93,9 @@ ${Object.entries(properties)
   .join("\n")}
 }
 
-#fw-section-header,
+/* Fourthwall's header and footer give way to the bands. Its drawers and dialogs stay, closed
+   until something opens them, in case a theme keeps its cart there. */
+#fw-section-header > :not(aside, dialog, [role="dialog"]),
 #fw-section-footer {
   display: none;
 }

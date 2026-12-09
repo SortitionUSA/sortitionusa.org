@@ -127,7 +127,8 @@ to). Fourthwall keeps the products, the cart and checkout, and prints, ships
 and collects sales tax. Its pages are drawn like this site: every page loads
 this site's `/embed/fourthwall.css` and `/embed/fourthwall.js`
 (`src/lib/fourthwall.ts`) from the shop's header code, which hide Fourthwall's
-header and footer, draw this site's bands on their waves in their place, with
+header (all but its drawers, in case a theme keeps its cart there) and footer,
+draw this site's bands on their waves in their place, with
 a Cart link that shows the hidden cart's count, and set Fourthwall's theme
 properties (colors, fonts, button and image corners) to the default skin, on
 the page and on each of its sections, so a color scheme chosen for a section in

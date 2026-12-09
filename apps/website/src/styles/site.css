@@ -318,7 +318,7 @@
   .sponsorship-split {
     display: grid;
     gap: var(--space-3);
-    padding: 0;
+    padding: 0 0 0 var(--space-4);
     list-style: none;
   }
   .sponsorship-split li {

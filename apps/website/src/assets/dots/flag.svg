@@ -15,9 +15,18 @@
   <path
     class="line"
     stroke-width="2.6"
-    d="M146 116 C 154 118, 160 118, 167 116 M144 134 C 152 140, 160 142, 167 140 M78 124 C 68 116, 64 104, 68 92"
+    d="M147 126 C 155 130, 161 130, 167 128 M78 124 C 68 116, 64 104, 68 92"
   ></path>
-  <circle class="ink" cx="171" cy="116" r="4.2"></circle>
-  <circle class="ink" cx="171" cy="140" r="4.2"></circle>
+  <circle class="ink" cx="171" cy="128" r="4.2"></circle>
   <circle class="ink" cx="68" cy="92" r="4.2"></circle>
+  <circle class="ink" cx="190.0" cy="76.0" r="1.7"></circle>
+  <circle class="ink" cx="193.8" cy="77.2" r="1.7"></circle>
+  <circle class="ink" cx="196.2" cy="80.5" r="1.7"></circle>
+  <circle class="ink" cx="196.2" cy="84.5" r="1.7"></circle>
+  <circle class="ink" cx="193.8" cy="87.8" r="1.7"></circle>
+  <circle class="ink" cx="190.0" cy="89.0" r="1.7"></circle>
+  <circle class="ink" cx="186.2" cy="87.8" r="1.7"></circle>
+  <circle class="ink" cx="183.8" cy="84.5" r="1.7"></circle>
+  <circle class="ink" cx="183.8" cy="80.5" r="1.7"></circle>
+  <circle class="ink" cx="186.2" cy="77.2" r="1.7"></circle>
 </svg>

@@ -80,7 +80,16 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
 
   {
     plan && (
-      <Dialog id="revoke" title={`Revoke ${label(plan.target)}'s membership?`} open data-close-href={here()}>
+      <Dialog
+        id="revoke"
+        title={
+          withEmails || displayNameOf(plan.target)
+            ? `Revoke ${label(plan.target)}'s membership?`
+            : "Revoke this member's membership?"
+        }
+        open
+        data-close-href={here()}
+      >
         <p>
           They'll no longer be a member of Sortition USA, any request they have waiting on a chapter will be
           denied, and their address will be blocked: it can't sign up, log in or be given a role again until

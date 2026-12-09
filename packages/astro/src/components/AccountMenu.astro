@@ -85,6 +85,8 @@ const shown = pending ? { email: "", person: { name: null, photo: null } } : acc
         redirect: "manual",
         headers: { "Content-Type": "application/json" },
         body: "{}",
+        // A slow host mustn't keep this site's own logout waiting.
+        signal: AbortSignal.timeout(5000),
       })
         .catch(() => {})
         .finally(() => form.submit());

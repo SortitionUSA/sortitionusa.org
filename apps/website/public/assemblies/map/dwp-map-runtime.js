@@ -3739,14 +3739,16 @@ if(window.ol&&fullMapGeometry){try{
  }
  if(listHeading){
   // One heading for the list whatever When is set to; a chosen place still names itself.
-  const timeTitles=new Set(['Past & underway','Underway','Upcoming','Proposed','Standing assemblies']);
-  const renderBeforeHeading=render;render=function(){renderBeforeHeading();if(timeTitles.has(heading.textContent))heading.textContent=listHeading};
-  render();
+  const timeTitles=new Set(['Past & underway','Underway','Upcoming','Proposed','Standing assemblies','Events shown in this view']);
+  // Watched rather than set in render, as listing the events in view names the list itself.
+  const keepHeading=()=>{if(timeTitles.has(heading.textContent))heading.textContent=listHeading};
+  observe(MutationObserver,keepHeading,heading,{childList:true,characterData:true,subtree:true});keepHeading();
  }
  if(filterChips){
-  // A removable chip for each filter set away from its default, under the toolbar.
+  // A removable chip for each filter set away from its default: under the count pills, or the toolbar.
   const chips=document.createElement('div');chips.className='filter-chips';chips.setAttribute('aria-label','Filters on');
-  root.querySelector('.toolbar').after(chips);
+  const pills=root.querySelector('.count-pills');
+  if(pills)pills.after(chips);else root.querySelector('.toolbar').after(chips);
   const reset=(control,value,type='change')=>{control.value=value;control.dispatchEvent(new Event(type,{bubbles:true}))};
   const optionText=select=>select.options[select.selectedIndex]?.textContent||'';
   const updateChips=()=>{

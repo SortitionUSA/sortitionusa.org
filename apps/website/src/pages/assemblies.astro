@@ -1,22 +1,35 @@
 ---
 import Base from "../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+import AtlasDot from "../assets/dots/atlas.svg";
 ---
 
-<Base title="Civic assemblies | Sortition USA">
+<Base title="Civic assemblies | Sortition USA" bands>
   <Fragment slot="head">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.11.0/ol.css" />
     <link rel="stylesheet" href="/assemblies/map/dwp-map.css" />
     <script is:inline src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js"></script>
   </Fragment>
 
-  <Heading level={1}>Civic assemblies</Heading>
+  <Band>
+    <div class="lotty-aside"><AtlasDot /></div>
+    <Heading level={1}>Civic assemblies</Heading>
+    <!-- The definition on the Sortition page (sortition.astro), word for word. -->
+    <p>
+      Civic assemblies (also known as <em>citizens’ assemblies</em> or <em>policy juries</em>) bring a
+      sortition-selected, representative group of people together to study issues deeply, deliberate, and
+      propose policies. Civic assemblies all around the world have found supermajority agreement around policy
+      proposals addressing highly politicized issues.
+    </p>
+  </Band>
 
-  <!-- Democracy Without Politicians' map (public/assemblies/map/, README.md "The assemblies
+  <Band width="page">
+    <!-- Democracy Without Politicians' map (public/assemblies/map/, README.md "The assemblies
        map"), mounted here. It opens the assembly a `#dwp=1&event=…` hash names, which is how
        lib/assembliesMap.ts links to one. -->
-  <div class="assemblies-map wide" data-dwp-map data-dwp-embedded aria-label="Sortition in Practice map">
-  </div>
+    <div class="assemblies-map" data-dwp-map data-dwp-embedded aria-label="Sortition in Practice map"></div>
+  </Band>
 </Base>
 
 <script>
@@ -106,17 +119,53 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
     display: none;
   }
   /* The legend in two columns: the kinds of place, then what covers a wider area. */
+  /* The legend in two columns: the dots on the left, local, standing and venue, and the
+     shaded areas on the right. Its groups give way so their symbols can be placed. */
   .assemblies-map :global(.map-shell .map-legend) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-1) var(--space-4);
   }
   .assemblies-map :global(.map-shell .map-legend .legend-group) {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+    display: contents;
+  }
+  .assemblies-map :global(.map-shell .legend-places > :nth-child(1)) {
+    grid-area: 1 / 1;
+  }
+  .assemblies-map :global(.map-shell .legend-places > :nth-child(2)) {
+    grid-area: 2 / 1;
+  }
+  .assemblies-map :global(.map-shell .legend-scopes > :has(.legend-venue)) {
+    grid-area: 3 / 1;
+  }
+  .assemblies-map :global(.map-shell .legend-scopes > :has(.legend-regional)) {
+    grid-area: 1 / 2;
+  }
+  .assemblies-map :global(.map-shell .legend-scopes > :has(.legend-national)) {
+    grid-area: 2 / 2;
   }
   .assemblies-map :global(.map-shell .map-legend > :not(.legend-group)) {
     grid-column: 1 / -1;
+  }
+
+  /* Share view in the results panel's top corner, beside its heading. */
+  .assemblies-map :global(.case-panel) {
+    position: relative;
+  }
+  .assemblies-map :global(.case-panel .share-view) {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-3);
+    margin: 0;
+  }
+
+  /* On a phone, the two-word heading has no room beside the drawing, so the drawing sits
+     above it. */
+  @media (width <= 30rem) {
+    .lotty-aside {
+      float: none;
+      width: fit-content;
+      margin-inline: auto;
+    }
   }
 </style>

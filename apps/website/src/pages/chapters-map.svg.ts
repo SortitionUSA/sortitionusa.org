@@ -14,13 +14,13 @@ import { MAP_VIEWBOX, STATE_OUTLINES } from "../lib/statePaths";
 /*
   The homepage's small chapter map, as a file of its own so the page stays light and the
   browser can cache it: every state, those with chapters in their level's faded dark shade,
-  as on the chapters page, and the rest in white, edged in mist, the ground of the homepage's
-  Where band. Being an image, it can't read the page's skin, so it is drawn in the default
+  as on the chapters page, and the rest in white, every state edged in silver as there too. Being an image, it can't read the page's skin, so it is drawn in the default
   skin's colors, and its coordinates are rounded to whole units, as fine as a map this small
   shows.
 
   On request, from the database the chapter sites save to, as the chapters page is; a browser
-  keeps it a day, so a chapter's change reaches a returning visitor's homepage within a day.
+  keeps it a day, so a chapter's change reaches a returning visitor's homepage within a day. A
+  change to how it's drawn bumps `v` in the homepage's link to it, so none waits a day for that.
 */
 export const prerender = false;
 
@@ -28,8 +28,8 @@ export const GET: APIRoute = async () => {
   const { skin } = skinNamed(DEFAULT_SKIN);
   const byState = chaptersByState(await getChapters(readLiveDatabase));
   const white = refValue(skin, ROLES["--color-surface"]!);
-  const ground = refValue(skin, "mist");
-  // The faded dark shade is the dark one at --opacity-faded, over the band's ground.
+  const edge = refValue(skin, "silver");
+  // The faded dark shade is the dark one at --opacity-faded.
   const faded = parseFloat(literalTheme(skin, tokens)["--opacity-faded"]!) / 100;
 
   const states = STATE_OUTLINES.map((state) => {
@@ -45,7 +45,7 @@ export const GET: APIRoute = async () => {
   // As on the full map, states with chapters go last, so their outline survives the overlap.
   const paths = [...states.filter((s) => !s.level), ...states.filter((s) => s.level)].map((s) => s.path);
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${MAP_VIEWBOX}"><g stroke="${ground}" stroke-width="1.6" stroke-linejoin="round">${paths.join("")}</g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${MAP_VIEWBOX}"><g stroke="${edge}" stroke-width="1.6" stroke-linejoin="round">${paths.join("")}</g></svg>`;
   return new Response(svg, {
     headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" },
   });

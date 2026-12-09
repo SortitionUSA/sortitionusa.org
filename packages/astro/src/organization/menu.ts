@@ -32,6 +32,7 @@ export function websiteMenu({
     Subscribe: "/subscribe",
     Wiki: wiki,
     Join: join,
+    Invite: "/invite",
     Donate: "/donate",
     // On Fourthwall (apps/website, README.md, "The Fourthwall shop").
     Shop: STORE,

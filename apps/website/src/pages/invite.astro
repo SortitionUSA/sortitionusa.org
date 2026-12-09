@@ -1,0 +1,251 @@
+---
+import { env } from "cloudflare:workers";
+import Base from "../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import EnvelopeIntro from "../components/EnvelopeIntro.astro";
+import Turnstile from "../components/Turnstile.astro";
+import {
+  DEFAULT_MESSAGE,
+  DEFAULT_SUBJECT,
+  LIMITS,
+  SENDERS,
+  composeUrl,
+  readInvite,
+  type Invite,
+  type InviteField,
+  type Sender,
+} from "../lib/invite";
+import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
+
+// The invite from Squarespace's "Spread the Word" page: on request, since it takes the form it
+// sends. Each send button opens that place's email with the invite written, to send from the
+// visitor's own address; the site keeps nothing of it. With a script (below) the page asks for
+// the link as JSON, opens it, and says thanks where it is, its address now /invite?sent so
+// reloading shows the thanks rather than the form; without one it redirects to the link.
+// Turnstile checks a person sent it.
+export const prerender = false;
+
+// The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
+// don't know it.
+const secrets = env as { TURNSTILE_SECRET_KEY?: string };
+
+const sent = Astro.url.searchParams.has("sent");
+let values: Invite = { name: "", emails: "", subject: DEFAULT_SUBJECT, message: DEFAULT_MESSAGE };
+let errors: Partial<Record<InviteField, string>> = {};
+let problem: string | undefined;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  let emails: string[];
+  let via: Sender;
+  ({ values, emails, via, errors } = readInvite(form));
+  if (Object.keys(errors).length > 0) {
+    problem = "Check the fields marked below.";
+  } else {
+    if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
+      problem = NOT_A_PERSON;
+    } else {
+      const url = composeUrl(via, emails, values.subject, values.message);
+      if (Astro.request.headers.get("accept") === "application/json") return Response.json({ url });
+      return Astro.redirect(url, 303);
+    }
+  }
+  Astro.response.status = 400;
+}
+
+const invalid = (field: InviteField) =>
+  errors[field] ? { "aria-invalid": "true", "aria-describedby": `${field}-error` } : {};
+---
+
+<Base title="Invite | Sortition USA" bands>
+  <Band>
+    <EnvelopeIntro sent={sent}>
+      <Heading level={1}>Invite a friend</Heading>
+      <p>Share the movement! Customize the message below and send personal invites.</p>
+      <Fragment slot="thanks">
+        <Heading level={1}>Thank you</Heading>
+        <p role="status">You're a movement builder! Thanks for inviting others to join.</p>
+      </Fragment>
+    </EnvelopeIntro>
+  </Band>
+  {
+    !sent && (
+      <Band ground="surface">
+        <form method="post" action="/invite" class="site-form invite-form" novalidate>
+          {problem && <FormError>{problem}</FormError>}
+          <ol class="form-steps">
+            <li>
+              <fieldset>
+                <legend>Your name</legend>
+                <Field label="Your name" for="name" hideLabel>
+                  <TextInput
+                    id="name"
+                    name="name"
+                    value={values.name}
+                    maxlength={LIMITS.name}
+                    autocomplete="name"
+                    required
+                    {...invalid("name")}
+                  />
+                </Field>
+                {errors.name && (
+                  <p class="field-error" id="name-error">
+                    {errors.name}
+                  </p>
+                )}
+              </fieldset>
+            </li>
+            <li>
+              <fieldset>
+                <legend>Who you're inviting</legend>
+                <Field label="Friends’ emails" for="emails" hideLabel>
+                  <TextInput
+                    id="emails"
+                    name="emails"
+                    type="email"
+                    multiple
+                    value={values.emails}
+                    maxlength={LIMITS.emails}
+                    placeholder="friend@example.com"
+                    autocomplete="off"
+                    required
+                    {...invalid("emails")}
+                  />
+                </Field>
+                {errors.emails && (
+                  <p class="field-error" id="emails-error">
+                    {errors.emails}
+                  </p>
+                )}
+              </fieldset>
+            </li>
+            <li>
+              <fieldset>
+                <legend>Your message</legend>
+                <Field label="Subject" for="subject">
+                  <TextInput
+                    id="subject"
+                    name="subject"
+                    value={values.subject}
+                    maxlength={LIMITS.subject}
+                    required
+                    {...invalid("subject")}
+                  />
+                </Field>
+                {errors.subject && (
+                  <p class="field-error" id="subject-error">
+                    {errors.subject}
+                  </p>
+                )}
+                <Field label="Message" for="message">
+                  <TextArea
+                    id="message"
+                    name="message"
+                    value={values.message}
+                    rows={8}
+                    maxlength={LIMITS.message}
+                    required
+                    {...invalid("message")}
+                  />
+                </Field>
+                {errors.message && (
+                  <p class="field-error" id="message-error">
+                    {errors.message}
+                  </p>
+                )}
+              </fieldset>
+            </li>
+            <li>
+              <fieldset>
+                <legend>Send it</legend>
+                <Turnstile />
+                <FormError class="invite-offline" hidden>
+                  Your invite didn’t go through. Check your connection and try again.
+                </FormError>
+                <p class="actions">
+                  {Object.entries(SENDERS).map(([via, { label }], index) => (
+                    <Button
+                      type="submit"
+                      name="via"
+                      value={via}
+                      variant={index === 0 ? "primary" : "secondary"}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </p>
+              </fieldset>
+            </li>
+          </ol>
+        </form>
+      </Band>
+    )
+  }
+</Base>
+
+<script>
+  // A send button has the invite checked, then opens its email and says thanks without leaving the
+  // page: loading another page straight after could stop the device's email app opening. A web
+  // page's tab opens at the click, while the browser still allows it, and goes to the invite
+  // once it's checked; if the browser blocks the tab, the web page opens in this one instead. If
+  // the form is refused, it's sent again without the script, so the page says what's wrong. If
+  // the connection drops instead, the visitor is asked to try again with a new Turnstile check:
+  // the server may already have spent the old one.
+  const inviteForm = document.querySelector<HTMLFormElement>(".invite-form");
+  let sending = false;
+  let fallback = false;
+  inviteForm?.addEventListener("submit", async (event) => {
+    const form = event.currentTarget as HTMLFormElement;
+    const button = event.submitter;
+    if (fallback || !(button instanceof HTMLButtonElement) || button.name !== "via") return;
+    event.preventDefault();
+    if (sending) return;
+    sending = true;
+    const data = new FormData(form, button);
+    const web = button.value !== "app";
+    const tab = web ? window.open("", "_blank") : null;
+    const offline = form.querySelector<HTMLElement>(".invite-offline");
+    if (offline) offline.hidden = true;
+    let url: string;
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        body: data,
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) {
+        tab?.close();
+        fallback = true;
+        form.requestSubmit(button);
+        return;
+      }
+      ({ url } = (await response.json()) as { url: string });
+    } catch {
+      tab?.close();
+      (window as { turnstile?: { reset: () => void } }).turnstile?.reset();
+      if (offline) offline.hidden = false;
+      sending = false;
+      return;
+    }
+    if (web && !tab) {
+      location.assign(url);
+      return;
+    }
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = url;
+    } else {
+      location.href = url;
+    }
+    history.replaceState(null, "", "/invite?sent");
+    form.closest(".band")?.remove();
+    scrollTo(0, 0);
+    document.querySelector(".envelope-intro")?.dispatchEvent(new Event("envelope-intro:thank"));
+  });
+</script>

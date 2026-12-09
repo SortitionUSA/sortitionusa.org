@@ -60,19 +60,35 @@ which a container reads instead.
 Reads by visitors who aren't signed in come from Cloudflare's cache, which
 the Worker fills (`src/index.ts`): page views, `load.php`'s styles and
 scripts, and the image's static files. Each is fresh for as long as MediaWiki
-says (`s-maxage`; five minutes for a page, `$wgCdnMaxAge` in
-`LocalSettings.php`) or an hour for a static file, and for a day after that a
-stale copy is still served at once while the Worker fetches a fresh one. So
-a reader rarely waits for the container, its database, or a cold start. A
-response carries `X-Wiki-Cache: HIT`, `STALE` or `MISS`; one without it
-didn't go through the cache.
+says (`s-maxage`; an hour for a page, `$wgCdnMaxAge` in `LocalSettings.php`)
+or an hour for a static file, and for a day after that a stale copy is still
+served at once while the Worker fetches a fresh one. So a reader rarely waits
+for the container, its database, or a cold start. A response carries
+`X-Wiki-Cache: HIT`, `STALE` or `MISS`; one without it didn't go through the
+cache.
 
 Anyone with one of MediaWiki's session cookies — signed in, or in the middle
 of signing in — skips the cache both ways, and so sees every page as it is.
-Nothing purges a cached page when it's edited, so an edit takes up to about
-five minutes, and one more read, to reach everyone else. The cache is
-Cloudflare's per data center, so a reader far from the last one may still
-start a miss.
+Everyone else sees an edit at once: when a page changes (an edit, a deletion,
+a template it uses), MediaWiki purges its URLs from every data center through
+Cloudflare's purge-by-URL API (`container/CdnPurge.php`), and the next reader
+gets a miss.
+
+A page can still be up to an hour old, and one read more, where a purge
+misses: one that fails (logged in the container's output as
+`wiki-cdn-purge:`); an anonymous read of the page from before the edit that
+finishes just after its purge; a page whose purge waits in MediaWiki's job
+queue, such as one using a template that changed, which runs at the end of
+requests that reach the container (an editor's, say); and the same page at
+another URL, such as `/index.php?title=Title`, which isn't purged. Only
+`/wiki/Title` and its history are.
+
+Purging needs `WIKI_CDN_ZONE_ID` and `WIKI_CDN_PURGE_TOKEN` (step 6 of setting
+up an environment). Without both — locally, or a deploy ahead of its secrets —
+nothing purges, and a page is fresh for five minutes instead, so an edit takes
+up to that, and one more read, to reach everyone (an hour at another URL). The
+cache is Cloudflare's per data center, so a reader far from the last one may
+still start a miss.
 
 ## Signing in
 
@@ -147,9 +163,8 @@ the script imports goes there.
 
 The bands copy the website's own header and footer, which MediaWiki can't
 render, so a change to how those look is made in `bands.ts` too (its comment
-says which). Two things are the wiki's own, on purpose, in the script: space
-under the header, between it and Vector's, and the header unfolding from its
-top edge as the page appears, unless the reader asks for reduced motion.
+says which). One thing is the wiki's own, on purpose, in the script: space
+under the header, between it and Vector's.
 
 ## CI and deploys
 
@@ -285,6 +300,9 @@ Once per environment, staging or production, before its first deploy.
      npx wrangler secret put "$name" --env staging
    done
    npx wrangler secret put RESEND_API_KEY --env staging  # optional; no email without it
+   # Optional, both or neither; edits take five minutes to show without them.
+   npx wrangler secret put WIKI_CDN_ZONE_ID --env staging
+   npx wrangler secret put WIKI_CDN_PURGE_TOKEN --env staging
    ```
 
    `WIKI_DB_SERVER` is `host:port`, and `WIKI_DB_NAME`, `WIKI_DB_USER` and
@@ -297,6 +315,10 @@ Once per environment, staging or production, before its first deploy.
    `WIKI_OIDC_CLIENT_SECRET` is shared with chapters, which needs the same
    value as its own Worker secret of that name; chapters' `docs/environments.md`
    says how to put both at once.
+   `WIKI_CDN_ZONE_ID` is the ID of the zone the wiki's host is in
+   (`sortitionusa.dev` for staging), from its overview page in the Cloudflare
+   dashboard. `WIKI_CDN_PURGE_TOKEN` is an API token whose only permission is
+   Zone → Cache Purge → Purge, for that zone alone.
 
 Deploy, put the secrets, then visit: the first visit starts the container,
 which installs the wiki in the background. Give it a minute, then log in

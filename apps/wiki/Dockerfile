@@ -47,6 +47,7 @@ COPY apps/wiki/container/apache.conf /etc/apache2/conf-enabled/wiki.conf
 COPY apps/wiki/container/LocalSettings.php /var/www/html/LocalSettings.php
 COPY apps/wiki/container/start.sh /usr/local/bin/wiki-start
 COPY apps/wiki/container/start-state.php /usr/local/lib/wiki/start-state.php
+COPY apps/wiki/container/CdnPurge.php /usr/local/lib/wiki/CdnPurge.php
 COPY apps/wiki/container/opcache.ini /usr/local/etc/php/conf.d/zz-wiki-opcache.ini
 
 # The interface text LocalSettings.php's $wgCacheDirectory points at. The

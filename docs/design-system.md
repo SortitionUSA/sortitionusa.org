@@ -89,7 +89,9 @@ A page is built from [packages/astro](../packages/astro/)'s components, not raw
 elements: `Button`, `Link`, `Heading`, `Text`, `Figure`, `Grid`, `Table`,
 `Card`, `Hero`, `PageHeader`, `NavMenu`, and the form controls `Field`,
 `FieldRow`, `TextInput` and `TextArea`. Each is where its element's look is
-decided, once. Every project's ESLint config spreads in
+decided, once. A button that is an icon alone is `IconButton`, in any of
+`Button`'s variants, with its icon as its child (`CloseIcon`, say) and a
+`label` saying what it does. Every project's ESLint config spreads in
 `packages/astro/eslint/primitives.js`, which makes a raw `<a>`, `<button>`,
 heading, `<nav>`, `<table>`, `<figure>`, text input, `<textarea>` or
 `<label for>` an error everywhere but the component that renders it. A project

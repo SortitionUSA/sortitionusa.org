@@ -146,7 +146,6 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
         <thead>
           <tr>
             <th>Name</th>
-            {withEmails && <th>Email</th>}
             <th>Member since</th>
             {canRevoke && <th />}
           </tr>
@@ -155,9 +154,13 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
           {listed.members.map((member) => (
             <tr>
               <td>
-                <Person {...personOf(member)} label={displayNameOf(member) ?? UNNAMED_MEMBER_LABEL} />
+                <Person
+                  {...personOf(member)}
+                  label={displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}
+                  unnamed={!displayNameOf(member)}
+                  detail={member.email}
+                />
               </td>
-              {withEmails && <td>{member.email}</td>}
               <td>{formatStoredDay(member.joined_at)}</td>
               {canRevoke && (
                 <td>
@@ -203,7 +206,6 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
           <thead>
             <tr>
               <th>Name</th>
-              {withEmails && <th>Email</th>}
               <th>Revoked</th>
               <th>By</th>
               {canUnblock && <th />}
@@ -213,15 +215,19 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
             {blocks.map((block) => (
               <tr>
                 <td>
-                  <Person {...personOf(block)} label={displayNameOf(block) ?? UNNAMED_MEMBER_LABEL} />
+                  <Person
+                    {...personOf(block)}
+                    label={displayNameOf(block) ?? UNNAMED_MEMBER_LABEL}
+                    unnamed={!displayNameOf(block)}
+                    detail={block.email}
+                  />
                 </td>
-                {withEmails && <td>{block.email}</td>}
                 <td>{formatStoredDay(block.revoked_at)}</td>
                 <td>
                   {displayNameOf({
                     display_name: block.revoked_by_name,
                     person_name: block.revoked_by_person,
-                  }) ?? UNNAMED_MEMBER_LABEL}
+                  }) ?? <em>{UNNAMED_MEMBER_LABEL}</em>}
                 </td>
                 {canUnblock && (
                   <td>

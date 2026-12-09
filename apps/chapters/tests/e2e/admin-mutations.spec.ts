@@ -16,7 +16,7 @@ test("a chapter admin can open every admin page they have capabilities for", asy
 
   // Regression: the chapter id was read from a locals field that never
   // existed, so a chapter's own admin got 403 on all of these.
-  for (const path of ["/admin/roles", "/admin/design", "/admin/events"]) {
+  for (const path of ["/admin/members", "/admin/roles", "/admin/design", "/admin/events"]) {
     const res = await page.goto(path);
     expect(res?.status(), `${path} should be reachable by a chapter admin`).toBe(200);
   }
@@ -71,6 +71,37 @@ test("revoking a role through the Roles form removes it", async ({ browser }) =>
 
   await page.goto("/admin/roles");
   await expect(page.locator("tbody tr", { hasText: "temp-role@example.com" })).toHaveCount(0);
+
+  await context.close();
+});
+
+test("removing someone from the Members page takes them out of the chapter, after asking", async ({
+  browser,
+}) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  await page.goto("/admin/roles");
+  await page.fill("#email", "temp-member@example.com");
+  await page.selectOption("#role", "member");
+  await page.click('button[type="submit"]:has-text("Grant")');
+
+  await page.goto("/admin/members");
+  const row = page.locator("tbody tr", { hasText: "temp-member@example.com" });
+  await expect(row).toContainText("member");
+  // Your own row offers no way to remove yourself.
+  await expect(
+    page.locator("tbody tr", { hasText: "admin@example.com" }).getByRole("link", { name: /^Remove/ }),
+  ).toHaveCount(0);
+
+  await row.getByRole("link", { name: /^Remove/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Remove from chapter" }).click();
+
+  await expect(page.getByRole("status")).toHaveText("Removed from the chapter.");
+  await expect(page.locator("tbody tr", { hasText: "temp-member@example.com" })).toHaveCount(0);
 
   await context.close();
 });

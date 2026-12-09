@@ -296,15 +296,20 @@ describe("accessibleAdminNav", () => {
     accessibleAdminNav(roles, chapterId).map((item) => item.label);
 
   it("offers a chapter admin every section", () => {
-    expect(labels([role({ chapter_id: "c1", role: "admin" })], "c1")).toEqual(["Roles", "Design", "Events"]);
+    expect(labels([role({ chapter_id: "c1", role: "admin" })], "c1")).toEqual([
+      "Members",
+      "Roles",
+      "Design",
+      "Events",
+    ]);
   });
 
   it("offers a coordinator only the one they can open", () => {
     expect(labels([role({ chapter_id: "c1", role: "coordinator" })], "c1")).toEqual(["Events"]);
   });
 
-  it("offers an editor the page they edit, and nothing else", () => {
-    expect(labels([role({ chapter_id: "c1", role: "editor" })], "c1")).toEqual(["Design"]);
+  it("offers an editor the page they edit, and the names it picks co-chairs from", () => {
+    expect(labels([role({ chapter_id: "c1", role: "editor" })], "c1")).toEqual(["Members", "Design"]);
   });
 
   it("offers a plain member nothing, so they are shown no way in", () => {
@@ -317,7 +322,12 @@ describe("accessibleAdminNav", () => {
   });
 
   it("offers a global admin every section, on a chapter they hold no role in", () => {
-    expect(labels([role({ chapter_id: null, role: "admin" })], "c9")).toEqual(["Roles", "Design", "Events"]);
+    expect(labels([role({ chapter_id: null, role: "admin" })], "c9")).toEqual([
+      "Members",
+      "Roles",
+      "Design",
+      "Events",
+    ]);
   });
 
   // The invariant the function exists for: a header offering a page that

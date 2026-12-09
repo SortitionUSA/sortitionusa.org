@@ -97,6 +97,10 @@
         "CONTACT_TO_EMAIL": "operations@sortitionusa.dev",
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.dev",
         "RESEND_FROM_NAME": "Sortition USA (staging)",
+        // Where a reply to an email sent from here goes, as chapters' staging
+        // has it (see there): a chapter's admins are told of new members from
+        // both apps, and a reply to either should reach the same mailbox.
+        "RESEND_REPLY_TO_EMAIL": "operations@sortitionusa.dev",
         "TURNSTILE_SITE_KEY": "0x4AAAAAAGkclzuxW8yynPa1",
       },
     },

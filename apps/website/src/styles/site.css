@@ -395,21 +395,6 @@
     margin: 0;
   }
 
-  /* A row of buttons, as under the homepage's Who and Organization's members; at the end of the
-     line for a form's, as a confirmation's Cancel and its action. */
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .actions.centered {
-    justify-content: center;
-  }
-  .actions.end {
-    justify-content: flex-end;
-  }
-
   /* A form a visitor sends, as on Contact and Invite: its fields one under another. */
   .site-form {
     display: flex;

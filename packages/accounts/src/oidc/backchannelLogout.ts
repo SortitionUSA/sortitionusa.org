@@ -1,7 +1,8 @@
 import { generateToken } from "../auth/tokens";
 import { deliverWithRetries, realDeliveryDeps, type DeliveryDeps } from "../http/retry";
 import { filterSignedInTo } from "../db/oidc";
-import { getUserRoles, revokeRole } from "../db/roles";
+import { getUserRoles, removeFromChapterStatements, revokeRole } from "../db/roles";
+import type { UserRoleRow } from "../db/types";
 import type { Role } from "../db/types";
 import { oidcClients, type OidcClient, type OidcClientEnv } from "./clients";
 import { signIdToken } from "./idToken";
@@ -47,6 +48,23 @@ export async function revokeRoleEndingSessions(
   const before = await getUserRoles(scope.env.DB, userId);
   await revokeRole(scope.env.DB, userId, chapterId, role);
   const after = before.filter((held) => !(held.chapter_id === chapterId && held.role === role));
+  if (wikiGroupsReduced(before, after)) endSessionsLater(scope, [userId]);
+}
+
+/** Takes someone out of a chapter (removeFromChapterStatements), ending their wiki sessions as revoking a role would. */
+export async function removeFromChapterEndingSessions(
+  scope: LogoutScope,
+  userId: string,
+  chapterId: string,
+): Promise<void> {
+  const db = scope.env.DB;
+  // One batch, so the roles read are the ones the delete took from.
+  const [read] = await db.batch([
+    db.prepare("SELECT * FROM user_roles WHERE user_id = ?").bind(userId),
+    ...removeFromChapterStatements(db, userId, chapterId),
+  ]);
+  const before = read!.results as UserRoleRow[];
+  const after = before.filter((held) => held.chapter_id !== chapterId);
   if (wikiGroupsReduced(before, after)) endSessionsLater(scope, [userId]);
 }
 

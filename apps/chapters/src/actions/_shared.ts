@@ -7,6 +7,7 @@ import type * as z from "zod/v4/core";
 import { can } from "@sortitionusa/accounts/rbac/authorize";
 import { Refusal } from "@sortitionusa/accounts/refusal";
 import type { LogoutScope } from "@sortitionusa/accounts/oidc/backchannelLogout";
+import type { NoticeScope } from "@sortitionusa/accounts/accounts/newMemberNotice";
 import { oidcIssuer } from "../lib/oidc/provider";
 import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabilities";
 import type { ChangeSet } from "@sortitionusa/accounts/rbac/changes";
@@ -58,6 +59,15 @@ export function logoutScope(context: ActionAPIContext): LogoutScope {
     env,
     issuer: oidcIssuer(context.url, env),
     waitUntil: (promise) => context.locals.cfContext.waitUntil(promise),
+  };
+}
+
+/** What telling a chapter's admins of a new member needs (newMemberNotice.ts). */
+export function noticeScope(context: ActionAPIContext): NoticeScope {
+  return {
+    env,
+    waitUntil: (promise) => context.locals.cfContext.waitUntil(promise),
+    membersUrl: (slug) => `${context.locals.origins.chapter(slug)}/admin/members`,
   };
 }
 

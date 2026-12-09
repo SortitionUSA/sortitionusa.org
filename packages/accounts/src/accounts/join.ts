@@ -24,18 +24,20 @@ export async function joinableChapter(
  * asking, for one that approves its members. Joining Sortition USA isn't a
  * chapter's to approve, so an applicant is a national member either way. A
  * blocked address is refused by grantRole (BlockedEmailError).
+ * `joinedChapter` is grantRole's: whether the chapter has someone new to tell
+ * its admins about.
  */
 export async function joinAsMember(
   db: D1Database,
   userId: string,
   chapter: ChapterRow | null,
-): Promise<{ awaitingApproval: boolean }> {
+): Promise<{ awaitingApproval: boolean; joinedChapter: boolean }> {
   await grantRole(db, userId, null, "member", null);
-  if (!chapter) return { awaitingApproval: false };
+  if (!chapter) return { awaitingApproval: false, joinedChapter: false };
   if (chapter.requires_approval) {
     await createMembershipRequest(db, userId, chapter.id);
-    return { awaitingApproval: true };
+    return { awaitingApproval: true, joinedChapter: false };
   }
-  await grantRole(db, userId, chapter.id, "member", null);
-  return { awaitingApproval: false };
+  const { joinedChapter } = await grantRole(db, userId, chapter.id, "member", null);
+  return { awaitingApproval: false, joinedChapter };
 }

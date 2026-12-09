@@ -385,6 +385,7 @@ export type NoUngrantedCapability = AssertNever<Exclude<Capability, GrantedCapab
 // to write anything in it — the view capability, never the mutation. The pages
 // check for themselves regardless; this only decides what is worth showing.
 export const ADMIN_NAV_CAPABILITIES = [
+  { href: "/admin/members", label: "Members", capability: "chapter.members.view" as const },
   { href: "/admin/roles", label: "Roles", capability: "chapter.roles.view" as const },
   { href: "/admin/design", label: "Design", capability: "chapter.design.view" as const },
   { href: "/admin/events", label: "Events", capability: "chapter.events.view" as const },

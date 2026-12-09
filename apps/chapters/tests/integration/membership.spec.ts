@@ -23,8 +23,9 @@ describe("membership request decisions are chapter-scoped", () => {
     const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
     const decided = await approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id);
 
-    expect(decided?.user_id).toBe(applicant.id);
-    expect(decided?.status).toBe("approved");
+    expect(decided?.request.user_id).toBe(applicant.id);
+    expect(decided?.request.status).toBe("approved");
+    expect(decided?.joinedChapter).toBe(true);
     expect(await listPendingMembershipRequests(env.DB, chapter.id)).toHaveLength(0);
     // Approved with the role behind it, national membership included.
     const roles = (await getUserRoles(env.DB, applicant.id)).map((r) => [r.chapter_id, r.role]);
@@ -62,7 +63,7 @@ describe("membership request decisions are chapter-scoped", () => {
     const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
 
     const results = await Promise.all([
-      approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id),
+      approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id).then((r) => r?.request ?? null),
       denyMembershipRequest(env.DB, pending!.id, chapter.id, admin.id),
     ]);
 

@@ -295,7 +295,10 @@ describe("becoming a member, the step after a sign-up", () => {
 
   it("joins Sortition USA alone", async () => {
     const { user } = await signedUp("joins-alone@example.com", null);
-    expect(await joinAsMember(env.DB, user.id, null)).toEqual({ awaitingApproval: false });
+    expect(await joinAsMember(env.DB, user.id, null)).toEqual({
+      awaitingApproval: false,
+      joinedChapter: false,
+    });
     const roles = await getUserRoles(env.DB, user.id);
     expect(isNationalMember(roles)).toBe(true);
     expect(roles.every((r) => r.chapter_id === null)).toBe(true);
@@ -308,7 +311,10 @@ describe("becoming a member, the step after a sign-up", () => {
       { acceptingMembers: true },
     );
     const { user } = await signedUp("joins-open@example.com", chapter.id);
-    expect(await joinAsMember(env.DB, user.id, chapter)).toEqual({ awaitingApproval: false });
+    expect(await joinAsMember(env.DB, user.id, chapter)).toEqual({
+      awaitingApproval: false,
+      joinedChapter: true,
+    });
     const roles = await getUserRoles(env.DB, user.id);
     expect(isNationalMember(roles)).toBe(true);
     expect(hasChapterAccess(roles, chapter.id)).toBe(true);
@@ -321,7 +327,10 @@ describe("becoming a member, the step after a sign-up", () => {
       { acceptingMembers: true, requiresApproval: true },
     );
     const { user } = await signedUp("applicant@example.com", chapter.id);
-    expect(await joinAsMember(env.DB, user.id, chapter)).toEqual({ awaitingApproval: true });
+    expect(await joinAsMember(env.DB, user.id, chapter)).toEqual({
+      awaitingApproval: true,
+      joinedChapter: false,
+    });
     const roles = await getUserRoles(env.DB, user.id);
     expect(isNationalMember(roles)).toBe(true);
     expect(hasChapterAccess(roles, chapter.id)).toBe(false);

@@ -1,5 +1,5 @@
 import { newId } from "../ids";
-import { grantStatements } from "./roles";
+import { grantBatch } from "./roles";
 import { LINKED_PERSON } from "./users";
 import { BlockedEmailError, emailBlockKey } from "../accounts/blocks";
 import type { MembershipRequestRow, PersonColumns } from "./types";
@@ -49,14 +49,17 @@ export async function listPendingMembershipRequests(
  * are written only while the request is still pending, and the request is
  * approved in the same transaction. An applicant whose address was blocked
  * since asking is denied instead, and BlockedEmailError thrown. Null for a
- * request that isn't this chapter's, or isn't pending any more.
+ * request that isn't this chapter's, or isn't pending any more; otherwise the
+ * request, and whether approving it made the applicant one of the chapter's
+ * people (grantRole's `joinedChapter`): someone given a role in the meantime
+ * already was.
  */
 export async function approveMembershipRequest(
   db: D1Database,
   requestId: string,
   chapterId: string,
   decidedBy: string,
-): Promise<MembershipRequestRow | null> {
+): Promise<{ request: MembershipRequestRow; joinedChapter: boolean } | null> {
   const applicant = await db
     .prepare(
       `SELECT membership_requests.user_id, users.email
@@ -74,8 +77,9 @@ export async function approveMembershipRequest(
     binds: [requestId],
   };
   const grant = { userId: applicant.user_id, chapterId, role: "member" as const, grantedBy: decidedBy };
+  const batch = grantBatch(db, grant, key, stillPending);
   const results = await db.batch([
-    ...grantStatements(db, grant, key, stillPending),
+    ...batch.statements,
     db
       .prepare(
         `UPDATE membership_requests
@@ -91,7 +95,7 @@ export async function approveMembershipRequest(
   const decided = (results.at(-1)!.results as MembershipRequestRow[])[0];
   if (!decided) return null;
   if (decided.status === "denied") throw new BlockedEmailError();
-  return decided;
+  return { request: decided, joinedChapter: batch.joinedChapter(results) };
 }
 
 /** Denies a pending request; null for one that isn't this chapter's, or isn't pending. */

@@ -1,6 +1,6 @@
 import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
-import { db, defineGlobalAction, logoutScope } from "./_shared";
+import { db, defineGlobalAction, logoutScope, noticeScope } from "./_shared";
 import { endSessionsLater, revokeRoleEndingSessions } from "@sortitionusa/accounts/oidc/backchannelLogout";
 import {
   createChapter,
@@ -16,6 +16,7 @@ import { revokeMembership as revokeNationalMembership } from "@sortitionusa/acco
 import { liftBlock } from "@sortitionusa/accounts/db/revocations";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
 import { isReservedSlug } from "@sortitionusa/accounts/chapters/reservedSlugs";
+import { tellChapterAdminsLater } from "@sortitionusa/accounts/accounts/newMemberNotice";
 import { ACCOUNTS_SUBDOMAIN } from "../lib/chapters";
 
 const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
@@ -143,7 +144,15 @@ export const grantChapterRole = defineGlobalAction("global.chapters.roles.grant"
   handler: async (input, context) => {
     const database = db(context);
     const target = await findOrCreateUser(database, input.email);
-    await grantRole(database, target.id, input.chapterId, input.role, context.locals.user!.id);
+    const by = context.locals.user!;
+    const { joinedChapter } = await grantRole(database, target.id, input.chapterId, input.role, by.id);
+    if (joinedChapter) {
+      tellChapterAdminsLater(noticeScope(context), {
+        chapterId: input.chapterId,
+        memberId: target.id,
+        how: { kind: "added", by, role: input.role },
+      });
+    }
     return { success: true as const };
   },
 });

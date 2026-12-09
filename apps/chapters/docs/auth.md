@@ -604,6 +604,26 @@ would disclose it. The page is gated on `global.members.view`, and the
 address column and the revoke control on their own capabilities, so a reader
 ever given one without the others sees the part they may see.
 
+A chapter's own `/admin/members` lists its people the same way: everyone
+holding any role there, with those roles, newest first. It is gated on
+`chapter.members.view` (an editor holds it, for the co-chair picker), shows
+and searches addresses only with `chapter.emails.view`, and offers removal
+with `chapter.roles.revoke`. Removing someone takes every role they hold in
+the chapter, and any co-chair slot linked to them, and ends their wiki
+sessions if that took a wiki group; their national membership stays, and an
+admin can't remove themselves. Removing the chapter's last admin is allowed,
+as the global admin's revoke is, with the dialog saying so.
+
+Whenever someone who held no role in a chapter comes to hold one — joining
+it on `/join`, an approved request, or a grant from the chapter's Roles page
+or the global admin — the chapter's admins are emailed
+(`packages/accounts/src/accounts/newMemberNotice.ts`), after the response,
+apart from whoever made the change and the new member. Whether the grant
+made someone new is read in the same batch that writes it
+(`grantBatch`), so two grants at once can't both count. Global
+admins aren't told: they would hear of every member of every chapter.
+Without `RESEND_API_KEY` (locally) nothing is sent.
+
 Revoking (`global.members.revoke`, `packages/accounts/src/accounts/revoke.ts`) is also a block.
 It is recorded in `membership_revocations`, and while that record stands its
 address can't sign up, log in, or be granted a role. The block matches the

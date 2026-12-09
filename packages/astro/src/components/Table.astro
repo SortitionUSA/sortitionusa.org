@@ -7,6 +7,9 @@
  * A row's cells line up along their tops, unless `align="middle"`: for rows
  * with one cell taller than the rest, a portrait beside a name, say, which the
  * others read best beside the middle of.
+ *
+ * A cell of a row's controls, `<td class="row-action">`, sits at the row's
+ * end, as the last cell.
  */
 interface Props {
   caption?: string;
@@ -49,6 +52,10 @@ const { caption, align = "top", class: className, ...rest } = Astro.props;
     border-bottom: 1px solid var(--color-border);
     text-align: left;
     vertical-align: top;
+  }
+
+  .table :global(.row-action) {
+    text-align: end;
   }
 
   .table.middle :global(td) {

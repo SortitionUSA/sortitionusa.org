@@ -244,7 +244,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
                   }) ?? <em>{UNNAMED_MEMBER_LABEL}</em>}
                 </td>
                 {canUnblock && (
-                  <td>
+                  <td class="row-action">
                     <form method="POST" action={actions.globalAdmin.unblockAddress}>
                       <input type="hidden" name="revocationId" value={block.id} />
                       <Button type="submit" variant="secondary">
@@ -286,10 +286,6 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
     justify-content: flex-end;
     align-items: center;
     gap: var(--space-3);
-  }
-
-  .row-action {
-    text-align: end;
   }
 
   /* Revoking, as a quiet icon in the row until it's pointed at: the person, less one. */

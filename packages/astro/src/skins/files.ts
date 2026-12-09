@@ -181,8 +181,9 @@ export function literalTheme(skin: Skin, tokens: Tokens, accentGroup = 1): Recor
 export const themeValue =
   (theme: Record<string, string>) =>
   (name: string): string => {
-    if (!(name in theme)) throw new Error(`The skin defines no ${name}`);
-    return theme[name];
+    const value = theme[name];
+    if (value === undefined) throw new Error(`The skin defines no ${name}`);
+    return value;
   };
 
 export function fontsUrl({ head, body }: Skin["fonts"]): string {

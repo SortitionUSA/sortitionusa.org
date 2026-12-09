@@ -3,18 +3,19 @@ import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
-import Card from "@sortitionusa/astro/components/Card.astro";
+import Table from "@sortitionusa/astro/components/Table.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { listGlobalAdmins } from "@sortitionusa/accounts/db/roles";
 import { listChapters } from "@sortitionusa/accounts/db/chapters";
-import { adminLabelFor } from "@sortitionusa/accounts/accounts/profile";
+import { adminLabelFor, displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Combobox from "@sortitionusa/astro/components/Combobox.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
+import RemovePersonIcon from "../../components/RemovePersonIcon.astro";
 import Person from "@sortitionusa/astro/components/Person.astro";
 import { personOf } from "../../lib/accounts";
 
@@ -30,37 +31,62 @@ const [globalAdmins, chapters] = await Promise.all([listGlobalAdmins(db), listCh
 const ROLES = ["admin", "editor", "member"] as const;
 
 // Granting can be refused for a reason worth saying — an address whose
-// membership was revoked — so the two granting forms report back here.
+// membership was revoked — and revoking your own global admin is, so the
+// forms report back here.
 const actionError =
+  Astro.getActionResult(actions.globalAdmin.revokeGlobalRole)?.error ??
   Astro.getActionResult(actions.globalAdmin.grantGlobalRole)?.error ??
   Astro.getActionResult(actions.globalAdmin.grantChapterRole)?.error;
 ---
 
-<Admin title="Global roles">
-  <Heading level={1}>Global roles</Heading>
+<Admin title="Roles">
+  <Heading level={1}>Roles</Heading>
 
   {actionError && <FormError>{actionError.message}</FormError>}
 
   <section style="margin-bottom: var(--space-5);">
     <Heading level={2}>Global admins</Heading>
-    <p>Global admins can manage every chapter, add or remove chapters, and grant roles anywhere.</p>
-    <div style="display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3);">
-      {
-        globalAdmins.map((admin) => (
-          <Card>
-            <div class="admin-entry">
-              <Person {...personOf(admin)} label={adminLabelFor(admin)} />
-              <form method="POST" action={actions.globalAdmin.revokeGlobalRole}>
-                <input type="hidden" name="userId" value={admin.user_id} />
-                <Button type="submit" variant="secondary">
-                  Revoke
-                </Button>
-              </form>
-            </div>
-          </Card>
-        ))
-      }
-    </div>
+    <Table align="middle" style="margin-bottom: var(--space-3);">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          globalAdmins.map((admin) => (
+            <tr>
+              <td>
+                <Person
+                  {...personOf(admin)}
+                  label={displayNameOf(admin) ?? UNNAMED_MEMBER_LABEL}
+                  unnamed={!displayNameOf(admin)}
+                  detail={admin.email}
+                />
+              </td>
+              <td class="row-action">
+                {/* Your own isn't yours to revoke (the action refuses it too). */}
+                {admin.user_id !== Astro.locals.user?.id && (
+                  <form method="POST" action={actions.globalAdmin.revokeGlobalRole}>
+                    <input type="hidden" name="userId" value={admin.user_id} />
+                    <Button
+                      type="submit"
+                      variant="link"
+                      class="revoke-admin"
+                      title={`Revoke global admin from ${adminLabelFor(admin)}`}
+                    >
+                      <RemovePersonIcon />
+                      <span class="visually-hidden">{`Revoke global admin from ${adminLabelFor(admin)}`}</span>
+                    </Button>
+                  </form>
+                )}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </Table>
     <form method="POST" action={actions.globalAdmin.grantGlobalRole}>
       <FieldRow>
         <Field label="Email" for="email">
@@ -73,10 +99,6 @@ const actionError =
 
   <section>
     <Heading level={2}>Grant a role on a specific chapter</Heading>
-    <p>
-      As a global admin you can grant any chapter's roles directly. To review or revoke a chapter's existing
-      roles, use "Manage" on the Chapters page to jump into that chapter's own Roles page.
-    </p>
     <form method="POST" action={actions.globalAdmin.grantChapterRole}>
       <FieldRow>
         <Field label="Chapter" for="chapterId">
@@ -99,17 +121,22 @@ const actionError =
 </Admin>
 
 <style>
-  /*
-   * The name and the button that revokes it sit at opposite ends of the card
-   * rather than running together: with nothing between them the address reads
-   * as the button's own label. They wrap to two lines before either has to
-   * shrink, which is what a long address on a narrow card needs.
-   */
-  .admin-entry {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
+  /* Revoking, as a quiet icon beside the admin until it's pointed at. */
+  :global(.revoke-admin) {
+    display: inline-flex;
+    color: var(--color-text-muted);
+  }
+
+  :global(.revoke-admin:hover),
+  :global(.revoke-admin:focus-visible) {
+    color: var(--color-accent);
+  }
+
+  .row-action {
+    text-align: end;
+  }
+
+  .row-action form {
+    display: inline;
   }
 </style>

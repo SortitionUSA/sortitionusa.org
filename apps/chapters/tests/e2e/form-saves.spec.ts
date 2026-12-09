@@ -162,7 +162,7 @@ test("Chapters renders the chapter it just added", async ({ browser }) => {
   await context.close();
 });
 
-test("Global roles renders the admin it just granted and revoked", async ({ browser }) => {
+test("Roles renders the admin it just granted and revoked", async ({ browser }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
@@ -171,13 +171,13 @@ test("Global roles renders the admin it just granted and revoked", async ({ brow
   await page.fill("#email", "render-check-global@example.com");
   await page.click('button[type="submit"]:has-text("Grant global admin")');
 
-  const card = page.locator(".card").filter({ hasText: "render-check-global@example.com" });
-  await expect(card).toHaveCount(1);
+  const row = page.locator("tr").filter({ hasText: "render-check-global@example.com" });
+  await expect(row).toHaveCount(1);
 
   // Left as it was found: a lingering global admin is state every later spec
   // in this serial run would inherit.
-  await card.locator('button:has-text("Revoke")').click();
-  await expect(page.locator(".card").filter({ hasText: "render-check-global@example.com" })).toHaveCount(0);
+  await row.locator('button:has-text("Revoke")').click();
+  await expect(page.locator("tr").filter({ hasText: "render-check-global@example.com" })).toHaveCount(0);
 
   await context.close();
 });

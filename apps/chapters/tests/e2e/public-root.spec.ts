@@ -75,7 +75,7 @@ test("the global admin's pages live under the main website's /admin", async ({ b
 
   for (const [path, heading] of [
     ["/admin/chapters", "Chapters"],
-    ["/admin/roles", "Global roles"],
+    ["/admin/roles", "Roles"],
   ] as const) {
     const response = await page.goto(`${WEBSITE_ORIGIN}${path}`);
     expect(response!.status(), path).toBe(200);

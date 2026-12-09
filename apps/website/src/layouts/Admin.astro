@@ -28,7 +28,7 @@ const { user } = Astro.locals;
     label="Global admin"
     items={[
       { href: "/admin/chapters", label: "Chapters" },
-      { href: "/admin/roles", label: "Global roles" },
+      { href: "/admin/roles", label: "Roles" },
       { href: "/admin/members", label: "Members" },
     ]}
     account={user && { email: user.email, person: personOf(user) }}

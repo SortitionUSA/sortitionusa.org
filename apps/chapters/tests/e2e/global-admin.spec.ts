@@ -262,12 +262,42 @@ test("a global admin can grant and revoke global admin", async ({ browser }) => 
   await page.click('button[type="submit"]:has-text("Grant global admin")');
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
-  const card = page.locator(".card").filter({ hasText: "second-root@example.com" });
-  await expect(card).toHaveCount(1);
+  const row = page.locator("tr").filter({ hasText: "second-root@example.com" });
+  await expect(row).toHaveCount(1);
 
-  await card.locator('button:has-text("Revoke")').click();
+  await row.locator('button:has-text("Revoke")').click();
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
-  await expect(page.locator(".card").filter({ hasText: "second-root@example.com" })).toHaveCount(0);
+  await expect(page.locator("tr").filter({ hasText: "second-root@example.com" })).toHaveCount(0);
+
+  await context.close();
+});
+
+test("a global admin can't revoke their own global admin", async ({ browser }) => {
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
+  const own = page.locator("tr").filter({ has: page.getByText("global@example.com", { exact: true }) });
+  await expect(own).toHaveCount(1);
+  await expect(own.getByRole("button")).toHaveCount(0);
+
+  // Nor by posting it anyway: another admin's revoke form, pointed at their own id (seed.sql's).
+  await page.fill("#email", "self-check-root@example.com");
+  await page.click('button[type="submit"]:has-text("Grant global admin")');
+  await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
+  const other = page.locator("tr").filter({ hasText: "self-check-root@example.com" });
+  await other
+    .locator('input[name="userId"]')
+    .evaluate((input: HTMLInputElement) => (input.value = "user-global"));
+  await other.getByRole("button").click();
+  await expect(page.getByText("You can't revoke your own global admin.")).toBeVisible();
+  await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
+  await expect(own).toHaveCount(1);
+
+  // Left as it was found, for the specs after this one.
+  await other.getByRole("button").click();
+  await expect(other).toHaveCount(0);
 
   await context.close();
 });

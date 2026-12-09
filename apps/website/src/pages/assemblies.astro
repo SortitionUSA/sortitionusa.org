@@ -200,13 +200,23 @@ import AssemblyDots from "../assets/dots/assembly.svg";
     border-radius: var(--button-radius);
     overflow: hidden;
   }
-  .assemblies-map :global(.toolbar summary),
+  /* The map's own corner for its on-map buttons (Surprise me, Reset map). */
+  .assemblies-map {
+    --map-action-corner: var(--button-radius);
+  }
+  /* The two menus name themselves by id, so these do too to reach them. */
+  .assemblies-map :global(:is(#power-menu, #comparison-menu) > summary),
   .assemblies-map :global(:is(#power-switch, #comparison-switch)) {
     background: var(--color-surface);
   }
   .assemblies-map
+    :global(.toolbar :is(#power-control #power-menu, #comparison-control #comparison-menu) > summary) {
+    border-radius: var(--button-radius);
+  }
+  .assemblies-map
     :global(
-      :is(
+      .toolbar
+        :is(
           #power-control[data-active] #power-menu,
           #comparison-control:has(#comparison-menu[data-active]) #comparison-menu
         )

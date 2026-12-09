@@ -24,6 +24,7 @@ import {
 } from "@sortitionusa/accounts/accounts/profile";
 import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
 import Person from "@sortitionusa/astro/components/Person.astro";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import RemovePersonIcon from "../../assets/icons/remove-person.svg";
 import { personOf } from "../../lib/accounts";
 
@@ -175,16 +176,13 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
               {canRevoke && (
                 <td class="row-action">
                   {/* Only asks: the confirmation above says what goes before anything does. */}
-                  <Link
+                  <IconButton
                     href={here({ revoke: member.user_id })}
-                    class="revoke"
-                    title={`Revoke membership for ${member.email ?? displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}`}
+                    variant="link"
+                    label={`Revoke membership for ${member.email ?? displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}`}
                   >
                     <RemovePersonIcon />
-                    <span class="visually-hidden">
-                      Revoke membership for {member.email ?? displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}
-                    </span>
-                  </Link>
+                  </IconButton>
                 </td>
               )}
             </tr>
@@ -279,16 +277,5 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
   /* A chapter left with no admin is the part of revoking most worth stopping for. */
   .no-admin {
     color: var(--color-error-text);
-  }
-
-  /* Revoking, as a quiet icon in the row until it's pointed at: the person, less one. */
-  .row-action :global(.revoke) {
-    display: inline-flex;
-    color: var(--color-text-muted);
-  }
-
-  .row-action :global(.revoke:hover),
-  .row-action :global(.revoke:focus-visible) {
-    color: var(--color-accent);
   }
 </style>

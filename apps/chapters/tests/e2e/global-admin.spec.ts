@@ -396,7 +396,7 @@ test("a global admin can find a member and revoke their membership, chapters and
 
   // The row's icon only asks, in a dialog naming what goes with it, which Cancel closes, leaving
   // the list as it was.
-  await row.locator('a:has-text("Revoke membership")').click();
+  await row.getByRole("link", { name: /^Revoke membership/ }).click();
   const confirm = page.getByRole("dialog", { name: /^Revoke .*membership\?$/ });
   await expect(confirm).toBeVisible();
   await expect(confirm).toContainText(email);
@@ -405,7 +405,7 @@ test("a global admin can find a member and revoke their membership, chapters and
   await expect(confirm).toBeHidden();
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/members?q=${tag}`);
 
-  await row.locator('a:has-text("Revoke membership")').click();
+  await row.getByRole("link", { name: /^Revoke membership/ }).click();
   await confirm.getByRole("button", { name: "Revoke membership" }).click();
 
   await expect(page.getByRole("status")).toHaveText("Membership revoked, and the address blocked.");

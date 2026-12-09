@@ -16,6 +16,7 @@ import Field from "@sortitionusa/astro/components/Field.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import RemovePersonIcon from "../../assets/icons/remove-person.svg";
 import Person from "@sortitionusa/astro/components/Person.astro";
 import { personOf } from "../../lib/accounts";
@@ -72,17 +73,15 @@ const actionError =
                 />
               </td>
               <td class="row-action">
-                {revocable.includes(admin) && (
-                  <Button
+                {admin.user_id !== Astro.locals.user?.id && (
+                  <IconButton
                     variant="link"
-                    class="revoke-admin"
+                    label={`Revoke global admin from ${adminLabelFor(admin)}`}
                     commandfor={confirmId(admin.user_id)}
                     command="show-modal"
-                    title={`Revoke global admin from ${adminLabelFor(admin)}`}
                   >
                     <RemovePersonIcon />
-                    <span class="visually-hidden">{`Revoke global admin from ${adminLabelFor(admin)}`}</span>
-                  </Button>
+                  </IconButton>
                 )}
               </td>
             </tr>
@@ -141,16 +140,3 @@ const actionError =
     </form>
   </section>
 </Admin>
-
-<style>
-  /* Revoking, as a quiet icon beside the admin until it's pointed at. */
-  :global(.revoke-admin) {
-    display: inline-flex;
-    color: var(--color-text-muted);
-  }
-
-  :global(.revoke-admin:hover),
-  :global(.revoke-admin:focus-visible) {
-    color: var(--color-accent);
-  }
-</style>

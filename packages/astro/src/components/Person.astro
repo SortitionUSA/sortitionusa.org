@@ -11,6 +11,12 @@ import Portrait from "./Portrait.astro";
  * letters from. Null shows the portrait's plain figure. For an account,
  * personOf(user) gives both.
  *
+ * `unnamed` says the label stands in for a name nobody set, and sets it in
+ * italics, so it doesn't read as one.
+ *
+ * `detail` is a second, quieter line under the label — an admin's view of
+ * the address beside the name, say.
+ *
  * `size` is the portrait's (see Portrait): "inline" by default, scaled to the
  * text it sits in, or "small" to stand beside the chapter's members, whose
  * portraits are that size.
@@ -19,15 +25,24 @@ interface Props {
   name: string | null;
   photo: string | null;
   label?: string;
+  unnamed?: boolean;
+  detail?: string | null;
   size?: "inline" | "small";
 }
 
-const { name, photo, label, size = "inline" } = Astro.props;
+const { name, photo, label, unnamed = false, detail, size = "inline" } = Astro.props;
 ---
 
 <span class="person">
   <Portrait name={name} photo={photo} size={size} />
-  {label && <span>{label}</span>}
+  {
+    label && (
+      <span class="person-text">
+        <span>{unnamed ? <em>{label}</em> : label}</span>
+        {detail && <span class="person-detail">{detail}</span>}
+      </span>
+    )
+  }
 </span>
 
 <style>
@@ -36,5 +51,15 @@ const { name, photo, label, size = "inline" } = Astro.props;
     align-items: center;
     gap: var(--space-2);
     vertical-align: middle;
+  }
+
+  .person-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .person-detail {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
 </style>

@@ -17,7 +17,7 @@ test("a photo uploaded on /account is your avatar in the header, and initials st
 
   // Every chapter page's header leads to the account, by the avatar.
   await page.goto("/");
-  const headerAvatar = page.locator('.site-header a[href="/account"] .portrait');
+  const headerAvatar = page.locator(".site-header .account-menu summary .portrait");
   await expect(headerAvatar.locator(".initials")).toHaveAttribute("data-initials", "SS");
 
   await page.goto("/account");

@@ -3,6 +3,7 @@ import {
   ALIGNMENT_STAMP_COOKIE,
   GLOBAL_ORIGIN,
   SESSION_COOKIE,
+  WEBSITE_ORIGIN,
   SSO_HINT_COOKIE,
   chapterContext,
   loginAs,
@@ -10,6 +11,10 @@ import {
   cookiesOn,
   accountMenu,
   logOut,
+  cookieHeader,
+  hostHeaderFor,
+  LOOPBACK_ORIGIN,
+  ROOT_DOMAIN,
 } from "./helpers";
 
 /**
@@ -108,6 +113,142 @@ test("logging out of one chapter logs you out of all of them", async ({ browser 
   // And so is the accounts host's own session.
   await page.goto(`${GLOBAL_ORIGIN}/`);
   await expect(page).toHaveURL(new RegExp(`^${GLOBAL_ORIGIN}/login`));
+
+  await context.close();
+});
+
+test("a chapter's public pages carry the account menu, and log out from there", async ({ browser }) => {
+  const context = await chapterContext(browser, "nyc");
+  const page = await context.newPage();
+  await loginAs(page, "member-nyc@example.com");
+
+  await page.goto(`${originFor("nyc")}/`);
+  await expect(accountMenu(page)).toContainText("member-nyc@example.com");
+  await logOut(page);
+
+  await page.goto(`${GLOBAL_ORIGIN}/`);
+  await expect(page).toHaveURL(new RegExp(`^${GLOBAL_ORIGIN}/login`));
+
+  await context.close();
+});
+
+test("a page on the website can end the accounts host's session, as its static pages' Log out does", async ({
+  browser,
+}) => {
+  // The website's static pages hold no session: their Log out posts to the accounts host's logout
+  // from the page first (AccountMenu's logoutFirst). That request, made here as the page makes it,
+  // with the browser's cookies, CORS and all, ends the session there. (The pages themselves ask an
+  // accounts host baked in at build time, which this suite's test domain isn't.)
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+  await loginAs(page, "member-nyc@example.com");
+
+  await page.goto(`${WEBSITE_ORIGIN}/about`);
+  expect(await postLogout(page)).toBe("sent");
+
+  await page.goto(`${GLOBAL_ORIGIN}/`);
+  await expect(page).toHaveURL(new RegExp(`^${GLOBAL_ORIGIN}/login`));
+
+  await context.close();
+});
+
+/**
+ * A page on another origin of the same site as the accounts host, so the browser sends the
+ * session cookie with its requests there as it does the website's, and only the accounts host's
+ * CORS answer stands between the page and the response. The website's dev server, under a name
+ * that isn't the website's: its pages carry no CSP to stop the request leaving first, as the
+ * chapters' do, and it's on this machine, as a page Playwright made up wouldn't be — Chromium
+ * refuses that one's requests to a local server before CORS is asked anything.
+ */
+async function pageElsewhere(context: BrowserContext): Promise<Page> {
+  const page = await context.newPage();
+  await page.goto(`https://elsewhere.${ROOT_DOMAIN}:${new URL(WEBSITE_ORIGIN).port}/about`);
+  return page;
+}
+
+/** Asks what the website's header asks the accounts host: who is signed in. */
+function askStatus(page: Page): Promise<unknown> {
+  return page.evaluate(
+    (url) =>
+      fetch(url, { credentials: "include" }).then(
+        (r) => r.json(),
+        () => "refused",
+      ),
+    `${GLOBAL_ORIGIN}/api/auth/status`,
+  );
+}
+
+/** Makes the request the website's Log out does: a credentialed JSON POST, asked about first. */
+function postLogout(page: Page): Promise<string> {
+  return page.evaluate(
+    (url) =>
+      fetch(url, {
+        method: "POST",
+        credentials: "include",
+        redirect: "manual",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      }).then(
+        () => "sent",
+        () => "refused",
+      ),
+    `${GLOBAL_ORIGIN}/api/auth/logout`,
+  );
+}
+
+test("only the website can read who is signed in from the accounts host", async ({ browser }) => {
+  // Asked from the website first, so the refusal can't be the endpoint being down.
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+  await loginAs(page, "member-nyc@example.com");
+
+  await page.goto(`${WEBSITE_ORIGIN}/about`);
+  expect(await askStatus(page)).toMatchObject({
+    signedIn: true,
+    account: { email: "member-nyc@example.com" },
+  });
+
+  expect(await askStatus(await pageElsewhere(context))).toBe("refused");
+
+  await context.close();
+});
+
+test("only the website can end the accounts host's session from a page", async ({ browser }) => {
+  // The accounts host says no to any origin but the website's when the browser asks, so the POST
+  // is never sent. A failed fetch can't tell that from an error, so the session is checked too.
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+  await loginAs(page, "member-nyc@example.com");
+
+  expect(await postLogout(await pageElsewhere(context))).toBe("refused");
+
+  await page.goto(`${GLOBAL_ORIGIN}/account`);
+  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/account`);
+
+  await context.close();
+});
+
+test("a form posted to the accounts host's logout from another site ends nothing", async ({ browser }) => {
+  // What a hostile page's <form> would send, cookie and all, made from Node: a browser won't let a
+  // page choose its own Origin. Through the whole server, so Astro's own origin check is in it.
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+  await loginAs(page, "member-nyc@example.com");
+
+  const res = await context.request.post(`${LOOPBACK_ORIGIN}/api/auth/logout`, {
+    headers: {
+      ...hostHeaderFor("accounts"),
+      Cookie: await cookieHeader(context),
+      Origin: "https://evil.example",
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    data: "",
+    maxRedirects: 0,
+  });
+  expect(res.status()).toBe(403);
+
+  await page.goto(`${GLOBAL_ORIGIN}/account`);
+  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/account`);
 
   await context.close();
 });

@@ -15,7 +15,7 @@ interface Props {
   home: string;
   /** The site the admin side belongs to: a chapter's name, or the organization's. */
   site: string;
-  /** Where the site's name leads: a chapter's public home, or the global admin's dashboard. */
+  /** Where the site's name leads: a chapter's public home, or the global admin's chapters. */
   siteHref?: string;
   label: string;
   items: readonly NavItem[];
@@ -42,25 +42,5 @@ const {
 
 <Header skin={skin} home={home} homeLabel="Sortition USA" title={site} titleHref={siteHref}>
   <NavMenu label={label} items={items} direction="row" />
-  <AccountMenu
-    account={account}
-    accountHref={accountHref}
-    logoutAction={logoutAction}
-    class="admin-account"
-  />
+  <AccountMenu account={account} accountHref={accountHref} logoutAction={logoutAction} />
 </Header>
-
-<style>
-  /* The trigger is in the band's colors; its panel keeps its own. */
-  :global(.admin-account) {
-    font-size: var(--font-size-sm);
-  }
-  :global(a.admin-account),
-  :global(.admin-account > summary) {
-    color: var(--color-chrome-text);
-  }
-  :global(a.admin-account:hover),
-  :global(.admin-account > summary:hover) {
-    color: var(--color-accent-light);
-  }
-</style>

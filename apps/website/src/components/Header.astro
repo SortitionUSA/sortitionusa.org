@@ -1,46 +1,52 @@
 ---
 import SiteHeader from "@sortitionusa/astro/layouts/website/Header.astro";
 import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
+import AccountMenu from "@sortitionusa/astro/components/AccountMenu.astro";
 import { websiteMenu } from "@sortitionusa/astro/organization/menu";
 import { defaultSkin } from "../lib/skins";
-import { nationalLoginUrl, nationalSignupUrl, signInStatusUrl } from "../lib/chapters";
+import {
+  nationalAccountUrl,
+  nationalLoginUrl,
+  nationalLogoutUrl,
+  nationalSignupUrl,
+  signInStatusUrl,
+} from "../lib/chapters";
 
 const items = websiteMenu({
   wiki: `${import.meta.env.WIKI_ORIGIN}/`,
   join: nationalSignupUrl(),
   login: nationalLoginUrl(),
 });
-// TEMPORARY: `npm run dev` shows the member menu without asking, since signing in locally isn't
-// set up yet. A build never does.
-const showMembers = import.meta.env.DEV;
 ---
 
 <SiteHeader skin={defaultSkin}>
-  <NavMenu
-    label="Main"
-    items={items}
-    direction="row"
-    data-sign-in-status={signInStatusUrl()}
-    data-show-members={showMembers ? "" : undefined}
-  />
+  <NavMenu label="Main" items={items} direction="row" data-sign-in-status={signInStatusUrl()} />
+  {/* Logging out here ends the session on the accounts host first, which these pages can't hold. */}
+  <AccountMenu account={null} accountHref={nationalAccountUrl()} logoutFirst={nationalLogoutUrl()} pending />
 </SiteHeader>
 
 <script>
+  import { fillAccountMenu, type SignedInAccount } from "@sortitionusa/astro/components/accountMenu.client";
+
   // The page is static, so it can't know who is signed in: it ships the signed-out menu and asks
-  // the chapters app, which alone can see the session, whether to swap in the member menu. Any
-  // failure leaves the signed-out menu, which is always safe to show.
+  // the chapters app, which alone can see the session, whether to swap in the member menu and the
+  // account menu, naming who. Any failure leaves the signed-out menu, which is always safe to show.
+  const account = document.querySelector<HTMLElement>(".account-menu[data-pending]");
   const nav = document.querySelector<HTMLElement>("[data-sign-in-status]");
   const showMembers = () => {
     for (const item of nav!.querySelectorAll<HTMLElement>("[data-show]")) {
       item.hidden = item.dataset.show !== "signed-in";
     }
   };
-  if (nav?.dataset.showMembers !== undefined) showMembers();
-  else if (nav?.dataset.signInStatus) {
+  if (nav?.dataset.signInStatus) {
     fetch(nav.dataset.signInStatus, { credentials: "include" })
-      .then((response) => (response.ok ? (response.json() as Promise<{ signedIn?: boolean }>) : null))
+      .then((response) =>
+        response.ok ? (response.json() as Promise<{ signedIn?: boolean; account?: SignedInAccount }>) : null,
+      )
       .then((status) => {
-        if (status?.signedIn) showMembers();
+        if (!status?.signedIn) return;
+        showMembers();
+        if (account && status.account) fillAccountMenu(account, status.account);
       })
       .catch(() => {});
   }

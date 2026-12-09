@@ -10,8 +10,13 @@ function statusRequest(origin?: string): Request {
   });
 }
 
-async function answer(res: Response): Promise<{ signedIn: boolean }> {
-  return (await res.json()) as { signedIn: boolean };
+interface Answer {
+  signedIn: boolean;
+  account?: { email: string; name: string | null; photo: string | null };
+}
+
+async function answer(res: Response): Promise<Answer> {
+  return (await res.json()) as Answer;
 }
 
 describe("the accounts host tells the website whether a browser is signed in", () => {
@@ -24,16 +29,17 @@ describe("the accounts host tells the website whether a browser is signed in", (
     expect(await answer(res)).toEqual({ signedIn: false });
   });
 
-  it("says yes, and nothing more, when someone is", async () => {
+  it("says yes, and who, when someone is: their address, public name and photo, and nothing else", async () => {
     const user = await seedUser(env.DB, "status-member@example.com");
 
     const res = await statusRoute(
       fakeContext({ request: statusRequest(env.WEBSITE_ORIGIN), tenant: { kind: "global" }, user }) as never,
     );
 
-    const body = await answer(res);
-    expect(body).toEqual({ signedIn: true });
-    expect(JSON.stringify(body)).not.toContain("status-member");
+    expect(await answer(res)).toEqual({
+      signedIn: true,
+      account: { email: "status-member@example.com", name: null, photo: null },
+    });
   });
 
   it("lets the website read the answer with the cookie, and no one else", async () => {

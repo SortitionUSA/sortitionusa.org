@@ -61,7 +61,7 @@ test("joining Sortition USA alone welcomes a member, who can join a chapter late
   // straight to /join for it.
   await page.goto(`${originFor("dc")}/signup`);
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/join?chapter=dc`);
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
   await expect(page).toHaveURL(`${originFor("dc")}/`);
   // Signed in there, though dc had already looked and found them no member.
   expect((await cookiesOn(context, "dc")).filter((c) => c.name === SESSION_COOKIE)).toHaveLength(1);
@@ -90,7 +90,7 @@ test("confirming an address makes no member: /join asks for names, and a public 
   await page.fill("#lastName", "Example");
   await expect(page.locator("#displayName")).toHaveValue("Rob");
 
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
   await expect(page).toHaveURL(new RegExp(`^${WEBSITE_ORIGIN}/join`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to Sortition USA");
 
@@ -110,13 +110,13 @@ test("a /join that fails keeps the chapter it was for, and says why", async ({ b
   // Blank once trimmed: past the browser's `required`, refused by the action.
   await page.fill("#firstName", "   ");
   await page.fill("#lastName", "Example");
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
 
   await expect(page.getByRole("alert")).toHaveText("Enter your first name.");
   await expect(page.locator('input[name="chapter"]')).toHaveValue("dc");
 
   await page.fill("#firstName", "Jo");
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
   await expect(page).toHaveURL(`${originFor("dc")}/`);
 
   await context.close();

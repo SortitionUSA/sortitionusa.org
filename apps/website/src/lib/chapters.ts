@@ -119,6 +119,16 @@ export function signInStatusUrl(): string {
   return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/api/auth/status`;
 }
 
+/** Someone's account, on the accounts host, as every site links to it. */
+export function nationalAccountUrl(): string {
+  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/account`;
+}
+
+/** Logging out where the session this site's static pages can't hold is: the accounts host. */
+export function nationalLogoutUrl(): string {
+  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/api/auth/logout`;
+}
+
 function cochair(row: ChapterRow, slot: 1 | 2): Chapter["cochairs"][number] | null {
   const userId = row[`cochair_${slot}_user_id`];
   const photo = row[`cochair_${slot}_photo`];

@@ -230,23 +230,46 @@
     right: var(--space-2);
   }
 
-  /* The map with the list of chapters beside it, given the room (ChapterDirectory's `beside`).
-     The panel is no taller than the map: a height of its own of nothing, so the map alone sets
-     the row, which the panel grows to fill, scrolling what runs past. */
+  /* A page's tools for the list (ChapterDirectory's `tools`): above it, out of its scrolling. */
+  .chapter-directory-tools {
+    margin-top: var(--space-5);
+  }
+  .chapter-directory-tools + .chapter-panel {
+    margin-top: var(--space-3);
+  }
+
+  /* The map with the list of chapters beside it, given the room (ChapterDirectory), the tools
+     above the list. Where a state's section covers the list (`sections`, the visitor's), the
+     panel is no taller than the map: a height of its own of nothing, so the map alone sets the
+     rows, which the panel grows to fill, scrolling what runs past. The global admin's chapters
+     open as dialogs instead, so its list runs its full length. */
   @media (width > 60rem) {
-    .chapter-directory.beside {
+    .chapter-directory {
       display: grid;
       grid-template-columns: 3fr 2fr;
-      gap: var(--space-5);
+      grid-template-rows: auto 1fr;
+      column-gap: var(--space-5);
     }
-    .chapter-directory.beside .chapter-map {
+    .chapter-directory .chapter-map {
+      grid-row: 1 / span 2;
       align-self: start;
     }
-    .chapter-directory.beside .chapter-panel {
+    .chapter-directory-tools {
+      grid-column: 2;
+      margin-top: 0;
+    }
+    .chapter-directory .chapter-panel {
+      grid-column: 2;
+      grid-row: 2;
+      margin-block: 0;
+    }
+    .chapter-directory.sections .chapter-panel {
       height: 0;
       min-height: 100%;
-      margin-block: 0;
       overflow-y: auto;
+    }
+    .chapter-directory-tools + .chapter-panel {
+      margin-top: var(--space-3);
     }
   }
 
@@ -372,14 +395,19 @@
     margin: 0;
   }
 
-  /* A row of buttons, as under the homepage's Who and Organization's members. */
+  /* A row of buttons, as under the homepage's Who and Organization's members; at the end of the
+     line for a form's, as a confirmation's Cancel and its action. */
   .actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-3);
   }
   .actions.centered {
     justify-content: center;
+  }
+  .actions.end {
+    justify-content: flex-end;
   }
 
   /* A form a visitor sends, as on Contact and Invite: its fields one under another. */

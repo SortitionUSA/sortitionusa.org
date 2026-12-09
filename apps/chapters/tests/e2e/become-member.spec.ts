@@ -23,7 +23,7 @@ async function forgeChapter(page: Page, slug: string): Promise<void> {
 async function joinAs(page: Page, first: string, last: string): Promise<void> {
   await page.fill("#firstName", first);
   await page.fill("#lastName", last);
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
 }
 
 /** The status of a same-origin POST to the action's RPC endpoint, as the page would send it. */

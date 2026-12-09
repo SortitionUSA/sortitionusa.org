@@ -321,7 +321,7 @@ describe("who the co-chair picker shows an email address to", () => {
   it("shows an editor names only, never an address", async () => {
     const labels = await labelsSeenBy("editor", "cc-editor");
 
-    expect(labels).toEqual(["Dana Ruiz", "Viewer", "Member (no name set)"]);
+    expect(labels).toEqual(["Dana Ruiz", "Viewer", "No name"]);
     expect(labels.join(" ")).not.toContain("@");
   });
 

@@ -4,7 +4,7 @@ import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { createCookieJar, fakeContext, type FakeCookieJar } from "../helpers/fakeContext";
 import { GET as alignRoute } from "../../src/pages/api/auth/align";
 import { GET as ssoRoute } from "../../src/pages/api/auth/sso";
-import { POST as logoutRoute } from "../../src/pages/api/auth/logout";
+import { OPTIONS as logoutPreflight, POST as logoutRoute } from "../../src/pages/api/auth/logout";
 import { GET as loggedOutRoute } from "../../src/pages/api/auth/logged-out";
 import {
   ALIGNMENT_STAMP_COOKIE,
@@ -211,6 +211,74 @@ describe("logging out ends every session everywhere", () => {
     expect(location.origin).toBe("https://accounts.sortitionusa.org");
     expect(location.pathname).toBe("/api/auth/logged-out");
     expect(location.searchParams.get("chapter")).toBe("al9");
+  });
+
+  it("refuses a POST from another site, and ends nothing", async () => {
+    const user = await seedUser(env.DB, "csrf-target@example.com");
+    const jar = createCookieJar();
+    await establishSession(env.DB, jar as never, user.id, "accounts.sortitionusa.org");
+    const token = jar.writes.find((w) => w.name === SESSION_COOKIE_NAME)!.value;
+
+    const res = await logoutRoute(
+      fakeContext({
+        request: new Request("https://accounts.sortitionusa.org/api/auth/logout", {
+          method: "POST",
+          headers: { Origin: "https://evil.example" },
+        }),
+        tenant: { kind: "global" },
+        user,
+        cookies: createCookieJar({ [SESSION_COOKIE_NAME]: token }),
+      }) as never,
+    );
+
+    expect(res.status).toBe(403);
+    expect(await getValidSession(env.DB, await hashToken(token), "accounts.sortitionusa.org")).not.toBeNull();
+  });
+
+  it("tells the website, and only the website, that it may POST", async () => {
+    const ask = (origin: string) =>
+      logoutPreflight(
+        fakeContext({
+          request: new Request("https://accounts.sortitionusa.org/api/auth/logout", {
+            method: "OPTIONS",
+            headers: { Origin: origin },
+          }),
+          tenant: { kind: "global" },
+        }) as never,
+      );
+
+    const website = await ask(env.WEBSITE_ORIGIN);
+    expect(website.status).toBe(204);
+    expect(website.headers.get("access-control-allow-origin")).toBe(env.WEBSITE_ORIGIN);
+    expect(website.headers.get("access-control-allow-credentials")).toBe("true");
+
+    const elsewhere = await ask("https://evil.example");
+    expect(elsewhere.status).toBe(403);
+    expect(elsewhere.headers.get("access-control-allow-origin")).toBeNull();
+  });
+
+  it("takes the website's POST, whose static pages hold no session of their own to end", async () => {
+    const user = await seedUser(env.DB, "website-leaver@example.com");
+    const jar = createCookieJar();
+    await establishSession(env.DB, jar as never, user.id, "accounts.sortitionusa.org");
+    const token = jar.writes.find((w) => w.name === SESSION_COOKIE_NAME)!.value;
+
+    const res = await logoutRoute(
+      fakeContext({
+        request: new Request("https://accounts.sortitionusa.org/api/auth/logout", {
+          method: "POST",
+          headers: { Origin: env.WEBSITE_ORIGIN },
+        }),
+        tenant: { kind: "global" },
+        user,
+        cookies: createCookieJar({ [SESSION_COOKIE_NAME]: token }),
+      }) as never,
+    );
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get("access-control-allow-origin")).toBe(env.WEBSITE_ORIGIN);
+    expect(res.headers.get("access-control-allow-credentials")).toBe("true");
+    expect(await getValidSession(env.DB, await hashToken(token), "accounts.sortitionusa.org")).toBeNull();
   });
 
   it("stamps the hint so every other chapter notices", async () => {

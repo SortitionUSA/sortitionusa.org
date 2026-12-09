@@ -125,10 +125,16 @@
     height: var(--control-button-height);
     padding: 0;
   }
+  /* The link variant's is quiet, as beside a row: the muted text color until it's pointed at. */
   .link-button.icon-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    color: var(--color-text-muted);
+  }
+  .link-button.icon-button:hover,
+  .link-button.icon-button:focus-visible {
+    color: var(--color-accent);
   }
   .icon-button svg {
     width: var(--control-icon-size);

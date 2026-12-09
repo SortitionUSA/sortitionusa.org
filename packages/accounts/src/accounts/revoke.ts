@@ -46,7 +46,7 @@ export async function planRevocation(db: D1Database, userId: string): Promise<Re
     target,
     accounts: accounts.map(({ user, grants }) => ({ user, grants })),
     refusal: accounts.some((account) => account.admin)
-      ? "An account this would block is a global admin. Revoke that from Global roles first."
+      ? "An account this would block is a global admin. Revoke that from Roles first."
       : null,
   };
 }

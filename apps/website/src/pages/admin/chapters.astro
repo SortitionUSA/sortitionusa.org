@@ -38,16 +38,29 @@ const rootDomain = env.ROOT_DOMAIN;
 // being rendered and the rename being submitted. Astro re-renders this page on
 // a failed action rather than redirecting, so without reading the result the
 // form simply comes back looking unchanged and the reason is never shown.
-// Adding and importing are in dialogs, which open again with their own refusal.
+// Adding and importing are in dialogs, which open again with their own refusal. A chapter's own
+// refusal — renaming, deactivating, reactivating — opens a dialog of its own, in place of the
+// chapter's, which would cover the reason.
 const imported = Astro.getActionResult(actions.globalAdmin.importChapters);
 const addError = Astro.getActionResult(actions.globalAdmin.addChapter)?.error;
-const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.error;
+const chapterError =
+  Astro.getActionResult(actions.globalAdmin.renameChapter)?.error ??
+  Astro.getActionResult(actions.globalAdmin.removeChapter)?.error ??
+  Astro.getActionResult(actions.globalAdmin.reactivateChapter)?.error;
+const removed = Astro.getActionResult(actions.globalAdmin.removeChapter)?.data;
 ---
 
 <Admin title="Chapters">
   <Heading level={1} class="visually-hidden">Chapters</Heading>
 
-  {renameError && <FormError>{renameError.message}</FormError>}
+  {
+    chapterError && (
+      <Dialog id="chapter-error" title="That didn't save" open closeButton>
+        <FormError>{chapterError.message}</FormError>
+      </Dialog>
+    )
+  }
+  {removed && <p role="status">Chapter deactivated. It's listed under Deactivated chapters.</p>}
 
   {
     imported?.data && (

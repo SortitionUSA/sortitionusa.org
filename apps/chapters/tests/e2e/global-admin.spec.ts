@@ -134,6 +134,21 @@ test("a global admin can rename a chapter, and its site follows", async ({ brows
   await expect(card.locator('input[name="displayName"]')).toBeHidden();
   await expect(card.locator("summary")).toBeFocused();
   await expect(card.locator('input[name="displayName"]')).toHaveValue("Austin Chpater");
+
+  // A refused rename says why in a dialog of its own, not behind the chapter's, which stays shut.
+  await card.locator("summary").click();
+  await card
+    .locator('input[name="chapterId"]')
+    .first()
+    .evaluate((input: HTMLInputElement) => (input.value = "no-such-chapter"));
+  await card.locator('button:has-text("Rename")').click();
+  const refusal = page.getByRole("dialog", { name: "That didn't save" });
+  await expect(refusal).toContainText("That chapter no longer exists.");
+  await expect(page.locator("dialog.chapter-dialog[open]")).toHaveCount(0);
+  await refusal.getByRole("button", { name: "Close" }).click();
+
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await chapterCard(page, "austin");
   await card.locator("summary").click();
   await card.locator('input[name="displayName"]').fill("Austin Chapter");
   await card.locator('button:has-text("Rename")').click();
@@ -168,6 +183,9 @@ test("a global admin can remove a chapter, taking its site offline", async ({ br
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
   const card = await chapterCard(page, "portland");
   await card.locator('button:has-text("Deactivate")').click();
+  await expect(page.getByRole("status")).toHaveText(
+    "Chapter deactivated. It's listed under Deactivated chapters.",
+  );
 
   const chapterCtx = await chapterContext(browser, "portland");
   const chapterPage = await chapterCtx.newPage();

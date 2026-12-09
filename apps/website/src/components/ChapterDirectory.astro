@@ -208,7 +208,12 @@ const choices = custom ? [...byState].filter(([, list]) => list.length > 1) : []
   });
 
   function openFromHash() {
-    const id = decodeURIComponent(location.hash.slice(1));
+    let id: string;
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return; // A malformed hash names nothing.
+    }
     if (!id) return;
     const named = document.getElementById(id);
     const only = document.querySelectorAll<HTMLDialogElement>(
@@ -228,7 +233,8 @@ const choices = custom ? [...byState].filter(([, list]) => list.length > 1) : []
     });
   }
   addEventListener("hashchange", openFromHash);
-  openFromHash();
+  // A dialog the page opens as it loads, a refusal, goes before the chapter the hash names.
+  if (!document.querySelector("dialog[data-open-on-load]")) openFromHash();
 </script>
 
 <script>

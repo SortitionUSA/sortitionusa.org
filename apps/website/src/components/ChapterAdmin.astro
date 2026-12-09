@@ -15,8 +15,8 @@ import EditIcon from "../assets/icons/edit.svg";
  * reactivate it.
  *
  * `section` is the id of the dialog it is shown in on /admin/chapters, or none in the list of
- * deactivated chapters: what it posts comes back there, so the dialog it was changed in is still
- * open over the result.
+ * deactivated chapters: a rename comes back there, so the dialog it was changed in is still open
+ * over the result. Deactivating doesn't, as the chapter leaves the map, and its dialog with it.
  */
 interface Props {
   chapter: ChapterRow;
@@ -95,7 +95,7 @@ const active = chapter.status === "active";
     }
     <form
       method="POST"
-      action={`${active ? actions.globalAdmin.removeChapter : actions.globalAdmin.reactivateChapter}${back}`}
+      action={active ? actions.globalAdmin.removeChapter : actions.globalAdmin.reactivateChapter}
     >
       <input type="hidden" name="chapterId" value={chapter.id} />
       <Button type="submit" variant="secondary">

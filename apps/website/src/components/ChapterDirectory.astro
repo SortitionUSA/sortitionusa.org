@@ -54,10 +54,13 @@ const listed = [
   ...unplaced.map((chapter) => ({ chapter, href: `#${chapterId(chapter)}`, label: null, above: null })),
 ];
 
-const sections = [
-  ...[...byState].map(([state, list]) => ({ id: state, list })),
-  ...unplaced.map((chapter) => ({ id: chapterId(chapter), list: [chapter] })),
-];
+// The visitor's sections; the global admin's chapters are dialogs instead, below.
+const sections = custom
+  ? []
+  : [
+      ...[...byState].map(([state, list]) => ({ id: state, list })),
+      ...unplaced.map((chapter) => ({ id: chapterId(chapter), list: [chapter] })),
+    ];
 // The custom chapters, each its own dialog, rendered up front: a slot's function only renders
 // through Astro.slots.render, which is async. A state the map links to with several chapters
 // gets a dialog naming them; one with a single chapter opens its chapter's (the script below).

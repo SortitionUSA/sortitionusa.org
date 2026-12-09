@@ -196,6 +196,14 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
       directHistory:!standalone&&!framed,
       parentOrigin:framed && parent && parent.pathname==='/' && !parent.search && !parent.hash ? parent.origin : null,
     }) : null;
+    // An "All" choice in When, ahead of the runtime, which keeps a When the address names only
+    // if it's one of the choices.
+    if (config.whenAll) {
+      const option = document.createElement('option');
+      option.value = 'all';
+      option.textContent = typeof config.whenAll === 'string' ? config.whenAll : 'All';
+      root.querySelector('#event-time option[value="past"]')?.before(option);
+    }
     const {mountRuntime} = await import('./dwp-map-runtime.js');
     const {mountLayout} = await import('./dwp-map-layout.js');
     mountRuntime(root,{
@@ -207,6 +215,7 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
       countPills:config.countPills||false,
       filterChips:config.filterChips===true,
       listHeading:typeof config.listHeading==='string'?config.listHeading:null,
+      whenAll:!!config.whenAll,
       snapshot:{records:records.parts,context:boundaries.context,features:boundaries.parts},
       topicOverrides:editorial.topicOverrides,
       publishedSiteBase:feed.publishedSiteBase.href,

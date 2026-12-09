@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-import AtlasDot from "../assets/dots/atlas.svg";
+import TableDots from "../assets/dots/table.svg";
 ---
 
 <Base title="Civic assemblies | Sortition USA" bands>
@@ -13,22 +13,22 @@ import AtlasDot from "../assets/dots/atlas.svg";
   </Fragment>
 
   <Band>
-    <div class="lotty-aside"><AtlasDot /></div>
+    <div class="lotty-aside"><TableDots /></div>
     <Heading level={1}>Civic assemblies</Heading>
-    <!-- The definition on the Sortition page (sortition.astro), word for word. -->
+    <!-- The opening of the Learn page on sortitionusa.org (/learn), word for word. -->
     <p>
-      Civic assemblies (also known as <em>citizens’ assemblies</em> or <em>policy juries</em>) bring a
-      sortition-selected, representative group of people together to study issues deeply, deliberate, and
-      propose policies. Civic assemblies all around the world have found supermajority agreement around policy
-      proposals addressing highly politicized issues.
+      Citizens’ Assemblies bring a democratic-lottery-selected, representative group of people together to
+      deliberate and make policy decisions. They have been used all around the world to deal with divisive and
+      highly politicized issues.
     </p>
   </Band>
 
   <Band width="page">
+    <Heading level={2}>Assemblies map</Heading>
     <!-- Democracy Without Politicians' map (public/assemblies/map/, README.md "The assemblies
        map"), mounted here. It opens the assembly a `#dwp=1&event=…` hash names, which is how
        lib/assembliesMap.ts links to one. -->
-    <div class="assemblies-map" data-dwp-map data-dwp-embedded aria-label="Sortition in Practice map"></div>
+    <div class="assemblies-map" data-dwp-map data-dwp-embedded aria-label="Assemblies map"></div>
   </Band>
 </Base>
 
@@ -98,7 +98,8 @@ import AtlasDot from "../assets/dots/atlas.svg";
   .assemblies-map {
     --dwp-map-font: var(--font-body);
     --dwp-map-heading-font: var(--font-head);
-    --dwp-map-paper: var(--color-background);
+    /* The map on its section's ground (Band.astro's second, alt). */
+    --dwp-map-paper: var(--color-background-alt);
     --dwp-map-panel: var(--color-background-alt);
     --dwp-map-ink: var(--color-text);
     --dwp-map-muted: var(--color-text-muted);
@@ -157,6 +158,11 @@ import AtlasDot from "../assets/dots/atlas.svg";
     inset-block-start: var(--space-3);
     inset-inline-end: var(--space-3);
     margin: 0;
+  }
+
+  /* The table scene is wide and short, so it's drawn larger than a scene's usual width. */
+  .lotty-aside :global(.lotty-dot) {
+    width: min(15rem, 40vw);
   }
 
   /* On a phone, the two-word heading has no room beside the drawing, so the drawing sits

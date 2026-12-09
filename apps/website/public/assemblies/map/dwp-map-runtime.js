@@ -2,7 +2,7 @@
 
 import {writeMapHash} from './dwp-map-host.mjs';
 export function mountRuntime(root, options) {
-const {embed, signal, cleanup, showPhotos, markerOutlines=true, collapsedCards=false, countPills=false, filterChips=false, listHeading=null}=options;
+const {embed, signal, cleanup, showPhotos, markerOutlines=true, collapsedCards=false, countPills=false, filterChips=false, listHeading=null, whenAll=false}=options;
 const pick=id=>root.querySelector('#'+CSS.escape(id));
 function scopedListen(target,type,fn,params={}){
  target.addEventListener(type,fn,{...(typeof params==='boolean'?{capture:params}:params),signal});
@@ -455,6 +455,7 @@ function activityGroup(a,mode=eventTime.value,today=statusToday){
  return date<today?'Scheduled start passed · awaiting confirmation':'Scheduled starts';
 }
 function timeMatches(a,mode=eventTime.value){
+ if(mode==='all')return true;
  if(mode==='proposed')return proposedRecord(a);
  if(proposedRecord(a))return false;
  if(scheduledRecord(a))return mode==='upcoming';
@@ -1846,7 +1847,7 @@ refreshRelatedViewport=()=>{if(active==='view:extent'){updateScopeMap();syncView
 function matchesArea(a,k){if(k?.startsWith('region:')&&recordRegionBoundary(a)===k)return true;if(k===ostKey&&['sfb-1281','sfb-1282'].includes(a.id))return true;if(k==='view:extent')return viewPlaceKeys===null||viewPlaceKeys.has(a.map_key)||(a.map_alias_keys||[]).some(key=>viewPlaceKeys.has(key));if(!k)return true;if(k===EU_SCOPE)return isEuWidePanel(a);if(k==='uk:GBR')return a.country_code==='GBR'&&a.level==='national';if(k.startsWith('country:'))return countryCodesFor(a).includes(k.slice(8));if(k.startsWith('nation:'))return a.country_code==='GBR'&&nationOf(a)===k.slice(11);if(k.startsWith('county:'))return (context.regional[k.slice(11)]||[]).includes(a.id);return a.map_key===k||(a.map_alias_keys||[]).includes(k)}
 function placeName(k){if(k.startsWith('region:'))return k.split(':').slice(2).join(':');return (data.find(a=>(a.map_alias_keys||[]).includes(k))?.map_alias_places||{})[k]||data.find(a=>a.map_key===k)?.place||k.split(':').slice(2).join(':')}
 function regionalHeading(key,name){const code=key.split(':')[1],country=data.find(a=>a.country_code===code)?.country;if(!country||norm(name).includes(norm(country)))return name;return name+' · '+country;}
-function selectionTitle(){if(programmeFocus&&!selectedEvent)return programmeTitle(programmeFocus.key);if(selectedEvent){const a=data.find(a=>a.id===selectedEvent),site=sidebarFocus?.id===selectedEvent?findLocalSite(a,sidebarFocus.key):null;if(site)return site.place;return a?(a.place&&a.place!==a.country?a.place+' · '+a.country:a.country):'Selected event';}if(!active)return eventTime.value==='ongoing'?'Underway':eventTime.value==='upcoming'?'Upcoming':eventTime.value==='standing'?'Standing assemblies':eventTime.value==='proposed'?'Proposed':'Past & underway';if(active==='view:extent')return 'Events shown in this view';if(active==='region:BEL:Brabant wallon')return 'Walloon Brabant, Belgium';if(active===ostKey)return 'German-speaking Community of Belgium';if(active===EU_SCOPE)return EU_TITLE;if(active==='uk:GBR')return 'United Kingdom · UK-wide';if(active.startsWith('nation:'))return active.slice(11);if(active.startsWith('county:'))return regionalHeading(active,context.units[active.slice(11)]?.name||'Regional events');if(active.startsWith('region:'))return regionalHeading(active,placeName(active));if(active.startsWith('country:'))return countryName(active.slice(8));return placeName(active)}
+function selectionTitle(){if(programmeFocus&&!selectedEvent)return programmeTitle(programmeFocus.key);if(selectedEvent){const a=data.find(a=>a.id===selectedEvent),site=sidebarFocus?.id===selectedEvent?findLocalSite(a,sidebarFocus.key):null;if(site)return site.place;return a?(a.place&&a.place!==a.country?a.place+' · '+a.country:a.country):'Selected event';}if(!active)return eventTime.value==='ongoing'?'Underway':eventTime.value==='upcoming'?'Upcoming':eventTime.value==='standing'?'Standing assemblies':eventTime.value==='proposed'?'Proposed':eventTime.value==='all'?'All events':'Past & underway';if(active==='view:extent')return 'Events shown in this view';if(active==='region:BEL:Brabant wallon')return 'Walloon Brabant, Belgium';if(active===ostKey)return 'German-speaking Community of Belgium';if(active===EU_SCOPE)return EU_TITLE;if(active==='uk:GBR')return 'United Kingdom · UK-wide';if(active.startsWith('nation:'))return active.slice(11);if(active.startsWith('county:'))return regionalHeading(active,context.units[active.slice(11)]?.name||'Regional events');if(active.startsWith('region:'))return regionalHeading(active,placeName(active));if(active.startsWith('country:'))return countryName(active.slice(8));return placeName(active)}
 let showActiveViewResults=()=>{active='view:extent';selectedEvent=null;syncViewSelection();render();draw()};
 for(const id of ['show-view-events','show-view-events-results'])pick(id).onclick=()=>showActiveViewResults();
 const worldReturn=pick('return-to-filter-world');
@@ -3739,7 +3740,7 @@ if(window.ol&&fullMapGeometry){try{
  }
  if(listHeading){
   // One heading for the list whatever When is set to; a chosen place still names itself.
-  const timeTitles=new Set(['Past & underway','Underway','Upcoming','Proposed','Standing assemblies','Events shown in this view']);
+  const timeTitles=new Set(['All events','Past & underway','Underway','Upcoming','Proposed','Standing assemblies','Events shown in this view']);
   // Watched rather than set in render, as listing the events in view names the list itself.
   const keepHeading=()=>{if(timeTitles.has(heading.textContent))heading.textContent=listHeading};
   observe(MutationObserver,keepHeading,heading,{childList:true,characterData:true,subtree:true});keepHeading();
@@ -3753,7 +3754,8 @@ if(window.ol&&fullMapGeometry){try{
   const optionText=select=>select.options[select.selectedIndex]?.textContent||'';
   const updateChips=()=>{
    const on=[];
-   if(eventTime.value!=='past')on.push([optionText(eventTime),()=>reset(eventTime,'past')]);
+   // With an All choice in When, its default is a filter too, and its chip clears it to All.
+   if(whenAll?eventTime.value!=='all':eventTime.value!=='past')on.push([optionText(eventTime),()=>reset(eventTime,whenAll?'all':'past')]);
    if(level.value!=='all')on.push([optionText(level),()=>reset(level,'all')]);
    if(topic.value)on.push([optionText(topic),()=>reset(topic,'')]);
    if(search.value.trim())on.push(['“'+search.value.trim()+'”',()=>reset(search,'','input')]);

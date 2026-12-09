@@ -3,7 +3,7 @@
 // copy of the map.
 export default {
   manifestURL: "https://democracywithoutpoliticians.org/democracy-without-politicians/dwp-feed/manifest.json",
-  title: "Sortition in Practice",
+  title: "Assemblies map",
   home: "/",
   homeLabel: "Sortition USA",
   // DWP hasn't cleared the feed's photos for reuse.
@@ -14,6 +14,8 @@ export default {
   // tabs beside a link to the suggestion form.
   markerOutlines: "white",
   listHeading: "Events",
+  // An "All" choice in When; its default, Past & underway, shows as a chip that clears to All.
+  whenAll: true,
   countPills: true,
   filterChips: true,
   collapsedCards: true,

@@ -42,12 +42,24 @@ const rootDomain = env.ROOT_DOMAIN;
 // refusal — renaming, deactivating, reactivating — opens a dialog of its own, in place of the
 // chapter's, which would cover the reason.
 const imported = Astro.getActionResult(actions.globalAdmin.importChapters);
-const addError = Astro.getActionResult(actions.globalAdmin.addChapter)?.error;
-const chapterError =
-  Astro.getActionResult(actions.globalAdmin.renameChapter)?.error ??
-  Astro.getActionResult(actions.globalAdmin.removeChapter)?.error ??
-  Astro.getActionResult(actions.globalAdmin.reactivateChapter)?.error;
-const removed = Astro.getActionResult(actions.globalAdmin.removeChapter)?.data;
+const added = Astro.getActionResult(actions.globalAdmin.addChapter);
+const renamed = Astro.getActionResult(actions.globalAdmin.renameChapter);
+const removed = Astro.getActionResult(actions.globalAdmin.removeChapter);
+const reactivated = Astro.getActionResult(actions.globalAdmin.reactivateChapter);
+
+// A change that worked comes back by a redirect, so reloading the page asks for it again rather
+// than posting the change twice. A new chapter opens in its dialog; a renamed one's dialog is the
+// hash its form posted with, which the redirect keeps.
+if (added?.data) {
+  const slug = byId.get(added.data.chapterId)?.slug;
+  return Astro.redirect(slug ? `/admin/chapters#chapter-${slug}` : "/admin/chapters");
+}
+if (renamed?.data || reactivated?.data) return Astro.redirect("/admin/chapters");
+if (removed?.data) return Astro.redirect("/admin/chapters?deactivated=1");
+
+const addError = added?.error;
+const chapterError = renamed?.error ?? removed?.error ?? reactivated?.error;
+const deactivatedOne = Astro.url.searchParams.get("deactivated") === "1";
 ---
 
 <Admin title="Chapters">
@@ -60,7 +72,7 @@ const removed = Astro.getActionResult(actions.globalAdmin.removeChapter)?.data;
       </Dialog>
     )
   }
-  {removed && <p role="status">Chapter deactivated. It's listed under Deactivated chapters.</p>}
+  {deactivatedOne && <p role="status">Chapter deactivated. It's listed under Deactivated chapters.</p>}
 
   {
     imported?.data && (
@@ -190,13 +202,12 @@ const removed = Astro.getActionResult(actions.globalAdmin.removeChapter)?.data;
     margin: 0;
   }
 
-  /* Above the list of chapters, beside the map, at the list's two edges. */
+  /* Above the list of chapters, at its two edges. */
   .chapter-tools {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-2);
-    margin-bottom: var(--space-3);
   }
 
   .dialog-form {

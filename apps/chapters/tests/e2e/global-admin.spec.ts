@@ -40,6 +40,12 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
   await page.fill("#displayName", "Boston Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
 
+  // It comes back by a redirect, opening the new chapter, so reloading adds nothing twice.
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters#chapter-boston`);
+  await expect(page.getByRole("dialog", { name: "Boston Chapter" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("dialog", { name: "Add a chapter" })).toBeHidden();
+
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
   await expect((await chapterCard(page, "boston")).locator('input[name="displayName"]')).toHaveValue(
     "Boston Chapter",

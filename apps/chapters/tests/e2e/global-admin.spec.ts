@@ -100,6 +100,13 @@ test("a global admin can rename a chapter, and its site follows", async ({ brows
   // The rename field is behind the name's pencil.
   await expect(card.locator('input[name="displayName"]')).toBeHidden();
   await card.locator("summary").click();
+  // The field takes the name's place, focused, and Cancel puts the name back.
+  await expect(card.locator("summary")).toBeHidden();
+  await expect(card.locator('input[name="displayName"]')).toBeFocused();
+  await card.getByRole("link", { name: "Cancel" }).click();
+  await expect(card.locator('input[name="displayName"]')).toBeHidden();
+  await expect(card.locator("summary")).toBeFocused();
+  await card.locator("summary").click();
   await card.locator('input[name="displayName"]').fill("Austin Chapter");
   await card.locator('button:has-text("Rename")').click();
 
@@ -131,7 +138,7 @@ test("a global admin can remove a chapter, taking its site offline", async ({ br
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
   const card = chapterCard(page, "portland");
-  await card.locator('button:has-text("Remove")').click();
+  await card.locator('button:has-text("Deactivate")').click();
 
   const chapterCtx = await chapterContext(browser, "portland");
   const chapterPage = await chapterCtx.newPage();
@@ -154,12 +161,12 @@ test("an active chapter links to its site and to managing it; a removed one does
   await page.fill("#displayName", "Denver Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  await chapterCard(page, "denver").locator('button:has-text("Remove")').click();
+  await chapterCard(page, "denver").locator('button:has-text("Deactivate")').click();
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
   const removed = chapterCard(page, "denver");
   await expect(removed).toContainText("(removed)");
-  await expect(removed.locator("a")).toHaveCount(0);
+  await expect(removed.getByRole("link", { name: /^(Visit|Manage)$/ })).toHaveCount(0);
 
   // The header names the global admin, and its links are the admin's own.
   const header = page.locator("header.site-header");

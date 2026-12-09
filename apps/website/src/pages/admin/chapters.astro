@@ -104,10 +104,12 @@ const actionError =
         chapters.map((chapter) => (
           <Card>
             {/*
-              The name, and behind its pencil the field that renames it: a
-              <details>, so it opens without a script. Renaming and the line
-              below it are separate forms, each posting to its own action, as
-              they are two capabilities.
+              The name, and behind its pencil the field that renames it, in
+              the name's place: a <details>, so it opens without a script, its
+              summary hidden while it's open. Cancel reloads the page, which
+              closes it; the script below does that in place. Renaming
+              and the line below it are separate forms, each posting to its
+              own action, as they are two capabilities.
 
               The subdomain is shown but has no input, because it isn't
               editable — it is where the site lives, and moving it would break
@@ -127,7 +129,7 @@ const actionError =
                 <input type="hidden" name="chapterId" value={chapter.id} />
                 <FieldRow>
                   {/* Ids have to be unique across the whole list, not just this card. */}
-                  <Field label="Display name" for={`displayName-${chapter.id}`}>
+                  <Field label="Display name" for={`displayName-${chapter.id}`} hideLabel>
                     <TextInput
                       id={`displayName-${chapter.id}`}
                       name="displayName"
@@ -137,36 +139,40 @@ const actionError =
                     />
                   </Field>
                   <Button type="submit">Rename</Button>
+                  <Link href="/admin/chapters" class="cancel-rename">
+                    {"Cancel"}
+                  </Link>
                 </FieldRow>
               </form>
             </details>
-            {chapter.status === "active" ? (
-              <p>
-                <strong>{`${chapter.slug}.${rootDomain}`}</strong>{" "}
-                <Link href={chapterOrigin(chapter.slug)} external>
-                  {"Visit"}
-                </Link>
-                {" · "}
-                <Link href={`${accountsOrigin()}/api/handoff/${chapter.id}`}>Manage</Link>
-              </p>
-            ) : (
-              <p>
-                <strong>{`${chapter.slug}.${rootDomain}`}</strong> <em>({chapter.status})</em>
-              </p>
-            )}
-            <form
-              method="POST"
-              action={
-                chapter.status === "active"
-                  ? actions.globalAdmin.removeChapter
-                  : actions.globalAdmin.reactivateChapter
-              }
-            >
-              <input type="hidden" name="chapterId" value={chapter.id} />
-              <Button type="submit" variant="link">
-                {chapter.status === "active" ? "Remove" : "Reactivate"}
-              </Button>
-            </form>
+            <p>
+              <strong>{`${chapter.slug}.${rootDomain}`}</strong>
+              {chapter.status !== "active" && <em> ({chapter.status})</em>}
+            </p>
+            <div class="chapter-actions">
+              {chapter.status === "active" && (
+                <p>
+                  <Link href={chapterOrigin(chapter.slug)} external>
+                    {"Visit"}
+                  </Link>
+                  {" · "}
+                  <Link href={`${accountsOrigin()}/api/handoff/${chapter.id}`}>Manage</Link>
+                </p>
+              )}
+              <form
+                method="POST"
+                action={
+                  chapter.status === "active"
+                    ? actions.globalAdmin.removeChapter
+                    : actions.globalAdmin.reactivateChapter
+                }
+              >
+                <input type="hidden" name="chapterId" value={chapter.id} />
+                <Button type="submit" variant="link">
+                  {chapter.status === "active" ? "Deactivate" : "Reactivate"}
+                </Button>
+              </form>
+            </div>
           </Card>
         ))
       }
@@ -188,7 +194,8 @@ const actionError =
     margin: 0;
   }
 
-  /* The name, with the pencil that opens its rename field: a quiet control until it's wanted. */
+  /* The name, with the pencil that swaps it for its rename field: a quiet control until it's
+     wanted. */
   .chapter-name summary {
     display: flex;
     align-items: center;
@@ -198,6 +205,10 @@ const actionError =
   }
 
   .chapter-name summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .chapter-name[open] summary {
     display: none;
   }
 
@@ -216,13 +227,28 @@ const actionError =
     fill: currentColor;
   }
 
-  .chapter-name summary:hover .edit-name,
-  .chapter-name[open] .edit-name {
+  .chapter-name summary:hover .edit-name {
     color: var(--color-accent);
   }
 
-  .chapter-name form {
-    margin-top: var(--space-2);
+  .chapter-name :global(.cancel-rename) {
+    align-self: center;
+  }
+
+  /* Visiting and managing on the left, deactivating set apart on the right, even alone. */
+  .chapter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .chapter-actions p {
+    margin: 0;
+  }
+
+  .chapter-actions form {
+    margin-inline-start: auto;
   }
 
   .hint {
@@ -258,3 +284,18 @@ const actionError =
     flex: 0 1 7rem;
   }
 </style>
+
+<script>
+  // The pencil disappears as it's pressed, which would drop keyboard focus at the top of the page:
+  // opening moves it into the field instead, and Cancel closes in place and hands it back.
+  for (const details of document.querySelectorAll<HTMLDetailsElement>(".chapter-name")) {
+    details.addEventListener("toggle", () => {
+      if (details.open) details.querySelector<HTMLInputElement>("input:not([type=hidden])")?.focus();
+    });
+    details.querySelector(".cancel-rename")?.addEventListener("click", (event) => {
+      event.preventDefault();
+      details.open = false;
+      details.querySelector<HTMLElement>("summary")?.focus();
+    });
+  }
+</script>

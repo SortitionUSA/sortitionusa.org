@@ -13,6 +13,12 @@ import Person from "./Person.astro";
  * Log out is a form, because logging out is a POST — the origin check is what
  * stops another site logging someone out — drawn as a row like the link above
  * it. With nobody signed in, the trigger is a plain link to the account page.
+ *
+ * `pending` is for a page that can't know who is signed in until it asks, a
+ * static one: the menu is drawn hidden, for nobody, and fillAccountMenu()
+ * (accountMenu.client.ts) names them and shows it once the page has asked.
+ * `logoutFirst` is a logout elsewhere that Log out posts to before its own
+ * form, for a page whose session is held on another host.
  */
 interface Props {
   /** Who is signed in: their address, and what <Person> draws for them (personOf). */
@@ -21,19 +27,38 @@ interface Props {
   accountHref: string;
   /** Where Log out posts: this host's logout. */
   logoutAction?: string;
+  logoutFirst?: string;
+  pending?: boolean;
   class?: string;
 }
 
-const { account, accountHref, logoutAction = "/api/auth/logout", class: className } = Astro.props;
+const {
+  account,
+  accountHref,
+  logoutAction = "/api/auth/logout",
+  logoutFirst,
+  pending = false,
+  class: className,
+} = Astro.props;
+const shown = pending ? { email: "", person: { name: null, photo: null } } : account;
 ---
 
 {
-  account ? (
-    <Dropdown align="end" class:list={["account-menu", className]}>
-      <Person slot="trigger" {...account.person} label={account.person.name ?? account.email} />
-      {account.person.name && <p class="account-email">{account.email}</p>}
+  shown ? (
+    <Dropdown
+      align="end"
+      class:list={["account-menu", className]}
+      hidden={pending}
+      data-pending={pending ? "" : undefined}
+    >
+      <Person slot="trigger" {...shown.person} label={shown.person.name ?? (shown.email || " ")} />
+      {(pending || shown.person.name) && (
+        <p class="account-email" hidden={pending}>
+          {shown.email}
+        </p>
+      )}
       <Link href={accountHref}>Your account</Link>
-      <form method="post" action={logoutAction}>
+      <form method="post" action={logoutAction} data-logout-first={logoutFirst}>
         <Button type="submit" variant="link">
           Log out
         </Button>
@@ -45,6 +70,27 @@ const { account, accountHref, logoutAction = "/api/auth/logout", class: classNam
     </Link>
   )
 }
+
+<script>
+  // Log out, where the session to end is another host's: that host's logout first, then this
+  // one's form, which goes on as it always does. Its answer isn't needed, only that it was asked.
+  for (const form of document.querySelectorAll<HTMLFormElement>("form[data-logout-first]")) {
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      // JSON, so the browser asks that host first whether this origin may (CORS), as a form-like
+      // POST from another origin is refused outright.
+      fetch(form.dataset.logoutFirst!, {
+        method: "POST",
+        credentials: "include",
+        redirect: "manual",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      })
+        .catch(() => {})
+        .finally(() => form.submit());
+    });
+  }
+</script>
 
 <style>
   .account-email {

@@ -2,7 +2,7 @@
 import Header from "@sortitionusa/astro/layouts/website/Header.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
-import Person from "@sortitionusa/astro/components/Person.astro";
+import AccountMenu from "@sortitionusa/astro/components/AccountMenu.astro";
 import { personOf } from "@sortitionusa/accounts/accounts/photos";
 import { DEFAULT_SKIN } from "@sortitionusa/astro/skins/tokens";
 import { accessibleAdminNav } from "@sortitionusa/accounts/rbac/authorize";
@@ -18,8 +18,8 @@ import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
  * in — asked the same way each of those pages asks it, so the header can't
  * advertise a 403.
  *
- * Someone signed in also gets their avatar, the way to their account. It
- * shows alone, so the link carries the name the avatar can't.
+ * Someone signed in also gets the account menu, as on the admin side: who
+ * they are, their account, and Log out.
  *
  * The accounts host has no public page to put it on — its root is the admin
  * dashboard — so on anything but a chapter it renders as nothing rather than
@@ -43,19 +43,7 @@ const adminHref = user && chapter && accessibleAdminNav(roles, chapter.id).lengt
     >
       <NavMenu label="Chapter" items={CHAPTER_NAV} direction="row" />
       {adminHref && <Link href={adminHref}>Admin</Link>}
-      {user && (
-        <Link href="/account" class="account" aria-label="Your account" title="Your account">
-          <Person {...personOf(user)} />
-        </Link>
-      )}
+      {user && <AccountMenu account={{ email: user.email, person: personOf(user) }} accountHref="/account" />}
     </Header>
   )
 }
-
-<style>
-  /* The avatar is the link's whole content, so the link is sized to it. */
-  .account {
-    display: inline-flex;
-    border-radius: 50%;
-  }
-</style>

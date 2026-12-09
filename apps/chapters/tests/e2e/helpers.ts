@@ -138,7 +138,7 @@ export async function loginAs(page: Page, email: string): Promise<void> {
 /** Completes the login form the page is on, as loginAs does from /login. */
 export async function loginFromHere(page: Page, email: string): Promise<void> {
   await page.fill("#email", email);
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
   const token = await fetchDebugToken(page.request, email, "login");
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
@@ -153,14 +153,14 @@ export async function signupAs(page: Page, email: string, from = "/signup"): Pro
   await confirmSignup(page, email, from);
   await page.fill("#firstName", "Sam");
   await page.fill("#lastName", "Signup");
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
 }
 
 /** Signs up as far as confirming the address, which lands on /join. */
 export async function confirmSignup(page: Page, email: string, from = "/signup"): Promise<void> {
   await page.goto(from);
   await page.fill("#email", email);
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
   const token = await fetchDebugToken(page.request, email, "signup");
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);

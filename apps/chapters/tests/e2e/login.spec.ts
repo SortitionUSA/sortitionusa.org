@@ -59,7 +59,7 @@ test("unknown email does not create a session (no debug token issued)", async ({
 
   await page.goto("/login");
   await page.fill("#email", "nobody@example.com");
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
 
   const res = await page.request.get(
@@ -80,7 +80,7 @@ test("a login link opened by an already-signed-in visitor asks before switching 
   const attackerPage = await attackerContext.newPage();
   await attackerPage.goto("/login");
   await attackerPage.fill("#email", "coordinator@example.com");
-  await attackerPage.click('button[type="submit"]');
+  await attackerPage.click('button[type="submit"]:not(.site-header *)');
   await attackerPage.waitForURL(/sent=1/);
   const token = await debugToken(attackerPage, "coordinator@example.com");
 
@@ -101,7 +101,7 @@ test("a login link opened by an already-signed-in visitor asks before switching 
   // Astro's checkOrigin lets it past, and the redirect it answers with is one
   // form-action allows (our own tenants).
   await victimPage.goto(verifyUrl(token));
-  await victimPage.click('button[type="submit"]');
+  await victimPage.click('button[type="submit"]:not(.site-header *)');
 
   // And the chapter asks a second time, on its own account: the visitor
   // consented to becoming coordinator on the accounts host, which says nothing
@@ -126,7 +126,7 @@ test("a first login confirms, and a later one on the same browser doesn't", asyn
   // nothing to show it belongs to admin@example.com, so it has to be asked.
   await page.goto("/login");
   await page.fill("#email", "admin@example.com");
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
   await page.goto(verifyUrl(await debugToken(page, "admin@example.com")));
   await expect(page.locator("h1")).toHaveText("Confirm sign-in");
@@ -139,7 +139,7 @@ test("a first login confirms, and a later one on the same browser doesn't", asyn
   await logOut(page);
   await page.goto(`${originFor("dc")}/login`);
   await page.fill("#email", "admin@example.com");
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
   await page.goto(verifyUrl(await debugToken(page, "admin@example.com")));
   await expect(page).toHaveURL(`${originFor("dc")}/`);

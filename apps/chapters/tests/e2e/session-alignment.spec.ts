@@ -3,6 +3,7 @@ import {
   ALIGNMENT_STAMP_COOKIE,
   GLOBAL_ORIGIN,
   SESSION_COOKIE,
+  WEBSITE_ORIGIN,
   SSO_HINT_COOKIE,
   chapterContext,
   loginAs,
@@ -106,6 +107,52 @@ test("logging out of one chapter logs you out of all of them", async ({ browser 
   await expect(page).toHaveURL(new RegExp(`^${GLOBAL_ORIGIN}/login`));
 
   // And so is the accounts host's own session.
+  await page.goto(`${GLOBAL_ORIGIN}/`);
+  await expect(page).toHaveURL(new RegExp(`^${GLOBAL_ORIGIN}/login`));
+
+  await context.close();
+});
+
+test("a chapter's public pages carry the account menu, and log out from there", async ({ browser }) => {
+  const context = await chapterContext(browser, "nyc");
+  const page = await context.newPage();
+  await loginAs(page, "member-nyc@example.com");
+
+  await page.goto(`${originFor("nyc")}/`);
+  await expect(accountMenu(page)).toContainText("member-nyc@example.com");
+  await logOut(page);
+
+  await page.goto(`${GLOBAL_ORIGIN}/`);
+  await expect(page).toHaveURL(new RegExp(`^${GLOBAL_ORIGIN}/login`));
+
+  await context.close();
+});
+
+test("a page on the website can end the accounts host's session, as its static pages' Log out does", async ({
+  browser,
+}) => {
+  // The website's static pages hold no session: their Log out posts to the accounts host's logout
+  // from the page first (AccountMenu's logoutFirst). That request, made here as the page makes it,
+  // with the browser's cookies, CORS and all, ends the session there. (The pages themselves ask an
+  // accounts host baked in at build time, which this suite's test domain isn't.)
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+  await loginAs(page, "member-nyc@example.com");
+
+  await page.goto(`${WEBSITE_ORIGIN}/about`);
+  const status = await page.evaluate(
+    (url) =>
+      fetch(url, {
+        method: "POST",
+        credentials: "include",
+        redirect: "manual",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      }).then((r) => r.type),
+    `${GLOBAL_ORIGIN}/api/auth/logout`,
+  );
+  expect(status).toBe("opaqueredirect");
+
   await page.goto(`${GLOBAL_ORIGIN}/`);
   await expect(page).toHaveURL(new RegExp(`^${GLOBAL_ORIGIN}/login`));
 

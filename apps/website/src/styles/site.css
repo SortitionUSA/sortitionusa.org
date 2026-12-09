@@ -239,8 +239,10 @@
   }
 
   /* The map with the list of chapters beside it, given the room (ChapterDirectory), the tools
-     above the list. The panel is no taller than the map: a height of its own of nothing, so the
-     map alone sets the rows, which the panel grows to fill, scrolling what runs past. */
+     above the list. Where a state's section covers the list (`sections`, the visitor's), the
+     panel is no taller than the map: a height of its own of nothing, so the map alone sets the
+     rows, which the panel grows to fill, scrolling what runs past. The global admin's chapters
+     open as dialogs instead, so its list runs its full length. */
   @media (width > 60rem) {
     .chapter-directory {
       display: grid;
@@ -259,9 +261,11 @@
     .chapter-directory .chapter-panel {
       grid-column: 2;
       grid-row: 2;
+      margin-block: 0;
+    }
+    .chapter-directory.sections .chapter-panel {
       height: 0;
       min-height: 100%;
-      margin-block: 0;
       overflow-y: auto;
     }
     .chapter-directory-tools + .chapter-panel {

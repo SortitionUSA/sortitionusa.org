@@ -77,7 +77,7 @@ const choices = custom ? [...byState].filter(([, list]) => list.length > 1) : []
 
 <!-- Sections show when targeted, from the map or from the list of chapters beside or under it,
      and cover the list until closed. -->
-<div class="chapter-directory">
+<div class:list={["chapter-directory", { sections: !custom }]}>
   <div class="chapter-map">
     <ChapterMap byState={byState} />
   </div>

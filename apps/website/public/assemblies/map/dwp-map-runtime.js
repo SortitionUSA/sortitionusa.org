@@ -2,7 +2,7 @@
 
 import {writeMapHash} from './dwp-map-host.mjs';
 export function mountRuntime(root, options) {
-const {embed, signal, cleanup, showPhotos, markerOutlines=true, collapsedCards=false, countPills=false, filterChips=false, listHeading=null, whenAll=false}=options;
+const {embed, signal, cleanup, showPhotos, markerOutlines=true, collapsedCards=false, countPills=false, filterChips=false, listHeading=null, whenAll=false, selectedOutline=1}=options;
 const pick=id=>root.querySelector('#'+CSS.escape(id));
 function scopedListen(target,type,fn,params={}){
  target.addEventListener(type,fn,{...(typeof params==='boolean'?{capture:params}:params),signal});
@@ -2713,10 +2713,10 @@ if(window.ol&&fullMapGeometry){try{
  function goldFocusStyle(res,geometry,animate=false){
   const elapsed=performance.now()-pulseStart;
   const extra=animate&&!reduced()&&elapsed>=0&&elapsed<selectionPulseDuration?3.5*Math.sin(elapsed/selectionPulseCycle*Math.PI)**2:0;
-  return new ol.style.Style({geometry,image:new ol.style.Circle({radius:goldRadius(res)+extra/2,fill:fill(tone(palette.standing)),stroke:stroke(tone(palette.selection),2.5+extra)}),zIndex:60});
+  return new ol.style.Style({geometry,image:new ol.style.Circle({radius:goldRadius(res)+extra/2,fill:fill(tone(palette.standing)),stroke:stroke(tone(palette.selection),2.5*selectedOutline+extra)}),zIndex:60});
  }
  function ordinaryFocusStyle(res,row,geometry,zIndex){
-  return new ol.style.Style({geometry,image:new ol.style.Circle({radius:goldRadius(res)+1.5+.7*pointPulseExtra(row),fill:fill(tone(palette.selection)),stroke:stroke('#fff',1.5)}),zIndex});
+  return new ol.style.Style({geometry,image:new ol.style.Circle({radius:goldRadius(res)+1.5+.7*pointPulseExtra(row),fill:fill(tone(palette.selection)),stroke:stroke('#fff',1.5*selectedOutline)}),zIndex});
  }
  function relatedFocusStyle(radius){return new ol.style.Style({image:new ol.style.Circle({radius,fill:fill('#fff'),stroke:new ol.style.Stroke({color:tone(palette.selection),width:2.3,lineDash:[3,2]})}),zIndex:60});}
  function cardOwnsAreaOutline(row,key,kind){

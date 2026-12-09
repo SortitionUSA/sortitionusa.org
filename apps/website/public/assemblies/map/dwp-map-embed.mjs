@@ -216,6 +216,7 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
       filterChips:config.filterChips===true,
       listHeading:typeof config.listHeading==='string'?config.listHeading:null,
       whenAll:!!config.whenAll,
+      selectedOutline:Number(config.selectedOutline)>0?Number(config.selectedOutline):1,
       snapshot:{records:records.parts,context:boundaries.context,features:boundaries.parts},
       topicOverrides:editorial.topicOverrides,
       publishedSiteBase:feed.publishedSiteBase.href,

@@ -13,6 +13,8 @@ export default {
   // for each filter that's on, event cards closed to their titles, and the how-to and About as
   // tabs beside a link to the suggestion form.
   markerOutlines: "white",
+  // The selected dot's border three times as wide.
+  selectedOutline: 3,
   listHeading: "Events",
   menuLabels: { power: "Power/results", comparison: "Other" },
   // An "All" choice in When; its default, Past & underway, shows as a chip that clears to All.

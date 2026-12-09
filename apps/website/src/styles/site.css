@@ -49,8 +49,8 @@
     height: auto;
   }
   .map .state {
-    fill: var(--mist);
-    stroke: var(--white);
+    fill: var(--color-surface);
+    stroke: var(--silver);
     stroke-width: 1.2;
   }
   .map .state.active {
@@ -112,8 +112,9 @@
   .legend i {
     width: 1rem;
     height: 1rem;
+    border: 1px solid var(--silver);
     border-radius: 50%;
-    background: var(--mist);
+    background: var(--color-surface);
   }
   .legend i.active {
     background: var(--dot-faded);
@@ -194,6 +195,21 @@
   .chapter:not(:target) {
     display: none;
   }
+  /* Each chapter in a section on a ground of its own, so a state's chapters read apart. */
+  .chapter-entry {
+    padding: var(--space-3);
+    border-radius: var(--radius);
+    background: var(--color-background-alt);
+  }
+  .chapter-entry + .chapter-entry {
+    margin-block-start: var(--space-3);
+  }
+  .chapter-entry > :first-child {
+    margin-block-start: 0;
+  }
+  .chapter-entry > :last-child {
+    margin-block-end: 0;
+  }
   .chapter-heading {
     display: flex;
     flex-wrap: wrap;
@@ -239,13 +255,19 @@
       align-items: start;
       gap: var(--space-5);
     }
-    .chapter-browser .chapter-panel {
-      margin-block: 0;
+    /* No taller than the map: a height of its own of nothing, so the map alone sets the row,
+       grown to fill it, and scrolling what runs past. */
+    .chapter-browser .band-content {
+      align-items: stretch;
     }
-    /* The list runs longer than the map, so the map stays in view beside it. */
     .chapter-browser .chapter-map {
-      position: sticky;
-      top: var(--space-3);
+      align-self: start;
+    }
+    .chapter-browser .chapter-panel {
+      height: 0;
+      min-height: 100%;
+      margin-block: 0;
+      overflow-y: auto;
     }
   }
 
@@ -256,23 +278,63 @@
     gap: var(--space-2);
   }
 
-  /* The sponsorship section's levels: each card's name, then its amount large. */
-  .sponsorships .card p {
-    margin-block: 0;
+  /* The sponsorship section's levels, each a link to the donate form in a color group of its
+     own (--level-color, --level-ground): its name, its amount large, and what it does. */
+  .sponsorship {
+    display: block;
+    text-decoration: none;
   }
-  .sponsorship-amount {
+  .sponsorship .card {
+    height: 100%;
+    border-color: var(--level-color);
+    background: var(--level-ground);
+    transition: background var(--transition);
+  }
+  .sponsorship:hover .card,
+  .sponsorship:focus-visible .card {
+    background: var(--color-surface);
+  }
+  .sponsorship .card p {
+    margin-block: 0;
+    color: var(--color-text);
+  }
+  .sponsorship .card .sponsorship-amount {
     font-family: var(--font-head);
     font-size: var(--font-size-h3);
-    color: var(--color-heading);
+    color: var(--level-color);
   }
+
+  /* Where a sponsorship goes: each share's percentage in a dot of a group's color. */
   .sponsorship-split {
+    display: grid;
+    gap: var(--space-3);
     padding: 0;
     list-style: none;
   }
-  .sponsorship-split .share,
+  .sponsorship-split li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .sponsorship-split .share {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--share-color);
+    color: var(--color-heading);
+    font-weight: bold;
+  }
+
+  .sponsorship-footnotes,
   .sponsorship-fine {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+  }
+  .sponsorship-footnotes {
+    padding-inline-start: var(--space-4);
   }
 
   @media (max-width: 40rem) {

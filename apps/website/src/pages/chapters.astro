@@ -39,20 +39,36 @@ const listed = [
 
 const MEETING = "https://calendly.com/leonorasc/meeting";
 
-// The sponsorship page's levels and where a chapter's sponsorship goes, as it publishes them.
+// The sponsorship page's levels and where a chapter's sponsorship goes, as it publishes them. Each
+// level opens the donate form with its gift chosen, and is drawn in a color group of its own.
+const donate = (gift: Record<string, string>) => `/donate?${new URLSearchParams(gift)}`;
 const sponsorships = [
-  { name: "Chapter share", amount: "$42/month", description: "Go in with others on a chapter sponsorship." },
-  { name: "Full sponsorship", amount: "$5,000", description: "Funds a chapter for a full year." },
+  {
+    name: "Full sponsorship",
+    amount: "$5,000/year",
+    description: "Fully funds Sortition USA's support of a single chapter for a year.",
+    footnote: 1,
+    href: donate({ fund: "chapter", amount: "5000", frequency: "once" }),
+  },
+  {
+    name: "Chapter share",
+    amount: "$42/month",
+    description:
+      "Go in with others on a chapter sponsorship. $42/month represents a tenth of a sponsorship, but you can choose any amount.",
+    href: donate({ fund: "chapter", amount: "42", frequency: "monthly" }),
+  },
   {
     name: "Launch a new chapter",
     amount: "$10,000",
     description:
       "Recruits and trains founding leaders in a state without a chapter, and funds their first year.",
+    href: donate({ amount: "10000", frequency: "once" }),
   },
   {
     name: "National sponsor",
     amount: "$25,000",
     description: "Supports our national volunteer teams, like our social media and constitutional teams.",
+    href: donate({ amount: "25000", frequency: "once" }),
   },
 ];
 const split = [
@@ -115,7 +131,7 @@ const split = [
               </svg>
             </Link>
             {list.map(({ name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
-              <Fragment>
+              <div class="chapter-entry">
                 <div class="chapter-heading">
                   {/* A state chapter is known by its state. */}
                   <Heading level={2}>{scope === "state" ? (stateName(state) ?? name) : name}</Heading>
@@ -159,7 +175,7 @@ const split = [
                     ))}
                   </p>
                 )}
-              </Fragment>
+              </div>
             ))}
           </Card>
         ))
@@ -189,30 +205,52 @@ const split = [
     <Heading level={3}>Choose a sponsorship</Heading>
     <Grid min="12rem" class="sponsorships">
       {
-        sponsorships.map(({ name, amount, description }) => (
-          <Card>
-            <p class="eyebrow">{name}</p>
-            <p class="sponsorship-amount">{amount}</p>
-            <p>{description}</p>
-          </Card>
+        sponsorships.map(({ name, amount, description, footnote, href }, i) => (
+          <Link
+            href={href}
+            class="sponsorship"
+            style={`--level-color: var(--color-${i + 1}-dark); --level-ground: var(--color-${i + 1}-lightest)`}
+          >
+            <Card>
+              <p class="eyebrow">{name}</p>
+              <p class="sponsorship-amount">{amount}</p>
+              <p>
+                {description}
+                {footnote && <sup>{footnote}</sup>}
+              </p>
+            </Card>
+          </Link>
         ))
       }
     </Grid>
 
-    <Heading level={3}>Where a chapter sponsorship goes: $5,000 a year</Heading>
+    <Heading level={3}>
+      Where a chapter sponsorship goes<sup>2</sup>
+    </Heading>
     <ul class="sponsorship-split">
       {
-        split.map(({ label, amount, share }) => (
+        split.map(({ label, amount, share }, i) => (
           <li>
-            <strong>{amount}</strong> <span class="share">{share} of the total</span> {label}
+            <span class="share" style={`--share-color: var(--color-${i + 1}-light)`}>
+              {share}
+            </span>
+            <span>
+              <strong>{amount}</strong> {label}
+            </span>
           </li>
         ))
       }
     </ul>
-    <p>
-      Any chapter funds that go unused return to a shared pool for local chapter projects and leadership
-      training.
-    </p>
+    <ol class="sponsorship-footnotes">
+      <li>
+        Chapters may apply for addition mini-grants from Sortition USA and may seek additional funds from
+        other sources.
+      </li>
+      <li>
+        Any chapter funds that go unused return to a shared pool for local chapter projects and leadership
+        training.
+      </li>
+    </ol>
 
     <Heading level={3}>Let's talk about sponsoring</Heading>
     <p class="chapter-actions">

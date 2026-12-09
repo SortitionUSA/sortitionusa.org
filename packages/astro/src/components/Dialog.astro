@@ -59,8 +59,9 @@ const { id, title, label, closeButton = false, open = false, class: className, .
     }
     <slot />
     {
+      // Where focus goes as it opens: otherwise the <dialog> itself, outlined around its margin.
       closeButton && (
-        <IconButton label="Close" class="dialog-close" commandfor={id} command="close">
+        <IconButton label="Close" class="dialog-close" commandfor={id} command="close" autofocus>
           <CloseIcon />
         </IconButton>
       )
@@ -69,6 +70,15 @@ const { id, title, label, closeButton = false, open = false, class: className, .
 </dialog>
 
 <script>
+  // However it opened, focus goes to its close button. showModal does that itself, but not for a
+  // dialog the page opens as it loads from a hash naming it: going to the hash's element then
+  // focuses the <dialog>.
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog.dialog")) {
+    dialog.addEventListener("toggle", (event) => {
+      if ((event as ToggleEvent).newState === "open")
+        dialog.querySelector<HTMLElement>("[autofocus]")?.focus();
+    });
+  }
   for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog[data-open-on-load]")) {
     dialog.showModal();
   }

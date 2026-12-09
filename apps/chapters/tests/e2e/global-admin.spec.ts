@@ -42,7 +42,10 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
 
   // It comes back by a redirect, opening the new chapter, so reloading adds nothing twice.
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters#chapter-boston`);
-  await expect(page.getByRole("dialog", { name: "Boston Chapter" })).toBeVisible();
+  const added = page.getByRole("dialog", { name: "Boston Chapter" });
+  await expect(added).toBeVisible();
+  // Focus starts on its close button, not on the dialog around it.
+  await expect(added.getByRole("button", { name: "Close" })).toBeFocused();
   await page.reload();
   await expect(page.getByRole("dialog", { name: "Add a chapter" })).toBeHidden();
 

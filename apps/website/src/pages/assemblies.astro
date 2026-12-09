@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-import TableDots from "../assets/dots/table.svg";
+import AssemblyDots from "../assets/dots/assembly.svg";
 ---
 
 <Base title="Civic assemblies | Sortition USA" bands>
@@ -13,7 +13,7 @@ import TableDots from "../assets/dots/table.svg";
   </Fragment>
 
   <Band>
-    <div class="lotty-aside"><TableDots /></div>
+    <div class="lotty-aside"><AssemblyDots /></div>
     <Heading level={1}>Civic assemblies</Heading>
     <!-- The opening of the Learn page on sortitionusa.org (/learn), word for word. -->
     <p>
@@ -185,7 +185,7 @@ import TableDots from "../assets/dots/table.svg";
     display: none !important;
   }
 
-  /* The table scene is wide and short, so it's drawn larger than a scene's usual width. */
+  /* The assembly scene is wide and short, so it's drawn larger than a scene's usual width. */
   .lotty-aside :global(.lotty-dot) {
     width: min(15rem, 40vw);
   }

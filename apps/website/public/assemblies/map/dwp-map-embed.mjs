@@ -45,6 +45,59 @@ function getJSON(url, cache = 'default', signal = AbortSignal.timeout(30000)) {
       return value;
     }));
 }
+// How to use, About and Suggest as tabs under the map. One panel shows at a time, and
+// choosing the open tab closes it, so all can stay closed. Labels may be overridden.
+function installInfoTabs(root, labels) {
+  const howTo = root.querySelector('.map-howto'), about = root.querySelector('details.coverage');
+  const suggest = root.querySelector('a.map-suggest'), actions = root.querySelector('.map-under-actions');
+  if (!howTo || !about || !suggest || !actions) return;
+  const aboutBody = about.querySelector('.map-about-copy') || about;
+  const suggestBody = document.createElement('p');
+  suggest.classList.remove('map-utility-control');
+  suggestBody.append(suggest);
+  const entries = [
+    ['howto', labels.howTo || 'How to use', howTo],
+    ['about', labels.about || 'About', aboutBody],
+    ['suggest', labels.suggest || 'Suggest', suggestBody],
+  ];
+  const wrap = document.createElement('div'), list = document.createElement('div');
+  wrap.className = 'info-tabs';
+  list.setAttribute('role', 'tablist');
+  list.setAttribute('aria-label', 'About this map');
+  wrap.append(list);
+  const tabs = entries.map(([key, label, body]) => {
+    const tab = document.createElement('button'), panel = document.createElement('div');
+    tab.type = 'button'; tab.role = 'tab'; tab.id = 'map-tab-' + key; tab.textContent = label;
+    panel.role = 'tabpanel'; panel.id = 'map-tabpanel-' + key; panel.hidden = true;
+    panel.setAttribute('aria-labelledby', tab.id); tab.setAttribute('aria-controls', panel.id);
+    panel.append(body);
+    list.append(tab); wrap.append(panel);
+    return {tab, panel};
+  });
+  const select = chosen => {
+    const opening = chosen.getAttribute('aria-selected') !== 'true';
+    for (const {tab, panel} of tabs) {
+      tab.setAttribute('aria-selected', String(opening && tab === chosen));
+      tab.tabIndex = tab === chosen ? 0 : -1;
+      panel.hidden = !(opening && tab === chosen);
+    }
+  };
+  tabs.forEach(({tab}, i) => {
+    tab.setAttribute('aria-selected', 'false'); tab.tabIndex = i ? -1 : 0;
+    tab.onclick = () => select(tab);
+    tab.onkeydown = e => {
+      const step = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const next = tabs[(i + step + tabs.length) % tabs.length].tab;
+      for (const {tab: other} of tabs) other.tabIndex = other === next ? 0 : -1;
+      next.focus();
+    };
+  });
+  about.remove();
+  actions.replaceChildren(wrap);
+}
+
 let mounted = false;
 export async function mountDwpMap(root, options = {}, {standalone = false} = {}) {
   if (!(root instanceof HTMLElement) || !root.isConnected || !root.matches('[data-dwp-map]')) {
@@ -122,6 +175,9 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
       embed,
       signal:abort.signal,cleanup, debug:config.debug===true, onBreadcrumb:config.onBreadcrumb,
       showPhotos:config.showPhotos ?? (standalone&&!framed),
+      markerOutlines:config.markerOutlines!==false,
+      collapsedCards:config.collapsedCards===true,
+      countPills:config.countPills===true,
       snapshot:{records:records.parts,context:boundaries.context,features:boundaries.parts},
       topicOverrides:editorial.topicOverrides,
       publishedSiteBase:feed.publishedSiteBase.href,
@@ -130,6 +186,7 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
       fetchStory:(bucket,signal)=>getJSON(feed.story(bucket),'default',AbortSignal.any([signal,abort.signal])),
     });
     mountLayout(root, abort.signal, cleanup);
+    if (config.infoTabs) installInfoTabs(root, config.infoTabs === true ? {} : config.infoTabs);
     return dispose;
   } catch (error) {
     dispose();

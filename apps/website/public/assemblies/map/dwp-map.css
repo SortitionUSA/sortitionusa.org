@@ -458,3 +458,23 @@
 @media(max-width:700px){
  :where([data-dwp-map][data-dwp-embedded]) .case-panel{height:auto;max-height:none;overflow:visible;overscroll-behavior:auto}
 }
+
+/* Options a host turns on (FULL-MAP.md): count pills, collapsed cards and info tabs. */
+:where([data-dwp-map].dwp-count-pills) :is(#show-view-events,#show-view-events-results){display:none!important}
+:where([data-dwp-map]) .count-pills{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+:where([data-dwp-map]) .count-pill{border-radius:999px;padding:4px 11px;font-size:13px;background:var(--dwp-map-paper, #fffefb)}
+:where([data-dwp-map]) .count-pill[aria-pressed=true]{background:var(--dwp-map-ink, #23342d);border-color:var(--dwp-map-ink, #23342d);color:var(--dwp-map-paper, #fffefb)}
+:where([data-dwp-map]) .count-pill-number{font-weight:700}
+:where([data-dwp-map]) .case.case-collapsed>:not(h3){display:none!important}
+:where([data-dwp-map]) .case>h3:has(.case-toggle){display:flex;align-items:baseline;gap:.4em;flex-wrap:wrap}
+:where([data-dwp-map]) .case-when{font-size:.8em;font-weight:400;color:var(--dwp-map-muted, #536358);white-space:nowrap}
+:where([data-dwp-map]) .case-underway{margin-left:.4em;padding:0 .45em;border-radius:999px;border:1px solid currentColor;font-size:.9em}
+:where([data-dwp-map]) .case-toggle{margin-left:auto;padding:0 .4em;border:0;background:none;line-height:1}
+:where([data-dwp-map]) .case-toggle::before{content:"▾";display:inline-block;transition:transform .15s}
+:where([data-dwp-map]) .case-toggle[aria-expanded=false]::before{transform:rotate(-90deg)}
+@media(prefers-reduced-motion:reduce){:where([data-dwp-map]) .case-toggle::before{transition:none}}
+:where([data-dwp-map]) .info-tabs [role=tablist]{display:flex;gap:6px;flex-wrap:wrap}
+:where([data-dwp-map]) .info-tabs [role=tab][aria-selected=true]{background:var(--dwp-map-panel, #f2f5f1);border-color:var(--dwp-map-accent, #075b49)}
+:where([data-dwp-map]) .info-tabs [role=tabpanel]{padding:10px 2px}
+
+:where([data-dwp-map]) .legend-group{display:contents}

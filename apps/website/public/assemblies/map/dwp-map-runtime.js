@@ -2,7 +2,7 @@
 
 import {writeMapHash} from './dwp-map-host.mjs';
 export function mountRuntime(root, options) {
-const {embed, signal, cleanup, showPhotos}=options;
+const {embed, signal, cleanup, showPhotos, markerOutlines=true, collapsedCards=false, countPills=false}=options;
 const pick=id=>root.querySelector('#'+CSS.escape(id));
 function scopedListen(target,type,fn,params={}){
  target.addEventListener(type,fn,{...(typeof params==='boolean'?{capture:params}:params),signal});
@@ -2463,8 +2463,16 @@ if(window.ol&&fullMapGeometry){try{
    national:themeColor('--dwp-map-national','#3f8063'),
    regional:themeColor('--dwp-map-regional','#8c6e32'),
    selection:themeColor('--dwp-map-selection','#008cff'),
+   land:themeColor('--dwp-map-land','#e7ece5'),
+   water:themeColor('--dwp-map-water','#cbdde3'),
+   lines:themeColor('--dwp-map-lines','#86958e'),
+   labels:themeColor('--dwp-map-labels','#344a40'),
   };
+  // Without the variables, each base map color is DWP's own, not one derived from these.
+  const baseThemed=['--dwp-map-land','--dwp-map-water','--dwp-map-lines','--dwp-map-labels'].some(name=>getComputedStyle(root).getPropertyValue(name).trim());
+  const baseColor=(themed,fallback)=>baseThemed?themed:fallback;
   const tone=(color,alpha=1)=>[...color,alpha];
+  const withAlphaCss=(color,alpha=1)=>'rgba('+color.join(',')+','+alpha+')';
  const alpha2ByCountry=released("alpha2ByCountry");
  const countryTileAliases=released("countryTileAliases");
  const countryLabelNames=new Set(),countryLabelCodes=new Set();
@@ -2490,14 +2498,14 @@ if(window.ol&&fullMapGeometry){try{
     const b=f.getGeometry().getExtent();
     if(b[1]<-coastalDetailLimit||b[3]>coastalDetailLimit)return;
    }
-   return style('water',{fill:fill('#cbdde3')});
+   return style('water',{fill:fill(baseColor(tone(palette.water),'#cbdde3'))});
   }
-  if(layer==='waterway'&&res<1500)return style('river',{stroke:stroke('#9dbfca',1)});
-  if((layer==='park'||layer==='landcover'&&['wood','grass'].includes(kind))&&res<2000)return style('park',{fill:fill('#e1e9df')});
+  if(layer==='waterway'&&res<1500)return style('river',{stroke:stroke(baseColor(tone(palette.water),'#9dbfca'),1)});
+  if((layer==='park'||layer==='landcover'&&['wood','grass'].includes(kind))&&res<2000)return style('park',{fill:fill(baseColor(tone(palette.land),'#e1e9df'))});
   if(layer==='boundary'&&[1,'1',true,'yes'].includes(f.get('maritime')))return;
   if(layer==='transportation'&&kind==='ferry')return;
   if(layer==='boundary'&&Number(f.get('admin_level'))>2)return;
-  if(layer==='boundary')return style('boundary'+(f.get('admin_level')||0),{stroke:stroke(f.get('admin_level')<=2?'#86958e':'#c1c9c3',f.get('admin_level')<=2?1:.6)});
+  if(layer==='boundary')return style('boundary'+(f.get('admin_level')||0),{stroke:stroke(f.get('admin_level')<=2?baseColor(tone(palette.lines),'#86958e'):baseColor(tone(palette.lines,.5),'#c1c9c3'),f.get('admin_level')<=2?1:.6)});
   if(layer==='transportation'&&res<350){
    if(res>30&&!['motorway','trunk','primary'].includes(kind))return;
    return style('road'+kind,{stroke:stroke(['motorway','trunk'].includes(kind)?'rgba(173,154,120,.45)':'rgba(255,255,255,.45)',['motorway','trunk','primary'].includes(kind)?1.1:.7)});
@@ -2513,7 +2521,7 @@ if(window.ol&&fullMapGeometry){try{
    if(res>400&&['village','hamlet','suburb','neighbourhood'].includes(kind))return;
    const name=f.get('name:en')||f.get('name_en')||f.get('name');
    if(!name)return;
-   return new ol.style.Style({text:new ol.style.Text({text:name,font:(kind==='country'?'600 14':'12')+'px system-ui',fill:fill('#344a40'),stroke:stroke('#f6f7f3',2),overflow:false})});
+   return new ol.style.Style({text:new ol.style.Text({text:name,font:(kind==='country'?'600 14':'12')+'px system-ui',fill:fill(baseColor(tone(palette.labels),'#344a40')),stroke:stroke(baseColor(tone(palette.land),'#f6f7f3'),2),overflow:false})});
   }
  }
  const base=new ol.layer.VectorTile({minZoom:4,renderMode:'vector',declutter:true,style:baseStyle,preload:0,cacheSize:tileCacheSize});
@@ -2523,7 +2531,7 @@ if(window.ol&&fullMapGeometry){try{
  const admin1Source=new ol.source.Vector({wrapX:true,features:Object.values(naAdmin1Lines).map(lines=>new ol.Feature({
   geometry:new ol.geom.MultiLineString(lines.map(line=>line.map(forward)))
  }))});
- const admin1Styles=Array.from({length:10},(_,i)=>new ol.style.Style({stroke:stroke('rgba(54,65,62,'+(i*.026).toFixed(3)+')',1)}));
+ const admin1Styles=Array.from({length:10},(_,i)=>new ol.style.Style({stroke:stroke(baseThemed?tone(palette.lines,+(i*.04).toFixed(3)):'rgba(54,65,62,'+(i*.026).toFixed(3)+')',1)}));
  function northAmericaReferenceLayer(){
   return new ol.layer.Vector({properties:{dwpReferenceLayer:'north-america-admin1'},source:admin1Source,minZoom:4.25,style:(_feature,resolution)=>{
    const zoom=view.getZoomForResolution(resolution);
@@ -2599,11 +2607,11 @@ if(window.ol&&fullMapGeometry){try{
  for(const f of eventFeatures)if(f.get('kind')==='region'&&['Polygon','MultiPolygon'].includes(f.getGeometry()?.getType()))regionBoundaryFeatures.set(f.get('key'),f);
  const eventSource=new ol.source.Vector({features:eventFeatures,wrapX:true});
  const fallbackSource=new ol.source.Vector({features:eventFeatures.filter(f=>['background','country'].includes(f.get('kind'))),wrapX:true});
- const fallback=new ol.layer.Vector({source:fallbackSource,background:'#cbdde3',style:style('offline-land',{fill:fill('#e7ece5'),stroke:stroke('#a7b5ac',.65)})});
+ const fallback=new ol.layer.Vector({source:fallbackSource,background:baseColor(withAlphaCss(palette.water),'#cbdde3'),style:style('offline-land',{fill:fill(baseColor(tone(palette.land),'#e7ece5')),stroke:stroke(baseColor(tone(palette.lines,.6),'#a7b5ac'),.65)})});
  const cityFeatures=context.cities.map(c=>new ol.Feature({geometry:new ol.geom.Point(forward(ll(c[1],c[2]))),name:c[0],population:c[3]||0}));
  const localLabels=new ol.layer.Vector({source:new ol.source.Vector({features:cityFeatures,wrapX:true}),declutter:true,style:(f,res)=>{
   if(res>18000&&f.get('population')<8000000||res>4000&&f.get('population')<1500000||res>700&&f.get('population')<200000)return;
-  return style('local-label'+f.get('name'),{text:new ol.style.Text({text:f.get('name'),font:'12px system-ui',offsetY:-9,fill:fill('#344a40'),stroke:stroke('#f6f7f3',2)}),image:new ol.style.Circle({radius:1.5,fill:fill('#6c8075')})});
+  return style('local-label'+f.get('name'),{text:new ol.style.Text({text:f.get('name'),font:'12px system-ui',offsetY:-9,fill:fill(baseColor(tone(palette.labels),'#344a40')),stroke:stroke(baseColor(tone(palette.land),'#f6f7f3'),2)}),image:new ol.style.Circle({radius:1.5,fill:fill(baseColor(tone(palette.labels,.7),'#6c8075'))})});
  }});
  view.on('change:resolution',()=>localLabels.setVisible(view.getZoom()<=4));
  function recordLevel(a){
@@ -2680,7 +2688,7 @@ if(window.ol&&fullMapGeometry){try{
    const standing=standingPointKeys.has(key)&&data.some(a=>recentStanding(a)&&visible(a)&&matchesPoint(a,key));
    if((programmeFocus||relatedVisible())&&f.get('wwviewsContext'))return style('wwviews-context'+r,{image:new ol.style.Circle({radius:r+1,fill:fill('#fff'),stroke:new ol.style.Stroke({color:'#101714',width:1.6,lineDash:[2,2]})}),zIndex:10});
    const strongerOutline=!!programmeFocus&&!standing&&!local;
-   return style('dot'+local+r+standing+strongerOutline,{image:new ol.style.Circle({radius:standing?goldRadius(res):r,fill:fill(tone(standing?palette.standing:local?palette.local:palette.venue)),stroke:stroke(standing?tone(palette.standingEdge):!local?'#000':'#fff',standing?1:strongerOutline?1.5:!local?.25:1)}),zIndex:standing?30:10});
+   return style('dot'+local+r+standing+strongerOutline,{image:new ol.style.Circle({radius:standing?goldRadius(res):r,fill:fill(tone(standing?palette.standing:local?palette.local:palette.venue)),stroke:markerOutlines?stroke(standing?tone(palette.standingEdge):!local?'#000':'#fff',standing?1:strongerOutline?1.5:!local?.25:1):undefined}),zIndex:standing?30:10});
   }
   if(eventTime.value==='proposed')return style('proposed-area',{fill:fill('rgba(90,90,90,.06)'),stroke:new ol.style.Stroke({color:'#666',width:1.5,lineDash:[5,4]}),zIndex:1});
   if(f.get('municipalityBoundary'))return style('municipality-boundary',{fill:fill(tone(palette.national,.08)),stroke:stroke(tone(palette.national,.8),1.2),zIndex:2});
@@ -2693,7 +2701,7 @@ if(window.ol&&fullMapGeometry){try{
     const geometry=f.getGeometry(),polygons=geometry.getType()==='MultiPolygon'?geometry.getPolygons():[geometry];
     const polygon=polygons.reduce((a,b)=>a.getArea()>b.getArea()?a:b);
     const center=polygon.getInteriorPoint().getCoordinates().slice(0,2);
-    standingAreaStyles.set(f,new ol.style.Style({geometry:new ol.geom.Point(center),image:new ol.style.Circle({radius:goldRadius(res),fill:fill(tone(palette.standing)),stroke:stroke(tone(palette.standingEdge),1)}),zIndex:30}));
+    standingAreaStyles.set(f,new ol.style.Style({geometry:new ol.geom.Point(center),image:new ol.style.Circle({radius:goldRadius(res),fill:fill(tone(palette.standing)),stroke:markerOutlines?stroke(tone(palette.standingEdge),1):undefined}),zIndex:30}));
    }
    styles.push(standingAreaStyles.get(f));
   }
@@ -3180,7 +3188,7 @@ if(window.ol&&fullMapGeometry){try{
  const detailSelection=new ol.layer.Vector({source:eventSource,style:selectedLayer.getStyle()});
  redrawPulseDetail=()=>detailSelection.changed();
  detailSelection.on('postrender',()=>{if(!reduced()&&performance.now()-pulseStart<selectionPulseDuration)detailSelection.changed()});
- const detailFallback=new ol.layer.Vector({source:fallbackSource,background:'#cbdde3',style:style('offline-land',{fill:fill('#e7ece5'),stroke:stroke('#a7b5ac',.65)})});
+ const detailFallback=new ol.layer.Vector({source:fallbackSource,background:baseColor(withAlphaCss(palette.water),'#cbdde3'),style:style('offline-land',{fill:fill(baseColor(tone(palette.land),'#e7ece5')),stroke:stroke(baseColor(tone(palette.lines,.6),'#a7b5ac'),.65)})});
  const detailBase=new ol.layer.VectorTile({source:base.getSource(),renderMode:'vector',declutter:true,style:baseStyle,preload:0,cacheSize:tileCacheSize});
  base.on('change:source',()=>detailBase.setSource(base.getSource()));
  function sameLocalCluster(bounds){
@@ -3674,6 +3682,60 @@ if(window.ol&&fullMapGeometry){try{
   const note=pick('sidebar-location-note');if(note)note.textContent='';
   root.querySelector('.case-panel').scrollTop=0;
  };
+ if(countPills){
+  // Two pills replace the "Show events in this view" buttons: every event the filters match,
+  // and those in the current view. Each lists its events, and shows pressed while it does.
+  root.classList.add('dwp-count-pills');
+  const pills=document.createElement('div');pills.className='count-pills';
+  pills.setAttribute('role','group');pills.setAttribute('aria-label','List events');
+  const pill=label=>{const button=document.createElement('button'),number=document.createElement('span');button.type='button';button.className='count-pill';number.className='count-pill-number';button.append(label+' ',number);return [button,number]};
+  const [allPill,allNumber]=pill('All events'),[viewPill,viewNumber]=pill('In view');
+  pills.append(allPill,viewPill);pick('result-count').before(pills);
+  allPill.onclick=()=>{
+   clearMapChooser();cancelSidebarMotion(main);view.cancelAnimations();
+   active=null;selectedEvent=null;sidebarFocus=null;countryNav.value='';viewPlaceKeys=null;limit=75;
+   main.spoke=null;main.spokeKeys=null;detailPanel.hidden=true;pick('sidebar-location-note')?.remove();
+   render();draw();refreshBasemap();root.querySelector('.case-panel').scrollTop=0;
+  };
+  viewPill.onclick=()=>showActiveViewResults();
+  const ordinaryRecord=a=>!relatedRecord(a)&&!comparisonRecord(a);
+  const updateCountPills=()=>{
+   const matchesQuery=eventSearchMatcher(norm(search.value).trim());
+   const rows=data.filter(a=>visible(a)&&ordinaryRecord(a)&&matchesQuery(a));
+   const saved=viewPlaceKeys;viewPlaceKeys=mainViewKeys();
+   const inView=viewPlaceKeys===null?rows.length:rows.filter(a=>matchesArea(a,'view:extent')).length;
+   viewPlaceKeys=saved;
+   allNumber.textContent=rows.length;viewNumber.textContent=inView;
+   allPill.setAttribute('aria-pressed',String(!active&&!selectedEvent&&!programmeFocus));
+   viewPill.setAttribute('aria-pressed',String(active==='view:extent'&&!selectedEvent&&!programmeFocus));
+  };
+  const renderBeforePills=render;render=function(){renderBeforePills();updateCountPills()};
+  realMap.on('moveend',updateCountPills);updateCountPills();
+ }
+ if(collapsedCards){
+  // Each event card shows only its title, with its years and, when underway, a badge, until
+  // opened. The selected event, or a list of one, starts open. Cards keep their structure,
+  // which the renderer reads; a class hides all but the title (dwp-map.css).
+  const years=text=>{const found=[...new Set(String(text).match(/\b(?:1[6-9]|20)\d\d\b/g)||[])].map(Number).sort((a,b)=>a-b);return !found.length?'':found.length===1?String(found[0]):found[0]+'–'+found[found.length-1]};
+  const collapseCards=()=>{
+   const cards=[...list.querySelectorAll(':scope > section.case')].filter(card=>card.querySelector(':scope > h3 .sidebar-event-select'));
+   for(const card of cards){
+    const h=card.querySelector(':scope > h3'),title=h.querySelector('.sidebar-event-select');
+    if(h.querySelector('.case-toggle'))continue;
+    const dates=card.querySelector(':scope > .event-dates');
+    const when=document.createElement('span');when.className='case-when';when.textContent=years(dates?.firstChild?.textContent||'');
+    if(dates?.querySelector('strong')?.textContent==='Underway'){const badge=document.createElement('span');badge.className='case-underway';badge.textContent='Underway';when.append(badge)}
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='case-toggle';toggle.setAttribute('aria-label','Details: '+title.textContent);
+    const set=open=>{card.classList.toggle('case-collapsed',!open);toggle.setAttribute('aria-expanded',String(open))};
+    toggle.onclick=()=>set(card.classList.contains('case-collapsed'));
+    title.addEventListener('click',()=>set(true));
+    h.append(when,toggle);
+    set(cards.length===1||selectedEvent===title.dataset.eventId||card.classList.contains('sidebar-selected'));
+   }
+  };
+  const renderBeforeCollapse=render;render=function(){renderBeforeCollapse();collapseCards()};
+  collapseCards();
+ }
  showAllCountry=code=>{
   clearProgramme();clearMapChooser();clearWorldSearch();view.cancelAnimations();
   const key='country:'+code;

@@ -8,4 +8,11 @@ export default {
   homeLabel: "Sortition USA",
   // DWP hasn't cleared the feed's photos for reuse.
   showPhotos: false,
+  // This site's layout: dots without outlines, a pill for each count in place of the "Show
+  // events in this view" buttons, event cards closed to their titles, and the how-to, About
+  // and Suggest as tabs.
+  markerOutlines: false,
+  countPills: true,
+  collapsedCards: true,
+  infoTabs: true,
 };

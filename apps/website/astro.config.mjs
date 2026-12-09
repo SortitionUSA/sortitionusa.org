@@ -35,20 +35,38 @@ export default defineConfig({
     // The pages built ahead read the database through the wrangler CLI (src/lib/database.ts),
     // which needs Node rather than workerd.
     prerenderEnvironment: "node",
+    // The local copy of the shared database and people-media bucket, which chapters' dev server
+    // reads and writes too (src/lib/database.ts).
+    persistState: { path: "../../packages/database/.wrangler/state" },
   }),
-  // No sessions: nothing here signs anyone in, and the adapter would otherwise bind a KV
-  // namespace for them and have every deploy provision it.
+  // Astro's sessions go unused: the account pages sign in with packages/accounts' own
+  // (src/middleware.ts), and the adapter would otherwise bind a KV namespace for them and have
+  // every deploy provision it.
   session: false,
+  // The account pages' forms are origin-checked, as chapters' are. GET carries no check, which is
+  // why a handoff has its own guards (src/pages/api/auth/sso.ts).
+  security: { checkOrigin: true },
+  build: {
+    // The account pages are served under a CSP with no inline styles (src/middleware.ts), so
+    // Astro's CSS stays in files under /_astro/ rather than <style> blocks.
+    inlineStylesheets: "never",
+  },
   // Not Astro's default 4321, which apps/chapters' dev server takes: run both
   // and chapters' links to the website (its local WEBSITE_ORIGIN) land here.
   server: { port: 4322 },
-  // packages/astro installs its own astro to typecheck itself; the site's is the one that runs.
   vite: {
     plugins: [peopleMedia],
     define: defines(process.env.CLOUDFLARE_ENV),
-    resolve: { dedupe: ["astro"] },
+    // The packages install their own astro and tom-select to typecheck themselves; the site's are
+    // the ones that run.
+    resolve: { dedupe: ["astro", "tom-select"] },
     // Vite's dev server reads only inside this project unless told otherwise, and the pages
-    // rendered on request (the chapters page) load packages/astro's files through it.
-    server: { fs: { allow: [".", "../../packages/astro"] } },
+    // rendered on request load the packages' files through it.
+    server: { fs: { allow: [".", "../../packages/astro", "../../packages/accounts"] } },
+    build: {
+      // And Astro inlines a script whose bundle comes in under this limit, which the account
+      // pages' `script-src 'self'` blocks: zero keeps every bundle a file.
+      assetsInlineLimit: 0,
+    },
   },
 });

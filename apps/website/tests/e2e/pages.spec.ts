@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
+import { LOCAL_STATE } from "../../src/lib/database";
 
 // The content is static and checked by reading it; what can break unseen is
 // whether a page renders at all, with its skin and the files it points at.
@@ -61,7 +62,7 @@ for (const path of PAGES) {
 for (const path of ["/leadership", "/advisors"]) {
   test(`${path} lists people`, async ({ page }) => {
     await page.goto(path);
-    await expect(page.locator(".person").first()).toBeVisible();
+    await expect(page.locator(".profile").first()).toBeVisible();
   });
 }
 
@@ -70,7 +71,7 @@ for (const path of ["/leadership", "/advisors"]) {
 test("/chapters shows a chapter saved after the build", async ({ page }) => {
   const sql = (command: string) =>
     promisify(execFile)("node_modules/.bin/wrangler", [
-      ...["d1", "execute", "DB", "--local", "--persist-to", ".wrangler/state"],
+      ...["d1", "execute", "DB", "--local", "--persist-to", LOCAL_STATE],
       ...["--config", "../../packages/database/wrangler.jsonc", "--command", command],
     ]);
   await sql("DELETE FROM chapters WHERE id = 'e2e-live'");
@@ -84,4 +85,23 @@ test("/chapters shows a chapter saved after the build", async ({ page }) => {
   } finally {
     await sql("DELETE FROM chapters WHERE id = 'e2e-live'");
   }
+});
+
+// The account pages sign in on the accounts host, which this suite doesn't run: apps/chapters'
+// e2e suite runs both and signs in through them. Here, only that someone signed out is sent there,
+// and that the action routes behind them read as absent.
+for (const path of ["/admin", "/admin/chapters", "/admin/roles", "/admin/members", "/join"]) {
+  test(`${path} sends someone signed out to sign in`, async ({ request }) => {
+    const response = await request.get(path, { headers: { accept: "text/html" }, maxRedirects: 0 });
+    expect(response.status()).toBe(302);
+    const location = new URL(response.headers().location!);
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("site")).toBe("website");
+    expect(location.searchParams.get("return")).toBe(path);
+  });
+}
+
+test("the actions read as absent to someone signed out", async ({ request }) => {
+  const response = await request.post("/_actions/globalAdmin.removeChapter", { maxRedirects: 0 });
+  expect(response.status()).toBe(404);
 });

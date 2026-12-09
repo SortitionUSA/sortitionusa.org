@@ -1,5 +1,6 @@
 # Validates every pull request, and once that passes, uploads a version of the
-# website for it, reached at its own workers.dev alias URL.
+# website for it, reached at `<alias>--www` on the previews zone through
+# chapters' previews router (apps/website/README.md, "CI and previews").
 #
 # The preview *uploads* a version and never promotes one, so nothing here
 # changes what any deployed Worker serves.
@@ -49,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
-          if grep -qE '^(apps/website/|packages/astro/|packages/skins/|packages/database/|\.github/workflows/_?(website|database)-)' <<< "$files"; then
+          if grep -qE '^(apps/website/|apps/chapters/|packages/accounts/|packages/astro/|packages/skins/|packages/database/|\.github/workflows/_?(website|database)-)' <<< "$files"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
@@ -99,10 +100,7 @@ jobs:
       # below, which is the difference between a branch name and a branch name
       # that runs commands.
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
-      PREVIEW_WORKER_NAME: website-preview
-      # The account's workers.dev subdomain, the same one chapters'
-      # preview router names (apps/chapters/preview/router/wrangler.jsonc).
-      PREVIEW_WORKERS_SUBDOMAIN: sortition-usa
+      PREVIEWS_ROOT_DOMAIN: sortitionusa-previews.dev
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -115,31 +113,38 @@ jobs:
       - run: npm ci
 
       # Derived by the same script the teardown uses, so the name this run
-      # creates is the name that run looks for.
+      # creates is the name that run looks for — and the one chapters' gives
+      # the branch, which the previews router reads from `<alias>--www` to
+      # reach this upload (packages/astro/preview/alias.mjs).
       - name: Work out the alias
         id: alias
         run: |
           set -euo pipefail
-          alias=$(node scripts/preview-alias.mjs "$HEAD_REF" "$PREVIEW_WORKER_NAME")
+          alias=$(node ../../packages/astro/preview/alias.mjs "$HEAD_REF")
           {
             echo "alias=$alias"
-            echo "url=https://$alias-$PREVIEW_WORKER_NAME.$PREVIEW_WORKERS_SUBDOMAIN.workers.dev"
+            echo "prefix=$alias--"
+            echo "url=https://$alias--www.$PREVIEWS_ROOT_DOMAIN"
           } >> "$GITHUB_OUTPUT"
 
-      # The website links each chapter to the same branch's chapters preview,
-      # at chapters' alias for the branch. The website's alias rule
-      # (scripts/preview-alias.mjs) is chapters' own, so it names that alias.
-      - name: Point the preview at this branch's chapters
+      # The prefix is this preview's hostname's, and every chapter's it links
+      # to, and what tells the build it is a preview at all.
+      - name: Point the preview environment at this branch
         run: |
           set -euo pipefail
-          prefix="$(node scripts/preview-alias.mjs "$HEAD_REF" chapters-preview)--"
-          grep -q 'REPLACE_WITH_CHAPTERS_PREFIX' wrangler.jsonc
-          sed -i "s/REPLACE_WITH_CHAPTERS_PREFIX/$prefix/" wrangler.jsonc
+          grep -q 'REPLACE_PER_BRANCH--' wrangler.jsonc
+          sed -i "s/REPLACE_PER_BRANCH--/${{ steps.alias.outputs.prefix }}/g" wrangler.jsonc
 
       - name: Build against the preview database
         run: npm run build
         env:
           CLOUDFLARE_ENV: preview
+
+      # Puts the browser's hostname back before Astro sees the request, as
+      # chapters' preview does. Refuses any bundle that wasn't built for a
+      # preview — see packages/astro/preview/wrap-entry.mjs.
+      - name: Wrap the entry
+        run: node ../../packages/astro/preview/wrap-entry.mjs
 
       - name: Upload the version
         run: npx wrangler versions upload --env preview --preview-alias "${{ steps.alias.outputs.alias }}"

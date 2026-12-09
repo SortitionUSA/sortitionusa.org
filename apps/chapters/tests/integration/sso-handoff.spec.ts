@@ -4,11 +4,11 @@ import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { fakeContext, createCookieJar } from "../helpers/fakeContext";
 import { GET as handoffRoute } from "../../src/pages/api/handoff/[chapterId]";
 import { GET as ssoRoute } from "../../src/pages/api/auth/sso";
-import { handoffNonceCookieName } from "../../src/lib/auth/handoffNonce";
-import { generateToken, hashToken } from "../../src/lib/auth/tokens";
-import { SESSION_COOKIE_NAME } from "../../src/lib/auth/session";
-import { REMEMBERED_BROWSER_COOKIE_NAME } from "../../src/lib/auth/rememberedBrowser";
-import { createRememberedBrowser } from "../../src/lib/db/rememberedBrowsers";
+import { handoffNonceCookieName } from "@sortitionusa/accounts/auth/handoffNonce";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
+import { SESSION_COOKIE_NAME } from "@sortitionusa/accounts/auth/session";
+import { REMEMBERED_BROWSER_COOKIE_NAME } from "@sortitionusa/accounts/auth/rememberedBrowser";
+import { createRememberedBrowser } from "@sortitionusa/accounts/db/rememberedBrowsers";
 
 /** The handoff is only redeemable by the browser that requested it, which
  * means carrying the nonce cookie the minting response sets across to the
@@ -35,7 +35,7 @@ describe("cross-subdomain SSO handoff", () => {
     const minting = createCookieJar();
     const handoffRes = await handoffRoute(
       fakeContext({
-        request: new Request(`https://chapters.sortitionusa.org/api/handoff/${chapter.id}`),
+        request: new Request(`https://accounts.sortitionusa.org/api/handoff/${chapter.id}`),
         tenant: { kind: "global" },
         user: globalAdmin,
         roles: [
@@ -92,7 +92,7 @@ describe("cross-subdomain SSO handoff", () => {
 
     const res = await handoffRoute(
       fakeContext({
-        request: new Request(`https://chapters.sortitionusa.org/api/handoff/${chapter.id}`),
+        request: new Request(`https://accounts.sortitionusa.org/api/handoff/${chapter.id}`),
         tenant: { kind: "global" },
         user: randomUser,
         roles: [],
@@ -110,7 +110,7 @@ describe("cross-subdomain SSO handoff", () => {
     const minting = createCookieJar();
     const handoffRes = await handoffRoute(
       fakeContext({
-        request: new Request(`https://chapters.sortitionusa.org/api/handoff/${chapter.id}`),
+        request: new Request(`https://accounts.sortitionusa.org/api/handoff/${chapter.id}`),
         tenant: { kind: "global" },
         user: globalAdmin,
         roles: [
@@ -162,7 +162,7 @@ describe("cross-subdomain SSO handoff", () => {
     const minting = createCookieJar();
     const handoffRes = await handoffRoute(
       fakeContext({
-        request: new Request(`https://chapters.sortitionusa.org/api/handoff/${chapter.id}`),
+        request: new Request(`https://accounts.sortitionusa.org/api/handoff/${chapter.id}`),
         tenant: { kind: "global" },
         user: arriving,
         roles: [

@@ -1,5 +1,5 @@
 ---
-/** Like /login: the form lives on the global host, the chapter is a pointer. */
+/** Like /login: the form lives on the accounts host, the chapter is a pointer. */
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter" || !tenant.chapter.accepting_members) {
   return new Response("Not found", { status: 404 });

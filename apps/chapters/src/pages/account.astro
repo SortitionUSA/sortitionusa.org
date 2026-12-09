@@ -3,7 +3,11 @@ import { actions } from "astro:actions";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
-import { MAX_DISPLAY_NAME_LENGTH, MAX_NAME_PART_LENGTH, displayNameOf } from "../lib/accounts/profile";
+import {
+  MAX_DISPLAY_NAME_LENGTH,
+  MAX_NAME_PART_LENGTH,
+  displayNameOf,
+} from "@sortitionusa/accounts/accounts/profile";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
@@ -11,7 +15,7 @@ import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
-import { MAX_USER_PHOTO_BYTES, USER_PHOTO_EDGE, photoUrlOf } from "../lib/accounts/photos";
+import { MAX_USER_PHOTO_BYTES, USER_PHOTO_EDGE, photoUrlOf } from "@sortitionusa/accounts/accounts/photos";
 
 // Deliberately not gated on a capability or a tenant kind: this page edits
 // only the signed-in user's own account, and they may reach it from whichever

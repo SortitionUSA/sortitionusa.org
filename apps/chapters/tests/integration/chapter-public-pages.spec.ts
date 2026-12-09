@@ -3,17 +3,17 @@ import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { fakeContext, createCookieJar } from "../helpers/fakeContext";
 import { onRequest } from "../../src/middleware";
-import { SESSION_COOKIE_NAME } from "../../src/lib/auth/session";
-import { ALIGNMENT_STAMP_COOKIE, SSO_HINT_COOKIE, nowStamp } from "../../src/lib/auth/alignment";
-import { generateToken, hashToken } from "../../src/lib/auth/tokens";
-import { createSessionRecord } from "../../src/lib/db/sessions";
+import { SESSION_COOKIE_NAME } from "@sortitionusa/accounts/auth/session";
+import { ALIGNMENT_STAMP_COOKIE, SSO_HINT_COOKIE, nowStamp } from "@sortitionusa/accounts/auth/alignment";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
+import { createSessionRecord } from "@sortitionusa/accounts/db/sessions";
 import {
   ANONYMOUS_CHAPTER_PAGES,
   CHAPTER_NAV,
   CHAPTER_PUBLIC_PATHS,
 } from "../../src/lib/chapters/publicPages";
 import type { Tenant } from "../../src/lib/tenant/resolve";
-import type { UserRow } from "../../src/lib/db/types";
+import type { UserRow } from "@sortitionusa/accounts/db/types";
 
 /**
  * A members-only chapter closes every page the nav offers, not just the ones
@@ -53,7 +53,7 @@ async function get(
 /**
  * The cookies a member's browser carries on this chapter: a host-scoped
  * session, plus the two alignment stamps saying it is already in step with the
- * global host. Without the stamps every request bounces off to align first and
+ * accounts host. Without the stamps every request bounces off to align first and
  * the visibility rule below never gets asked — see src/lib/auth/alignment.ts.
  */
 async function memberCookies(user: UserRow, host: string): Promise<Record<string, string>> {

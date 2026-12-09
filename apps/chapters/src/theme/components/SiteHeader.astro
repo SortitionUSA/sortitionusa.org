@@ -2,10 +2,10 @@
 import Header from "@sortitionusa/astro/layouts/website/Header.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
-import Person from "./Person.astro";
-import { personOf } from "../../lib/accounts/photos";
-import { DEFAULT_SKIN } from "../tokens";
-import { accessibleAdminNav } from "../../lib/rbac/authorize";
+import Person from "@sortitionusa/astro/components/Person.astro";
+import { personOf } from "@sortitionusa/accounts/accounts/photos";
+import { DEFAULT_SKIN } from "@sortitionusa/astro/skins/tokens";
+import { accessibleAdminNav } from "@sortitionusa/accounts/rbac/authorize";
 import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
 
 /**
@@ -21,7 +21,7 @@ import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
  * Someone signed in also gets their avatar, the way to their account. It
  * shows alone, so the link carries the name the avatar can't.
  *
- * The global host has no public page to put it on — its root is the admin
+ * The accounts host has no public page to put it on — its root is the admin
  * dashboard — so on anything but a chapter it renders as nothing rather than
  * as an empty strip.
  */

@@ -1,9 +1,9 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
-import { generateToken, hashToken } from "../../../lib/auth/tokens";
-import { createOidcAuthorizationCode } from "../../../lib/db/oidc";
-import { findOidcClient } from "../../../lib/oidc/clients";
-import { hasWikiAccess, wikiGrant } from "../../../lib/oidc/wikiAccess";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
+import { createOidcAuthorizationCode } from "@sortitionusa/accounts/db/oidc";
+import { findOidcClient } from "@sortitionusa/accounts/oidc/clients";
+import { hasWikiAccess, wikiGrant } from "@sortitionusa/accounts/oidc/wikiAccess";
 
 /** RFC 7636 §4.2: an S256 challenge is a base64url SHA-256, 43 characters. */
 const CODE_CHALLENGE = /^[A-Za-z0-9_-]{43}$/;

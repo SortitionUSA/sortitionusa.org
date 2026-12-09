@@ -5,7 +5,7 @@ import {
   CHAPTER_PUBLIC_PATHS,
   requiresChapterAccess,
 } from "../../src/lib/chapters/publicPages";
-import { canonicalPath } from "../../src/lib/tenant/paths";
+import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 
 describe("requiresChapterAccess", () => {
   it("closes every page the nav advertises", () => {

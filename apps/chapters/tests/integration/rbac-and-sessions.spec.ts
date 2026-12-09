@@ -1,10 +1,15 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
-import { getUserRoles, grantRole, revokeRole } from "../../src/lib/db/roles";
-import { can, hasChapterAccess, isGlobalAdmin, isNationalMember } from "../../src/lib/rbac/authorize";
-import { generateToken, hashToken } from "../../src/lib/auth/tokens";
-import { createSessionRecord, getValidSession } from "../../src/lib/db/sessions";
+import { getUserRoles, grantRole, revokeRole } from "@sortitionusa/accounts/db/roles";
+import {
+  can,
+  hasChapterAccess,
+  isGlobalAdmin,
+  isNationalMember,
+} from "@sortitionusa/accounts/rbac/authorize";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
+import { createSessionRecord, getValidSession } from "@sortitionusa/accounts/db/sessions";
 
 describe("role grants persist to D1 and drive real capability checks", () => {
   it("grants and revokes a chapter role", async () => {

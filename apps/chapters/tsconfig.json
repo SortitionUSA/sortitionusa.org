@@ -5,6 +5,9 @@
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "paths": { "@sortitionusa/astro/*": ["../../packages/astro/src/*"] }
+    "paths": {
+      "@sortitionusa/astro/*": ["../../packages/astro/src/*"],
+      "@sortitionusa/accounts/*": ["../../packages/accounts/src/*"]
+    }
   }
 }

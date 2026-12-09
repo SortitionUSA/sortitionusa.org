@@ -3,7 +3,7 @@ import ICAL from "ical.js";
 import { buildIcsFeed } from "../../src/lib/events/icsFeed";
 import { expandOccurrences } from "../../src/lib/events/occurrences";
 import { recurrenceRule } from "../../src/lib/events/rrule";
-import type { ChapterRow, EventRow } from "../../src/lib/db/types";
+import type { ChapterRow, EventRow } from "@sortitionusa/accounts/db/types";
 
 /**
  * The feed publishes a rule now, not a list of dates, so the thing worth

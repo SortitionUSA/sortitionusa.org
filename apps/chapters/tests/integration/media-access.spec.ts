@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { fakeContext, type FakeContextOptions } from "../helpers/fakeContext";
 import { GET as mediaRoute } from "../../src/pages/media/[...key]";
-import type { ChapterRow } from "../../src/lib/db/types";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
 
@@ -54,7 +54,7 @@ describe("media route scopes objects to the requesting tenant", () => {
 
     const res = await mediaRoute(
       fakeContext({
-        request: new Request(`https://chapters.sortitionusa.org/media/${key}`),
+        request: new Request(`https://accounts.sortitionusa.org/media/${key}`),
         tenant: { kind: "global" },
         params: { key },
       }) as never,

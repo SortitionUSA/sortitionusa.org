@@ -5,7 +5,7 @@ import { fakeContext } from "../helpers/fakeContext";
 import { GET as statusRoute } from "../../src/pages/api/auth/status";
 
 function statusRequest(origin?: string): Request {
-  return new Request("https://chapters.sortitionusa.org/api/auth/status", {
+  return new Request("https://accounts.sortitionusa.org/api/auth/status", {
     headers: origin ? { Origin: origin } : {},
   });
 }
@@ -14,7 +14,7 @@ async function answer(res: Response): Promise<{ signedIn: boolean }> {
   return (await res.json()) as { signedIn: boolean };
 }
 
-describe("the global host tells the website whether a browser is signed in", () => {
+describe("the accounts host tells the website whether a browser is signed in", () => {
   it("says no when nobody is signed in", async () => {
     const res = await statusRoute(
       fakeContext({ request: statusRequest(env.WEBSITE_ORIGIN), tenant: { kind: "global" } }) as never,

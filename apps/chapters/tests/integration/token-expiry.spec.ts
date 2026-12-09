@@ -2,8 +2,8 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedUser } from "../helpers/seed";
 import { createMagicLinkToken, consumeMagicLinkToken } from "../../src/lib/db/magicLinks";
-import { createSsoHandoffToken, consumeSsoHandoffToken } from "../../src/lib/db/sso";
-import { createSessionRecord, getValidSession } from "../../src/lib/db/sessions";
+import { createSsoHandoffToken, consumeSsoHandoffToken } from "@sortitionusa/accounts/db/sso";
+import { createSessionRecord, getValidSession } from "@sortitionusa/accounts/db/sessions";
 
 /**
  * Regression coverage for a class of bug where expiry was written as a JS
@@ -21,7 +21,7 @@ async function expireRow(table: string, id: string): Promise<void> {
 
 describe("expiry is enforced against SQLite's clock", () => {
   it("rejects an expired magic link token", async () => {
-    await createMagicLinkToken(env.DB, "hashed-magic", "user@example.com", "login", null, null, null);
+    await createMagicLinkToken(env.DB, "hashed-magic", "user@example.com", "login", null, null, null, null);
     await expireRow("magic_link_tokens", "hashed-magic");
 
     expect(await consumeMagicLinkToken(env.DB, "hashed-magic")).toBeNull();
@@ -34,7 +34,7 @@ describe("expiry is enforced against SQLite's clock", () => {
   const SQLITE_DATETIME = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
   it("writes magic link expiry in SQLite's datetime format", async () => {
-    await createMagicLinkToken(env.DB, "hashed-fmt", "user2@example.com", "login", null, null, null);
+    await createMagicLinkToken(env.DB, "hashed-fmt", "user2@example.com", "login", null, null, null, null);
     const row = await env.DB.prepare(
       "SELECT expires_at, expires_at > datetime('now') AS still_valid FROM magic_link_tokens WHERE id = ?",
     )
@@ -48,7 +48,13 @@ describe("expiry is enforced against SQLite's clock", () => {
   it("writes SSO handoff expiry in SQLite's datetime format", async () => {
     const chapter = await seedChapter(env.DB, { slug: "fmt-sso", displayName: "Fmt SSO" });
     const user = await seedUser(env.DB, "sso-fmt@example.com");
-    await createSsoHandoffToken(env.DB, "hashed-sso-fmt", user.id, chapter.id, "hashed-nonce");
+    await createSsoHandoffToken(
+      env.DB,
+      "hashed-sso-fmt",
+      user.id,
+      { kind: "chapter", chapterId: chapter.id },
+      "hashed-nonce",
+    );
 
     const row = await env.DB.prepare("SELECT expires_at FROM sso_handoff_tokens WHERE id = ?")
       .bind("hashed-sso-fmt")
@@ -69,7 +75,13 @@ describe("expiry is enforced against SQLite's clock", () => {
   it("rejects an expired SSO handoff token", async () => {
     const chapter = await seedChapter(env.DB, { slug: "exp-sso", displayName: "Expiry SSO" });
     const user = await seedUser(env.DB, "sso-expiry@example.com");
-    await createSsoHandoffToken(env.DB, "hashed-sso", user.id, chapter.id, "hashed-nonce");
+    await createSsoHandoffToken(
+      env.DB,
+      "hashed-sso",
+      user.id,
+      { kind: "chapter", chapterId: chapter.id },
+      "hashed-nonce",
+    );
     await expireRow("sso_handoff_tokens", "hashed-sso");
 
     expect(await consumeSsoHandoffToken(env.DB, "hashed-sso", "hashed-nonce")).toBeNull();
@@ -86,7 +98,7 @@ describe("expiry is enforced against SQLite's clock", () => {
 
 describe("single-use tokens are claimed atomically", () => {
   it("only one of two concurrent magic-link redemptions succeeds", async () => {
-    await createMagicLinkToken(env.DB, "hashed-race", "race@example.com", "login", null, null, null);
+    await createMagicLinkToken(env.DB, "hashed-race", "race@example.com", "login", null, null, null, null);
 
     const results = await Promise.all([
       consumeMagicLinkToken(env.DB, "hashed-race"),
@@ -99,7 +111,13 @@ describe("single-use tokens are claimed atomically", () => {
   it("only one of two concurrent SSO handoff redemptions succeeds", async () => {
     const chapter = await seedChapter(env.DB, { slug: "race-sso", displayName: "Race SSO" });
     const user = await seedUser(env.DB, "sso-race@example.com");
-    await createSsoHandoffToken(env.DB, "hashed-sso-race", user.id, chapter.id, "hashed-nonce");
+    await createSsoHandoffToken(
+      env.DB,
+      "hashed-sso-race",
+      user.id,
+      { kind: "chapter", chapterId: chapter.id },
+      "hashed-nonce",
+    );
 
     const results = await Promise.all([
       consumeSsoHandoffToken(env.DB, "hashed-sso-race", "hashed-nonce"),

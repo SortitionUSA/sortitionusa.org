@@ -37,13 +37,17 @@ jobs:
           cache-dependency-path: |
             apps/website/package-lock.json
             packages/astro/package-lock.json
+            packages/accounts/package-lock.json
 
       - run: npm ci
 
-      # The components the app imports from packages/astro are typechecked
-      # against that package's own astro, so it needs installing too.
+      # The code the app imports from packages/astro and packages/accounts is
+      # typechecked against each package's own astro, so they need installing too.
       - run: npm ci
         working-directory: packages/astro
+
+      - run: npm ci
+        working-directory: packages/accounts
 
       # worker-configuration.d.ts is generated from the wrangler bindings and
       # is gitignored, so it has to be regenerated before anything can be

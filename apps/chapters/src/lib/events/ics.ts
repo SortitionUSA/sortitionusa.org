@@ -1,4 +1,4 @@
-import type { EventRow } from "../db/types";
+import type { EventRow } from "@sortitionusa/accounts/db/types";
 import type { Occurrence } from "./occurrences";
 import { localStamp, recurrenceRule } from "./rrule";
 import { vtimezoneLines } from "../time/vtimezone";

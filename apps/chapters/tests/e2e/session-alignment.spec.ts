@@ -7,29 +7,32 @@ import {
   chapterContext,
   loginAs,
   originFor,
+  cookiesOn,
+  accountMenu,
+  logOut,
 } from "./helpers";
 
 /**
- * Chapters take their sessions from the global host without anyone clicking
- * anything: each one compares its own stamp against the hint the global host
+ * Chapters take their sessions from the accounts host without anyone clicking
+ * anything: each one compares its own stamp against the hint the accounts host
  * writes on every login and logout, and goes to ask when it's behind. See
  * src/lib/auth/alignment.ts and docs/auth.md.
  */
 
 async function cookieNames(context: BrowserContext, slug: string): Promise<string[]> {
-  return (await context.cookies(originFor(slug))).map((c) => c.name);
+  return (await cookiesOn(context, slug)).map((c) => c.name);
 }
 
 async function isSignedInOn(page: Page, slug: string, email: string): Promise<boolean> {
   await page.goto(`${originFor(slug)}/admin`);
   return (
     page.url().startsWith(`${originFor(slug)}/admin`) &&
-    (await page.locator("body").innerText()).includes(email)
+    (await accountMenu(page).allTextContents()).join(" ").includes(email)
   );
 }
 
-test("a chapter you've never visited signs you in from the global host", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
+test("a chapter you've never visited signs you in from the accounts host", async ({ browser }) => {
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -51,7 +54,7 @@ test("a chapter you've never visited signs you in from the global host", async (
 test("a visitor who has never signed in anywhere is left alone", async ({ browser }) => {
   // The reason the hint has to be a stamp rather than a flag: with no hint at
   // all there is nothing to sync, and public pages must not detour through the
-  // global host for every anonymous reader and crawler.
+  // accounts host for every anonymous reader and crawler.
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
@@ -86,7 +89,7 @@ test("a chapter you have no business in refuses you, once", async ({ browser }) 
 });
 
 test("logging out of one chapter logs you out of all of them", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -95,14 +98,14 @@ test("logging out of one chapter logs you out of all of them", async ({ browser 
   expect(await isSignedInOn(page, "nyc", "global@example.com")).toBe(true);
 
   await page.goto(`${originFor("dc")}/admin`);
-  await page.click('form[action="/api/auth/logout"] button[type="submit"]');
+  await logOut(page);
 
   // The other chapter's cookie still exists, but the row behind it is gone —
   // so the next visit finds nothing, and alignment confirms it.
   await page.goto(`${originFor("nyc")}/admin`);
   await expect(page).toHaveURL(new RegExp(`^${GLOBAL_ORIGIN}/login`));
 
-  // And so is the global host's own session.
+  // And so is the accounts host's own session.
   await page.goto(`${GLOBAL_ORIGIN}/`);
   await expect(page).toHaveURL(new RegExp(`^${GLOBAL_ORIGIN}/login`));
 
@@ -111,16 +114,16 @@ test("logging out of one chapter logs you out of all of them", async ({ browser 
 
 test("alignment asks before handing a chapter to a different account", async ({ browser }) => {
   // The shared-browser case: this browser last used DC as one person, holds no
-  // session there now, and the global host has since signed in as someone
+  // session there now, and the accounts host has since signed in as someone
   // else. Nothing was clicked on DC, so it has to ask.
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
   await loginAs(page, "admin@example.com");
   await page.goto(`${originFor("dc")}/admin`);
-  await page.click('form[action="/api/auth/logout"] button[type="submit"]');
+  await logOut(page);
 
-  // A different person signs in on the global host.
+  // A different person signs in on the accounts host.
   await page.goto(`${GLOBAL_ORIGIN}/login`);
   await loginAs(page, "coordinator@example.com");
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createMockSquarespace, mockSquarespace } from "../../src/lib/squarespace/mock";
-import { SQUARESPACE_API_ORIGIN, squarespaceFor } from "../../src/lib/squarespace/contacts";
-import { deliverWithRetries, realDeliveryDeps, type DeliveryDeps } from "../../src/lib/http/retry";
+import { createMockSquarespace, mockSquarespace } from "@sortitionusa/accounts/squarespace/mock";
+import { SQUARESPACE_API_ORIGIN, squarespaceFor } from "@sortitionusa/accounts/squarespace/contacts";
+import { deliverWithRetries, realDeliveryDeps, type DeliveryDeps } from "@sortitionusa/accounts/http/retry";
 
 function call(
   method: string,

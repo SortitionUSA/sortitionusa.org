@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeRoster, hiddenMembersPhrase } from "../../src/lib/chapters/roster";
-import { numberInWords } from "../../src/lib/words";
+import { numberInWords } from "@sortitionusa/accounts/words";
 import { userRow } from "../helpers/rows";
 
 const member = (name: string, show_on_about: 0 | 1) =>

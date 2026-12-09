@@ -5,7 +5,7 @@ const { person, index } = Astro.props;
 const { name, role, photo, crop, bio } = person;
 ---
 
-<article class="person">
+<article class="profile">
   <Portrait name={name} photo={photo} crop={crop} index={index} />
   <div>
     <Heading level={3}>{name}</Heading>

@@ -8,7 +8,8 @@
  * from wave to wave.
  *
  * The footer sits at the bottom of the window on a short page rather than
- * halfway up it.
+ * halfway up it. A page with no footer, an admin screen's, still ends on the
+ * wave, so its content stops a step further above it.
  */
 import Document from "../Document.astro";
 import type { DocumentProps } from "../document";
@@ -18,11 +19,12 @@ interface Props extends DocumentProps {
 }
 
 const { bands = false, ...document } = Astro.props;
+const footerless = !Astro.slots.has("footer");
 ---
 
 <Document {...document}>
   <slot name="head" slot="head" />
-  <div class:list={["page", { bands }]}>
+  <div class:list={["page", { bands, footerless }]}>
     <svg class="wave-shapes" aria-hidden="true" focusable="false">
       <clipPath id="wave-above" clipPathUnits="objectBoundingBox">
         <path d="M0,0 H1 V0.24 C0.6667,1 0.3333,0.04 0,0.72 Z"></path>
@@ -96,6 +98,10 @@ const { bands = false, ...document } = Astro.props;
     max-width: var(--width-page);
     margin: 0 auto;
     padding: calc(var(--wave-height) + var(--space-5)) var(--space-3);
+  }
+
+  .footerless .page-main {
+    padding-bottom: calc(var(--wave-height) + var(--space-6));
   }
 
   .page-main > :global(*) {

@@ -7,11 +7,15 @@
  * Its height is `--control-button-height`, stated rather than left to padding:
  * a field row lines a button up against the controls beside it out of that
  * token and `--control-height` (./fieldgroup.css).
+ *
+ * The `link` variant is a button worded and drawn as a link (`.link-button`,
+ * beside `.button`): for an action that has to post, such as removing
+ * something, set among links rather than given a button's weight.
  */
 interface Props {
   href?: string;
   type?: "button" | "submit";
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "link";
   /** Submitted with the form when this is the button pressed — how one form
    * offers two outcomes without a script. */
   name?: string;
@@ -30,7 +34,11 @@ const Tag = href ? "a" : "button";
   type={href ? undefined : type}
   name={name}
   value={value}
-  class:list={["button", { secondary: variant === "secondary" }, className]}
+  class:list={[
+    variant === "link" ? "link-button" : "button",
+    { secondary: variant === "secondary" },
+    className,
+  ]}
   {...rest}
 >
   <slot />

@@ -33,6 +33,8 @@ const LINK_LABELS: Record<string, string> = {
 };
 
 export interface Chapter {
+  /** chapters.id: what the accounts host's handoff to a chapter's admin names it by. */
+  id: string;
   slug: string;
   name: string;
   // Two-letter code, or "" for a chapter with no state set. A state can have several chapters.
@@ -52,6 +54,7 @@ export interface Chapter {
 }
 
 export interface ChapterRow {
+  id: string;
   slug: string;
   display_name: string;
   state_code: string;
@@ -76,7 +79,7 @@ export interface ChapterRow {
 // A member co-chair is shown by the name they set on their account, or else the name of the
 // person their account is linked to (people.user_id), and never by their email, so the query
 // reads no email; one with neither name isn't listed.
-const QUERY = `SELECT c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.goal, c.links,
+const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.goal, c.links,
   c.cochair_1_user_id, c.cochair_1_name, u1.display_name AS cochair_1_member,
   p1.name AS cochair_1_person, u1.photo_key AS cochair_1_photo,
   c.cochair_2_user_id, c.cochair_2_name, u2.display_name AS cochair_2_member,
@@ -95,25 +98,25 @@ function chapterSite(slug: string): string {
 }
 
 /**
- * The subdomain chapters serves its global host on — GLOBAL_ADMIN_SUBDOMAIN
- * in apps/chapters/wrangler.jsonc, the same in every environment, which
- * tests/unit/chapters.spec.ts holds this to.
+ * The subdomain the accounts host is on: chapters' global tenant, GLOBAL_ADMIN_SUBDOMAIN in
+ * apps/chapters/wrangler.jsonc, the same in every environment, which tests/unit/chapters.spec.ts
+ * holds this to.
  */
-export const CHAPTERS_GLOBAL_SUBDOMAIN = "chapters";
+export const ACCOUNTS_SUBDOMAIN = "accounts";
 
-/** Joining Sortition USA, without a chapter: the sign-up on chapters' global host. */
+/** Joining Sortition USA, without a chapter: the sign-up on the accounts host. */
 export function nationalSignupUrl(): string {
-  return `${chapterSite(CHAPTERS_GLOBAL_SUBDOMAIN)}/signup`;
+  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/signup`;
 }
 
-/** Signing in, on the chapters app's global host, where all authentication happens. */
+/** Signing in, on the accounts host, where all authentication happens. */
 export function nationalLoginUrl(): string {
-  return `${chapterSite(CHAPTERS_GLOBAL_SUBDOMAIN)}/login`;
+  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/login`;
 }
 
-/** Whether this browser is signed in, as the global host tells this site's origin alone. */
+/** Whether this browser is signed in, as the accounts host tells this site's origin alone. */
 export function signInStatusUrl(): string {
-  return `${chapterSite(CHAPTERS_GLOBAL_SUBDOMAIN)}/api/auth/status`;
+  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/api/auth/status`;
 }
 
 function cochair(row: ChapterRow, slot: 1 | 2): Chapter["cochairs"][number] | null {
@@ -148,6 +151,7 @@ function publicLinks(json: string): Chapter["links"] {
 export function chapterFromRow(row: ChapterRow): Chapter {
   const membersOnly = row.visibility !== "public";
   return {
+    id: row.id,
     slug: row.slug,
     name: row.display_name,
     state: row.state_code.toUpperCase(),

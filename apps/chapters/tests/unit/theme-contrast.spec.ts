@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BRAND_PALETTE } from "../../src/theme/palette";
 import { literalTheme, skinNamed, skins, tokens } from "@sortitionusa/astro/skins/index";
-import { DEFAULT_SKIN, TOKENS, type TokenName } from "../../src/theme/tokens";
+import { DEFAULT_SKIN, TOKENS, type TokenName } from "@sortitionusa/astro/skins/tokens";
 
 /** WCAG 2.1 relative luminance of a `#rrggbb` colour. */
 function luminance(hex: string): number {

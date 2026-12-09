@@ -3,14 +3,14 @@ import { env } from "cloudflare:workers";
 import PublicLayout from "../layouts/PublicLayout.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Figure from "@sortitionusa/astro/components/Figure.astro";
-import { getUsersByIds } from "../lib/db/users";
-import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
-import Person from "../theme/components/Person.astro";
+import { getUsersByIds } from "@sortitionusa/accounts/db/users";
+import { cochairUserIds, describeCochairs, othersPhrase } from "@sortitionusa/accounts/chapters/cochairs";
+import Person from "@sortitionusa/astro/components/Person.astro";
 import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
 import { hasMembers, hiddenMembersPhrase, readRoster } from "../lib/chapters/roster";
 import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
 import { resolveChapterTimezone } from "../lib/time/timezones";
-import { TOKENS } from "../theme/tokens";
+import { TOKENS } from "@sortitionusa/astro/skins/tokens";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 

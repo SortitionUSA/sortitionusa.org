@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
-import { hasChapterAccess } from "../../lib/rbac/authorize";
+import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import { classifyChapterMediaKey } from "../../lib/r2/keys";
 import { storedImageResponse } from "../../lib/r2/serve";
 

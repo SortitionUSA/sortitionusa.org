@@ -8,12 +8,13 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "dev:all": "node ../../packages/database/scripts/dev-all.mjs",
     "build": "astro build",
-    "preview": "npm run media:seed:local && npm run build && wrangler dev",
+    "preview": "npm run media:seed:local && npm run build && wrangler dev --persist-to ../../packages/database/.wrangler/state",
     "astro": "astro",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local --config ../../packages/database/wrangler.jsonc --persist-to .wrangler/state",
-    "db:seed:local": "wrangler d1 execute DB --local --config ../../packages/database/wrangler.jsonc --persist-to .wrangler/state --file scripts/local-chapters.sql",
-    "media:seed:local": "node ../../packages/database/scripts/seed-media.mjs people-media --local --persist-to .wrangler/state",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local --config ../../packages/database/wrangler.jsonc --persist-to ../../packages/database/.wrangler/state",
+    "db:seed:local": "wrangler d1 execute DB --local --config ../../packages/database/wrangler.jsonc --persist-to ../../packages/database/.wrangler/state --file scripts/local-chapters.sql",
+    "media:seed:local": "node ../../packages/database/scripts/seed-media.mjs people-media --local --persist-to ../../packages/database/.wrangler/state",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint . && prettier --check .",
@@ -24,7 +25,8 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.9",
-    "astro": "^7.4.13"
+    "astro": "^7.4.13",
+    "tom-select": "^2.7.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",

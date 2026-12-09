@@ -160,6 +160,31 @@ import TableDots from "../assets/dots/table.svg";
     margin: 0;
   }
 
+  /* The map flush with its section's heading and column: its own header, body and footer
+     lose the padding that framed it as a page of its own. */
+  .assemblies-map > :global(header) {
+    padding: 0 0 var(--space-3);
+  }
+  .assemblies-map > :global(main),
+  .assemblies-map > :global(footer) {
+    padding-inline: 0;
+  }
+
+  /* The results panel and the scroll strip each on a ground of their own, apart from the
+     section's, with the strip's label faint. */
+  .assemblies-map :global(.case-panel) {
+    background: var(--color-surface);
+  }
+  .assemblies-map :global(.page-scroll-gutter) {
+    background: var(--color-background);
+    color: var(--color-text-muted);
+  }
+
+  /* The map's way back to the world view, which this page leaves to Reset map. */
+  .assemblies-map :global(#return-to-filter-world) {
+    display: none !important;
+  }
+
   /* The table scene is wide and short, so it's drawn larger than a scene's usual width. */
   .lotty-aside :global(.lotty-dot) {
     width: min(15rem, 40vw);

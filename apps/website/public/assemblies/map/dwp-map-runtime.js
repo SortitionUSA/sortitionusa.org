@@ -106,7 +106,7 @@ const comparisonVisible=a=>comparisonKinds.has(a.comparison_selection)&&relatedA
 let showRelated=false,relatedOnly=false,refreshRelatedViewport=()=>{};
 const relatedButton=pick('related-deliberations'),relatedLegend=pick('related-legend');
 function relatedRecord(a){return a.programme_context_only===true&&a.program_key==='wwviews2015'}
-function relatedAvailable(){return !programmeFocus&&eventTime.value==='past'}
+function relatedAvailable(){return !programmeFocus&&(eventTime.value==='past'||eventTime.value==='all')}
 function relatedVisible(){return showRelated&&relatedAvailable()}
 function relatedOnlyActive(){return relatedVisible()&&relatedOnly}
 let programmeFocus=null,programmeGeneration=0,programmePointIndex=null;

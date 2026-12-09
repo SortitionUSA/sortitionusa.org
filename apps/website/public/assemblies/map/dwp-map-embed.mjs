@@ -45,6 +45,33 @@ function getJSON(url, cache = 'default', signal = AbortSignal.timeout(30000)) {
       return value;
     }));
 }
+// The legend's labels, and an account of each symbol at the top of About, from the host:
+// {local, standing, venue, regional, national}, each {label, about}, and an optional heading.
+function applyLegend(root, legend) {
+  const about = root.querySelector('.map-about-copy');
+  const items = [];
+  for (const key of ['local', 'standing', 'venue', 'regional', 'national']) {
+    const entry = legend[key];
+    const label = root.querySelector(`[data-legend-label="${key}"]`);
+    if (!entry || !label) continue;
+    if (entry.label) label.textContent = entry.label;
+    if (!entry.about) continue;
+    const item = document.createElement('li'), symbol = label.previousElementSibling.cloneNode(true);
+    const text = document.createElement('p'), name = document.createElement('strong');
+    symbol.classList.add('legend-about-symbol');
+    name.textContent = (entry.label || label.textContent) + '. ';
+    text.append(name, entry.about);
+    item.append(symbol, text);
+    items.push(item);
+  }
+  if (!about || !items.length) return;
+  const heading = document.createElement('h3'), list = document.createElement('ul');
+  heading.textContent = legend.heading || 'The map’s symbols';
+  list.className = 'legend-about map-legend';
+  list.append(...items);
+  about.prepend(heading, list);
+}
+
 // How to use, About and Suggest as tabs under the map. One panel shows at a time, and
 // choosing the open tab closes it, so all can stay closed. Labels may be overridden.
 function installInfoTabs(root, labels) {
@@ -52,13 +79,12 @@ function installInfoTabs(root, labels) {
   const suggest = root.querySelector('a.map-suggest'), actions = root.querySelector('.map-under-actions');
   if (!howTo || !about || !suggest || !actions) return;
   const aboutBody = about.querySelector('.map-about-copy') || about;
-  const suggestBody = document.createElement('p');
+  // Suggest leaves the page, so it's a link in the tab row rather than a tab.
   suggest.classList.remove('map-utility-control');
-  suggestBody.append(suggest);
+  if (labels.suggest) suggest.firstChild.textContent = labels.suggest + ' ';
   const entries = [
     ['howto', labels.howTo || 'How to use', howTo],
     ['about', labels.about || 'About', aboutBody],
-    ['suggest', labels.suggest || 'Suggest', suggestBody],
   ];
   const wrap = document.createElement('div'), list = document.createElement('div');
   wrap.className = 'info-tabs';
@@ -94,6 +120,7 @@ function installInfoTabs(root, labels) {
       next.focus();
     };
   });
+  list.append(suggest);
   about.remove();
   actions.replaceChildren(wrap);
 }
@@ -175,9 +202,11 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
       embed,
       signal:abort.signal,cleanup, debug:config.debug===true, onBreadcrumb:config.onBreadcrumb,
       showPhotos:config.showPhotos ?? (standalone&&!framed),
-      markerOutlines:config.markerOutlines!==false,
+      markerOutlines:config.markerOutlines ?? true,
       collapsedCards:config.collapsedCards===true,
-      countPills:config.countPills===true,
+      countPills:config.countPills||false,
+      filterChips:config.filterChips===true,
+      listHeading:typeof config.listHeading==='string'?config.listHeading:null,
       snapshot:{records:records.parts,context:boundaries.context,features:boundaries.parts},
       topicOverrides:editorial.topicOverrides,
       publishedSiteBase:feed.publishedSiteBase.href,
@@ -186,6 +215,8 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
       fetchStory:(bucket,signal)=>getJSON(feed.story(bucket),'default',AbortSignal.any([signal,abort.signal])),
     });
     mountLayout(root, abort.signal, cleanup);
+    root.classList.toggle('dwp-white-rims', config.markerOutlines === 'white');
+    if (config.legend) applyLegend(root, config.legend);
     if (config.infoTabs) installInfoTabs(root, config.infoTabs === true ? {} : config.infoTabs);
     return dispose;
   } catch (error) {

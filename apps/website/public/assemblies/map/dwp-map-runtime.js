@@ -2,7 +2,7 @@
 
 import {writeMapHash} from './dwp-map-host.mjs';
 export function mountRuntime(root, options) {
-const {embed, signal, cleanup, showPhotos, markerOutlines=true, collapsedCards=false, countPills=false}=options;
+const {embed, signal, cleanup, showPhotos, markerOutlines=true, collapsedCards=false, countPills=false, filterChips=false, listHeading=null}=options;
 const pick=id=>root.querySelector('#'+CSS.escape(id));
 function scopedListen(target,type,fn,params={}){
  target.addEventListener(type,fn,{...(typeof params==='boolean'?{capture:params}:params),signal});
@@ -2688,7 +2688,7 @@ if(window.ol&&fullMapGeometry){try{
    const standing=standingPointKeys.has(key)&&data.some(a=>recentStanding(a)&&visible(a)&&matchesPoint(a,key));
    if((programmeFocus||relatedVisible())&&f.get('wwviewsContext'))return style('wwviews-context'+r,{image:new ol.style.Circle({radius:r+1,fill:fill('#fff'),stroke:new ol.style.Stroke({color:'#101714',width:1.6,lineDash:[2,2]})}),zIndex:10});
    const strongerOutline=!!programmeFocus&&!standing&&!local;
-   return style('dot'+local+r+standing+strongerOutline,{image:new ol.style.Circle({radius:standing?goldRadius(res):r,fill:fill(tone(standing?palette.standing:local?palette.local:palette.venue)),stroke:markerOutlines?stroke(standing?tone(palette.standingEdge):!local?'#000':'#fff',standing?1:strongerOutline?1.5:!local?.25:1):undefined}),zIndex:standing?30:10});
+   return style('dot'+local+r+standing+strongerOutline,{image:new ol.style.Circle({radius:standing?goldRadius(res):r,fill:fill(tone(standing?palette.standing:local?palette.local:palette.venue)),stroke:markerOutlines==='white'?stroke('#fff',1):markerOutlines?stroke(standing?tone(palette.standingEdge):!local?'#000':'#fff',standing?1:strongerOutline?1.5:!local?.25:1):undefined}),zIndex:standing?30:10});
   }
   if(eventTime.value==='proposed')return style('proposed-area',{fill:fill('rgba(90,90,90,.06)'),stroke:new ol.style.Stroke({color:'#666',width:1.5,lineDash:[5,4]}),zIndex:1});
   if(f.get('municipalityBoundary'))return style('municipality-boundary',{fill:fill(tone(palette.national,.08)),stroke:stroke(tone(palette.national,.8),1.2),zIndex:2});
@@ -2701,7 +2701,7 @@ if(window.ol&&fullMapGeometry){try{
     const geometry=f.getGeometry(),polygons=geometry.getType()==='MultiPolygon'?geometry.getPolygons():[geometry];
     const polygon=polygons.reduce((a,b)=>a.getArea()>b.getArea()?a:b);
     const center=polygon.getInteriorPoint().getCoordinates().slice(0,2);
-    standingAreaStyles.set(f,new ol.style.Style({geometry:new ol.geom.Point(center),image:new ol.style.Circle({radius:goldRadius(res),fill:fill(tone(palette.standing)),stroke:markerOutlines?stroke(tone(palette.standingEdge),1):undefined}),zIndex:30}));
+    standingAreaStyles.set(f,new ol.style.Style({geometry:new ol.geom.Point(center),image:new ol.style.Circle({radius:goldRadius(res),fill:fill(tone(palette.standing)),stroke:markerOutlines==='white'?stroke('#fff',1):markerOutlines?stroke(tone(palette.standingEdge),1):undefined}),zIndex:30}));
    }
    styles.push(standingAreaStyles.get(f));
   }
@@ -3689,7 +3689,8 @@ if(window.ol&&fullMapGeometry){try{
   const pills=document.createElement('div');pills.className='count-pills';
   pills.setAttribute('role','group');pills.setAttribute('aria-label','List events');
   const pill=label=>{const button=document.createElement('button'),number=document.createElement('span');button.type='button';button.className='count-pill';number.className='count-pill-number';button.append(label+' ',number);return [button,number]};
-  const [allPill,allNumber]=pill('All events'),[viewPill,viewNumber]=pill('In view');
+  const pillLabels=typeof countPills==='object'?countPills:{};
+  const [allPill,allNumber]=pill(pillLabels.total||'Total'),[viewPill,viewNumber]=pill(pillLabels.inView||'In view');
   pills.append(allPill,viewPill);pick('result-count').before(pills);
   allPill.onclick=()=>{
    clearMapChooser();cancelSidebarMotion(main);view.cancelAnimations();
@@ -3727,14 +3728,40 @@ if(window.ol&&fullMapGeometry){try{
     if(dates?.querySelector('strong')?.textContent==='Underway'){const badge=document.createElement('span');badge.className='case-underway';badge.textContent='Underway';when.append(badge)}
     const toggle=document.createElement('button');toggle.type='button';toggle.className='case-toggle';toggle.setAttribute('aria-label','Details: '+title.textContent);
     const set=open=>{card.classList.toggle('case-collapsed',!open);toggle.setAttribute('aria-expanded',String(open))};
-    toggle.onclick=()=>set(card.classList.contains('case-collapsed'));
-    title.addEventListener('click',()=>set(true));
+    // Anywhere on the title row opens or closes the card; the title also shows the event on the map.
+    h.addEventListener('click',()=>set(card.classList.contains('case-collapsed')));
     h.append(when,toggle);
     set(cards.length===1||selectedEvent===title.dataset.eventId||card.classList.contains('sidebar-selected'));
    }
   };
   const renderBeforeCollapse=render;render=function(){renderBeforeCollapse();collapseCards()};
   collapseCards();
+ }
+ if(listHeading){
+  // One heading for the list whatever When is set to; a chosen place still names itself.
+  const timeTitles=new Set(['Past & underway','Underway','Upcoming','Proposed','Standing assemblies']);
+  const renderBeforeHeading=render;render=function(){renderBeforeHeading();if(timeTitles.has(heading.textContent))heading.textContent=listHeading};
+  render();
+ }
+ if(filterChips){
+  // A removable chip for each filter set away from its default, under the toolbar.
+  const chips=document.createElement('div');chips.className='filter-chips';chips.setAttribute('aria-label','Filters on');
+  root.querySelector('.toolbar').after(chips);
+  const reset=(control,value,type='change')=>{control.value=value;control.dispatchEvent(new Event(type,{bubbles:true}))};
+  const optionText=select=>select.options[select.selectedIndex]?.textContent||'';
+  const updateChips=()=>{
+   const on=[];
+   if(eventTime.value!=='past')on.push([optionText(eventTime),()=>reset(eventTime,'past')]);
+   if(level.value!=='all')on.push([optionText(level),()=>reset(level,'all')]);
+   if(topic.value)on.push([optionText(topic),()=>reset(topic,'')]);
+   if(search.value.trim())on.push(['“'+search.value.trim()+'”',()=>reset(search,'','input')]);
+   if(powerEnabled||powerFilter||resultFilter)on.push(['Power & results',()=>pick('power-clear').click()]);
+   if(relatedVisible()||comparisonKinds.size)on.push(['Other deliberations',()=>comparisonSwitch.click()]);
+   chips.replaceChildren(...on.map(([label,remove])=>{const chip=document.createElement('button');chip.type='button';chip.className='filter-chip';chip.setAttribute('aria-label','Remove filter: '+label);const x=document.createElement('span');x.setAttribute('aria-hidden','true');x.textContent='×';chip.append(label+' ',x);chip.onclick=()=>{remove();root.querySelector('.toolbar #search')?.focus({preventScroll:true})};return chip}));
+   chips.hidden=!on.length;
+  };
+  const renderBeforeChips=render;render=function(){renderBeforeChips();updateChips()};
+  updateChips();
  }
  showAllCountry=code=>{
   clearProgramme();clearMapChooser();clearWorldSearch();view.cancelAnimations();
@@ -3896,7 +3923,8 @@ if(window.ol&&fullMapGeometry){try{
   // Preserve visible labels, the zoom-detail view, and the result list.
   const hasSpoke=mainSpokeOverlays.some(o=>o.eventId===row.id&&!o.getElement().hidden);
   if(chooser.hidden&&!hasSpoke){
-   const marker=searchMarkerForRecord(row,norm(search.value).trim()),size=realMap.getSize(),at=marker&&nearestPoint(marker.getGeometry().getCoordinates(),view);
+   // searchMarkerForRecord isn't defined yet; until it is, a card's click skips the pan.
+   const marker=typeof searchMarkerForRecord==='function'?searchMarkerForRecord(row,norm(search.value).trim()):null,size=realMap.getSize(),at=marker&&nearestPoint(marker.getGeometry().getCoordinates(),view);
    if(at&&size&&!ol.extent.containsCoordinate(view.calculateExtent(size),at)){
     view.cancelAnimations();meetingPanTarget=at.slice();view.setCenter(at);
    }

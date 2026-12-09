@@ -8,11 +8,36 @@ export default {
   homeLabel: "Sortition USA",
   // DWP hasn't cleared the feed's photos for reuse.
   showPhotos: false,
-  // This site's layout: dots without outlines, a pill for each count in place of the "Show
-  // events in this view" buttons, event cards closed to their titles, and the how-to, About
-  // and Suggest as tabs.
-  markerOutlines: false,
+  // This site's layout: dots with a thin white rim, one list heading, a pill for each count
+  // in place of the "Show events in this view" buttons and the result count, a removable chip
+  // for each filter that's on, event cards closed to their titles, and the how-to and About as
+  // tabs beside a link to the suggestion form.
+  markerOutlines: "white",
+  listHeading: "Events",
   countPills: true,
+  filterChips: true,
   collapsedCards: true,
-  infoTabs: true,
+  infoTabs: { suggest: "Suggest" },
+  // The legend's terms, and what each means, at the top of About.
+  legend: {
+    local: {
+      label: "Local",
+      about: "An assembly for a city, town or other municipality. The dot marks where it met.",
+    },
+    standing: {
+      label: "Standing/recurring",
+      about:
+        "A permanent or regularly recurring body chosen by lottery that has been active recently. Its dot takes the place of a local or venue dot, and its card says what it is doing now.",
+    },
+    venue: {
+      label: "Venue for nonlocal",
+      about:
+        "Where an assembly with a wider remit met, when that is known: a regional, national or international assembly, or one held by a university or other institution. It marks the meeting place, not the area the assembly covered.",
+    },
+    regional: {
+      label: "Regional",
+      about: "The state, province, county or other region an assembly covered.",
+    },
+    national: { label: "National", about: "The country a national assembly covered." },
+  },
 };

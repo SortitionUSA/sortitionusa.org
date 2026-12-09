@@ -221,15 +221,17 @@ unless its own session cookie is present.
 
 ### The website's header
 
-The main website shows a Login link to signed-out visitors and a member menu to
-signed-in ones, but it can't see the session: the cookie is host-only to the
-accounts host. So it asks `/api/auth/status` there, with credentials. The route
-answers only on the accounts host, answers `{"signedIn": true|false}` and nothing
-about who, is never cached, and admits by CORS only `WEBSITE_ORIGIN`, so no
-other page can read it. The cookie only travels because the website and the
-accounts host are the same site; a branch preview's website, on another site,
-always hears "no" and shows Login. Nothing on the website is protected by the
-answer, which only picks a menu.
+The main website shows a Login link to signed-out visitors and, to signed-in
+ones, the member menu and the account menu, but it can't see the session: the
+cookie is host-only to the accounts host. So it asks `/api/auth/status` there,
+with credentials. The route answers only on the accounts host, with
+`{"signedIn": false}` or `{"signedIn": true, "account": …}`: the person's own
+address, public name and photo, which the account menu shows, as every other
+site's header shows them. It is never cached, and admits by CORS only
+`WEBSITE_ORIGIN` (`websiteCors`), so no other page can read it. The cookie only
+travels because the website and the accounts host are the same site; a branch
+preview's website, on another site, always hears "no" and shows Login. Nothing on
+the website is protected by the answer, which only fills the header.
 
 ### The round trip
 
@@ -306,7 +308,7 @@ session, and every other page on the site stays as it was.
   on the accounts host to becoming someone else does not consent to replacing the
   session a chapter is still holding, so that confirmation is asked separately.
 
-`GET /api/handoff/<chapterId>` still exists for the dashboard's "Manage" link —
+`GET /api/handoff/<chapterId>` still exists for the global admin's "Manage" link —
 the same mint, started by a click instead of a comparison.
 
 ### Logging out
@@ -325,6 +327,14 @@ The mutation happens on the chapter, on a POST that `checkOrigin` covers.
 Sending the browser to the accounts host to _perform_ the logout would make it a
 GET that ends a session — an `<img src>` away from logout CSRF. The hop to
 `/api/auth/logged-out` afterwards only stamps the hint, which is idempotent.
+
+The main website's static pages hold no session, so their Log out posts to the
+accounts host's own `/api/auth/logout` first, from a script, as JSON, then
+submits the website's own logout. A JSON POST from another origin is one
+`checkOrigin` leaves to CORS, so the browser asks first (`OPTIONS`), and the
+route says yes to `WEBSITE_ORIGIN` alone. The route also checks `Origin` itself
+on every POST: its own host's or the website's, or none, which no browser
+carrying someone's cookie sends.
 
 The chapter stamps its _own_ alignment on the way out, before that hop. It has
 just made itself agree with the logout it is about to record globally, so

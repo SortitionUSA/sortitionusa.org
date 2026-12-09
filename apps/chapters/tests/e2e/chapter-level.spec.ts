@@ -47,7 +47,7 @@ test("a global admin can set a chapter's level", async ({ browser }) => {
 
   // From the global admin's chapter map, on the main website: California's section, and its
   // chapter's way in.
-  await page.goto(`${WEBSITE_ORIGIN}/admin#CA`);
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters#CA`);
   await page.getByRole("link", { name: "Manage SF Chapter" }).click();
   await expect(page).toHaveURL(`${originFor("sf")}/admin`);
   await page.goto(`${originFor("sf")}/admin/design`);

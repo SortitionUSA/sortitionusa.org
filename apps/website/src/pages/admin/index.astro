@@ -1,28 +1,13 @@
 ---
-import Admin from "../../layouts/Admin.astro";
-import ChapterDirectory from "../../components/ChapterDirectory.astro";
 import { refuseUnless } from "../../lib/signedIn";
-import { manageHref } from "../../lib/accounts";
-import { getChapters } from "../../lib/chapters";
-import { readLiveDatabase } from "../../lib/liveDatabase";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
-import Heading from "@sortitionusa/astro/components/Heading.astro";
-import Link from "@sortitionusa/astro/components/Link.astro";
 
 export const prerender = false;
 
+// The global admin has no page of its own at its root yet: it opens on its chapters. Refused
+// first, so someone who isn't a global admin is told so here rather than one hop on.
 const refused = refuseUnless(Astro, isGlobalAdmin);
 if (refused) return refused;
 
-// The public chapters page's map and list, each chapter's section adding a way into its admin.
-const chapters = await getChapters(readLiveDatabase);
-const manage = (chapterId: string) => ({ href: manageHref(chapterId) });
+return Astro.redirect("/admin/chapters");
 ---
-
-<Admin title="Dashboard">
-  <Heading level={1} class="visually-hidden">Dashboard</Heading>
-
-  <ChapterDirectory chapters={chapters} manage={manage} dashboard />
-
-  <p><Link href="/admin/chapters">Add or remove chapters</Link></p>
-</Admin>

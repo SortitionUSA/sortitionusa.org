@@ -125,6 +125,14 @@ export const grantGlobalRole = defineGlobalAction("global.admins.grant", {
 export const revokeGlobalRole = defineGlobalAction("global.admins.revoke", {
   input: z.object({ userId: z.string() }),
   handler: async (input, context) => {
+    // Revoking your own would lock you out of the page you'd need to undo it, and could leave
+    // nobody holding it: it's for another global admin to do.
+    if (input.userId === context.locals.user!.id) {
+      throw new ActionError({
+        code: "FORBIDDEN",
+        message: "You can't revoke your own global admin. Another global admin can.",
+      });
+    }
     await revokeRoleEndingSessions(logoutScope(context), input.userId, null, "admin");
     return { success: true as const };
   },

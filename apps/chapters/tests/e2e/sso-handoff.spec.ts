@@ -65,15 +65,15 @@ async function sessionCookies(context: BrowserContext, slug: string) {
   return (await cookiesOn(context, slug)).filter((c) => c.name === SESSION_COOKIE);
 }
 
-test("a global admin can jump from the dashboard into a chapter", async ({ browser }) => {
+test("a global admin can jump from the chapter map into a chapter", async ({ browser }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  // The dashboard's "Manage" link, in DC's section of the website's chapter
+  // The global admin's "Manage" link, in DC's section of the website's chapter
   // map, is the whole flow: mint on the accounts host, cross to the chapter,
   // redeem, land signed in there.
-  await page.goto(`${WEBSITE_ORIGIN}/admin#DC`);
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters#DC`);
   await page.getByRole("link", { name: "Manage DC Chapter" }).click();
 
   await expect(page).toHaveURL(`${originFor("dc")}/admin`);

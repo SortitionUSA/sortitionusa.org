@@ -4,7 +4,7 @@ import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
 import Button from "@sortitionusa/astro/components/Button.astro";
-import Card from "@sortitionusa/astro/components/Card.astro";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
@@ -24,6 +24,8 @@ import {
 } from "@sortitionusa/accounts/accounts/profile";
 import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
 import Person from "@sortitionusa/astro/components/Person.astro";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
+import RemovePersonIcon from "../../assets/icons/remove-person.svg";
 import { personOf } from "../../lib/accounts";
 
 export const prerender = false;
@@ -56,8 +58,8 @@ const revoked = Astro.url.searchParams.get("revoked") === "1";
 const unblocked = Astro.url.searchParams.get("unblocked") === "1";
 
 // Revoking takes a confirmation, because it takes everything and blocks the
-// address: the button in a row only asks, by linking here with ?revoke=, and
-// the confirmation names what goes — every account the block covers (the
+// address: the icon in a row only asks, by linking here with ?revoke=, which
+// opens a dialog naming what goes — every account the block covers (the
 // same inbox under any +tag), every chapter role each loses, and any chapter
 // left without an admin.
 const revokeId = canRevoke ? Astro.url.searchParams.get("revoke") : null;
@@ -71,7 +73,6 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
 
 <Admin title="Members">
   <Heading level={1}>Members</Heading>
-  <p>Everyone who belongs to Sortition USA, newest first. Every chapter member is one.</p>
 
   {actionError && <FormError>{actionError.message}</FormError>}
   {revoked && <p role="status">Membership revoked, and the address blocked.</p>}
@@ -79,8 +80,16 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
 
   {
     plan && (
-      <Card style="margin-bottom: var(--space-4);">
-        <Heading level={2}>Revoke {label(plan.target)}'s membership?</Heading>
+      <Dialog
+        id="revoke"
+        title={
+          withEmails || displayNameOf(plan.target)
+            ? `Revoke ${label(plan.target)}'s membership?`
+            : "Revoke this member's membership?"
+        }
+        open
+        data-close-href={here()}
+      >
         <p>
           They'll no longer be a member of Sortition USA, any request they have waiting on a chapter will be
           denied, and their address will be blocked: it can't sign up, log in or be given a role again until
@@ -89,7 +98,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
         {plan.accounts.length > 1 && (
           <p>The block covers the same inbox under any +tag, so this revokes each of these accounts:</p>
         )}
-        <ul>
+        <ul class="revoked-accounts">
           {plan.accounts.map(({ user, grants }) => (
             <li>
               <Person {...personOf(user)} label={label(user)} />
@@ -100,7 +109,12 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
                   {grants.map((grant) => (
                     <li>
                       loses {grant.role} in {grant.chapter_name}
-                      {grant.sole_admin === 1 && <strong> — its only admin, so it will have none</strong>}
+                      {grant.sole_admin === 1 && (
+                        <>
+                          {" — "}
+                          <span class="no-admin">no other admin is set</span>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -111,7 +125,11 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
         {plan.refusal ? (
           <>
             <FormError>{plan.refusal}</FormError>
-            <Link href={here()}>Back</Link>
+            <div class="actions end">
+              <Button variant="secondary" commandfor="revoke" command="close">
+                Close
+              </Button>
+            </div>
           </>
         ) : (
           <form
@@ -119,13 +137,15 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
             action={`${actions.globalAdmin.revokeMembership}${search ? `&q=${encodeURIComponent(search)}` : ""}`}
           >
             <input type="hidden" name="userId" value={plan.target.id} />
-            <FieldRow>
+            <div class="actions end">
+              <Button variant="secondary" commandfor="revoke" command="close">
+                Cancel
+              </Button>
               <Button type="submit">Revoke membership</Button>
-              <Link href={here()}>Cancel</Link>
-            </FieldRow>
+            </div>
           </form>
         )}
-      </Card>
+      </Dialog>
     )
   }
 
@@ -142,11 +162,10 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
     listed.members.length === 0 ? (
       <p>{search ? "No members match that search." : "No members yet."}</p>
     ) : (
-      <Table>
+      <Table align="middle">
         <thead>
           <tr>
             <th>Name</th>
-            {withEmails && <th>Email</th>}
             <th>Member since</th>
             {canRevoke && <th />}
           </tr>
@@ -155,15 +174,24 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
           {listed.members.map((member) => (
             <tr>
               <td>
-                <Person {...personOf(member)} label={displayNameOf(member) ?? UNNAMED_MEMBER_LABEL} />
+                <Person
+                  {...personOf(member)}
+                  label={displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}
+                  unnamed={!displayNameOf(member)}
+                  detail={member.email}
+                />
               </td>
-              {withEmails && <td>{member.email}</td>}
               <td>{formatStoredDay(member.joined_at)}</td>
               {canRevoke && (
-                <td>
-                  <Button href={here({ revoke: member.user_id })} variant="secondary">
-                    Revoke membership
-                  </Button>
+                <td class="row-action">
+                  {/* Only asks: the confirmation above says what goes before anything does. */}
+                  <IconButton
+                    href={here({ revoke: member.user_id })}
+                    variant="link"
+                    label={`Revoke membership for ${member.email ?? displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}`}
+                  >
+                    <RemovePersonIcon />
+                  </IconButton>
                 </td>
               )}
             </tr>
@@ -191,19 +219,14 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
 
   <section style="margin-top: var(--space-5);">
     <Heading level={2}>Blocked addresses</Heading>
-    <p>
-      Addresses whose membership was revoked, each with every +tag of the same inbox. Unblocking lets the
-      address sign up again; it restores nothing.
-    </p>
     {
       blocks.length === 0 ? (
         <p>No addresses are blocked.</p>
       ) : (
-        <Table>
+        <Table align="middle">
           <thead>
             <tr>
               <th>Name</th>
-              {withEmails && <th>Email</th>}
               <th>Revoked</th>
               <th>By</th>
               {canUnblock && <th />}
@@ -213,18 +236,22 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
             {blocks.map((block) => (
               <tr>
                 <td>
-                  <Person {...personOf(block)} label={displayNameOf(block) ?? UNNAMED_MEMBER_LABEL} />
+                  <Person
+                    {...personOf(block)}
+                    label={displayNameOf(block) ?? UNNAMED_MEMBER_LABEL}
+                    unnamed={!displayNameOf(block)}
+                    detail={block.email}
+                  />
                 </td>
-                {withEmails && <td>{block.email}</td>}
                 <td>{formatStoredDay(block.revoked_at)}</td>
                 <td>
                   {displayNameOf({
                     display_name: block.revoked_by_name,
                     person_name: block.revoked_by_person,
-                  }) ?? UNNAMED_MEMBER_LABEL}
+                  }) ?? <em>{UNNAMED_MEMBER_LABEL}</em>}
                 </td>
                 {canUnblock && (
-                  <td>
+                  <td class="row-action">
                     <form method="POST" action={actions.globalAdmin.unblockAddress}>
                       <input type="hidden" name="revocationId" value={block.id} />
                       <Button type="submit" variant="secondary">
@@ -241,3 +268,23 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
     }
   </section>
 </Admin>
+
+<script>
+  // Closing the confirmation, by Cancel or Escape, leaves the page as it was before it was asked
+  // for, so reloading doesn't ask again.
+  const dialog = document.querySelector<HTMLDialogElement>("dialog[data-close-href]");
+  dialog?.addEventListener("close", () => history.replaceState(null, "", dialog.dataset.closeHref));
+</script>
+
+<style>
+  /* Each account the confirmation names is its portrait, not a bullet; its roles are bulleted. */
+  .revoked-accounts {
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A chapter left with no admin is the part of revoking most worth stopping for. */
+  .no-admin {
+    color: var(--color-error-text);
+  }
+</style>

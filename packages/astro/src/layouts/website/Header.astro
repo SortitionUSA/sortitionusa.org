@@ -90,6 +90,18 @@ const { skin, home = "/", homeLabel = "Sortition USA home", title, titleHref = "
     color: var(--color-accent-light);
   }
 
+  /* Who is signed in (AccountMenu): its trigger in the band's colors, a step smaller than the
+     links beside it. Its panel keeps its own. */
+  .site-header :global(.account-menu) {
+    font-size: var(--font-size-sm);
+  }
+  .site-header :global(.account-menu > summary) {
+    color: var(--color-chrome-text);
+  }
+  .site-header :global(.account-menu > summary:hover) {
+    color: var(--color-accent-light);
+  }
+
   /* The page you're on, marked in the header's own accent. */
   .site-header :global(.nav-menu a[aria-current="page"]) {
     color: var(--color-accent-light);

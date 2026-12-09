@@ -73,9 +73,11 @@ export function adminLabelFor(user: PublicNames & { email: string }): string {
 
 /**
  * Shown for a member with no display name, to a reader who may not see the
- * address. Deliberately not a fallback to the email: see displayNameOf.
+ * address. Deliberately not a fallback to the email: see displayNameOf. A
+ * page sets it in italics, as a stand-in rather than somebody's name; an
+ * option in a list can't, and shows it plain.
  */
-export const UNNAMED_MEMBER_LABEL = "Member (no name set)";
+export const UNNAMED_MEMBER_LABEL = "No name";
 
 /**
  * How to label a member to a reader who may not be entitled to the address.

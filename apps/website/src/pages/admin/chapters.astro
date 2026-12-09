@@ -145,7 +145,7 @@ const actionError =
                 </div>
               </form>
             </details>
-            <p>
+            <p class="chapter-host">
               <strong>{`${chapter.slug}.${rootDomain}`}</strong>
               {chapter.status !== "active" && <em> ({chapter.status})</em>}
             </p>
@@ -233,6 +233,10 @@ const actionError =
   /* While renaming, the field is all the card holds. */
   :global(.chapter-card:has(> .chapter-name[open])) > :not(.chapter-name) {
     display: none;
+  }
+
+  .chapter-host {
+    font-size: var(--font-size-sm);
   }
 
   .rename-actions {

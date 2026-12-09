@@ -22,8 +22,8 @@ import { STATE_OUTLINES } from "../lib/statePaths";
  * `#XX` opens a state's one chapter, or for a state with several, a dialog choosing among them.
  * A link to any of them, or a form posting back to one, opens it as the page loads.
  *
- * Whatever the page puts in the `tools` slot sits above the list: the global admin's buttons for
- * adding chapters.
+ * Whatever the page puts in the `tools` slot sits above the list, staying put as the list
+ * scrolls: the global admin's buttons for adding chapters.
  */
 interface Props {
   chapters: Chapter[];
@@ -82,26 +82,31 @@ const choices = custom ? [...byState].filter(([, list]) => list.length > 1) : []
     <ChapterMap byState={byState} />
   </div>
 
+  {
+    Astro.slots.has("tools") && (
+      <div class="chapter-directory-tools">
+        <slot name="tools" />
+      </div>
+    )
+  }
+
   <div class="chapter-panel" id="chapters">
-    <div class="chapter-index">
-      <slot name="tools" />
-      <ul class="chapter-list">
-        {
-          listed.map(({ chapter, href, label, above }) => (
-            <li>
-              <Link href={href}>
-                {above && <small>{above}</small>}
-                <span>{label ?? chapter.name}</span>
-                <span class="level" style={levelDot(chapter.level)}>
-                  {chapter.level}
-                  <i />
-                </span>
-              </Link>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
+    <ul class="chapter-list">
+      {
+        listed.map(({ chapter, href, label, above }) => (
+          <li>
+            <Link href={href}>
+              {above && <small>{above}</small>}
+              <span>{label ?? chapter.name}</span>
+              <span class="level" style={levelDot(chapter.level)}>
+                {chapter.level}
+                <i />
+              </span>
+            </Link>
+          </li>
+        ))
+      }
+    </ul>
 
     {
       !custom &&

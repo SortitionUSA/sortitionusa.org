@@ -130,7 +130,7 @@
   .chapter-panel > * {
     grid-area: 1 / 1;
   }
-  .chapter-panel:has(.chapter:target) .chapter-index {
+  .chapter-panel:has(.chapter:target) .chapter-list {
     visibility: hidden;
   }
 
@@ -230,23 +230,42 @@
     right: var(--space-2);
   }
 
-  /* The map with the list of chapters beside it, given the room (ChapterDirectory).
-     The panel is no taller than the map: a height of its own of nothing, so the map alone sets
-     the row, which the panel grows to fill, scrolling what runs past. */
+  /* A page's tools for the list (ChapterDirectory's `tools`): above it, out of its scrolling. */
+  .chapter-directory-tools {
+    margin-top: var(--space-5);
+  }
+  .chapter-directory-tools + .chapter-panel {
+    margin-top: var(--space-3);
+  }
+
+  /* The map with the list of chapters beside it, given the room (ChapterDirectory), the tools
+     above the list. The panel is no taller than the map: a height of its own of nothing, so the
+     map alone sets the rows, which the panel grows to fill, scrolling what runs past. */
   @media (width > 60rem) {
     .chapter-directory {
       display: grid;
       grid-template-columns: 3fr 2fr;
-      gap: var(--space-5);
+      grid-template-rows: auto 1fr;
+      column-gap: var(--space-5);
     }
     .chapter-directory .chapter-map {
+      grid-row: 1 / span 2;
       align-self: start;
     }
+    .chapter-directory-tools {
+      grid-column: 2;
+      margin-top: 0;
+    }
     .chapter-directory .chapter-panel {
+      grid-column: 2;
+      grid-row: 2;
       height: 0;
       min-height: 100%;
       margin-block: 0;
       overflow-y: auto;
+    }
+    .chapter-directory-tools + .chapter-panel {
+      margin-top: var(--space-3);
     }
   }
 

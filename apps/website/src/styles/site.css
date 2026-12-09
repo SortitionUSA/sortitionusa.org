@@ -119,8 +119,9 @@
     background: var(--dot-faded);
   }
 
-  /* Under the map: the list of chapters, and each state's section, which covers the list in the
-     same grid cell while it's targeted. The list keeps its space, so the map above never moves. */
+  /* Beside the map, or under it on a narrow screen: the list of chapters, and each state's
+     section, which covers the list in the same grid cell while it's targeted. The list keeps its
+     space, so the map never moves. */
   .chapter-panel {
     display: grid;
     margin-block: var(--space-5);
@@ -229,6 +230,23 @@
     stroke: var(--color-text);
     stroke-width: 2.5;
     stroke-linecap: round;
+  }
+
+  @media (width > 60rem) {
+    .chapter-browser .band-content {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      align-items: start;
+      gap: var(--space-5);
+    }
+    .chapter-browser .chapter-panel {
+      margin-block: 0;
+    }
+    /* The list runs longer than the map, so the map stays in view beside it. */
+    .chapter-browser .chapter-map {
+      position: sticky;
+      top: var(--space-3);
+    }
   }
 
   /* A chapter's buttons, or the sponsorship section's, in a row that wraps. */

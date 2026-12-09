@@ -63,13 +63,26 @@ const split = [
 ---
 
 <Base title="Chapters | Sortition USA" bands>
-  <Band width="wide">
-    <Heading level={1}>Chapters</Heading>
-    <p>Select a state to see its chapter.</p>
+  <Band>
+    <div class="lotty-intro">
+      <FlyerDot />
+      <div>
+        <Heading level={1}>Chapters</Heading>
+        <p>
+          Sortition USA is bringing real democracy to town, cities, and states across America through its
+          chapters. Select a state to learn more.
+        </p>
+      </div>
+    </div>
+  </Band>
 
-    <!-- Sections show when targeted, from the map or from the list of chapters under it, and cover
-       the list until closed. -->
-    <ChapterMap byState={byState} />
+  <!-- The map, and beside it when there's room (under it when not) the list of chapters. A
+       chapter's section shows when targeted, from the map or the list, and covers the list until
+       closed. -->
+  <Band width="page" class="chapter-browser">
+    <div class="chapter-map">
+      <ChapterMap byState={byState} />
+    </div>
 
     <div class="chapter-panel" id="chapters">
       <ul class="chapter-list">
@@ -154,6 +167,12 @@ const split = [
     </div>
   </Band>
 
+  <Band>
+    <Heading level={2}>No chapter near me!</Heading>
+    <p>Would you like to help start one?</p>
+    <p><Button href={MEETING}>Book a meeting</Button></p>
+  </Band>
+
   {/* Copied from the Squarespace site's sponsorship page (sortitionusa.org/sponsorchapter). */}
   <Band id="sponsor" width="wide">
     <Heading level={2}>Sponsor a Sortition chapter</Heading>
@@ -203,17 +222,6 @@ const split = [
     <p class="sponsorship-fine">
       Sortition USA is a 501(c)(3) nonprofit. Gifts are tax-deductible to the extent allowed by law.
     </p>
-  </Band>
-
-  <Band>
-    <div class="lotty-intro">
-      <FlyerDot />
-      <div>
-        <Heading level={2}>No chapter near me!</Heading>
-        <p>Would you like to help start one?</p>
-        <p><Button href={MEETING}>Book a meeting</Button></p>
-      </div>
-    </div>
   </Band>
 </Base>
 

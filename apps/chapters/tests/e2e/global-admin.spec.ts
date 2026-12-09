@@ -111,6 +111,13 @@ test("a global admin can rename a chapter, and its site follows", async ({ brows
   await card.getByRole("link", { name: "Cancel" }).click();
   await expect(card.locator('input[name="displayName"]')).toBeHidden();
   await expect(card.locator("summary")).toBeFocused();
+  // Escape cancels too, and what was typed doesn't survive it.
+  await card.locator("summary").click();
+  await card.locator('input[name="displayName"]').fill("Not this");
+  await page.keyboard.press("Escape");
+  await expect(card.locator('input[name="displayName"]')).toBeHidden();
+  await expect(card.locator("summary")).toBeFocused();
+  await expect(card.locator('input[name="displayName"]')).toHaveValue("Austin Chpater");
   await card.locator("summary").click();
   await card.locator('input[name="displayName"]').fill("Austin Chapter");
   await card.locator('button:has-text("Rename")').click();

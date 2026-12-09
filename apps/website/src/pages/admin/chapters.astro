@@ -282,16 +282,26 @@ const actionError =
 
 <script>
   // The pencil disappears as it's pressed, which would drop keyboard focus at the top of the page:
-  // opening moves it into the field instead, the name selected to type over, and Cancel closes in
-  // place and hands it back.
+  // opening moves it into the field instead, the name selected to type over, and Cancel — or
+  // Escape — closes in place, puts the name back as it was, and hands focus back.
   for (const details of document.querySelectorAll<HTMLDetailsElement>(".chapter-name")) {
+    const cancel = () => {
+      details.querySelector("form")?.reset();
+      details.open = false;
+      details.querySelector<HTMLElement>("summary")?.focus();
+    };
     details.addEventListener("toggle", () => {
       if (details.open) details.querySelector<HTMLInputElement>("input:not([type=hidden])")?.select();
     });
     details.querySelector(".cancel-rename")?.addEventListener("click", (event) => {
       event.preventDefault();
-      details.open = false;
-      details.querySelector<HTMLElement>("summary")?.focus();
+      cancel();
+    });
+    details.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && details.open) {
+        event.preventDefault();
+        cancel();
+      }
     });
   }
 </script>

@@ -19,14 +19,11 @@ type Actor = Pick<UserRow, "id"> & PublicNames;
 
 /**
  * How they came to be in the chapter: signing up on the website, an admin
- * approving their request, or an admin granting them a role — on the
- * chapter's Roles page, or the global admin's chapter dialog. The first two
+ * approving their request, or an admin granting them a role. The first two
  * make them a `member`; a grant can make them anything.
  */
 export type HowJoined =
-  | { kind: "joined" }
-  | { kind: "approved"; by: Actor }
-  | { kind: "added"; by: Actor; role: Role; from: "chapter" | "global" };
+  { kind: "joined" } | { kind: "approved"; by: Actor } | { kind: "added"; by: Actor; role: Role };
 
 export interface NewMember {
   chapterId: string;
@@ -80,9 +77,7 @@ export async function newMemberNotices(
       ? `${who} joined ${name} by signing up on the Sortition USA website.`
       : news.how.kind === "approved"
         ? `${by} approved ${who}'s request to join ${name}.`
-        : `${by} added ${who} to ${name}${as}, from ${
-            news.how.from === "chapter" ? "the chapter's Roles page" : "the global admin"
-          }.`;
+        : `${by} added ${who} to ${name}${as}.`;
   const heading = `New ${role} of ${name}`;
   const link = membersUrl(chapter.slug);
   const footer = `You're getting this because you're an admin of ${name}.`;

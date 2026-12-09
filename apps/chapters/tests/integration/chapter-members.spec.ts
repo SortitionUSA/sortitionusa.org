@@ -153,7 +153,6 @@ describe("telling a chapter's admins of a new member", () => {
           kind: "added",
           by: { ...admins[0]!, display_name: "Acting Admin" },
           role: "member",
-          from: "chapter",
         },
       },
       membersUrl,
@@ -162,11 +161,11 @@ describe("telling a chapter's admins of a new member", () => {
     expect(notices.map((n) => n.to)).toEqual([admins[1]!.email]);
     expect(notices[0]!.subject).toBe("New member of notice-actor <Chapter>");
     expect(notices[0]!.text).toContain(
-      "Acting Admin added New Person (notice-actor-new@example.com) to notice-actor <Chapter>, from the chapter's Roles page.",
+      "Acting Admin added New Person (notice-actor-new@example.com) to notice-actor <Chapter>.",
     );
   });
 
-  it("names a role that is more than membership, and a global admin's grant as theirs", async () => {
+  it("names a role that is more than membership", async () => {
     const { chapter, admins, member } = await chapterWithAdmins("notice-role");
     const global = await seedUser(env.DB, "notice-role-global@example.com");
 
@@ -179,7 +178,6 @@ describe("telling a chapter's admins of a new member", () => {
           kind: "added",
           by: { ...global, display_name: "Global Gale" },
           role: "editor",
-          from: "global",
         },
       },
       membersUrl,
@@ -187,7 +185,7 @@ describe("telling a chapter's admins of a new member", () => {
 
     expect(notices.map((n) => n.to).sort()).toEqual(admins.map((a) => a.email).sort());
     expect(notices[0]!.subject).toBe("New editor of notice-role <Chapter>");
-    expect(notices[0]!.text).toContain("to notice-role <Chapter> as an editor, from the global admin.");
+    expect(notices[0]!.text).toContain("to notice-role <Chapter> as an editor.");
   });
 
   it("leaves out the admin who approved the request", async () => {

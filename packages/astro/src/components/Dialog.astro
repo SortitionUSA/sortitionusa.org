@@ -17,8 +17,8 @@ import IconButton from "./IconButton.astro";
  * way.
  *
  * A dialog without a `title` is named by `label` instead, for one whose
- * content heads itself. `closeButton` adds a close button in its corner (an
- * IconButton holding CloseIcon), for one with no Cancel of its own.
+ * content heads itself. `closeButton` adds a close button hanging off its
+ * corner (an IconButton holding CloseIcon), for one with no Cancel of its own.
  *
  * `open` shows it as the page loads, for a form whose submission came back
  * refused: the reason belongs beside the fields it is about, not behind the
@@ -84,13 +84,14 @@ const { id, title, label, closeButton = false, open = false, class: className, .
 </script>
 
 <style>
+  /* The card is the pane; the dialog around it is a clear margin of half a close button, so a
+     close button can hang off the pane's corner without the dialog clipping it as it scrolls. */
   .dialog {
-    width: min(100% - 2 * var(--space-4), var(--width-narrow));
-    padding: 0;
+    --overhang: calc(var(--control-button-height) / 2);
+    width: min(100% - 2 * var(--space-4) + 2 * var(--overhang), var(--width-narrow) + 2 * var(--overhang));
+    padding: var(--overhang);
     border: 0;
     background: none;
-    box-shadow: var(--shadow-overlay);
-    border-radius: var(--radius-lg);
   }
 
   .dialog::backdrop {
@@ -99,15 +100,17 @@ const { id, title, label, closeButton = false, open = false, class: className, .
 
   .dialog :global(.card) {
     position: relative;
+    box-shadow: var(--shadow-overlay);
   }
 
   .dialog :global(.card > .heading:first-child) {
     margin-top: 0;
   }
 
+  /* Centered on the pane's corner, half above it and half beside it, clear of what it holds. */
   .dialog :global(.dialog-close) {
     position: absolute;
-    top: var(--space-2);
-    right: var(--space-2);
+    top: calc(-1 * var(--overhang));
+    right: calc(-1 * var(--overhang));
   }
 </style>

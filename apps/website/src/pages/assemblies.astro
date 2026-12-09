@@ -8,11 +8,26 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
   <p>[add detail]</p>
 
   <!-- Democracy Without Politicians' map, framed: its own page sets styles on the whole
-       document, so it keeps a document of its own (public/assemblies/map/). -->
-  <iframe class="assemblies-map wide" src="/assemblies/map/" title="Sortition in Practice map"></iframe>
+       document, so it keeps a document of its own (public/assemblies/map/). The script below
+       gives it its address. -->
+  <iframe class="assemblies-map wide" title="Sortition in Practice map"></iframe>
 
   <p>[add credit to Democracy Without Politicians]</p>
 </Base>
+
+<script>
+  // The map opens the view its own hash names (`#dwp=1&event=…`, from lib/assembliesMap.ts), so
+  // this page hands it its hash: at load, and on a later change, like going back.
+  const map = document.querySelector<HTMLIFrameElement>(".assemblies-map")!;
+  const shared = () => (location.hash.startsWith("#dwp=") ? location.hash : "");
+  map.src = `/assemblies/map/${shared()}`;
+  if (shared()) map.scrollIntoView();
+  addEventListener("hashchange", () => {
+    if (!shared()) return;
+    map.contentWindow!.location.hash = shared();
+    map.scrollIntoView();
+  });
+</script>
 
 <style>
   .assemblies-map {

@@ -5,6 +5,7 @@ import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
 import Table from "@sortitionusa/astro/components/Table.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { listGlobalAdmins } from "@sortitionusa/accounts/db/roles";
 import { listChapters } from "@sortitionusa/accounts/db/chapters";
@@ -29,6 +30,11 @@ const [globalAdmins, chapters] = await Promise.all([listGlobalAdmins(db), listCh
 // See the same line in pages/admin/roles.astro: coordinator stays a real,
 // grantable-by-API role, just not one offered from this picker.
 const ROLES = ["admin", "editor", "member"] as const;
+
+// Every global admin but you, who can revoke anyone's but your own (the action refuses it too).
+// Each one's row asks, by opening a dialog to confirm.
+const revocable = globalAdmins.filter((admin) => admin.user_id !== Astro.locals.user?.id);
+const confirmId = (userId: string) => `revoke-${userId}`;
 
 // Granting can be refused for a reason worth saying — an address whose
 // membership was revoked — and revoking your own global admin is, so the
@@ -66,20 +72,17 @@ const actionError =
                 />
               </td>
               <td class="row-action">
-                {/* Your own isn't yours to revoke (the action refuses it too). */}
-                {admin.user_id !== Astro.locals.user?.id && (
-                  <form method="POST" action={actions.globalAdmin.revokeGlobalRole}>
-                    <input type="hidden" name="userId" value={admin.user_id} />
-                    <Button
-                      type="submit"
-                      variant="link"
-                      class="revoke-admin"
-                      title={`Revoke global admin from ${adminLabelFor(admin)}`}
-                    >
-                      <RemovePersonIcon />
-                      <span class="visually-hidden">{`Revoke global admin from ${adminLabelFor(admin)}`}</span>
-                    </Button>
-                  </form>
+                {revocable.includes(admin) && (
+                  <Button
+                    variant="link"
+                    class="revoke-admin"
+                    commandfor={confirmId(admin.user_id)}
+                    command="show-modal"
+                    title={`Revoke global admin from ${adminLabelFor(admin)}`}
+                  >
+                    <RemovePersonIcon />
+                    <span class="visually-hidden">{`Revoke global admin from ${adminLabelFor(admin)}`}</span>
+                  </Button>
                 )}
               </td>
             </tr>
@@ -87,6 +90,25 @@ const actionError =
         }
       </tbody>
     </Table>
+    {
+      revocable.map((admin) => (
+        <Dialog id={confirmId(admin.user_id)} title={`Revoke ${adminLabelFor(admin)}'s global admin?`}>
+          <p>
+            They'll no longer manage Sortition USA's chapters, roles and members. Their membership and any
+            chapter roles stay as they are.
+          </p>
+          <form method="POST" action={actions.globalAdmin.revokeGlobalRole}>
+            <input type="hidden" name="userId" value={admin.user_id} />
+            <div class="actions end">
+              <Button variant="secondary" commandfor={confirmId(admin.user_id)} command="close">
+                Cancel
+              </Button>
+              <Button type="submit">Revoke global admin</Button>
+            </div>
+          </form>
+        </Dialog>
+      ))
+    }
     <form method="POST" action={actions.globalAdmin.grantGlobalRole}>
       <FieldRow>
         <Field label="Email" for="email">
@@ -130,9 +152,5 @@ const actionError =
   :global(.revoke-admin:hover),
   :global(.revoke-admin:focus-visible) {
     color: var(--color-accent);
-  }
-
-  .row-action form {
-    display: inline;
   }
 </style>

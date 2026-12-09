@@ -252,7 +252,7 @@ test("each chapter opens as a dialog of its own over the map, and closes back to
   await context.close();
 });
 
-test("a global admin can grant and revoke global admin", async ({ browser }) => {
+test("a global admin can grant global admin, and revoke it once they confirm", async ({ browser }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
@@ -265,9 +265,19 @@ test("a global admin can grant and revoke global admin", async ({ browser }) => 
   const row = page.locator("tr").filter({ hasText: "second-root@example.com" });
   await expect(row).toHaveCount(1);
 
-  await row.locator('button:has-text("Revoke")').click();
+  // The row's icon only asks: cancelling leaves them a global admin.
+  const confirm = page.getByRole("dialog", { name: "Revoke second-root@example.com's global admin?" });
+  await row.getByRole("button", { name: "Revoke global admin from second-root@example.com" }).click();
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toBeHidden();
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
-  await expect(page.locator("tr").filter({ hasText: "second-root@example.com" })).toHaveCount(0);
+  await expect(row).toHaveCount(1);
+
+  await row.getByRole("button", { name: "Revoke global admin from second-root@example.com" }).click();
+  await confirm.getByRole("button", { name: "Revoke global admin" }).click();
+  await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
+  await expect(row).toHaveCount(0);
 
   await context.close();
 });
@@ -287,16 +297,19 @@ test("a global admin can't revoke their own global admin", async ({ browser }) =
   await page.click('button[type="submit"]:has-text("Grant global admin")');
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
   const other = page.locator("tr").filter({ hasText: "self-check-root@example.com" });
-  await other
+  const confirm = page.getByRole("dialog", { name: "Revoke self-check-root@example.com's global admin?" });
+  await other.getByRole("button").click();
+  await confirm
     .locator('input[name="userId"]')
     .evaluate((input: HTMLInputElement) => (input.value = "user-global"));
-  await other.getByRole("button").click();
+  await confirm.getByRole("button", { name: "Revoke global admin" }).click();
   await expect(page.getByText("You can't revoke your own global admin.")).toBeVisible();
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
   await expect(own).toHaveCount(1);
 
   // Left as it was found, for the specs after this one.
   await other.getByRole("button").click();
+  await confirm.getByRole("button", { name: "Revoke global admin" }).click();
   await expect(other).toHaveCount(0);
 
   await context.close();

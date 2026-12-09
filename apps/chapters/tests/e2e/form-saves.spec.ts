@@ -176,8 +176,12 @@ test("Roles renders the admin it just granted and revoked", async ({ browser }) 
 
   // Left as it was found: a lingering global admin is state every later spec
   // in this serial run would inherit.
-  await row.locator('button:has-text("Revoke")').click();
-  await expect(page.locator("tr").filter({ hasText: "render-check-global@example.com" })).toHaveCount(0);
+  await row.getByRole("button").click();
+  await page
+    .getByRole("dialog", { name: "Revoke render-check-global@example.com's global admin?" })
+    .getByRole("button", { name: "Revoke global admin" })
+    .click();
+  await expect(row).toHaveCount(0);
 
   await context.close();
 });

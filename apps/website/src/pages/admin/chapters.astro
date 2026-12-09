@@ -41,11 +41,6 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
 
   {renameError && <FormError>{renameError.message}</FormError>}
 
-  <div class="chapter-tools">
-    <Button variant="secondary" commandfor="add-chapter" command="show-modal">Add a chapter</Button>
-    <Button variant="secondary" commandfor="import-chapters" command="show-modal">Import CSV</Button>
-  </div>
-
   {
     imported?.data && (
       <div role="status" class="import-result">
@@ -118,7 +113,13 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
   </Dialog>
 
   <section>
-    <Heading level={2}>All chapters</Heading>
+    <div class="chapters-heading">
+      <Heading level={2}>All chapters</Heading>
+      <div class="chapter-tools">
+        <Button variant="secondary" commandfor="add-chapter" command="show-modal">Add a chapter</Button>
+        <Button variant="secondary" commandfor="import-chapters" command="show-modal">Import CSV</Button>
+      </div>
+    </div>
     <div style="display: flex; flex-direction: column; gap: var(--space-3);">
       {
         chapters.map((chapter) => (
@@ -260,11 +261,24 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
     font-size: var(--font-size-sm);
   }
 
+  /* The list's heading, with adding to it set to the right. */
+  .chapters-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .chapters-heading :global(.heading) {
+    margin: 0;
+  }
+
   .chapter-tools {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin-bottom: var(--space-4);
   }
 
   .dialog-form {

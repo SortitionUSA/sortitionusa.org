@@ -7,16 +7,25 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import CloseIcon from "@sortitionusa/astro/icons/close.svg";
 import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import ChapterMap from "./ChapterMap.astro";
+import AdminOnly from "./AdminOnly.astro";
 import { chaptersByState, levelDot, onMap, type Chapter } from "../lib/chapters";
 import { STATE_OUTLINES } from "../lib/statePaths";
 
+/** A chapter's Manage button: where its admin is, and whether only the global admin may open it. */
+export interface ManageLink {
+  href: string;
+  adminOnly?: boolean;
+}
+
 interface Props {
   chapters: Chapter[];
+  /** A chapter's Manage button, for a reader who may manage it, or null for one who may not. */
+  manage?: (chapterId: string) => ManageLink | null;
   /**
-   * Where a chapter's admin is, for a reader who may manage it: the global admin's dashboard,
-   * whose sections leave out what only a visitor is asked, getting involved and sponsoring.
+   * The global admin's dashboard, whose sections leave out what only a visitor is asked: getting
+   * involved and sponsoring.
    */
-  manage?: (chapterId: string) => string;
+  dashboard?: boolean;
   /** Where a chapter's Sponsor button goes, given its name: the donate form, with it chosen. */
   sponsor?: (name: string) => string;
   /** The list of chapters beside the map rather than under it, given the room. */
@@ -25,7 +34,8 @@ interface Props {
 
 const {
   chapters,
-  manage,
+  manage = () => null,
+  dashboard = false,
   sponsor = (name) => `/donate?${new URLSearchParams({ chapter: name })}`,
   beside = false,
 } = Astro.props;
@@ -109,24 +119,30 @@ const listed = [
                     ))}
                   </ul>
                 )}
-                {!manage && <Heading level={3}>Get involved</Heading>}
+                {!dashboard && <Heading level={3}>Get involved</Heading>}
                 {membersOnly && <p>This chapter shares its details with members only.</p>}
                 <p class="actions">
                   {/* Each says which chapter, unseen, since a section can hold several. */}
                   <Button href={site}>
                     Visit<span class="visually-hidden">{` ${name}`}</span>
                   </Button>
-                  {manage && (
-                    <Button href={manage(id)} variant="secondary">
-                      Manage<span class="visually-hidden">{` ${name}`}</span>
-                    </Button>
-                  )}
                   {/* Not for a local partner, which is its own organization. */}
-                  {!manage && level !== "Local Partner" && (
+                  {!dashboard && level !== "Local Partner" && (
                     <Button href={sponsor(name)} variant="secondary">
                       Sponsor<span class="visually-hidden">{` ${name}`}</span>
                     </Button>
                   )}
+                  {(() => {
+                    const link = manage(id);
+                    return (
+                      link && (
+                        <Button href={link.href} variant="secondary">
+                          Manage<span class="visually-hidden">{` ${name}`}</span>
+                          {link.adminOnly && <AdminOnly />}
+                        </Button>
+                      )
+                    );
+                  })()}
                 </p>
                 {links.length > 0 && (
                   <p>

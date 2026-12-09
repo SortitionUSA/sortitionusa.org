@@ -2,7 +2,7 @@
 import Admin from "../../layouts/Admin.astro";
 import ChapterDirectory from "../../components/ChapterDirectory.astro";
 import { refuseUnless } from "../../lib/signedIn";
-import { accountsOrigin } from "../../lib/accounts";
+import { manageHref } from "../../lib/accounts";
 import { getChapters } from "../../lib/chapters";
 import { readLiveDatabase } from "../../lib/liveDatabase";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
@@ -15,16 +15,14 @@ const refused = refuseUnless(Astro, isGlobalAdmin);
 if (refused) return refused;
 
 // The public chapters page's map and list, each chapter's section adding a way into its admin.
-// That goes through the accounts host, which holds the session a chapter's handoff is minted
-// from (apps/chapters' src/pages/api/handoff/[chapterId].ts).
 const chapters = await getChapters(readLiveDatabase);
-const manage = (chapterId: string) => `${accountsOrigin()}/api/handoff/${encodeURIComponent(chapterId)}`;
+const manage = (chapterId: string) => ({ href: manageHref(chapterId) });
 ---
 
 <Admin title="Dashboard">
   <Heading level={1} class="visually-hidden">Dashboard</Heading>
 
-  <ChapterDirectory chapters={chapters} manage={manage} />
+  <ChapterDirectory chapters={chapters} manage={manage} dashboard />
 
   <p><Link href="/admin/chapters">Add or remove chapters</Link></p>
 </Admin>

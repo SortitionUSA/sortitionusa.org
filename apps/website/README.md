@@ -141,9 +141,14 @@ on chapters' accounts host (`accounts.<root domain>`), which hands the browser
 back here with a single-use handoff, as it does to a chapter; this site then
 holds a session of its own, host-only, in the shared database's `sessions`
 table. apps/chapters' [docs/auth.md](../chapters/docs/auth.md) says how, and
-`src/lib/accountRequest.ts` is this site's half: only these pages and the
-routes behind them (`/api/auth/`, `/_actions/`) load a session, under their own
-security headers, and every other page is as it was. The code both apps run is
+`src/lib/accountRequest.ts` is this site's half: only these pages, the
+routes behind them (`/api/auth/`, `/_actions/`) and the chapters page load a
+session, under their own security headers, and every other page is as it was.
+The chapters page is public, but reads the session to show a chapter's Manage
+button to whoever may open its admin, and the global admin a way to add a
+chapter, each control the global admin alone is shown marked with an asterisk
+(`src/components/AdminOnly.astro`) that the page's "* Admin only" footnote
+explains. The code both apps run is
 `packages/accounts`.
 
 A deployed site needs two secrets, which the actions here read as chapters'

@@ -1,4 +1,5 @@
-import type { NavItem } from "../components/NavMenu.astro";
+import type { NavItem } from "../components/navItem.ts";
+import { STORE } from "./store.ts";
 
 /*
  * The main website's menu, from the "SUSA website" proposal: the website's header draws it,
@@ -33,6 +34,8 @@ export function websiteMenu({
     Join: join,
     Invite: "/invite",
     Donate: "/donate",
+    // On Fourthwall (apps/website, README.md, "The Fourthwall shop").
+    Shop: STORE,
     Connect: "/members/connect",
     Calendar: "/members/calendar",
     Resources: "/members/resources",

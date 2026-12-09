@@ -1,0 +1,4 @@
+# The Fourthwall shop loads these on every page, before drawing it (README.md, "The Fourthwall
+# shop"): kept briefly, and refreshed behind the page after that, rather than checked first.
+/embed/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400

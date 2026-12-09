@@ -119,6 +119,62 @@ DNS record, if either is missing (`_website-www-redirect.yml`), which needs
 Zone → DNS:Edit and Zone → Single Redirect:Edit on staging's token as well.
 Production is skipped: its `www` is Squarespace's until the website moves.
 
+## The Fourthwall shop
+
+The shop is on Fourthwall, at `store.sortitionusa.org` (`STORE`, in
+`packages/astro`'s `src/organization/store.ts`, which the menu's Shop links
+to). Fourthwall keeps the products, the cart and checkout, and prints, ships
+and collects sales tax. Its pages are drawn like this site: every page loads
+this site's `/embed/fourthwall.css` and `/embed/fourthwall.js`
+(`src/lib/fourthwall.ts`) from the shop's header code, which hide Fourthwall's
+header (all but its drawers, in case a theme keeps its cart there) and footer,
+draw this site's bands on their waves in their place, with
+a Cart link that shows the hidden cart's count, and set Fourthwall's theme
+properties (colors, fonts, button and image corners) to the default skin, on
+the page and on each of its sections, so a color scheme chosen for a section in
+Fourthwall's editor doesn't show. Checkout is Fourthwall's alone: no code
+reaches it, so it's set to its light style.
+
+Both files are built with the site, so a change to the skin, the menu or the
+bands reaches the shop with the next deploy, and nothing in Fourthwall is
+edited again. They rely on Fourthwall's page structure — its header in
+`#fw-section-header`, its footer in `#fw-section-footer`, the page in
+`body > .page`, each section a `.fw-section` — and its theme properties
+(`--color-primary`, `--font-family-base` and the rest), which its themes
+share; a change there is a change here.
+
+The bands are `src/organization/bands.ts`, which the wiki draws too. The menu
+has no Login or Members, since only this site's own origin is told whether a
+reader is signed in. Links to this site take the origin the script was loaded
+from, so the snippet names the environment's website; the wiki and Join are
+the build's.
+
+Set up once, in Fourthwall, under Site design → Style → Edit HTML code, with
+Enable header code:
+
+```html
+<link rel="stylesheet" href="https://website.sortition-usa.workers.dev/embed/fourthwall.css" />
+<script src="https://website.sortition-usa.workers.dev/embed/fourthwall.js"></script>
+```
+
+with production's origin, which becomes `https://sortitionusa.org` once this
+site takes the bare domain. Browsers keep both files for five minutes, then
+use what they have once more while they fetch them again behind the page
+(`public/_headers`), so a reader sees a deploy from their second page after
+that. Then, in Fourthwall:
+
+1. Checkout's styling (Site design → Layout → Checkout) is Light.
+2. The theme's fonts (Site design → Style → Fonts) are the skin's, so the shop
+   doesn't load a second set of its own.
+3. The domain is `store.sortitionusa.org`: in Cloudflare, the records
+   Fourthwall's Settings → Domain asks for, **DNS only**, as Fourthwall says,
+   and as chapters' `*.sortitionusa.org/*` route needs (`store` is reserved,
+   so no chapter can take it).
+
+`/shop`, `/store` and anything under `/store/` here redirect to the shop's
+front page, so an old link to the Squarespace store still reaches the shop.
+Its products have new addresses on Fourthwall, so none is carried over.
+
 ## The contact form
 
 `/contact` keeps each message in the shared database's `contact_messages`

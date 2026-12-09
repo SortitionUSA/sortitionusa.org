@@ -133,9 +133,9 @@ not at all until then.
 Every page carries the main website's header band and menu above it and its
 footer band below, after Vector's own footer, and Vector 2022 is restyled in
 the default skin. `scripts/site-skin.mjs` makes them of what the sites
-themselves draw from — the skin in `packages/skins`, and the menu, footer, dot
-colors, HTML escaping and skin rendering in `packages/astro`
-(`src/organization/menu.ts`, `src/organization/footer.ts`,
+themselves draw from — the skin in `packages/skins`, and in `packages/astro` the
+bands, which the Fourthwall shop shares (`src/organization/bands.ts`),
+and the menu and skin rendering they're drawn with (`src/organization/`,
 `src/components/portrait.ts`, `src/html.ts`, `src/skins/files.ts`,
 `src/skins/default.ts`). The Dockerfile runs it, and
 `container/LocalSettings.php` puts what it writes in every page, sign-in pages
@@ -161,12 +161,10 @@ itself. The image is built from the repository's root to read `packages/`,
 and the root's `.dockerignore` lets in only the files it reads: one more file
 the script imports goes there.
 
-The bands' styles and markup copy `packages/astro`'s
-`layouts/website/Header.astro`, `Footer.astro` and `OrganizationFooter.astro`,
-`components/NavMenu.astro` and `Portrait.astro`, and `styles/base.css`'s
-`.button`, which MediaWiki can't render, so a change to how those look is made
-in the script too. One thing is the wiki's own, on purpose: space under the
-header, between it and Vector's.
+The bands copy the website's own header and footer, which MediaWiki can't
+render, so a change to how those look is made in `bands.ts` too (its comment
+says which). One thing is the wiki's own, on purpose, in the script: space
+under the header, between it and Vector's.
 
 ## CI and deploys
 

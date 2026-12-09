@@ -16,9 +16,11 @@ whose account's `photo_key` the chapters page reads; the subscribe page,
 which shows each channel's latest post from its public feed
 (`src/lib/socialLatest.ts`); the contact form (`/contact`), which keeps
 each message in the same database and emails it (README.md, "The contact
-form"); and the invite page (`/invite`), which opens the visitor's own email
-to send an invite and keeps nothing of it (README.md, "The invite page").
-Pages are in
+form"); the invite page (`/invite`), which opens the visitor's own email
+to send an invite and keeps nothing of it (README.md, "The invite page");
+`/shop` and `/store/…`, which redirect to the Fourthwall shop.
+`/embed/fourthwall.css` and `.js` are this site's bands and default skin for
+that shop (README.md, "The Fourthwall shop"). Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,
@@ -51,8 +53,10 @@ zone, added by the Bootstrap workflow on staging
   yet; menu items point at them from `packages/astro/src/organization/menu.ts`,
   the menu the wiki's header shares. Join is the national sign-up on the
   chapters app's global host (`nationalSignupUrl` in `src/lib/chapters.ts`);
-  the other Act items (Subscribe, Shop, Donate) will live on Squarespace at `members.sortitionusa.org`, so they
-  become links there rather than pages here.
+  Shop is the Fourthwall shop, at `store.sortitionusa.org`
+  (`packages/astro`'s `src/organization/store.ts`); the other Act items
+  (Subscribe, Donate) will live on Squarespace at `members.sortitionusa.org`,
+  so they become links there rather than pages here.
 
 ## Styling rules
 

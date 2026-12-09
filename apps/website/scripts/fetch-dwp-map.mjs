@@ -14,7 +14,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 const REPO = "smash1gordon/sortition-map-code";
-const COMMIT = "576d815bd56e683ae3691afa35d8a8e00ad5d920";
+const COMMIT = "9db4b76e5343540ac256189c8e435a396aa6fcc4";
 const OUT = fileURLToPath(new URL("../public/assemblies/map/", import.meta.url));
 const FILES = [
   "dwp-map-embed.mjs",

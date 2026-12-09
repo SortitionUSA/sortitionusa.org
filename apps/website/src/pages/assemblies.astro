@@ -170,14 +170,14 @@ import TableDots from "../assets/dots/table.svg";
     padding-inline: 0;
   }
 
-  /* The results panel and the scroll strip each on a ground of their own, apart from the
-     section's, with the strip's label faint. */
+  /* The results panel on a ground of its own, apart from the section's; the scroll strip
+     on the section's, its label faint. */
   .assemblies-map :global(.case-panel) {
     background: var(--color-surface);
   }
   .assemblies-map :global(.page-scroll-gutter) {
-    background: var(--color-background);
     color: var(--color-text-muted);
+    opacity: 0.6;
   }
 
   /* The map's way back to the world view, which this page leaves to Reset map. */

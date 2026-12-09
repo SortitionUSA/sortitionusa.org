@@ -3731,7 +3731,7 @@ if(window.ol&&fullMapGeometry){try{
     const set=open=>{card.classList.toggle('case-collapsed',!open);toggle.setAttribute('aria-expanded',String(open))};
     // Anywhere on the title row opens or closes the card; the title also shows the event on the map.
     h.addEventListener('click',()=>set(card.classList.contains('case-collapsed')));
-    h.append(when,toggle);
+    h.append(when);h.prepend(toggle);
     set(cards.length===1||selectedEvent===title.dataset.eventId||card.classList.contains('sidebar-selected'));
    }
   };

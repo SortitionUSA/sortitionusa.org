@@ -62,7 +62,7 @@ for (const path of PAGES) {
 for (const path of ["/leadership", "/advisors"]) {
   test(`${path} lists people`, async ({ page }) => {
     await page.goto(path);
-    await expect(page.locator(".person").first()).toBeVisible();
+    await expect(page.locator(".profile").first()).toBeVisible();
   });
 }
 

@@ -7,6 +7,7 @@ import {
   loginFromHere,
   originFor,
   signupAs,
+  accountMenu,
 } from "./helpers";
 
 /** A chapter's card on /admin/chapters, which names it by its host: its name is in the rename field. */
@@ -200,7 +201,7 @@ test("an active chapter links to its site and to managing it; a removed one does
   // Manage is the SSO handoff: it lands signed in on the chapter's own admin.
   await dc.getByRole("link", { name: "Manage" }).click();
   await expect(page).toHaveURL(`${originFor("dc")}/admin`);
-  await expect(page.locator("text=global@example.com")).toBeVisible();
+  await expect(accountMenu(page)).toContainText("global@example.com");
 
   await context.close();
 });

@@ -6,7 +6,7 @@ project compiles it as part of its own build, the way it compiles its own
 
 | Path                         | What it is                                                                                                                                                                                                     |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/components/`            | The building blocks: buttons, links, headings, text, figures, avatars, grids, tables, cards, dialogs, nav, fields                                                                                              |
+| `src/components/`            | The building blocks: buttons, links, headings, text, figures, avatars, grids, tables, cards, dialogs, dropdowns, nav, fields                                                                                   |
 | `src/layouts/Document.astro` | The HTML document every page is: the skin's stylesheet, the base styles, the testing banner                                                                                                                    |
 | `src/layouts/website/`       | The website style: a page with dark header and footer bands                                                                                                                                                    |
 | `src/layouts/chapters/`      | The chapter sites' original style: a light bar, an accent-wash footer, a sidebar page                                                                                                                          |

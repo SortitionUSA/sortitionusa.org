@@ -182,3 +182,14 @@ export async function chooseInCombobox(page: Page, selectId: string, label: stri
   await wrapper.locator(".ts-control").click();
   await wrapper.locator(".ts-dropdown .option", { hasText: label }).first().click();
 }
+
+/** The header's account menu: who is signed in, by name or address, and Log out. */
+export function accountMenu(page: Page) {
+  return page.locator(".account-menu");
+}
+
+/** Logs out from the header's account menu, as someone would. */
+export async function logOut(page: Page): Promise<void> {
+  await accountMenu(page).locator("summary").click();
+  await accountMenu(page).getByRole("button", { name: "Log out" }).click();
+}

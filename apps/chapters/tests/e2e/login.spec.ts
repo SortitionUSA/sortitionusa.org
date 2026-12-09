@@ -8,6 +8,8 @@ import {
   loginAs,
   originFor,
   cookiesOn,
+  accountMenu,
+  logOut,
 } from "./helpers";
 
 /**
@@ -43,7 +45,7 @@ test("logging in from a chapter goes through the accounts host and comes back", 
   // Back on the chapter, signed in there.
   await expect(page).toHaveURL(`${originFor("dc")}/`);
   await page.goto("/admin");
-  await expect(page.locator("text=admin@example.com")).toBeVisible();
+  await expect(accountMenu(page)).toContainText("admin@example.com");
 
   const cookies = await cookiesOn(context, "dc");
   expect(cookies.filter((c) => c.name === SESSION_COOKIE)).toHaveLength(1);
@@ -93,7 +95,7 @@ test("a login link opened by an already-signed-in visitor asks before switching 
 
   // Nothing was swapped, and the token wasn't spent.
   await victimPage.goto(`${originFor("dc")}/admin`);
-  await expect(victimPage.locator("text=admin@example.com")).toBeVisible();
+  await expect(accountMenu(victimPage)).toContainText("admin@example.com");
 
   // Confirming does go through — the POST it submits is same-origin, so
   // Astro's checkOrigin lets it past, and the redirect it answers with is one
@@ -134,7 +136,7 @@ test("a first login confirms, and a later one on the same browser doesn't", asyn
   // Log out, then log back in on the same browser. The remembered marker
   // survives logout by design, so this one goes straight through.
   await page.goto("/admin");
-  await page.click('form[action="/api/auth/logout"] button[type="submit"]');
+  await logOut(page);
   await page.goto(`${originFor("dc")}/login`);
   await page.fill("#email", "admin@example.com");
   await page.click('button[type="submit"]');
@@ -142,7 +144,7 @@ test("a first login confirms, and a later one on the same browser doesn't", asyn
   await page.goto(verifyUrl(await debugToken(page, "admin@example.com")));
   await expect(page).toHaveURL(`${originFor("dc")}/`);
   await page.goto("/admin");
-  await expect(page.locator("text=admin@example.com")).toBeVisible();
+  await expect(accountMenu(page)).toContainText("admin@example.com");
 
   await context.close();
 });

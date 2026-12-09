@@ -8,6 +8,8 @@ import {
   loginAs,
   originFor,
   cookiesOn,
+  accountMenu,
+  logOut,
 } from "./helpers";
 
 /**
@@ -25,7 +27,7 @@ async function isSignedInOn(page: Page, slug: string, email: string): Promise<bo
   await page.goto(`${originFor(slug)}/admin`);
   return (
     page.url().startsWith(`${originFor(slug)}/admin`) &&
-    (await page.locator("body").innerText()).includes(email)
+    (await accountMenu(page).allTextContents()).join(" ").includes(email)
   );
 }
 
@@ -96,7 +98,7 @@ test("logging out of one chapter logs you out of all of them", async ({ browser 
   expect(await isSignedInOn(page, "nyc", "global@example.com")).toBe(true);
 
   await page.goto(`${originFor("dc")}/admin`);
-  await page.click('form[action="/api/auth/logout"] button[type="submit"]');
+  await logOut(page);
 
   // The other chapter's cookie still exists, but the row behind it is gone —
   // so the next visit finds nothing, and alignment confirms it.
@@ -119,7 +121,7 @@ test("alignment asks before handing a chapter to a different account", async ({ 
 
   await loginAs(page, "admin@example.com");
   await page.goto(`${originFor("dc")}/admin`);
-  await page.click('form[action="/api/auth/logout"] button[type="submit"]');
+  await logOut(page);
 
   // A different person signs in on the accounts host.
   await page.goto(`${GLOBAL_ORIGIN}/login`);

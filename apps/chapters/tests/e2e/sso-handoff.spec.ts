@@ -9,6 +9,7 @@ import {
   loginAs,
   originFor,
   cookiesOn,
+  accountMenu,
 } from "./helpers";
 
 /**
@@ -76,7 +77,7 @@ test("a global admin can jump from the dashboard into a chapter", async ({ brows
   await page.getByRole("link", { name: "Manage DC Chapter" }).click();
 
   await expect(page).toHaveURL(`${originFor("dc")}/admin`);
-  await expect(page.locator("text=global@example.com")).toBeVisible();
+  await expect(accountMenu(page)).toContainText("global@example.com");
 
   // The session it established is the chapter's own, not the accounts host's.
   expect(await sessionCookies(context, "dc")).toHaveLength(1);

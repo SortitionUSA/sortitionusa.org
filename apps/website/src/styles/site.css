@@ -25,18 +25,18 @@
     gap: var(--space-3);
   }
 
-  .person {
+  .profile {
     display: flex;
     gap: var(--space-5);
     margin-block: var(--space-5);
   }
-  .person h3 {
+  .profile h3 {
     margin: 0;
   }
-  .person h3 + p {
+  .profile h3 + p {
     margin-top: var(--space-2);
   }
-  .person .role {
+  .profile .role {
     margin: var(--space-1) 0 0;
     font-weight: 700;
   }
@@ -232,7 +232,7 @@
   }
 
   @media (max-width: 40rem) {
-    .person {
+    .profile {
       flex-direction: column;
       gap: var(--space-3);
     }
@@ -409,13 +409,13 @@
      once past it, so the entry is a block with its photo set in the space at its start, not a
      row (which would stay narrow its whole height). 10rem is a large portrait's size. */
   @media (width > 40rem) {
-    .lotty-aside ~ .person:first-of-type {
+    .lotty-aside ~ .profile:first-of-type {
       display: block;
       position: relative;
       min-height: 10rem;
       padding-inline-start: calc(10rem + var(--space-5));
     }
-    .lotty-aside ~ .person:first-of-type > .portrait {
+    .lotty-aside ~ .profile:first-of-type > .portrait {
       position: absolute;
       inset-block-start: 0;
       inset-inline-start: 0;
@@ -465,7 +465,7 @@
       align-items: flex-start;
     }
     /* Only the heading beside it: a narrow screen has no room for more. */
-    .lotty-aside ~ .person {
+    .lotty-aside ~ .profile {
       clear: both;
     }
   }

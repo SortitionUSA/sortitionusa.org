@@ -1,14 +1,12 @@
 ---
 import Header from "./Header.astro";
-import Button from "../../components/Button.astro";
-import Link from "../../components/Link.astro";
+import AccountMenu from "../../components/AccountMenu.astro";
 import NavMenu, { type NavItem } from "../../components/NavMenu.astro";
-import Person from "../../components/Person.astro";
 
 /**
  * The bar above an admin screen, in the website's style: the site's name
  * leading back to its home, the admin sections, and the account they
- * are signed in as. Admin screens have no footer — nobody arrives at one from
+ * are signed in as, an <AccountMenu> holding their account page and Log out. Admin screens have no footer — nobody arrives at one from
  * the marketing site.
  */
 interface Props {
@@ -44,31 +42,25 @@ const {
 
 <Header skin={skin} home={home} homeLabel="Sortition USA" title={site} titleHref={siteHref}>
   <NavMenu label={label} items={items} direction="row" />
-  <div class="admin-user">
-    {account && <span>{account.email}</span>}
-    <Link href={accountHref}>
-      {account ? <Person {...account.person} label="Your account" /> : "Your account"}
-    </Link>
-    <form method="post" action={logoutAction}>
-      <Button type="submit" variant="secondary">Log out</Button>
-    </form>
-  </div>
+  <AccountMenu
+    account={account}
+    accountHref={accountHref}
+    logoutAction={logoutAction}
+    class="admin-account"
+  />
 </Header>
 
 <style>
-  .admin-user {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
+  /* The trigger is in the band's colors; its panel keeps its own. */
+  :global(.admin-account) {
     font-size: var(--font-size-sm);
   }
-
-  .admin-user a {
+  :global(a.admin-account),
+  :global(.admin-account > summary) {
     color: var(--color-chrome-text);
   }
-
-  form {
-    margin: 0;
+  :global(a.admin-account:hover),
+  :global(.admin-account > summary:hover) {
+    color: var(--color-accent-light);
   }
 </style>

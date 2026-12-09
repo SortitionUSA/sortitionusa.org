@@ -195,12 +195,6 @@
   .chapter:not(:target) {
     display: none;
   }
-  /* Each chapter in a section on a ground of its own, so a state's chapters read apart. */
-  .chapter-entry {
-    padding: var(--space-3);
-    border-radius: var(--radius);
-    background: var(--color-background-alt);
-  }
   .chapter-entry + .chapter-entry {
     margin-block-start: var(--space-3);
   }
@@ -224,6 +218,36 @@
   .chapter-heading + p {
     margin-block-start: var(--space-1);
   }
+  /* Paging through a state's chapters (ChapterDirectory): a dot for each, the one shown filled,
+     between its arrows. */
+  .chapter-pager:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-4);
+  }
+  .chapter-pager ul {
+    display: flex;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chapter-pager-dot {
+    display: block;
+    width: 0.75rem;
+    height: 0.75rem;
+    padding: 0;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 50%;
+    background: var(--color-surface);
+    cursor: pointer;
+  }
+  .chapter-pager-dot[aria-current="true"] {
+    border-color: var(--color-text);
+    background: var(--color-text);
+  }
   .chapter-close {
     position: absolute;
     top: var(--space-2);
@@ -239,10 +263,8 @@
   }
 
   /* The map with the list of chapters beside it, given the room (ChapterDirectory), the tools
-     above the list. Where a state's section covers the list (`sections`, the visitor's), the
-     panel is no taller than the map: a height of its own of nothing, so the map alone sets the
-     rows, which the panel grows to fill, scrolling what runs past. The global admin's chapters
-     open as dialogs instead, so its list runs its full length. */
+     above the list. A state's section runs its full length, as the list does, a state with
+     several chapters showing one at a time. */
   @media (width > 60rem) {
     .chapter-directory {
       display: grid;
@@ -262,11 +284,6 @@
       grid-column: 2;
       grid-row: 2;
       margin-block: 0;
-    }
-    .chapter-directory.sections .chapter-panel {
-      height: 0;
-      min-height: 100%;
-      overflow-y: auto;
     }
     .chapter-directory-tools + .chapter-panel {
       margin-top: var(--space-3);

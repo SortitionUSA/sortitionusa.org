@@ -71,7 +71,6 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
 
 <Admin title="Members">
   <Heading level={1}>Members</Heading>
-  <p>Everyone who belongs to Sortition USA, newest first. Every chapter member is one.</p>
 
   {actionError && <FormError>{actionError.message}</FormError>}
   {revoked && <p role="status">Membership revoked, and the address blocked.</p>}
@@ -142,7 +141,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
     listed.members.length === 0 ? (
       <p>{search ? "No members match that search." : "No members yet."}</p>
     ) : (
-      <Table>
+      <Table align="middle">
         <thead>
           <tr>
             <th>Name</th>
@@ -204,15 +203,11 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
 
   <section style="margin-top: var(--space-5);">
     <Heading level={2}>Blocked addresses</Heading>
-    <p>
-      Addresses whose membership was revoked, each with every +tag of the same inbox. Unblocking lets the
-      address sign up again; it restores nothing.
-    </p>
     {
       blocks.length === 0 ? (
         <p>No addresses are blocked.</p>
       ) : (
-        <Table>
+        <Table align="middle">
           <thead>
             <tr>
               <th>Name</th>

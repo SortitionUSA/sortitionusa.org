@@ -3,19 +3,24 @@
  * A table of data. On a narrow screen it scrolls sideways inside its own box
  * rather than widening the page. Cells take hairlines between rows and none
  * between columns; a header row is set like a heading.
+ *
+ * A row's cells line up along their tops, unless `align="middle"`: for rows
+ * with one cell taller than the rest, a portrait beside a name, say, which the
+ * others read best beside the middle of.
  */
 interface Props {
   caption?: string;
+  align?: "top" | "middle";
   class?: string;
   /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
   [key: string]: unknown;
 }
 
-const { caption, class: className, ...rest } = Astro.props;
+const { caption, align = "top", class: className, ...rest } = Astro.props;
 ---
 
 <div class="table-scroll" {...rest}>
-  <table class:list={["table", className]}>
+  <table class:list={["table", { middle: align === "middle" }, className]}>
     {caption && <caption>{caption}</caption>}
     <slot />
   </table>
@@ -44,6 +49,10 @@ const { caption, class: className, ...rest } = Astro.props;
     border-bottom: 1px solid var(--color-border);
     text-align: left;
     vertical-align: top;
+  }
+
+  .table.middle :global(td) {
+    vertical-align: middle;
   }
 
   .table :global(th) {

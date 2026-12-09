@@ -9,6 +9,9 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Grid from "@sortitionusa/astro/components/Grid.astro";
+import FlyerDot from "../assets/dots/flyer.svg";
 const stateName = (code: string) => STATE_OUTLINES.find((state) => state.code === code)?.name;
 
 // On request, so the map shows what the chapter sites have saved — an import included — without
@@ -33,98 +36,185 @@ const listed = [
   ),
   ...unplaced.map((chapter) => ({ chapter, href: `#chapter-${chapter.slug}`, label: null, above: null })),
 ];
+
+const MEETING = "https://calendly.com/leonorasc/meeting";
+
+// The sponsorship page's levels and where a chapter's sponsorship goes, as it publishes them.
+const sponsorships = [
+  { name: "Chapter share", amount: "$42/month", description: "Go in with others on a chapter sponsorship." },
+  { name: "Full sponsorship", amount: "$5,000", description: "Funds a chapter for a full year." },
+  {
+    name: "Launch a new chapter",
+    amount: "$10,000",
+    description:
+      "Recruits and trains founding leaders in a state without a chapter, and funds their first year.",
+  },
+  {
+    name: "National sponsor",
+    amount: "$25,000",
+    description: "Supports our national volunteer teams, like our social media and constitutional teams.",
+  },
+];
+const split = [
+  { amount: "$2,500", share: "50%", label: "chapter events and outreach" },
+  { amount: "$1,500", share: "30%", label: "leadership training" },
+  { amount: "$1,000", share: "20%", label: "insurance, compliance and admin" },
+];
 ---
 
-<Base title="Chapters | Sortition USA">
-  <Heading level={1}>Chapters</Heading>
-  <p>Select a state to see its chapter.</p>
+<Base title="Chapters | Sortition USA" bands>
+  <Band width="wide">
+    <Heading level={1}>Chapters</Heading>
+    <p>Select a state to see its chapter.</p>
 
-  <!-- Sections show when targeted, from the map or from the list of chapters under it, and cover
+    <!-- Sections show when targeted, from the map or from the list of chapters under it, and cover
        the list until closed. -->
-  <ChapterMap byState={byState} />
+    <ChapterMap byState={byState} />
 
-  <div class="chapter-panel" id="chapters">
-    <ul class="chapter-list">
+    <div class="chapter-panel" id="chapters">
+      <ul class="chapter-list">
+        {
+          listed.map(({ chapter, href, label, above }) => (
+            <li>
+              <Link href={href}>
+                {above && <small>{above}</small>}
+                <span>{label ?? chapter.name}</span>
+                <span class="level" style={levelDot(chapter.level)}>
+                  {chapter.level}
+                  <i />
+                </span>
+              </Link>
+            </li>
+          ))
+        }
+      </ul>
+
       {
-        listed.map(({ chapter, href, label, above }) => (
-          <li>
-            <Link href={href}>
-              {above && <small>{above}</small>}
-              <span>{label ?? chapter.name}</span>
-              <span class="level" style={levelDot(chapter.level)}>
-                {chapter.level}
-                <i />
-              </span>
+        [
+          ...[...byState].map(([state, list]) => ({ id: state, list })),
+          ...unplaced.map((chapter) => ({ id: `chapter-${chapter.slug}`, list: [chapter] })),
+        ].map(({ id, list }) => (
+          <Card class="chapter" id={id} tabindex="-1">
+            {/* Back to the list: targeting the panel untargets every section. */}
+            <Link href="#chapters" class="chapter-close" aria-label="Close">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6 L18 18 M18 6 L6 18" />
+              </svg>
             </Link>
+            {list.map(({ name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
+              <Fragment>
+                <div class="chapter-heading">
+                  {/* A state chapter is known by its state. */}
+                  <Heading level={2}>{scope === "state" ? (stateName(state) ?? name) : name}</Heading>
+                  <span class="level" style={levelDot(level)}>
+                    {level}
+                    <i />
+                  </span>
+                </div>
+                {scope === "local" && <p>{`Local chapter${locality ? ` · ${locality}` : ""}`}</p>}
+                {goal && <Heading level={3}>Current goal</Heading>}
+                {goal && <p>{goal}</p>}
+                {cochairs.length > 0 && <Heading level={3}>Co-chairs</Heading>}
+                {cochairs.length > 0 && (
+                  <ul class="cochairs">
+                    {cochairs.map(({ name, photo }) => (
+                      <li>
+                        <Portrait name={name} photo={photo} size="small" />
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Heading level={3}>Get involved</Heading>
+                {membersOnly && <p>This chapter shares its details with members only.</p>}
+                <p class="chapter-actions">
+                  <Button href={site}>Visit</Button>
+                  {/* Not for a local partner, which is its own organization. */}
+                  {level !== "Local Partner" && (
+                    <Button href="#sponsor" variant="secondary">
+                      Sponsor
+                    </Button>
+                  )}
+                </p>
+                {links.length > 0 && (
+                  <p>
+                    {links.map(({ label, url }, i) => (
+                      <>
+                        {i > 0 && " · "}
+                        <Link href={url}>{label}</Link>
+                      </>
+                    ))}
+                  </p>
+                )}
+              </Fragment>
+            ))}
+          </Card>
+        ))
+      }
+    </div>
+  </Band>
+
+  {/* Copied from the Squarespace site's sponsorship page (sortitionusa.org/sponsorchapter). */}
+  <Band id="sponsor" width="wide">
+    <Heading level={2}>Sponsor a Sortition chapter</Heading>
+    <p>
+      Our volunteer chapters organize, advocate for sortition, and make citizens' assemblies happen. In Los
+      Angeles, our chapter's small pilot assemblies led to major assemblies and made them a lasting part of
+      how Culver City governs.
+    </p>
+    <p>
+      Sponsorships fund a chapter's events and outreach, our leadership training, and the insurance and
+      compliance that keep every chapter running.
+    </p>
+
+    <Heading level={3}>Choose a sponsorship</Heading>
+    <Grid min="12rem" class="sponsorships">
+      {
+        sponsorships.map(({ name, amount, description }) => (
+          <Card>
+            <p class="eyebrow">{name}</p>
+            <p class="sponsorship-amount">{amount}</p>
+            <p>{description}</p>
+          </Card>
+        ))
+      }
+    </Grid>
+
+    <Heading level={3}>Where a chapter sponsorship goes: $5,000 a year</Heading>
+    <ul class="sponsorship-split">
+      {
+        split.map(({ label, amount, share }) => (
+          <li>
+            <strong>{amount}</strong> <span class="share">{share} of the total</span> {label}
           </li>
         ))
       }
     </ul>
+    <p>
+      Any chapter funds that go unused return to a shared pool for local chapter projects and leadership
+      training.
+    </p>
 
-    {
-      [
-        ...[...byState].map(([state, list]) => ({ id: state, list })),
-        ...unplaced.map((chapter) => ({ id: `chapter-${chapter.slug}`, list: [chapter] })),
-      ].map(({ id, list }) => (
-        <Card class="chapter" id={id} tabindex="-1">
-          {/* Back to the list: targeting the panel untargets every section. */}
-          <Link href="#chapters" class="chapter-close" aria-label="Close">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 6 L18 18 M18 6 L6 18" />
-            </svg>
-          </Link>
-          {list.map(({ name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
-            <Fragment>
-              <div class="chapter-heading">
-                {/* A state chapter is known by its state. */}
-                <Heading level={2}>{scope === "state" ? (stateName(state) ?? name) : name}</Heading>
-                <span class="level" style={levelDot(level)}>
-                  {level}
-                  <i />
-                </span>
-              </div>
-              {scope === "local" && <p>{`Local chapter${locality ? ` · ${locality}` : ""}`}</p>}
-              {goal && <Heading level={3}>Current goal</Heading>}
-              {goal && <p>{goal}</p>}
-              {cochairs.length > 0 && <Heading level={3}>Co-chairs</Heading>}
-              {cochairs.length > 0 && (
-                <ul class="cochairs">
-                  {cochairs.map(({ name, photo }) => (
-                    <li>
-                      <Portrait name={name} photo={photo} size="small" />
-                      {name}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <Heading level={3}>Get involved</Heading>
-              {membersOnly && <p>This chapter shares its details with members only.</p>}
-              <p>
-                <Link href={site}>Visit the chapter's site</Link>
-                {links.map(({ label, url }) => (
-                  <>
-                    {" · "}
-                    <Link href={url}>{label}</Link>
-                  </>
-                ))}
-              </p>
-              {level !== "Local Partner" && (
-                <p>
-                  <Button href={`/donate?${new URLSearchParams({ chapter: name })}`}>Sponsor {name}</Button>
-                </p>
-              )}
-            </Fragment>
-          ))}
-        </Card>
-      ))
-    }
-  </div>
+    <Heading level={3}>Let's talk about sponsoring</Heading>
+    <p class="chapter-actions">
+      <Button href={MEETING}>Book a meeting</Button>
+      <Button href="/donate" variant="secondary">Make your gift</Button>
+    </p>
+    <p class="sponsorship-fine">
+      Sortition USA is a 501(c)(3) nonprofit. Gifts are tax-deductible to the extent allowed by law.
+    </p>
+  </Band>
 
-  <section>
-    <Heading level={2}>No chapter near me!</Heading>
-    <p>Would you like to help start one?</p>
-    <p><Button href="https://calendly.com/leonorasc/meeting">Book a meeting</Button></p>
-  </section>
+  <Band>
+    <div class="lotty-intro">
+      <FlyerDot />
+      <div>
+        <Heading level={2}>No chapter near me!</Heading>
+        <p>Would you like to help start one?</p>
+        <p><Button href={MEETING}>Book a meeting</Button></p>
+      </div>
+    </div>
+  </Band>
 </Base>
 
 <script is:inline>

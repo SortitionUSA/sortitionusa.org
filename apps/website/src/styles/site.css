@@ -231,6 +231,32 @@
     stroke-linecap: round;
   }
 
+  /* A chapter's buttons, or the sponsorship section's, in a row that wraps. */
+  .chapter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* The sponsorship section's levels: each card's name, then its amount large. */
+  .sponsorships .card p {
+    margin-block: 0;
+  }
+  .sponsorship-amount {
+    font-family: var(--font-head);
+    font-size: var(--font-size-h3);
+    color: var(--color-heading);
+  }
+  .sponsorship-split {
+    padding: 0;
+    list-style: none;
+  }
+  .sponsorship-split .share,
+  .sponsorship-fine {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
   @media (max-width: 40rem) {
     .person {
       flex-direction: column;

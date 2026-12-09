@@ -7,7 +7,7 @@ import {
   skinNamed,
   tokens,
 } from "@sortitionusa/astro/skins/index";
-import { chaptersByState, getChapters, levels, stateLevel } from "../lib/chapters";
+import { chaptersByState, getChapters, levelGroup, stateLevel } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
 import { MAP_VIEWBOX, STATE_OUTLINES } from "../lib/statePaths";
 
@@ -35,8 +35,9 @@ export const GET: APIRoute = async () => {
   const states = STATE_OUTLINES.map((state) => {
     const list = byState.get(state.code);
     const level = list && stateLevel(list);
+    const group = level && levelGroup(level);
     const fill = level
-      ? `fill="${refValue(skin, [levels.indexOf(level) + 1, "dark"])}" fill-opacity="${faded}"`
+      ? `fill="${refValue(skin, group ? [group, "dark"] : "graphite")}" fill-opacity="${faded}"`
       : `fill="${white}"`;
     const d = state.d.replace(/-?\d+\.\d+/g, (n) => String(Math.round(Number(n))));
     return { level, path: `<path ${fill} d="${d}"/>` };

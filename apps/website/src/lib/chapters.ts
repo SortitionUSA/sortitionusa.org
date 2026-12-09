@@ -162,10 +162,19 @@ export function chapterFromRow(row: ChapterRow): Chapter {
   };
 }
 
+// A level's color group, in the legend's order from group 2: never group 1, the primary, which is
+// for what a visitor presses. A level past group 5 — a chapter not yet assessed — has none.
+export function levelGroup(level: Level): number | null {
+  const group = levels.indexOf(level) + 2;
+  return group <= 5 ? group : null;
+}
+
 // A level's colors, from the skin, as a style attribute: its color group's dark shade as --dot,
-// its faded version as --dot-faded, and the base shade as --dot-hover.
+// its faded version as --dot-faded, and the base shade as --dot-hover; grays for a level with no
+// group.
 export function levelDot(level: Level): string {
-  const group = levels.indexOf(level) + 1;
+  const group = levelGroup(level);
+  if (group === null) return "--dot: var(--graphite); --dot-faded: var(--silver); --dot-hover: var(--stone)";
   return `--dot: var(--color-${group}-dark); --dot-faded: var(--color-${group}-dark-faded); --dot-hover: var(--color-${group})`;
 }
 

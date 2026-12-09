@@ -140,7 +140,8 @@ describe("what the router asks the branch's version for", () => {
 
   it("asks for nothing for www when its config names no website Worker", async () => {
     vi.stubGlobal("fetch", () => Promise.reject(new Error("asked")));
-    const { PREVIEW_WEBSITE_WORKER_NAME: _, ...older } = ENV;
+    const older: Partial<typeof ENV> = { ...ENV };
+    delete older.PREVIEW_WEBSITE_WORKER_NAME;
     const request = new Request(`https://pr42--www.${ZONE}/`, { headers: { host: `pr42--www.${ZONE}` } });
 
     expect((await router.fetch(request, older as typeof ENV)).status).toBe(404);

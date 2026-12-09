@@ -11,7 +11,6 @@ import {
   checkoutParams,
   readPledge,
   savePledge,
-  setCheckoutSession,
   type Pledge,
   type PledgeField,
 } from "../lib/donation";
@@ -31,9 +30,12 @@ export const prerender = false;
 const secrets = env as { STRIPE_SECRET_KEY?: string; TURNSTILE_SECRET_KEY?: string };
 
 const thanks = Astro.url.searchParams.has("thanks");
-const chapters = (await getChapters(readLiveDatabase))
-  .filter((chapter) => chapter.level !== "Local Partner")
-  .sort((a, b) => a.name.localeCompare(b.name));
+// The thanks page shows no form, so it reads no chapters.
+const chapters = thanks
+  ? []
+  : (await getChapters(readLiveDatabase))
+      .filter((chapter) => chapter.level !== "Local Partner")
+      .sort((a, b) => a.name.localeCompare(b.name));
 
 let values: Pledge = { ...EMPTY_PLEDGE };
 let errors: Partial<Record<PledgeField, string>> = {};
@@ -63,9 +65,7 @@ if (Astro.request.method === "POST") {
       const session = await createCheckoutSession(
         secrets.STRIPE_SECRET_KEY,
         checkoutParams(id, values, cents, Astro.url.origin, chapterName),
-        `pledge-${id}`,
       );
-      await setCheckoutSession(env.DB, id, session.id);
       return Astro.redirect(session.url, 303);
     } catch (error) {
       console.error("Couldn't start paying a pledge", error);

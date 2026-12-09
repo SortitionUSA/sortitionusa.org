@@ -16,7 +16,7 @@
 -- trimmed; what reads it renders text, never markup.
 --
 -- What Stripe says fills in the rest. `checkout_session_id` is the Checkout
--- Session the donor was sent to; `subscription_id` a monthly gift's
+-- Session the donor completed; `subscription_id` a monthly gift's
 -- subscription, once it starts; `email` and `name` what the donor paid with.
 --
 -- `donation_payments` is one row per payment Stripe confirms: a one-time

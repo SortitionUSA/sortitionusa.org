@@ -8,21 +8,16 @@ export interface CheckoutSessionCreated {
   url: string;
 }
 
-/**
- * Creates a Checkout Session from `params`, as Stripe's API takes them. `idempotencyKey` makes a
- * retried request return the session the first one made.
- */
+/** Creates a Checkout Session from `params`, as Stripe's API takes them. */
 export async function createCheckoutSession(
   secretKey: string,
   params: Record<string, string>,
-  idempotencyKey: string,
 ): Promise<CheckoutSessionCreated> {
   const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${secretKey}`,
       "Content-Type": "application/x-www-form-urlencoded",
-      "Idempotency-Key": idempotencyKey,
     },
     body: new URLSearchParams(params),
     signal: AbortSignal.timeout(10_000),
@@ -35,16 +30,10 @@ export async function createCheckoutSession(
 // request older than this is refused.
 const TOLERANCE = 300;
 
-const hex = (bytes: ArrayBuffer) =>
-  [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-
-// Compares two strings in time that doesn't depend on where they differ.
-function sameText(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let difference = 0;
-  for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return difference === 0;
-}
+// A signature's bytes, from the hex Stripe writes it in, or null if it isn't an HMAC-SHA256's 64
+// hex digits.
+const signatureBytes = (hex: string): Uint8Array | null =>
+  /^[0-9a-f]{64}$/i.test(hex) ? Uint8Array.from(hex.match(/../g)!, (pair) => parseInt(pair, 16)) : null;
 
 /**
  * Whether a webhook's body was signed by Stripe with the endpoint's secret, recently: its
@@ -69,8 +58,13 @@ export async function verifyStripeSignature(
     encoder.encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
-    ["sign"],
+    ["verify"],
   );
-  const expected = hex(await crypto.subtle.sign("HMAC", key, encoder.encode(`${time}.${payload}`)));
-  return signatures.some((signature) => sameText(signature, expected));
+  const data = encoder.encode(`${time}.${payload}`);
+  // verify() compares in time that doesn't depend on where a signature differs.
+  for (const signature of signatures) {
+    const bytes = signatureBytes(signature);
+    if (bytes && (await crypto.subtle.verify("HMAC", key, bytes, data))) return true;
+  }
+  return false;
 }

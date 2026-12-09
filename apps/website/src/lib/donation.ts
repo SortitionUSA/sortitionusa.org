@@ -94,9 +94,11 @@ export function readPledge(
 
   let cents = Number(amount) * 100;
   if (amount === "other") {
-    cents = parseDollars(values.otherAmount) ?? 0;
+    const parsed = parseDollars(values.otherAmount);
+    cents = parsed ?? 0;
     if (!values.otherAmount) errors.otherAmount = "Enter an amount.";
-    else if (!cents && !errors.otherAmount) errors.otherAmount = "Enter an amount in dollars, like 50.";
+    else if (parsed === null && !errors.otherAmount)
+      errors.otherAmount = "Enter an amount in dollars, like 50.";
     else if (cents < MIN_AMOUNT * 100 || cents > MAX_AMOUNT * 100) {
       errors.otherAmount = `Enter an amount from $${MIN_AMOUNT} to $${MAX_AMOUNT.toLocaleString("en-US")}.`;
     }
@@ -166,14 +168,6 @@ export function checkoutParams(
   return params;
 }
 
-/** Records which Checkout Session a pledge was sent to. */
-export async function setCheckoutSession(db: D1Database, pledgeId: number, sessionId: string): Promise<void> {
-  await db
-    .prepare(`UPDATE donation_pledges SET checkout_session_id = ? WHERE id = ?`)
-    .bind(sessionId, pledgeId)
-    .run();
-}
-
 // The parts of Stripe's events this reads.
 interface Metadata {
   pledge_id?: string;
@@ -208,15 +202,14 @@ const pledgeOf = (metadata: Metadata | null | undefined): number | null => {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 };
 
-const recordPayment = (db: D1Database, pledgeId: number, stripeId: string, cents: number) =>
+const payment = (db: D1Database, pledgeId: number, stripeId: string, cents: number) =>
   db
     .prepare(
       `INSERT INTO donation_payments (pledge_id, stripe_id, amount_cents)
        SELECT id, ?, ? FROM donation_pledges WHERE id = ?
        ON CONFLICT (stripe_id) DO NOTHING`,
     )
-    .bind(stripeId, cents, pledgeId)
-    .run();
+    .bind(stripeId, cents, pledgeId);
 
 /**
  * Records what a Stripe event says of a pledge: who paid it, and each payment. Ignores events
@@ -230,7 +223,7 @@ export async function recordStripeEvent(db: D1Database, event: StripeEvent): Pro
     const session = event.data.object as CheckoutSession;
     const pledgeId = pledgeOf(session.metadata);
     if (pledgeId === null) return;
-    await db
+    const paidBy = db
       .prepare(
         `UPDATE donation_pledges
          SET checkout_session_id = ?, subscription_id = COALESCE(?, subscription_id),
@@ -243,18 +236,20 @@ export async function recordStripeEvent(db: D1Database, event: StripeEvent): Pro
         session.customer_details?.email ?? null,
         session.customer_details?.name ?? null,
         pledgeId,
-      )
-      .run();
-    // A monthly gift's payments, the first included, come as its invoices, below.
+      );
+    // A monthly gift's payments, the first included, come as its invoices, below. Both writes
+    // go in one batch, which D1 runs as one transaction.
+    const statements = [paidBy];
     if (session.mode === "payment" && session.payment_status === "paid" && session.payment_intent) {
-      await recordPayment(db, pledgeId, session.payment_intent, session.amount_total ?? 0);
+      statements.push(payment(db, pledgeId, session.payment_intent, session.amount_total ?? 0));
     }
+    await db.batch(statements);
   } else if (event.type === "invoice.paid") {
     const invoice = event.data.object as Invoice;
     const pledgeId = pledgeOf(
       invoice.parent?.subscription_details?.metadata ?? invoice.subscription_details?.metadata,
     );
     if (pledgeId === null) return;
-    await recordPayment(db, pledgeId, invoice.id, invoice.amount_paid);
+    await payment(db, pledgeId, invoice.id, invoice.amount_paid).run();
   }
 }

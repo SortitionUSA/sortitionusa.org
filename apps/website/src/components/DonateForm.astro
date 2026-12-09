@@ -1,8 +1,8 @@
 ---
 // The donation form, which src/pages/donate.astro reads when it's sent (src/lib/donation.ts):
 // what the gift is for and how it's listed, and the amount, any within limits, and how often.
-// Each step's follow-up fields show only for the choice they belong to; without a script they
-// all show, and what the choices leave out is ignored.
+// Each step's follow-up fields show only for the choice they belong to, by CSS alone; what the
+// choices leave out is ignored.
 import type { Chapter } from "../lib/chapters";
 import {
   AMOUNTS,
@@ -400,6 +400,14 @@ const tokens = [
     display: none;
   }
 
+  /* A follow-up field, while its choice isn't made. */
+  .donate-form:not(:has([name="fund"][value="chapter"]:checked)) [data-show="fund=chapter"],
+  .donate-form:not(:has([name="listing"][value="named"]:checked)) [data-show="listing=named"],
+  .donate-form:not(:has([name="listing"][value="tribute"]:checked)) [data-show="listing=tribute"],
+  .donate-form:not(:has([name="amount"][value="other"]:checked)) [data-show="amount=other"] {
+    display: none;
+  }
+
   .donate-submit {
     display: block;
     margin: 3rem auto 2rem;
@@ -427,18 +435,3 @@ const tokens = [
     font-size: 0.875rem;
   }
 </style>
-
-<script is:inline>
-  (function () {
-    const form = document.querySelector(".donate-form");
-    // Show each step's follow-up fields only for the choice they belong to.
-    function sync() {
-      form.querySelectorAll("[data-show]").forEach(function (el) {
-        const rule = el.getAttribute("data-show").split("=");
-        el.hidden = form.elements[rule[0]].value !== rule[1];
-      });
-    }
-    form.addEventListener("change", sync);
-    sync();
-  })();
-</script>

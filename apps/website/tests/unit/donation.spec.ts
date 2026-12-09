@@ -138,18 +138,26 @@ describe("checkoutParams", () => {
   });
 });
 
-// A stand-in for D1 that records each statement and what was bound to it.
+// A stand-in for D1 that records each statement run, alone or in a batch, and what was bound to it.
 function database() {
   const statements: { sql: string; values: unknown[] }[] = [];
   const db = {
     prepare: (sql: string) => ({
-      bind: (...values: unknown[]) => ({
-        run: async () => {
-          statements.push({ sql, values });
-          return {};
-        },
-      }),
+      bind: (...values: unknown[]) => {
+        const statement = { sql, values };
+        return {
+          statement,
+          run: async () => {
+            statements.push(statement);
+            return {};
+          },
+        };
+      },
     }),
+    batch: async (batched: { statement: { sql: string; values: unknown[] } }[]) => {
+      statements.push(...batched.map(({ statement }) => statement));
+      return [];
+    },
   } as unknown as D1Database;
   return { db, statements };
 }

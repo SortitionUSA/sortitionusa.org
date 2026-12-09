@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-3)" viewBox="52 60 160 154" aria-hidden="true">
   <path class="line" stroke-width="2.6" d="M150 206 C 160 199, 180 199, 192 206"></path>
   <path class="line" stroke-width="3" d="M171 70 V 204"></path>
-  <path class="body" style="--lotty-color: var(--color-5)" d="M172 71 C 184 66, 194 78, 208 72 L 206 94 C 194 100, 184 88, 172 93 Z"></path>
+  <path class="prop" d="M172 71 C 184 66, 194 78, 208 72 L 206 94 C 194 100, 184 88, 172 93 Z"></path>
   <path
     class="line"
     stroke-width="2.6"

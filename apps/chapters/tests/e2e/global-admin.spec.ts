@@ -103,6 +103,11 @@ test("a global admin can rename a chapter, and its site follows", async ({ brows
   // The field takes the name's place, focused, and Cancel puts the name back.
   await expect(card.locator("summary")).toBeHidden();
   await expect(card.locator('input[name="displayName"]')).toBeFocused();
+  expect(
+    await card
+      .locator('input[name="displayName"]')
+      .evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]),
+  ).toEqual([0, "Austin Chpater".length]);
   await card.getByRole("link", { name: "Cancel" }).click();
   await expect(card.locator('input[name="displayName"]')).toBeHidden();
   await expect(card.locator("summary")).toBeFocused();

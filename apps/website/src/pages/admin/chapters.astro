@@ -151,13 +151,12 @@ const actionError =
             </p>
             <div class="chapter-actions">
               {chapter.status === "active" && (
-                <p>
+                <>
                   <Link href={chapterOrigin(chapter.slug)} external>
                     {"Visit"}
                   </Link>
-                  {" · "}
                   <Link href={`${accountsOrigin()}/api/handoff/${chapter.id}`}>Manage</Link>
-                </p>
+                </>
               )}
               <form
                 method="POST"
@@ -243,10 +242,6 @@ const actionError =
     gap: var(--space-3);
   }
 
-  .chapter-actions p {
-    margin: 0;
-  }
-
   .chapter-actions form {
     margin-inline-start: auto;
   }
@@ -287,10 +282,11 @@ const actionError =
 
 <script>
   // The pencil disappears as it's pressed, which would drop keyboard focus at the top of the page:
-  // opening moves it into the field instead, and Cancel closes in place and hands it back.
+  // opening moves it into the field instead, the name selected to type over, and Cancel closes in
+  // place and hands it back.
   for (const details of document.querySelectorAll<HTMLDetailsElement>(".chapter-name")) {
     details.addEventListener("toggle", () => {
-      if (details.open) details.querySelector<HTMLInputElement>("input:not([type=hidden])")?.focus();
+      if (details.open) details.querySelector<HTMLInputElement>("input:not([type=hidden])")?.select();
     });
     details.querySelector(".cancel-rename")?.addEventListener("click", (event) => {
       event.preventDefault();

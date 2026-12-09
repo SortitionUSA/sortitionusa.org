@@ -8,12 +8,14 @@ import Card from "@sortitionusa/astro/components/Card.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { listChapters } from "@sortitionusa/accounts/db/chapters";
+import { IMPORT_COLUMNS } from "@sortitionusa/accounts/chapters/csvImport";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 
 export const prerender = false;
 
@@ -28,74 +30,92 @@ const rootDomain = env.ROOT_DOMAIN;
 // being rendered and the rename being submitted. Astro re-renders this page on
 // a failed action rather than redirecting, so without reading the result the
 // form simply comes back looking unchanged and the reason is never shown.
+// Adding and importing are in dialogs, which open again with their own refusal.
 const imported = Astro.getActionResult(actions.globalAdmin.importChapters);
-const actionError =
-  Astro.getActionResult(actions.globalAdmin.addChapter)?.error ??
-  Astro.getActionResult(actions.globalAdmin.renameChapter)?.error ??
-  imported?.error;
+const addError = Astro.getActionResult(actions.globalAdmin.addChapter)?.error;
+const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.error;
 ---
 
 <Admin title="Chapters">
   <Heading level={1}>Chapters</Heading>
 
-  {actionError && <FormError>{actionError.message}</FormError>}
+  {renameError && <FormError>{renameError.message}</FormError>}
 
-  <section style="margin-bottom: var(--space-5);">
-    <Heading level={2}>Add a chapter</Heading>
-    <form method="POST" action={actions.globalAdmin.addChapter}>
-      <FieldRow>
-        <Field label="Subdomain" for="slug">
-          <div class="subdomain">
-            <TextInput id="slug" name="slug" placeholder="dc" required pattern="[a-z][a-z0-9-]{1,30}" />
-            <span class="subdomain-suffix">.{rootDomain}</span>
-          </div>
-        </Field>
-        <Field label="Display name" for="displayName">
-          <TextInput id="displayName" name="displayName" placeholder="DC Chapter" required />
-        </Field>
-        <Button type="submit">Add</Button>
-      </FieldRow>
-    </form>
-  </section>
+  <div class="chapter-tools">
+    <Button variant="secondary" commandfor="add-chapter" command="show-modal">Add a chapter</Button>
+    <Button variant="secondary" commandfor="import-chapters" command="show-modal">Import CSV</Button>
+  </div>
 
-  <section style="margin-bottom: var(--space-5);">
-    <Heading level={2}>Import from a spreadsheet</Heading>
-    {
-      imported?.data && (
-        <div role="status" class="import-result">
-          <p>
-            {imported.data.created.length > 0 && `Added ${imported.data.created.join(", ")}. `}
-            {imported.data.updated.length > 0 && `Updated ${imported.data.updated.join(", ")}.`}
-          </p>
-          {imported.data.warnings.length > 0 && (
-            <ul>
-              {imported.data.warnings.map((warning) => (
-                <li>{warning}</li>
-              ))}
-            </ul>
-          )}
+  {
+    imported?.data && (
+      <div role="status" class="import-result">
+        <p>
+          {imported.data.created.length > 0 && `Added ${imported.data.created.join(", ")}. `}
+          {imported.data.updated.length > 0 && `Updated ${imported.data.updated.join(", ")}.`}
+        </p>
+        {imported.data.warnings.length > 0 && (
+          <ul>
+            {imported.data.warnings.map((warning) => (
+              <li>{warning}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )
+  }
+
+  <Dialog id="add-chapter" title="Add a chapter" open={Boolean(addError)}>
+    {addError && <FormError>{addError.message}</FormError>}
+    <form method="POST" action={actions.globalAdmin.addChapter} class="dialog-form">
+      <Field label="Subdomain" for="slug">
+        <div class="subdomain">
+          <TextInput id="slug" name="slug" placeholder="dc" required pattern="[a-z][a-z0-9-]{1,30}" />
+          <span class="subdomain-suffix">.{rootDomain}</span>
         </div>
-      )
-    }
-    <form method="POST" action={actions.globalAdmin.importChapters} enctype="multipart/form-data">
-      <FieldRow>
-        <Field label="CSV file" for="file">
-          <input
-            id="file"
-            name="file"
-            type="file"
-            accept=".csv,.tsv,text/csv,text/tab-separated-values"
-            required
-          />
-        </Field>
-        <Button type="submit">Import</Button>
-      </FieldRow>
+      </Field>
+      <Field label="Display name" for="displayName">
+        <TextInput id="displayName" name="displayName" placeholder="DC Chapter" required />
+      </Field>
+      <div class="form-actions">
+        <Button variant="secondary" commandfor="add-chapter" command="close">Cancel</Button>
+        <Button type="submit">Add</Button>
+      </div>
     </form>
-    <p class="hint">
-      <code>state_code</code>, <code>state_name</code>, <code>goal</code>, <code>cochairs</code>,
-      <code>platform</code>, <code>platform_url</code>, <code>chapter_level</code>
-    </p>
-  </section>
+  </Dialog>
+
+  <Dialog id="import-chapters" title="Import CSV" open={Boolean(imported?.error)}>
+    {imported?.error && <FormError>{imported.error.message}</FormError>}
+    <form
+      method="POST"
+      action={actions.globalAdmin.importChapters}
+      enctype="multipart/form-data"
+      class="dialog-form"
+    >
+      <Field label="CSV file" for="file">
+        <input
+          id="file"
+          name="file"
+          type="file"
+          accept=".csv,.tsv,text/csv,text/tab-separated-values"
+          required
+        />
+      </Field>
+      <p class="hint">
+        {
+          IMPORT_COLUMNS.map((column, i) => (
+            <>
+              {i > 0 && ", "}
+              <code>{column}</code>
+            </>
+          ))
+        }
+      </p>
+      <div class="form-actions">
+        <Button variant="secondary" commandfor="import-chapters" command="close">Cancel</Button>
+        <Button type="submit">Import</Button>
+      </div>
+    </form>
+  </Dialog>
 
   <section>
     <Heading level={2}>All chapters</Heading>
@@ -137,11 +157,11 @@ const actionError =
                     maxlength="200"
                   />
                 </Field>
-                <div class="rename-actions">
+                <div class="form-actions">
+                  <Button href="/admin/chapters" variant="secondary" class="cancel-rename">
+                    Cancel
+                  </Button>
                   <Button type="submit">Rename</Button>
-                  <Link href="/admin/chapters" class="cancel-rename">
-                    {"Cancel"}
-                  </Link>
                 </div>
               </form>
             </details>
@@ -239,7 +259,24 @@ const actionError =
     font-size: var(--font-size-sm);
   }
 
-  .rename-actions {
+  .chapter-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+  }
+
+  .dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .dialog-form .form-actions {
+    margin-top: 0;
+  }
+
+  .form-actions {
     display: flex;
     justify-content: flex-end;
     align-items: center;

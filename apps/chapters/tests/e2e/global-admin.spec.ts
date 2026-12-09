@@ -23,6 +23,7 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
   await loginAs(page, "global@example.com");
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.getByRole("button", { name: "Add a chapter" }).click();
   await page.fill("#slug", "boston");
   await page.fill("#displayName", "Boston Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
@@ -60,6 +61,7 @@ test("a global admin can import chapters from a spreadsheet", async ({ browser }
   await loginAs(page, "global@example.com");
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.getByRole("button", { name: "Import CSV" }).click();
   await page.setInputFiles("#file", {
     name: "chapters.csv",
     mimeType: "text/csv",
@@ -91,6 +93,7 @@ test("a global admin can rename a chapter, and its site follows", async ({ brows
   await loginAs(page, "global@example.com");
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.getByRole("button", { name: "Add a chapter" }).click();
   await page.fill("#slug", "austin");
   await page.fill("#displayName", "Austin Chpater");
   await page.click('button[type="submit"]:has-text("Add")');
@@ -145,6 +148,7 @@ test("a global admin can remove a chapter, taking its site offline", async ({ br
   await loginAs(page, "global@example.com");
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.getByRole("button", { name: "Add a chapter" }).click();
   await page.fill("#slug", "portland");
   await page.fill("#displayName", "Portland Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
@@ -170,6 +174,7 @@ test("an active chapter links to its site and to managing it; a removed one does
   await loginAs(page, "global@example.com");
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.getByRole("button", { name: "Add a chapter" }).click();
   await page.fill("#slug", "denver");
   await page.fill("#displayName", "Denver Chapter");
   await page.click('button[type="submit"]:has-text("Add")');

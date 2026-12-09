@@ -48,6 +48,17 @@ export type CsvImport =
 /** Big enough for every state many times over; anything larger isn't the sheet. */
 export const MAX_IMPORT_BYTES = 200_000;
 
+/** The columns a sheet may have, as the header row names them. */
+export const IMPORT_COLUMNS = [
+  "state_code",
+  "state_name",
+  "goal",
+  "cochairs",
+  "platform",
+  "platform_url",
+  "chapter_level",
+] as const;
+
 /**
  * Rows of fields. Quoted fields may hold the delimiter, newlines and doubled
  * quotes, as spreadsheets write them. Blank lines are dropped.

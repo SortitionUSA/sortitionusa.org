@@ -152,6 +152,7 @@ test("Chapters renders the chapter it just added", async ({ browser }) => {
   await loginAs(page, "global@example.com");
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.getByRole("button", { name: "Add a chapter" }).click();
   await page.fill("#slug", "sacramento");
   await page.fill("#displayName", "Sacramento Chapter");
   await page.click('button[type="submit"]:has-text("Add")');

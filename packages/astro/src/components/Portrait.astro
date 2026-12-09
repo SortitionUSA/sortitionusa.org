@@ -107,8 +107,14 @@ const hasSlot = Astro.slots.has("default");
     fill: currentColor;
   }
 
+  /* Sized on the element, not its ::before, so its line is the letters' own and not the
+     surrounding text's, whose baseline would sit them low; trimmed to the capitals, so the
+     flex centering above centers the letters themselves. */
+  .initials {
+    font-size: calc(var(--size) * 0.4);
+    text-box: trim-both cap alphabetic;
+  }
   .initials::before {
     content: attr(data-initials);
-    font-size: calc(var(--size) * 0.4);
   }
 </style>

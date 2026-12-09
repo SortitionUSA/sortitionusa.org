@@ -1,7 +1,8 @@
 // The invite page's work, apart from its page (src/pages/invite.astro): reading what was sent,
-// keeping who invited whom, and the link that opens the visitor's own email with the invite
-// written. The site sends no invite itself, so it never emails a stranger's words to a
-// stranger's list.
+// and the link that opens the visitor's own email with the invite written. The site sends no
+// invite itself, so it never emails a stranger's words to a stranger's list, and keeps nothing
+// of it: a count of each signed-in member's invites waits for the chapters app and this site to
+// be one, when the invite can see who is signed in.
 
 import { EMAIL_ADDRESS } from "./emailAddress.mjs";
 import { formText } from "./form";
@@ -89,14 +90,6 @@ export function readInvite(form: FormData): {
     errors.message = "Shorten the subject or message: it’s too long to send by email.";
   }
   return { values, emails, via, errors };
-}
-
-/** Keeps who invited whom. */
-export async function saveInvite(db: D1Database, name: string, emails: string[]): Promise<void> {
-  await db
-    .prepare(`INSERT INTO invites (sender_name, emails) VALUES (?, ?)`)
-    .bind(name, emails.join(", "))
-    .run();
 }
 
 // A query string with spaces as %20: an email app reads + as itself.

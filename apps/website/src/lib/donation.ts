@@ -1,7 +1,7 @@
 // The donation form's work, apart from its page (src/pages/donate.astro) and Stripe's webhook
 // (src/pages/donate/stripe-webhook.ts): reading what was sent, keeping it in the database, the
 // Stripe Checkout Session the donor pays through, and recording what Stripe says was paid
-// (packages/database, migration 0029; README.md, "The donation form").
+// (packages/database, migration 0028; README.md, "The donation form").
 
 import { formText } from "./form";
 

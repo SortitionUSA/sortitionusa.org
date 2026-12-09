@@ -138,7 +138,7 @@ const actionError = grantResult?.error ?? decideResult?.error;
 
   <section>
     <Heading level={2}>Current roles</Heading>
-    <Table>
+    <Table align="middle">
       <thead>
         <tr>
           <th>Person</th>
@@ -154,7 +154,7 @@ const actionError = grantResult?.error ?? decideResult?.error;
                 <Person {...personOf(grant)} label={memberLabel(grant, { withEmail: canSeeMemberEmails })} />
               </td>
               <td>{grant.role}</td>
-              <td>
+              <td class="row-action">
                 {canRevoke && (
                   <form method="POST" action={actions.roles.revoke}>
                     <input type="hidden" name="userId" value={grant.user_id} />

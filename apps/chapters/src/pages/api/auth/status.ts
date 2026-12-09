@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { personOf } from "@sortitionusa/accounts/accounts/photos";
+import { websiteCors } from "../../../lib/auth/websiteCors";
 
 /**
  * Whether this browser is signed in, and as whom, for the main website's
@@ -25,12 +26,8 @@ export const GET: APIRoute = ({ locals, request }) => {
     // Signing in or out changes the answer, and no cache may hold one browser's for another.
     "Cache-Control": "no-store",
     Vary: "Origin",
+    ...websiteCors(locals.origins, request),
   });
-  const website = locals.origins.website();
-  if (request.headers.get("origin") === website) {
-    headers.set("Access-Control-Allow-Origin", website);
-    headers.set("Access-Control-Allow-Credentials", "true");
-  }
 
   const { user } = locals;
   // The photo's path is the website's too: it serves account photos at the same /photos/.

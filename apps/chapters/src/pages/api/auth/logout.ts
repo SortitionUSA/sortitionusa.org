@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
 import { destroyAllSessions, destroySession } from "@sortitionusa/accounts/auth/session";
 import { stampAlignment, stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
+import { websiteCors } from "../../../lib/auth/websiteCors";
 
 /**
  * Logging out ends every session this user holds, everywhere — see
@@ -24,20 +25,16 @@ import { stampAlignment, stampGlobalAuthEvent } from "@sortitionusa/accounts/aut
  * the website's. A request with no Origin isn't a browser's, so it carries
  * nobody's cookie to end.
  */
-const corsFor = (website: string) => ({
-  "Access-Control-Allow-Origin": website,
-  "Access-Control-Allow-Credentials": "true",
-  Vary: "Origin",
-});
-
 /** The browser's question before the website's JSON POST: yes for the website, and no one else. */
 export const OPTIONS: APIRoute = ({ locals, request }) => {
-  const website = locals.origins.website();
-  if (request.headers.get("origin") !== website) return new Response(null, { status: 403 });
+  const cors = websiteCors(locals.origins, request);
+  if (!cors["Access-Control-Allow-Origin"])
+    return new Response(null, { status: 403, headers: { Vary: "Origin" } });
   return new Response(null, {
     status: 204,
     headers: {
-      ...corsFor(website),
+      ...cors,
+      Vary: "Origin",
       "Access-Control-Allow-Methods": "POST",
       "Access-Control-Allow-Headers": "Content-Type",
     },
@@ -50,7 +47,7 @@ export const POST: APIRoute = async ({ cookies, locals, request }) => {
   if (origin && origin !== new URL(request.url).origin && origin !== website) {
     return new Response("Forbidden", { status: 403 });
   }
-  const cors: Record<string, string> = origin === website ? corsFor(website) : {};
+  const cors = { ...websiteCors(locals.origins, request), Vary: "Origin" };
 
   const user = locals.user;
   if (user) {

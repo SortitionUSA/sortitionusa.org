@@ -486,6 +486,7 @@
 :where([data-dwp-map].dwp-white-rims) .map-legend :is(.legend-dot,.standing-dot){width:.8em;height:.8em;border:1px solid #fff;box-sizing:border-box}
 :where([data-dwp-map]) .info-tabs .map-suggest{align-self:center;padding:8px 11px}
 :where([data-dwp-map]) .legend-about{display:block;list-style:none;padding:0;margin:0 0 1em;font-size:inherit}
-:where([data-dwp-map]) .legend-about li{display:grid;grid-template-columns:1.6em 1fr;gap:.2em .5em;margin:.5em 0}
+:where([data-dwp-map]) .legend-about li{display:grid;grid-template-columns:1.6em 1fr;gap:.2em .5em;margin:.75em 0;align-items:start}
+:where([data-dwp-map]) .legend-about p{margin:0}
 :where([data-dwp-map]) .legend-about .legend-about-symbol{justify-self:center;margin-top:.35em}
 

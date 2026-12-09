@@ -1,5 +1,14 @@
 import { test, expect } from "@playwright/test";
-import { GLOBAL_ORIGIN, SESSION_COOKIE, chapterContext, confirmSignup, originFor, signupAs } from "./helpers";
+import {
+  GLOBAL_ORIGIN,
+  SESSION_COOKIE,
+  WEBSITE_ORIGIN,
+  chapterContext,
+  confirmSignup,
+  originFor,
+  signupAs,
+  cookiesOn,
+} from "./helpers";
 
 test("signup on a chapter that doesn't require approval grants member access immediately", async ({
   browser,
@@ -7,11 +16,11 @@ test("signup on a chapter that doesn't require approval grants member access imm
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
-  // Joining finishes on the global host and sends the new member back to the
+  // Joining finishes on the accounts host and sends the new member back to the
   // chapter, which signs them in by aligning.
   await signupAs(page, "new-dc-member@example.com");
   await expect(page).toHaveURL(`${originFor("dc")}/`);
-  expect((await context.cookies(originFor("dc"))).filter((c) => c.name === SESSION_COOKIE)).toHaveLength(1);
+  expect((await cookiesOn(context, "dc")).filter((c) => c.name === SESSION_COOKIE)).toHaveLength(1);
 
   await context.close();
 });
@@ -39,23 +48,23 @@ test("signup is not available when a chapter isn't accepting members", async ({ 
 });
 
 test("joining Sortition USA alone welcomes a member, who can join a chapter later", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
 
   // No chapter named: the sign-up is national, and with nowhere to hand them
-  // on to, it ends on the global host's root, which greets a member.
+  // on to, it ends on the website's /join, which greets a member.
   await signupAs(page, "new-national-member@example.com");
-  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/`);
+  await expect(page).toHaveURL(new RegExp(`^${WEBSITE_ORIGIN}/join`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to Sortition USA");
 
   // A chapter's sign-up is still offered to them: signed in already, they go
   // straight to /join for it.
   await page.goto(`${originFor("dc")}/signup`);
-  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/join?chapter=dc`);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/join?chapter=dc`);
   await page.click('button[type="submit"]');
   await expect(page).toHaveURL(`${originFor("dc")}/`);
   // Signed in there, though dc had already looked and found them no member.
-  expect((await context.cookies(originFor("dc"))).filter((c) => c.name === SESSION_COOKIE)).toHaveLength(1);
+  expect((await cookiesOn(context, "dc")).filter((c) => c.name === SESSION_COOKIE)).toHaveLength(1);
 
   await context.close();
 });
@@ -63,7 +72,7 @@ test("joining Sortition USA alone welcomes a member, who can join a chapter late
 test("confirming an address makes no member: /join asks for names, and a public name follows them", async ({
   browser,
 }) => {
-  const context = await chapterContext(browser, "chapters");
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
 
   await confirmSignup(page, "confirmed-not-joined@example.com");
@@ -71,7 +80,7 @@ test("confirming an address makes no member: /join asks for names, and a public 
 
   // Leaving now leaves them signed in but no member: the root sends them back.
   await page.goto(`${GLOBAL_ORIGIN}/`);
-  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/join`);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/join`);
 
   await page.fill("#firstName", "Robin");
   await page.fill("#lastName", "Sample");
@@ -82,7 +91,7 @@ test("confirming an address makes no member: /join asks for names, and a public 
   await expect(page.locator("#displayName")).toHaveValue("Rob");
 
   await page.click('button[type="submit"]');
-  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/`);
+  await expect(page).toHaveURL(new RegExp(`^${WEBSITE_ORIGIN}/join`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to Sortition USA");
 
   await page.goto(`${GLOBAL_ORIGIN}/account`);

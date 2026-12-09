@@ -1,14 +1,20 @@
 import { env } from "cloudflare:workers";
 import type { APIContext, APIRoute } from "astro";
 import { peekMagicLink, verifyMagicLink } from "../../../lib/auth/magicLink";
-import { accountSwitchPrompt } from "../../../lib/auth/accountSwitch";
-import { rememberedEmail } from "../../../lib/auth/rememberedBrowser";
-import { establishSession } from "../../../lib/auth/session";
-import { stampGlobalAuthEvent } from "../../../lib/auth/alignment";
-import { chapterHandoffUrl } from "../../../lib/auth/chapterHandoff";
-import { getChapterById } from "../../../lib/db/chapters";
+import { accountSwitchPrompt } from "@sortitionusa/accounts/auth/accountSwitch";
+import { rememberedEmail } from "@sortitionusa/accounts/auth/rememberedBrowser";
+import { establishSession } from "@sortitionusa/accounts/auth/session";
+import { stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
+import { handoffUrl, type HandoffFrom } from "@sortitionusa/accounts/auth/chapterHandoff";
+import { getChapterById } from "@sortitionusa/accounts/db/chapters";
 import { safeReturnPath, tenantCspSource } from "../../../lib/tenant/urls";
-import { syncContactLater } from "../../../lib/squarespace/contacts";
+import {
+  destinationOrigin,
+  handoffTargetOf,
+  recordedDestination,
+  type Destination,
+} from "../../../lib/tenant/destination";
+import { syncContactLater } from "@sortitionusa/accounts/squarespace/contacts";
 
 function redirectTo(path: string): Response {
   return new Response(null, { status: 302, headers: { Location: path } });
@@ -28,29 +34,48 @@ async function completeVerification(context: APIContext, token: string): Promise
   // Every chapter learns about this login by comparing against this stamp.
   stampGlobalAuthEvent(cookies, host, env.ROOT_DOMAIN);
 
+  const from: HandoffFrom = {
+    db,
+    cookies,
+    host,
+    rootDomain: env.ROOT_DOMAIN,
+  };
+  // Where to send the browser to land signed in on `destination`, at `path`.
+  const handOff = (destination: Destination, path: string) =>
+    handoffUrl(
+      from,
+      result.user.id,
+      handoffTargetOf(destination),
+      destinationOrigin(destination, context.locals.origins),
+      path,
+    );
+
   // A sign-up proves an address and nothing more: becoming a member is the
-  // next step, here on the global host, with the chapter it started from.
+  // next step, on the main website, with the chapter it started from. Handed
+  // over signed in, rather than left to the website's alignment, which would
+  // take another round trip through here to get there.
   if (result.outcome === "signed_up") {
     // A confirmed address joins the mailing list, named or not.
     syncContactLater(context.locals.cfContext, env, result.user.id, {
       acceptsMarketing: result.acceptsMarketing,
     });
     const chapter = result.chapterId ? await getChapterById(db, result.chapterId) : null;
-    return redirectTo(chapter ? `/join?${new URLSearchParams({ chapter: chapter.slug })}` : "/join");
+    const join = `/join${chapter ? `?${new URLSearchParams({ chapter: chapter.slug })}` : ""}`;
+    return redirectTo(
+      (await handOff({ kind: "website" }, join)) ?? `${context.locals.origins.website()}${join}`,
+    );
   }
 
-  if (result.returnChapterId) {
-    const handoff = await chapterHandoffUrl(context, result.user.id, result.returnChapterId, "/");
-    if (handoff) return redirectTo(handoff);
-  }
-
-  // A login started here comes back to the page that started it. Checked
-  // again on the way out, so a row written by anything else still can't
-  // name more than a path of ours.
-  if (result.returnPath) {
-    return redirectTo(safeReturnPath(result.returnPath));
-  }
-  return redirectTo("/");
+  // A login comes back to the page that started it, on the site that started
+  // it. The path is checked again on the way out, so a row written by
+  // anything else still can't name more than a page of ours.
+  const returnPath = safeReturnPath(result.returnPath);
+  const destination = await recordedDestination(db, result);
+  const handoff = destination && (await handOff(destination, returnPath));
+  if (handoff) return redirectTo(handoff);
+  // A chapter's or the website's path means nothing here; one that has gone
+  // away, or that this account may not enter, leaves the visitor at home.
+  return redirectTo(result.returnSite || result.returnChapterId ? "/" : returnPath);
 }
 
 /**
@@ -72,7 +97,7 @@ async function completeVerification(context: APIContext, token: string): Promise
  * gives nothing away — and it keeps the confirmation off the routine path of
  * anyone logging back in where they logged in before.
  *
- * Only reachable on the global host: all authentication happens there now, and
+ * Only reachable on the accounts host: all authentication happens there now, and
  * a chapter's /login and /signup are redirects to it (docs/auth.md).
  */
 export const GET: APIRoute = async (context) => {
@@ -102,7 +127,7 @@ export const GET: APIRoute = async (context) => {
 
   if (!recognized) {
     return accountSwitchPrompt({
-      tenantCspSource: tenantCspSource(context.url, env.ROOT_DOMAIN),
+      tenantCspSource: tenantCspSource(context.url, env.ROOT_DOMAIN, env.WEBSITE_ORIGIN),
       action: "/api/auth/verify",
       token,
       currentEmail: current?.email ?? null,

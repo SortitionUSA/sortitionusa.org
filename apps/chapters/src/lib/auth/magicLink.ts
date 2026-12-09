@@ -5,12 +5,12 @@ import {
   isThrottled,
   peekMagicLinkToken,
 } from "../db/magicLinks";
-import { isEmailBlocked } from "../db/revocations";
-import { findOrCreateUser, getUserByEmail, markUserLoggedIn } from "../db/users";
-import type { MagicLinkPurpose, UserRow } from "../db/types";
+import { isEmailBlocked } from "@sortitionusa/accounts/db/revocations";
+import { findOrCreateUser, getUserByEmail, markUserLoggedIn } from "@sortitionusa/accounts/db/users";
+import type { MagicLinkPurpose, MagicLinkTokenRow, UserRow } from "@sortitionusa/accounts/db/types";
 import { sendEmail } from "@sortitionusa/astro/email/send";
 import { magicLinkEmailHtml, magicLinkEmailText, type EmailEnv } from "./email";
-import { generateToken, hashToken } from "./tokens";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 
 export interface RequestMagicLinkInput {
   email: string;
@@ -24,16 +24,18 @@ export interface RequestMagicLinkInput {
    * the whole point of the return trip.
    */
   returnChapterId?: string | null;
+  /** `website` to hand the browser back to the main website instead of a chapter. */
+  returnSite?: MagicLinkTokenRow["return_site"];
   /**
-   * For a login started on the global host, the page there to come back to
-   * — the wiki's sign-in request, say. Recorded on the token for the reason
-   * above, and only when there is no chapter to return to.
+   * The page to come back to, on the chapter or website above, or for a login
+   * with neither, on the accounts host — the wiki's sign-in request, say.
+   * Recorded on the token for the reason above.
    */
   returnPath?: string | null;
   /** For a signup, whether the form asked to be sent news. */
   acceptsMarketing?: boolean;
   chapterName?: string;
-  verifyUrlBase: string; // e.g. https://chapters.sortitionusa.org/api/auth/verify
+  verifyUrlBase: string; // e.g. https://accounts.sortitionusa.org/api/auth/verify
 }
 
 /**
@@ -50,7 +52,7 @@ export interface RequestMagicLinkOptions {
    * of being emailed — lets e2e tests complete the magic-link flow without a
    * real email provider. Never wired up outside local dev / CI.
    */
-  debugCapture?: (rawToken: string, email: string) => Promise<void>;
+  debugCapture?: (rawToken: string, email: string, link: string) => Promise<void>;
 }
 
 export async function requestMagicLink(
@@ -83,16 +85,17 @@ export async function requestMagicLink(
     input.purpose,
     input.chapterId,
     input.returnChapterId ?? null,
+    input.returnSite ?? null,
     input.returnPath ?? null,
     input.purpose === "signup" && input.acceptsMarketing === true,
   );
 
+  const link = `${input.verifyUrlBase}?token=${encodeURIComponent(rawToken)}`;
   if (opts.debugCapture) {
-    await opts.debugCapture(rawToken, normalizedEmail);
+    await opts.debugCapture(rawToken, normalizedEmail, link);
     return;
   }
 
-  const link = `${input.verifyUrlBase}?token=${encodeURIComponent(rawToken)}`;
   try {
     const body = {
       link,
@@ -132,7 +135,13 @@ export async function peekMagicLink(db: D1Database, rawToken: string): Promise<{
 
 export type VerifyMagicLinkResult =
   | { outcome: "invalid" }
-  | { outcome: "logged_in"; user: UserRow; returnChapterId: string | null; returnPath: string | null }
+  | {
+      outcome: "logged_in";
+      user: UserRow;
+      returnChapterId: string | null;
+      returnSite: MagicLinkTokenRow["return_site"];
+      returnPath: string | null;
+    }
   | {
       outcome: "signed_up";
       user: UserRow;
@@ -157,6 +166,7 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
       outcome: "logged_in",
       user,
       returnChapterId: tokenRow.return_chapter_id,
+      returnSite: tokenRow.return_site,
       returnPath: tokenRow.return_path,
     };
   }

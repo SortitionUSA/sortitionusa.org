@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CHAPTER_STATE_CODES, US_STATES, stateName } from "../../src/lib/chapters/states";
+import { CHAPTER_STATE_CODES, US_STATES, stateName } from "@sortitionusa/accounts/chapters/states";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 const migrationPath = `${repoRoot}../../packages/database/migrations/0007_chapter_state.sql`;

@@ -11,7 +11,7 @@
  * public on a closed chapter until someone remembered to go and add it, and
  * /about/ was public because a trailing slash is a spelling nobody enumerated.
  */
-import { canonicalPath } from "../tenant/paths";
+import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 
 export interface ChapterNavItem {
   href: string;
@@ -80,7 +80,7 @@ export function isNonPageRequest(path: string): boolean {
  * merely inconvenience someone — it removes the only route to the access that
  * would ungate it:
  *
- *  - `/login` and `/signup` redirect to the global host, which owns every
+ *  - `/login` and `/signup` redirect to the accounts host, which owns every
  *    login (docs/auth.md). Closing /login in particular is self-defeating,
  *    since /login is where this gate sends people.
  *  - `/signup/pending` is where someone waits for approval. They are signed in

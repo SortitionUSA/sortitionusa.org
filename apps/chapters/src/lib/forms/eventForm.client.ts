@@ -1,5 +1,5 @@
 import type TomSelect from "tom-select";
-import { mountComboboxes } from "./combobox.client";
+import { mountComboboxes } from "@sortitionusa/astro/components/combobox.client";
 import { nearestOfferedPattern, recurrencePatternOptions } from "../events/recurrencePattern";
 
 /**

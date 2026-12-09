@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { formatFromHeader } from "@sortitionusa/astro/email/send";
 import { magicLinkEmailHtml, magicLinkEmailText } from "../../src/lib/auth/email";
 import { skinNamed } from "@sortitionusa/astro/skins/index";
-import { DEFAULT_SKIN, TOKENS } from "../../src/theme/tokens";
+import { DEFAULT_SKIN, TOKENS } from "@sortitionusa/astro/skins/tokens";
 
-const LINK = "https://chapters.sortitionusa.org/api/auth/verify?token=abc123";
+const LINK = "https://accounts.sortitionusa.org/api/auth/verify?token=abc123";
 const render = () => magicLinkEmailHtml({ link: LINK, purpose: "login" });
 
 describe("the magic-link email", () => {

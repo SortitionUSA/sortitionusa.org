@@ -55,7 +55,10 @@ npx playwright install chromium
 `playwright.config.ts` chains build → migrate → seed → serve into a single
 `webServer` command, deliberately rather than using `globalSetup`: that hook's
 ordering starts the web server first, which raced the database reset. Tests run
-serially (`workers: 1`), since they share one database.
+serially (`workers: 1`), since they share one database. A failed test is
+retried once: the main website's server writes the same SQLite file from a
+second process, and a write that lands during the other's fails with
+`SQLITE_BUSY`, a race no deployment has.
 
 `tests/e2e/seed.sql` truncates and reseeds a fixed world: chapters `dc`
 (public, open), `nyc` (members-only), `sf` (public, approval required), and
@@ -66,9 +69,12 @@ users `admin@example.com`, `global@example.com`, `coordinator@example.com`,
 
 The suite serves `ROOT_DOMAIN=sortitionusa.test` over https (wrangler's
 self-signed certificate) and reaches tenants at
-`https://dc.sortitionusa.test:8787`, `https://chapters.sortitionusa.test:8787`,
-and so on. Chromium resolves them with `--host-resolver-rules` (see
-`playwright.config.ts`), so this needs neither DNS nor `/etc/hosts`.
+`https://dc.sortitionusa.test:8787`, `https://accounts.sortitionusa.test:8787`,
+and so on, and the main website, a second server, at
+`https://sortitionusa.test:8789`: the global admin and `/join` are its pages,
+and it shares chapters' local database. Chromium resolves them with
+`--host-resolver-rules` (see `playwright.config.ts`), so this needs neither DNS
+nor `/etc/hosts`.
 
 It costs a little setup and is worth it: session cookies are host-only and the
 alignment hint carries a `Domain`, so a single shared hostname would silently

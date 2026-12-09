@@ -62,7 +62,7 @@ const resolve = (items, parent) =>
 // Stands in for the wiki's own origin in the menu's link to it: the page drops
 // it, leaving a path on the wiki.
 const WIKI = "{wiki}";
-// Chapters' global host, for the menu's Join. container/LocalSettings.php puts
+// Chapters' accounts host, for the menu's Join. container/LocalSettings.php puts
 // each environment's in its place, as it does the website's origin for
 // {website}.
 const CHAPTERS = "{chapters}";
@@ -274,23 +274,6 @@ body {
   margin-bottom: ${value("--space-4")};
   padding-block: ${value("--space-3")};
   border-bottom: 1px solid ${value("--color-chrome-border")};
-  animation: susa-unfold ${value("--transition-unfold")};
-}
-
-/* The band draws itself in from its top edge down when the page appears. Its
-   height is there from the start, so nothing below it moves. */
-@keyframes susa-unfold {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .susa-header {
-    animation: none;
-  }
 }
 
 .susa-brand,

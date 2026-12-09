@@ -41,7 +41,7 @@ services:
       WIKI_CDN_ZONE_ID: ""
       WIKI_CDN_PURGE_TOKEN: ""
       # The website's dev server, as chapters' local configuration has it.
-      WEBSITE_ORIGIN: http://localhost:4322
+      WEBSITE_ORIGIN: http://sortitionusa.localhost:4322
 
 volumes:
   database:

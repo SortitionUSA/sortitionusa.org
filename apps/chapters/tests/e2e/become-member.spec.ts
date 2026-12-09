@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
-import { GLOBAL_ORIGIN, chapterContext, confirmSignup, originFor } from "./helpers";
+import { WEBSITE_ORIGIN, chapterContext, confirmSignup, originFor } from "./helpers";
 
 /**
  * account.becomeMember takes the chapter from the form, not from the host it
- * answers on: /join is on the global host, joining a chapter it names. So the
+ * answers on: /join is on the main website, joining a chapter it names. So the
  * form is the attack surface, and these submit what the page would never
  * offer. Here rather than in tests/integration because actions only run
  * inside an Astro build.
@@ -38,9 +38,9 @@ function postAction(page: Page): Promise<number> {
 }
 
 test("becoming a member needs a session", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
-  await page.goto(`${GLOBAL_ORIGIN}/login`);
+  await page.goto(`${WEBSITE_ORIGIN}/`);
 
   expect(await postAction(page)).toBe(404);
 
@@ -48,7 +48,7 @@ test("becoming a member needs a session", async ({ browser }) => {
 });
 
 test("naming a chapter that approves its members only asks to join it", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
 
   // A national sign-up, whose /join names no chapter, made to name sf.
@@ -58,7 +58,7 @@ test("naming a chapter that approves its members only asks to join it", async ({
   await expect(page).toHaveURL(`${originFor("sf")}/signup/pending`);
 
   // No role in sf: /join still offers it, where a member would be sent on.
-  await page.goto(`${GLOBAL_ORIGIN}/join?chapter=sf`);
+  await page.goto(`${WEBSITE_ORIGIN}/join?chapter=sf`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Become a member of Sortition USA and SF Chapter",
   );
@@ -70,14 +70,14 @@ for (const slug of ["nyc", "no-such-chapter"]) {
   test(`naming a chapter that can't be joined (${slug}) makes a national member only`, async ({
     browser,
   }) => {
-    const context = await chapterContext(browser, "chapters");
+    const context = await chapterContext(browser, "accounts");
     const page = await context.newPage();
 
     await confirmSignup(page, `forges-${slug}@example.com`);
     await forgeChapter(page, slug);
     await joinAs(page, "Nat", "Ional");
-    // Handed to no chapter: the global host's root, which greets a member.
-    await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/`);
+    // Handed to no chapter: /join greets the new member where they are.
+    await expect(page).toHaveURL(new RegExp(`^${WEBSITE_ORIGIN}/join`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to Sortition USA");
 
     await context.close();

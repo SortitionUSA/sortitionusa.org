@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { chapterContext, loginAs } from "./helpers";
+import { WEBSITE_ORIGIN, chapterContext, loginAs } from "./helpers";
 
 /**
  * What makes the CSP enforceable is a property of the pages themselves: no
@@ -66,15 +66,22 @@ test("no page trips its own CSP, including the rich-text editor", async ({ brows
   await context.close();
 });
 
-test("the global admin site is covered too", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
+test("the accounts host and the global admin are covered too", async ({ browser }) => {
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await watchCspViolations(page);
   await loginAs(page, "global@example.com");
 
-  for (const path of ["/", "/admin/chapters", "/admin/roles"]) {
-    await page.goto(path);
-    expect(await cspViolations(page), path).toEqual([]);
+  for (const url of [
+    "/",
+    "/account",
+    `${WEBSITE_ORIGIN}/admin`,
+    `${WEBSITE_ORIGIN}/admin/chapters`,
+    `${WEBSITE_ORIGIN}/admin/roles`,
+    `${WEBSITE_ORIGIN}/admin/members`,
+  ]) {
+    await page.goto(url);
+    expect(await cspViolations(page), url).toEqual([]);
   }
 
   await context.close();

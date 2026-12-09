@@ -1,0 +1,43 @@
+---
+import "./combobox.css";
+
+/**
+ * A single-choice control.
+ *
+ * It renders a real <select> — Tom Select enhances that element in place and
+ * writes back to it, so the form posts the same name and value it always did
+ * and a browser without the script still gets a native dropdown. Nothing about
+ * the action contract changes when this component is swapped in.
+ */
+interface Props {
+  name: string;
+  options: { value: string; label: string }[];
+  value?: string;
+  id?: string;
+  disabled?: boolean;
+  searchable?: boolean;
+}
+
+const { name, options, value = "", id, disabled = false, searchable } = Astro.props;
+
+// Typing to filter earns its place on the long lists — time zones, states,
+// every chapter — and gets in the way on the short ones, where pointing at one
+// of four options is faster than reaching for the keyboard.
+const withSearch = searchable ?? options.length > 8;
+---
+
+<select id={id} name={name} disabled={disabled} data-combobox data-search={withSearch ? "1" : undefined}>
+  {
+    options.map((option) => (
+      <option value={option.value} selected={option.value === value}>
+        {option.label}
+      </option>
+    ))
+  }
+</select>
+
+<script>
+  import { mountComboboxes } from "./combobox.client";
+
+  mountComboboxes();
+</script>

@@ -50,6 +50,7 @@ same way for every skin:
 | `--color-heading`                                  | ink                  | Headings, and anything that must be the darkest mark   |
 | `--color-text-muted`                               | graphite             | Supporting copy, eyebrows, metadata                    |
 | `--color-border`                                   | mist                 | Every hairline; 1px, never heavier                     |
+| `--color-border-strong`                            | silver               | An edge that must read against white: a map's states   |
 | `--color-accent`                                   | group 1 dark         | Links, primary buttons, active states                  |
 | `--color-accent-hover`                             | ink                  | A hovered accent fill                                  |
 | `--color-accent-light`                             | group 1 light        | An accent on a dark ground, like a hovered header link |

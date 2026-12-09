@@ -1,4 +1,4 @@
-import type { UserRow } from "../../src/lib/db/types";
+import type { UserRow } from "@sortitionusa/accounts/db/types";
 
 /** An account row as a query returns it, for unit tests of what reads one: unnamed, no photo, shown on About. */
 export function userRow(overrides: Partial<UserRow> = {}): UserRow {

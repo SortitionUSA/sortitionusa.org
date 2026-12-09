@@ -3,11 +3,14 @@ import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { fakeContext, createCookieJar, type FakeCookieJar } from "../helpers/fakeContext";
 import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
-import { generateToken, hashToken } from "../../src/lib/auth/tokens";
-import { handoffNonceCookieName } from "../../src/lib/auth/handoffNonce";
-import { SESSION_COOKIE_NAME } from "../../src/lib/auth/session";
-import { REMEMBERED_BROWSER_COOKIE_NAME, rememberBrowser } from "../../src/lib/auth/rememberedBrowser";
-import type { ChapterRow, UserRow } from "../../src/lib/db/types";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
+import { handoffNonceCookieName } from "@sortitionusa/accounts/auth/handoffNonce";
+import { SESSION_COOKIE_NAME } from "@sortitionusa/accounts/auth/session";
+import {
+  REMEMBERED_BROWSER_COOKIE_NAME,
+  rememberBrowser,
+} from "@sortitionusa/accounts/auth/rememberedBrowser";
+import type { ChapterRow, UserRow } from "@sortitionusa/accounts/db/types";
 import { GET as handoffRoute } from "../../src/pages/api/handoff/[chapterId]";
 import { GET as ssoGet, POST as ssoPost } from "../../src/pages/api/auth/sso";
 import { GET as verifyGet, POST as verifyPost } from "../../src/pages/api/auth/verify";
@@ -35,7 +38,7 @@ function sessionWrites(cookies: FakeCookieJar) {
 
 async function seedLoginToken(email: string): Promise<string> {
   const raw = generateToken();
-  await createMagicLinkToken(env.DB, await hashToken(raw), email, "login", null, null, null);
+  await createMagicLinkToken(env.DB, await hashToken(raw), email, "login", null, null, null, null);
   return raw;
 }
 
@@ -60,7 +63,7 @@ async function mintHandoff(user: UserRow, chapter: ChapterRow): Promise<{ token:
   const cookies = createCookieJar();
   const res = await handoffRoute(
     fakeContext({
-      request: new Request(`https://chapters.sortitionusa.org/api/handoff/${chapter.id}`),
+      request: new Request(`https://accounts.sortitionusa.org/api/handoff/${chapter.id}`),
       tenant: { kind: "global" },
       // No `roles` needed: the route authorizes via issueSsoHandoff(), which
       // reads the user's roles from the database itself.
@@ -88,7 +91,7 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const res = await verifyGet(
       fakeContext({
         request: new Request(
-          `https://chapters.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(attackerToken)}`,
+          `https://accounts.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(attackerToken)}`,
         ),
         tenant: { kind: "global" },
         user: victim,
@@ -124,7 +127,7 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const cookies = createCookieJar();
     const res = await verifyPost(
       fakeContext({
-        request: formRequest("https://chapters.sortitionusa.org/api/auth/verify", { token }),
+        request: formRequest("https://accounts.sortitionusa.org/api/auth/verify", { token }),
         tenant: { kind: "global" },
         user: victim,
         cookies,
@@ -148,7 +151,7 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const res = await verifyGet(
       fakeContext({
         request: new Request(
-          `https://chapters.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
+          `https://accounts.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
         ),
         tenant: { kind: "global" },
         cookies,
@@ -169,7 +172,7 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const first = createCookieJar();
     await verifyPost(
       fakeContext({
-        request: formRequest("https://chapters.sortitionusa.org/api/auth/verify", {
+        request: formRequest("https://accounts.sortitionusa.org/api/auth/verify", {
           token: await seedLoginToken(user.email),
         }),
         tenant: { kind: "global" },
@@ -184,7 +187,7 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const res = await verifyGet(
       fakeContext({
         request: new Request(
-          `https://chapters.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(
+          `https://accounts.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(
             await seedLoginToken(user.email),
           )}`,
         ),
@@ -205,7 +208,7 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const first = createCookieJar();
     await verifyPost(
       fakeContext({
-        request: formRequest("https://chapters.sortitionusa.org/api/auth/verify", {
+        request: formRequest("https://accounts.sortitionusa.org/api/auth/verify", {
           token: await seedLoginToken(victim.email),
         }),
         tenant: { kind: "global" },
@@ -219,7 +222,7 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const res = await verifyGet(
       fakeContext({
         request: new Request(
-          `https://chapters.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(attackerToken)}`,
+          `https://accounts.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(attackerToken)}`,
         ),
         tenant: { kind: "global" },
         cookies,
@@ -242,7 +245,7 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const first = createCookieJar();
     await verifyPost(
       fakeContext({
-        request: formRequest("https://chapters.sortitionusa.org/api/auth/verify", {
+        request: formRequest("https://accounts.sortitionusa.org/api/auth/verify", {
           token: await seedLoginToken(returning.email),
         }),
         tenant: { kind: "global" },
@@ -257,7 +260,7 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const res = await verifyGet(
       fakeContext({
         request: new Request(
-          `https://chapters.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
+          `https://accounts.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
         ),
         tenant: { kind: "global" },
         user: signedIn,
@@ -279,7 +282,7 @@ describe("magic link redemption cannot silently swap an existing session", () =>
     const res = await verifyGet(
       fakeContext({
         request: new Request(
-          `https://chapters.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
+          `https://accounts.sortitionusa.org/api/auth/verify?token=${encodeURIComponent(token)}`,
         ),
         tenant: { kind: "global" },
         user,
@@ -427,7 +430,7 @@ describe("SSO handoff redemption is bound to the browser that requested it", () 
   it("confirms when alignment hands over a different account than the browser last used", async () => {
     // Alignment arrives without anyone clicking anything, so a shared browser
     // whose chapter session has since lapsed would otherwise be swapped into
-    // the global host's account silently. The remembered marker is the only
+    // the accounts host's account silently. The remembered marker is the only
     // thing left that says who was last here.
     const chapter = await seedChapter(env.DB, { slug: "csrf-sso6", displayName: "CSRF SSO6" });
     const previous = await seedUser(env.DB, "previous-sso6@example.com");

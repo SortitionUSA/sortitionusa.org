@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext } from "@playwright/test";
 import {
+  WEBSITE_ORIGIN,
   HANDOFF_NONCE_PREFIX,
   ROOT_DOMAIN,
   SESSION_COOKIE,
@@ -7,6 +8,8 @@ import {
   fetchAsTenant,
   loginAs,
   originFor,
+  cookiesOn,
+  accountMenu,
 } from "./helpers";
 
 /**
@@ -25,7 +28,7 @@ import {
  * redirect would have stored it.
  */
 async function mintHandoff(context: BrowserContext, chapterId: string): Promise<string> {
-  const res = await fetchAsTenant(context, "chapters", `/api/handoff/${chapterId}`, {
+  const res = await fetchAsTenant(context, "accounts", `/api/handoff/${chapterId}`, {
     maxRedirects: 0,
   });
   expect(res.status()).toBe(302);
@@ -59,30 +62,31 @@ function ssoUrl(slug: string, token: string): string {
 }
 
 async function sessionCookies(context: BrowserContext, slug: string) {
-  return (await context.cookies(originFor(slug))).filter((c) => c.name === SESSION_COOKIE);
+  return (await cookiesOn(context, slug)).filter((c) => c.name === SESSION_COOKIE);
 }
 
 test("a global admin can jump from the dashboard into a chapter", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  // The dashboard's "Manage" link is the whole flow: mint, cross to the
-  // chapter, redeem, land signed in there.
-  await page.goto("/admin");
-  await page.click('a[href="/api/handoff/chapter-dc"]');
+  // The dashboard's "Manage" link, in DC's section of the website's chapter
+  // map, is the whole flow: mint on the accounts host, cross to the chapter,
+  // redeem, land signed in there.
+  await page.goto(`${WEBSITE_ORIGIN}/admin#DC`);
+  await page.getByRole("link", { name: "Manage DC Chapter" }).click();
 
   await expect(page).toHaveURL(`${originFor("dc")}/admin`);
-  await expect(page.locator("text=global@example.com")).toBeVisible();
+  await expect(accountMenu(page)).toContainText("global@example.com");
 
-  // The session it established is the chapter's own, not the global host's.
+  // The session it established is the chapter's own, not the accounts host's.
   expect(await sessionCookies(context, "dc")).toHaveLength(1);
 
   await context.close();
 });
 
 test("a handoff token can only be used once", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
@@ -99,7 +103,7 @@ test("a handoff token can only be used once", async ({ browser }) => {
 test("a handoff URL opened in a browser that never requested it logs nobody in", async ({ browser }) => {
   // The login-CSRF attempt: the attacker mints a handoff for their own
   // account, doesn't follow it, and gets someone else to open the URL.
-  const attackerContext = await chapterContext(browser, "chapters");
+  const attackerContext = await chapterContext(browser, "accounts");
   const attackerPage = await attackerContext.newPage();
   await loginAs(attackerPage, "global@example.com");
   const token = await mintHandoff(attackerContext, "chapter-dc");

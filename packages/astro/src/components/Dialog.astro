@@ -1,0 +1,72 @@
+---
+import Card from "./Card.astro";
+import Heading from "./Heading.astro";
+
+/**
+ * A modal dialog: a native <dialog> holding a <Card>, titled, with whatever the
+ * page puts in it — usually a form, with a Cancel that closes it. The card is
+ * its look, so a dialog reads as the cards around it; the dialog itself only
+ * places it and dims the page behind.
+ *
+ * Something opens it by naming it, `commandfor={id} command="show-modal"` on a
+ * <Button>, and closes it with `command="close"`: the browser's own invoker
+ * commands, so neither needs a script of this page's. The script below stands
+ * in for them where a browser doesn't have them yet. Escape closes it either
+ * way.
+ *
+ * `open` shows it as the page loads, for a form whose submission came back
+ * refused: the reason belongs beside the fields it is about, not behind the
+ * button that opened them.
+ */
+interface Props {
+  id: string;
+  title: string;
+  open?: boolean;
+}
+
+const { id, title, open = false } = Astro.props;
+---
+
+<dialog id={id} class="dialog" aria-labelledby={`${id}-title`} data-open-on-load={open ? "" : undefined}>
+  <Card>
+    <Heading level={2} id={`${id}-title`}>{title}</Heading>
+    <slot />
+  </Card>
+</dialog>
+
+<script>
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog[data-open-on-load]")) {
+    dialog.showModal();
+  }
+
+  if (!("command" in HTMLButtonElement.prototype)) {
+    document.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>("button[commandfor]");
+      if (!button) return;
+      const dialog = document.getElementById(button.getAttribute("commandfor") ?? "");
+      if (!(dialog instanceof HTMLDialogElement)) return;
+      const command = button.getAttribute("command");
+      if (command === "show-modal") dialog.showModal();
+      else if (command === "close") dialog.close();
+    });
+  }
+</script>
+
+<style>
+  .dialog {
+    width: min(100% - 2 * var(--space-4), var(--width-narrow));
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: var(--shadow-overlay);
+    border-radius: var(--radius-lg);
+  }
+
+  .dialog::backdrop {
+    background: color-mix(in srgb, var(--ink) var(--opacity-hazed), transparent);
+  }
+
+  .dialog :global(.card > .heading:first-child) {
+    margin-top: 0;
+  }
+</style>

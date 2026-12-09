@@ -1,83 +1,75 @@
 ---
 import Base from "../layouts/Base.astro";
-import Portrait from "@sortitionusa/astro/components/Portrait.astro";
-import ChapterMap from "../components/ChapterMap.astro";
-import { chaptersByState, getChapters, levelDot, onMap } from "../lib/chapters";
+import ChapterDirectory from "../components/ChapterDirectory.astro";
+import { getChapters, seriesGroup } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
-import { STATE_OUTLINES } from "../lib/statePaths";
 import Button from "@sortitionusa/astro/components/Button.astro";
-import Card from "@sortitionusa/astro/components/Card.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Grid from "@sortitionusa/astro/components/Grid.astro";
 import FlyerDot from "../assets/dots/flyer.svg";
-const stateName = (code: string) => STATE_OUTLINES.find((state) => state.code === code)?.name;
 
 // On request, so the map shows what the chapter sites have saved — an import included — without
 // waiting for this site's next deploy.
 export const prerender = false;
 
 const chapters = await getChapters(readLiveDatabase);
-const byState = chaptersByState(chapters);
-// A chapter with no state set, or one the map can't draw, has a section of its own.
-const unplaced = chapters.filter((chapter) => !onMap(chapter));
-
-// Every chapter, under the map: by state, as the map reads, then those with no state. A state
-// chapter is known by its state; a local one by its state and its own name.
-const listed = [
-  ...STATE_OUTLINES.flatMap((state) =>
-    (byState.get(state.code) ?? []).map((chapter) => ({
-      chapter,
-      href: `#${state.code}`,
-      label: chapter.scope === "state" ? state.name : null,
-      above: chapter.scope === "state" ? null : state.name,
-    })),
-  ),
-  ...unplaced.map((chapter) => ({ chapter, href: `#chapter-${chapter.slug}`, label: null, above: null })),
-];
 
 const MEETING = "https://calendly.com/leonorasc/meeting";
 
+// A chapter's Sponsor button comes back here, to the sponsorship section, naming the chapter
+// (?sponsor=<name>), so the chapter levels' gifts go to it. A local partner, its own
+// organization, can't be sponsored.
+const sponsorHref = (name: string) => `?${new URLSearchParams({ sponsor: name })}#sponsor`;
+const sponsored = chapters.find(
+  ({ name, level }) => name === Astro.url.searchParams.get("sponsor") && level !== "Local Partner",
+);
+
 // The sponsorship page's levels and where a chapter's sponsorship goes, as it publishes them. Each
-// level opens the donate form with its gift chosen, and is drawn in a color group of its own —
-// never group 1, the primary, which is for what a visitor presses.
+// level opens the donate form with its gift chosen, and each level and share is drawn in a series
+// group of its own (seriesGroup).
 const donate = (gift: Record<string, string>) => `/donate?${new URLSearchParams(gift)}`;
+const forChapter: Record<string, string> = sponsored
+  ? { fund: "chapter", chapter: sponsored.name }
+  : { fund: "chapter" };
 const sponsorships = [
   {
     name: "Full chapter sponsorship",
-    amount: "$5,000/year",
+    amounts: ["$5,000/year"],
     description: "Fully fund Sortition USA's support of a single chapter for a year.",
     footnote: 1,
-    href: donate({ fund: "chapter", amount: "5000", frequency: "once" }),
+    href: donate({ ...forChapter, amount: "5000", frequency: "once" }),
   },
   {
     name: "Partial chapter sponsorship",
-    amountAbove: "$500/year,",
-    amount: "$42/month",
+    amounts: ["$500/year,", "$42/month"],
     note: "(or any amount)",
     description: "Go in with others on chapter support.",
-    href: donate({ fund: "chapter", amount: "42", frequency: "monthly" }),
+    href: donate({ ...forChapter, amount: "42", frequency: "monthly" }),
   },
   {
     name: "Chapter launch sponsorship",
-    amount: "$10,000",
+    amounts: ["$10,000"],
     description:
       "Fund recruitment and training of founding leaders and the first year of support for a new chapter.",
     href: donate({ amount: "10000", frequency: "once" }),
   },
   {
     name: "National sponsorship",
-    amount: "$25,000",
+    amounts: ["$25,000"],
     description: "Support our national volunteer efforts to advance sortition.",
     href: donate({ amount: "25000", frequency: "once" }),
   },
 ];
+// A full sponsorship, and the share of it each part takes.
+const FULL_SPONSORSHIP = 5000;
 const split = [
-  { amount: "$2,500", share: "50%", label: "chapter events and outreach" },
-  { amount: "$1,500", share: "30%", label: "leadership training" },
-  { amount: "$1,000", share: "20%", label: "insurance, compliance and admin" },
+  { amount: 2500, label: "chapter events and outreach" },
+  { amount: 1500, label: "leadership training" },
+  { amount: 1000, label: "insurance, compliance and admin" },
 ];
+const groupDot = (i: number) => `--dot: var(--color-${seriesGroup(i)}-dark)`;
 ---
 
 <Base title="Chapters | Sortition USA" bands>
@@ -94,106 +86,19 @@ const split = [
     </div>
   </Band>
 
-  <!-- The map, and beside it when there's room (under it when not) the list of chapters. A
-       chapter's section shows when targeted, from the map or the list, and covers the list until
-       closed. -->
-  <Band width="page" class="chapter-browser">
-    <div class="chapter-map">
-      <ChapterMap byState={byState} />
-    </div>
-
-    <div class="chapter-panel" id="chapters">
-      <ul class="chapter-list">
-        {
-          listed.map(({ chapter, href, label, above }) => (
-            <li>
-              <Link href={href}>
-                {above && <small>{above}</small>}
-                <span>{label ?? chapter.name}</span>
-                <span class="level" style={levelDot(chapter.level)}>
-                  {chapter.level}
-                  <i />
-                </span>
-              </Link>
-            </li>
-          ))
-        }
-      </ul>
-
-      {
-        [
-          ...[...byState].map(([state, list]) => ({ id: state, list })),
-          ...unplaced.map((chapter) => ({ id: `chapter-${chapter.slug}`, list: [chapter] })),
-        ].map(({ id, list }) => (
-          <Card class="chapter" id={id} tabindex="-1">
-            {/* Back to the list: targeting the panel untargets every section. */}
-            <Link href="#chapters" class="chapter-close" aria-label="Close">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M6 6 L18 18 M18 6 L6 18" />
-              </svg>
-            </Link>
-            {list.map(({ name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
-              <div class="chapter-entry">
-                <div class="chapter-heading">
-                  {/* A state chapter is known by its state. */}
-                  <Heading level={2}>{scope === "state" ? (stateName(state) ?? name) : name}</Heading>
-                  <span class="level" style={levelDot(level)}>
-                    {level}
-                    <i />
-                  </span>
-                </div>
-                {scope === "local" && <p>{`Local chapter${locality ? ` · ${locality}` : ""}`}</p>}
-                {goal && <Heading level={3}>Current goal</Heading>}
-                {goal && <p>{goal}</p>}
-                {cochairs.length > 0 && <Heading level={3}>Co-chairs</Heading>}
-                {cochairs.length > 0 && (
-                  <ul class="cochairs">
-                    {cochairs.map(({ name, photo }) => (
-                      <li>
-                        <Portrait name={name} photo={photo} size="small" />
-                        {name}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <Heading level={3}>Get involved</Heading>
-                {membersOnly && <p>This chapter shares its details with members only.</p>}
-                <p class="chapter-actions">
-                  <Button href={site}>Visit</Button>
-                  {/* Not for a local partner, which is its own organization. */}
-                  {level !== "Local Partner" && (
-                    <Button href="#sponsor" variant="secondary">
-                      Sponsor
-                    </Button>
-                  )}
-                </p>
-                {links.length > 0 && (
-                  <p>
-                    {links.map(({ label, url }, i) => (
-                      <>
-                        {i > 0 && " · "}
-                        <Link href={url}>{label}</Link>
-                      </>
-                    ))}
-                  </p>
-                )}
-              </div>
-            ))}
-          </Card>
-        ))
-      }
-    </div>
+  <Band width="page">
+    <ChapterDirectory chapters={chapters} sponsor={sponsorHref} beside />
   </Band>
 
   <Band>
     <Heading level={2}>No chapter near me!</Heading>
     <p>Would you like to help start one?</p>
-    <p class="centered-actions"><Button href={MEETING}>Book a meeting</Button></p>
+    <p class="actions centered"><Button href={MEETING}>Book a meeting</Button></p>
   </Band>
 
   {/* Copied from the Squarespace site's sponsorship page (sortitionusa.org/sponsorchapter). */}
   <Band id="sponsor" width="wide">
-    <Heading level={2}>Sponsor us</Heading>
+    <Heading level={2}>{sponsored ? `Sponsor ${sponsored.name}` : "Sponsor us"}</Heading>
     <p>
       Our volunteer chapters organize, advocate for sortition, and make citizens' assemblies happen. In Los
       Angeles, our chapter's small pilot assemblies led to major assemblies and made them a lasting part of
@@ -207,11 +112,12 @@ const split = [
     <Heading level={3}>Levels</Heading>
     <Grid min="12rem" class="sponsorships">
       {
-        sponsorships.map(({ name, amountAbove, amount, note, description, footnote, href }, i) => (
-          <Link href={href} class="sponsorship" style={`--level-color: var(--color-${i + 2}-dark)`}>
+        sponsorships.map(({ name, amounts, note, description, footnote, href }, i) => (
+          <Link href={href} class="sponsorship" style={groupDot(i)}>
             <p class="eyebrow">{name}</p>
-            {amountAbove && <p class="sponsorship-amount">{amountAbove}</p>}
-            <p class="sponsorship-amount">{amount}</p>
+            {amounts.map((amount) => (
+              <p class="sponsorship-amount">{amount}</p>
+            ))}
             {note && (
               <p>
                 <em>{note}</em>
@@ -231,13 +137,13 @@ const split = [
     </Heading>
     <ul class="sponsorship-split">
       {
-        split.map(({ label, amount, share }, i) => (
+        split.map(({ label, amount }, i) => (
           <li>
-            <span class="share" style={`--share-color: var(--color-${i + 2}-dark)`}>
-              {share}
+            <span class="share" style={groupDot(i)}>
+              {`${Math.round((amount / FULL_SPONSORSHIP) * 100)}%`}
             </span>
             <span>
-              <strong>{amount}</strong> {label}
+              <strong>{`$${amount.toLocaleString("en-US")}`}</strong> {label}
             </span>
           </li>
         ))
@@ -255,69 +161,12 @@ const split = [
     </ol>
 
     <Heading level={3}>Let's talk!</Heading>
-    <p class="centered-actions">
+    <p class="actions centered">
       <Button href={MEETING}>Book a meeting</Button>
-      <Button href="/donate" variant="secondary">Make your gift</Button>
+      <Button href={sponsored ? donate(forChapter) : "/donate"} variant="secondary">Make your gift</Button>
     </p>
     <p class="sponsorship-fine">
       Sortition USA is a 501(c)(3) public charity. Gifts are tax-deductible to the extent allowed by law.
     </p>
   </Band>
 </Base>
-
-<script is:inline>
-  // Without this, opening a chapter jumps to it and closing one jumps to the list. With it,
-  // opening scrolls there slowly and closing stays put, and the hash still drives :target, so the
-  // page reads the same with or without script and a shared #XX link opens its chapter.
-  (function () {
-    const panel = document.getElementById("chapters");
-    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-    const userScrolls = ["wheel", "touchstart", "keydown"];
-    let opener = null;
-    let frame = 0;
-
-    // One scroll at a time, and the reader's own scrolling stops it.
-    function stopScrolling() {
-      cancelAnimationFrame(frame);
-      userScrolls.forEach((type) => removeEventListener(type, stopScrolling));
-    }
-
-    function scrollSlowly(to) {
-      stopScrolling();
-      if (reduceMotion.matches) return window.scrollTo(window.scrollX, to);
-      const from = window.scrollY;
-      const start = performance.now();
-      function step(now) {
-        const t = Math.min(1, (now - start) / 900);
-        const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-        window.scrollTo(window.scrollX, from + (to - from) * eased);
-        if (t < 1) frame = requestAnimationFrame(step);
-        else stopScrolling();
-      }
-      userScrolls.forEach((type) => addEventListener(type, stopScrolling, { passive: true }));
-      frame = requestAnimationFrame(step);
-    }
-
-    document.addEventListener("click", function (event) {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const link = event.target.closest("a[href^='#']");
-      const hash = link?.getAttribute("href");
-      const target = hash && document.getElementById(hash.slice(1));
-      if (!target || !panel.contains(target)) return;
-      event.preventDefault();
-      const x = window.scrollX;
-      const y = window.scrollY;
-      location.hash = hash;
-      window.scrollTo(x, y);
-      if (target === panel) {
-        stopScrolling();
-        opener?.focus({ preventScroll: true });
-        return;
-      }
-      opener = link;
-      target.focus({ preventScroll: true });
-      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
-      scrollSlowly(target.getBoundingClientRect().top + y - margin);
-    });
-  })();
-</script>

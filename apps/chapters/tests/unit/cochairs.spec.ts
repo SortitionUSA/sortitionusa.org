@@ -7,9 +7,9 @@ import {
   parseCochairChoice,
   readCochair,
   readCochairs,
-} from "../../src/lib/chapters/cochairs";
-import { adminLabelFor, displayNameOf } from "../../src/lib/accounts/profile";
-import type { ChapterRow } from "../../src/lib/db/types";
+} from "@sortitionusa/accounts/chapters/cochairs";
+import { adminLabelFor, displayNameOf } from "@sortitionusa/accounts/accounts/profile";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 import { userRow } from "../helpers/rows";
 
 function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {

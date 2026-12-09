@@ -1,5 +1,5 @@
 import { escapeHtml } from "@sortitionusa/astro/html";
-import { styleValue } from "../../theme/tokens";
+import { styleValue } from "@sortitionusa/astro/skins/tokens";
 
 /** What sending a magic link needs from the environment (wrangler.jsonc's vars and secrets). */
 export interface EmailEnv {
@@ -39,7 +39,7 @@ const EXPIRY_NOTE = "This link expires in 15 minutes and can only be used once."
 
 /**
  * The chapter accent isn't used even when the link is for a chapter. A magic
- * link is minted on the global host and is equally valid for someone who
+ * link is minted on the accounts host and is equally valid for someone who
  * belongs to several chapters, so the mail speaks for Sortition USA rather
  * than dressing up as whichever chapter happened to send it.
  */
@@ -50,7 +50,7 @@ function magicLinkHeading(opts: MagicLinkEmailOptions): string {
 }
 
 /**
- * Every value here is a literal from src/theme/tokens.ts rather than a
+ * Every value here is a literal from packages/astro/src/skins/tokens.ts rather than a
  * `var()`: Outlook renders through Word, which has no custom properties, and
  * Gmail strips <style> blocks, so email styling has to be inline and already
  * resolved. tokens.ts reads them from the same skin the app's stylesheet is

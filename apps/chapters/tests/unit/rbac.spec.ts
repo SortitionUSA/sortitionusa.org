@@ -5,9 +5,9 @@ import {
   hasChapterAccess,
   isGlobalAdmin,
   isNationalMember,
-} from "../../src/lib/rbac/authorize";
-import { ADMIN_NAV_CAPABILITIES, CHAPTER_ROLE_CAPABILITIES } from "../../src/lib/rbac/capabilities";
-import type { UserRoleRow } from "../../src/lib/db/types";
+} from "@sortitionusa/accounts/rbac/authorize";
+import { ADMIN_NAV_CAPABILITIES, CHAPTER_ROLE_CAPABILITIES } from "@sortitionusa/accounts/rbac/capabilities";
+import type { UserRoleRow } from "@sortitionusa/accounts/db/types";
 
 function role(overrides: Partial<UserRoleRow>): UserRoleRow {
   return {

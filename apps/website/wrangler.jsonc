@@ -31,10 +31,19 @@
     // setting because a preview's chapters aren't at a root domain, and vars
     // don't inherit, so each environment names it. Locally, chapters' dev
     // server.
-    "CHAPTER_ORIGIN": "http://{slug}.localhost:4321",
+    "CHAPTER_ORIGIN": "http://{slug}.sortitionusa.localhost:4321",
     // Where the wiki is, for the menu's link to it (build-vars.mjs reads it
     // into the build too). Locally, the wiki's `npm run dev`.
     "WIKI_ORIGIN": "http://localhost:8080",
+    // The domain the accounts host and the chapters are subdomains of, as chapters' own
+    // ROOT_DOMAIN: what the handoff that signs someone in here scopes its one shared cookie to
+    // (packages/accounts' auth/handoffNonce.ts). The site serves its bare name: locally,
+    // sortitionusa.localhost:4322, beside chapters' dev server (apps/chapters' wrangler.jsonc).
+    "ROOT_DOMAIN": "sortitionusa.localhost",
+    // Which environment this is: production alone reaches Squarespace with no fallback when
+    // becoming a member updates someone's mailing-list contact (packages/accounts'
+    // squarespace/contacts.ts). The same values as chapters'.
+    "DEPLOYMENT": "local",
     // The organization's addresses, as the governance page and the privacy policy
     // show them (build-vars.mjs reads them into the build). Every environment
     // shows the real ones.
@@ -80,6 +89,8 @@
       "vars": {
         "CHAPTER_ORIGIN": "https://{slug}.sortitionusa.dev",
         "WIKI_ORIGIN": "https://wiki.sortitionusa.dev",
+        "ROOT_DOMAIN": "sortitionusa.dev",
+        "DEPLOYMENT": "staging",
         "BOARD_EMAIL": "board@sortitionusa.org",
         "EXECUTIVE_DIRECTOR_EMAIL": "executivedirector@sortitionusa.org",
         "PRIVACY_EMAIL": "privacy@sortitionusa.org",
@@ -94,8 +105,9 @@
       // `<alias>-<name>.<subdomain>.workers.dev`, and the alias and this name
       // share one 63-character DNS label.
       "name": "website-preview",
-      // No `routes`, so nothing here is reached through a zone. CI uploads a
-      // version per branch and never promotes one; each is reached at its own
+      // No `routes`: CI uploads a version per branch and never promotes one.
+      // Each is reached at `<prefix>www.sortitionusa-previews.dev`, where
+      // chapters' previews router (apps/chapters/preview/router) fetches its
       // alias URL, which is what preview URLs are for.
       "preview_urls": true,
       "d1_databases": [
@@ -106,13 +118,26 @@
         },
       ],
       "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-preview" }],
-      // The same branch's chapters preview: the pull request workflow writes
-      // chapters' alias for the branch in. It exists only if the branch
-      // changes chapters; otherwise these links don't resolve.
+      // The same branch's chapters preview, beside this one on the previews
+      // zone. It exists only if the branch changes chapters; otherwise these
+      // links don't resolve.
       "vars": {
-        "CHAPTER_ORIGIN": "https://REPLACE_WITH_CHAPTERS_PREFIX{slug}.sortitionusa-previews.dev",
+        "CHAPTER_ORIGIN": "https://REPLACE_PER_BRANCH--{slug}.sortitionusa-previews.dev",
         // The wiki has no previews, so a preview's menu links to staging's.
         "WIKI_ORIGIN": "https://wiki.sortitionusa.dev",
+        // The previews zone, which this preview answers on as `<prefix>www`, so the handoff's
+        // cookie reaches it and its account pages sign in as they do deployed.
+        "ROOT_DOMAIN": "sortitionusa-previews.dev",
+        // The branch's hostname prefix, its alias and `--`, which the pull request workflow writes
+        // in: what packages/astro/preview/wrap-entry.mjs reads to know a bundle is a preview, and
+        // what the entry it wraps in checks a forwarded hostname against, with the label below.
+        // The entry also needs the router's PREVIEW_SHARED_SECRET, a secret on this Worker
+        // (README.md, "CI and previews").
+        "PREVIEW_HOST_PREFIX": "REPLACE_PER_BRANCH--",
+        // The one label this preview answers as. Chapters' answers as any of its tenants, so it
+        // sets none.
+        "PREVIEW_HOST_LABEL": "www",
+        "DEPLOYMENT": "preview",
         "BOARD_EMAIL": "board@sortitionusa.org",
         "EXECUTIVE_DIRECTOR_EMAIL": "executivedirector@sortitionusa.org",
         "PRIVACY_EMAIL": "privacy@sortitionusa.org",
@@ -125,16 +150,14 @@
     },
     "production": {
       "name": "website",
-      // Served at website.sortition-usa.workers.dev, not sortitionusa.org:
-      // the bare domain is the Squarespace site until someone decides it
-      // isn't, and a route here would take it over on the next deploy. To
-      // move it, delete the bare domain's Squarespace DNS records, add a
-      // proxied one, and replace this with
-      //
-      //   "routes": [{ "pattern": "sortitionusa.org/*", "zone_name": "sortitionusa.org" }],
-      //
-      // which chapters' `*.sortitionusa.org/*` never matches.
-      "workers_dev": true,
+      // The bare domain only, as staging's: chapters' `*.sortitionusa.org/*` never matches it.
+      // Needs a proxied DNS record for sortitionusa.org itself, in place of Squarespace's.
+      "routes": [
+        {
+          "pattern": "sortitionusa.org/*",
+          "zone_name": "sortitionusa.org",
+        },
+      ],
       "d1_databases": [
         {
           "binding": "DB",
@@ -146,6 +169,8 @@
       "vars": {
         "CHAPTER_ORIGIN": "https://{slug}.sortitionusa.org",
         "WIKI_ORIGIN": "https://wiki.sortitionusa.org",
+        "ROOT_DOMAIN": "sortitionusa.org",
+        "DEPLOYMENT": "production",
         "BOARD_EMAIL": "board@sortitionusa.org",
         "EXECUTIVE_DIRECTOR_EMAIL": "executivedirector@sortitionusa.org",
         "PRIVACY_EMAIL": "privacy@sortitionusa.org",

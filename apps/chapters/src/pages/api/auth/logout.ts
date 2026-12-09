@@ -1,19 +1,19 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
-import { destroyAllSessions, destroySession } from "../../../lib/auth/session";
-import { stampChapterAlignment, stampGlobalAuthEvent } from "../../../lib/auth/alignment";
+import { destroyAllSessions, destroySession } from "@sortitionusa/accounts/auth/session";
+import { stampAlignment, stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
 
 /**
  * Logging out ends every session this user holds, everywhere — see
  * deleteAllSessionsForUser(). A chapter-scoped logout would not survive the
- * next page load: alignment would see the global host still signed in and put
+ * next page load: alignment would see the accounts host still signed in and put
  * the session straight back.
  *
  * The mutation happens here, on a POST that `security.checkOrigin` covers,
- * rather than on the global host. Sending the browser there to *perform* the
+ * rather than on the accounts host. Sending the browser there to *perform* the
  * logout would mean a GET that ends a session, i.e. an `<img src>` away from
- * logout CSRF. The hop to the global host afterwards only stamps the hint, so
- * it stays safely idempotent — and the global host's own now-dead cookie is
+ * logout CSRF. The hop to the accounts host afterwards only stamps the hint, so
+ * it stays safely idempotent — and the accounts host's own now-dead cookie is
  * cleared by loadSession() on that same request.
  */
 export const POST: APIRoute = async ({ cookies, locals, request }) => {
@@ -26,7 +26,7 @@ export const POST: APIRoute = async ({ cookies, locals, request }) => {
   }
 
   if (locals.tenant.kind === "chapter") {
-    stampChapterAlignment(cookies);
+    stampAlignment(cookies);
     const globalOrigin = locals.origins.global();
     const params = new URLSearchParams({ chapter: locals.tenant.chapter.slug });
     return new Response(null, {

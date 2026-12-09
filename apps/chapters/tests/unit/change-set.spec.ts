@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeSet } from "../../src/lib/rbac/changes";
+import { changeSet } from "@sortitionusa/accounts/rbac/changes";
 
 interface Update {
   title?: string;

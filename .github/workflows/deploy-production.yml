@@ -19,6 +19,7 @@ on:
       - apps/chapters/**
       - apps/website/**
       - packages/database/**
+      - packages/accounts/**
       - packages/astro/**
       - packages/skins/**
       - .github/workflows/*chapters-*
@@ -69,7 +70,7 @@ jobs:
     uses: ./.github/workflows/_chapters-deploy.yml
     with:
       environment: production
-      url: https://chapters.sortitionusa.org
+      url: https://accounts.sortitionusa.org
     secrets: inherit
 
   # Beside chapters rather than after it: neither reads the other, only the
@@ -80,5 +81,5 @@ jobs:
     uses: ./.github/workflows/_website-deploy.yml
     with:
       environment: production
-      url: https://website.sortition-usa.workers.dev
+      url: https://sortitionusa.org
     secrets: inherit

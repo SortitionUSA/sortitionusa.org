@@ -88,10 +88,12 @@ const active = chapter.status === "active";
   <div class="chapter-actions">
     {
       active && (
-        <Link href={`${accountsOrigin()}/api/handoff/${encodeURIComponent(chapter.id)}`}>
-          {"Manage"}
-          <span class="visually-hidden">{` ${chapter.display_name}`}</span>
-        </Link>
+        <Button
+          href={`${accountsOrigin()}/api/handoff/${encodeURIComponent(chapter.id)}`}
+          variant="secondary"
+        >
+          Manage<span class="visually-hidden">{` ${chapter.display_name}`}</span>
+        </Button>
       )
     }
     <form
@@ -99,7 +101,7 @@ const active = chapter.status === "active";
       action={`${active ? actions.globalAdmin.removeChapter : actions.globalAdmin.reactivateChapter}${back}`}
     >
       <input type="hidden" name="chapterId" value={chapter.id} />
-      <Button type="submit" variant="link">
+      <Button type="submit" variant="secondary">
         {active ? "Deactivate" : "Reactivate"}
       </Button>
     </form>
@@ -119,6 +121,11 @@ const active = chapter.status === "active";
 
   .chapter-name summary::-webkit-details-marker {
     display: none;
+  }
+
+  /* In a dialog, the name and its rename field keep clear of the dialog's close button. */
+  :global(.dialog) .chapter-name {
+    padding-inline-end: var(--control-button-height);
   }
 
   .chapter-name[open] summary {
@@ -176,7 +183,7 @@ const active = chapter.status === "active";
   .chapter-actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-3);
   }
 

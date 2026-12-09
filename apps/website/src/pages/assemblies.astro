@@ -1,0 +1,24 @@
+---
+import Base from "../layouts/Base.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+---
+
+<Base title="Civic assemblies | Sortition USA">
+  <Heading level={1}>Civic assemblies</Heading>
+  <p>[add detail]</p>
+
+  <!-- Democracy Without Politicians' map, framed: its own page sets styles on the whole
+       document, so it keeps a document of its own (public/assemblies/map/). -->
+  <iframe class="assemblies-map wide" src="/assemblies/map/" title="Sortition in Practice map"></iframe>
+
+  <p>[add credit to Democracy Without Politicians]</p>
+</Base>
+
+<style>
+  .assemblies-map {
+    display: block;
+    width: 100%;
+    height: 90vh;
+    border: 0;
+  }
+</style>

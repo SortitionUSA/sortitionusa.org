@@ -167,3 +167,13 @@ The site keeps nothing of an invite. Squarespace's page sent each sender's name
 and their friends' addresses to a Google Sheet; this one keeps no one's address.
 A count of each signed-in member's invites is planned for once the chapters app
 and this site are one, when the invite can see who is signed in.
+
+## The assemblies map
+
+`/assemblies` frames Democracy Without Politicians' world map of assemblies, served from
+`public/assemblies/map/`. The map's code is DWP's, from their private
+`smash1gordon/sortition-map-code` repository, and isn't licensed for republishing, so it
+isn't committed here: `node scripts/fetch-dwp-map.mjs` copies the pinned commit in (through
+the gh CLI, or from a checkout given as its argument), and `.gitignore` keeps it out. Only
+this site's `dwp-map-config.mjs` and `susa-map.css` are committed. The map's data is DWP's
+live feed, so it updates without a deploy here.

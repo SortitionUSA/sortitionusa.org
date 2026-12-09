@@ -102,11 +102,11 @@ const actionError =
     <div style="display: flex; flex-direction: column; gap: var(--space-3);">
       {
         chapters.map((chapter) => (
-          <Card>
+          <Card class="chapter-card">
             {/*
               The name, and behind its pencil the field that renames it, in
-              the name's place: a <details>, so it opens without a script, its
-              summary hidden while it's open. Cancel reloads the page, which
+              the card's place: a <details>, so it opens without a script, its
+              summary and the rest of the card hidden while it's open. Cancel reloads the page, which
               closes it; the script below does that in place. Renaming
               and the line below it are separate forms, each posting to its
               own action, as they are two capabilities.
@@ -127,22 +127,22 @@ const actionError =
               </summary>
               <form method="POST" action={actions.globalAdmin.renameChapter}>
                 <input type="hidden" name="chapterId" value={chapter.id} />
-                <FieldRow>
-                  {/* Ids have to be unique across the whole list, not just this card. */}
-                  <Field label="Display name" for={`displayName-${chapter.id}`} hideLabel>
-                    <TextInput
-                      id={`displayName-${chapter.id}`}
-                      name="displayName"
-                      value={chapter.display_name}
-                      required
-                      maxlength="200"
-                    />
-                  </Field>
+                {/* Ids have to be unique across the whole list, not just this card. */}
+                <Field label="Display name" for={`displayName-${chapter.id}`} hideLabel>
+                  <TextInput
+                    id={`displayName-${chapter.id}`}
+                    name="displayName"
+                    value={chapter.display_name}
+                    required
+                    maxlength="200"
+                  />
+                </Field>
+                <div class="rename-actions">
                   <Button type="submit">Rename</Button>
                   <Link href="/admin/chapters" class="cancel-rename">
                     {"Cancel"}
                   </Link>
-                </FieldRow>
+                </div>
               </form>
             </details>
             <p>
@@ -230,8 +230,17 @@ const actionError =
     color: var(--color-accent);
   }
 
-  .chapter-name :global(.cancel-rename) {
-    align-self: center;
+  /* While renaming, the field is all the card holds. */
+  :global(.chapter-card:has(> .chapter-name[open])) > :not(.chapter-name) {
+    display: none;
+  }
+
+  .rename-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
   }
 
   /* Visiting and managing on the left, deactivating set apart on the right, even alone. */

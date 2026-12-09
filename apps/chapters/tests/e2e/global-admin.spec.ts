@@ -100,8 +100,9 @@ test("a global admin can rename a chapter, and its site follows", async ({ brows
   // The rename field is behind the name's pencil.
   await expect(card.locator('input[name="displayName"]')).toBeHidden();
   await card.locator("summary").click();
-  // The field takes the name's place, focused, and Cancel puts the name back.
+  // The field takes the card's place, focused, and Cancel puts it back.
   await expect(card.locator("summary")).toBeHidden();
+  await expect(card.getByRole("link", { name: "Manage" })).toBeHidden();
   await expect(card.locator('input[name="displayName"]')).toBeFocused();
   expect(
     await card

@@ -240,6 +240,7 @@ test("each chapter opens as a dialog of its own over the map, and closes back to
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters`);
 
   // A link to it opens it as the page loads, as does the map's link to its state, DC's only chapter.
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters#chapter-dc`);
@@ -350,11 +351,19 @@ test("a global admin can find a member and revoke their membership, chapters and
   // A date, without pinning which day: the row was written on the server's clock.
   await expect(row).toContainText(/[A-Z][a-z]{2} \d{1,2}, \d{4}/);
 
-  // The row's button only asks; the confirmation names what goes with it.
+  // The row's icon only asks, in a dialog naming what goes with it, which Cancel closes, leaving
+  // the list as it was.
   await row.locator('a:has-text("Revoke membership")').click();
-  await expect(page.getByRole("heading", { name: /^Revoke .*membership\?$/ })).toContainText(email);
-  await expect(page.getByText("loses member in DC Chapter", { exact: true })).toHaveCount(1);
-  await page.click('form button[type="submit"]:has-text("Revoke membership")');
+  const confirm = page.getByRole("dialog", { name: /^Revoke .*membership\?$/ });
+  await expect(confirm).toBeVisible();
+  await expect(confirm).toContainText(email);
+  await expect(confirm.getByText("loses member in DC Chapter", { exact: true })).toHaveCount(1);
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toBeHidden();
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/members?q=${tag}`);
+
+  await row.locator('a:has-text("Revoke membership")').click();
+  await confirm.getByRole("button", { name: "Revoke membership" }).click();
 
   await expect(page.getByRole("status")).toHaveText("Membership revoked, and the address blocked.");
   await expect(page).toHaveURL(new RegExp(`q=${tag}`));

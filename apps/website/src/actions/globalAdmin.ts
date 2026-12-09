@@ -150,7 +150,7 @@ export const grantChapterRole = defineGlobalAction("global.chapters.roles.grant"
       tellChapterAdminsLater(noticeScope(context), {
         chapterId: input.chapterId,
         memberId: target.id,
-        how: { kind: "added", by, role: input.role },
+        how: { kind: "added", by, role: input.role, from: "global" },
       });
     }
     return { success: true as const };

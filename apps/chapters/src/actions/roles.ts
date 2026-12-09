@@ -33,7 +33,7 @@ export const grant = defineChapterAction("chapter.roles.grant", {
       tellChapterAdminsLater(noticeScope(context), {
         chapterId: chapter.id,
         memberId: target.id,
-        how: { kind: "added", by, role: input.role },
+        how: { kind: "added", by, role: input.role, from: "chapter" },
       });
     }
     return { success: true as const };

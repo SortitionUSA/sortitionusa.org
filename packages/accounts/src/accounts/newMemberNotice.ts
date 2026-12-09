@@ -17,9 +17,16 @@ import { displayNameOf, memberLabel, type PublicNames } from "./profile";
 /** The account that made someone a member: the signed-in user doing it. */
 type Actor = Pick<UserRow, "id"> & PublicNames;
 
-/** How they came to be in the chapter. */
+/**
+ * How they came to be in the chapter: signing up on the website, an admin
+ * approving their request, or an admin granting them a role — on the
+ * chapter's Roles page, or the global admin's chapter dialog. The first two
+ * make them a `member`; a grant can make them anything.
+ */
 export type HowJoined =
-  { kind: "joined" } | { kind: "approved"; by: Actor } | { kind: "added"; by: Actor; role: Role };
+  | { kind: "joined" }
+  | { kind: "approved"; by: Actor }
+  | { kind: "added"; by: Actor; role: Role; from: "chapter" | "global" };
 
 export interface NewMember {
   chapterId: string;
@@ -65,13 +72,18 @@ export async function newMemberNotices(
   const who = memberLabel(member, { withEmail: ADMINS_SEE_ADDRESSES });
   // An actor's address is not a chapter member's to disclose: a global admin's needn't be one.
   const by = (actor && displayNameOf(actor)) ?? "An admin";
+  const role = news.how.kind === "added" ? news.how.role : "member";
+  // The role is said only when it is more than belonging: every way in makes a member.
+  const as = role === "member" ? "" : ` as ${/^[aeiou]/.test(role) ? "an" : "a"} ${role}`;
   const sentence =
     news.how.kind === "joined"
-      ? `${who} joined ${name}.`
+      ? `${who} joined ${name} by signing up on the Sortition USA website.`
       : news.how.kind === "approved"
         ? `${by} approved ${who}'s request to join ${name}.`
-        : `${by} added ${who} to ${name} as ${/^[aeiou]/.test(news.how.role) ? "an" : "a"} ${news.how.role}.`;
-  const heading = `New member of ${name}`;
+        : `${by} added ${who} to ${name}${as}, from ${
+            news.how.from === "chapter" ? "the chapter's Roles page" : "the global admin"
+          }.`;
+  const heading = `New ${role} of ${name}`;
   const link = membersUrl(chapter.slug);
   const footer = `You're getting this because you're an admin of ${name}.`;
 

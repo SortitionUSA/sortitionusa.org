@@ -23,25 +23,11 @@ interface Props {
 
 const { website = "" } = Astro.props;
 const { about, donate, legal, socialLabel, social } = organizationFooter(website);
-
-// The name's asterisk and its note's, in a color of their own so the eye finds the pair.
-const marked = (text: string) =>
-  text.split(/(\*)/).map((part) => (part === "*" ? { asterisk: part } : { text: part }));
 ---
 
 <Footer>
   <p>
-    {
-      marked(about.before).map(({ asterisk, text }) =>
-        asterisk ? <span class="asterisk">{asterisk}</span> : text,
-      )
-    }{about.after}<br /><small class="formerly"
-      >{
-        marked(about.note).map(({ asterisk, text }) =>
-          asterisk ? <span class="asterisk">{asterisk}</span> : text,
-        )
-      }<em>{about.formerly}</em></small
-    >
+    {about.before}{about.after}<br /><small class="formerly">{about.note}<em>{about.formerly}</em></small>
   </p>
   <p><Button href={donate.href}>{donate.label}</Button></p>
   <p>
@@ -75,12 +61,6 @@ const marked = (text: string) =>
 <style>
   .formerly {
     font-size: var(--font-size-sm);
-  }
-
-  /* Not the accent: the asterisk marks a note, not something to press. Group 2's base shade
-     reads on the band's dark ground. */
-  .asterisk {
-    color: var(--color-2);
   }
 
   .social {

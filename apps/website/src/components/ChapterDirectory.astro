@@ -6,6 +6,7 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import CloseIcon from "@sortitionusa/astro/icons/close.svg";
 import IconButton from "@sortitionusa/astro/components/IconButton.astro";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 import ChapterMap from "./ChapterMap.astro";
 import { chaptersByState, levelDot, onMap, type Chapter } from "../lib/chapters";
 import { STATE_OUTLINES } from "../lib/statePaths";
@@ -16,7 +17,10 @@ import { STATE_OUTLINES } from "../lib/statePaths";
  *
  * A section shows what a visitor is told about its chapters, unless the page's child is a
  * function, `{(chapter, section) => …}`: then each chapter in it is whatever that renders, given
- * the section's id to come back to — the global admin's way of working on it.
+ * the section's id to come back to — the global admin's way of working on it. Then each chapter
+ * is a modal dialog of its own, `#chapter-<slug>`, which its card in the list opens; the map's
+ * `#XX` opens a state's one chapter, or for a state with several, a dialog choosing among them.
+ * A link to any of them, or a form posting back to one, opens it as the page loads.
  */
 interface Props {
   chapters: Chapter[];
@@ -36,37 +40,39 @@ const byState = chaptersByState(chapters);
 // A chapter with no state set, or one the map can't draw, has a section of its own.
 const unplaced = chapters.filter((chapter) => !onMap(chapter));
 
+const custom = Astro.slots.has("default");
+const chapterId = (chapter: Chapter) => `chapter-${chapter.slug}`;
+
 // Every chapter, under the map: by state, as the map reads, then those with no state. A state
 // chapter is known by its state; a local one by its state and its own name.
 const listed = [
   ...STATE_OUTLINES.flatMap((state) =>
     (byState.get(state.code) ?? []).map((chapter) => ({
       chapter,
-      href: `#${state.code}`,
+      href: custom ? `#${chapterId(chapter)}` : `#${state.code}`,
       label: chapter.scope === "state" ? state.name : null,
       above: chapter.scope === "state" ? null : state.name,
     })),
   ),
-  ...unplaced.map((chapter) => ({ chapter, href: `#chapter-${chapter.slug}`, label: null, above: null })),
+  ...unplaced.map((chapter) => ({ chapter, href: `#${chapterId(chapter)}`, label: null, above: null })),
 ];
 
 const sections = [
   ...[...byState].map(([state, list]) => ({ id: state, list })),
-  ...unplaced.map((chapter) => ({ id: `chapter-${chapter.slug}`, list: [chapter] })),
+  ...unplaced.map((chapter) => ({ id: chapterId(chapter), list: [chapter] })),
 ];
-// Rendered up front: a slot's function only renders through Astro.slots.render, which is async.
-const custom = Astro.slots.has("default");
-const rendered = new Map(
-  custom
-    ? await Promise.all(
-        sections.flatMap(({ id: section, list }) =>
-          list.map(
-            async (chapter) => [chapter.id, await Astro.slots.render("default", [chapter, section])] as const,
-          ),
-        ),
-      )
-    : [],
-);
+// The custom chapters, each its own dialog, rendered up front: a slot's function only renders
+// through Astro.slots.render, which is async. A state the map links to with several chapters
+// gets a dialog naming them; one with a single chapter opens its chapter's (the script below).
+const dialogs = custom
+  ? await Promise.all(
+      chapters.map(async (chapter) => ({
+        chapter,
+        html: await Astro.slots.render("default", [chapter, chapterId(chapter)]),
+      })),
+    )
+  : [];
+const choices = custom ? [...byState].filter(([, list]) => list.length > 1) : [];
 ---
 
 <!-- Sections show when targeted, from the map or from the list of chapters beside or under it,
@@ -95,15 +101,14 @@ const rendered = new Map(
     </ul>
 
     {
-      sections.map(({ id: section, list }) => (
-        <Card class="chapter" id={section} tabindex="-1">
-          {/* Back to the list: targeting the panel untargets every section. */}
-          <IconButton href="#chapters" label="Close" class="chapter-close">
-            <CloseIcon />
-          </IconButton>
-          {custom && list.map(({ id }) => <Fragment set:html={rendered.get(id)} />)}
-          {!custom && list.map(
-            ({ name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
+      !custom &&
+        sections.map(({ id: section, list }) => (
+          <Card class="chapter" id={section} tabindex="-1">
+            {/* Back to the list: targeting the panel untargets every section. */}
+            <IconButton href="#chapters" label="Close" class="chapter-close">
+              <CloseIcon />
+            </IconButton>
+            {list.map(({ name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
               <div class="chapter-entry">
                 <div class="chapter-heading">
                   {/* A state chapter is known by its state. */}
@@ -152,13 +157,76 @@ const rendered = new Map(
                   </p>
                 )}
               </div>
-            ),
-          )}
-        </Card>
-      ))
+            ))}
+          </Card>
+        ))
     }
   </div>
 </div>
+
+{
+  dialogs.map(({ chapter, html }) => (
+    <Dialog
+      id={chapterId(chapter)}
+      label={chapter.name}
+      closeButton
+      class="chapter-dialog"
+      data-state={onMap(chapter) ? chapter.state : undefined}
+    >
+      <Fragment set:html={html} />
+    </Dialog>
+  ))
+}
+{
+  choices.map(([state, list]) => (
+    <Dialog id={state} title={stateName(state)} closeButton class="chapter-dialog">
+      <ul class="chapter-choices">
+        {list.map((chapter) => (
+          <li>
+            <Link href={`#${chapterId(chapter)}`}>{chapter.name}</Link>
+          </li>
+        ))}
+      </ul>
+    </Dialog>
+  ))
+}
+
+<script>
+  // The global admin's chapters are dialogs, named by the hash as the visitor's sections are: a
+  // link to one opens it, as does arriving with its hash, and closing it takes the hash away again
+  // so the same link opens it twice. A state's hash, from the map, opens the dialog choosing among
+  // its chapters, or its one chapter's. One dialog at a time: choosing a chapter closes the choice.
+  // Following a `#` link moves focus off it, so the dialog's own return of focus would miss: the
+  // link outside every dialog that opened the latest one gets it back instead.
+  let opener: HTMLElement | null = null;
+  document.addEventListener("click", (event) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>("a[href^='#']");
+    if (link && !link.closest(".chapter-dialog")) opener = link;
+  });
+
+  function openFromHash() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (!id) return;
+    const named = document.getElementById(id);
+    const only = document.querySelectorAll<HTMLDialogElement>(
+      `.chapter-dialog[data-state="${CSS.escape(id)}"]`,
+    );
+    const dialog = named?.matches(".chapter-dialog") ? named : only.length === 1 ? only[0] : null;
+    if (!(dialog instanceof HTMLDialogElement) || dialog.open) return;
+    for (const other of document.querySelectorAll<HTMLDialogElement>(".chapter-dialog[open]")) other.close();
+    dialog.showModal();
+  }
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>(".chapter-dialog")) {
+    dialog.addEventListener("close", () => {
+      if (document.querySelector(".chapter-dialog[open]")) return;
+      history.replaceState(null, "", location.pathname + location.search);
+      opener?.focus();
+      opener = null;
+    });
+  }
+  addEventListener("hashchange", openFromHash);
+  openFromHash();
+</script>
 
 <script>
   // Without this, opening a chapter jumps to it and closing one jumps to the list. With it,

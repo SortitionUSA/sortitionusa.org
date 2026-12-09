@@ -1,4 +1,5 @@
 ---
+import Button from "./Button.astro";
 import Card from "./Card.astro";
 import Heading from "./Heading.astro";
 
@@ -14,23 +15,54 @@ import Heading from "./Heading.astro";
  * in for them where a browser doesn't have them yet. Escape closes it either
  * way.
  *
+ * A dialog without a `title` is named by `label` instead, for one whose
+ * content heads itself. `closeButton` adds a × in its corner, for one with no
+ * Cancel of its own.
+ *
  * `open` shows it as the page loads, for a form whose submission came back
  * refused: the reason belongs beside the fields it is about, not behind the
  * button that opened them.
  */
 interface Props {
   id: string;
-  title: string;
+  title?: string;
+  label?: string;
+  closeButton?: boolean;
   open?: boolean;
+  class?: string;
+  /** Any other attribute, onto the <dialog> — a `data-` one a page's script finds it by. */
+  [key: string]: unknown;
 }
 
-const { id, title, open = false } = Astro.props;
+const { id, title, label, closeButton = false, open = false, class: className, ...rest } = Astro.props;
 ---
 
-<dialog id={id} class="dialog" aria-labelledby={`${id}-title`} data-open-on-load={open ? "" : undefined}>
+<dialog
+  id={id}
+  class:list={["dialog", className]}
+  aria-labelledby={title ? `${id}-title` : undefined}
+  aria-label={title ? undefined : label}
+  data-open-on-load={open ? "" : undefined}
+  {...rest}
+>
   <Card>
-    <Heading level={2} id={`${id}-title`}>{title}</Heading>
+    {
+      title && (
+        <Heading level={2} id={`${id}-title`}>
+          {title}
+        </Heading>
+      )
+    }
     <slot />
+    {
+      closeButton && (
+        <Button variant="link" class="dialog-close" commandfor={id} command="close" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6 L18 18 M18 6 L6 18" />
+          </svg>
+        </Button>
+      )
+    }
   </Card>
 </dialog>
 
@@ -66,7 +98,40 @@ const { id, title, open = false } = Astro.props;
     background: color-mix(in srgb, var(--ink) var(--opacity-hazed), transparent);
   }
 
+  .dialog :global(.card) {
+    position: relative;
+  }
+
   .dialog :global(.card > .heading:first-child) {
     margin-top: 0;
+  }
+
+  .dialog :global(.dialog-close) {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    display: grid;
+    place-items: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+
+  .dialog :global(.dialog-close:hover),
+  .dialog :global(.dialog-close:focus-visible) {
+    background: var(--color-accent-soft);
+  }
+
+  .dialog :global(.dialog-close) svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: var(--color-text);
+    stroke-width: 2.5;
+    stroke-linecap: round;
   }
 </style>

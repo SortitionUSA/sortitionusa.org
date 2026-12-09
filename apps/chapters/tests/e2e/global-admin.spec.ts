@@ -12,12 +12,12 @@ import {
 
 /**
  * A chapter's card on /admin/chapters, which names it by its host: its name is in the rename
- * field. An active chapter's is its section of the map, opened as the map or the list would;
+ * field. An active chapter's is its section of the map, a dialog opened as the map or the list would;
  * a deactivated one's is in the list under the map.
  */
 async function chapterCard(page: Page, slug: string) {
   const host = `${slug}.${ROOT_DOMAIN}`;
-  const section = page.locator(".chapter").filter({ hasText: host });
+  const section = page.locator("dialog.chapter-dialog").filter({ hasText: host });
   if ((await section.count()) === 0)
     return page.locator(".deactivated .chapter-card").filter({ hasText: host });
   const id = await section.getAttribute("id");
@@ -213,6 +213,40 @@ test("an active chapter links to its site and to managing it; a removed one does
   await dc.getByRole("link", { name: "Manage" }).click();
   await expect(page).toHaveURL(`${originFor("dc")}/admin`);
   await expect(accountMenu(page)).toContainText("global@example.com");
+
+  await context.close();
+});
+
+test("each chapter opens as a dialog of its own over the map, and closes back to it", async ({ browser }) => {
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  const dialog = page.getByRole("dialog", { name: "DC Chapter" });
+  const opener = page.locator(".chapter-list").getByRole("link", { name: /DC Chapter/ });
+  await opener.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Manage DC Chapter" })).toBeVisible();
+
+  // Its × closes it, takes its hash away, and hands focus back to what opened it.
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await expect(opener).toBeFocused();
+
+  // So the same link opens it again, and Escape closes it as well.
+  await opener.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  // A link to it opens it as the page loads, as does the map's link to its state, DC's only chapter.
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters#chapter-dc`);
+  await expect(dialog).toBeVisible();
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters#DC`);
+  await expect(dialog).toBeVisible();
 
   await context.close();
 });

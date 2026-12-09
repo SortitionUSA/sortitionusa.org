@@ -164,11 +164,6 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
     margin: 0;
   }
 
-  /* A chapter's card is short beside the list it covers, so it's as tall as itself, not the list. */
-  :global(.chapter-panel > .chapter) {
-    align-self: start;
-  }
-
   .deactivated {
     display: flex;
     flex-direction: column;

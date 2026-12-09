@@ -130,7 +130,7 @@
   .chapter-panel > * {
     grid-area: 1 / 1;
   }
-  .chapter-panel:has(.chapter:target) .chapter-list {
+  .chapter-panel:has(.chapter:target) .chapter-index {
     visibility: hidden;
   }
 
@@ -230,19 +230,19 @@
     right: var(--space-2);
   }
 
-  /* The map with the list of chapters beside it, given the room (ChapterDirectory's `beside`).
+  /* The map with the list of chapters beside it, given the room (ChapterDirectory).
      The panel is no taller than the map: a height of its own of nothing, so the map alone sets
      the row, which the panel grows to fill, scrolling what runs past. */
   @media (width > 60rem) {
-    .chapter-directory.beside {
+    .chapter-directory {
       display: grid;
       grid-template-columns: 3fr 2fr;
       gap: var(--space-5);
     }
-    .chapter-directory.beside .chapter-map {
+    .chapter-directory .chapter-map {
       align-self: start;
     }
-    .chapter-directory.beside .chapter-panel {
+    .chapter-directory .chapter-panel {
       height: 0;
       min-height: 100%;
       margin-block: 0;

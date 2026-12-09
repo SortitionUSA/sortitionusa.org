@@ -12,8 +12,8 @@ import { chaptersByState, levelDot, onMap, type Chapter } from "../lib/chapters"
 import { STATE_OUTLINES } from "../lib/statePaths";
 
 /**
- * The chapter map, the list of chapters under it, and each state's section, which opens over the
- * list from either.
+ * The chapter map, the list of chapters beside it (under it on a narrow screen), and each state's
+ * section, which opens over the list from either.
  *
  * A section shows what a visitor is told about its chapters, unless the page's child is a
  * function, `{(chapter, section) => …}`: then each chapter in it is whatever that renders, given
@@ -21,20 +21,17 @@ import { STATE_OUTLINES } from "../lib/statePaths";
  * is a modal dialog of its own, `#chapter-<slug>`, which its card in the list opens; the map's
  * `#XX` opens a state's one chapter, or for a state with several, a dialog choosing among them.
  * A link to any of them, or a form posting back to one, opens it as the page loads.
+ *
+ * Whatever the page puts in the `tools` slot sits above the list: the global admin's buttons for
+ * adding chapters.
  */
 interface Props {
   chapters: Chapter[];
   /** Where a chapter's Sponsor button goes, given its name: the donate form, with it chosen. */
   sponsor?: (name: string) => string;
-  /** The list of chapters beside the map rather than under it, given the room. */
-  beside?: boolean;
 }
 
-const {
-  chapters,
-  sponsor = (name) => `/donate?${new URLSearchParams({ chapter: name })}`,
-  beside = false,
-} = Astro.props;
+const { chapters, sponsor = (name) => `/donate?${new URLSearchParams({ chapter: name })}` } = Astro.props;
 const stateName = (code: string) => STATE_OUTLINES.find((state) => state.code === code)?.name;
 const byState = chaptersByState(chapters);
 // A chapter with no state set, or one the map can't draw, has a section of its own.
@@ -77,28 +74,31 @@ const choices = custom ? [...byState].filter(([, list]) => list.length > 1) : []
 
 <!-- Sections show when targeted, from the map or from the list of chapters beside or under it,
      and cover the list until closed. -->
-<div class:list={["chapter-directory", { beside }]}>
+<div class="chapter-directory">
   <div class="chapter-map">
     <ChapterMap byState={byState} />
   </div>
 
   <div class="chapter-panel" id="chapters">
-    <ul class="chapter-list">
-      {
-        listed.map(({ chapter, href, label, above }) => (
-          <li>
-            <Link href={href}>
-              {above && <small>{above}</small>}
-              <span>{label ?? chapter.name}</span>
-              <span class="level" style={levelDot(chapter.level)}>
-                {chapter.level}
-                <i />
-              </span>
-            </Link>
-          </li>
-        ))
-      }
-    </ul>
+    <div class="chapter-index">
+      <slot name="tools" />
+      <ul class="chapter-list">
+        {
+          listed.map(({ chapter, href, label, above }) => (
+            <li>
+              <Link href={href}>
+                {above && <small>{above}</small>}
+                <span>{label ?? chapter.name}</span>
+                <span class="level" style={levelDot(chapter.level)}>
+                  {chapter.level}
+                  <i />
+                </span>
+              </Link>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
 
     {
       !custom &&

@@ -67,16 +67,23 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
     )
   }
 
-  <ChapterDirectory chapters={mapped}>
-    {
-      (chapter: { id: string }, section: string) => {
-        const row = byId.get(chapter.id);
-        return (
-          row && <ChapterAdmin chapter={row} rootDomain={rootDomain} section={section} headingLevel={2} />
-        );
+  {/* The page's full width, as the public chapters page's map has, not the text column. */}
+  <div class="wide">
+    <ChapterDirectory chapters={mapped}>
+      <div slot="tools" class="chapter-tools">
+        <Button variant="secondary" commandfor="add-chapter" command="show-modal">Add a chapter</Button>
+        <Button variant="secondary" commandfor="import-chapters" command="show-modal">Import CSV</Button>
+      </div>
+      {
+        (chapter: { id: string }, section: string) => {
+          const row = byId.get(chapter.id);
+          return (
+            row && <ChapterAdmin chapter={row} rootDomain={rootDomain} section={section} headingLevel={2} />
+          );
+        }
       }
-    }
-  </ChapterDirectory>
+    </ChapterDirectory>
+  </div>
 
   {
     deactivated.length > 0 && (
@@ -90,11 +97,6 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
       </section>
     )
   }
-
-  <div class="chapter-tools">
-    <Button variant="secondary" commandfor="add-chapter" command="show-modal">Add a chapter</Button>
-    <Button variant="secondary" commandfor="import-chapters" command="show-modal">Import CSV</Button>
-  </div>
 
   <Dialog id="add-chapter" title="Add a chapter" open={Boolean(addError)}>
     {addError && <FormError>{addError.message}</FormError>}
@@ -176,11 +178,13 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
   }
 
   /* Adding to the list, under it. */
+  /* Above the list of chapters, beside the map, at the list's two edges. */
   .chapter-tools {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: space-between;
     gap: var(--space-2);
+    margin-bottom: var(--space-3);
   }
 
   .dialog-form {

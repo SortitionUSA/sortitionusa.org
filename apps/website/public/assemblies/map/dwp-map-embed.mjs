@@ -226,6 +226,11 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
     mountLayout(root, abort.signal, cleanup);
     root.classList.toggle('dwp-white-rims', config.markerOutlines === 'white');
     if (config.legend) applyLegend(root, config.legend);
+    // Shorter names for the toolbar's two menus: {power, comparison}.
+    for (const [key, id] of [['power', 'power-label'], ['comparison', 'comparison-label']]) {
+      const label = root.querySelector('#' + id);
+      if (label && typeof config.menuLabels?.[key] === 'string') label.textContent = config.menuLabels[key];
+    }
     if (config.infoTabs) installInfoTabs(root, config.infoTabs === true ? {} : config.infoTabs);
     return dispose;
   } catch (error) {

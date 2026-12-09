@@ -178,7 +178,44 @@ import AssemblyDots from "../assets/dots/assembly.svg";
   }
   .assemblies-map :global(.page-scroll-gutter) {
     color: var(--color-text-muted);
-    opacity: 0.6;
+    opacity: 0.35;
+  }
+
+  /* Its fields and buttons rounded as the site's buttons are, and its two menus on the
+     fields' white. A menu and its on-off switch join as one control, so each keeps its
+     square inner side. Pills, chips and round markers keep their own shapes. */
+  .assemblies-map
+    :global(
+      :is(input, select, button, summary, .map-suggest):not(
+        .count-pill,
+        .filter-chip,
+        .map-city-keyboard,
+        .case-toggle,
+        .ol-zoom button
+      )
+    ) {
+    border-radius: var(--button-radius);
+  }
+  .assemblies-map :global(.ol-zoom) {
+    border-radius: var(--button-radius);
+    overflow: hidden;
+  }
+  .assemblies-map :global(.toolbar summary),
+  .assemblies-map :global(:is(#power-switch, #comparison-switch)) {
+    background: var(--color-surface);
+  }
+  .assemblies-map
+    :global(
+      :is(
+          #power-control[data-active] #power-menu,
+          #comparison-control:has(#comparison-menu[data-active]) #comparison-menu
+        )
+        > summary
+    ) {
+    border-radius: var(--button-radius) 0 0 var(--button-radius);
+  }
+  .assemblies-map :global(:is(#power-switch, #comparison-switch)) {
+    border-radius: 0 var(--button-radius) var(--button-radius) 0;
   }
 
   /* The map's way back to the world view, which this page leaves to Reset map. */

@@ -3739,10 +3739,9 @@ if(window.ol&&fullMapGeometry){try{
   collapseCards();
  }
  if(listHeading){
-  // One heading for the list whatever When is set to; a chosen place still names itself.
-  const timeTitles=new Set(['All events','Past & underway','Underway','Upcoming','Proposed','Standing assemblies','Events shown in this view']);
-  // Watched rather than set in render, as listing the events in view names the list itself.
-  const keepHeading=()=>{if(timeTitles.has(heading.textContent))heading.textContent=listHeading};
+  // One heading for the list, whatever it's showing; the place or event chosen shows in the list itself.
+  // Watched rather than set in render, as some views name the list themselves.
+  const keepHeading=()=>{if(heading.textContent!==listHeading)heading.textContent=listHeading};
   observe(MutationObserver,keepHeading,heading,{childList:true,characterData:true,subtree:true});keepHeading();
  }
  if(filterChips){

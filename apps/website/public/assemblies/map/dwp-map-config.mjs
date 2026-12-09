@@ -14,6 +14,7 @@ export default {
   // tabs beside a link to the suggestion form.
   markerOutlines: "white",
   listHeading: "Events",
+  menuLabels: { power: "Power/results", comparison: "Other" },
   // An "All" choice in When; its default, Past & underway, shows as a chip that clears to All.
   whenAll: true,
   countPills: true,

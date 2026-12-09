@@ -1,8 +1,7 @@
-// Copies Democracy Without Politicians' map renderer into public/assemblies/map/, which the
-// assemblies page frames. The renderer is DWP's, from their private repository, and they
-// haven't licensed it for republishing, so it stays out of this public repository:
-// .gitignore lists the copied files, and only this site's own config and stylesheet are
-// committed beside them. The data is DWP's live feed, which the config points at.
+// Updates Democracy Without Politicians' map renderer in public/assemblies/map/, which the
+// assemblies page mounts, to COMMIT of their private repository (README.md, "The assemblies
+// map"). Only dwp-map-config.mjs there is this site's own, so it isn't copied. Bump COMMIT,
+// run this, and commit what changed.
 //
 //   node scripts/fetch-dwp-map.mjs [checkout]
 //
@@ -15,14 +14,16 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 const REPO = "smash1gordon/sortition-map-code";
-const COMMIT = "06658845072950b8e861b40014888ceab4137afe";
+const COMMIT = "d37dbf453bd1ad6c2c972840d8dbd26c374ad2f8";
 const OUT = fileURLToPath(new URL("../public/assemblies/map/", import.meta.url));
 const FILES = [
-  "dwp-map-entry.mjs",
+  "dwp-map-embed.mjs",
+  "dwp-map-host.mjs",
   "dwp-map-feed.mjs",
   "dwp-map-runtime.js",
   "dwp-map-layout.js",
   "dwp-map.css",
+  "dwp-map.html",
 ];
 
 const source = process.argv[2];
@@ -37,11 +38,3 @@ const read = (file) =>
       ]);
 
 for (const file of FILES) writeFileSync(join(OUT, file), read(file));
-// The page is DWP's but for this site's stylesheet, after theirs so it wins.
-const html = read("dwp-map.html").toString("utf8");
-const link = '<link rel="stylesheet" href="dwp-map.css">';
-if (!html.includes(link)) throw new Error("dwp-map.html no longer links dwp-map.css where expected");
-writeFileSync(
-  join(OUT, "index.html"),
-  html.replace(link, `${link}<link rel="stylesheet" href="susa-map.css">`),
-);

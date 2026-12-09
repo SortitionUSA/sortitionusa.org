@@ -16,7 +16,7 @@ export default tseslint.config(
       "test-results/**",
       "worker-configuration.d.ts",
       // DWP's map renderer, copied in by scripts/fetch-dwp-map.mjs.
-      "public/assemblies/map/dwp-map-{entry,feed,layout,runtime}.*",
+      "public/assemblies/map/dwp-map-{embed,host,feed,layout,runtime}.*",
     ],
   },
   js.configs.recommended,

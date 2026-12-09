@@ -1,7 +1,0 @@
-/* This site's changes to DWP's map page, which the assemblies page frames under its own
-   heading: the page's title, subtitle and link home go. */
-header > nav,
-header > h1,
-header > .map-subtitle {
-  display: none;
-}

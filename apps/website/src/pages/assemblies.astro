@@ -4,33 +4,45 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 ---
 
 <Base title="Civic assemblies | Sortition USA">
+  <Fragment slot="head">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.11.0/ol.css" />
+    <link rel="stylesheet" href="/assemblies/map/dwp-map.css" />
+    <script is:inline src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js"></script>
+  </Fragment>
+
   <Heading level={1}>Civic assemblies</Heading>
 
-  <!-- Democracy Without Politicians' map, framed: its own page sets styles on the whole
-       document, so it keeps a document of its own (public/assemblies/map/). The script below
-       gives it its address. -->
-  <iframe class="assemblies-map wide" title="Sortition in Practice map"></iframe>
+  <!-- Democracy Without Politicians' map (public/assemblies/map/, README.md "The assemblies
+       map"), mounted here. It opens the assembly a `#dwp=1&event=…` hash names, which is how
+       lib/assembliesMap.ts links to one. -->
+  <div class="assemblies-map wide" data-dwp-map data-dwp-embedded aria-label="Sortition in Practice map">
+  </div>
 </Base>
 
-<script>
-  // The map opens the view its own hash names (`#dwp=1&event=…`, from lib/assembliesMap.ts), so
-  // this page hands it its hash: at load, and on a later change, like going back.
-  const map = document.querySelector<HTMLIFrameElement>(".assemblies-map")!;
-  const shared = () => (location.hash.startsWith("#dwp=") ? location.hash : "");
-  map.src = `/assemblies/map/${shared()}`;
-  if (shared()) map.scrollIntoView();
-  addEventListener("hashchange", () => {
-    if (!shared()) return;
-    map.contentWindow!.location.hash = shared();
-    map.scrollIntoView();
-  });
+<!-- Inline, as the renderer is served from public/ rather than bundled. -->
+<script is:inline type="module">
+  import { mountDwpMap } from "/assemblies/map/dwp-map-embed.mjs";
+  mountDwpMap(document.querySelector("[data-dwp-map]")).catch((error) =>
+    console.error("Could not start the assemblies map:", error),
+  );
 </script>
 
 <style>
+  /* The map's own colors and fonts, from the skin. */
   .assemblies-map {
-    display: block;
-    width: 100%;
-    height: 90vh;
-    border: 0;
+    --dwp-map-font: var(--font-body);
+    --dwp-map-heading-font: var(--font-head);
+    --dwp-map-paper: var(--color-background);
+    --dwp-map-panel: var(--color-background-alt);
+    --dwp-map-ink: var(--color-text);
+    --dwp-map-muted: var(--color-text-muted);
+    --dwp-map-accent: var(--color-accent);
+    --dwp-map-border: var(--color-border);
+    --dwp-map-focus: var(--color-accent);
+  }
+  /* The map's link home and its own title, which this page has already. */
+  .assemblies-map :global(#map-return-link),
+  .assemblies-map :global([data-dwp-map-title]) {
+    display: none;
   }
 </style>

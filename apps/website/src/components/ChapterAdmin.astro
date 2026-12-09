@@ -7,6 +7,7 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { accountsOrigin, chapterOrigin } from "../lib/accounts";
+import EditIcon from "../assets/icons/edit.svg";
 
 /**
  * One chapter as the global admin works on it: its name, which its pencil swaps for the field
@@ -47,11 +48,7 @@ const active = chapter.status === "active";
     <summary>
       <Heading level={headingLevel}>{chapter.display_name}</Heading>
       <span class="edit-name">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
-          ></path>
-        </svg>
+        <EditIcon />
         <span class="visually-hidden">Rename</span>
       </span>
     </summary>
@@ -134,12 +131,6 @@ const active = chapter.status === "active";
   .edit-name {
     display: inline-flex;
     color: var(--color-text-muted);
-  }
-
-  .edit-name svg {
-    width: 1em;
-    height: 1em;
-    fill: currentColor;
   }
 
   .chapter-name summary:hover .edit-name {

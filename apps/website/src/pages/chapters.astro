@@ -40,7 +40,8 @@ const listed = [
 const MEETING = "https://calendly.com/leonorasc/meeting";
 
 // The sponsorship page's levels and where a chapter's sponsorship goes, as it publishes them. Each
-// level opens the donate form with its gift chosen, and is drawn in a color group of its own.
+// level opens the donate form with its gift chosen, and is drawn in a color group of its own —
+// never group 1, the primary, which is for what a visitor presses.
 const donate = (gift: Record<string, string>) => `/donate?${new URLSearchParams(gift)}`;
 const sponsorships = [
   {
@@ -207,7 +208,7 @@ const split = [
     <Grid min="12rem" class="sponsorships">
       {
         sponsorships.map(({ name, amountAbove, amount, note, description, footnote, href }, i) => (
-          <Link href={href} class="sponsorship" style={`--level-color: var(--color-${i + 1}-dark)`}>
+          <Link href={href} class="sponsorship" style={`--level-color: var(--color-${i + 2}-dark)`}>
             <p class="eyebrow">{name}</p>
             {amountAbove && <p class="sponsorship-amount">{amountAbove}</p>}
             <p class="sponsorship-amount">{amount}</p>
@@ -232,7 +233,7 @@ const split = [
       {
         split.map(({ label, amount, share }, i) => (
           <li>
-            <span class="share" style={`--share-color: var(--color-${i + 1}-dark)`}>
+            <span class="share" style={`--share-color: var(--color-${i + 2}-dark)`}>
               {share}
             </span>
             <span>

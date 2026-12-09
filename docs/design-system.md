@@ -90,8 +90,10 @@ elements: `Button`, `Link`, `Heading`, `Text`, `Figure`, `Grid`, `Table`,
 `Card`, `Hero`, `PageHeader`, `NavMenu`, and the form controls `Field`,
 `FieldRow`, `TextInput` and `TextArea`. Each is where its element's look is
 decided, once. A button that is an icon alone is `IconButton`, in any of
-`Button`'s variants, with its icon as its child (`CloseIcon`, say) and a
-`label` saying what it does. Every project's ESLint config spreads in
+`Button`'s variants, with its icon as its child and a `label` saying what it
+does. An icon is a static SVG file drawn in `currentColor`, imported as a
+component: the package's own in `packages/astro/src/icons` (`close.svg`), a
+site's in its `src/assets/icons`. Every project's ESLint config spreads in
 `packages/astro/eslint/primitives.js`, which makes a raw `<a>`, `<button>`,
 heading, `<nav>`, `<table>`, `<figure>`, text input, `<textarea>` or
 `<label for>` an error everywhere but the component that renders it. A project

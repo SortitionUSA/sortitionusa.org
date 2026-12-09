@@ -51,10 +51,10 @@ const sponsorships = [
     href: donate({ fund: "chapter", amount: "5000", frequency: "once" }),
   },
   {
-    name: "Chapter share",
+    name: "Partial sponsorship",
     amount: "$42/month",
-    description:
-      "Go in with others on a chapter sponsorship. $42/month represents a tenth of a sponsorship, but you can choose any amount.",
+    note: "(or any amount)",
+    description: "Go in with others on a chapter sponsorship.",
     href: donate({ fund: "chapter", amount: "42", frequency: "monthly" }),
   },
   {
@@ -80,7 +80,7 @@ const split = [
 
 <Base title="Chapters | Sortition USA" bands>
   <Band>
-    <div class="lotty-intro">
+    <div class="lotty-intro end">
       <FlyerDot />
       <div>
         <Heading level={1}>Chapters</Heading>
@@ -205,33 +205,32 @@ const split = [
     <Heading level={3}>Choose a sponsorship</Heading>
     <Grid min="12rem" class="sponsorships">
       {
-        sponsorships.map(({ name, amount, description, footnote, href }, i) => (
-          <Link
-            href={href}
-            class="sponsorship"
-            style={`--level-color: var(--color-${i + 1}-dark); --level-ground: var(--color-${i + 1}-lightest)`}
-          >
-            <Card>
-              <p class="eyebrow">{name}</p>
-              <p class="sponsorship-amount">{amount}</p>
+        sponsorships.map(({ name, amount, note, description, footnote, href }, i) => (
+          <Link href={href} class="sponsorship" style={`--level-color: var(--color-${i + 1}-dark)`}>
+            <p class="eyebrow">{name}</p>
+            <p class="sponsorship-amount">{amount}</p>
+            {note && (
               <p>
-                {description}
-                {footnote && <sup>{footnote}</sup>}
+                <em>{note}</em>
               </p>
-            </Card>
+            )}
+            <p>
+              {description}
+              {footnote && <sup class="footnote-ref">{footnote}</sup>}
+            </p>
           </Link>
         ))
       }
     </Grid>
 
     <Heading level={3}>
-      Where a chapter sponsorship goes<sup>2</sup>
+      Where a chapter sponsorship goes<sup class="footnote-ref">2</sup>
     </Heading>
     <ul class="sponsorship-split">
       {
         split.map(({ label, amount, share }, i) => (
           <li>
-            <span class="share" style={`--share-color: var(--color-${i + 1}-light)`}>
+            <span class="share" style={`--share-color: var(--color-${i + 1}-dark)`}>
               {share}
             </span>
             <span>

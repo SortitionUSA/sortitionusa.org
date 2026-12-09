@@ -17,21 +17,21 @@
   <path
     class="line"
     stroke-width="2.6"
-    d="M52 134 C 44 144, 44 154, 48 160 M104 132 C 108 136, 112 136, 116 132 M157 136 C 154 140, 151 138, 148 132 M207 136 C 214 146, 213 156, 207 162"
+    d="M52 134 C 44 144, 44 154, 48 160 M104 132 C 108 137, 111 137, 115 133 M157 136 C 154 140, 151 139, 148 133 M207 136 C 214 146, 213 156, 207 162"
   ></path>
   <path class="prop" d="M114 104 L142 100 L146 142 L118 146 Z"></path>
-  <circle class="body" style="--lotty-color: var(--color-4)" cx="131.0" cy="111.5" r="2.2"></circle>
-  <circle class="body" style="--lotty-color: var(--color-3)" cx="136.0" cy="113.1" r="2.2"></circle>
-  <circle class="body" style="--lotty-color: var(--color-2)" cx="139.1" cy="117.4" r="2.2"></circle>
-  <circle class="body" style="--lotty-color: var(--color-1)" cx="139.1" cy="122.6" r="2.2"></circle>
-  <circle class="body" style="--lotty-color: var(--color-2)" cx="136.0" cy="126.9" r="2.2"></circle>
-  <circle class="body" style="--lotty-color: var(--color-3)" cx="131.0" cy="128.5" r="2.2"></circle>
-  <circle class="body" style="--lotty-color: var(--color-4)" cx="126.0" cy="126.9" r="2.2"></circle>
-  <circle class="body" style="--lotty-color: var(--color-5)" cx="122.9" cy="122.6" r="2.2"></circle>
-  <circle class="body" style="--lotty-color: var(--color-1)" cx="122.9" cy="117.4" r="2.2"></circle>
-  <circle class="body" style="--lotty-color: var(--color-5)" cx="126.0" cy="113.1" r="2.2"></circle>
+  <circle class="ink" cx="130.0" cy="115.0" r="2.2"></circle>
+  <circle class="ink" cx="134.7" cy="116.5" r="2.2"></circle>
+  <circle class="ink" cx="137.6" cy="120.5" r="2.2"></circle>
+  <circle class="ink" cx="137.6" cy="125.5" r="2.2"></circle>
+  <circle class="ink" cx="134.7" cy="129.5" r="2.2"></circle>
+  <circle class="ink" cx="130.0" cy="131.0" r="2.2"></circle>
+  <circle class="ink" cx="125.3" cy="129.5" r="2.2"></circle>
+  <circle class="ink" cx="122.4" cy="125.5" r="2.2"></circle>
+  <circle class="ink" cx="122.4" cy="120.5" r="2.2"></circle>
+  <circle class="ink" cx="125.3" cy="116.5" r="2.2"></circle>
   <circle class="ink" cx="48" cy="160" r="4.2"></circle>
-  <circle class="ink" cx="116" cy="132" r="4.2"></circle>
-  <circle class="ink" cx="148" cy="132" r="4.2"></circle>
+  <circle class="ink" cx="115" cy="133" r="4.2"></circle>
+  <circle class="ink" cx="148" cy="133" r="4.2"></circle>
   <circle class="ink" cx="207" cy="162" r="4.2"></circle>
 </svg>

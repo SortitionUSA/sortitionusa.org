@@ -67,7 +67,7 @@ const active = chapter.status === "active";
           maxlength="200"
         />
       </Field>
-      <div class="form-actions">
+      <div class="actions end">
         <Button href={`/admin/chapters${back}`} variant="secondary" class="cancel-rename">Cancel</Button>
         <Button type="submit">Rename</Button>
       </div>
@@ -171,11 +171,7 @@ const active = chapter.status === "active";
     text-decoration: underline;
   }
 
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: var(--space-3);
+  .chapter-name .actions {
     margin-top: var(--space-3);
   }
 

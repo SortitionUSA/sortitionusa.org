@@ -115,7 +115,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
         {plan.refusal ? (
           <>
             <FormError>{plan.refusal}</FormError>
-            <div class="form-actions">
+            <div class="actions end">
               <Button variant="secondary" commandfor="revoke" command="close">
                 Close
               </Button>
@@ -127,7 +127,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
             action={`${actions.globalAdmin.revokeMembership}${search ? `&q=${encodeURIComponent(search)}` : ""}`}
           >
             <input type="hidden" name="userId" value={plan.target.id} />
-            <div class="form-actions">
+            <div class="actions end">
               <Button variant="secondary" commandfor="revoke" command="close">
                 Cancel
               </Button>
@@ -279,13 +279,6 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
   /* A chapter left with no admin is the part of revoking most worth stopping for. */
   .no-admin {
     color: var(--color-error-text);
-  }
-
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: var(--space-3);
   }
 
   /* Revoking, as a quiet icon in the row until it's pointed at: the person, less one. */

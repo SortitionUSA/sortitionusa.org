@@ -88,7 +88,11 @@
 
 :where([data-dwp-map]) .meeting-location-note a{display:inline;margin:0;font-size:13px}:where([data-dwp-map]) .meeting-location-note a[aria-current]{font-weight:800;text-decoration-thickness:3px}
 
-:where([data-dwp-map]) .map-legend .legend-dot{display:inline-block;width:.72em;height:.72em;border-radius:50%;margin-right:.3em;vertical-align:-.02em}:where([data-dwp-map]) .map-legend .legend-local{background:#112c25;border:1px solid #fff}:where([data-dwp-map]) .map-legend .legend-venue{background:#fff;border:1px solid #000}:where([data-dwp-map]) .map-legend .standing-dot{background:#f5d328;border:1px solid #665600}
+:where([data-dwp-map]) .map-legend .legend-dot{display:inline-block;width:.72em;height:.72em;border-radius:50%;margin-right:.3em;vertical-align:-.02em}:where([data-dwp-map]) .map-legend .legend-local{background:var(--dwp-map-local, #112c25);border:1px solid #fff}:where([data-dwp-map]) .map-legend .legend-venue{background:var(--dwp-map-venue, #fff);border:1px solid #000}:where([data-dwp-map]) .map-legend .standing-dot{background:var(--dwp-map-standing, #f5d328);border:1px solid var(--dwp-map-standing-edge, #665600)}
+/* Area swatches, drawn as the map draws coverage: a tint, and a hatch on a fainter tint. */
+:where([data-dwp-map]) .map-legend .legend-area{display:inline-block;width:1.3em;height:.9em;margin-right:.35em;vertical-align:-.1em}
+:where([data-dwp-map]) .map-legend .legend-national{background:color-mix(in srgb, var(--dwp-map-national, #3f8063) 30%, transparent);border:1px solid color-mix(in srgb, var(--dwp-map-national, #3f8063) 60%, transparent)}
+:where([data-dwp-map]) .map-legend .legend-regional{background:repeating-linear-gradient(-45deg, transparent 0 3px, color-mix(in srgb, var(--dwp-map-regional, #8c6e32) 70%, transparent) 3px 4px), color-mix(in srgb, var(--dwp-map-regional, #8c6e32) 6%, transparent);border:1px solid color-mix(in srgb, var(--dwp-map-regional, #8c6e32) 65%, transparent)}
 
 :where([data-dwp-map]) .event-story:has(.story-photo-inset){display:flow-root}:where([data-dwp-map]) .case-photo.story-photo-inset{float:right;width:47%;margin:12px 0 12px 18px}:where([data-dwp-map]) .story-photo-inset figcaption{font-size:12px}@media(max-width:600px){:where([data-dwp-map]) .case-photo.story-photo-inset{float:none;width:100%;margin:12px 0}}
 

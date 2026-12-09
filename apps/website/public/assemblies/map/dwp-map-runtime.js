@@ -2445,6 +2445,26 @@ if(window.ol&&fullMapGeometry){try{
  const style=(key,options)=>{if(!styleCache.has(key))styleCache.set(key,new ol.style.Style(options));return styleCache.get(key)};
  const stroke=(color,width)=>new ol.style.Stroke({color,width});
  const fill=color=>new ol.style.Fill({color});
+  // Marker and coverage colors. A host may set these CSS variables on the map root
+  // (FULL-MAP.md); an unset or invalid one keeps DWP's color. Read once, at mount.
+  const paletteProbe=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+  function themeColor(name,fallback){
+   const value=getComputedStyle(root).getPropertyValue(name).trim();
+   if(!paletteProbe)return [...ol.color.asArray(fallback)].slice(0,3);
+   paletteProbe.fillStyle=fallback;if(value)paletteProbe.fillStyle=value;
+   paletteProbe.clearRect(0,0,1,1);paletteProbe.fillRect(0,0,1,1);
+   return [...paletteProbe.getImageData(0,0,1,1).data.slice(0,3)];
+  }
+  const palette={
+   local:themeColor('--dwp-map-local','#112c25'),
+   venue:themeColor('--dwp-map-venue','#ffffff'),
+   standing:themeColor('--dwp-map-standing','#f5d328'),
+   standingEdge:themeColor('--dwp-map-standing-edge','#665600'),
+   national:themeColor('--dwp-map-national','#3f8063'),
+   regional:themeColor('--dwp-map-regional','#8c6e32'),
+   selection:themeColor('--dwp-map-selection','#008cff'),
+  };
+  const tone=(color,alpha=1)=>[...color,alpha];
  const alpha2ByCountry=released("alpha2ByCountry");
  const countryTileAliases=released("countryTileAliases");
  const countryLabelNames=new Set(),countryLabelCodes=new Set();
@@ -2639,7 +2659,7 @@ if(window.ol&&fullMapGeometry){try{
   return keys;
  }
  const hatchCanvas=document.createElement('canvas');hatchCanvas.width=hatchCanvas.height=16;
- let hatch=null;try{const ctx=hatchCanvas.getContext('2d');if(ctx){ctx.strokeStyle='rgba(135,98,30,.22)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-2,2);ctx.lineTo(2,-2);ctx.moveTo(0,16);ctx.lineTo(16,0);ctx.moveTo(14,18);ctx.lineTo(18,14);ctx.stroke();hatch=ctx.createPattern(hatchCanvas,'repeat')}}catch{}
+ let hatch=null;try{const ctx=hatchCanvas.getContext('2d');if(ctx){ctx.strokeStyle='rgba('+palette.regional.join(',')+',.3)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-2,2);ctx.lineTo(2,-2);ctx.moveTo(0,16);ctx.lineTo(16,0);ctx.moveTo(14,18);ctx.lineTo(18,14);ctx.stroke();hatch=ctx.createPattern(hatchCanvas,'repeat')}}catch{}
  function comparisonMarkerStyle(f,res,selected=false,row=null){
   const diamond=f.get('comparison')==='unverified',r=res>12000?3:res>1500?4:5;
   const shape={points:4,radius:r+(diamond?1.8:2.5),angle:diamond?0:Math.PI/4};
@@ -2647,8 +2667,8 @@ if(window.ol&&fullMapGeometry){try{
   if(!selected)return marker;
   // Keep a white keyline between the original fill and the blue selection outline.
   const extra=pointPulseExtra(row);
-  if(extra>0)return [new ol.style.Style({image:new ol.style.RegularShape({...shape,stroke:stroke('#005cab',5.5+extra*.6)}),zIndex:60}),marker];
-  return [style('trial-comparison-outline'+diamond+r,{image:new ol.style.RegularShape({...shape,stroke:stroke('#005cab',5.5)}),zIndex:60}),marker];
+  if(extra>0)return [new ol.style.Style({image:new ol.style.RegularShape({...shape,stroke:stroke(tone(palette.selection),5.5+extra*.6)}),zIndex:60}),marker];
+  return [style('trial-comparison-outline'+diamond+r,{image:new ol.style.RegularShape({...shape,stroke:stroke(tone(palette.selection),5.5)}),zIndex:60}),marker];
  }
  function eventStyle(f,res){
   const key=f.get('key'),kind=f.get('kind');
@@ -2660,12 +2680,12 @@ if(window.ol&&fullMapGeometry){try{
    const standing=standingPointKeys.has(key)&&data.some(a=>recentStanding(a)&&visible(a)&&matchesPoint(a,key));
    if((programmeFocus||relatedVisible())&&f.get('wwviewsContext'))return style('wwviews-context'+r,{image:new ol.style.Circle({radius:r+1,fill:fill('#fff'),stroke:new ol.style.Stroke({color:'#101714',width:1.6,lineDash:[2,2]})}),zIndex:10});
    const strongerOutline=!!programmeFocus&&!standing&&!local;
-   return style('dot'+local+r+standing+strongerOutline,{image:new ol.style.Circle({radius:standing?goldRadius(res):r,fill:fill(standing?'#f5d328':local?'#112c25':'#fff'),stroke:stroke(standing?'#665600':!local?'#000':'#fff',standing?1:strongerOutline?1.5:!local?.25:1)}),zIndex:standing?30:10});
+   return style('dot'+local+r+standing+strongerOutline,{image:new ol.style.Circle({radius:standing?goldRadius(res):r,fill:fill(tone(standing?palette.standing:local?palette.local:palette.venue)),stroke:stroke(standing?tone(palette.standingEdge):!local?'#000':'#fff',standing?1:strongerOutline?1.5:!local?.25:1)}),zIndex:standing?30:10});
   }
   if(eventTime.value==='proposed')return style('proposed-area',{fill:fill('rgba(90,90,90,.06)'),stroke:new ol.style.Stroke({color:'#666',width:1.5,lineDash:[5,4]}),zIndex:1});
-  if(f.get('municipalityBoundary'))return style('municipality-boundary',{fill:fill('rgba(63,128,99,.08)'),stroke:stroke('#55786a',1.2),zIndex:2});
+  if(f.get('municipalityBoundary'))return style('municipality-boundary',{fill:fill(tone(palette.national,.08)),stroke:stroke(tone(palette.national,.8),1.2),zIndex:2});
   const alpha=res>3000?.23:res>600?.15:res>100?.06:0;
-  const shade=style('coverage'+kind+alpha,{fill:fill(kind==='country'?'rgba(63,128,99,'+alpha+')':'rgba(191,151,61,'+(alpha*.15)+')'),stroke:kind==='region'?stroke('rgba(140,110,50,'+(res>100?.65:.45)+')',1):undefined,zIndex:kind==='country'?0:1});
+  const shade=style('coverage'+kind+alpha,{fill:fill(kind==='country'?tone(palette.national,alpha):tone(palette.regional,alpha*.2)),stroke:kind==='region'?stroke(tone(palette.regional,res>100?.65:.45),1):undefined,zIndex:kind==='country'?0:1});
   const styles=[shade];
   if(kind==='region'&&res>600&&hatch)styles.push(style('regional-hatch',{fill:fill(hatch),zIndex:2}));
   if(standingAreaKeys.has(key)&&data.some(a=>a.map_key===key&&recentStanding(a)&&visible(a))){
@@ -2673,7 +2693,7 @@ if(window.ol&&fullMapGeometry){try{
     const geometry=f.getGeometry(),polygons=geometry.getType()==='MultiPolygon'?geometry.getPolygons():[geometry];
     const polygon=polygons.reduce((a,b)=>a.getArea()>b.getArea()?a:b);
     const center=polygon.getInteriorPoint().getCoordinates().slice(0,2);
-    standingAreaStyles.set(f,new ol.style.Style({geometry:new ol.geom.Point(center),image:new ol.style.Circle({radius:goldRadius(res),fill:fill('#f5d328'),stroke:stroke('#665600',1)}),zIndex:30}));
+    standingAreaStyles.set(f,new ol.style.Style({geometry:new ol.geom.Point(center),image:new ol.style.Circle({radius:goldRadius(res),fill:fill(tone(palette.standing)),stroke:stroke(tone(palette.standingEdge),1)}),zIndex:30}));
    }
    styles.push(standingAreaStyles.get(f));
   }
@@ -2684,12 +2704,12 @@ if(window.ol&&fullMapGeometry){try{
  function goldFocusStyle(res,geometry,animate=false){
   const elapsed=performance.now()-pulseStart;
   const extra=animate&&!reduced()&&elapsed>=0&&elapsed<selectionPulseDuration?3.5*Math.sin(elapsed/selectionPulseCycle*Math.PI)**2:0;
-  return new ol.style.Style({geometry,image:new ol.style.Circle({radius:goldRadius(res)+extra/2,fill:fill('#f5d328'),stroke:stroke('#008cff',2.5+extra)}),zIndex:60});
+  return new ol.style.Style({geometry,image:new ol.style.Circle({radius:goldRadius(res)+extra/2,fill:fill(tone(palette.standing)),stroke:stroke(tone(palette.selection),2.5+extra)}),zIndex:60});
  }
  function ordinaryFocusStyle(res,row,geometry,zIndex){
-  return new ol.style.Style({geometry,image:new ol.style.Circle({radius:goldRadius(res)+1.5+.7*pointPulseExtra(row),fill:fill('#008cff'),stroke:stroke('#fff',1.5)}),zIndex});
+  return new ol.style.Style({geometry,image:new ol.style.Circle({radius:goldRadius(res)+1.5+.7*pointPulseExtra(row),fill:fill(tone(palette.selection)),stroke:stroke('#fff',1.5)}),zIndex});
  }
- function relatedFocusStyle(radius){return new ol.style.Style({image:new ol.style.Circle({radius,fill:fill('#fff'),stroke:new ol.style.Stroke({color:'#0070cf',width:2.3,lineDash:[3,2]})}),zIndex:60});}
+ function relatedFocusStyle(radius){return new ol.style.Style({image:new ol.style.Circle({radius,fill:fill('#fff'),stroke:new ol.style.Stroke({color:tone(palette.selection),width:2.3,lineDash:[3,2]})}),zIndex:60});}
  function cardOwnsAreaOutline(row,key,kind){
   if(kind==='country')return row.level==='national'&&key==='country:'+row.country_code;
   if(kind==='point')return false;
@@ -2726,7 +2746,7 @@ if(window.ol&&fullMapGeometry){try{
   const radius=still?9:7+8*Math.sin(elapsed/selectionPulseCycle*Math.PI)**2;
   const opacity=still?1:Math.min(1,(selectionPulseDuration-elapsed)/210);
   const ring=(color,width,zIndex)=>new ol.style.Style({geometry:anchor,zIndex,image:new ol.style.Circle({radius,stroke:stroke(color,width)})});
-  return [...outlines,ring('rgba(255,255,255,'+opacity+')',5,64),ring('rgba(0,76,155,'+opacity+')',2.5,65)];
+  return [...outlines,ring('rgba(255,255,255,'+opacity+')',5,64),ring(tone(palette.selection,opacity),2.5,65)];
  }
  let scrollRecord=null;
  selectedLayer=new ol.layer.Vector({source:eventSource,style:(f,res)=>{
@@ -2736,7 +2756,7 @@ if(window.ol&&fullMapGeometry){try{
    if(!(isEuWidePanel(row)&&visible(row))&&(active!==EU_SCOPE||selectedEvent))return;
    const extra=isEuWidePanel(row)?pointPulseExtra(row):0;
    return [new ol.style.Style({stroke:stroke('#fff',3.2+extra*.4),zIndex:54}),
-    new ol.style.Style({stroke:stroke('#008cff',2+extra*.35),zIndex:55})];
+    new ol.style.Style({stroke:stroke(tone(palette.selection),2+extra*.35),zIndex:55})];
   }
   const localScroll=scrolling&&!programmeFocus&&searchLocalSite(scrollRecord,norm(search.value).trim());
   if(scrolling&&(localScroll?f.get('key')===localScroll.key:(matchesMarker(scrollRecord,f.get('key'))||cardOwnsAreaOutline(scrollRecord,f.get('key'),f.get('kind'))))){
@@ -2748,7 +2768,7 @@ if(window.ol&&fullMapGeometry){try{
    const extra=pointPulseExtra(scrollRecord);
    if(f.get('kind')==='country'&&useDetailCountryLabels(res))return;
    return withTinyRegionCue([new ol.style.Style({stroke:stroke('#fff',3+extra*.5),zIndex:59}),
-    new ol.style.Style({stroke:stroke('#008cff',1.7+extra*.45),zIndex:60})],f,res,scrollRecord);
+    new ol.style.Style({stroke:stroke(tone(palette.selection),1.7+extra*.45),zIndex:60})],f,res,scrollRecord);
   }
   const point=f.get('kind')==='point';
   // Scrolling focuses a card's marker instead of also lighting the cached selection.
@@ -2762,7 +2782,7 @@ if(window.ol&&fullMapGeometry){try{
    :key===(point?selectionPoint:selectionKey)&&(point?standingPointKeys.has(key):!!marker)&&data.some(a=>recentStanding(a)&&visible(a)&&matchesMarker(a,key)));
   if(selectedGold&&(point||marker)){
    const ring=goldFocusStyle(res,marker?.getGeometry(),!!selectedRow&&selectedRow.id===pointPulseId);
-   return point||f.get('kind')==='country'&&useDetailCountryLabels(res)?ring:[new ol.style.Style({stroke:stroke('#008cff',1)}),ring];
+   return point||f.get('kind')==='country'&&useDetailCountryLabels(res)?ring:[new ol.style.Style({stroke:stroke(tone(palette.selection),1)}),ring];
   }
   if(f.get('key')!==(point?selectionPoint:selectionKey)&&!( !point&&selectionCountryKeys.has(f.get('key'))))return;
   if(point){if(f.get('comparison'))return comparisonMarkerStyle(f,res,true,selectedRow);if(f.get('wwviewsContext'))return relatedFocusStyle(goldRadius(res)+1+pointPulseExtra(selectedRow));return ordinaryFocusStyle(res,selectedRow,undefined,40);}
@@ -2771,7 +2791,7 @@ if(window.ol&&fullMapGeometry){try{
   // A country/region selected as a filter stays outlined while a different card pulses.
   const animateOutline=!scrolling&&(!selectedRow||cardOwnsAreaOutline(selectedRow,key,f.get('kind')));
   const elapsed=performance.now()-pulseStart,alpha=!animateOutline||reduced()||elapsed>=selectionPulseDuration?1:1-.65*Math.sin(elapsed/selectionPulseCycle*Math.PI)**2;
-  return withTinyRegionCue([new ol.style.Style({stroke:stroke('#fff',ukScopeOutline?3.2:2.25)}),new ol.style.Style({stroke:stroke('rgba(0,127,235,'+alpha+')',ukScopeOutline?2:1.25)})],f,res,selectedRow);
+  return withTinyRegionCue([new ol.style.Style({stroke:stroke('#fff',ukScopeOutline?3.2:2.25)}),new ol.style.Style({stroke:stroke(tone(palette.selection,alpha),ukScopeOutline?2:1.25)})],f,res,selectedRow);
  }});
  selectedLayer.on('postrender',()=>{if(!reduced()&&performance.now()-pulseStart<selectionPulseDuration)selectedLayer.changed()});
  const hoverSource=new ol.source.Vector({wrapX:true});
@@ -2878,8 +2898,8 @@ if(window.ol&&fullMapGeometry){try{
   const layers=targetMap.getLayers(),selectionIndex=layers.getArray().indexOf(selectionLayer);
   layers.insertAt(selectionIndex,previewLayer);
   const options={
-   EU:{key:EU_SCOPE,styles:[new ol.style.Style({stroke:stroke('#fff',1.6)}),new ol.style.Style({stroke:stroke('#008cff',1)})]},
-   UK:{key:'country:GBR',styles:[new ol.style.Style({stroke:stroke('#fff',1.6875)}),new ol.style.Style({stroke:stroke('#007feb',.9375)})]}
+   EU:{key:EU_SCOPE,styles:[new ol.style.Style({stroke:stroke('#fff',1.6)}),new ol.style.Style({stroke:stroke(tone(palette.selection),1)})]},
+   UK:{key:'country:GBR',styles:[new ol.style.Style({stroke:stroke('#fff',1.6875)}),new ol.style.Style({stroke:stroke(tone(palette.selection),.9375)})]}
   };
   let hovered=null,focused=null,shown=null;
   function sync(){

@@ -37,7 +37,7 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
 ---
 
 <Admin title="Chapters">
-  <Heading level={1}>Chapters</Heading>
+  <Heading level={1} class="visually-hidden">Chapters</Heading>
 
   {renameError && <FormError>{renameError.message}</FormError>}
 
@@ -256,6 +256,7 @@ const renameError = Astro.getActionResult(actions.globalAdmin.renameChapter)?.er
   }
 
   .chapter-host {
+    margin-top: var(--space-1);
     font-size: var(--font-size-sm);
   }
 

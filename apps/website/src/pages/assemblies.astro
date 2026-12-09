@@ -113,11 +113,11 @@ import AssemblyDots from "../assets/dots/assembly.svg";
     --dwp-map-labels: var(--graphite);
     --dwp-map-selection: var(--color-text);
   }
-  /* The map's link home and its own title, which this page has already. */
-  /* The site marks a link that opens a new tab itself, so the renderer's own arrow goes. */
+  /* The map's link home, which the site's header has already. (Its title is left out in
+     dwp-map-config.mjs.) The site marks a link that opens a new tab itself, so the
+     renderer's own arrow goes. */
   .assemblies-map :global(.info-tabs .map-suggest > [aria-hidden]),
-  .assemblies-map :global(#map-return-link),
-  .assemblies-map :global([data-dwp-map-title]) {
+  .assemblies-map :global(#map-return-link) {
     display: none;
   }
   /* The legend in two columns: the kinds of place, then what covers a wider area. */

@@ -4,6 +4,8 @@
 export default {
   manifestURL: "https://democracywithoutpoliticians.org/democracy-without-politicians/dwp-feed/manifest.json",
   title: "Assemblies map",
+  // The page has its own "Assemblies map" heading, so the map leaves out its h1.
+  showTitle: false,
   home: "/",
   homeLabel: "Sortition USA",
   // DWP hasn't cleared the feed's photos for reuse.

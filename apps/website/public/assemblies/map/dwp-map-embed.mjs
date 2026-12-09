@@ -161,7 +161,9 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
     root.toggleAttribute('data-dwp-embedded',!standalone);
     const pick = id=>root.querySelector('#'+id);
     if (standalone) document.title = config.title;
-    root.querySelector('[data-dwp-map-title]').textContent = config.title;
+    // A host page with a heading of its own can leave the map's out, so the page keeps one h1.
+    if (config.showTitle === false) root.querySelector('[data-dwp-map-title]').remove();
+    else root.querySelector('[data-dwp-map-title]').textContent = config.title;
     const home = pick('map-return-link');
     home.href = webURL(config.home,document.baseURI);
     home.textContent = config.homeLabel;

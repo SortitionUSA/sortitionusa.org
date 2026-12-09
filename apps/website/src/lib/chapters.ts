@@ -166,16 +166,35 @@ export function chapterFromRow(row: ChapterRow): Chapter {
   };
 }
 
+// The color groups a series takes — the levels, the sponsorship levels and their split — in
+// order: never group 1, the primary, which is for what a visitor presses. A longer series wraps.
+export const SERIES_GROUPS = [2, 3, 4, 5] as const;
+export const seriesGroup = (index: number): number => SERIES_GROUPS[index % SERIES_GROUPS.length]!;
+
+// The gray a chapter not yet assessed is drawn in, the one level with no group, here and on the
+// homepage's map (src/pages/chapters-map.svg.ts), and the lighter one it goes to when hovered.
+export const UNGROUPED_GRAY = "graphite";
+const UNGROUPED_HOVER = "stone";
+
+// A level's color group, in the legend's order (SERIES_GROUPS); none for a chapter not yet
+// assessed.
+export function levelGroup(level: Level): number | null {
+  const index = levels.indexOf(level);
+  return index < SERIES_GROUPS.length ? seriesGroup(index) : null;
+}
+
 // A level's colors, from the skin, as a style attribute: its color group's dark shade as --dot,
-// its faded version as --dot-faded, and the base shade as --dot-hover.
+// its faded version as --dot-faded, and the base shade as --dot-hover. A level with no group
+// takes UNGROUPED_GRAY the same way, faded as a group's dark shade is.
 export function levelDot(level: Level): string {
-  const group = levels.indexOf(level) + 1;
+  const group = levelGroup(level);
+  if (group === null) {
+    const gray = `var(--${UNGROUPED_GRAY})`;
+    return `--dot: ${gray}; --dot-faded: color-mix(in srgb, ${gray} var(--opacity-faded), transparent); --dot-hover: var(--${UNGROUPED_HOVER})`;
+  }
   return `--dot: var(--color-${group}-dark); --dot-faded: var(--color-${group}-dark-faded); --dot-hover: var(--color-${group})`;
 }
 
-// The level a state's chapters shade it with on the map. Its state chapter's, if it has one.
-// Otherwise, its most developed local chapter's; a local partner counts only if there is no
-// chapter, and a chapter not assessed yet only if there is nothing else.
 export function stateLevel(list: Chapter[]): Level {
   const rank = (chapter: Chapter) =>
     chapter.level === "Not assessed"

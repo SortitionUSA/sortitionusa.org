@@ -79,6 +79,7 @@ export const ROLES: Record<string, Ref> = {
   "--color-heading": "ink",
   "--color-text-muted": "graphite",
   "--color-border": "mist",
+  "--color-border-strong": "silver",
   "--color-accent": [1, "dark"],
   "--color-accent-hover": "ink",
   "--color-accent-light": [1, "light"],

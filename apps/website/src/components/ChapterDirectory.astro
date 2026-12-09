@@ -4,6 +4,8 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
+import CloseIcon from "@sortitionusa/astro/icons/close.svg";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import ChapterMap from "./ChapterMap.astro";
 import { chaptersByState, levelDot, onMap, type Chapter } from "../lib/chapters";
 import { STATE_OUTLINES } from "../lib/statePaths";
@@ -15,9 +17,18 @@ interface Props {
    * whose sections leave out what only a visitor is asked, getting involved and sponsoring.
    */
   manage?: (chapterId: string) => string;
+  /** Where a chapter's Sponsor button goes, given its name: the donate form, with it chosen. */
+  sponsor?: (name: string) => string;
+  /** The list of chapters beside the map rather than under it, given the room. */
+  beside?: boolean;
 }
 
-const { chapters, manage } = Astro.props;
+const {
+  chapters,
+  manage,
+  sponsor = (name) => `/donate?${new URLSearchParams({ chapter: name })}`,
+  beside = false,
+} = Astro.props;
 const stateName = (code: string) => STATE_OUTLINES.find((state) => state.code === code)?.name;
 const byState = chaptersByState(chapters);
 // A chapter with no state set, or one the map can't draw, has a section of its own.
@@ -38,90 +49,102 @@ const listed = [
 ];
 ---
 
-<!-- Sections show when targeted, from the map or from the list of chapters under it, and cover
-     the list until closed. -->
-<ChapterMap byState={byState} />
+<!-- Sections show when targeted, from the map or from the list of chapters beside or under it,
+     and cover the list until closed. -->
+<div class:list={["chapter-directory", { beside }]}>
+  <div class="chapter-map">
+    <ChapterMap byState={byState} />
+  </div>
 
-<div class="chapter-panel" id="chapters">
-  <ul class="chapter-list">
-    {
-      listed.map(({ chapter, href, label, above }) => (
-        <li>
-          <Link href={href}>
-            {above && <small>{above}</small>}
-            <span>{label ?? chapter.name}</span>
-            <span class="level" style={levelDot(chapter.level)}>
-              {chapter.level}
-              <i />
-            </span>
-          </Link>
-        </li>
-      ))
-    }
-  </ul>
-
-  {
-    [
-      ...[...byState].map(([state, list]) => ({ id: state, list })),
-      ...unplaced.map((chapter) => ({ id: `chapter-${chapter.slug}`, list: [chapter] })),
-    ].map(({ id: section, list }) => (
-      <Card class="chapter" id={section} tabindex="-1">
-        {/* Back to the list: targeting the panel untargets every section. */}
-        <Link href="#chapters" class="chapter-close" aria-label="Close">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6 L18 18 M18 6 L6 18" />
-          </svg>
-        </Link>
-        {list.map(({ id, name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
-          <Fragment>
-            <div class="chapter-heading">
-              {/* A state chapter is known by its state. */}
-              <Heading level={2}>{scope === "state" ? (stateName(state) ?? name) : name}</Heading>
-              <span class="level" style={levelDot(level)}>
-                {level}
+  <div class="chapter-panel" id="chapters">
+    <ul class="chapter-list">
+      {
+        listed.map(({ chapter, href, label, above }) => (
+          <li>
+            <Link href={href}>
+              {above && <small>{above}</small>}
+              <span>{label ?? chapter.name}</span>
+              <span class="level" style={levelDot(chapter.level)}>
+                {chapter.level}
                 <i />
               </span>
-            </div>
-            {scope === "local" && <p>{`Local chapter${locality ? ` · ${locality}` : ""}`}</p>}
-            {goal && <Heading level={3}>Current goal</Heading>}
-            {goal && <p>{goal}</p>}
-            {cochairs.length > 0 && <Heading level={3}>Co-chairs</Heading>}
-            {cochairs.length > 0 && (
-              <ul class="cochairs">
-                {cochairs.map(({ name, photo }) => (
-                  <li>
-                    <Portrait name={name} photo={photo} size="small" />
-                    {name}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!manage && <Heading level={3}>Get involved</Heading>}
-            {membersOnly && <p>This chapter shares its details with members only.</p>}
-            <p>
-              <Link href={site}>Visit the chapter's site</Link>
-              {links.map(({ label, url }) => (
-                <>
-                  {" · "}
-                  <Link href={url}>{label}</Link>
-                </>
-              ))}
-            </p>
-            {manage && (
-              <p>
-                <Button href={manage(id)}>Manage {name}</Button>
-              </p>
-            )}
-            {!manage && level !== "Local Partner" && (
-              <p>
-                <Button href={`/donate?${new URLSearchParams({ chapter: name })}`}>Sponsor {name}</Button>
-              </p>
-            )}
-          </Fragment>
-        ))}
-      </Card>
-    ))
-  }
+            </Link>
+          </li>
+        ))
+      }
+    </ul>
+
+    {
+      [
+        ...[...byState].map(([state, list]) => ({ id: state, list })),
+        ...unplaced.map((chapter) => ({ id: `chapter-${chapter.slug}`, list: [chapter] })),
+      ].map(({ id: section, list }) => (
+        <Card class="chapter" id={section} tabindex="-1">
+          {/* Back to the list: targeting the panel untargets every section. */}
+          <IconButton href="#chapters" label="Close" class="chapter-close">
+            <CloseIcon />
+          </IconButton>
+          {list.map(
+            ({ id, name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
+              <div class="chapter-entry">
+                <div class="chapter-heading">
+                  {/* A state chapter is known by its state. */}
+                  <Heading level={2}>{scope === "state" ? (stateName(state) ?? name) : name}</Heading>
+                  <span class="level" style={levelDot(level)}>
+                    {level}
+                    <i />
+                  </span>
+                </div>
+                {scope === "local" && <p>{`Local chapter${locality ? ` · ${locality}` : ""}`}</p>}
+                {goal && <Heading level={3}>Current goal</Heading>}
+                {goal && <p>{goal}</p>}
+                {cochairs.length > 0 && <Heading level={3}>Co-chairs</Heading>}
+                {cochairs.length > 0 && (
+                  <ul class="cochairs">
+                    {cochairs.map(({ name, photo }) => (
+                      <li>
+                        <Portrait name={name} photo={photo} size="small" />
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {!manage && <Heading level={3}>Get involved</Heading>}
+                {membersOnly && <p>This chapter shares its details with members only.</p>}
+                <p class="actions">
+                  {/* Each says which chapter, unseen, since a section can hold several. */}
+                  <Button href={site}>
+                    Visit<span class="visually-hidden">{` ${name}`}</span>
+                  </Button>
+                  {manage && (
+                    <Button href={manage(id)} variant="secondary">
+                      Manage<span class="visually-hidden">{` ${name}`}</span>
+                    </Button>
+                  )}
+                  {/* Not for a local partner, which is its own organization. */}
+                  {!manage && level !== "Local Partner" && (
+                    <Button href={sponsor(name)} variant="secondary">
+                      Sponsor<span class="visually-hidden">{` ${name}`}</span>
+                    </Button>
+                  )}
+                </p>
+                {links.length > 0 && (
+                  <p>
+                    {links.map(({ label, url }, i) => (
+                      <>
+                        {i > 0 && " · "}
+                        <Link href={url}>{label}</Link>
+                      </>
+                    ))}
+                  </p>
+                )}
+              </div>
+            ),
+          )}
+        </Card>
+      ))
+    }
+  </div>
 </div>
 
 <script>

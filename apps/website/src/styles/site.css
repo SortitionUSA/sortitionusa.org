@@ -338,8 +338,10 @@
     font-weight: bold;
   }
 
-  /* A footnote's number, at the weight of the text around it even in a heading. */
+  /* A footnote's number, in the body's font at its weight even in a heading, whose display font
+     reads heavy at any weight. */
   .footnote-ref {
+    font-family: var(--font-body);
     font-weight: normal;
   }
 

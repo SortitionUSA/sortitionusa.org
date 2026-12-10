@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { previewRedirect, restorePreviewRequest } from "../../preview/entry/restore.mjs";
+import { previewRedirect, restorePreviewRequest } from "../../../../packages/astro/preview/entry/restore.mjs";
 
 /**
  * In workerd rather than unit, for one reason that decides whether any of this
@@ -107,7 +107,7 @@ describe("a request the app should not believe", () => {
 /**
  * The reason staging and production are safe is that they set none of these —
  * on top of not containing the file at all, which is the build's job
- * (scripts/build-preview-entry.mjs).
+ * (packages/astro/preview/wrap-entry.mjs).
  */
 describe("a deployment that is not a preview", () => {
   it.each([
@@ -130,7 +130,7 @@ describe("a deployment that is not a preview", () => {
  * tenant — which reads as a broken preview rather than as the wrong door.
  */
 describe("someone holding the alias URL", () => {
-  const withGlobal = { ...PREVIEW_ENV, GLOBAL_ADMIN_SUBDOMAIN: "chapters" };
+  const withGlobal = { ...PREVIEW_ENV, GLOBAL_ADMIN_SUBDOMAIN: "accounts" };
 
   it("is sent to the branch's global admin host, keeping where they were going", async () => {
     const request = new Request("https://pr42-chapters-preview.acct.workers.dev/admin/chapters?page=2");
@@ -138,7 +138,7 @@ describe("someone holding the alias URL", () => {
     const response = previewRedirect(request, withGlobal);
 
     expect(response?.status).toBe(302);
-    expect(response?.headers.get("location")).toBe(`https://pr42--chapters.${ROOT}/admin/chapters?page=2`);
+    expect(response?.headers.get("location")).toBe(`https://pr42--accounts.${ROOT}/admin/chapters?page=2`);
   });
 
   // A redirect drops the body, so a form submission is refused rather than
@@ -161,6 +161,36 @@ describe("someone holding the alias URL", () => {
   it("is left alone outside a preview", () => {
     const request = new Request("https://a1b2c3-chapters.acct.workers.dev/");
 
-    expect(previewRedirect(request, { GLOBAL_ADMIN_SUBDOMAIN: "chapters" })).toBeNull();
+    expect(previewRedirect(request, { GLOBAL_ADMIN_SUBDOMAIN: "accounts" })).toBeNull();
+  });
+});
+
+/**
+ * The main website's preview shares this entry, but answers as one hostname,
+ * `<prefix>www` (PREVIEW_HOST_LABEL), which the router sends to it. Told any
+ * other, it doesn't believe it, so even the router's secret can't make it
+ * answer as a chapter — or set cookies as one.
+ */
+describe("a preview with one hostname of its own", () => {
+  const WEBSITE_ENV = { ...PREVIEW_ENV, PREVIEW_HOST_LABEL: "www" };
+
+  it("comes out addressed to that hostname", async () => {
+    const restored = await restorePreviewRequest(forwarded(`pr42--www.${ROOT}`), WEBSITE_ENV);
+
+    expect(restored.headers.get("host")).toBe(`pr42--www.${ROOT}`);
+  });
+
+  it.each(["dc", "accounts", "wwww"])("believes no other label, %s", async (label) => {
+    const request = forwarded(`pr42--${label}.${ROOT}`);
+
+    expect(await restorePreviewRequest(request, WEBSITE_ENV)).toBe(request);
+  });
+
+  it("sends someone holding its alias URL to that hostname", () => {
+    const request = new Request("https://pr42-website-preview.acct.workers.dev/admin?x=1");
+
+    const response = previewRedirect(request, WEBSITE_ENV);
+
+    expect(response?.headers.get("location")).toBe(`https://pr42--www.${ROOT}/admin?x=1`);
   });
 });

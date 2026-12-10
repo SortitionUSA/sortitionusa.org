@@ -25,32 +25,32 @@
     gap: var(--space-3);
   }
 
-  .person {
+  .profile {
     display: flex;
     gap: var(--space-5);
     margin-block: var(--space-5);
   }
-  .person h3 {
+  .profile h3 {
     margin: 0;
   }
-  .person h3 + p {
+  .profile h3 + p {
     margin-top: var(--space-2);
   }
-  .person .role {
+  .profile .role {
     margin: var(--space-1) 0 0;
     font-weight: 700;
   }
 
   /* The chapter map. States with chapters are active and set --dot-faded and --dot-hover. Every
-     state is edged by the same white hairline. */
+     state is edged alike, in a line that reads against the white of a state with none. */
   .map svg {
     display: block;
     width: 100%;
     height: auto;
   }
   .map .state {
-    fill: var(--mist);
-    stroke: var(--white);
+    fill: var(--color-surface);
+    stroke: var(--color-border-strong);
     stroke-width: 1.2;
   }
   .map .state.active {
@@ -112,15 +112,17 @@
   .legend i {
     width: 1rem;
     height: 1rem;
+    border: 1px solid var(--color-border-strong);
     border-radius: 50%;
-    background: var(--mist);
+    background: var(--color-surface);
   }
   .legend i.active {
     background: var(--dot-faded);
   }
 
-  /* Under the map: the list of chapters, and each state's section, which covers the list in the
-     same grid cell while it's targeted. The list keeps its space, so the map above never moves. */
+  /* Beside the map, or under it on a narrow screen: the list of chapters, and each state's
+     section, which covers the list in the same grid cell while it's targeted. The list keeps its
+     space, so the map never moves. */
   .chapter-panel {
     display: grid;
     margin-block: var(--space-5);
@@ -193,6 +195,21 @@
   .chapter:not(:target) {
     display: none;
   }
+  /* Each chapter in a section on a ground of its own, so a state's chapters read apart. */
+  .chapter-entry {
+    padding: var(--space-3);
+    border-radius: var(--radius);
+    background: var(--color-background-alt);
+  }
+  .chapter-entry + .chapter-entry {
+    margin-block-start: var(--space-3);
+  }
+  .chapter-entry > :first-child {
+    margin-block-start: 0;
+  }
+  .chapter-entry > :last-child {
+    margin-block-end: 0;
+  }
   .chapter-heading {
     display: flex;
     flex-wrap: wrap;
@@ -211,28 +228,122 @@
     position: absolute;
     top: var(--space-2);
     right: var(--space-2);
+  }
+
+  /* A page's tools for the list (ChapterDirectory's `tools`): above it, out of its scrolling. */
+  .chapter-directory-tools {
+    margin-top: var(--space-5);
+  }
+  .chapter-directory-tools + .chapter-panel {
+    margin-top: var(--space-3);
+  }
+
+  /* The map with the list of chapters beside it, given the room (ChapterDirectory), the tools
+     above the list. Where a state's section covers the list (`sections`, the visitor's), the
+     panel is no taller than the map: a height of its own of nothing, so the map alone sets the
+     rows, which the panel grows to fill, scrolling what runs past. The global admin's chapters
+     open as dialogs instead, so its list runs its full length. */
+  @media (width > 60rem) {
+    .chapter-directory {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      grid-template-rows: auto 1fr;
+      column-gap: var(--space-5);
+    }
+    .chapter-directory .chapter-map {
+      grid-row: 1 / span 2;
+      align-self: start;
+    }
+    .chapter-directory-tools {
+      grid-column: 2;
+      margin-top: 0;
+    }
+    .chapter-directory .chapter-panel {
+      grid-column: 2;
+      grid-row: 2;
+      margin-block: 0;
+    }
+    .chapter-directory.sections .chapter-panel {
+      height: 0;
+      min-height: 100%;
+      overflow-y: auto;
+    }
+    .chapter-directory-tools + .chapter-panel {
+      margin-top: var(--space-3);
+    }
+  }
+
+  /* The sponsorship section's levels, each a link to the donate form on a color group's dark
+     shade (--dot), in white: its name, its amount large, and what it does. A hovered one goes to
+     ink, as a hovered accent does. */
+  .sponsorship {
+    display: block;
+    padding: var(--space-4);
+    border: 1px solid var(--dot);
+    border-radius: var(--radius-lg);
+    background: var(--dot);
+    box-shadow: var(--shadow-card);
+    text-decoration: none;
+    transition:
+      background var(--transition),
+      border-color var(--transition);
+  }
+  .sponsorship:hover,
+  .sponsorship:focus-visible {
+    border-color: var(--color-accent-hover);
+    background: var(--color-accent-hover);
+  }
+  .sponsorship p {
+    margin-block: 0;
+    color: var(--color-accent-contrast);
+  }
+  .sponsorship .sponsorship-amount {
+    font-family: var(--font-head);
+    font-size: var(--font-size-h3);
+  }
+
+  /* Where a sponsorship goes: each share's percentage in a dot of a group's color. */
+  .sponsorship-split {
     display: grid;
+    gap: var(--space-3);
+    padding: 0 0 0 var(--space-4);
+    list-style: none;
+  }
+  .sponsorship-split li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .sponsorship-split .share {
+    display: grid;
+    flex: none;
     place-items: center;
-    width: var(--control-height);
-    height: var(--control-height);
+    width: calc(var(--space-5) + var(--space-3));
+    height: calc(var(--space-5) + var(--space-3));
     border-radius: 50%;
+    background: var(--dot);
+    color: var(--color-accent-contrast);
+    font-weight: bold;
   }
-  .chapter-close:hover,
-  .chapter-close:focus-visible {
-    background: var(--color-accent-soft);
+
+  /* A footnote's number, in the body's font at its weight even in a heading, whose display font
+     reads heavy at any weight. */
+  .footnote-ref {
+    font-family: var(--font-body);
+    font-weight: normal;
   }
-  /* On the icon because the skin's link color would override it on the link. */
-  .chapter-close svg {
-    width: 1.25rem;
-    height: 1.25rem;
-    fill: none;
-    stroke: var(--color-text);
-    stroke-width: 2.5;
-    stroke-linecap: round;
+
+  .sponsorship-footnotes,
+  .sponsorship-fine {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+  .sponsorship-footnotes {
+    padding-inline-start: var(--space-4);
   }
 
   @media (max-width: 40rem) {
-    .person {
+    .profile {
       flex-direction: column;
       gap: var(--space-3);
     }
@@ -284,14 +395,19 @@
     margin: 0;
   }
 
-  /* A row of buttons, as under the homepage's Who and Organization's members. */
+  /* A row of buttons, as under the homepage's Who and Organization's members; at the end of the
+     line for a form's, as a confirmation's Cancel and its action. */
   .actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-3);
   }
   .actions.centered {
     justify-content: center;
+  }
+  .actions.end {
+    justify-content: flex-end;
   }
 
   /* A form a visitor sends, as on Contact and Invite: its fields one under another. */
@@ -409,13 +525,13 @@
      once past it, so the entry is a block with its photo set in the space at its start, not a
      row (which would stay narrow its whole height). 10rem is a large portrait's size. */
   @media (width > 40rem) {
-    .lotty-aside ~ .person:first-of-type {
+    .lotty-aside ~ .profile:first-of-type {
       display: block;
       position: relative;
       min-height: 10rem;
       padding-inline-start: calc(10rem + var(--space-5));
     }
-    .lotty-aside ~ .person:first-of-type > .portrait {
+    .lotty-aside ~ .profile:first-of-type > .portrait {
       position: absolute;
       inset-block-start: 0;
       inset-inline-start: 0;
@@ -465,7 +581,7 @@
       align-items: flex-start;
     }
     /* Only the heading beside it: a narrow screen has no room for more. */
-    .lotty-aside ~ .person {
+    .lotty-aside ~ .profile {
       clear: both;
     }
   }
@@ -667,8 +783,6 @@
   .slideshow-arrow {
     position: absolute;
     top: calc(100cqw / 3);
-    width: var(--control-button-height);
-    padding: 0;
     font-size: var(--font-size-lg);
     translate: 0 -50%;
   }

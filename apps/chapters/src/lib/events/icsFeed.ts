@@ -1,4 +1,4 @@
-import type { ChapterRow, EventRow } from "../db/types";
+import type { ChapterRow, EventRow } from "@sortitionusa/accounts/db/types";
 import { escapeIcsCalendarText, foldIcsLine, formatIcsUtc, icsEventLines } from "./ics";
 import { vtimezoneLines } from "../time/vtimezone";
 

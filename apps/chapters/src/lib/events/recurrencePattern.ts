@@ -1,4 +1,4 @@
-import type { RecurrenceAnchor } from "../db/types";
+import type { RecurrenceAnchor } from "@sortitionusa/accounts/db/types";
 
 /**
  * How a repeating event finds its date each month.

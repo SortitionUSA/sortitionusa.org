@@ -17,11 +17,14 @@ which shows each channel's latest post from its public feed
 (`src/lib/socialLatest.ts`); the contact form (`/contact`), which keeps
 each message in the same database and emails it (README.md, "The contact
 form"); the invite page (`/invite`), which opens the visitor's own email
-to send an invite and keeps nothing of it (README.md, "The invite page"); and
-the donation form (`/donate`), which keeps what a gift is for in the same
-database before the donor pays through Stripe Checkout, and Stripe's webhook
-(`/donate/stripe-webhook`), which records the payments (README.md, "The
-donation form"). Pages are in
+to send an invite and keeps nothing of it (README.md, "The invite page");
+the account pages, the global admin under `/admin` and becoming a member at
+`/join`, which sign in on chapters' accounts host and hold a session of their
+own here (README.md, "Signing in"; `src/lib/accountRequest.ts`, which
+`src/middleware.ts` loads only for them); and the donation form (`/donate`),
+which keeps what a gift is for in the same database before the donor pays
+through Stripe Checkout, and Stripe's webhook (`/donate/stripe-webhook`), which
+records the payments (README.md, "The donation form"). Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,
@@ -37,11 +40,10 @@ out of it. The map's state outlines are generated, by
 "CI and previews"), and deployed with the other projects, per environment
 (README.md, "Staging and production").
 
-It is meant to serve the bare domain, `sortitionusa.org`. chapters' route
+It serves the bare domain, `sortitionusa.org`. chapters' route
 (`*.sortitionusa.org/*`) never matches the bare domain, but it does match
 `www`, which redirects to the bare domain through a Single Redirect rule on the
-zone, added by the Bootstrap workflow on staging
-(`_website-www-redirect.yml`; production waits for its website to move).
+zone, added by the Bootstrap workflow (`_website-www-redirect.yml`).
 
 ## Things that are temporary
 
@@ -53,7 +55,8 @@ zone, added by the Bootstrap workflow on staging
 - **Placeholder pages.** `/act` and `/coming-soon` stand in for pages not built
   yet; menu items point at them from `packages/astro/src/organization/menu.ts`,
   the menu the wiki's header shares. Join is the national sign-up on the
-  chapters app's global host (`nationalSignupUrl` in `src/lib/chapters.ts`);
+  accounts host (`nationalSignupUrl` in `src/lib/chapters.ts`), which ends on
+  this site's `/join`;
   the other Act items (Subscribe, Shop, Donate) will live on Squarespace at `members.sortitionusa.org`, so they
   become links there rather than pages here.
 
@@ -74,6 +77,9 @@ The site is mostly static, so its content is checked by reading it, not by
 tests.
 `tests/e2e` only asks whether each page renders, with a skin and with nothing it
 loads missing; add a page to its list rather than asserting what a page says.
+The account pages need the accounts host to sign in, so they are tested in
+apps/chapters' e2e suite, which runs this site beside it; here, only that they
+send someone signed out to sign in.
 Logic that turns data into output gets a unit test in `tests/unit`. `npm run
 ci` and `npm run test:e2e` are this project's checks
 ([docs/dev-workflow.md](../../docs/dev-workflow.md)).

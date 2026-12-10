@@ -14,8 +14,6 @@ import {
   type PledgeField,
 } from "../lib/donation";
 import Turnstile from "./Turnstile.astro";
-import { skins } from "@sortitionusa/astro/skins/index";
-import { defaultSkin } from "../lib/skins";
 
 interface Props {
   chapters: Chapter[];
@@ -28,23 +26,9 @@ const { chapters, values, errors, problem } = Astro.props;
 
 const invalid = (field: PledgeField) =>
   errors[field] ? { "aria-invalid": "true" as const, "aria-describedby": `donate-${field}-error` } : {};
-
-const { skin } = skins.find(({ slug }) => slug === defaultSkin)!;
-const tokens = [
-  `--donate-ink: var(--ink, ${skin.grays.ink})`,
-  `--donate-line: var(--silver, ${skin.grays.silver})`,
-  `--donate-ground: var(--white, ${skin.grays.white})`,
-  `--donate-option: var(--pearl, ${skin.grays.pearl})`,
-  `--donate-radius: var(--button-radius, ${skin.buttonRadius})`,
-  // Each step's dot, in a color group's dark shade.
-  `--donate-dot-1: var(--color-1-dark, ${skin.colors[0]!.dark})`,
-  `--donate-dot-2: var(--color-2-dark, ${skin.colors[1]!.dark})`,
-  `--donate-dot-3: var(--color-3-dark, ${skin.colors[2]!.dark})`,
-  `--donate-dot-4: var(--color-4-dark, ${skin.colors[3]!.dark})`,
-].join("; ");
 ---
 
-<form class="donate-form" method="post" action="/donate" style={tokens} novalidate>
+<form class="donate-form" method="post" action="/donate" novalidate>
   {
     problem && (
       <p class="donate-error" role="alert">
@@ -70,6 +54,8 @@ const tokens = [
         <label class="donate-field" data-show="fund=chapter">
           Chapter
           <select name="chapter" {...invalid("chapter")}>
+            {/* None until the donor chooses, so a gift is never a chapter's by default. */}
+            <option value="" selected={!values.chapter} disabled>Choose a chapter</option>
             {
               chapters.map(({ slug, name }) => (
                 <option value={slug} selected={slug === values.chapter}>
@@ -221,23 +207,23 @@ const tokens = [
 
 <style is:global>
   .donate-form {
-    --donate-accent: var(--donate-dot-1);
-    max-width: 36rem;
+    max-width: var(--width-narrow);
   }
 
   .donate-steps {
     display: grid;
-    gap: 2rem;
+    gap: var(--space-5);
     margin: 0;
     padding: 0;
     list-style: none;
     counter-reset: donate-step;
   }
 
-  /* Each step's number sits in a dot of the next theme color, like the logo's. */
+  /* Each step's number sits in a dot of the next color group, like the logo's: a palette entry
+     that stands for the group, so read directly. */
   .donate-steps > li {
     position: relative;
-    padding-left: 3rem;
+    padding-left: calc(var(--space-5) + var(--space-3));
     counter-increment: donate-step;
   }
 
@@ -248,68 +234,68 @@ const tokens = [
     left: 0;
     display: grid;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
+    width: var(--space-5);
+    height: var(--space-5);
     border-radius: 50%;
     background: var(--donate-dot);
-    color: var(--donate-ground);
+    color: var(--color-accent-contrast);
     font-weight: 700;
   }
 
   .donate-steps > li:nth-child(1) {
-    --donate-dot: var(--donate-dot-1);
+    --donate-dot: var(--color-1-dark);
   }
   .donate-steps > li:nth-child(2) {
-    --donate-dot: var(--donate-dot-2);
+    --donate-dot: var(--color-2-dark);
   }
   .donate-steps > li:nth-child(3) {
-    --donate-dot: var(--donate-dot-3);
+    --donate-dot: var(--color-3-dark);
   }
   .donate-steps > li:nth-child(4) {
-    --donate-dot: var(--donate-dot-4);
+    --donate-dot: var(--color-4-dark);
   }
 
   .donate-form fieldset {
     display: grid;
-    gap: 0.75rem;
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     border: 0;
   }
 
   .donate-form legend {
-    margin-bottom: 0.75rem;
+    margin-bottom: var(--space-3);
     padding: 0;
-    font-size: 1.25rem;
+    font-size: var(--font-size-lg);
     font-weight: 700;
-    line-height: 2rem;
+    line-height: var(--space-5);
   }
 
   .donate-choice {
     display: grid;
     grid-template-columns: auto 1fr auto;
-    gap: 0.25rem 0.75rem;
+    gap: var(--space-1) var(--space-3);
     align-items: center;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--donate-line);
-    border-radius: 0.5rem;
-    background: var(--donate-option);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    background: var(--color-background-alt);
     cursor: pointer;
   }
 
   .donate-choice:has(input:checked) {
     border-color: var(--donate-dot);
-    background: var(--donate-ground);
+    background: var(--color-surface);
     box-shadow: inset 0 0 0 1px var(--donate-dot);
   }
 
   /* The radio is a dot: an empty ring, filled with its step's color once chosen. */
   .donate-choice input {
     appearance: none;
-    width: 1.1rem;
-    height: 1.1rem;
+    width: var(--control-icon-size);
+    height: var(--control-icon-size);
     margin: 0;
-    border: 2px solid var(--donate-line);
+    border: 2px solid var(--color-border-strong);
     border-radius: 50%;
   }
 
@@ -319,7 +305,7 @@ const tokens = [
   }
 
   .donate-choice input:focus-visible {
-    outline: 2px solid var(--donate-ink);
+    outline: 2px solid var(--color-heading);
     outline-offset: 2px;
   }
 
@@ -332,16 +318,16 @@ const tokens = [
   }
 
   .donate-tag {
-    font-size: 0.75rem;
+    font-size: var(--font-size-eyebrow);
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: var(--letter-spacing-eyebrow);
     text-transform: uppercase;
   }
 
   .donate-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: var(--space-3);
   }
 
   .donate-chip input {
@@ -351,37 +337,37 @@ const tokens = [
 
   .donate-chip span {
     display: block;
-    min-width: 4.5rem;
-    padding: 0.6rem 1rem;
-    border: 1px solid var(--donate-line);
-    border-radius: var(--donate-radius);
-    background: var(--donate-option);
+    min-width: var(--space-6);
+    padding: var(--control-padding-y) var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--button-radius);
+    background: var(--color-background-alt);
     text-align: center;
     cursor: pointer;
   }
 
   .donate-chip input:checked + span {
-    border-color: var(--donate-accent);
-    background: var(--donate-accent);
-    color: var(--donate-ground);
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
   }
 
   .donate-chip input:focus-visible + span {
-    outline: 2px solid var(--donate-ink);
+    outline: 2px solid var(--color-heading);
     outline-offset: 2px;
   }
 
   .donate-field {
     display: grid;
-    gap: 0.25rem;
+    gap: var(--control-label-gap);
     font-weight: 600;
   }
 
   .donate-field input,
   .donate-field select {
-    padding: 0.6rem 0.75rem;
-    border: 1px solid var(--donate-line);
-    border-radius: 0.375rem;
+    padding: var(--control-padding-y) var(--control-padding-x);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
     font: inherit;
     font-weight: 400;
   }
@@ -393,7 +379,7 @@ const tokens = [
   .donate-pair {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 0.75rem;
+    gap: var(--space-3);
   }
 
   .donate-form [hidden] {
@@ -410,19 +396,19 @@ const tokens = [
 
   .donate-submit {
     display: block;
-    margin: 3rem auto 2rem;
-    padding: 0.8rem 1.5rem;
+    margin: var(--space-5) auto;
+    padding: var(--control-padding-y) var(--space-4);
     border: 0;
-    border-radius: var(--donate-radius);
-    background: var(--donate-accent);
-    color: var(--donate-ground);
+    border-radius: var(--button-radius);
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
     font: inherit;
     font-weight: 700;
     cursor: pointer;
   }
 
   .donate-error {
-    margin: 0 0 1.5rem;
+    margin: 0 0 var(--space-4);
     font-weight: 600;
   }
 
@@ -432,6 +418,6 @@ const tokens = [
   }
 
   .donate-fine {
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
   }
 </style>

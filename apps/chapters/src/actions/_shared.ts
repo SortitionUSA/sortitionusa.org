@@ -4,13 +4,13 @@ import { ActionError, defineAction, type ActionAPIContext } from "astro:actions"
 // astro/dist/actions/runtime/types.d.ts). astro:schema exports `z` as a value
 // rather than a namespace, so it offers no types to write these signatures in.
 import type * as z from "zod/v4/core";
-import { can } from "../lib/rbac/authorize";
-import { Refusal } from "../lib/refusal";
-import type { LogoutScope } from "../lib/oidc/backchannelLogout";
+import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { Refusal } from "@sortitionusa/accounts/refusal";
+import type { LogoutScope } from "@sortitionusa/accounts/oidc/backchannelLogout";
 import { oidcIssuer } from "../lib/oidc/provider";
-import type { CapabilityRequirement } from "../lib/rbac/capabilities";
-import type { ChangeSet } from "../lib/rbac/changes";
-import type { ChapterRow } from "../lib/db/types";
+import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabilities";
+import type { ChangeSet } from "@sortitionusa/accounts/rbac/changes";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 
 export function requireUser(context: ActionAPIContext) {
   if (!context.locals.user) {
@@ -40,18 +40,6 @@ export function requireChapterCapability(
     throw new ActionError({ code: "FORBIDDEN", message: "You don't have permission to do that." });
   }
   return tenant.chapter;
-}
-
-export function requireGlobalCapability(context: ActionAPIContext, requirement: CapabilityRequirement): void {
-  requireUser(context);
-  // A global admin passes this because their grant carries the capability,
-  // not because of who they are — don't add an identity check alongside it.
-  // These actions exist for that one caller, so an exception for them is an
-  // exception for everything, and the capability list stops governing the
-  // host it was written for.
-  if (!can(context.locals.roles, requirement)) {
-    throw new ActionError({ code: "FORBIDDEN", message: "Global admin access required." });
-  }
 }
 
 /** A handler's Refusal (src/lib/refusal.ts), answered as the action error it is. */
@@ -225,23 +213,5 @@ export function defineUserAction<TInput, TOutput>(config: {
     input: config.input,
     handler: (input, context) =>
       answeringRefusals(() => config.handler(input, context, requireUser(context))),
-  });
-}
-
-/** The global-host counterpart of defineChapterAction; same reasoning. */
-export function defineGlobalAction<TInput, TOutput>(
-  requirement: CapabilityRequirement,
-  config: {
-    input: z.$ZodType<TInput>;
-    handler: (input: TInput, context: ActionAPIContext) => Promise<TOutput>;
-  },
-) {
-  return defineAction({
-    accept: "form",
-    input: config.input,
-    handler: (input, context) => {
-      requireGlobalCapability(context, requirement);
-      return answeringRefusals(() => config.handler(input, context));
-    },
   });
 }

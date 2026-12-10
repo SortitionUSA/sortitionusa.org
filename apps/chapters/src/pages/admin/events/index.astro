@@ -2,7 +2,7 @@
 import { actions } from "astro:actions";
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
-import { can, requireCapability } from "../../../lib/rbac/authorize";
+import { can, requireCapability } from "@sortitionusa/accounts/rbac/authorize";
 import { resolveChapterTimezone } from "../../../lib/time/timezones";
 import { googleCalendarEmbedUrl } from "../../../lib/events/googleCalendar";
 import Heading from "@sortitionusa/astro/components/Heading.astro";

@@ -6,17 +6,8 @@ import GiftDot from "../assets/dots/gift.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import { getChapters } from "../lib/chapters";
-import {
-  EMPTY_PLEDGE,
-  checkoutParams,
-  readPledge,
-  savePledge,
-  type Pledge,
-  type PledgeField,
-} from "../lib/donation";
+import { pledgeFromLink, sendPledge, type Pledge, type PledgeField } from "../lib/donation";
 import { readLiveDatabase } from "../lib/liveDatabase";
-import { createCheckoutSession } from "../lib/stripe";
-import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 
 // The donation form: on request, since it takes the form it sends and lists chapters as they are
 // now. A sent form is kept as a pledge, then the donor pays it through Stripe Checkout, which
@@ -37,41 +28,15 @@ const chapters = thanks
       .filter((chapter) => chapter.level !== "Local Partner")
       .sort((a, b) => a.name.localeCompare(b.name));
 
-let values: Pledge = { ...EMPTY_PLEDGE };
+// A link can choose the gift, as the chapters page's Sponsor buttons and sponsorship levels do.
+let values: Pledge = pledgeFromLink(Astro.url.searchParams, chapters);
 let errors: Partial<Record<PledgeField, string>> = {};
 let problem: string | undefined;
 
-// A link can choose the chapter by its name, as the chapters page's Sponsor buttons do.
-const linked = chapters.find(({ name }) => name === Astro.url.searchParams.get("chapter"));
-if (linked) values = { ...values, fund: "chapter", chapter: linked.slug };
-
 if (Astro.request.method === "POST") {
-  const form = await Astro.request.formData();
-  let cents: number;
-  ({ values, cents, errors } = readPledge(
-    form,
-    chapters.map(({ slug }) => slug),
-  ));
-  if (Object.keys(errors).length > 0) {
-    problem = "Check the fields marked below.";
-  } else if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
-    problem = NOT_A_PERSON;
-  } else if (!secrets.STRIPE_SECRET_KEY) {
-    problem = "Payments aren't set up here.";
-  } else {
-    try {
-      const id = await savePledge(env.DB, values, cents);
-      const chapterName = chapters.find(({ slug }) => slug === values.chapter)?.name;
-      const session = await createCheckoutSession(
-        secrets.STRIPE_SECRET_KEY,
-        checkoutParams(id, values, cents, Astro.url.origin, chapterName),
-      );
-      return Astro.redirect(session.url, 303);
-    } catch (error) {
-      console.error("Couldn't start paying a pledge", error);
-      problem = "Your gift didn't go through. Try again in a little while.";
-    }
-  }
+  const sent = await sendPledge(Astro.request, chapters, env.DB, secrets);
+  if ("pay" in sent) return Astro.redirect(sent.pay, 303);
+  ({ values, errors, problem } = sent);
   Astro.response.status = 400;
 }
 ---

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   EMPTY_PLEDGE,
   LIMITS,
@@ -7,8 +7,10 @@ import {
   SOURCE,
   checkoutParams,
   parseDollars,
+  pledgeFromLink,
   readPledge,
   recordStripeEvent,
+  sendPledge,
   type Pledge,
 } from "../../src/lib/donation";
 
@@ -220,5 +222,125 @@ describe("recordStripeEvent", () => {
       data: { object: { ...session, payment_status: "unpaid" } },
     });
     expect(statements).toHaveLength(1);
+  });
+});
+
+describe("pledgeFromLink", () => {
+  const chapters = [{ slug: "michigan", name: "Michigan" }];
+  const link = (query: string) => pledgeFromLink(new URLSearchParams(query), chapters);
+
+  it("starts as the form does, with no chapter chosen", () => {
+    expect(link("")).toEqual(EMPTY_PLEDGE);
+    expect(link("fund=chapter")).toMatchObject({ fund: "chapter", chapter: "" });
+  });
+
+  it("chooses a chapter by its name, and what it funds", () => {
+    expect(link("chapter=Michigan")).toMatchObject({ fund: "chapter", chapter: "michigan" });
+    expect(link("chapter=Atlantis")).toMatchObject({ fund: "general", chapter: "" });
+  });
+
+  it("chooses one of the amounts, or another within the limits, and how often", () => {
+    expect(link("amount=25&frequency=once")).toMatchObject({
+      amount: "25",
+      otherAmount: "",
+      frequency: "once",
+    });
+    expect(link("amount=5000")).toMatchObject({ amount: "other", otherAmount: "5000" });
+  });
+
+  it("leaves what a link can't choose as the form starts", () => {
+    for (const amount of [String(MIN_AMOUNT - 1), String(MAX_AMOUNT + 1), "12.50", "lots"]) {
+      expect(link(`amount=${amount}`), amount).toMatchObject({
+        amount: EMPTY_PLEDGE.amount,
+        otherAmount: "",
+      });
+    }
+    expect(link("fund=x&frequency=daily")).toMatchObject({ fund: "general", frequency: "monthly" });
+  });
+});
+
+describe("sendPledge", () => {
+  const chapters = [{ slug: "michigan", name: "Michigan" }];
+  const secrets = { STRIPE_SECRET_KEY: "sk_test_1", TURNSTILE_SECRET_KEY: "turnstile" };
+  const post = (fields: Record<string, string>) =>
+    new Request("https://sortitionusa.org/donate", {
+      method: "POST",
+      body: form({ ...filled, "cf-turnstile-response": "token", ...fields }),
+    });
+  // Answers Turnstile with `person`, and Stripe with a session or `stripe`'s status.
+  const services = ({ person = true, stripe = 200 } = {}) => {
+    const fetch = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
+      String(url).includes("turnstile")
+        ? Response.json({ success: person })
+        : stripe === 200
+          ? Response.json({ id: "cs_1", url: "https://checkout.stripe.com/c/cs_1" })
+          : new Response("no", { status: stripe }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  };
+  // A stand-in for D1 that keeps each pledge as pledge 7.
+  const pledges = () => {
+    const kept: unknown[][] = [];
+    const db = {
+      prepare: () => ({
+        bind: (...values: unknown[]) => ({
+          first: async () => {
+            kept.push(values);
+            return { id: 7 };
+          },
+        }),
+      }),
+    } as unknown as D1Database;
+    return { db, kept };
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("keeps a pledge, and sends its donor to pay it on Stripe", async () => {
+    const fetch = services();
+    const { db, kept } = pledges();
+    expect(await sendPledge(post({}), chapters, db, secrets)).toEqual({
+      pay: "https://checkout.stripe.com/c/cs_1",
+    });
+    expect(kept).toHaveLength(1);
+    const body = new URLSearchParams(String(fetch.mock.calls[1]![1]!.body));
+    expect(body.get("client_reference_id")).toBe("7");
+    expect(body.get("success_url")).toBe("https://sortitionusa.org/donate?thanks");
+    expect(body.get("line_items[0][price_data][product_data][description]")).toBe("Michigan");
+  });
+
+  it("gives the form back, keeping nothing, when it's wrong or no person sent it", async () => {
+    services({ person: false });
+    const { db, kept } = pledges();
+    const wrong = await sendPledge(post({ chapter: "atlantis" }), chapters, db, secrets);
+    expect(wrong).toMatchObject({
+      problem: "Check the fields marked below.",
+      errors: { chapter: "Choose a chapter." },
+    });
+    const robot = await sendPledge(post({}), chapters, db, secrets);
+    expect(robot).toMatchObject({ problem: expect.stringContaining("person"), errors: {} });
+    expect(kept).toHaveLength(0);
+  });
+
+  it("keeps nothing where payments aren't set up", async () => {
+    services();
+    const { db, kept } = pledges();
+    const sent = await sendPledge(post({}), chapters, db, { TURNSTILE_SECRET_KEY: "turnstile" });
+    expect(sent).toMatchObject({ problem: "Payments aren't set up here." });
+    expect(kept).toHaveLength(0);
+  });
+
+  it("says the gift didn't go through when Stripe refuses it", async () => {
+    services({ stripe: 400 });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const sent = await sendPledge(post({}), chapters, pledges().db, secrets);
+    expect(sent).toMatchObject({
+      problem: expect.stringContaining("didn't go through"),
+      values: { chapter: "michigan" },
+    });
   });
 });

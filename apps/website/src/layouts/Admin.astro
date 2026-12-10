@@ -1,0 +1,38 @@
+---
+import "../styles/site.css";
+import Page from "@sortitionusa/astro/layouts/website/Page.astro";
+import AdminHeader from "@sortitionusa/astro/layouts/website/AdminHeader.astro";
+import { accountsOrigin, personOf } from "../lib/accounts";
+import { defaultSkin } from "../lib/skins";
+
+/**
+ * The global admin's pages: the website style's page under the admin bar, which names the
+ * sections and who is signed in. Their account page is the accounts host's, where every host's
+ * /account is the same page.
+ */
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+const { user } = Astro.locals;
+---
+
+<Page title={`${title} · Global admin · Sortition USA`} skin={defaultSkin}>
+  <AdminHeader
+    slot="header"
+    skin={defaultSkin}
+    home="/"
+    site="Global admin"
+    siteHref="/admin"
+    label="Global admin"
+    items={[
+      { href: "/admin/chapters", label: "Chapters" },
+      { href: "/admin/roles", label: "Roles" },
+      { href: "/admin/members", label: "Members" },
+    ]}
+    account={user && { email: user.email, person: personOf(user) }}
+    accountHref={`${accountsOrigin()}/account`}
+  />
+  <slot />
+</Page>

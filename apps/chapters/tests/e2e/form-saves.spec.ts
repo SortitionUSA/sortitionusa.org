@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chapterContext, fetchAsTenant, loginAs } from "./helpers";
+import { ROOT_DOMAIN, WEBSITE_ORIGIN, chapterContext, fetchAsTenant, loginAs } from "./helpers";
 
 /**
  * Every form page answers its own POST by rendering a page, and that render
@@ -147,36 +147,43 @@ test.skip("Events renders the event it just added and the one it just cancelled"
 });
 
 test("Chapters renders the chapter it just added", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto("/admin/chapters");
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.getByRole("button", { name: "Add a chapter" }).click();
   await page.fill("#slug", "sacramento");
   await page.fill("#displayName", "Sacramento Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
 
-  await expect(page.locator(".card").filter({ hasText: "Sacramento Chapter" })).toHaveCount(1);
+  await expect(page.locator(".card").filter({ hasText: `sacramento.${ROOT_DOMAIN}` })).toHaveCount(1);
 
   await context.close();
 });
 
-test("Global roles renders the admin it just granted and revoked", async ({ browser }) => {
-  const context = await chapterContext(browser, "chapters");
+test("Roles renders the admin it just granted and revoked", async ({ browser }) => {
+  const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto("/admin/roles");
+  await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
+  await page.getByRole("button", { name: "Grant…" }).click();
+  await page.getByRole("button", { name: "Global admin", exact: true }).click();
   await page.fill("#email", "render-check-global@example.com");
   await page.click('button[type="submit"]:has-text("Grant global admin")');
 
-  const card = page.locator(".card").filter({ hasText: "render-check-global@example.com" });
-  await expect(card).toHaveCount(1);
+  const row = page.locator("tr").filter({ hasText: "render-check-global@example.com" });
+  await expect(row).toHaveCount(1);
 
   // Left as it was found: a lingering global admin is state every later spec
   // in this serial run would inherit.
-  await card.locator('button:has-text("Revoke")').click();
-  await expect(page.locator(".card").filter({ hasText: "render-check-global@example.com" })).toHaveCount(0);
+  await row.getByRole("button").click();
+  await page
+    .getByRole("dialog", { name: "Revoke render-check-global@example.com's global admin?" })
+    .getByRole("button", { name: "Revoke global admin" })
+    .click();
+  await expect(row).toHaveCount(0);
 
   await context.close();
 });

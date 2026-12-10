@@ -2,8 +2,8 @@
 
 Multi-tenant websites for Sortition USA's local chapters. One Astro app,
 deployed as a single Cloudflare Worker, serving every chapter from its own
-subdomain — `dc.sortitionusa.org`, `nyc.sortitionusa.org` — plus a global admin
-site at `chapters.sortitionusa.org`.
+subdomain — `dc.sortitionusa.org`, `nyc.sortitionusa.org` — plus the accounts
+host, `accounts.sortitionusa.org`, where everyone signs in.
 
 Adding a chapter is a row in the database and a DNS record. There is no
 per-chapter build, branch, or deploy.
@@ -25,17 +25,20 @@ per-chapter build, branch, or deploy.
 - Chapters can be public or members-only, open to sign-ups or closed, and can
   require approval for new members.
 
-**Globally (`chapters.sortitionusa.org`)**
+**The accounts host (`accounts.sortitionusa.org`)**
 
-- The global admin, at the root. Nothing here is for the public: the map of
-  every chapter is the main website's chapters page
-  ([apps/website](../website/)), built from the same database.
-- Set a chapter's level (Starting / Established / Leading / Local Partner).
-  Chapters see their own level on their Design page but cannot change it.
-- Create, remove, and reactivate chapters.
-- Grant and revoke global-admin and per-chapter roles.
-- Jump into any chapter's admin area without re-authenticating, via a
-  single-use SSO handoff (no session cookie is ever shared across subdomains).
+- Signing up and signing in, by magic link, for every chapter, the main
+  website and the wiki, and the `/account` page every host links to.
+- Handing someone signed in here to a chapter, or to the main website, with a
+  single-use SSO handoff (no session cookie is ever shared across
+  subdomains), and keeping them signed in, or out, on each in step.
+- The wiki's OpenID Connect provider.
+
+The global admin — chapters, their levels, global and per-chapter roles, the
+national member list — and becoming a member (`/join`) are the main website's
+([apps/website](../website/)), at `/admin` and `/join`, built on the same
+database and the same `packages/accounts`. The accounts host's own `/admin` and
+`/join` send there.
 
 ## Stack
 
@@ -61,24 +64,34 @@ by Miniflare.
 ```bash
 nvm use                    # Node from .nvmrc
 npm install
-npm run db:migrate:local   # applies migrations into .wrangler/state
+npm run db:migrate:local   # applies migrations to the local database, shared with the website
 npm run media:seed:local   # the leadership photos 0025 gives linked accounts
-npm run dev                # http://localhost:4321
+npm run dev                # http://accounts.sortitionusa.localhost:4321
+npm run dev:all            # this and the website together (below)
 ```
 
-Chapter routing locally falls back to the leftmost hostname label, so
-`http://dc.localhost:4321` resolves to the `dc` chapter and
-`http://chapters.localhost:4321` to the global admin site. The database starts
-empty; the fastest way to get something to look at is the e2e seed:
+Locally every site sits under one root domain, `sortitionusa.localhost`, which
+browsers resolve to this machine for every subdomain: `dc.sortitionusa.localhost:4321`
+is the `dc` chapter and `accounts.sortitionusa.localhost:4321` the accounts host.
+`npm run dev:all` runs the website beside it, at `sortitionusa.localhost:4322`,
+against the same local database, so signing in works across all of them as it
+does deployed ([packages/database's README](../../packages/database/README.md#locally)).
+Use Chrome or Firefox.
+
+The database starts empty; the fastest way to get something to look at is the
+e2e seed:
 
 ```bash
-npx wrangler d1 execute DB --local --file=./tests/e2e/seed.sql
+npx wrangler d1 execute DB --local --persist-to ../../packages/database/.wrangler/state \
+  --file=./tests/e2e/seed.sql
 ```
 
 That creates three chapters (`dc`, `nyc`, `sf`) and users including
-`admin@example.com` (DC admin) and `global@example.com` (global admin). Since
-no email provider is configured locally, complete a login by reading the token
-back from the dev-only route the tests use:
+`admin@example.com` (DC admin) and `global@example.com` (global admin). No
+email is sent locally: the dev server prints each sign-in link in its output
+instead, for you to open.
+
+The e2e suite reads its links back from a dev-only route instead:
 
 ```
 GET /api/test/last-token?email=admin@example.com&purpose=login
@@ -93,6 +106,7 @@ in any deployed environment.
 | Command                     | What it does                                                                |
 | --------------------------- | --------------------------------------------------------------------------- |
 | `npm run dev`               | Astro dev server with real bindings via Miniflare                           |
+| `npm run dev:all`           | This dev server and the website's together, signing in across both          |
 | `npm run preview`           | Build, then serve through `wrangler dev` (closer to prod)                   |
 | `npm run db:migrate:local`  | Apply migrations to the local Miniflare D1                                  |
 | `npm run media:seed:local`  | Fill the local people-media bucket from `packages/database/media`           |

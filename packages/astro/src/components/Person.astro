@@ -1,0 +1,65 @@
+---
+import Portrait from "./Portrait.astro";
+
+/**
+ * A person as the app names them: their portrait, then `label` — what the page
+ * may say about them, which for an admin can include their address. Without
+ * a label, the portrait alone, for something that labels it itself.
+ *
+ * `name` is what the portrait's initials come from, and only ever the public
+ * name: an address, or the stand-in for someone unnamed, isn't a name to take
+ * letters from. Null shows the portrait's plain figure. For an account,
+ * personOf(user) gives both.
+ *
+ * `unnamed` says the label stands in for a name nobody set, and sets it in
+ * italics, so it doesn't read as one.
+ *
+ * `detail` is a second, quieter line under the label — an admin's view of
+ * the address beside the name, say.
+ *
+ * `size` is the portrait's (see Portrait): "inline" by default, scaled to the
+ * text it sits in, or "small" to stand beside the chapter's members, whose
+ * portraits are that size.
+ */
+interface Props {
+  name: string | null;
+  photo: string | null;
+  label?: string;
+  unnamed?: boolean;
+  detail?: string | null;
+  size?: "inline" | "small";
+}
+
+const { name, photo, label, unnamed = false, detail, size = "inline" } = Astro.props;
+---
+
+<span class="person">
+  <Portrait name={name} photo={photo} size={size} />
+  {
+    label && (
+      <span class="person-text">
+        <span>{unnamed ? <em>{label}</em> : label}</span>
+        {detail && <span class="person-detail">{detail}</span>}
+      </span>
+    )
+  }
+</span>
+
+<style>
+  .person {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    vertical-align: middle;
+  }
+
+  .person-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .person-detail {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+</style>

@@ -39,7 +39,7 @@
         "WIKI_SERVER": "https://wiki.sortitionusa.dev",
         // Where everyone signs in: chapters' global host, the OpenID Connect
         // provider whose one client is this wiki (apps/chapters, src/lib/oidc).
-        "WIKI_OIDC_ISSUER": "https://chapters.sortitionusa.dev",
+        "WIKI_OIDC_ISSUER": "https://accounts.sortitionusa.dev",
         // Staging's own Resend domain, as chapters-staging uses.
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.dev",
         // Where the main website is, for the header's links: chapters-staging's.
@@ -69,7 +69,7 @@
         // cold start; it sleeps only on a day with no visitors at all.
         "WIKI_SLEEP_AFTER": "24h",
         "WIKI_SERVER": "https://wiki.sortitionusa.org",
-        "WIKI_OIDC_ISSUER": "https://chapters.sortitionusa.org",
+        "WIKI_OIDC_ISSUER": "https://accounts.sortitionusa.org",
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
         // chapters' too, for its links to the main website.
         "WEBSITE_ORIGIN": "https://sortitionusa.org",

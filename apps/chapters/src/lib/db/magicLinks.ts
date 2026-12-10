@@ -1,4 +1,4 @@
-import type { MagicLinkPurpose, MagicLinkTokenRow } from "./types";
+import type { MagicLinkPurpose, MagicLinkTokenRow } from "@sortitionusa/accounts/db/types";
 
 const TOKEN_TTL_MINUTES = 15;
 const THROTTLE_WINDOW_MINUTES = 15;
@@ -31,6 +31,7 @@ export async function createMagicLinkToken(
   purpose: MagicLinkPurpose,
   chapterId: string | null,
   returnChapterId: string | null,
+  returnSite: MagicLinkTokenRow["return_site"],
   returnPath: string | null,
   acceptsMarketing = false,
 ): Promise<void> {
@@ -41,8 +42,8 @@ export async function createMagicLinkToken(
   await db
     .prepare(
       `INSERT INTO magic_link_tokens
-         (id, email, purpose, chapter_id, return_chapter_id, return_path, accepts_marketing, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', ?))`,
+         (id, email, purpose, chapter_id, return_chapter_id, return_site, return_path, accepts_marketing, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))`,
     )
     .bind(
       hashedToken,
@@ -50,6 +51,7 @@ export async function createMagicLinkToken(
       purpose,
       chapterId,
       returnChapterId,
+      returnSite,
       returnPath,
       acceptsMarketing ? 1 : 0,
       `+${TOKEN_TTL_MINUTES} minutes`,

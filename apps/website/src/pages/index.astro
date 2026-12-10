@@ -127,8 +127,9 @@ const advantages = [
         <p class="home-where-more"><Button href="/chapters">Explore chapters</Button></p>
       </div>
       <Link href="/chapters" class="home-where-link">
+        {/* A browser keeps the map a day, so `v` changes whenever its drawing does. */}
         <img
-          src="/chapters-map.svg"
+          src="/chapters-map.svg?v=2"
           width="1017"
           height="594"
           alt="Chapters map: the United States with the states that have Sortition USA chapters shaded."

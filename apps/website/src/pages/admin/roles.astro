@@ -1,0 +1,175 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import Admin from "../../layouts/Admin.astro";
+import { refuseUnless } from "../../lib/signedIn";
+import Table from "@sortitionusa/astro/components/Table.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { listGlobalAdmins } from "@sortitionusa/accounts/db/roles";
+import { listChapters } from "@sortitionusa/accounts/db/chapters";
+import { adminLabelFor, displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Combobox from "@sortitionusa/astro/components/Combobox.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
+import RemovePersonIcon from "../../assets/icons/remove-person.svg";
+import Person from "@sortitionusa/astro/components/Person.astro";
+import { personOf } from "../../lib/accounts";
+
+export const prerender = false;
+
+const refused = refuseUnless(Astro, isGlobalAdmin);
+if (refused) return refused;
+
+const db = env.DB;
+const [globalAdmins, chapters] = await Promise.all([listGlobalAdmins(db), listChapters(db)]);
+// See the same line in pages/admin/roles.astro: coordinator stays a real,
+// grantable-by-API role, just not one offered from this picker.
+const ROLES = ["admin", "editor", "member"] as const;
+
+// Every global admin but you, who can revoke anyone's but your own (the action refuses it too).
+// Each one's row asks, by opening a dialog to confirm.
+const revocable = globalAdmins.filter((admin) => admin.user_id !== Astro.locals.user?.id);
+const confirmId = (userId: string) => `revoke-${userId}`;
+
+// Granting can be refused for a reason worth saying — an address whose
+// membership was revoked — and revoking your own global admin is, so the
+// forms report back here. Granting is in dialogs, each of which opens again
+// with its own refusal.
+const revokeError = Astro.getActionResult(actions.globalAdmin.revokeGlobalRole)?.error;
+const grantError = Astro.getActionResult(actions.globalAdmin.grantGlobalRole)?.error;
+const chapterGrantError = Astro.getActionResult(actions.globalAdmin.grantChapterRole)?.error;
+---
+
+<Admin title="Roles">
+  <div class="page-heading">
+    <Heading level={1}>Roles</Heading>
+    <Button variant="secondary" commandfor="grant-role" command="show-modal">Grant…</Button>
+  </div>
+
+  {revokeError && <FormError>{revokeError.message}</FormError>}
+
+  {
+    /*
+    Granting is two steps, each a dialog: which kind of role, then its form, which takes the
+    choice's place (Dialog). Back opens the choice again.
+  */
+  }
+  <Dialog id="grant-role" title="Grant a role" closeButton>
+    <p>Which kind of role?</p>
+    <div class="actions">
+      <Button variant="secondary" commandfor="grant-global-admin" command="show-modal">Global admin</Button>
+      <Button variant="secondary" commandfor="grant-chapter-role" command="show-modal">Chapter role</Button>
+    </div>
+  </Dialog>
+
+  <Dialog id="grant-global-admin" title="Grant global admin" open={Boolean(grantError)}>
+    {grantError && <FormError>{grantError.message}</FormError>}
+    <form method="POST" action={actions.globalAdmin.grantGlobalRole} class="site-form">
+      <Field label="Email" for="email">
+        <TextInput id="email" name="email" type="email" required />
+      </Field>
+      <div class="actions end">
+        <Button variant="secondary" commandfor="grant-role" command="show-modal">Back</Button>
+        <Button type="submit">Grant global admin</Button>
+      </div>
+    </form>
+  </Dialog>
+
+  <Dialog id="grant-chapter-role" title="Grant a chapter role" open={Boolean(chapterGrantError)}>
+    {chapterGrantError && <FormError>{chapterGrantError.message}</FormError>}
+    <form method="POST" action={actions.globalAdmin.grantChapterRole} class="site-form">
+      <Field label="Chapter" for="chapterId">
+        <Combobox
+          id="chapterId"
+          name="chapterId"
+          options={chapters.map((chapter) => ({ value: chapter.id, label: chapter.display_name }))}
+        />
+      </Field>
+      <Field label="Email" for="email2">
+        <TextInput id="email2" name="email" type="email" required />
+      </Field>
+      <Field label="Role" for="role">
+        <Combobox id="role" name="role" options={ROLES.map((role) => ({ value: role, label: role }))} />
+      </Field>
+      <div class="actions end">
+        <Button variant="secondary" commandfor="grant-role" command="show-modal">Back</Button>
+        <Button type="submit">Grant chapter role</Button>
+      </div>
+    </form>
+  </Dialog>
+
+  <section>
+    <Heading level={2}>Global admins</Heading>
+    <Table align="middle">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          globalAdmins.map((admin) => (
+            <tr>
+              <td>
+                <Person
+                  {...personOf(admin)}
+                  label={displayNameOf(admin) ?? UNNAMED_MEMBER_LABEL}
+                  unnamed={!displayNameOf(admin)}
+                  detail={admin.email}
+                />
+              </td>
+              <td class="row-action">
+                {admin.user_id !== Astro.locals.user?.id && (
+                  <IconButton
+                    variant="link"
+                    label={`Revoke global admin from ${adminLabelFor(admin)}`}
+                    commandfor={confirmId(admin.user_id)}
+                    command="show-modal"
+                  >
+                    <RemovePersonIcon />
+                  </IconButton>
+                )}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </Table>
+    {
+      revocable.map((admin) => (
+        <Dialog id={confirmId(admin.user_id)} title={`Revoke ${adminLabelFor(admin)}'s global admin?`}>
+          <p>
+            They'll no longer manage Sortition USA's chapters, roles and members. Their membership and any
+            chapter roles stay as they are.
+          </p>
+          <form method="POST" action={actions.globalAdmin.revokeGlobalRole}>
+            <input type="hidden" name="userId" value={admin.user_id} />
+            <div class="actions end">
+              <Button variant="secondary" commandfor={confirmId(admin.user_id)} command="close">
+                Cancel
+              </Button>
+              <Button type="submit">Revoke global admin</Button>
+            </div>
+          </form>
+        </Dialog>
+      ))
+    }
+  </section>
+</Admin>
+
+<style>
+  /* The page's heading with what adds to it at the end of the line. */
+  .page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+</style>

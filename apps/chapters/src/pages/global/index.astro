@@ -1,19 +1,20 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-import { isGlobalAdmin, isNationalMember } from "../../lib/rbac/authorize";
+import { isGlobalAdmin, isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 
-// The global host's root, for whoever is asking. It has no public page of its
-// own — the chapter map is the main website's (apps/website) — so a global
-// admin goes on to the dashboard, a visitor to log in, someone signed in but
-// not yet a member to /join, and a member is welcomed. Every sign-in with
-// nowhere else to go lands here, so it has to be somewhere each of them may be.
+// The accounts host's root, for whoever is asking. It has no public page of its
+// own — the chapter map, the global admin and /join are the main website's
+// (apps/website) — so a global admin goes on to the global admin's chapters there, a visitor
+// to log in, someone signed in but not yet a member to /join, and a member is
+// welcomed. Every sign-in with nowhere else to go lands here, so it has to be
+// somewhere each of them may be.
 const { locals } = Astro;
 if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
 if (!locals.user) return Astro.redirect("/login");
-if (isGlobalAdmin(locals.roles)) return Astro.redirect("/admin");
+if (isGlobalAdmin(locals.roles)) return Astro.redirect(`${locals.origins.website()}/admin`);
 
-if (!isNationalMember(locals.roles)) return Astro.redirect("/join");
+if (!isNationalMember(locals.roles)) return Astro.redirect(`${locals.origins.website()}/join`);
 ---
 
 <BaseLayout title="Welcome · Sortition USA">

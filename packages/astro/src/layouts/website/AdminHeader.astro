@@ -1,0 +1,46 @@
+---
+import Header from "./Header.astro";
+import AccountMenu from "../../components/AccountMenu.astro";
+import NavMenu, { type NavItem } from "../../components/NavMenu.astro";
+
+/**
+ * The bar above an admin screen, in the website's style: the site's name
+ * leading back to its home, the admin sections, and the account they
+ * are signed in as, an <AccountMenu> holding their account page and Log out. Admin screens have no footer — nobody arrives at one from
+ * the marketing site.
+ */
+interface Props {
+  skin: string;
+  /** The organization's main website, which the logo leads back to. */
+  home: string;
+  /** The site the admin side belongs to: a chapter's name, or the organization's. */
+  site: string;
+  /** Where the site's name leads: a chapter's public home, or the global admin's chapters. */
+  siteHref?: string;
+  label: string;
+  items: readonly NavItem[];
+  /** Who is signed in: their address, and what <Person> draws for them (personOf). */
+  account: { email: string; person: { name: string | null; photo: string | null } } | null;
+  /** Their account page, on whichever host keeps it. */
+  accountHref: string;
+  /** Where the Log out form posts: this host's logout. */
+  logoutAction?: string;
+}
+
+const {
+  skin,
+  home,
+  site,
+  siteHref = "/",
+  label,
+  items,
+  account,
+  accountHref,
+  logoutAction = "/api/auth/logout",
+} = Astro.props;
+---
+
+<Header skin={skin} home={home} homeLabel="Sortition USA" title={site} titleHref={siteHref}>
+  <NavMenu label={label} items={items} direction="row" />
+  <AccountMenu account={account} accountHref={accountHref} logoutAction={logoutAction} />
+</Header>

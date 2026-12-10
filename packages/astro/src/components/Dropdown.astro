@@ -1,0 +1,104 @@
+---
+/**
+ * A dropdown: a trigger that opens a panel below it. It is a <details>, so it
+ * opens without a script; the script only closes it again on a click
+ * elsewhere, a click on a link in it, or Escape, which hands focus back to the
+ * trigger.
+ *
+ * The trigger is the `trigger` slot, and the panel is the default slot: links,
+ * a list of them, or a form's button drawn as one (<Button variant="link">),
+ * each a row of the panel.
+ *
+ * `name` makes dropdowns sharing it exclusive, opening one closing the others,
+ * as a menu's do. `align="end"` opens the panel leftward from the trigger's
+ * right edge, for one that sits at the window's right.
+ */
+interface Props {
+  name?: string;
+  align?: "start" | "end";
+  class?: string;
+  /** Any other attribute, onto the root element — a parent's scoped styles reach it this way. */
+  [key: string]: unknown;
+}
+
+const { name, align = "start", class: className, ...rest } = Astro.props;
+---
+
+<details name={name} class:list={["dropdown-menu", className]} {...rest}>
+  <summary><slot name="trigger" /></summary>
+  <div class:list={["dropdown", { end: align === "end" }]}>
+    <slot />
+  </div>
+</details>
+
+<script>
+  // Dropdowns of different names can be open together: the header's menu and its account menu.
+  const open = () => document.querySelectorAll<HTMLDetailsElement>(".dropdown-menu[open]");
+
+  document.addEventListener("click", (event) => {
+    const target = event.target as Element;
+    for (const details of open()) {
+      if (!details.contains(target) || target.closest("a")) details.open = false;
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    for (const details of open()) {
+      const hadFocus = details.contains(document.activeElement);
+      details.open = false;
+      if (hadFocus) details.querySelector("summary")?.focus();
+    }
+  });
+</script>
+
+<style>
+  .dropdown-menu {
+    position: relative;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  .dropdown {
+    position: absolute;
+    z-index: 1;
+    top: 100%;
+    left: 0;
+    min-width: 10rem;
+    margin-top: var(--space-2);
+    padding: var(--space-2) 0;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+
+  .dropdown.end {
+    right: 0;
+    left: auto;
+  }
+
+  .dropdown :global(ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Each link, or button drawn as one, is a row of the panel. */
+  .dropdown :global(a),
+  .dropdown :global(.link-button) {
+    display: block;
+    width: 100%;
+    padding: var(--space-1) var(--space-3);
+    color: var(--color-heading);
+    text-align: start;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .dropdown :global(a:hover),
+  .dropdown :global(.link-button:hover) {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+</style>

@@ -1,4 +1,4 @@
-import type { EventRow } from "../db/types";
+import type { EventRow } from "@sortitionusa/accounts/db/types";
 import { resolveChapterTimezone } from "../time/timezones";
 
 export interface Occurrence {

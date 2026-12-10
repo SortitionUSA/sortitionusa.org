@@ -79,13 +79,19 @@
     // formatFromHeader() in packages/astro/src/email/send.ts, which is what lets the
     // parenthesised suffix survive.
     "RESEND_FROM_NAME": "Sortition USA (local)",
-    "ROOT_DOMAIN": "sortitionusa.org",
-    "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
+    // Locally, a root under `.localhost`, which browsers resolve to this
+    // machine for every subdomain and count as a secure context: the dev
+    // servers answer `accounts.sortitionusa.localhost:4321`,
+    // `dc.sortitionusa.localhost:4321` and the website's
+    // `sortitionusa.localhost:4322`, which share a cookie domain, as deployed
+    // ones do (packages/database's README, "Locally").
+    "ROOT_DOMAIN": "sortitionusa.localhost",
+    "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
     // Where the main website (apps/website) is, for every link to it — the
     // chapter map above all. Its own setting rather than derived from
     // ROOT_DOMAIN, because the website isn't always there: see each
     // environment's. Locally, the website's dev server.
-    "WEBSITE_ORIGIN": "http://localhost:4322",
+    "WEBSITE_ORIGIN": "http://sortitionusa.localhost:4322",
   },
 
   // The top-level config above is the *local* environment: `npm run dev`,
@@ -145,7 +151,7 @@
         // lost.
         "RESEND_REPLY_TO_EMAIL": "operations@sortitionusa.dev",
         "ROOT_DOMAIN": "sortitionusa.dev",
-        "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
+        "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
         "WEBSITE_ORIGIN": "https://sortitionusa.dev",
         // The wiki (apps/wiki), the one client chapters signs people in to
         // (src/lib/oidc/clients.ts). With WIKI_OIDC_CLIENT_SECRET, a Worker
@@ -197,23 +203,25 @@
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa-previews.dev",
         "RESEND_FROM_NAME": "Sortition USA (preview)",
         "ROOT_DOMAIN": "sortitionusa-previews.dev",
-        "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
+        "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
         // Rewritten per branch by the preview workflow before the build, which
-        // is also what tells scripts/build-preview-entry.mjs that a bundle is
+        // is also what tells packages/astro/preview/wrap-entry.mjs that a bundle is
         // a preview at all. A value is kept here so the environment resolves
         // on its own — `wrangler deploy --dry-run` in CI reads it.
         "PREVIEW_HOST_PREFIX": "REPLACE_PER_BRANCH--",
-        // The same branch's website preview, rewritten per branch with the
-        // website's own alias for it. It exists only if the branch changes
-        // something the website builds from; otherwise these links 404.
-        "WEBSITE_ORIGIN": "https://REPLACE_WITH_WEBSITE_ALIAS-website-preview.sortition-usa.workers.dev",
+        // The same branch's website preview, on the previews zone beside this
+        // one's tenants, where the router sends `<prefix>www` to it — so the
+        // handoff's cookie reaches it as it reaches the website deployed. The
+        // prefix is rewritten with the one above. It exists only if the branch
+        // changes something the website builds from; otherwise these links 404.
+        "WEBSITE_ORIGIN": "https://REPLACE_PER_BRANCH--www.sortitionusa-previews.dev",
       },
     },
     "production": {
       "name": "chapters",
       // The bare apex (sortitionusa.org) is intentionally excluded — it is
       // the main website (apps/website) and must not be captured by
-      // this Worker. Each chapter subdomain plus chapters.sortitionusa.org
+      // this Worker. Each chapter subdomain plus accounts.sortitionusa.org
       // still needs its own proxied DNS record before it resolves.
       "routes": [
         {
@@ -240,7 +248,7 @@
         "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
         "RESEND_FROM_NAME": "Sortition USA",
         "ROOT_DOMAIN": "sortitionusa.org",
-        "GLOBAL_ADMIN_SUBDOMAIN": "chapters",
+        "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
         // The bare domain, where the website is meant to be, though until it
         // takes it from the Squarespace site (apps/website's wrangler.jsonc,
         // env.production, says how) these links reach Squarespace.

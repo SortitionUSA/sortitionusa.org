@@ -1,19 +1,19 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
-import { updateChapterDesign } from "../../src/lib/db/chapters";
-import { getUserRoles, isChapterMember, listChapterMembers } from "../../src/lib/db/roles";
-import { can } from "../../src/lib/rbac/authorize";
-import { memberLabel } from "../../src/lib/accounts/profile";
+import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
+import { getUserRoles, isChapterMember, listChapterMembers } from "@sortitionusa/accounts/db/roles";
+import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { memberLabel } from "@sortitionusa/accounts/accounts/profile";
 import {
   getUsersByIds,
   setUserDisplayName,
   setUserProfile,
   setUserShowOnAbout,
-} from "../../src/lib/db/users";
-import { cochairUserIds, describeCochairs, readCochairs } from "../../src/lib/chapters/cochairs";
+} from "@sortitionusa/accounts/db/users";
+import { cochairUserIds, describeCochairs, readCochairs } from "@sortitionusa/accounts/chapters/cochairs";
 import { describeRoster } from "../../src/lib/chapters/roster";
-import type { ChapterRow } from "../../src/lib/db/types";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 
 async function reload(chapterId: string): Promise<ChapterRow> {
   const row = await env.DB.prepare("SELECT * FROM chapters WHERE id = ?").bind(chapterId).first<ChapterRow>();
@@ -321,7 +321,7 @@ describe("who the co-chair picker shows an email address to", () => {
   it("shows an editor names only, never an address", async () => {
     const labels = await labelsSeenBy("editor", "cc-editor");
 
-    expect(labels).toEqual(["Dana Ruiz", "Viewer", "Member (no name set)"]);
+    expect(labels).toEqual(["Dana Ruiz", "Viewer", "No name"]);
     expect(labels.join(" ")).not.toContain("@");
   });
 

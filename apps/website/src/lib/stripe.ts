@@ -32,7 +32,7 @@ const TOLERANCE = 300;
 
 // A signature's bytes, from the hex Stripe writes it in, or null if it isn't an HMAC-SHA256's 64
 // hex digits.
-const signatureBytes = (hex: string): Uint8Array | null =>
+const signatureBytes = (hex: string): Uint8Array<ArrayBuffer> | null =>
   /^[0-9a-f]{64}$/i.test(hex) ? Uint8Array.from(hex.match(/../g)!, (pair) => parseInt(pair, 16)) : null;
 
 /**

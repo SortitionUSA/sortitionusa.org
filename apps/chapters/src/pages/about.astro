@@ -6,14 +6,18 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import ChapterLinkIcon from "../theme/components/ChapterLinkIcon.astro";
-import { getUsersByIds } from "../lib/db/users";
+import { getUsersByIds } from "@sortitionusa/accounts/db/users";
 import { hasMembers, hiddenMembersPhrase, readRoster } from "../lib/chapters/roster";
 import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import Grid from "@sortitionusa/astro/components/Grid.astro";
-import { cochairUserIds, describeCochairs, othersPhrase } from "../lib/chapters/cochairs";
-import Person from "../theme/components/Person.astro";
-import { chapterLinkName, readChapterLinks, visibleChapterLinks } from "../lib/chapters/links";
-import { hasChapterAccess } from "../lib/rbac/authorize";
+import { cochairUserIds, describeCochairs, othersPhrase } from "@sortitionusa/accounts/chapters/cochairs";
+import Person from "@sortitionusa/astro/components/Person.astro";
+import {
+  chapterLinkName,
+  readChapterLinks,
+  visibleChapterLinks,
+} from "@sortitionusa/accounts/chapters/links";
+import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import Figure from "@sortitionusa/astro/components/Figure.astro";
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter") {

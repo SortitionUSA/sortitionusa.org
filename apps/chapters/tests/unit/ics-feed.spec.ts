@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildIcsFeed, calendarName } from "../../src/lib/events/icsFeed";
 import { buildIcsCalendar } from "../../src/lib/events/ics";
-import type { ChapterRow, EventRow } from "../../src/lib/db/types";
+import type { ChapterRow, EventRow } from "@sortitionusa/accounts/db/types";
 
 const NOW = new Date("2026-09-14T12:00:00Z");
 const TZ = "America/New_York";

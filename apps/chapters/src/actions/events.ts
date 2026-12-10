@@ -2,7 +2,7 @@ import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineChapterAction } from "./_shared";
 import { cancelEvent, createEvent } from "../lib/db/events";
-import { updateChapterDesign } from "../lib/db/chapters";
+import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
 import { isOfferedDuration } from "../lib/events/durations";
 import { isOfferedPattern, recurrenceFromPattern } from "../lib/events/recurrencePattern";
 import { parseGoogleCalendarInput, verifyGoogleCalendarReachable } from "../lib/events/googleCalendar";

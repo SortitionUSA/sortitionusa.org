@@ -1,9 +1,11 @@
 // The donation form's work, apart from its page (src/pages/donate.astro) and Stripe's webhook
 // (src/pages/donate/stripe-webhook.ts): reading what was sent, keeping it in the database, the
 // Stripe Checkout Session the donor pays through, and recording what Stripe says was paid
-// (packages/database, migration 0028; README.md, "The donation form").
+// (packages/database, migration 0030; README.md, "The donation form").
 
 import { formText } from "./form";
+import { createCheckoutSession } from "./stripe";
+import { NOT_A_PERSON, isPerson } from "./turnstile";
 
 // The amounts offered as buttons, in dollars; "other" takes any amount within the limits below.
 export const AMOUNTS = [10, 25, 42, 100] as const;
@@ -60,6 +62,35 @@ export function parseDollars(text: string): number | null {
   const match = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(text.trim());
   if (!match) return null;
   return Number(match[1]!.replace(/,/g, "")) * 100 + Number((match[2] ?? "0").padEnd(2, "0"));
+}
+
+/**
+ * The form as a link chooses it, as the chapters page's Sponsor buttons and sponsorship levels
+ * do: `chapter` by name, `fund`, `amount` in whole dollars and `frequency`. `chapters` are the
+ * ones a gift can go to. Anything else a link says, or an amount outside the limits, is left as
+ * the form starts.
+ */
+export function pledgeFromLink(
+  params: URLSearchParams,
+  chapters: readonly { slug: string; name: string }[],
+): Pledge {
+  const pledge: Pledge = { ...EMPTY_PLEDGE };
+  const fund = params.get("fund");
+  if (fund === "general" || fund === "chapter") pledge.fund = fund;
+  const chapter = chapters.find(({ name }) => name === params.get("chapter"));
+  if (chapter) Object.assign(pledge, { fund: "chapter", chapter: chapter.slug });
+  const amount = params.get("amount") ?? "";
+  const dollars = /^\d+$/.test(amount) ? Number(amount) : NaN;
+  if (dollars >= MIN_AMOUNT && dollars <= MAX_AMOUNT) {
+    const preset = (AMOUNTS as readonly number[]).includes(dollars);
+    Object.assign(pledge, {
+      amount: preset ? String(dollars) : "other",
+      otherAmount: preset ? "" : String(dollars),
+    });
+  }
+  const frequency = params.get("frequency");
+  if (frequency === "monthly" || frequency === "once") pledge.frequency = frequency;
+  return pledge;
 }
 
 /**
@@ -166,6 +197,45 @@ export function checkoutParams(
   if (monthly) params["line_items[0][price_data][recurring][interval]"] = "month";
   else params.submit_type = "donate";
   return params;
+}
+
+/** What a sent form comes to: Stripe's page to pay on, or the form again, with what's wrong. */
+export type Sent =
+  { pay: string } | { values: Pledge; errors: Partial<Record<PledgeField, string>>; problem: string };
+
+/**
+ * Takes a sent form: checks it and that a person sent it, keeps it as a pledge, and starts the
+ * Checkout Session its donor pays through. `chapters` are the ones a gift can go to; the secrets
+ * are the environment's, and without Stripe's nothing is kept.
+ */
+export async function sendPledge(
+  request: Request,
+  chapters: readonly { slug: string; name: string }[],
+  db: D1Database,
+  secrets: { STRIPE_SECRET_KEY?: string | undefined; TURNSTILE_SECRET_KEY?: string | undefined },
+): Promise<Sent> {
+  const form = await request.formData();
+  const { values, cents, errors } = readPledge(
+    form,
+    chapters.map(({ slug }) => slug),
+  );
+  const again = (problem: string) => ({ values, errors, problem });
+  if (Object.keys(errors).length > 0) return again("Check the fields marked below.");
+  if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, request))) return again(NOT_A_PERSON);
+  if (!secrets.STRIPE_SECRET_KEY) return again("Payments aren't set up here.");
+  try {
+    const id = await savePledge(db, values, cents);
+    const chapterName = chapters.find(({ slug }) => slug === values.chapter)?.name;
+    const origin = new URL(request.url).origin;
+    const session = await createCheckoutSession(
+      secrets.STRIPE_SECRET_KEY,
+      checkoutParams(id, values, cents, origin, chapterName),
+    );
+    return { pay: session.url };
+  } catch (error) {
+    console.error("Couldn't start paying a pledge", error);
+    return again("Your gift didn't go through. Try again in a little while.");
+  }
 }
 
 // The parts of Stripe's events this reads.

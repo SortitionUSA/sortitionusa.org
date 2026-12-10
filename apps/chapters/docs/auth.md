@@ -29,9 +29,9 @@ path-scoped to `/api/auth/sso` — `__Host-` forbids the first and requires
 care rather than by the browser's enforcement.
 The rules apply to _every_ `Set-Cookie` for that name, deletions included, so
 clearing one goes through the same builder that set it
-(`lib/auth/cookieOptions.ts`).
+(`packages/accounts/src/auth/cookieOptions.ts`).
 
-Every token is 32 random bytes, base64url-encoded (`lib/auth/tokens.ts`). Only
+Every token is 32 random bytes, base64url-encoded (`packages/accounts/src/auth/tokens.ts`). Only
 its SHA-256 is ever persisted, so a database read never yields a usable
 credential. Sessions refresh their expiry at most once a day, in `waitUntil`,
 so the sliding window costs nothing on the request path.
@@ -44,25 +44,29 @@ a stray cookie on one chapter's subdomain is not access to another's.
 
 ## Logging in
 
-Every authentication interaction belongs to the global host. A chapter's
-`/login` and `/signup` are redirects to `chapters.<root>/login?chapter=<slug>`
-(carrying `return`, and any error), the form posts there, and the browser is
-handed back to the chapter afterwards. `/api/auth/magic-link` and
+Every authentication interaction belongs to the accounts host. A chapter's
+`/login` and `/signup` are redirects to `accounts.<root>/login?chapter=<slug>`
+(carrying `return`, and any error), and the main website's account pages send
+to `accounts.<root>/login?site=website&return=<path>`. The form posts there,
+and the browser is handed back afterwards. `/api/auth/magic-link` and
 `/api/auth/verify` 404 on a chapter host.
 
-That makes the chapter a query parameter rather than a Host header — the one
-place tenancy isn't derived from the host. It is resolved against the
-`chapters` table immediately, and only the row is used after that, which is
-also what keeps the return leg from being an open redirect: the origin is
-rebuilt from the row's own slug, and the path goes through `safeReturnPath`
-(`lib/tenant/urls.ts`).
+That makes the destination a query parameter rather than a Host header — the
+one place tenancy isn't derived from the host. It is resolved immediately
+(`lib/tenant/destination.ts`): a slug against the `chapters` table, and
+`website` to the one origin the environment names. Only what it resolves to is
+used after that, which is also what keeps the return leg from being an open
+redirect: the origin is rebuilt from the row's own slug or the environment,
+and the path goes through `safeReturnPath` (`lib/tenant/urls.ts`).
 
-The chapter to come back to has to survive the email round trip — a link is
-often opened on another device — so it is recorded on the token row
-(`magic_link_tokens.return_chapter_id`), not in a cookie.
+Where to come back to has to survive the email round trip — a link is often
+opened on another device — so it is recorded on the token row, not in a
+cookie: `return_chapter_id` (migration 0005) or `return_site` (0029) for the
+site, and `return_path` for the page on it.
 
 1. `POST /api/auth/magic-link` with an email and a purpose (`login` or
-   `signup`), plus the chapter slug when one started the flow.
+   `signup`), plus the destination (`chapter` or `site`) and `return` path
+   when one started the flow.
 2. `requestMagicLink` normalizes the address and returns **quietly** — sending
    nothing — when the account doesn't exist (for `login`), when the address is
    throttled (3 unconsumed tokens in 15 minutes), or when Resend errors. The
@@ -74,18 +78,17 @@ often opened on another device — so it is recorded on the token row
 4. **The GET does not establish a session.** It renders a confirmation page and
    leaves the token unconsumed; the session is created by the POST from that
    page.
-5. That POST establishes the session on the global host, stamps the hint, and
-   mints a handoff to the chapter the flow started from — the same round trip
-   alignment would have made a moment later.
+5. That POST establishes the session on the accounts host, stamps the hint, and
+   mints a handoff to the chapter or website the flow started from, returning
+   to its page — one hop, where alignment would have made the same round trip
+   a moment later. A sign-up is handed to the website's `/join` the same way.
 
-A login can also start on the global host itself and need to come back to a
+A login can also start on the accounts host itself and need to come back to a
 page there: the wiki's sign-in request, below, sends a visitor who isn't
-signed in to `/login?return=<path>`. The path goes through the form to the
-token's `return_path` (migration 0017) — on the token for the same reason as
-the chapter, since the link may be opened on another device — and the POST
-above redirects to it when there is no chapter to hand off to. It is checked
-with `safeReturnPath` when it is stored and again when it is followed, so the
-most it can name is another page of ours.
+signed in to `/login?return=<path>`, with no destination, and the POST above
+redirects to the path. Whichever site it names, the path is checked with
+`safeReturnPath` when it is stored and again when it is followed, so the most
+it can name is another page of ours.
 
 ### Why the confirmation step exists
 
@@ -99,7 +102,7 @@ anything they do next happens in it.
 
 Requiring a click means a session is only ever established with the visitor's
 knowledge, and it lands on a POST, where origin checking does apply. The page
-(`lib/auth/accountSwitch.ts`) reads two ways: a signed-in browser is being
+(`packages/accounts/src/auth/accountSwitch.ts`) reads two ways: a signed-in browser is being
 asked to give up its current account, an unrecognized one is being asked
 whether it wanted this link at all. It is rendered standalone with
 `frame-ancestors 'none'` — the whole control is a deliberate click, so a framed
@@ -132,14 +135,16 @@ Joining is two steps, because the first takes only an email address.
 1. **Signing up** (`/signup`) mails a `signup` magic link carrying the chapter
    the visitor started from, or none. Redeeming it proves the address: it makes
    the account if there is none and signs the person in, and nothing more —
-   they are not yet a member of anything, and are sent to `/join`. A sign-up
+   they are not yet a member of anything, and are sent to `/join`, on the main
+   website, which signs them in there through the handoff below. A sign-up
    naming a chapter that can't be joined is refused, never turned into a
    national one.
-2. **Becoming a member** (`/join`, the `account.becomeMember` action) asks for
+2. **Becoming a member** (the main website's `/join`, its
+   `account.becomeMember` action) asks for
    their first and last name, which are required, and a public name
    (`display_name`), filled from them as they type unless they write their own.
    It then grants a national `member` (below) and, for the chapter carried
-   along if it can still be joined (`lib/accounts/join.ts`), either:
+   along if it can still be joined (`packages/accounts/src/accounts/join.ts`), either:
    - `requires_approval = 0` → the chapter's `member` role too, or
    - `requires_approval = 1` → a row in `membership_requests`; joining Sortition
      USA isn't the chapter's to approve, so they are a national member either
@@ -147,17 +152,17 @@ Joining is two steps, because the first takes only an email address.
 
    A chapter that closed in between is left out, and they join Sortition USA
    alone. Then they are handed to the chapter signed in, by a handoff minted
-   there and then (`lib/auth/chapterHandoff.ts`) — alignment alone would miss a
+   there and then (`packages/accounts/src/auth/chapterHandoff.ts`) — alignment alone would miss a
    role given in the same second the chapter last looked — or sent to its
-   public `/signup/pending` page, or, with no chapter, to the global host's
-   root.
+   public `/signup/pending` page, or, with no chapter, welcomed on `/join`
+   itself.
 
 Anyone signed in who isn't a member yet — someone who confirmed an address and
-left — is sent to `/join` by the global host's root, so a later login picks up
-where they stopped.
+left — is sent to the website's `/join` by the accounts host's root, so a later
+login picks up where they stopped.
 
 **The mailing list.** The Squarespace site's contacts are the mailing list, and
-chapters keeps each person's contact up to date (`lib/squarespace/contacts.ts`),
+chapters keeps each person's contact up to date (`packages/accounts/src/squarespace/contacts.ts`),
 after the response, so a Squarespace outage never holds up signing up or
 joining:
 
@@ -170,26 +175,26 @@ joining:
 
 A deployment reaches Squarespace when it has `SQUARESPACE_API_KEY`, and
 otherwise talks to an in-memory mock of the Contacts API
-(`lib/squarespace/mock.ts`) — production aside, which never falls back to the
+(`packages/accounts/src/squarespace/mock.ts`) — production aside, which never falls back to the
 mock. Setting the key: [environments.md](environments.md).
 
 ## Crossing subdomains: session alignment
 
-Sessions are host-scoped by design, so a chapter has no way to read the global
+Sessions are host-scoped by design, so a chapter has no way to read the accounts
 host's session cookie. Every chapter nonetheless follows it, because **all
-authentication happens on the global host** and each chapter aligns itself with
+authentication happens on the accounts host** and each chapter aligns itself with
 what happened there.
 
 ### The two stamps
 
 | Cookie        | Scope                        | Written when                                     |
 | ------------- | ---------------------------- | ------------------------------------------------ |
-| `sso_hint`    | `Domain=<root>`, all tenants | a login or logout completes on the global host   |
+| `sso_hint`    | `Domain=<root>`, all tenants | a login or logout completes on the accounts host |
 | `sso_aligned` | host-only, per chapter       | that chapter aligns — including a failed attempt |
 
-Both hold a Unix timestamp. A chapter needs to align exactly when the global
+Both hold a Unix timestamp. A chapter needs to align exactly when the accounts
 host has had an auth event it hasn't reacted to yet, which is "the hint is
-newer than my stamp" (`lib/auth/alignmentPolicy.ts`). Everything else falls
+newer than my stamp" (`packages/accounts/src/auth/alignmentPolicy.ts`). Everything else falls
 out of that comparison:
 
 - A browser that has never authenticated carries no hint, so public pages and
@@ -206,25 +211,27 @@ out of that comparison:
   a global session that simply _expired_, with no logout to stamp, would leave
   chapter sessions alive indefinitely. Both backstops need a session to be at
   risk, so neither fires for a signed-out visitor: there is nothing to correct,
-  and periodically bouncing every anonymous reader through the global host is
+  and periodically bouncing every anonymous reader through the accounts host is
   exactly the cost the hint comparison exists to avoid.
 
 Neither stamp is a credential, and neither is trusted for authority. Forging a
 newer chapter stamp only suppresses alignment (you stay signed out); forging a
-hint only provokes a bounce the global host answers with "nobody is signed in"
+hint only provokes a bounce the accounts host answers with "nobody is signed in"
 unless its own session cookie is present.
 
 ### The website's header
 
-The main website shows a Login link to signed-out visitors and a member menu to
-signed-in ones, but it can't see the session: the cookie is host-only to the
-global host. So it asks `/api/auth/status` there, with credentials. The route
-answers only on the global host, answers `{"signedIn": true|false}` and nothing
-about who, is never cached, and admits by CORS only `WEBSITE_ORIGIN`, so no
-other page can read it. The cookie only travels because the website and the
-global host are the same site; a branch preview's website, on another site,
-always hears "no" and shows Login. Nothing on the website is protected by the
-answer, which only picks a menu.
+The main website shows a Login link to signed-out visitors and, to signed-in
+ones, the member menu and the account menu, but it can't see the session: the
+cookie is host-only to the accounts host. So it asks `/api/auth/status` there,
+with credentials. The route answers only on the accounts host, with
+`{"signedIn": false}` or `{"signedIn": true, "account": …}`: the person's own
+address, public name and photo, which the account menu shows, as every other
+site's header shows them. It is never cached, and admits by CORS only
+`WEBSITE_ORIGIN` (`websiteCors`), so no other page can read it. The cookie only
+travels because the website and the accounts host are the same site; a branch
+preview's website, on another site, always hears "no" and shows Login. Nothing on
+the website is protected by the answer, which only fills the header.
 
 ### The round trip
 
@@ -232,7 +239,7 @@ answer, which only picks a menu.
 POST, action, API or media request, because a redirect would discard them:
 
 ```
-dc/admin  ──▶  chapters/api/auth/align?chapter=dc&return=/admin&ticket=…
+dc/admin  ──▶  accounts/api/auth/align?chapter=dc&return=/admin&ticket=…
                    ├── no session here      ──▶ dc/api/auth/sso?state=signed_out&…
                    ├── not allowed there    ──▶ dc/api/auth/sso?state=denied&…
                    └── otherwise mint       ──▶ dc/api/auth/sso?token=…
@@ -241,23 +248,43 @@ dc/admin  ──▶  chapters/api/auth/align?chapter=dc&return=/admin&ticket=…
 The chapter ends its session on either `state` answer and redeems the token on
 the third, then stamps itself and continues to `return`.
 
-`/api/auth/align` answers nothing off the global host — like `magic-link` and
+`/api/auth/align` answers nothing off the accounts host — like `magic-link` and
 `verify` it 404s on a chapter — and 404s again unless `?chapter=` names an
 active chapter. That parameter is resolved against the `chapters` table and the
 return origin rebuilt from the row's own slug, so the query string chooses
 which of our tenants the browser goes back to and nothing beyond that.
 
-`issueSsoHandoff` (global admin, or a role on that chapter) is what stands
+`issueSsoHandoff` (for a chapter: global admin, or a role there) is what stands
 between "visited a URL" and "has a session there". Alignment made that check
 the whole cross-tenant boundary — before, a handoff began with a deliberate
 click on a chapter the dashboard had already filtered.
+
+### The main website
+
+The website's account pages — the global admin under `/admin`, and `/join` —
+sign in exactly as a chapter does, the website being a handoff destination of
+its own: `site=website` where a chapter's round trip says `chapter=<slug>`, and
+`target_site = 'website'` on the handoff row where a chapter's names
+`target_chapter_id`. Any account may be handed to it; what each page then
+allows is the page's own check (apps/website's `src/lib/signedIn.ts`). Its
+session is host-only to the bare domain, in the same `sessions` table, so a
+global logout ends it with every other.
+
+A website page with nobody signed in sends the visitor to
+`accounts/login?site=website&return=…`, which, for someone already signed in
+there, aligns straight back. A handoff the website couldn't redeem comes back
+with `error=invalid_handoff`, which the login shows rather than aligning again.
+Both redeem a handoff with packages/accounts' `auth/handoffRoute.ts`, and align
+with its `alignmentRedirect`. apps/website's `src/lib/accountRequest.ts` is its
+half of the rest: only these pages load a
+session, and every other page on the site stays as it was.
 
 ### What guards the round trip
 
 - **The handoff nonce.** As before: a 60-second single-use token plus a cookie
   only the requesting browser has, so the redirect URL is never a standalone
   bearer credential. It carries a `Domain` so the chapter can read what the
-  global host set — safe because it authenticates nothing alone, is `httpOnly`,
+  accounts host set — safe because it authenticates nothing alone, is `httpOnly`,
   is path-scoped to `/api/auth/sso`, and is only ever compared against one
   specific token's stored hash. It is keyed by that token's hash rather than by
   chapter, because with automatic alignment two tabs on the same chapter mint
@@ -278,10 +305,10 @@ click on a chapter the dashboard had already filtered.
   person?" can't only ask about a live session: a shared browser usually has
   none by the time the handoff lands. It also compares the chapter's
   remembered-browser marker, the same signal `/api/auth/verify` uses. Consenting
-  on the global host to becoming someone else does not consent to replacing the
+  on the accounts host to becoming someone else does not consent to replacing the
   session a chapter is still holding, so that confirmation is asked separately.
 
-`GET /api/handoff/<chapterId>` still exists for the dashboard's "Manage" link —
+`GET /api/handoff/<chapterId>` still exists for the global admin's "Manage" link —
 the same mint, started by a click instead of a comparison.
 
 ### Logging out
@@ -297,19 +324,27 @@ subdomains stop working immediately rather than whenever those hosts are next
 visited. `loadSession` clears each stale cookie when it next sees it.
 
 The mutation happens on the chapter, on a POST that `checkOrigin` covers.
-Sending the browser to the global host to _perform_ the logout would make it a
+Sending the browser to the accounts host to _perform_ the logout would make it a
 GET that ends a session — an `<img src>` away from logout CSRF. The hop to
 `/api/auth/logged-out` afterwards only stamps the hint, which is idempotent.
+
+The main website's static pages hold no session, so their Log out posts to the
+accounts host's own `/api/auth/logout` first, from a script, as JSON, then
+submits the website's own logout. A JSON POST from another origin is one
+`checkOrigin` leaves to CORS, so the browser asks first (`OPTIONS`), and the
+route says yes to `WEBSITE_ORIGIN` alone. The route also checks `Origin` itself
+on every POST: its own host's or the website's, or none, which no browser
+carrying someone's cookie sends.
 
 The chapter stamps its _own_ alignment on the way out, before that hop. It has
 just made itself agree with the logout it is about to record globally, so
 without the stamp the hint would come back newer than it and the browser would
-bounce to the global host to be told what it already did.
+bounce to the accounts host to be told what it already did.
 
 ## Signing in to the wiki
 
 The wiki (apps/wiki) has no accounts of its own to sign in to. Chapters is its
-OpenID Connect provider, on the global host, and the wiki is that provider's
+OpenID Connect provider, on the accounts host, and the wiki is that provider's
 only client: a person signs in to the wiki by signing in here.
 
 ```
@@ -325,7 +360,7 @@ chapters ──▶ POST wiki/rest.php/pluggableauth/v1/logout  (logout_token)   
 
 ### Only the wiki
 
-- **A fixed client list** (`lib/oidc/clients.ts`): one client, `wiki`, in an
+- **A fixed client list** (`packages/accounts/src/oidc/clients.ts`): one client, `wiki`, in an
   environment that names `WIKI_ORIGIN` and holds `WIKI_OIDC_CLIENT_SECRET`.
   There is no registration endpoint. The authorize endpoint checks the client
   and its redirect URI, compared exactly, before anything else, and answers a
@@ -348,7 +383,7 @@ check it and there is no key set to publish. It carries the person's id
 (`sub`), email, and a name that is their public name (`displayNameOf`: their
 `display_name`, else their leadership-page name) or `Member <id>` (`wikiNameOf`), never their address, because it signs their edits in the wiki's public history. Then
 what they may do there, read through the capability table like any other
-permission (`lib/oidc/wikiAccess.ts`):
+permission (`packages/accounts/src/oidc/wikiAccess.ts`):
 
 | Capability               | Held by                                  | In the ID token                           |
 | ------------------------ | ---------------------------------------- | ----------------------------------------- |
@@ -358,7 +393,7 @@ permission (`lib/oidc/wikiAccess.ts`):
 
 The wiki makes a login's groups exactly `wiki_groups`, synced as it signs in.
 So a change that takes a group away ends the person's wiki sessions there and
-then, through back-channel logout (`lib/oidc/backchannelLogout.ts`): chapters
+then, through back-channel logout (`packages/accounts/src/oidc/backchannelLogout.ts`): chapters
 POSTs the wiki a logout token — an HS256 JWT signed like the ID token, typed
 `logout+jwt`, naming them by `sub` — and the wiki's OpenID Connect extension
 ends every session they have; their next sign-in comes back here for what
@@ -403,7 +438,7 @@ form submission — and Astro offers no way to exempt one route. So it, and the
 discovery document beside it, are answered by `src/worker.ts` before a request
 reaches Astro, and the guard stays whole for everything else. Being outside
 Astro, they get none of the middleware: `lib/oidc/provider.ts` reads the host
-the same way and answers only the global host, and builds every response's
+the same way and answers only the accounts host, and builds every response's
 headers itself. The authorize endpoint is a GET a browser follows, so it is an
 ordinary Astro route with the session.
 
@@ -418,7 +453,7 @@ why the check helpers take either a single capability or a list — a list means
 _and_, never _or_.
 
 Four roles, and the anonymous one everyone holds, mapped to capabilities in
-`lib/rbac/capabilities.ts`:
+`packages/accounts/src/rbac/capabilities.ts`:
 
 | Role          | Chapter-scoped capabilities                                                                                                                                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -522,7 +557,7 @@ two things only sometimes is checked for the second only when it does it:
 
 ### Change-scoped checks
 
-`lib/rbac/changes.ts` builds a `ChangeSet`: each entry is a field of the
+`packages/accounts/src/rbac/changes.ts` builds a `ChangeSet`: each entry is a field of the
 update, the capability changing it needs, and the two values to compare.
 Equal values are not a change — nothing is required, and nothing is written.
 `lib/chapters/designChanges.ts` is the Design form's mapping, and it is the
@@ -562,14 +597,14 @@ nothing else, and in particular no chapter capability, since a global grant
 answers chapter questions for every chapter; a national member is in no
 chapter until they join one.
 
-Global admins see national members at `/admin/members` on the global host,
+Global admins see national members at the main website's `/admin/members`,
 newest first, searchable by name — and by address only for a reader holding
 `global.members.emails.view`, since matching on an address they can't see
 would disclose it. The page is gated on `global.members.view`, and the
 address column and the revoke control on their own capabilities, so a reader
 ever given one without the others sees the part they may see.
 
-Revoking (`global.members.revoke`, `lib/accounts/revoke.ts`) is also a block.
+Revoking (`global.members.revoke`, `packages/accounts/src/accounts/revoke.ts`) is also a block.
 It is recorded in `membership_revocations`, and while that record stands its
 address can't sign up, log in, or be granted a role. The block matches the
 address with any `+tag` removed and `googlemail.com` read as `gmail.com`
@@ -618,7 +653,7 @@ account that administers every chapter out of all of them.
 question — "is this person in this chapter at all", for members-only pages and
 stored media, not "may they do this".
 
-Three entry points, in `lib/rbac/authorize.ts` and `actions/_shared.ts`:
+Three entry points, in `packages/accounts/src/rbac/authorize.ts` and `actions/_shared.ts`:
 
 - `requireCapability(locals, requirement)` — in page frontmatter. Returns a `Response`
   to return immediately, or `null` to proceed. It defaults the chapter to
@@ -646,7 +681,7 @@ Middleware sets the app-wide security headers on every response it produces,
 each one only where the response didn't already set it — a route that sets a
 header owns it and isn't downgraded. That's per header, not per directive: a
 route setting its own `Content-Security-Policy` replaces the whole policy and
-has to restate everything it still wants (`lib/auth/accountSwitch.ts` does).
+has to restate everything it still wants (`packages/accounts/src/auth/accountSwitch.ts` does).
 
 | Header                       | Value                                                  |
 | ---------------------------- | ------------------------------------------------------ |
@@ -737,5 +772,12 @@ Worker:
 - Magic-link tokens are written to `dev_magic_link_debug` instead of being
   emailed, and read back via `GET /api/test/last-token`. That route 404s
   unconditionally when the flag is unset.
-  Nothing else varies by environment: the dev and test servers run https and set
-  the same cookies, with the same names and attributes, that a deployment does.
+
+Without the flag, the local environment (`DEPLOYMENT` "local", the top level
+of `wrangler.jsonc`, which nothing deploys) prints each link in the dev
+server's output instead of emailing it.
+
+Nothing else varies by environment: the dev and test servers set the same
+cookies, with the same names and attributes, that a deployment does — over
+https, or on the dev servers' `sortitionusa.localhost`, over http, which
+browsers treat as secure (`crossHostScheme`).

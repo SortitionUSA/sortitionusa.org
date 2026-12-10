@@ -17,11 +17,11 @@
 #
 # What it deliberately does NOT do, because none of it has a CLI:
 #   * verify sortitionusa.org as a Resend sending domain and add DKIM/SPF
-#   * create the proxied DNS records for chapters.<root domain>, each chapter
-#     subdomain, and on staging the bare domain the website serves (the Worker
+#   * create the proxied DNS records for accounts.<root domain>, each chapter
+#     subdomain, and on staging and production the bare domain the website serves (the Worker
 #     *routes* are in each wrangler.jsonc and are deployed, but a hostname
 #     with no DNS record still will not resolve)
-# The one DNS record it does add is staging's `www`, with the rule that
+# The one DNS record it does add is staging's and production's `www`, with the rule that
 # redirects it to the bare domain (_website-www-redirect.yml), because both are
 # plain API calls and `www` is matched by chapters' wildcard route.
 # The job summary restates these at the end.
@@ -122,14 +122,14 @@ jobs:
     with:
       environment: ${{ inputs.environment }}
       create_only: true
-      url: ${{ fromJSON('{"staging":"https://sortitionusa.dev","production":"https://website.sortition-usa.workers.dev","preview":"https://website-preview.sortition-usa.workers.dev"}')[inputs.environment] }}
+      url: ${{ fromJSON('{"staging":"https://sortitionusa.dev","production":"https://sortitionusa.org","preview":"https://website-preview.sortition-usa.workers.dev"}')[inputs.environment] }}
     secrets: inherit
 
-  # Staging only: production's `www` is Squarespace's until its website moves.
-  # After chapters, whose output names the zone.
+  # Not on previews, whose website is on workers.dev. After chapters, whose
+  # output names the zone.
   www:
     name: www redirect
-    if: ${{ inputs.environment == 'staging' }}
+    if: ${{ inputs.environment != 'preview' }}
     needs: chapters
     uses: ./.github/workflows/_website-www-redirect.yml
     with:
@@ -187,9 +187,9 @@ jobs:
               echo "1. **Resend** — verify \`$ROOT_DOMAIN\` as a sending domain and add the DKIM/SPF records it gives you. The Worker sends as \`RESEND_FROM_EMAIL\` in apps/chapters/wrangler.jsonc."
               echo "2. **DMARC** — add \`_dmarc.$ROOT_DOMAIN TXT \"v=DMARC1; p=none; rua=mailto:<inbox>\"\`. Resend does not ask for this, and without it a magic link that passes SPF and DKIM still reads as unauthenticated and goes to spam. See apps/chapters/docs/environments.md."
               echo "3. **DNS** — add a proxied record for \`$ADMIN_SUBDOMAIN.$ROOT_DOMAIN\`, and one per chapter subdomain. The Worker route already covers the whole wildcard, but a hostname with no DNS record does not resolve."
-              if [ "$ENVIRONMENT" = "staging" ]; then
-                echo "4. **DNS** — add a proxied record for \`$ROOT_DOMAIN\` itself, which the website's route serves."
+              if [ "$ENVIRONMENT" != "preview" ]; then
+                echo "4. **DNS** — add a proxied record for \`$ROOT_DOMAIN\` itself, which the website's route serves, in place of any record that points elsewhere."
               fi
-              echo "5. Log in at https://$ADMIN_SUBDOMAIN.$ROOT_DOMAIN as the \`ADMIN_EMAIL\` secret's address and add chapters through the UI."
+              echo "5. Log in at https://$ADMIN_SUBDOMAIN.$ROOT_DOMAIN as the \`ADMIN_EMAIL\` secret's address, and add chapters at the main website's /admin/chapters."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

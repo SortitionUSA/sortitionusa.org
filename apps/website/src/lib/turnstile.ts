@@ -1,4 +1,4 @@
-// Cloudflare Turnstile's server-side check, for the forms a stranger can send: contact and invite.
+// Cloudflare Turnstile's server-side check, for the forms a stranger can send: contact, invite and donate.
 // Locally and in previews the keys are Turnstile's published test keys, which always pass.
 
 /** What a form says when Turnstile doesn't pass it. */

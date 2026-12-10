@@ -1,58 +1,77 @@
 ---
-// The donation form, built to be copied into a Squarespace code block: its styles and script are
-// inline and global, every class starts with "donate-", and where a skin's variables aren't
-// defined, its tokens fall back to the default skin's values. Chapters are listed as they are at
-// build time.
-import { getChapters } from "../lib/chapters";
-import { readDatabase } from "../lib/database";
-import { skins } from "@sortitionusa/astro/skins/index";
-import { defaultSkin } from "../lib/skins";
+// The donation form, which src/pages/donate.astro reads when it's sent (src/lib/donation.ts):
+// what the gift is for and how it's listed, and the amount, any within limits, and how often.
+// Each step's follow-up fields show only for the choice they belong to, by CSS alone; what the
+// choices leave out is ignored.
+import type { Chapter } from "../lib/chapters";
+import {
+  AMOUNTS,
+  LIMITS,
+  MAX_AMOUNT,
+  MIN_AMOUNT,
+  TRIBUTE_TYPES,
+  type Pledge,
+  type PledgeField,
+} from "../lib/donation";
+import Turnstile from "./Turnstile.astro";
 
-const chapters = (await getChapters(readDatabase))
-  .filter((chapter) => chapter.level !== "Local Partner")
-  .map((chapter) => chapter.name)
-  .sort((a, b) => a.localeCompare(b));
-const amounts = [10, 25, 42, 100];
+interface Props {
+  chapters: Chapter[];
+  values: Pledge;
+  errors: Partial<Record<PledgeField, string>>;
+  problem?: string | undefined;
+}
 
-const { skin } = skins.find(({ slug }) => slug === defaultSkin)!;
-const tokens = [
-  `--donate-ink: var(--ink, ${skin.grays.ink})`,
-  `--donate-line: var(--silver, ${skin.grays.silver})`,
-  `--donate-ground: var(--white, ${skin.grays.white})`,
-  `--donate-option: var(--pearl, ${skin.grays.pearl})`,
-  `--donate-radius: var(--button-radius, ${skin.buttonRadius})`,
-  // Each step's dot, in a color group's dark shade.
-  `--donate-dot-1: var(--color-1-dark, ${skin.colors[0]!.dark})`,
-  `--donate-dot-2: var(--color-2-dark, ${skin.colors[1]!.dark})`,
-  `--donate-dot-3: var(--color-3-dark, ${skin.colors[2]!.dark})`,
-  `--donate-dot-4: var(--color-4-dark, ${skin.colors[3]!.dark})`,
-].join("; ");
+const { chapters, values, errors, problem } = Astro.props;
+
+const invalid = (field: PledgeField) =>
+  errors[field] ? { "aria-invalid": "true" as const, "aria-describedby": `donate-${field}-error` } : {};
 ---
 
-<form class="donate-form" style={tokens} novalidate>
+<form class="donate-form" method="post" action="/donate" novalidate>
+  {
+    problem && (
+      <p class="donate-error" role="alert">
+        {problem}
+      </p>
+    )
+  }
   <ol class="donate-steps">
     <li>
       <fieldset>
         <legend>What you're funding</legend>
         <label class="donate-choice">
-          <input type="radio" name="fund" value="general" checked />
+          <input type="radio" name="fund" value="general" checked={values.fund === "general"} />
           <span class="donate-choice-title">Where it's needed most</span>
           <span class="donate-tag">Most flexible</span>
           <span class="donate-choice-desc">Placed where it goes furthest.</span>
         </label>
         <label class="donate-choice">
-          <input type="radio" name="fund" value="chapter" />
+          <input type="radio" name="fund" value="chapter" checked={values.fund === "chapter"} />
           <span class="donate-choice-title">A specific chapter</span>
           <span class="donate-choice-desc">Support one chapter's events, outreach and leaders.</span>
         </label>
-        <label class="donate-field" data-show="fund=chapter" hidden>
+        <label class="donate-field" data-show="fund=chapter">
           Chapter
-          <select name="chapter">
+          <select name="chapter" {...invalid("chapter")}>
             {/* None until the donor chooses, so a gift is never a chapter's by default. */}
-            <option value="" selected disabled>Choose a chapter</option>
-            {chapters.map((name) => <option>{name}</option>)}
+            <option value="" selected={!values.chapter} disabled>Choose a chapter</option>
+            {
+              chapters.map(({ slug, name }) => (
+                <option value={slug} selected={slug === values.chapter}>
+                  {name}
+                </option>
+              ))
+            }
           </select>
         </label>
+        {
+          errors.chapter && (
+            <p class="donate-field-error" id="donate-chapter-error">
+              {errors.chapter}
+            </p>
+          )
+        }
       </fieldset>
     </li>
 
@@ -60,35 +79,62 @@ const tokens = [
       <fieldset>
         <legend>How to list your gift</legend>
         <label class="donate-choice">
-          <input type="radio" name="listing" value="named" checked />
+          <input type="radio" name="listing" value="named" checked={values.listing === "named"} />
           <span class="donate-choice-title">Use my name</span>
         </label>
         <label class="donate-choice">
-          <input type="radio" name="listing" value="anon" />
+          <input type="radio" name="listing" value="anonymous" checked={values.listing === "anonymous"} />
           <span class="donate-choice-title">Keep me anonymous</span>
         </label>
         <label class="donate-choice">
-          <input type="radio" name="listing" value="tribute" />
+          <input type="radio" name="listing" value="tribute" checked={values.listing === "tribute"} />
           <span class="donate-choice-title">Give in someone else's name</span>
         </label>
         <label class="donate-field" data-show="listing=named">
           Name to show (optional)
-          <input type="text" name="display" placeholder="Same as your name" autocomplete="off" />
+          <input
+            type="text"
+            name="display"
+            value={values.display}
+            maxlength={LIMITS.display}
+            placeholder="Same as your name"
+            autocomplete="off"
+            {...invalid("display")}
+          />
         </label>
-        <div class="donate-pair" data-show="listing=tribute" hidden>
+        {
+          errors.display && (
+            <p class="donate-field-error" id="donate-display-error">
+              {errors.display}
+            </p>
+          )
+        }
+        <div class="donate-pair" data-show="listing=tribute">
           <label class="donate-field">
             This gift is
             <select name="tributeType">
-              <option>In honor of</option>
-              <option>In memory of</option>
-              <option>On behalf of</option>
+              {TRIBUTE_TYPES.map((type) => <option selected={type === values.tributeType}>{type}</option>)}
             </select>
           </label>
           <label class="donate-field">
             Their name
-            <input type="text" name="tributeName" autocomplete="off" />
+            <input
+              type="text"
+              name="tributeName"
+              value={values.tributeName}
+              maxlength={LIMITS.tributeName}
+              autocomplete="off"
+              {...invalid("tributeName")}
+            />
           </label>
         </div>
+        {
+          errors.tributeName && (
+            <p class="donate-field-error" id="donate-tributeName-error">
+              {errors.tributeName}
+            </p>
+          )
+        }
       </fieldset>
     </li>
 
@@ -97,14 +143,41 @@ const tokens = [
         <legend>How much</legend>
         <div class="donate-chips">
           {
-            amounts.map((amount, i) => (
+            AMOUNTS.map((amount) => (
               <label class="donate-chip">
-                <input type="radio" name="amount" value={amount} checked={i === 2} />
+                <input type="radio" name="amount" value={amount} checked={String(amount) === values.amount} />
                 <span>${amount}</span>
               </label>
             ))
           }
+          <label class="donate-chip">
+            <input type="radio" name="amount" value="other" checked={values.amount === "other"} />
+            <span>Other</span>
+          </label>
         </div>
+        <label class="donate-field" data-show="amount=other">
+          Amount in dollars
+          <input
+            type="text"
+            name="otherAmount"
+            value={values.otherAmount}
+            inputmode="decimal"
+            maxlength={LIMITS.otherAmount}
+            autocomplete="off"
+            aria-describedby={errors.otherAmount ? "donate-otherAmount-error" : "donate-otherAmount-range"}
+            aria-invalid={errors.otherAmount ? "true" : undefined}
+          />
+          <small id="donate-otherAmount-range">
+            ${MIN_AMOUNT} to ${MAX_AMOUNT.toLocaleString("en-US")}
+          </small>
+        </label>
+        {
+          errors.otherAmount && (
+            <p class="donate-field-error" id="donate-otherAmount-error">
+              {errors.otherAmount}
+            </p>
+          )
+        }
       </fieldset>
     </li>
 
@@ -113,11 +186,11 @@ const tokens = [
         <legend>How often</legend>
         <div class="donate-chips">
           <label class="donate-chip">
-            <input type="radio" name="frequency" value="monthly" checked />
+            <input type="radio" name="frequency" value="monthly" checked={values.frequency === "monthly"} />
             <span>Monthly</span>
           </label>
           <label class="donate-chip">
-            <input type="radio" name="frequency" value="once" />
+            <input type="radio" name="frequency" value="once" checked={values.frequency === "once"} />
             <span>One time</span>
           </label>
         </div>
@@ -125,7 +198,7 @@ const tokens = [
     </li>
   </ol>
 
-  <p class="donate-error" role="alert" hidden></p>
+  <Turnstile />
   <button type="submit" class="donate-submit">Continue to payment</button>
   <p class="donate-fine">
     Sortition USA is a 501(c)(3) nonprofit. Your gift is tax-deductible to the extent allowed by law.
@@ -134,23 +207,23 @@ const tokens = [
 
 <style is:global>
   .donate-form {
-    --donate-accent: var(--donate-dot-1);
-    max-width: 36rem;
+    max-width: var(--width-narrow);
   }
 
   .donate-steps {
     display: grid;
-    gap: 2rem;
+    gap: var(--space-5);
     margin: 0;
     padding: 0;
     list-style: none;
     counter-reset: donate-step;
   }
 
-  /* Each step's number sits in a dot of the next theme color, like the logo's. */
+  /* Each step's number sits in a dot of the next color group, like the logo's: a palette entry
+     that stands for the group, so read directly. */
   .donate-steps > li {
     position: relative;
-    padding-left: 3rem;
+    padding-left: calc(var(--space-5) + var(--space-3));
     counter-increment: donate-step;
   }
 
@@ -161,68 +234,68 @@ const tokens = [
     left: 0;
     display: grid;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
+    width: var(--space-5);
+    height: var(--space-5);
     border-radius: 50%;
     background: var(--donate-dot);
-    color: var(--donate-ground);
+    color: var(--color-accent-contrast);
     font-weight: 700;
   }
 
   .donate-steps > li:nth-child(1) {
-    --donate-dot: var(--donate-dot-1);
+    --donate-dot: var(--color-1-dark);
   }
   .donate-steps > li:nth-child(2) {
-    --donate-dot: var(--donate-dot-2);
+    --donate-dot: var(--color-2-dark);
   }
   .donate-steps > li:nth-child(3) {
-    --donate-dot: var(--donate-dot-3);
+    --donate-dot: var(--color-3-dark);
   }
   .donate-steps > li:nth-child(4) {
-    --donate-dot: var(--donate-dot-4);
+    --donate-dot: var(--color-4-dark);
   }
 
   .donate-form fieldset {
     display: grid;
-    gap: 0.75rem;
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     border: 0;
   }
 
   .donate-form legend {
-    margin-bottom: 0.75rem;
+    margin-bottom: var(--space-3);
     padding: 0;
-    font-size: 1.25rem;
+    font-size: var(--font-size-lg);
     font-weight: 700;
-    line-height: 2rem;
+    line-height: var(--space-5);
   }
 
   .donate-choice {
     display: grid;
     grid-template-columns: auto 1fr auto;
-    gap: 0.25rem 0.75rem;
+    gap: var(--space-1) var(--space-3);
     align-items: center;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--donate-line);
-    border-radius: 0.5rem;
-    background: var(--donate-option);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    background: var(--color-background-alt);
     cursor: pointer;
   }
 
   .donate-choice:has(input:checked) {
     border-color: var(--donate-dot);
-    background: var(--donate-ground);
+    background: var(--color-surface);
     box-shadow: inset 0 0 0 1px var(--donate-dot);
   }
 
   /* The radio is a dot: an empty ring, filled with its step's color once chosen. */
   .donate-choice input {
     appearance: none;
-    width: 1.1rem;
-    height: 1.1rem;
+    width: var(--control-icon-size);
+    height: var(--control-icon-size);
     margin: 0;
-    border: 2px solid var(--donate-line);
+    border: 2px solid var(--color-border-strong);
     border-radius: 50%;
   }
 
@@ -232,7 +305,7 @@ const tokens = [
   }
 
   .donate-choice input:focus-visible {
-    outline: 2px solid var(--donate-ink);
+    outline: 2px solid var(--color-heading);
     outline-offset: 2px;
   }
 
@@ -245,16 +318,16 @@ const tokens = [
   }
 
   .donate-tag {
-    font-size: 0.75rem;
+    font-size: var(--font-size-eyebrow);
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: var(--letter-spacing-eyebrow);
     text-transform: uppercase;
   }
 
   .donate-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: var(--space-3);
   }
 
   .donate-chip input {
@@ -264,37 +337,37 @@ const tokens = [
 
   .donate-chip span {
     display: block;
-    min-width: 4.5rem;
-    padding: 0.6rem 1rem;
-    border: 1px solid var(--donate-line);
-    border-radius: var(--donate-radius);
-    background: var(--donate-option);
+    min-width: var(--space-6);
+    padding: var(--control-padding-y) var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--button-radius);
+    background: var(--color-background-alt);
     text-align: center;
     cursor: pointer;
   }
 
   .donate-chip input:checked + span {
-    border-color: var(--donate-accent);
-    background: var(--donate-accent);
-    color: var(--donate-ground);
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
   }
 
   .donate-chip input:focus-visible + span {
-    outline: 2px solid var(--donate-ink);
+    outline: 2px solid var(--color-heading);
     outline-offset: 2px;
   }
 
   .donate-field {
     display: grid;
-    gap: 0.25rem;
+    gap: var(--control-label-gap);
     font-weight: 600;
   }
 
   .donate-field input,
   .donate-field select {
-    padding: 0.6rem 0.75rem;
-    border: 1px solid var(--donate-line);
-    border-radius: 0.375rem;
+    padding: var(--control-padding-y) var(--control-padding-x);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
     font: inherit;
     font-weight: 400;
   }
@@ -306,119 +379,45 @@ const tokens = [
   .donate-pair {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 0.75rem;
+    gap: var(--space-3);
   }
 
   .donate-form [hidden] {
     display: none;
   }
 
+  /* A follow-up field, while its choice isn't made. */
+  .donate-form:not(:has([name="fund"][value="chapter"]:checked)) [data-show="fund=chapter"],
+  .donate-form:not(:has([name="listing"][value="named"]:checked)) [data-show="listing=named"],
+  .donate-form:not(:has([name="listing"][value="tribute"]:checked)) [data-show="listing=tribute"],
+  .donate-form:not(:has([name="amount"][value="other"]:checked)) [data-show="amount=other"] {
+    display: none;
+  }
+
   .donate-submit {
     display: block;
-    margin: 3rem auto 2rem;
-    padding: 0.8rem 1.5rem;
+    margin: var(--space-5) auto;
+    padding: var(--control-padding-y) var(--space-4);
     border: 0;
-    border-radius: var(--donate-radius);
-    background: var(--donate-accent);
-    color: var(--donate-ground);
+    border-radius: var(--button-radius);
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
     font: inherit;
     font-weight: 700;
     cursor: pointer;
   }
 
   .donate-error {
-    margin: 1.5rem 0 0;
+    margin: 0 0 var(--space-4);
+    font-weight: 600;
+  }
+
+  .donate-field-error {
+    margin: 0;
     font-weight: 600;
   }
 
   .donate-fine {
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
   }
 </style>
-
-<script is:inline>
-  (function () {
-    const form = document.querySelector(".donate-form");
-    const value = function (name) {
-      const field = form.elements[name];
-      return field && field.value ? field.value.trim() : "";
-    };
-
-    // Show each step's follow-up fields only for the choice they belong to.
-    function sync() {
-      form.querySelectorAll("[data-show]").forEach(function (el) {
-        const rule = el.getAttribute("data-show").split("=");
-        el.hidden = value(rule[0]) !== rule[1];
-      });
-    }
-    // A link can choose the gift: what it funds (?fund=chapter), the chapter (?chapter=Michigan),
-    // the amount (?amount=5000, added as a chip if it isn't one) and how often (?frequency=once),
-    // as the chapters page's sponsorship levels do.
-    const params = new URLSearchParams(location.search);
-    const fund = params.get("fund");
-    if (fund === "general" || fund === "chapter") form.elements.fund.value = fund;
-    const chapter = params.get("chapter");
-    const option = [...form.elements.chapter.options].find(function (o) {
-      return o.value === chapter;
-    });
-    if (option) {
-      form.elements.fund.value = "chapter";
-      form.elements.chapter.value = option.value;
-    }
-    // No more than the largest gift the form is linked with, so a link can't choose a mistyped or
-    // mischievous one; a gift bigger than that is one to arrange with the organization.
-    const amount = Number(params.get("amount"));
-    if (Number.isInteger(amount) && amount > 0 && amount <= 25000) {
-      const chips = [...form.elements.amount];
-      if (!chips.some((input) => Number(input.value) === amount)) {
-        const last = chips[chips.length - 1].closest("label");
-        const chip = last.cloneNode(true);
-        chip.querySelector("input").value = String(amount);
-        chip.querySelector("span").textContent = "$" + amount.toLocaleString("en-US");
-        last.after(chip);
-      }
-      form.elements.amount.value = String(amount);
-    }
-    const frequency = params.get("frequency");
-    if (frequency === "monthly" || frequency === "once") form.elements.frequency.value = frequency;
-
-    form.addEventListener("change", sync);
-    sync();
-
-    // Everything the form asks for, as one gift.
-    function gift() {
-      const listing = value("listing");
-      return {
-        for: value("fund") === "chapter" ? value("chapter") : "Where it's needed most",
-        listedAs:
-          listing === "anon"
-            ? "Anonymous"
-            : listing === "tribute"
-              ? value("tributeType") + " " + value("tributeName")
-              : // Empty means the name the donor pays with.
-                value("display"),
-        amount: Number(value("amount")),
-        frequency: value("frequency"),
-      };
-    }
-
-    function problem() {
-      if (value("fund") === "chapter" && !value("chapter")) return "Choose a chapter.";
-      if (value("listing") === "tribute" && !value("tributeName")) return "Add the name you're giving in.";
-      return "";
-    }
-
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      const error = form.querySelector(".donate-error");
-      error.textContent = problem();
-      error.hidden = !error.textContent;
-      if (error.hidden) {
-        // Where the gift goes next is still to be decided; whatever sends it can listen for this.
-        form.dispatchEvent(new CustomEvent("donate:gift", { detail: gift() }));
-        error.textContent = "Payments aren't connected yet.";
-        error.hidden = false;
-      }
-    });
-  })();
-</script>

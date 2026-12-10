@@ -37,7 +37,7 @@ for (const path of PAGES) {
       }
     });
 
-    // The contact and invite forms' Turnstile widget keeps talking to Cloudflare, so the page would never go
+    // The contact, invite and donation forms' Turnstile widget keeps talking to Cloudflare, so the page would never go
     // network-idle; it isn't one of the site's own files, which are what this checks.
     await page.route("https://challenges.cloudflare.com/**", (route) => route.abort());
 

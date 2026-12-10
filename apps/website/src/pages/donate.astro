@@ -1,29 +1,75 @@
 ---
+import { env } from "cloudflare:workers";
 import Base from "../layouts/Base.astro";
 import DonateForm from "../components/DonateForm.astro";
 import GiftDot from "../assets/dots/gift.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-// A draft of the donation form for the Squarespace site; DonateForm.astro says how it's built to move.
+import { getChapters } from "../lib/chapters";
+import { pledgeFromLink, sendPledge, type Pledge, type PledgeField } from "../lib/donation";
+import { readLiveDatabase } from "../lib/liveDatabase";
+
+// The donation form: on request, since it takes the form it sends and lists chapters as they are
+// now. A sent form is kept as a pledge, then the donor pays it through Stripe Checkout, which
+// sends them back to /donate?thanks (src/lib/donation.ts; README.md, "The donation form").
+// Turnstile checks a person sent it. Without STRIPE_SECRET_KEY (locally, unless .dev.vars has
+// one) nothing is kept or paid.
+export const prerender = false;
+
+// The secrets aren't in wrangler.jsonc's vars outside local and previews, so the generated
+// types don't know them.
+const secrets = env as { STRIPE_SECRET_KEY?: string; TURNSTILE_SECRET_KEY?: string };
+
+const thanks = Astro.url.searchParams.has("thanks");
+// The thanks page shows no form, so it reads no chapters.
+const chapters = thanks
+  ? []
+  : (await getChapters(readLiveDatabase))
+      .filter((chapter) => chapter.level !== "Local Partner")
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+// A link can choose the gift, as the chapters page's Sponsor buttons and sponsorship levels do.
+let values: Pledge = pledgeFromLink(Astro.url.searchParams, chapters);
+let errors: Partial<Record<PledgeField, string>> = {};
+let problem: string | undefined;
+
+if (Astro.request.method === "POST") {
+  const sent = await sendPledge(Astro.request, chapters, env.DB, secrets);
+  if ("pay" in sent) return Astro.redirect(sent.pay, 303);
+  ({ values, errors, problem } = sent);
+  Astro.response.status = 400;
+}
 ---
 
 <Base title="Donate | Sortition USA" bands>
   <Band>
-    <Heading level={1}>Donate</Heading>
+    <Heading level={1}>{thanks ? "Thank you" : "Donate"}</Heading>
     <div class="lotty-intro">
       <GiftDot />
       <div>
-        <Heading level={2}>Make an impact today!</Heading>
-        <p>
-          Donations go to support our mission-driven work and to help local leaders bring sortition to their
-          area. Even small donations have led to major civic assemblies! Please donate today to let your loose
-          change let loose change.
-        </p>
+        {
+          thanks ? (
+            <p role="status">[add detail]</p>
+          ) : (
+            <>
+              <Heading level={2}>Make an impact today!</Heading>
+              <p>
+                Donations go to support our mission-driven work and to help local leaders bring sortition to
+                their area. Even small donations have led to major civic assemblies! Please donate today to
+                let your loose change let loose change.
+              </p>
+            </>
+          )
+        }
       </div>
     </div>
   </Band>
 
-  <Band ground="surface">
-    <DonateForm />
-  </Band>
+  {
+    !thanks && (
+      <Band ground="surface">
+        <DonateForm chapters={chapters} values={values} errors={errors} problem={problem} />
+      </Band>
+    )
+  }
 </Base>

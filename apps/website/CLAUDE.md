@@ -17,11 +17,14 @@ which shows each channel's latest post from its public feed
 (`src/lib/socialLatest.ts`); the contact form (`/contact`), which keeps
 each message in the same database and emails it (README.md, "The contact
 form"); the invite page (`/invite`), which opens the visitor's own email
-to send an invite and keeps nothing of it (README.md, "The invite page"); and
+to send an invite and keeps nothing of it (README.md, "The invite page");
 the account pages, the global admin under `/admin` and becoming a member at
 `/join`, which sign in on chapters' accounts host and hold a session of their
 own here (README.md, "Signing in"; `src/lib/accountRequest.ts`, which
-`src/middleware.ts` loads only for them). Pages are in
+`src/middleware.ts` loads only for them); and the donation form (`/donate`),
+which keeps what a gift is for in the same database before the donor pays
+through Stripe Checkout, and Stripe's webhook (`/donate/stripe-webhook`), which
+records the payments (README.md, "The donation form"). Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,

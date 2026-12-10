@@ -212,3 +212,62 @@ The site keeps nothing of an invite. Squarespace's page sent each sender's name
 and their friends' addresses to a Google Sheet; this one keeps no one's address.
 A count of each signed-in member's invites is planned for once the chapters app
 and this site are one, when the invite can see who is signed in.
+
+## The donation form
+
+`/donate` asks what a gift is for (where it's needed most, or a chapter),
+how it's listed (by name, anonymously, or in someone else's name), the amount
+(one of four, or another from $5 to $50,000, `MIN_AMOUNT` and `MAX_AMOUNT` in
+`src/lib/donation.ts`) and how often. Turnstile checks a person sent it, with
+the contact form's keys (above). The site keeps the form as a pledge in the
+shared database's `donation_pledges` table (migration `0030`), which replaces
+the sponsorship form's Google Sheet, then sends the donor to a Stripe
+Checkout page for that amount: a one-time payment, or a subscription billed
+monthly. Stripe sends them back to `/donate?thanks`.
+
+Stripe then tells the site, through a webhook at `/donate/stripe-webhook`,
+who paid and each payment, one-time or monthly, into `donation_payments`. A
+pledge with no payment was never paid. The webhook reads only requests signed
+with its secret, and acts only on payments this site started (each carries
+`source: sortitionusa-website` in its metadata), since the Stripe account
+takes Substack's payments too.
+
+The chapters it lists are the database's on request, as the chapters page
+reads them. A link can choose the gift, as that page's Sponsor buttons and
+sponsorship levels do (`pledgeFromLink` in `src/lib/donation.ts`):
+`?chapter=<name>` a chapter, `?fund=general` or `chapter`, `?amount=<dollars>`
+one of the four or another within the limits, and `?frequency=monthly` or
+`once`. A chapter is never chosen unless the link or the donor chooses it.
+
+Pledges and payments are read from the tables, or in Stripe's dashboard, for
+now; nothing shows them yet. The tables record only what was paid: a refund,
+a dispute or a cancelled monthly gift is Stripe's alone, so a total from
+`donation_payments` counts money that may have gone back. Count from Stripe
+until the webhook records those too.
+
+Locally there's no Stripe key, so the form refuses to go on to pay. To try
+it, put a test-mode `STRIPE_SECRET_KEY` (`sk_test_…`) in `.dev.vars`, and to
+receive the webhook, run the Stripe CLI's
+`stripe listen --forward-to localhost:4322/donate/stripe-webhook` and put the
+`whsec_…` it prints there as `STRIPE_WEBHOOK_SECRET`.
+
+Staging and production each need, once:
+
+1. A webhook endpoint in Stripe's dashboard (Developers → Webhooks), at
+   `https://<the site>/donate/stripe-webhook`, sending
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`
+   and `invoice.paid`. Staging's is in test mode, production's live.
+2. The account's secret key and the endpoint's signing secret, as secrets:
+
+   ```sh
+   npx wrangler secret put STRIPE_SECRET_KEY --env staging
+   npx wrangler secret put STRIPE_WEBHOOK_SECRET --env staging
+   ```
+
+   with test-mode values for staging, and the same with `--env production`
+   and live ones. Without the key the form refuses to go on to pay; without
+   the webhook secret, gifts are paid but not recorded here.
+
+3. In Stripe's settings, its customer emails: a receipt for each payment,
+   and a link in them to the customer portal, where a monthly donor changes
+   their card or stops giving.

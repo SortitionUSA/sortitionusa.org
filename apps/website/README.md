@@ -212,3 +212,19 @@ The site keeps nothing of an invite. Squarespace's page sent each sender's name
 and their friends' addresses to a Google Sheet; this one keeps no one's address.
 A count of each signed-in member's invites is planned for once the chapters app
 and this site are one, when the invite can see who is signed in.
+
+## The assemblies map
+
+`/assemblies` mounts Democracy Without Politicians' world map of assemblies, served from
+`public/assemblies/map/`. The renderer is DWP's, from their private
+`smash1gordon/sortition-map-code` repository, and DWP permits Sortition USA to use, modify
+and publish it, including later updates, under GPL-3.0 here. That covers the renderer only:
+not their repository's history, their data, or the feed's photos, which aren't cleared for
+reuse and stay off (`showPhotos` in `dwp-map-config.mjs`, the one file there that is this
+site's own). The page sets the map's colors and fonts from the skin through its
+`--dwp-map-*` variables. The data is DWP's live feed, so it updates without a deploy here.
+
+To take a later renderer, bump `COMMIT` in `scripts/fetch-dwp-map.mjs`, run it (it reads
+through the gh CLI, or from a checkout given as its argument), and commit what changed.
+Links to one assembly are `/assemblies#dwp=1&event=<id>` (`src/lib/assembliesMap.ts`); DWP
+keeps published event IDs stable.

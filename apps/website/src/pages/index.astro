@@ -12,6 +12,7 @@ import WelcomeDots from "../assets/dots/welcome.svg";
 import chaptersCollage from "../assets/home/chapters.webp";
 import WheelDots from "../assets/dots/wheel.svg";
 import { nationalSignupUrl } from "../lib/chapters";
+import { assemblyHref } from "../lib/assembliesMap";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
 
 // Sortition's advantages, each opened from its own colored dot.
@@ -62,21 +63,29 @@ const advantages = [
       />
       <div>
         <p>
-          <Link href="/coming-soon"><strong>Civic assemblies</strong></Link>, also known as <em
+          <Link href="/assemblies"><strong>Civic assemblies</strong></Link>, also known as <em
             >citizens’ assemblies</em
           > or <em>policy juries</em>, demonstrate how sortition makes healthy democracy possible.
         </p>
         <p>
           Over a thousand civic assemblies have been held around the world. 2026 alone brought statewide
-          assemblies to Connecticut, Maine, Nevada, New Hampshire, and South Carolina and local assemblies to
-          Raleigh, Lexington, Oakland, Akron, and other US towns and counties.
+          assemblies to <Link href={assemblyHref("a0596c6cb9b0")}>Connecticut</Link>, <Link
+            href={assemblyHref("fe49979bfd50")}>Maine</Link
+          >, <Link href={assemblyHref("658b94cb068e")}>Nevada</Link>, <Link
+            href={assemblyHref("new51-217b001db5a1")}>New Hampshire</Link
+          >, and <Link href={assemblyHref("south-carolina-forum-2026")}>South Carolina</Link> and local assemblies
+          to <Link href={assemblyHref("md-0e4c6364ba59")}>Raleigh</Link>, <Link
+            href={assemblyHref("new51-a688025e7b2d")}>Lexington</Link
+          >, <Link href={assemblyHref("md-69cbc5a7f0ee")}>Oakland</Link>, <Link
+            href={assemblyHref("new51-bf8f4a10017f")}>Akron</Link
+          >, and other US towns and counties.
         </p>
         <p>
           In each, lottery-selected participants convened, studied issues deeply, deliberated earnestly, and
           produced policy recommendations endorsed by large supermajorities.
         </p>
         <p class="home-assemblies-more">
-          <Button href="/coming-soon">More about civic assemblies</Button>
+          <Button href="/assemblies">More about civic assemblies</Button>
         </p>
       </div>
     </div>
@@ -156,7 +165,7 @@ const advantages = [
         <p>
           Who’s in <Link href="/about"><strong>Sortition USA</strong></Link>? Anyone committed to changing
           democracy for the better. In other words: <strong>all sorts</strong>! We have folks who’ve run <Link
-            href="/coming-soon"><strong>civic assemblies</strong></Link
+            href="/assemblies"><strong>civic assemblies</strong></Link
           >, folks who’ve written books on <Link href="/sortition"><strong>sortition</strong></Link>, and
           folks who first heard the word “sortition” last week. Well, actually, not <em>all</em> sorts; we don’t
           yet have someone exactly like you.

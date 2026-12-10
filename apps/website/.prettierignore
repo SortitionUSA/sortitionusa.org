@@ -4,3 +4,6 @@ node_modules/
 .wrangler/
 playwright-report/
 test-results/
+# DWP's map renderer, as scripts/fetch-dwp-map.mjs copies it in.
+public/assemblies/map/dwp-map*
+!public/assemblies/map/dwp-map-config.mjs

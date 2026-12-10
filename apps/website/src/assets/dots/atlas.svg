@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-3)" viewBox="44 18 156 204" aria-hidden="true">
+  <circle class="prop" cx="120" cy="72" r="48"></circle>
+  <path
+    class="line"
+    stroke-width="1.8"
+    d="M72 72 C 90 86, 150 86, 168 72 M78 48 C 96 58, 144 58, 162 48 M120 24 C 100 40, 100 104, 120 120 M120 24 C 140 40, 140 104, 120 120"
+  ></path>
+  <path
+    class="line"
+    stroke-width="1.6"
+    d="M92 36 L92 44 M88 40 L96 40 M146 92 L146 100 M142 96 L150 96 M150 32 L150 38 M147 35 L153 35"
+  ></path>
+  <circle class="ink" cx="104" cy="64" r="1.8"></circle>
+  <circle class="ink" cx="136" cy="66" r="1.8"></circle>
+  <circle class="ink" cx="96" cy="94" r="1.8"></circle>
+  <circle class="ink" cx="130" cy="44" r="1.8"></circle>
+  <path class="line" stroke-width="2.6" d="M108 182 C 102 196, 96 206, 92 212 L 66 210 M134 182 C 146 186, 156 188, 160 192 C 160 200, 160 206, 160 212"></path>
+  <circle class="ink" cx="66" cy="210" r="5"></circle>
+  <circle class="ink" cx="160" cy="212" r="5"></circle>
+  <circle class="body" cx="120" cy="150" r="36"></circle>
+  <path class="line" stroke-width="2.6" d="M88 136 C 74 126, 72 110, 76 96 M152 136 C 166 126, 168 110, 164 96"></path>
+  <circle class="ink" cx="76" cy="96" r="4.2"></circle>
+  <circle class="ink" cx="164" cy="96" r="4.2"></circle>
+  <circle class="ink" cx="111" cy="134" r="3.4"></circle>
+  <circle class="ink" cx="129" cy="134" r="3.4"></circle>
+</svg>

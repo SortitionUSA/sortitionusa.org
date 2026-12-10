@@ -1,0 +1,174 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import Person from "@sortitionusa/astro/components/Person.astro";
+import Table from "@sortitionusa/astro/components/Table.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import RemovePersonIcon from "@sortitionusa/astro/icons/remove-person.svg";
+import { can, requireCapability } from "@sortitionusa/accounts/rbac/authorize";
+import { listChapterAdmins, listChapterMemberPage, MEMBER_PAGE_SIZE } from "@sortitionusa/accounts/db/roles";
+import { displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
+import { personOf } from "@sortitionusa/accounts/accounts/photos";
+import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
+
+// This chapter's people, as the global admin's Members page lists Sortition USA's: everyone
+// holding any role here, most recently joined first.
+const { locals } = Astro;
+const denied = requireCapability(locals, "chapter.members.view");
+if (denied) return denied;
+if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
+const chapter = locals.tenant.chapter;
+
+// chapter.members.view opens the page, which an editor holds for the co-chair picker; the
+// addresses and the remove control are each their own capability, checked here so a reader
+// holding some and not others sees the part they may see. The action still authorizes itself.
+const withEmails = can(locals.roles, "chapter.emails.view", { chapterId: chapter.id });
+const canRemove = can(locals.roles, "chapter.roles.revoke", { chapterId: chapter.id });
+
+const search = (Astro.url.searchParams.get("q") ?? "").trim();
+/** This page, keeping the search, with `extra` in its query. */
+function here(extra: Record<string, string> = {}): string {
+  const params = new URLSearchParams({ ...(search ? { q: search } : {}), ...extra });
+  return params.size ? `/admin/members?${params}` : "/admin/members";
+}
+
+const result = Astro.getActionResult(actions.roles.removeMember);
+if (result && !result.error) return Astro.redirect(here({ removed: "1" }));
+const removed = Astro.url.searchParams.get("removed") === "1";
+
+const listed = await listChapterMemberPage(env.DB, chapter.id, { search, withEmails });
+const nameOf = (member: (typeof listed.members)[number]) =>
+  displayNameOf(member) ?? member.email ?? UNNAMED_MEMBER_LABEL;
+
+// Removing takes a confirmation: the icon in a row only asks, by linking here with ?remove=,
+// which opens a dialog saying what goes. Only someone on the page as listed can be asked about.
+const removeId = canRemove ? Astro.url.searchParams.get("remove") : null;
+const removing = removeId ? listed.members.find((member) => member.user_id === removeId) : undefined;
+// Removing the chapter's last admin is allowed — a global admin may be doing it on purpose — but
+// it leaves nobody to run the chapter or be told of its new members, so the dialog says so.
+const lastAdmin =
+  removing?.roles.split(", ").includes("admin") === true &&
+  (await listChapterAdmins(env.DB, chapter.id)).length === 1;
+---
+
+<AdminLayout title="Members">
+  <Heading level={1}>Members</Heading>
+
+  {result?.error && <FormError>{result.error.message}</FormError>}
+  {removed && <p role="status">Removed from the chapter.</p>}
+
+  {
+    removing && (
+      <Dialog
+        id="remove"
+        title={`Remove ${nameOf(removing)} from ${chapter.display_name}?`}
+        open
+        closeHref={here()}
+      >
+        <p>
+          They'll lose every role they hold here ({removing.roles}). They stay a member of Sortition USA, and
+          can ask to join again.
+        </p>
+        {lastAdmin && <p class="no-admin">They're the chapter's only admin: it will have none.</p>}
+        <form
+          method="POST"
+          action={`${actions.roles.removeMember}${search ? `&q=${encodeURIComponent(search)}` : ""}`}
+        >
+          <input type="hidden" name="userId" value={removing.user_id} />
+          <div class="actions end">
+            <Button variant="secondary" commandfor="remove" command="close">
+              Cancel
+            </Button>
+            <Button type="submit">Remove from chapter</Button>
+          </div>
+        </form>
+      </Dialog>
+    )
+  }
+
+  <form method="GET" style="margin-bottom: var(--space-4);">
+    <FieldRow>
+      <Field label={withEmails ? "Search by name or email" : "Search by name"} for="q">
+        <TextInput id="q" name="q" type="search" value={search} />
+      </Field>
+      <Button type="submit">Search</Button>
+    </FieldRow>
+  </form>
+
+  {
+    listed.members.length === 0 ? (
+      <p>{search ? "No members match that search." : "No members yet."}</p>
+    ) : (
+      <Table align="middle">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Roles</th>
+            <th>Member since</th>
+            {canRemove && <th />}
+          </tr>
+        </thead>
+        <tbody>
+          {listed.members.map((member) => (
+            <tr>
+              <td>
+                <Person
+                  {...personOf(member)}
+                  label={displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}
+                  unnamed={!displayNameOf(member)}
+                  detail={member.email}
+                />
+              </td>
+              <td>{member.roles}</td>
+              <td>{formatStoredDay(member.joined_at)}</td>
+              {canRemove && (
+                <td class="row-action">
+                  {member.user_id !== locals.user?.id && (
+                    <IconButton
+                      href={here({ remove: member.user_id })}
+                      variant="link"
+                      label={`Remove ${nameOf(member)} from the chapter`}
+                    >
+                      <RemovePersonIcon />
+                    </IconButton>
+                  )}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    )
+  }
+
+  {
+    listed.more && (
+      <p>
+        Showing the {MEMBER_PAGE_SIZE} most recent{search ? " matches" : ""}. Search to narrow the list.
+      </p>
+    )
+  }
+  {
+    search && (
+      <p>
+        <Link href="/admin/members">Show everyone</Link>
+      </p>
+    )
+  }
+</AdminLayout>
+
+<style>
+  /* A chapter left with no admin is the part of removing most worth stopping for. */
+  .no-admin {
+    color: var(--color-error-text);
+  }
+</style>

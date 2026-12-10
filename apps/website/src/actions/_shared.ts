@@ -5,8 +5,9 @@ import type * as z from "zod/v4/core";
 import { can } from "@sortitionusa/accounts/rbac/authorize";
 import { Refusal } from "@sortitionusa/accounts/refusal";
 import type { LogoutScope } from "@sortitionusa/accounts/oidc/backchannelLogout";
+import type { NoticeScope } from "@sortitionusa/accounts/accounts/chapterNotice";
 import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabilities";
-import { accountsOrigin } from "../lib/accounts";
+import { accountsOrigin, chapterOrigin } from "../lib/accounts";
 
 /**
  * The wrappers every action here is built with, as chapters builds its own
@@ -52,6 +53,15 @@ export function logoutScope(context: ActionAPIContext): LogoutScope {
     env,
     issuer: accountsOrigin(),
     waitUntil: (promise) => context.locals.cfContext.waitUntil(promise),
+  };
+}
+
+/** What telling a chapter's admins of a change to its people needs (chapterNotice.ts). */
+export function noticeScope(context: ActionAPIContext): NoticeScope {
+  return {
+    env,
+    waitUntil: (promise) => context.locals.cfContext.waitUntil(promise),
+    chapterOrigin,
   };
 }
 

@@ -2,7 +2,11 @@ import { ActionError, type ActionAPIContext } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineUserAction, peopleMedia } from "./_shared";
 import { MAX_DISPLAY_NAME_LENGTH, cleanNamePart } from "@sortitionusa/accounts/accounts/profile";
-import { setUserPhotoKey, setUserProfile } from "@sortitionusa/accounts/db/users";
+import {
+  setUserNotifyChapterChanges,
+  setUserPhotoKey,
+  setUserProfile,
+} from "@sortitionusa/accounts/db/users";
 import { discardUserPhoto, storeUserPhoto } from "../lib/r2/upload";
 
 // Cleared fields arrive as null (Astro maps a blank form field to null), and
@@ -46,6 +50,19 @@ export const updateProfile = defineUserAction({
       displayName: input.displayName,
       showOnAbout,
     };
+  },
+});
+
+/**
+ * Whether you're emailed of changes to the people of chapters you administer
+ * (chapterNotice.ts), from /account. Its own form, which always renders the
+ * checkbox, so an unticked one is the answer no.
+ */
+export const updateNotifications = defineUserAction({
+  input: z.object({ notifyChapterChanges: z.coerce.boolean().optional().default(false) }),
+  handler: async (input, context, user) => {
+    await setUserNotifyChapterChanges(db(context), user.id, input.notifyChapterChanges);
+    return { success: true as const, notifyChapterChanges: input.notifyChapterChanges };
   },
 });
 

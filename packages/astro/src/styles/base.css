@@ -141,6 +141,21 @@
     height: var(--control-icon-size);
   }
 
+  /* A row of buttons; centered, or at the end of the line for a form's, as a confirmation's
+     Cancel and its action. */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .actions.centered {
+    justify-content: center;
+  }
+  .actions.end {
+    justify-content: flex-end;
+  }
+
   /* Off the screen, still read by assistive technology: for a label or heading
      whose job something visible beside it already does. */
   .visually-hidden {

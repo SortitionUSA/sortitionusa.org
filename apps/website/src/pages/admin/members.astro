@@ -13,7 +13,7 @@ import Table from "@sortitionusa/astro/components/Table.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import { can } from "@sortitionusa/accounts/rbac/authorize";
-import { listNationalMembers, NATIONAL_MEMBER_PAGE_SIZE } from "@sortitionusa/accounts/db/roles";
+import { listNationalMembers, MEMBER_PAGE_SIZE } from "@sortitionusa/accounts/db/roles";
 import { listStandingRevocations } from "@sortitionusa/accounts/db/revocations";
 import { planRevocation } from "@sortitionusa/accounts/accounts/revoke";
 import {
@@ -25,7 +25,7 @@ import {
 import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
 import Person from "@sortitionusa/astro/components/Person.astro";
 import IconButton from "@sortitionusa/astro/components/IconButton.astro";
-import RemovePersonIcon from "../../assets/icons/remove-person.svg";
+import RemovePersonIcon from "@sortitionusa/astro/icons/remove-person.svg";
 import { personOf } from "../../lib/accounts";
 
 export const prerender = false;
@@ -88,7 +88,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
             : "Revoke this member's membership?"
         }
         open
-        data-close-href={here()}
+        closeHref={here()}
       >
         <p>
           They'll no longer be a member of Sortition USA, any request they have waiting on a chapter will be
@@ -204,8 +204,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
   {
     listed.more && (
       <p>
-        Showing the {NATIONAL_MEMBER_PAGE_SIZE} most recent{search ? " matches" : ""}. Search to narrow the
-        list.
+        Showing the {MEMBER_PAGE_SIZE} most recent{search ? " matches" : ""}. Search to narrow the list.
       </p>
     )
   }
@@ -268,13 +267,6 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
     }
   </section>
 </Admin>
-
-<script>
-  // Closing the confirmation, by Cancel or Escape, leaves the page as it was before it was asked
-  // for, so reloading doesn't ask again.
-  const dialog = document.querySelector<HTMLDialogElement>("dialog[data-close-href]");
-  dialog?.addEventListener("close", () => history.replaceState(null, "", dialog.dataset.closeHref));
-</script>
 
 <style>
   /* Each account the confirmation names is its portrait, not a bullet; its roles are bulleted. */

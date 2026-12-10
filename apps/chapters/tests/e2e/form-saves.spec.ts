@@ -65,6 +65,36 @@ test("Your account renders the name it just saved", async ({ browser }) => {
   await context.close();
 });
 
+test("Your account renders the email setting it just saved, and offers it only to an admin", async ({
+  browser,
+}) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  await page.goto("/account");
+  const setting = page.getByRole("checkbox", { name: /Email me when someone joins/ });
+  await expect(setting).toBeChecked();
+  await setting.uncheck();
+  await page.locator("form", { has: setting }).getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await expect(setting).not.toBeChecked();
+
+  // Back on, for the tests after this one.
+  await setting.check();
+  await page.locator("form", { has: setting }).getByRole("button", { name: "Save" }).click();
+  await expect(setting).toBeChecked();
+  await context.close();
+
+  const memberContext = await chapterContext(browser, "nyc");
+  const memberPage = await memberContext.newPage();
+  await loginAs(memberPage, "member-nyc@example.com");
+  await memberPage.goto("/account");
+  await expect(memberPage.getByRole("heading", { name: "Your account" })).toBeVisible();
+  await expect(memberPage.getByRole("checkbox", { name: /Email me when someone joins/ })).toHaveCount(0);
+  await memberContext.close();
+});
+
 test("Roles renders the grant and the revoke it just made", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();

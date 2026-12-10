@@ -614,15 +614,16 @@ sessions if that took a wiki group; their national membership stays, and an
 admin can't remove themselves. Removing the chapter's last admin is allowed,
 as the global admin's revoke is, with the dialog saying so.
 
-Whenever someone who held no role in a chapter comes to hold one — joining
-it on `/join`, an approved request, or a grant from the chapter's Roles page
-or the global admin — the chapter's admins are emailed
-(`packages/accounts/src/accounts/newMemberNotice.ts`), after the response,
-apart from whoever made the change and the new member. Whether the grant
-made someone new is read in the same batch that writes it
-(`grantBatch`), so two grants at once can't both count. Global
-admins aren't told: they would hear of every member of every chapter.
-Without `RESEND_API_KEY` (locally) nothing is sent.
+A chapter's admins, and every global admin, are emailed when its people
+change (`packages/accounts/src/accounts/chapterNotice.ts`), after the
+response: someone joins it (signing up on `/join`, an approved request, or a
+grant from the chapter's Roles page or the global admin), asks to join it,
+or is given a role beyond membership while already in it. Whoever made the
+change and whoever it is about aren't emailed, and neither is an admin who
+turned these off on `/account` (`users.notify_chapter_changes`, on by
+default). What a grant did is read in the same batch that writes it
+(`grantBatch`), so two grants at once can't both count as someone's
+arrival. Without `RESEND_API_KEY` (locally) nothing is sent.
 
 Revoking (`global.members.revoke`, `packages/accounts/src/accounts/revoke.ts`) is also a block.
 It is recorded in `membership_revocations`, and while that record stands its

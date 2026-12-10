@@ -87,6 +87,8 @@ export interface UserRow {
   photo_key: string | null;
   /** Whether they're shown among their chapter's members on About, rather than counted; 1 until they say otherwise on /account (migration 0026). */
   show_on_about: 0 | 1;
+  /** Whether they're emailed of changes to the people of chapters they administer; 1 until they say otherwise on /account (migration 0030). */
+  notify_chapter_changes: 0 | 1;
   created_at: string;
   last_login_at: string | null;
   /**

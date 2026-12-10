@@ -2,9 +2,9 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { getUserRoles, grantRole, listChapterMemberPage } from "@sortitionusa/accounts/db/roles";
-import { setUserDisplayName } from "@sortitionusa/accounts/db/users";
+import { setUserDisplayName, setUserNotifyChapterChanges } from "@sortitionusa/accounts/db/users";
 import { getChapterById, updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
-import { newMemberNotices } from "@sortitionusa/accounts/accounts/newMemberNotice";
+import { chapterNotices, grantNews } from "@sortitionusa/accounts/accounts/chapterNotice";
 import { removeFromChapterEndingSessions } from "@sortitionusa/accounts/oidc/backchannelLogout";
 
 describe("a chapter's member list", () => {
@@ -87,20 +87,32 @@ describe("removing someone from a chapter", () => {
   });
 });
 
-describe("a grant joining someone to a chapter", () => {
-  it("says so only for someone who held no role there", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "joined-flag", displayName: "Joined" });
-    const user = await seedUser(env.DB, "joined-flag@example.com");
+describe("what a chapter grant did", () => {
+  it("tells a new member from another role, and from nothing written", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "grant-kind", displayName: "Grant kind" });
+    const user = await seedUser(env.DB, "grant-kind@example.com");
+    const grant = (role: "member" | "editor", chapterId: string | null = chapter.id) =>
+      grantRole(env.DB, user.id, chapterId, role, null).then((r) => r.chapterGrant);
 
-    expect(await grantRole(env.DB, user.id, chapter.id, "member", null)).toEqual({ joinedChapter: true });
-    expect(await grantRole(env.DB, user.id, chapter.id, "member", null)).toEqual({ joinedChapter: false });
-    expect(await grantRole(env.DB, user.id, chapter.id, "editor", null)).toEqual({ joinedChapter: false });
-    expect(await grantRole(env.DB, user.id, null, "admin", null)).toEqual({ joinedChapter: false });
+    expect(await grant("member")).toBe("new-member");
+    expect(await grant("member")).toBeNull();
+    expect(await grant("editor")).toBe("new-role");
+    expect(await grant("editor", null)).toBeNull();
+  });
+
+  it("is news of an admin's grant only when it adds someone or a role beyond membership", () => {
+    const by = { id: "actor", display_name: "Actor", person_name: null };
+    expect(grantNews("new-member", by, "member")).toEqual({ kind: "added", by, role: "member" });
+    expect(grantNews("new-role", by, "editor")).toEqual({ kind: "promoted", by, role: "editor" });
+    expect(grantNews("new-role", by, "member")).toBeNull();
+    expect(grantNews(null, by, "admin")).toBeNull();
   });
 });
 
-describe("telling a chapter's admins of a new member", () => {
-  const membersUrl = (slug: string) => `https://${slug}.example/admin/members`;
+describe("telling a chapter's admins of a change to its people", () => {
+  const chapterOrigin = (slug: string) => `https://${slug}.example`;
+
+  /** A chapter with two admins and an editor, a global admin, and someone new; only their addresses carry `slug`. */
   async function chapterWithAdmins(slug: string) {
     const chapter = await seedChapter(env.DB, { slug, displayName: `${slug} <Chapter>` });
     const admins = await Promise.all(
@@ -112,108 +124,135 @@ describe("telling a chapter's admins of a new member", () => {
     );
     const editor = await seedUser(env.DB, `${slug}-editor@example.com`);
     await seedRole(env.DB, editor.id, chapter.id, "editor");
+    const global = await seedUser(env.DB, `${slug}-global@example.com`);
+    await seedRole(env.DB, global.id, null, "admin");
     const member = await seedUser(env.DB, `${slug}-new@example.com`);
     await setUserDisplayName(env.DB, member.id, "New Person");
-    return { chapter, admins, member };
+    return { chapter, admins, global, member };
   }
 
-  it("writes to each of its admins, and only them", async () => {
-    const { chapter, admins, member } = await chapterWithAdmins("notice-all");
+  /** The notices sent to this test's people: other tests' global admins hear of every chapter too. */
+  async function notices(slug: string, news: Parameters<typeof chapterNotices>[1]) {
+    return (await chapterNotices(env.DB, news, chapterOrigin)).filter((n) => n.to.startsWith(`${slug}-`));
+  }
+  const to = (sent: { to: string }[]) => sent.map((n) => n.to).sort();
 
-    const notices = await newMemberNotices(
-      env.DB,
-      {
-        chapterId: chapter.id,
-        memberId: member.id,
-        how: { kind: "joined" },
-      },
-      membersUrl,
-    );
+  it("writes to the chapter's admins and every global admin, saying which they are", async () => {
+    const { chapter, admins, global, member } = await chapterWithAdmins("notice-all");
 
-    expect(notices.map((n) => n.to).sort()).toEqual(admins.map((a) => a.email).sort());
-    expect(notices[0]!.subject).toBe("New member of notice-all <Chapter>");
-    expect(notices[0]!.text).toContain(
+    const sent = await notices("notice-all", {
+      chapterId: chapter.id,
+      memberId: member.id,
+      change: { kind: "signed-up" },
+    });
+
+    expect(to(sent)).toEqual([...admins.map((a) => a.email), global.email].sort());
+    const toAdmin = sent.find((n) => n.to === admins[0]!.email)!;
+    expect(toAdmin.subject).toBe("New member of notice-all <Chapter>");
+    expect(toAdmin.text).toContain(
       "New Person (notice-all-new@example.com) joined notice-all <Chapter> by signing up on the Sortition USA website.",
     );
-    expect(notices[0]!.text).toContain("https://notice-all.example/admin/members");
+    expect(toAdmin.text).toContain("https://notice-all.example/admin/members");
+    expect(toAdmin.text).toContain("because you're an admin of notice-all <Chapter>");
+    expect(sent.find((n) => n.to === global.email)!.text).toContain("because you're a global admin");
     // The chapter's name is operator input, and escaped in the HTML.
-    expect(notices[0]!.html).toContain("notice-all &lt;Chapter&gt;");
-    expect(notices[0]!.html).not.toContain("<Chapter>");
+    expect(toAdmin.html).toContain("notice-all &lt;Chapter&gt;");
+    expect(toAdmin.html).not.toContain("<Chapter>");
   });
 
-  it("leaves out the admin who made the change", async () => {
-    const { chapter, admins, member } = await chapterWithAdmins("notice-actor");
+  it("points a request at the Roles page, where it is decided", async () => {
+    const { chapter, member } = await chapterWithAdmins("notice-request");
 
-    const notices = await newMemberNotices(
-      env.DB,
-      {
-        chapterId: chapter.id,
-        memberId: member.id,
-        how: {
-          kind: "added",
-          by: { ...admins[0]!, display_name: "Acting Admin" },
-          role: "member",
-        },
-      },
-      membersUrl,
-    );
+    const [sent] = await notices("notice-request", {
+      chapterId: chapter.id,
+      memberId: member.id,
+      change: { kind: "requested" },
+    });
 
-    expect(notices.map((n) => n.to)).toEqual([admins[1]!.email]);
-    expect(notices[0]!.subject).toBe("New member of notice-actor <Chapter>");
-    expect(notices[0]!.text).toContain(
+    expect(sent!.subject).toBe("Request to join notice-request <Chapter>");
+    expect(sent!.text).toContain("asked to join notice-request <Chapter>");
+    expect(sent!.text).toContain("https://notice-request.example/admin/roles");
+  });
+
+  it("leaves out the admin who made the change, and names them to the rest", async () => {
+    const { chapter, admins, global, member } = await chapterWithAdmins("notice-actor");
+
+    const sent = await notices("notice-actor", {
+      chapterId: chapter.id,
+      memberId: member.id,
+      change: { kind: "added", by: { ...admins[0]!, display_name: "Acting Admin" }, role: "member" },
+    });
+
+    expect(to(sent)).toEqual([admins[1]!.email, global.email].sort());
+    expect(sent[0]!.text).toContain(
       "Acting Admin added New Person (notice-actor-new@example.com) to notice-actor <Chapter>.",
     );
   });
 
-  it("names a role that is more than membership", async () => {
-    const { chapter, admins, member } = await chapterWithAdmins("notice-role");
-    const global = await seedUser(env.DB, "notice-role-global@example.com");
+  it("leaves out the global admin who made the change", async () => {
+    const { chapter, admins, global, member } = await chapterWithAdmins("notice-global");
 
-    const notices = await newMemberNotices(
-      env.DB,
-      {
-        chapterId: chapter.id,
-        memberId: member.id,
-        how: {
-          kind: "added",
-          by: { ...global, display_name: "Global Gale" },
-          role: "editor",
-        },
-      },
-      membersUrl,
-    );
+    const sent = await notices("notice-global", {
+      chapterId: chapter.id,
+      memberId: member.id,
+      change: { kind: "added", by: { ...global, display_name: "Global Gale" }, role: "editor" },
+    });
 
-    expect(notices.map((n) => n.to).sort()).toEqual(admins.map((a) => a.email).sort());
-    expect(notices[0]!.subject).toBe("New editor of notice-role <Chapter>");
-    expect(notices[0]!.text).toContain("to notice-role <Chapter> as an editor.");
+    expect(to(sent)).toEqual(admins.map((a) => a.email).sort());
+    expect(sent[0]!.subject).toBe("New editor of notice-global <Chapter>");
+    expect(sent[0]!.text).toContain("Global Gale added New Person");
+    expect(sent[0]!.text).toContain("to notice-global <Chapter> as an editor.");
+  });
+
+  it("tells of a promotion", async () => {
+    const { chapter, admins, member } = await chapterWithAdmins("notice-promote");
+
+    const [sent] = await notices("notice-promote", {
+      chapterId: chapter.id,
+      memberId: member.id,
+      change: { kind: "promoted", by: { ...admins[0]!, display_name: "Acting Admin" }, role: "admin" },
+    });
+
+    expect(sent!.subject).toBe("New admin of notice-promote <Chapter>");
+    expect(sent!.text).toContain("Acting Admin made New Person (notice-promote-new@example.com) an admin");
   });
 
   it("leaves out the admin who approved the request", async () => {
-    const { chapter, admins, member } = await chapterWithAdmins("notice-approver");
+    const { chapter, admins, global, member } = await chapterWithAdmins("notice-approver");
 
-    const notices = await newMemberNotices(
-      env.DB,
-      { chapterId: chapter.id, memberId: member.id, how: { kind: "approved", by: admins[1]! } },
-      membersUrl,
-    );
+    const sent = await notices("notice-approver", {
+      chapterId: chapter.id,
+      memberId: member.id,
+      change: { kind: "approved", by: admins[1]! },
+    });
 
-    expect(notices.map((n) => n.to)).toEqual([admins[0]!.email]);
-    expect(notices[0]!.text).toContain("request to join notice-approver <Chapter>.");
+    expect(to(sent)).toEqual([admins[0]!.email, global.email].sort());
+    expect(sent[0]!.text).toContain("request to join notice-approver <Chapter>.");
   });
 
-  it("doesn't tell a new admin about themselves", async () => {
-    const { chapter, admins } = await chapterWithAdmins("notice-self");
+  it("doesn't tell someone about themselves", async () => {
+    const { chapter, admins, global } = await chapterWithAdmins("notice-self");
 
-    const notices = await newMemberNotices(
-      env.DB,
-      {
-        chapterId: chapter.id,
-        memberId: admins[0]!.id,
-        how: { kind: "joined" },
-      },
-      membersUrl,
-    );
+    const sent = await notices("notice-self", {
+      chapterId: chapter.id,
+      memberId: admins[0]!.id,
+      change: { kind: "signed-up" },
+    });
 
-    expect(notices.map((n) => n.to)).toEqual([admins[1]!.email]);
+    expect(to(sent)).toEqual([admins[1]!.email, global.email].sort());
+  });
+
+  it("doesn't write to an admin who turned these off", async () => {
+    const { chapter, admins, global, member } = await chapterWithAdmins("notice-off");
+    await setUserNotifyChapterChanges(env.DB, admins[0]!.id, false);
+    await setUserNotifyChapterChanges(env.DB, global.id, false);
+
+    const sent = await notices("notice-off", {
+      chapterId: chapter.id,
+      memberId: member.id,
+      change: { kind: "signed-up" },
+    });
+
+    expect(to(sent)).toEqual([admins[1]!.email]);
   });
 });

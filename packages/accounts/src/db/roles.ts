@@ -92,9 +92,9 @@ export async function listGlobalAdmins(db: D1Database): Promise<(UserRoleRow & P
 }
 
 /**
- * Grants a role, doing nothing if it is already held, and says whether it
- * made its holder one of the chapter's people who wasn't before — the news
- * the chapter's admins are sent (../accounts/newMemberNotice.ts).
+ * Grants a role, doing nothing if it is already held, and says what a
+ * chapter grant did (ChapterGrant) — the news its admins are sent
+ * (../accounts/chapterNotice.ts).
  *
  * Throws BlockedEmailError for an address whose membership was revoked.
  *
@@ -112,7 +112,7 @@ export async function grantRole(
   chapterId: string | null,
   role: Role,
   grantedBy: string | null,
-): Promise<{ joinedChapter: boolean }> {
+): Promise<{ chapterGrant: ChapterGrant | null }> {
   // Refused for an address whose membership was revoked, here rather than at
   // each caller, because every way into a chapter or Sortition USA comes
   // through this function: a sign-up, an approval, an admin granting by email.
@@ -127,14 +127,21 @@ export async function grantRole(
   if (key && batch.grants(results).every((r) => r.meta.changes === 0) && (await isEmailBlocked(db, key))) {
     throw new BlockedEmailError();
   }
-  return { joinedChapter: batch.joinedChapter(results) };
+  return { chapterGrant: batch.chapterGrant(results) };
 }
+
+/**
+ * What a chapter grant did, when it wrote a row: made someone one of the
+ * chapter's people who held no role there (`new-member`), or gave one of
+ * them another role beside theirs (`new-role`). Nothing written is null.
+ */
+export type ChapterGrant = "new-member" | "new-role";
 
 /**
  * grantStatements, led for a chapter grant by a read of whether the person
  * held any role there: asked in the same batch, so two grants at once can't
  * both find them new to the chapter. The results are read back through
- * `grants` and `joinedChapter`, which alone know where each statement sits;
+ * `grants` and `chapterGrant`, which alone know where each statement sits;
  * a caller may append statements of its own after them.
  */
 export function grantBatch(
@@ -145,14 +152,14 @@ export function grantBatch(
 ): {
   statements: D1PreparedStatement[];
   grants: (results: D1Result[]) => D1Result[];
-  joinedChapter: (results: D1Result[]) => boolean;
+  chapterGrant: (results: D1Result[]) => ChapterGrant | null;
 } {
   const grants = grantStatements(db, grant, blockKey, onlyIf);
   if (!grant.chapterId) {
     return {
       statements: grants,
       grants: (results) => results.slice(0, grants.length),
-      joinedChapter: () => false,
+      chapterGrant: () => null,
     };
   }
   const held = db
@@ -162,8 +169,12 @@ export function grantBatch(
     statements: [held, ...grants],
     grants: (results) => results.slice(1, 1 + grants.length),
     // grantStatements writes the chapter grant first.
-    joinedChapter: (results) =>
-      (results[0]!.results[0] as { held: number }).held === 0 && results[1]!.meta.changes > 0,
+    chapterGrant: (results) =>
+      results[1]!.meta.changes === 0
+        ? null
+        : (results[0]!.results[0] as { held: number }).held === 0
+          ? "new-member"
+          : "new-role",
   };
 }
 
@@ -341,11 +352,7 @@ export async function listChapterMemberPage(
   return pageOf(results);
 }
 
-/**
- * A chapter's admins, to tell about its new members: everyone holding its
- * `admin` role. A global admin administers every chapter and is told about
- * none, or they would hear of every member everywhere.
- */
+/** A chapter's admins: everyone holding its `admin` role. */
 export async function listChapterAdmins(
   db: D1Database,
   chapterId: string,
@@ -358,6 +365,29 @@ export async function listChapterAdmins(
     )
     .bind(chapterId)
     .all<Pick<UserRow, "id" | "email">>();
+  return results;
+}
+
+/**
+ * Who hears of a chapter's people changing (../accounts/chapterNotice.ts):
+ * its admins and every global admin, who administers every chapter, less
+ * anyone who turned these emails off (users.notify_chapter_changes). One row
+ * each; `global` is 0 for anyone who is the chapter's own admin.
+ */
+export async function listChapterNoticeRecipients(
+  db: D1Database,
+  chapterId: string,
+): Promise<(Pick<UserRow, "id" | "email"> & { global: 0 | 1 })[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT users.id, users.email, MIN(user_roles.chapter_id IS NULL) AS global
+       FROM user_roles JOIN users ON users.id = user_roles.user_id
+       WHERE (user_roles.chapter_id = ? OR user_roles.chapter_id IS NULL) AND user_roles.role = 'admin'
+         AND users.notify_chapter_changes = 1
+       GROUP BY users.id`,
+    )
+    .bind(chapterId)
+    .all<Pick<UserRow, "id" | "email"> & { global: 0 | 1 }>();
   return results;
 }
 

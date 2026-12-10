@@ -49,7 +49,13 @@ const photoError =
   photoResult?.error?.code === "CONTENT_TOO_LARGE"
     ? { message: tooLargeMessage(MAX_USER_PHOTO_BYTES) }
     : photoResult?.error;
-const error = result?.error ?? photoError;
+// Offered to whoever is told of chapter changes: a chapter's admin or a global admin. The emails
+// go by role, so the setting waits, kept, for someone who isn't one yet.
+const isAdmin = locals.roles.some((role) => role.role === "admin");
+const notifyResult = Astro.getActionResult(actions.account.updateNotifications);
+const notifyChapterChanges =
+  notifyResult?.data?.notifyChapterChanges ?? locals.user.notify_chapter_changes === 1;
+const error = result?.error ?? photoError ?? notifyResult?.error;
 ---
 
 <BaseLayout title="Your account" accentKey={chapter?.theme_accent_key}>
@@ -57,7 +63,11 @@ const error = result?.error ?? photoError;
     <Heading level={1}>Your account</Heading>
 
     {error && <FormError>{error.message}</FormError>}
-    {(result?.data?.success || photoResult?.data?.success) && <p role="status">Saved.</p>}
+    {
+      (result?.data?.success || photoResult?.data?.success || notifyResult?.data?.success) && (
+        <p role="status">Saved.</p>
+      )
+    }
 
     <Card>
       <p style="margin-top: 0;">
@@ -157,6 +167,26 @@ const error = result?.error ?? photoError;
       </div>
     </Card>
 
+    {
+      isAdmin && (
+        <Card class="notify-card">
+          <Heading level={2}>Email notifications</Heading>
+          <form method="POST" action={actions.account.updateNotifications} class="notify-form">
+            <label>
+              <input
+                type="checkbox"
+                name="notifyChapterChanges"
+                value="true"
+                checked={notifyChapterChanges}
+              />
+              Email me when someone joins, asks to join, or is given a role in a chapter I administer
+            </label>
+            <Button type="submit">Save</Button>
+          </form>
+        </Card>
+      )
+    }
+
     <p style="margin-top: var(--space-4);"><Link href="/">Back to the site</Link></p>
   </main>
 </BaseLayout>
@@ -174,8 +204,16 @@ const error = result?.error ?? photoError;
     align-self: stretch;
   }
 
-  .photo-card {
+  .photo-card,
+  .notify-card {
     margin-top: var(--space-4);
+  }
+
+  .notify-form {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-3);
   }
 
   .photo {

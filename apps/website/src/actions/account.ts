@@ -5,7 +5,7 @@ import { MAX_DISPLAY_NAME_LENGTH, cleanNamePart, fullName } from "@sortitionusa/
 import { setUserProfile } from "@sortitionusa/accounts/db/users";
 import { joinAsMember, joinableChapter } from "@sortitionusa/accounts/accounts/join";
 import { syncContactLater } from "@sortitionusa/accounts/squarespace/contacts";
-import { tellChapterAdminsLater } from "@sortitionusa/accounts/accounts/newMemberNotice";
+import { tellChapterAdminsLater } from "@sortitionusa/accounts/accounts/chapterNotice";
 
 // Cleared fields arrive as null (Astro maps a blank form field to null), as on chapters' /account.
 const namePart = z.string().nullish().transform(cleanNamePart);
@@ -50,14 +50,14 @@ export const becomeMember = defineUserAction({
       MAX_DISPLAY_NAME_LENGTH,
     );
     await setUserProfile(database, user.id, { ...name, displayName });
-    const { awaitingApproval, joinedChapter } = await joinAsMember(database, user.id, chapter);
+    const { awaitingApproval, news } = await joinAsMember(database, user.id, chapter);
     // Their mailing-list contact gets the names it was made without.
     syncContactLater(context.locals.cfContext, env, user.id);
-    if (chapter && joinedChapter) {
+    if (chapter && news) {
       tellChapterAdminsLater(noticeScope(context), {
         chapterId: chapter.id,
         memberId: user.id,
-        how: { kind: "joined" },
+        change: news,
       });
     }
     return {

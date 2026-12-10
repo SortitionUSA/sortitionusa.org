@@ -103,6 +103,18 @@ export async function setUserShowOnAbout(db: D1Database, userId: string, show: b
     .run();
 }
 
+/** Whether the user is emailed of changes to their chapters' people (../accounts/chapterNotice.ts), from /account. */
+export async function setUserNotifyChapterChanges(
+  db: D1Database,
+  userId: string,
+  notify: boolean,
+): Promise<void> {
+  await db
+    .prepare("UPDATE users SET notify_chapter_changes = ? WHERE id = ?")
+    .bind(notify ? 1 : 0, userId)
+    .run();
+}
+
 /**
  * Sets or clears (null) the user's photo, answering the key it replaced, for
  * the caller to discard. The read and the write are one batch, which D1 runs

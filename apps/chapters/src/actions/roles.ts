@@ -15,7 +15,7 @@ import {
 import { grantRole } from "@sortitionusa/accounts/db/roles";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
 import { approveMembershipRequest, denyMembershipRequest } from "@sortitionusa/accounts/db/membership";
-import { tellChapterAdminsLater } from "@sortitionusa/accounts/accounts/newMemberNotice";
+import { tellChapterAdminsLater, tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
 
 const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
 
@@ -28,14 +28,14 @@ export const grant = defineChapterAction("chapter.roles.grant", {
     const database = db(context);
     const target = await findOrCreateUser(database, input.email);
     const by = requireUser(context);
-    const { joinedChapter } = await grantRole(database, target.id, chapter.id, input.role, by.id);
-    if (joinedChapter) {
-      tellChapterAdminsLater(noticeScope(context), {
-        chapterId: chapter.id,
-        memberId: target.id,
-        how: { kind: "added", by, role: input.role },
-      });
-    }
+    const { chapterGrant } = await grantRole(database, target.id, chapter.id, input.role, by.id);
+    tellOfGrantLater(noticeScope(context), {
+      chapterId: chapter.id,
+      memberId: target.id,
+      by,
+      role: input.role,
+      written: chapterGrant,
+    });
     return { success: true as const };
   },
 });
@@ -86,11 +86,11 @@ export const decideMembership = defineChapterAction("chapter.membership.requests
     if (input.decision === "approved") {
       requireChapterCapability(context, "chapter.roles.grant");
       const approved = await approveMembershipRequest(database, input.requestId, chapter.id, user.id);
-      if (approved?.joinedChapter) {
+      if (approved?.chapterGrant === "new-member") {
         tellChapterAdminsLater(noticeScope(context), {
           chapterId: chapter.id,
           memberId: approved.request.user_id,
-          how: { kind: "approved", by: user },
+          change: { kind: "approved", by: user },
         });
       }
     } else {

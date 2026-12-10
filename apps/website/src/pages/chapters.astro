@@ -1,6 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
-import ChapterDirectory from "../components/ChapterDirectory.astro";
+import ChapterDirectory, { type ManageLink } from "../components/ChapterDirectory.astro";
+import AdminOnly from "../components/AdminOnly.astro";
+import { manageHref } from "../lib/accounts";
+import { accessibleAdminNav, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { getChapters, seriesGroup } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
 import Button from "@sortitionusa/astro/components/Button.astro";
@@ -9,12 +12,25 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Grid from "@sortitionusa/astro/components/Grid.astro";
 import FlyerDot from "../assets/dots/flyer.svg";
+import FlagDot from "../assets/dots/flag.svg";
 
 // On request, so the map shows what the chapter sites have saved — an import included — without
 // waiting for this site's next deploy.
 export const prerender = false;
 
 const chapters = await getChapters(readLiveDatabase);
+
+// What the visitor may manage, from the session src/middleware.ts loads for this page. A chapter's
+// Manage button is for whoever may open its admin, as the chapter site's own Admin link is
+// (accessibleAdminNav); it is admin-only when only the global admin's grant opens it, not a role
+// on the chapter itself. Adding a chapter is the global admin's alone.
+const { roles } = Astro.locals;
+const admin = isGlobalAdmin(roles);
+const chapterRoles = roles.filter((role) => role.chapter_id !== null);
+const manage = (chapterId: string): ManageLink | null =>
+  accessibleAdminNav(roles, chapterId).length === 0
+    ? null
+    : { href: manageHref(chapterId), adminOnly: accessibleAdminNav(chapterRoles, chapterId).length === 0 };
 
 const MEETING = "https://calendly.com/leonorasc/meeting";
 
@@ -87,13 +103,28 @@ const groupDot = (i: number) => `--dot: var(--color-${seriesGroup(i)}-dark)`;
   </Band>
 
   <Band width="page">
-    <ChapterDirectory chapters={chapters} sponsor={sponsorHref} />
+    <ChapterDirectory chapters={chapters} sponsor={sponsorHref} manage={manage} />
   </Band>
 
   <Band>
-    <Heading level={2}>No chapter near me!</Heading>
-    <p>Would you like to help start one?</p>
-    <p class="actions centered"><Button href={MEETING}>Book a meeting</Button></p>
+    <div class="lotty-intro">
+      <FlagDot />
+      <div>
+        <Heading level={2}>Start a new chapter</Heading>
+        <p>No chapter near you? Would you like to help start one?</p>
+        <p class="actions centered">
+          <Button href={MEETING}>Book a meeting</Button>
+          {
+            admin && (
+              <Button href="/admin/chapters" variant="secondary">
+                Add a chapter
+                <AdminOnly />
+              </Button>
+            )
+          }
+        </p>
+      </div>
+    </div>
   </Band>
 
   {/* Copied from the Squarespace site's sponsorship page (sortitionusa.org/sponsorchapter). */}
@@ -168,5 +199,16 @@ const groupDot = (i: number) => `--dot: var(--color-${seriesGroup(i)}-dark)`;
     <p class="sponsorship-fine">
       Sortition USA is a 501(c)(3) public charity. Gifts are tax-deductible to the extent allowed by law.
     </p>
+    {/* What the asterisks mean, wherever one shows: only the global admin sees any. */}
+    {
+      admin && (
+        <p class="admin-only-note">
+          <span class="admin-only" aria-hidden="true">
+            *
+          </span>{" "}
+          Admin only
+        </p>
+      )
+    }
   </Band>
 </Base>

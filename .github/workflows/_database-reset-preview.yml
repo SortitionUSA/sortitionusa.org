@@ -55,7 +55,9 @@ jobs:
             > tables.json
           node -e '
             const out = JSON.parse(require("node:fs").readFileSync("tables.json", "utf8"));
-            const rows = (Array.isArray(out) ? out : [out]).flatMap((r) => r.results ?? []);
+            // Newest first: sqlite_master lists tables as they were made, so a table is dropped
+            // before the ones it references, which dropping it still reads.
+            const rows = (Array.isArray(out) ? out : [out]).flatMap((r) => r.results ?? []).reverse();
             const sql = rows.map((row) => `DROP TABLE IF EXISTS "${row.name}";`).join("\n");
             require("node:fs").writeFileSync("drop.sql", sql ? sql + "\n" : "SELECT 1;\n");
             console.log(sql || "(nothing to drop)");

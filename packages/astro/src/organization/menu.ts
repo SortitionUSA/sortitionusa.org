@@ -28,6 +28,7 @@ export function websiteMenu({
     Advisors: "/advisors",
     Chapters: "/chapters",
     Sortition: "/sortition",
+    Assemblies: "/assemblies",
     Subscribe: "/subscribe",
     Wiki: wiki,
     Join: join,

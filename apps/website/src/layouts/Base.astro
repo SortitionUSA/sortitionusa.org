@@ -14,6 +14,7 @@ const { title, bands } = Astro.props;
 ---
 
 <Page title={title} skin={defaultSkin} skinGallery="/skins" bands={bands}>
+  <slot name="head" slot="head" />
   <Header slot="header" />
   <slot />
   <OrganizationFooter slot="footer" />

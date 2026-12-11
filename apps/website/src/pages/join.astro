@@ -25,7 +25,6 @@ import {
   saveMemberSurvey,
 } from "@sortitionusa/accounts/db/memberSurveys";
 import SignupDot from "../assets/dots/signup.svg";
-import ThanksDot from "../assets/dots/thanks.svg";
 import WavingDot from "../assets/dots/waving.svg";
 import Turnstile from "../components/Turnstile.astro";
 import { chapterOrigin, loginUrl } from "../lib/accounts";
@@ -149,77 +148,82 @@ const title = shown === "welcome" ? "Welcome" : shown === "next" ? "Next steps" 
 <Base title={`${title} | Sortition USA`} bands>
   {
     shown === "welcome" ? (
-      <Band>
-        <div class="lotty-intro end">
-          <WavingDot />
-          <div>
-            <Heading level={1}>Welcome!</Heading>
-            <p>
-              We’re delighted you’re here and would love to know more about you. If you’re willing, please
-              fill out the following (entirely optional) brief survey.
-            </p>
+      <Fragment>
+        <Band>
+          <div class="lotty-intro end">
+            <WavingDot />
+            <div>
+              <Heading level={1}>Welcome!</Heading>
+              <p>
+                We’re delighted you’re here and would love to know more about you. If you’re willing, please
+                fill out the following (entirely optional) brief survey.
+              </p>
+            </div>
           </div>
-        </div>
-        <form
-          method="post"
-          action={here({ step: "welcome", ...(pending && { pending: "1" }) })}
-          class="site-form"
-        >
-          <input type="hidden" name="form" value="survey" />
-          {surveyFields.map(({ name, label, type, autocomplete }) => (
-            <Field label={label} for={name}>
-              <TextInput
-                id={name}
-                name={name}
-                type={type ?? "text"}
-                maxlength={MAX_SURVEY_ANSWER_LENGTH}
-                autocomplete={autocomplete ?? "off"}
-              />
+        </Band>
+        <Band ground="surface">
+          <form
+            method="post"
+            action={here({ step: "welcome", ...(pending && { pending: "1" }) })}
+            class="site-form"
+          >
+            <input type="hidden" name="form" value="survey" />
+            {surveyFields.map(({ name, label, type, autocomplete }) => (
+              <Field label={label} for={name}>
+                <TextInput
+                  id={name}
+                  name={name}
+                  type={type ?? "text"}
+                  maxlength={MAX_SURVEY_ANSWER_LENGTH}
+                  autocomplete={autocomplete ?? "off"}
+                />
+              </Field>
+            ))}
+            <Field label="How did you hear about us? (optional)" for="heard_from">
+              <Combobox id="heard_from" name="heard_from" options={heardFrom} />
             </Field>
-          ))}
-          <Field label="How did you hear about us? (optional)" for="heard_from">
-            <Combobox id="heard_from" name="heard_from" options={heardFrom} />
-          </Field>
-          <fieldset class="survey-referrer">
-            <legend>Person who referred you, if any (optional)</legend>
-            <FieldRow>
-              <Field label="First name" for="referrer_first_name">
-                <TextInput
-                  id="referrer_first_name"
-                  name="referrer_first_name"
-                  maxlength={MAX_SURVEY_ANSWER_LENGTH}
-                  autocomplete="off"
-                />
-              </Field>
-              <Field label="Last name" for="referrer_last_name">
-                <TextInput
-                  id="referrer_last_name"
-                  name="referrer_last_name"
-                  maxlength={MAX_SURVEY_ANSWER_LENGTH}
-                  autocomplete="off"
-                />
-              </Field>
-            </FieldRow>
-          </fieldset>
-          <p class="survey-note">
-            <strong>Note:</strong> We collect demographic data only to help us understand who is participating
-            in our movement. This information is used internally and never shared or sold.
-          </p>
-          <p class="survey-actions">
-            <Button type="submit">Submit</Button>
-            <Button type="submit" name="skip" value="1" variant="secondary">
-              Skip
-            </Button>
-          </p>
-        </form>
-      </Band>
+            <fieldset class="survey-referrer">
+              <legend>Person who referred you, if any (optional)</legend>
+              <FieldRow>
+                <Field label="First name" for="referrer_first_name">
+                  <TextInput
+                    id="referrer_first_name"
+                    name="referrer_first_name"
+                    maxlength={MAX_SURVEY_ANSWER_LENGTH}
+                    autocomplete="off"
+                  />
+                </Field>
+                <Field label="Last name" for="referrer_last_name">
+                  <TextInput
+                    id="referrer_last_name"
+                    name="referrer_last_name"
+                    maxlength={MAX_SURVEY_ANSWER_LENGTH}
+                    autocomplete="off"
+                  />
+                </Field>
+              </FieldRow>
+            </fieldset>
+            <p class="survey-note">
+              <strong>Note:</strong> We collect demographic data only to help us understand who is
+              participating in our movement. This information is used internally and never shared or sold.
+            </p>
+            <p class="survey-actions">
+              <Button type="submit">Submit</Button>
+              <Button type="submit" name="skip" value="1" variant="secondary">
+                Skip
+              </Button>
+            </p>
+          </form>
+        </Band>
+      </Fragment>
     ) : shown === "next" ? (
       <Fragment>
         <Band>
           <div class="lotty-intro end">
-            <ThanksDot />
+            <WavingDot />
             <div>
               <Heading level={1}>Contribution</Heading>
+              <p>Welcome to the community!</p>
               {pending && chapter && (
                 <p role="status">
                   An organizer needs to approve your request before you join {chapter.display_name}. We’ll be
@@ -283,12 +287,6 @@ const title = shown === "welcome" ? "Welcome" : shown === "next" ? "Next steps" 
         )}
         <Band>
           <Heading level={chapter ? 2 : 1}>Sortition USA membership</Heading>
-          <Heading level={chapter ? 3 : 2}>Why join?</Heading>
-          <ul class="dot-list">
-            {why.map((reason, i) => (
-              <li style={dotColor(i)}>{reason}</li>
-            ))}
-          </ul>
           {chapter && (
             <p>
               <strong>
@@ -296,6 +294,12 @@ const title = shown === "welcome" ? "Welcome" : shown === "next" ? "Next steps" 
               </strong>
             </p>
           )}
+          <Heading level={chapter ? 3 : 2}>Why join?</Heading>
+          <ul class="dot-list">
+            {why.map((reason, i) => (
+              <li style={dotColor(i)}>{reason}</li>
+            ))}
+          </ul>
         </Band>
         <Band ground="surface">
           <div class="lotty-intro end">
@@ -379,11 +383,7 @@ const title = shown === "welcome" ? "Welcome" : shown === "next" ? "Next steps" 
               </li>
               <li>
                 <fieldset>
-                  <legend>Agreement to mission and values</legend>
-                  <p>
-                    I agree to support Sortition USA's mission to engage, inform, and support people who share
-                    our vision of a better democracy.
-                  </p>
+                  <legend>Agreement to mission</legend>
                   <label class="choice">
                     <input
                       type="checkbox"
@@ -393,7 +393,10 @@ const title = shown === "welcome" ? "Welcome" : shown === "next" ? "Next steps" 
                       required
                       {...invalid("mission")}
                     />
-                    Agree
+                    <span>
+                      I agree to support Sortition USA's mission to engage, inform, and support people who
+                      share our vision of a better democracy.
+                    </span>
                   </label>
                   {errors.mission && (
                     <p class="field-error" id="mission-error">
@@ -455,7 +458,11 @@ const title = shown === "welcome" ? "Welcome" : shown === "next" ? "Next steps" 
   .choice {
     display: flex;
     gap: var(--space-2);
-    align-items: baseline;
+    align-items: flex-start;
+  }
+  /* The checkbox centered on the first line of what it says, however many lines follow. */
+  .choice input {
+    margin-block: calc((1lh - var(--control-check-size)) / 2) 0;
   }
 
   .survey-referrer {

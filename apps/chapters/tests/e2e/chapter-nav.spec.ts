@@ -15,9 +15,9 @@ test("the header says whose site it is, and offers each reader the pages they ca
 
   await loginAs(page, "admin@example.com");
   await page.goto("/");
-  await expect(header.locator("nav a")).toHaveText(["Members", "Admin"]);
+  await expect(header.locator("nav a")).toHaveText(["Members", "Settings"]);
 
-  for (const label of ["Members", "Admin"]) {
+  for (const label of ["Members", "Settings"]) {
     await header.locator(`nav a:has-text("${label}")`).click();
     await expect(page.locator("main h1")).toHaveText(label);
     await header.locator(".chapter-home").click();

@@ -385,11 +385,11 @@ check it and there is no key set to publish. It carries the person's id
 what they may do there, read through the capability table like any other
 permission (`packages/accounts/src/oidc/wikiAccess.ts`):
 
-| Capability               | Held by                                  | In the ID token                           |
-| ------------------------ | ---------------------------------------- | ----------------------------------------- |
-| `global.wiki.administer` | global `admin`                           | `wiki_groups`: `sysop`, `interface-admin` |
-| `global.wiki.edit`       | global `admin`, national `member`        | `wiki_groups`: `editor`                   |
-| `chapter.wiki.edit`      | a chapter's `admin` (and global `admin`) | `wiki_chapters`: its slug                 |
+| Capability               | Held by                                               | In the ID token                           |
+| ------------------------ | ----------------------------------------------------- | ----------------------------------------- |
+| `global.wiki.administer` | global `admin`                                        | `wiki_groups`: `sysop`, `interface-admin` |
+| `global.wiki.edit`       | global `admin`, national `member`                     | `wiki_groups`: `editor`                   |
+| `chapter.wiki.edit`      | a chapter's `admin` and `editor` (and global `admin`) | `wiki_chapters`: its slug                 |
 
 The wiki makes a login's groups exactly `wiki_groups`, synced as it signs in.
 So a change that takes a group away ends the person's wiki sessions there and
@@ -455,12 +455,12 @@ _and_, never _or_.
 Four roles, mapped to capabilities in
 `packages/accounts/src/rbac/capabilities.ts`:
 
-| Role          | Chapter-scoped capabilities                                                                                                                                                                                                                                                                        |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.name.edit`, `chapter.wiki.edit`                                   |
-| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, and `member`'s                                                                                                                                                                            |
-| `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, and `member`'s |
-| `member`      | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload` — and membership itself, which is what members-only visibility checks                                                                                                                                                |
+| Role          | Chapter-scoped capabilities                                                                                                                                                                                                                                                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.name.edit`                                                                                              |
+| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, and `member`'s                                                                                                                                                                                                                  |
+| `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `coordinator`'s, `chapter.wiki.edit`, and `member`'s |
+| `member`      | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload` — and membership itself, which is what members-only visibility checks                                                                                                                                                                                      |
 
 ### What no chapter role holds
 
@@ -794,7 +794,13 @@ Worker:
 
 Without the flag, the local environment (`DEPLOYMENT` "local", the top level
 of `wrangler.jsonc`, which nothing deploys) prints each link in the dev
-server's output instead of emailing it.
+server's output instead of emailing it. It also offers the testing banner's
+"view as" switcher on a chapter's pages (`lib/auth/devViewAs.ts`): a
+`dev_view_as` cookie the middleware reads, after alignment, to make the request
+logged out or a member, editor or admin of that chapter alone — the real
+account if one is signed in, else `dev-viewer@example.org`, created on first
+use. It holds for actions too, so it does what that role can. Anywhere but the
+local environment the cookie is ignored and the switcher isn't drawn.
 
 Nothing else varies by environment: the dev and test servers set the same
 cookies, with the same names and attributes, that a deployment does — over

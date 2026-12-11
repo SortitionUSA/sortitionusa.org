@@ -2,6 +2,8 @@ import { env } from "cloudflare:workers";
 import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
 import { getUserRoles } from "@sortitionusa/accounts/db/roles";
+import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
+import { DEV_VIEW_AS_COOKIE, DEV_VIEWER_EMAIL, readDevView, viewAs } from "./lib/auth/devViewAs";
 import { loadSession } from "@sortitionusa/accounts/auth/session";
 import { isServableHost, resolveTenant, tenantSlug } from "./lib/tenant/resolve";
 import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
@@ -150,6 +152,15 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
       returnTo: `${url.pathname}${url.search}`,
     });
     if (location) return context.redirect(location, 302);
+  }
+
+  // Local development only: see the chapter as the testing banner's switcher picked
+  // (lib/auth/devViewAs.ts). After alignment, which must see the real session.
+  const devView = env.DEPLOYMENT === "local" ? readDevView(cookies.get(DEV_VIEW_AS_COOKIE)?.value) : null;
+  if (devView) {
+    const viewer =
+      locals.user ?? (devView === "logged-out" ? null : await findOrCreateUser(db, DEV_VIEWER_EMAIL));
+    Object.assign(locals, viewAs(devView, viewer, tenant.chapter.id));
   }
 
   // Default-deny: on a members-only chapter every page is closed to a

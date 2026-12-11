@@ -2,7 +2,7 @@
 /**
  * The HTML document every page is, in either style: the skin's stylesheet and
  * the base element styles, and (while skins are being tested) the testing
- * banner. `style` sets custom properties on <html> — a page's own accent, say —
+ * banner, with any development tools the page puts in its `dev` slot. `style` sets custom properties on <html> — a page's own accent, say —
  * as an attribute, because a strict style-src refuses an inline <style>.
  */
 import "../styles/base.css";
@@ -25,7 +25,13 @@ const { title, skin, style, icon, skinTester = true, skinPicker = true, skinGall
     <slot name="head" />
   </head>
   <body>
-    {skinTester && <SkinTester skin={skin} gallery={skinGallery} />}
+    {
+      skinTester && (
+        <SkinTester skin={skin} gallery={skinGallery}>
+          <slot name="dev" />
+        </SkinTester>
+      )
+    }
     <slot />
   </body>
 </html>

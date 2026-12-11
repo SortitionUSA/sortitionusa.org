@@ -24,6 +24,7 @@ const footerless = !Astro.slots.has("footer");
 
 <Document {...document}>
   <slot name="head" slot="head" />
+  <slot name="dev" slot="dev" />
   <div class:list={["page", { bands, footerless }]}>
     <svg class="wave-shapes" aria-hidden="true" focusable="false">
       <clipPath id="wave-above" clipPathUnits="objectBoundingBox">

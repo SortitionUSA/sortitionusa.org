@@ -61,7 +61,7 @@ test("an anonymous visitor to a chapter gets its public page and no way into the
 
   await page.goto("/");
   await expect(page.locator("h1")).toHaveText("DC Chapter");
-  for (const label of ["Members", "Admin"]) {
+  for (const label of ["Members", "Settings"]) {
     await expect(page.locator(`header.site-header a:has-text("${label}")`)).toHaveCount(0);
   }
   await expect(page).toHaveTitle("DC Chapter · Sortition USA");

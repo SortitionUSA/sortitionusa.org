@@ -268,7 +268,13 @@ const ALL_CHAPTER_CAPABILITIES = [
 const CHAPTER_ROLES = {
   admin: [...ALL_CHAPTER_CAPABILITIES, ...BELONGING],
   coordinator: [...EVENT_MANAGEMENT, ...BELONGING],
-  editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS, ...BELONGING],
+  editor: [
+    ...PUBLIC_PAGE_EDITING,
+    ...CHAPTER_SETTINGS,
+    ...EVENT_MANAGEMENT,
+    ...WIKI_SECTION_EDITING,
+    ...BELONGING,
+  ],
   // `member` administers nothing in its own chapter. Belonging is what it
   // records — what opens a members-only chapter (hasChapterAccess).
   member: [...BELONGING],

@@ -3,6 +3,7 @@ import "../theme/global.css";
 import Page from "@sortitionusa/astro/layouts/website/Page.astro";
 import SiteHeader from "../theme/components/SiteHeader.astro";
 import SiteFooter from "../theme/components/SiteFooter.astro";
+import DevViewAs from "../theme/components/DevViewAs.astro";
 import { chapterDocumentProps } from "./document";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 
@@ -23,6 +24,7 @@ const document = chapterDocumentProps([title, chapter.display_name].filter(Boole
 ---
 
 <Page {...document} bands={bands}>
+  <DevViewAs slot="dev" />
   <SiteHeader slot="header" chapter={chapter} />
   <slot />
   <SiteFooter slot="footer" chapter={chapter} />

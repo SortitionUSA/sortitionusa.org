@@ -70,12 +70,28 @@ describe("can", () => {
     expect(can(admin, "chapter.events.calendar.edit", { chapterId: "c1" })).toBe(true);
   });
 
-  it("restricts an editor to the page and its settings", () => {
+  it("lets an editor run everything but the chapter's people and its name", () => {
+    const here = { chapterId: "c1" };
     const roles = [role({ chapter_id: "c1", role: "editor" })];
-    expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(true);
-    expect(can(roles, "chapter.visibility.edit", { chapterId: "c1" })).toBe(true);
-    expect(can(roles, "chapter.events.create", { chapterId: "c1" })).toBe(false);
-    expect(can(roles, "chapter.events.calendar.edit", { chapterId: "c1" })).toBe(false);
+    for (const capability of [
+      "chapter.content.edit",
+      "chapter.resources.edit",
+      "chapter.visibility.edit",
+      "chapter.events.create",
+      "chapter.events.calendar.edit",
+      "chapter.wiki.edit",
+    ] as const) {
+      expect(can(roles, capability, here)).toBe(true);
+    }
+    for (const capability of [
+      "chapter.name.edit",
+      "chapter.roles.grant",
+      "chapter.roles.revoke",
+      "chapter.emails.view",
+      "chapter.membership.requests.decide",
+    ] as const) {
+      expect(can(roles, capability, here)).toBe(false);
+    }
   });
 
   it("shows a chapter's members to its members, those who let themselves be listed, and to no one else", () => {
@@ -145,12 +161,12 @@ describe("can", () => {
   it("supports a user holding multiple roles across chapters", () => {
     const roles = [
       role({ chapter_id: "c1", role: "coordinator" }),
-      role({ chapter_id: "c2", role: "editor" }),
+      role({ chapter_id: "c2", role: "admin" }),
     ];
     expect(can(roles, "chapter.events.create", { chapterId: "c1" })).toBe(true);
     expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(false);
-    expect(can(roles, "chapter.content.edit", { chapterId: "c2" })).toBe(true);
-    expect(can(roles, "chapter.events.create", { chapterId: "c2" })).toBe(false);
+    expect(can(roles, "chapter.roles.grant", { chapterId: "c2" })).toBe(true);
+    expect(can(roles, "chapter.roles.grant", { chapterId: "c1" })).toBe(false);
   });
 });
 
@@ -194,16 +210,16 @@ describe("can, given several capabilities at once", () => {
     expect(can(roles, ["chapter.content.edit", "chapter.roles.grant"], { chapterId: "c1" })).toBe(false);
   });
 
-  it("adds up capabilities across two roles on the same chapter", () => {
+  it("adds up capabilities across two roles", () => {
     // Nobody with only one of these roles satisfies the pair; someone holding
     // both does, because the check is over the grants, not over a single role.
     const editor = [role({ chapter_id: "c1", role: "editor" })];
-    const coordinator = [role({ id: "r2", chapter_id: "c1", role: "coordinator" })];
-    const both = [...editor, ...coordinator];
-    const pair = ["chapter.content.edit", "chapter.events.create"] as const;
+    const national = [role({ id: "r2", chapter_id: null, role: "member" })];
+    const both = [...editor, ...national];
+    const pair = ["chapter.content.edit", "global.wiki.edit"] as const;
 
     expect(can(editor, pair, { chapterId: "c1" })).toBe(false);
-    expect(can(coordinator, pair, { chapterId: "c1" })).toBe(false);
+    expect(can(national, pair, { chapterId: "c1" })).toBe(false);
     expect(can(both, pair, { chapterId: "c1" })).toBe(true);
   });
 

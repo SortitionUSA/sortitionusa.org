@@ -17,7 +17,7 @@ import { ROOT_DOMAIN, WEBSITE_ORIGIN, chapterContext, fetchAsTenant, loginAs } f
 // is detected by magic number alone (src/lib/r2/imageType.ts).
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-test("Admin renders each section as it was just saved", async ({ browser }) => {
+test("Settings renders each section as it was just saved", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");

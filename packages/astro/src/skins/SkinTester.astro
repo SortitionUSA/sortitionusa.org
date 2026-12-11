@@ -32,6 +32,7 @@ const { skin: defaultSkin, gallery } = Astro.props;
     <button type="button" id="skin-edit">Copy and edit</button>
     <button type="button" id="skin-new">New skin</button>
     {gallery && <a href={gallery}>All skins</a>}
+    <slot />
   </div>
 
   <form id="skin-editor" hidden>

@@ -96,7 +96,7 @@ edge:
      handful in `ANONYMOUS_CHAPTER_PAGES`
      ([`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts)),
      which are the ways a visitor stops being anonymous — `/login`,
-     `/signup`, `/signup/pending`, `/tenant-unavailable`. Requests that
+     `/signup`, `/tenant-unavailable`. Requests that
      aren't pages (`/api/`, `/media/`, `/_actions/`, `/_astro/`, `/_image`)
      answer for themselves and are left alone.
 

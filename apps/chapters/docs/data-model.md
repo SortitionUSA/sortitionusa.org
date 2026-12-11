@@ -130,7 +130,9 @@ a member, and never shown publicly. `/join` fills the public name from them
 unless the account already has one.
 
 `bio` is a short bio the person writes on `/account`, plain text, for a page
-that introduces them; empty until they do.
+that introduces them; empty until they do. Where a `people` row links to the
+account, the website's leadership page shows this bio in place of the row's
+own, once it is set (read when the site is built).
 
 `photo_key` is the account's photo in the people-media bucket, or null: an
 upload from `/account` (`users/…`), or the leadership page's photo of a person

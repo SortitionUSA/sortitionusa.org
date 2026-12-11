@@ -46,7 +46,7 @@ if (Astro.request.method === "POST") {
     problem = NOT_A_PERSON;
   } else {
     subscribeAddressLater(Astro.locals.cfContext, env, email.toLowerCase());
-    return Astro.redirect("/subscribe?sent#newsletter", 303);
+    return Astro.redirect("/subscribe?sent", 303);
   }
   Astro.response.status = 400;
 }
@@ -61,7 +61,7 @@ const latest = await latestPosts();
     <ThanksIntro sent={sent} dot="newspaper" end={false}>
       <Heading level={2} id="newsletter">Newsletter</Heading>
       <p>Stay connected with the movement.</p>
-      <form method="post" action="/subscribe#newsletter" class="subscribe-form" novalidate>
+      <form method="post" action="/subscribe" class="subscribe-form" novalidate>
         {problem && <FormError>{problem}</FormError>}
         <FieldRow>
           <Field label="Email" for="email" hideLabel>

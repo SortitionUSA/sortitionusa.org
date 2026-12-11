@@ -52,6 +52,12 @@
  * apps/chapters' src/lib/events/googleCalendar.ts). Scoped to that exact host rather than
  * widened generally, the same way form-action is widened only to our own
  * hosts and no further.
+ *
+ * `script` is the one widening of script-src, and only the main website's
+ * /join passes it: Cloudflare Turnstile, whose script and frame check that a
+ * person, not a bot, is joining, since joining makes an account before any
+ * address is proven. One exact host, on the one page a stranger's form makes
+ * an account from; every other page keeps script-src 'self' alone.
  */
 const DEV_STYLE_SOURCE = import.meta.env.DEV ? " 'unsafe-inline'" : "";
 
@@ -64,12 +70,14 @@ export interface SecurityHeaderSources {
   frame?: string;
   /** Another origin a page's script may fetch from, if any. */
   connect?: string;
+  /** Another origin a page may load script from, if any (see `script` above). */
+  script?: string;
 }
 
 function contentSecurityPolicy(sources: SecurityHeaderSources): string {
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    `script-src 'self'${sources.script ? ` ${sources.script}` : ""}`,
     `style-src 'self' https://fonts.googleapis.com${DEV_STYLE_SOURCE}`,
     "style-src-attr 'unsafe-inline'",
     `img-src 'self'${sources.images ? ` ${sources.images}` : ""}`,

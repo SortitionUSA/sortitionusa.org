@@ -19,8 +19,8 @@ import {
 import { createSessionRecord } from "@sortitionusa/accounts/db/sessions";
 import { createMembershipRequest, listPendingMembershipRequests } from "@sortitionusa/accounts/db/membership";
 import { setUserDisplayName } from "@sortitionusa/accounts/db/users";
-import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
-import { requestMagicLink, verifyMagicLink } from "../../src/lib/auth/magicLink";
+import { createMagicLinkToken } from "@sortitionusa/accounts/db/magicLinks";
+import { requestMagicLink, verifyMagicLink } from "@sortitionusa/accounts/auth/magicLink";
 import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 import { hasChapterAccess, isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { joinAsMember, joinableChapter } from "@sortitionusa/accounts/accounts/join";

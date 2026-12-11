@@ -19,8 +19,6 @@ const PAGES = [
   "/privacy-policy",
   "/contact",
   "/invite",
-  "/members/connect",
-  "/members/calendar",
   "/members/resources",
   "/members/governance",
   "/skins",
@@ -91,7 +89,7 @@ test("/chapters shows a chapter saved after the build", async ({ page }) => {
 // The account pages sign in on the accounts host, which this suite doesn't run: apps/chapters'
 // e2e suite runs both and signs in through them. Here, only that someone signed out is sent there,
 // and that the action routes behind them read as absent.
-for (const path of ["/admin", "/admin/roles", "/admin/members", "/join"]) {
+for (const path of ["/admin", "/admin/roles", "/admin/members", "/admin/teams"]) {
   test(`${path} sends someone signed out to sign in`, async ({ request }) => {
     const response = await request.get(path, { headers: { accept: "text/html" }, maxRedirects: 0 });
     expect(response.status()).toBe(302);
@@ -101,6 +99,19 @@ for (const path of ["/admin", "/admin/roles", "/admin/members", "/join"]) {
     expect(location.searchParams.get("return")).toBe(path);
   });
 }
+
+// Joining is for someone signed out too, and the members' home sends anyone who isn't a member to it.
+test("/join asks someone signed out to sign up", async ({ page }) => {
+  await page.goto("/join");
+  await expect(page.getByRole("heading", { name: "Sign up" })).toBeVisible();
+  await expect(page.getByLabel("Email (required)")).toBeVisible();
+});
+
+test("/members sends someone signed out to /join", async ({ request }) => {
+  const response = await request.get("/members", { headers: { accept: "text/html" }, maxRedirects: 0 });
+  expect(response.status()).toBe(302);
+  expect(new URL(response.headers().location!, "https://x").pathname).toBe("/join");
+});
 
 test("the actions read as absent to someone signed out", async ({ request }) => {
   const response = await request.post("/_actions/globalAdmin.reactivateChapter", { maxRedirects: 0 });

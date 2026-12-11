@@ -21,6 +21,10 @@ import { dotColor, dotIndexOf, initialsOf } from "./portrait";
  * of the photo shows, as an object-position value. `size` is "large" for a
  * portrait that stands on its own, "small" for a name in a list, or "inline",
  * scaled to the text it sits in.
+ *
+ * `silhouette` is for someone's own picture of themselves, their account's: with no photo it
+ * draws a Lotty Dot's white silhouette rather than their initials, which are for telling
+ * people apart in a list.
  */
 interface Props {
   name?: string | null;
@@ -28,16 +32,22 @@ interface Props {
   crop?: string | null;
   index?: number;
   size?: "large" | "small" | "inline";
+  silhouette?: boolean;
   class?: string;
 }
 
-const { name, photo, crop, index, size = "large", class: className } = Astro.props;
+const { name, photo, crop, index, size = "large", silhouette = false, class: className } = Astro.props;
 const initials = name ? initialsOf(name) : "";
 const dot = dotColor(index ?? dotIndexOf(name ?? ""));
 const hasSlot = Astro.slots.has("default");
 ---
 
-<span class:list={["portrait", size, className]} style={dot} aria-hidden="true">
+<span
+  class:list={["portrait", size, className]}
+  style={dot}
+  aria-hidden="true"
+  data-silhouette={silhouette ? "" : undefined}
+>
   {
     photo ? (
       <img
@@ -49,6 +59,20 @@ const hasSlot = Astro.slots.has("default");
       />
     ) : hasSlot ? (
       <slot />
+    ) : silhouette ? (
+      <svg class="silhouette" viewBox="0 0 24 24" focusable="false">
+        <path
+          class="limbs"
+          d="M6.4 12 C5 13.2 5 14.8 6.2 15.6 M17.6 12 C19 13.2 19 14.8 17.8 15.6 M10.6 16.2 L10.1 20.2 M13.4 16.2 L13.9 20.2"
+        />
+        <circle cx="12" cy="10.5" r="6" />
+        <circle cx="6.2" cy="15.6" r="0.95" />
+        <circle cx="17.8" cy="15.6" r="0.95" />
+        <circle cx="10.1" cy="20.2" r="1.1" />
+        <circle cx="13.9" cy="20.2" r="1.1" />
+        <circle class="eye" cx="10.4" cy="9.4" r="0.85" />
+        <circle class="eye" cx="13.6" cy="9.4" r="0.85" />
+      </svg>
     ) : initials ? (
       <span class="initials" data-initials={initials} />
     ) : (
@@ -105,6 +129,22 @@ const hasSlot = Astro.slots.has("default");
     width: 58%;
     height: 58%;
     fill: currentColor;
+  }
+
+  /* A Lotty Dot in white on the dot, its eyes the dot's color showing through. Larger than the
+     figure, since its arms and feet reach to the edge of the box the dot sits in. */
+  .portrait > .silhouette {
+    width: 86%;
+    height: 86%;
+  }
+  .silhouette .limbs {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.1;
+    stroke-linecap: round;
+  }
+  .silhouette .eye {
+    fill: var(--dot);
   }
 
   /* Sized on the element, not its ::before, so its line is the letters' own and not the

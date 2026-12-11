@@ -130,45 +130,47 @@ user's token from that user's inbox.
 
 ## Signing up
 
-Joining is two steps, because the first takes only an email address.
+Joining is the main website's `/join` (its README, "Joining"), one form that
+makes a member: first and last name, an address, and agreement to the mission
+and the Code of Conduct. A chapter's `/signup` and the accounts host's
+redirect there, carrying the chapter if it can be joined; a sign-up naming a
+chapter that can't be joined is refused (404), never turned into a national
+one.
 
-1. **Signing up** (`/signup`) mails a `signup` magic link carrying the chapter
-   the visitor started from, or none. Redeeming it proves the address: it makes
-   the account if there is none and signs the person in, and nothing more —
-   they are not yet a member of anything, and are sent to `/join`, on the main
-   website, which signs them in there through the handoff below. A sign-up
-   naming a chapter that can't be joined is refused, never turned into a
-   national one.
-2. **Becoming a member** (the main website's `/join`, its
-   `account.becomeMember` action) asks for
-   their first and last name, which are required, and a public name
-   (`display_name`), filled from them as they type unless they write their own.
-   It then grants a national `member` (below) and, for the chapter carried
-   along if it can still be joined (`packages/accounts/src/accounts/join.ts`), either:
-   - `requires_approval = 0` → the chapter's `member` role too, or
-   - `requires_approval = 1` → a row in `membership_requests`; joining Sortition
-     USA isn't the chapter's to approve, so they are a national member either
-     way. A chapter admin approves it from `/members`, which grants `member`.
+- **Signed in**, the person's account is made a member.
+- **Signed out**, nobody has proven the address, so no session is made from
+  it. An address with no account (`createUserIfNew`, one `INSERT`, so no read
+  can race it) is made a member with the names typed and mailed a `login` link
+  back to the website's `/members`; until they follow it they are a member who
+  isn't signed in anywhere. An address that already has an account changes
+  nothing and is mailed a `login` link back to `/join`, to finish joining
+  signed in. A blocked address is sent nothing, as the sign-in form treats it.
+  Turnstile checks a person sent the form.
 
-   A chapter that closed in between is left out, and they join Sortition USA
-   alone. Then they are handed to the chapter signed in, by a handoff minted
-   there and then (`packages/accounts/src/auth/chapterHandoff.ts`) — alignment alone would miss a
-   role given in the same second the chapter last looked — or sent to its
-   public `/signup/pending` page, or, with no chapter, welcomed on `/join`
-   itself.
+Becoming a member grants a national `member` (below) and, for the chapter
+carried along if it can still be joined
+(`packages/accounts/src/accounts/join.ts`), either:
 
-Anyone signed in who isn't a member yet — someone who confirmed an address and
-left — is sent to the website's `/join` by the accounts host's root, so a later
-login picks up where they stopped.
+- `requires_approval = 0` → the chapter's `member` role too, or
+- `requires_approval = 1` → a row in `membership_requests`; joining Sortition
+  USA isn't the chapter's to approve, so they are a national member either
+  way. A chapter admin approves it from `/members`, which grants `member`.
+
+Magic links are issued by `packages/accounts/src/auth/magicLink.ts`, which
+both apps call: chapters' `/api/auth/magic-link` for the sign-in form, the
+website's `/join` for the links above. A `signup` link mailed before joining
+moved to the website still redeems: it makes the account and signs it in, and
+the accounts host's root sends someone signed in who isn't a member yet to
+`/join`.
 
 **The mailing list.** The Squarespace site's contacts are the mailing list, and
 chapters keeps each person's contact up to date (`packages/accounts/src/squarespace/contacts.ts`),
 after the response, so a Squarespace outage never holds up signing up or
 joining:
 
-- Confirming a sign-up makes the contact, with no names yet and
-  `acceptsMarketing` as the form's "Send me news" box was left. Squarespace documents the names as required; they are sent empty on the strength of its own home-page form making contacts from an address alone, which no test against the real API has confirmed yet — a refusal shows in production's log. The contact's id is kept on `users.squarespace_contact_id`.
-- Becoming a member patches the first and last name in.
+- Joining makes the contact, named, with `acceptsMarketing` as the form's
+  "Sign up for news and updates" box was left; so does confirming a `signup`
+  link still in flight, with no names yet. Squarespace documents the names as required; they are sent empty on the strength of its own home-page form making contacts from an address alone, which no test against the real API has confirmed yet — a refusal shows in production's log. The contact's id is kept on `users.squarespace_contact_id`.
 - An address Squarespace already has (409) — from the home page's form, say —
   is found with a search and adopted. Patching it sends only names chapters
   has, and consent only to give it, never to take back one given elsewhere.

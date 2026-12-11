@@ -1,4 +1,5 @@
 ---
+import { MEETING } from "../lib/calendar";
 import Base from "../layouts/Base.astro";
 import ChapterDirectory from "../components/ChapterDirectory.astro";
 import { env } from "cloudflare:workers";
@@ -50,8 +51,6 @@ const deactivated = admin
   ? (await listChapters(env.DB, { includeRemoved: true })).filter((row) => row.status !== "active")
   : [];
 const rootDomain = env.ROOT_DOMAIN;
-
-const MEETING = "https://calendly.com/leonorasc/meeting";
 
 // A chapter's Sponsor button comes back here, to the sponsorship section, naming the chapter
 // (?sponsor=<name>), so the chapter levels' gifts go to it. A local partner, its own

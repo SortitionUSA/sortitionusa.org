@@ -50,7 +50,7 @@ const shown = pending ? { email: "", person: { name: null, photo: null } } : acc
       data-pending={pending ? "" : undefined}
     >
       <Fragment slot="trigger">
-        <Portrait {...shown.person} size="small" />
+        <Portrait {...shown.person} size="small" silhouette />
         <span class="visually-hidden">Your account menu</span>
       </Fragment>
       <div class="account-who">

@@ -111,8 +111,9 @@ mid-render.
 ### `users`
 
 `id`, unique `email`, `display_name`, `first_name`, `last_name`, `photo_key`,
-`show_on_about`, `created_at`, `last_login_at`. No password. Rows are created on demand (`findOrCreateUser`)
-when someone confirms a sign-up or is granted a role by email.
+`show_on_about`, `bio`, `created_at`, `last_login_at`. No password. Rows are created on demand:
+when someone joins on the main website's `/join` (`createUserIfNew`, for an address nobody has),
+confirms a sign-up, or is granted a role by email (`findOrCreateUser`).
 
 `display_name` — the "public name" in the interface — is the only part of a
 user that may be shown publicly, and only the user themselves sets it, on
@@ -126,7 +127,10 @@ on the leadership page. `displayNameOf` names the account by it while
 
 `first_name` and `last_name` are required on `/join`, where the person becomes
 a member, and never shown publicly. `/join` fills the public name from them
-unless the person writes another.
+unless the account already has one.
+
+`bio` is a short bio the person writes on `/account`, plain text, for a page
+that introduces them; empty until they do.
 
 `photo_key` is the account's photo in the people-media bucket, or null: an
 upload from `/account` (`users/…`), or the leadership page's photo of a person
@@ -139,6 +143,21 @@ members, on each chapter's `/members`, so it is "Show me in my chapter's list
 of members" on `/account`. One who isn't is counted beneath the list instead.
 It is 1 until they untick it: opt-out. It governs that list alone: whoever
 holds `chapter.members.view` sees everyone, and a chair is still named.
+
+### `teams` and `user_teams`
+
+The national volunteer teams (migration 0032 names them; the global admin
+writes each `description` on the main website's `/admin/teams`), and who has
+offered to help on which, from "Volunteer" on `/account`, replaced as a whole
+on each save (`setUserTeams`).
+
+### `member_surveys`
+
+The optional questionnaire on `/join`'s second step, one row per account, each
+answer NULL when left blank. Someone who joins signed out answers it before
+they can sign in, so joining makes their row with a one-time token, stored as
+its SHA-256 (`token_hash`), good for an hour and consumed by a conditional
+`UPDATE` (`packages/accounts/src/db/memberSurveys.ts`).
 
 ### `chapter_photos`
 

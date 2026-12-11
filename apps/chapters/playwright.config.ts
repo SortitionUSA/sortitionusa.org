@@ -43,7 +43,7 @@ const SETUP_AND_SERVE = [
 const WEBSITE_SETUP_AND_SERVE = [
   "npm run db:migrate:local",
   "npm run build",
-  "npx wrangler dev --port 8789 --local --local-protocol https --persist-to ../chapters/.wrangler/state --var ROOT_DOMAIN:sortitionusa.test --var CHAPTER_ORIGIN:https://{slug}.sortitionusa.test:8787",
+  "npx wrangler dev --port 8789 --local --local-protocol https --persist-to ../chapters/.wrangler/state --var ENABLE_DEV_TENANT_HEADER:true --var ROOT_DOMAIN:sortitionusa.test --var CHAPTER_ORIGIN:https://{slug}.sortitionusa.test:8787",
 ].join(" && ");
 
 export default defineConfig({

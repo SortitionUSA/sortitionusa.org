@@ -4,35 +4,41 @@ import {
   SESSION_COOKIE,
   WEBSITE_ORIGIN,
   chapterContext,
-  confirmSignup,
+  cookiesOn,
+  followSignInLink,
   originFor,
   signupAs,
-  cookiesOn,
+  submitSignup,
 } from "./helpers";
 
-test("signup on a chapter that doesn't require approval grants member access immediately", async ({
+test("signup on a chapter that doesn't require approval makes a member of it at once", async ({
   browser,
 }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
-  // Joining finishes on the accounts host and sends the new member back to the
-  // chapter, which signs them in by aligning.
+  // Joining is the website's /join; the emailed link signs them in there, and the chapter signs
+  // them in by aligning as soon as it is opened.
   await signupAs(page, "new-dc-member@example.com");
-  await expect(page).toHaveURL(`${originFor("dc")}/`);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
+  await page.goto("/members");
+  await expect(page).toHaveURL(`${originFor("dc")}/members`);
   expect((await cookiesOn(context, "dc")).filter((c) => c.name === SESSION_COOKIE)).toHaveLength(1);
 
   await context.close();
 });
 
-test("signup on a chapter that requires approval lands on the pending page", async ({ browser }) => {
+test("signup on a chapter that requires approval says an organizer will approve it", async ({ browser }) => {
   const context = await chapterContext(browser, "sf");
   const page = await context.newPage();
 
-  // No role yet, so there's no session to hand over — just the chapter's
-  // public "pending" page.
-  await signupAs(page, "new-sf-member@example.com");
-  await expect(page).toHaveURL(`${originFor("sf")}/signup/pending`);
+  await submitSignup(page, "new-sf-member@example.com");
+  await expect(page).toHaveURL(/step=welcome/);
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page).toHaveURL(/step=next/);
+  await expect(page.getByRole("status").first()).toContainText("An organizer needs to approve your request");
+  // In a chapter already, if not yet approved: not offered another.
+  await expect(page.getByRole("heading", { name: "Join a chapter" })).toHaveCount(0);
 
   await context.close();
 });
@@ -47,77 +53,91 @@ test("signup is not available when a chapter isn't accepting members", async ({ 
   await context.close();
 });
 
-test("joining Sortition USA alone welcomes a member, who can join a chapter later", async ({ browser }) => {
-  const context = await chapterContext(browser, "accounts");
-  const page = await context.newPage();
-
-  // No chapter named: the sign-up is national, and with nowhere to hand them
-  // on to, it ends on the website's /join, which greets a member.
-  await signupAs(page, "new-national-member@example.com");
-  await expect(page).toHaveURL(new RegExp(`^${WEBSITE_ORIGIN}/join`));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to Sortition USA");
-
-  // A chapter's sign-up is still offered to them: signed in already, they go
-  // straight to /join for it.
-  await page.goto(`${originFor("dc")}/signup`);
-  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/join?chapter=dc`);
-  await page.click('button[type="submit"]:not(.site-header *)');
-  await expect(page).toHaveURL(`${originFor("dc")}/`);
-  // Signed in there, though dc had already looked and found them no member.
-  expect((await cookiesOn(context, "dc")).filter((c) => c.name === SESSION_COOKIE)).toHaveLength(1);
-
-  await context.close();
-});
-
-test("confirming an address makes no member: /join asks for names, and a public name follows them", async ({
+test("joining Sortition USA alone ends on next steps, and a chapter can be joined later", async ({
   browser,
 }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
 
-  await confirmSignup(page, "confirmed-not-joined@example.com");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Become a member of Sortition USA");
+  // No chapter named: the accounts host's /signup leads to the website's /join.
+  await submitSignup(page, "new-national-member@example.com");
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.getByRole("heading", { name: "Join a chapter" })).toBeVisible();
+  // Not signed in until the emailed link is followed.
+  await expect(page.getByRole("status")).toContainText("Check your email for a link to log in.");
+  await followSignInLink(page, "new-national-member@example.com");
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
 
-  // Leaving now leaves them signed in but no member: the root sends them back.
-  await page.goto(`${GLOBAL_ORIGIN}/`);
-  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/join`);
+  // A chapter's sign-up is still offered to them: signed in, their address is their account's.
+  await page.goto(`${originFor("dc")}/signup`);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/join?chapter=dc`);
+  await expect(page.locator("#email")).toHaveValue("new-national-member@example.com");
+  await expect(page.locator("#firstName")).toHaveValue("Sam");
+  await page.check('input[name="mission"]');
+  await page.check('input[name="conduct"]');
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/step=welcome/);
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.getByText("You’re now signed in")).toBeVisible();
 
-  await page.fill("#firstName", "Robin");
-  await page.fill("#lastName", "Sample");
-  await expect(page.locator("#displayName")).toHaveValue("Robin Sample");
-  // Written over, it stops following.
-  await page.fill("#displayName", "Rob");
-  await page.fill("#lastName", "Example");
-  await expect(page.locator("#displayName")).toHaveValue("Rob");
-
-  await page.click('button[type="submit"]:not(.site-header *)');
-  await expect(page).toHaveURL(new RegExp(`^${WEBSITE_ORIGIN}/join`));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to Sortition USA");
-
-  await page.goto(`${GLOBAL_ORIGIN}/account`);
-  await expect(page.locator("#firstName")).toHaveValue("Robin");
-  await expect(page.locator("#lastName")).toHaveValue("Example");
-  await expect(page.locator("#displayName")).toHaveValue("Rob");
+  await page.goto(`${originFor("dc")}/members`);
+  await expect(page).toHaveURL(`${originFor("dc")}/members`);
 
   await context.close();
 });
 
-test("a /join that fails keeps the chapter it was for, and says why", async ({ browser }) => {
+test("an address that already has an account changes nothing, and is mailed a link to log in", async ({
+  browser,
+}) => {
+  const owner = await chapterContext(browser, "accounts");
+  await signupAs(await owner.newPage(), "taken@example.com");
+
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+  await submitSignup(page, "taken@example.com", "/signup", { firstName: "Not", lastName: "Them" });
+  // No questionnaire to answer as someone else's account.
+  await expect(page).toHaveURL(/step=next/);
+
+  const ownerPage = await owner.newPage();
+  await ownerPage.goto(`${GLOBAL_ORIGIN}/account`);
+  await expect(ownerPage.locator("#firstName")).toHaveValue("Sam");
+  await expect(ownerPage.locator("#lastName")).toHaveValue("Signup");
+
+  await owner.close();
+  await context.close();
+});
+
+test("a sign-up that fails keeps the chapter it was for, and says why", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
-  await confirmSignup(page, "join-fails@example.com");
-  // Blank once trimmed: past the browser's `required`, refused by the action.
-  await page.fill("#firstName", "   ");
-  await page.fill("#lastName", "Example");
-  await page.click('button[type="submit"]:not(.site-header *)');
-
-  await expect(page.getByRole("alert")).toHaveText("Enter your first name.");
-  await expect(page.locator('input[name="chapter"]')).toHaveValue("dc");
+  // Blank once trimmed: past the browser's `required`, refused by the page.
+  await submitSignup(page, "join-fails@example.com", "/signup", { firstName: "   " });
+  await expect(page.getByRole("alert")).toHaveText("Check the fields marked below.");
+  await expect(page.locator("#firstName-error")).toContainText("This is required.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("DC Chapter membership");
 
   await page.fill("#firstName", "Jo");
-  await page.click('button[type="submit"]:not(.site-header *)');
-  await expect(page).toHaveURL(`${originFor("dc")}/`);
+  await page.check('input[name="mission"]');
+  await page.check('input[name="conduct"]');
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/step=welcome/);
+  await expect(page).toHaveURL(/chapter=dc/);
+
+  await context.close();
+});
+
+test("the questionnaire is kept for a new member who answers it", async ({ browser }) => {
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+
+  await submitSignup(page, "answers@example.com");
+  await page.fill("#location", "Tucson");
+  await page.getByRole("button", { name: "Submit" }).click();
+  await expect(page).toHaveURL(/step=next/);
+  // Answered once: the token is spent, and the page doesn't ask again.
+  await page.goto(`${WEBSITE_ORIGIN}/join?step=welcome`);
+  await expect(page).toHaveURL(/step=next/);
 
   await context.close();
 });

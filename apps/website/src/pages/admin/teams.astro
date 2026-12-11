@@ -1,0 +1,78 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import Admin from "../../layouts/Admin.astro";
+import { refuseUnless } from "../../lib/signedIn";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { MAX_TEAM_DESCRIPTION_LENGTH, listTeams } from "@sortitionusa/accounts/db/teams";
+
+export const prerender = false;
+
+// The national volunteer teams members offer to help on from /account, each with what it says it is
+// for there. Which teams there are is the schema's (migration 0032); only the words are edited here.
+const refused = refuseUnless(Astro, (roles) => can(roles, "global.teams.describe"));
+if (refused) return refused;
+
+const result = Astro.getActionResult(actions.globalAdmin.describeTeam);
+// Answered with a fresh load, so the description shown is the one saved (apps/chapters' CLAUDE.md,
+// "A page that handles an action must not render the locals snapshot").
+if (result && !result.error) return Astro.redirect("/admin/teams?saved=1", 303);
+const saved = Astro.url.searchParams.has("saved");
+
+const teams = await listTeams(env.DB);
+---
+
+<Admin title="Teams">
+  <Heading level={1}>Teams</Heading>
+
+  {result?.error && <FormError>{result.error.message}</FormError>}
+  {saved && <p role="status">Saved.</p>}
+
+  <div class="teams">
+    {
+      teams.map((team) => (
+        <Card>
+          <form method="POST" action={actions.globalAdmin.describeTeam} class="team-form">
+            <input type="hidden" name="team" value={team.id} />
+            <Field label={team.name} for={`description-${team.id}`}>
+              <TextArea
+                id={`description-${team.id}`}
+                name="description"
+                value={team.description}
+                rows={3}
+                maxlength={MAX_TEAM_DESCRIPTION_LENGTH}
+              />
+            </Field>
+            <Button type="submit" variant="secondary">
+              Save
+            </Button>
+          </form>
+        </Card>
+      ))
+    }
+  </div>
+</Admin>
+
+<style>
+  .teams {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .team-form {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-2);
+  }
+  .team-form :global(.field-group) {
+    align-self: stretch;
+  }
+</style>

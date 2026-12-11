@@ -113,9 +113,9 @@ function chapterSite(slug: string): string {
  */
 export const ACCOUNTS_SUBDOMAIN = "accounts";
 
-/** Joining Sortition USA, without a chapter: the sign-up on the accounts host. */
+/** Joining Sortition USA, without a chapter: this site's /join. */
 export function nationalSignupUrl(): string {
-  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/signup`;
+  return "/join";
 }
 
 /** Signing in, on the accounts host, where all authentication happens. */

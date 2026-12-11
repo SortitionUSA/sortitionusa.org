@@ -1,157 +1,449 @@
 ---
 import { env } from "cloudflare:workers";
-import { actions, isInputError } from "astro:actions";
 import Base from "../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
-import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Combobox from "@sortitionusa/astro/components/Combobox.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
-import { MAX_DISPLAY_NAME_LENGTH, MAX_NAME_PART_LENGTH } from "@sortitionusa/accounts/accounts/profile";
+import { dotColor } from "@sortitionusa/astro/components/portrait";
+import { MAX_NAME_PART_LENGTH } from "@sortitionusa/accounts/accounts/profile";
 import { joinableChapter } from "@sortitionusa/accounts/accounts/join";
 import { membershipText } from "@sortitionusa/accounts/chapters/membershipText";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
-import { chapterHandoffUrl } from "@sortitionusa/accounts/auth/chapterHandoff";
-import FormError from "@sortitionusa/astro/components/FormError.astro";
-import { chapterOrigin } from "../lib/accounts";
-import { refuseUnless } from "../lib/signedIn";
+import { hashToken } from "@sortitionusa/accounts/auth/tokens";
+import {
+  HEARD_FROM_OPTIONS,
+  MAX_SURVEY_ANSWER_LENGTH,
+  answerMemberSurvey,
+  hasLiveSurveyToken,
+  readSurvey,
+  saveMemberSurvey,
+} from "@sortitionusa/accounts/db/memberSurveys";
+import SignupDot from "../assets/dots/signup.svg";
+import ThanksDot from "../assets/dots/thanks.svg";
+import WavingDot from "../assets/dots/waving.svg";
+import Turnstile from "../components/Turnstile.astro";
+import { chapterOrigin, loginUrl } from "../lib/accounts";
+import { MEETING } from "../lib/calendar";
+import {
+  MAX_EMAIL_LENGTH,
+  SURVEY_COOKIE,
+  SURVEY_COOKIE_OPTIONS,
+  joinSignedIn,
+  joinSignedOut,
+  readJoin,
+  type JoinField,
+  type JoinValues,
+} from "../lib/join";
+import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 
 export const prerender = false;
 
-// Becoming a member: the step after a sign-up on the accounts host proves an address
-// (apps/chapters' docs/auth.md, "Signing up"). It asks for the person's names, then makes them a
-// member of Sortition USA, and of the chapter they signed up from.
-const refused = refuseUnless(Astro, () => true);
-if (refused) return refused;
-const user = Astro.locals.user!;
+// Becoming a member, in three steps on one page (README.md, "Joining"): the sign-up form, which
+// makes a member; a welcome, with an optional questionnaire; and next steps. /members sends anyone
+// who isn't a member here, so both addresses the old site had lead to it.
+const { locals, url, cookies } = Astro;
+const db = env.DB;
+const user = locals.user;
+const member = user !== null && isNationalMember(locals.roles);
+// A chapter that has closed since the link was made is left out rather than refused: joining
+// Sortition USA doesn't depend on it.
+const chapter = await joinableChapter(db, url.searchParams.get("chapter"));
+// Holding a role in the chapter, not having access to it, which a global admin has everywhere.
+const inChapter = chapter !== null && locals.roles.some((role) => role.chapter_id === chapter.id);
+const inAnyChapter = locals.roles.some((role) => role.chapter_id !== null);
+const step = url.searchParams.get("step");
+const pending = url.searchParams.get("pending") === "1";
+const here = (params: Record<string, string> = {}) =>
+  `/join?${new URLSearchParams({ ...(chapter && { chapter: chapter.slug }), ...params })}`;
+const surveyToken = cookies.get(SURVEY_COOKIE)?.value ?? null;
 
-const result = Astro.getActionResult(actions.account.becomeMember);
-const joined = result && !result.error && result.data.joined ? result.data : null;
-if (joined?.chapterId && joined.chapterSlug) {
-  // An applicant has no role there to sign in with; the pending page is public.
-  if (joined.awaitingApproval) return Astro.redirect(`${chapterOrigin(joined.chapterSlug)}/signup/pending`);
-  // Handed over signed in: see chapterHandoffUrl for why not left to alignment.
-  const handoff = await chapterHandoffUrl(
-    {
-      db: env.DB,
-      cookies: Astro.cookies,
-      host: Astro.request.headers.get("host") ?? "",
-      rootDomain: env.ROOT_DOMAIN,
-    },
-    user.id,
-    joined.chapterId,
-    chapterOrigin,
-    "/",
-  );
-  return Astro.redirect(handoff ?? `${chapterOrigin(joined.chapterSlug)}/`);
+// The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
+// don't know it. Chapters' e2e suite runs this site with ENABLE_DEV_TENANT_HEADER, as it runs
+// chapters (apps/chapters' CLAUDE.md), and joins without Turnstile, which needs a browser to
+// reach Cloudflare; no deployed environment sets it.
+const secrets = env as { TURNSTILE_SECRET_KEY?: string; ENABLE_DEV_TENANT_HEADER?: string };
+const checksPerson = !user && secrets.ENABLE_DEV_TENANT_HEADER !== "true";
+
+let values: JoinValues = {
+  firstName: user?.first_name ?? "",
+  lastName: user?.last_name ?? "",
+  email: user?.email ?? "",
+  news: false,
+  mission: false,
+  conduct: false,
+};
+let errors: Partial<Record<JoinField, string>> = {};
+let problem: string | undefined;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+
+  if (form.get("form") === "survey") {
+    const answers = form.has("skip") ? null : readSurvey(form);
+    if (member) {
+      if (answers) await saveMemberSurvey(db, user.id, answers);
+    } else if (surveyToken) {
+      await answerMemberSurvey(db, await hashToken(surveyToken), answers);
+    }
+    cookies.delete(SURVEY_COOKIE, { path: "/" });
+    return Astro.redirect(here({ step: "next", ...(pending && { pending: "1" }) }), 303);
+  }
+
+  ({ values, errors } = readJoin(form, user?.email ?? null));
+  if (Object.keys(errors).length > 0) {
+    problem = "Check the fields marked below.";
+  } else if (checksPerson && !(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
+    // Someone signed in proved their address to sign in; only a stranger's form makes an account.
+    problem = NOT_A_PERSON;
+  } else {
+    const ctx = locals.cfContext;
+    const joined = user
+      ? { ...(await joinSignedIn(ctx, user, values, chapter)), surveyToken: null }
+      : await joinSignedOut(ctx, values, chapter);
+    const waiting: Record<string, string> = joined.awaitingApproval ? { pending: "1" } : {};
+    if (joined.surveyToken) cookies.set(SURVEY_COOKIE, joined.surveyToken, SURVEY_COOKIE_OPTIONS);
+    // An address that already had an account has nothing to answer as until it signs in.
+    const asks = user !== null || joined.surveyToken !== null;
+    return Astro.redirect(here({ step: asks ? "welcome" : "next", ...waiting }), 303);
+  }
+  Astro.response.status = 400;
+} else if (step === "welcome") {
+  const mayAnswer =
+    member || (surveyToken !== null && (await hasLiveSurveyToken(db, await hashToken(surveyToken))));
+  if (!mayAnswer) return Astro.redirect(here({ step: "next", ...(pending && { pending: "1" }) }));
+} else if (step !== "next" && member && (!chapter || inChapter)) {
+  // Already in everything this page could join them to.
+  return Astro.redirect(chapter ? `${chapterOrigin(chapter.slug)}/` : "/members");
 }
 
-// A chapter that has closed since the sign-up is left out rather than refused:
-// joining Sortition USA doesn't depend on it.
-const chapter = await joinableChapter(env.DB, Astro.url.searchParams.get("chapter"));
-// Holding a role in the chapter, not having access to it, which a global
-// admin has everywhere without being anyone's member.
-const roles = Astro.locals.roles;
-// Somebody who just joined with no chapter is shown so, below, rather than sent on.
-const alreadyMember =
-  !joined && isNationalMember(roles) && (!chapter || roles.some((role) => role.chapter_id === chapter.id));
-if (alreadyMember) return Astro.redirect(chapter ? `${chapterOrigin(chapter.slug)}/` : "/");
-
-// What was typed, if a submission came back refused; otherwise the account's.
-const typed = result?.data && !result.data.joined ? result.data.values : null;
-const firstName = typed?.firstName ?? user.first_name;
-const lastName = typed?.lastName ?? user.last_name;
-const displayName = typed?.displayName ?? user.display_name;
-// The form's action replaces the page's query, so the chapter rides on it too:
-// a submission that fails comes back to the same chapter.
-const action = chapter
-  ? `${actions.account.becomeMember}&${new URLSearchParams({ chapter: chapter.slug })}`
-  : actions.account.becomeMember;
-const error = result?.error
-  ? ((isInputError(result.error) ? Object.values(result.error.fields).flat()[0] : undefined) ??
-    result.error.message)
-  : typed && result?.data && !result.data.joined
-    ? result.data.message
-    : null;
-const what = chapter ? `Sortition USA and ${chapter.display_name}` : "Sortition USA";
+const shown = Astro.request.method === "POST" ? null : step === "welcome" || step === "next" ? step : null;
+const invalid = (field: JoinField) =>
+  errors[field] ? { "aria-invalid": "true" as const, "aria-describedby": `${field}-error` } : {};
+const heardFrom = [
+  { value: "", label: "Select an option" },
+  ...HEARD_FROM_OPTIONS.map((option) => ({ value: option, label: option })),
+];
+const surveyFields: { name: string; label: string; type?: "text" | "tel"; autocomplete?: string }[] = [
+  { name: "location", label: "Location (optional)", autocomplete: "address-level2" },
+  { name: "political_orientation", label: "Political orientation (optional)" },
+  { name: "gender", label: "Gender (optional)" },
+  { name: "race_ethnicity", label: "Race or ethnicity (optional)" },
+  { name: "phone", label: "Phone (optional, for notifications)", type: "tel", autocomplete: "tel" },
+];
+const why = [
+  "Connect with sortition supporters across America",
+  "Participate in educational and community events",
+  "Contribute to our forum, wiki, and other social tools",
+  "Find ways to help build the movement",
+  "It’s free!",
+];
+const title = shown === "welcome" ? "Welcome" : shown === "next" ? "Next steps" : "Join";
 ---
 
-<Base title={joined ? "Welcome | Sortition USA" : `Become a member of ${what} | Sortition USA`}>
+<Base title={`${title} | Sortition USA`} bands>
   {
-    joined ? (
+    shown === "welcome" ? (
+      <Band>
+        <div class="lotty-intro end">
+          <WavingDot />
+          <div>
+            <Heading level={1}>Welcome!</Heading>
+            <p>
+              We’re delighted you’re here and would love to know more about you. If you’re willing, please
+              fill out the following (entirely optional) brief survey.
+            </p>
+          </div>
+        </div>
+        <form
+          method="post"
+          action={here({ step: "welcome", ...(pending && { pending: "1" }) })}
+          class="site-form"
+        >
+          <input type="hidden" name="form" value="survey" />
+          {surveyFields.map(({ name, label, type, autocomplete }) => (
+            <Field label={label} for={name}>
+              <TextInput
+                id={name}
+                name={name}
+                type={type ?? "text"}
+                maxlength={MAX_SURVEY_ANSWER_LENGTH}
+                autocomplete={autocomplete ?? "off"}
+              />
+            </Field>
+          ))}
+          <Field label="How did you hear about us? (optional)" for="heard_from">
+            <Combobox id="heard_from" name="heard_from" options={heardFrom} />
+          </Field>
+          <fieldset class="survey-referrer">
+            <legend>Person who referred you, if any (optional)</legend>
+            <FieldRow>
+              <Field label="First name" for="referrer_first_name">
+                <TextInput
+                  id="referrer_first_name"
+                  name="referrer_first_name"
+                  maxlength={MAX_SURVEY_ANSWER_LENGTH}
+                  autocomplete="off"
+                />
+              </Field>
+              <Field label="Last name" for="referrer_last_name">
+                <TextInput
+                  id="referrer_last_name"
+                  name="referrer_last_name"
+                  maxlength={MAX_SURVEY_ANSWER_LENGTH}
+                  autocomplete="off"
+                />
+              </Field>
+            </FieldRow>
+          </fieldset>
+          <p class="survey-note">
+            <strong>Note:</strong> We collect demographic data only to help us understand who is participating
+            in our movement. This information is used internally and never shared or sold.
+          </p>
+          <p class="survey-actions">
+            <Button type="submit">Submit</Button>
+            <Button type="submit" name="skip" value="1" variant="secondary">
+              Skip
+            </Button>
+          </p>
+        </form>
+      </Band>
+    ) : shown === "next" ? (
       <Fragment>
-        <Heading level={1}>Welcome to Sortition USA</Heading>
-        <p>
-          You're a member now. <Link href="/chapters">Find a chapter near you</Link>, or go back to the{" "}
-          <Link href="/">homepage</Link>.
-        </p>
+        <Band>
+          <div class="lotty-intro end">
+            <ThanksDot />
+            <div>
+              <Heading level={1}>Contribution</Heading>
+              {pending && chapter && (
+                <p role="status">
+                  An organizer needs to approve your request before you join {chapter.display_name}. We’ll be
+                  in touch.
+                </p>
+              )}
+            </div>
+          </div>
+        </Band>
+        <Band ground="surface">
+          <Heading level={2}>Next steps</Heading>
+          <section class="next-step">
+            <Heading level={3}>Donate</Heading>
+            <p>
+              Membership is free, but if you are able to help support Sortition USA with a small recurring
+              gift, it will make a huge difference. <strong>Supporters</strong> contribute at least $5 per
+              month. <strong>Gold Supporters</strong> contribute at least $25.
+            </p>
+            <p>
+              <Button href="/donate">Donate</Button>
+            </p>
+          </section>
+          {!chapter && !inAnyChapter && (
+            <section class="next-step">
+              <Heading level={3}>Join a chapter</Heading>
+              <p>Find and join a chapter near you and get involved.</p>
+              <p>
+                <Button href="/chapters">Explore chapters</Button>
+              </p>
+            </section>
+          )}
+          <section class="next-step">
+            <Heading level={3}>Intro meeting</Heading>
+            <p>Book an intro meeting and start connecting.</p>
+            <p>
+              <Button href={MEETING}>Book meeting</Button>
+            </p>
+          </section>
+          <section class="next-step">
+            <Heading level={3}>Members area</Heading>
+            {member ? (
+              <p>You’re now signed in and have full access to our members area.</p>
+            ) : (
+              <p role="status">
+                Check your email for a link to log in. Then you’ll have full access to our members area.
+              </p>
+            )}
+            <p>
+              <Button href="/members">Explore!</Button>
+            </p>
+          </section>
+        </Band>
       </Fragment>
     ) : (
       <Fragment>
-        <Heading level={1}>Become a member of {what}</Heading>
-        <p>Your email address is confirmed. Tell us your name to become a member.</p>
-
         {chapter && (
-          <section>
-            <Heading level={2}>{chapter.display_name} membership</Heading>
+          <Band>
+            <Heading level={1}>{chapter.display_name} membership</Heading>
             <p class="chapter-membership">{membershipText(chapter)}</p>
+          </Band>
+        )}
+        <Band>
+          <Heading level={chapter ? 2 : 1}>Sortition USA membership</Heading>
+          <Heading level={chapter ? 3 : 2}>Why join?</Heading>
+          <ul class="dot-list">
+            {why.map((reason, i) => (
+              <li style={dotColor(i)}>{reason}</li>
+            ))}
+          </ul>
+          {chapter && (
             <p>
               <strong>
                 {chapter.display_name} membership automatically includes membership in Sortition USA.
               </strong>
             </p>
-          </section>
-        )}
-
-        {error && <FormError>{error}</FormError>}
-
-        <form method="POST" action={action} class="join-form">
-          {chapter && <input type="hidden" name="chapter" value={chapter.slug} />}
-          <Field label="First name" for="firstName">
-            <TextInput
-              id="firstName"
-              name="firstName"
-              value={firstName}
-              required
-              autocomplete="given-name"
-              maxlength={MAX_NAME_PART_LENGTH}
-            />
-          </Field>
-          <Field label="Last name" for="lastName">
-            <TextInput
-              id="lastName"
-              name="lastName"
-              value={lastName}
-              required
-              autocomplete="family-name"
-              maxlength={MAX_NAME_PART_LENGTH}
-            />
-          </Field>
-          <Field label="Public name" for="displayName">
-            <TextInput
-              id="displayName"
-              name="displayName"
-              value={displayName}
-              maxlength={MAX_DISPLAY_NAME_LENGTH}
-            />
-            <Fragment slot="hint">
-              How you're shown publicly, and your username on the Sortition USA wiki, which can't be changed
-              once you've signed in there. It starts as your first and last name; change it if you'd rather be
-              known by another.
-            </Fragment>
-          </Field>
-          <Button type="submit">Become a member</Button>
-        </form>
+          )}
+        </Band>
+        <Band ground="surface">
+          <div class="lotty-intro end">
+            <SignupDot />
+            <div>
+              <Heading level={2} id="sign-up">
+                Sign up
+              </Heading>
+              <p>It’s easy:</p>
+            </div>
+          </div>
+          <form method="post" action={`${here()}#sign-up`} class="site-form" novalidate>
+            <input type="hidden" name="form" value="signup" />
+            {problem && <FormError>{problem}</FormError>}
+            <ol class="form-steps">
+              <li>
+                <fieldset>
+                  <legend>Name</legend>
+                  <FieldRow>
+                    <Field label="First name (required)" for="firstName">
+                      <TextInput
+                        id="firstName"
+                        name="firstName"
+                        value={values.firstName}
+                        maxlength={MAX_NAME_PART_LENGTH}
+                        autocomplete="given-name"
+                        required
+                        {...invalid("firstName")}
+                      />
+                    </Field>
+                    <Field label="Last name (required)" for="lastName">
+                      <TextInput
+                        id="lastName"
+                        name="lastName"
+                        value={values.lastName}
+                        maxlength={MAX_NAME_PART_LENGTH}
+                        autocomplete="family-name"
+                        required
+                        {...invalid("lastName")}
+                      />
+                    </Field>
+                  </FieldRow>
+                  {errors.firstName && (
+                    <p class="field-error" id="firstName-error">
+                      First name: {errors.firstName}
+                    </p>
+                  )}
+                  {errors.lastName && (
+                    <p class="field-error" id="lastName-error">
+                      Last name: {errors.lastName}
+                    </p>
+                  )}
+                </fieldset>
+              </li>
+              <li>
+                <fieldset>
+                  <legend>Email</legend>
+                  <Field label="Email (required)" for="email" hideLabel>
+                    <TextInput
+                      id="email"
+                      name="email"
+                      type="email"
+                      value={values.email}
+                      maxlength={MAX_EMAIL_LENGTH}
+                      autocomplete="email"
+                      required
+                      readonly={user !== null}
+                      {...invalid("email")}
+                    />
+                  </Field>
+                  {errors.email && (
+                    <p class="field-error" id="email-error">
+                      {errors.email}
+                    </p>
+                  )}
+                  <label class="choice">
+                    <input type="checkbox" name="news" value="true" checked={values.news} />
+                    Sign up for news and updates
+                  </label>
+                </fieldset>
+              </li>
+              <li>
+                <fieldset>
+                  <legend>Agreement to mission and values</legend>
+                  <p>
+                    I agree to support Sortition USA's mission to engage, inform, and support people who share
+                    our vision of a better democracy.
+                  </p>
+                  <label class="choice">
+                    <input
+                      type="checkbox"
+                      name="mission"
+                      value="true"
+                      checked={values.mission}
+                      required
+                      {...invalid("mission")}
+                    />
+                    Agree
+                  </label>
+                  {errors.mission && (
+                    <p class="field-error" id="mission-error">
+                      {errors.mission}
+                    </p>
+                  )}
+                </fieldset>
+              </li>
+              <li>
+                <fieldset>
+                  <legend>Code of conduct</legend>
+                  <label class="choice">
+                    <input
+                      type="checkbox"
+                      name="conduct"
+                      value="true"
+                      checked={values.conduct}
+                      required
+                      {...invalid("conduct")}
+                    />
+                    <span>
+                      I agree to the{" "}
+                      <Link href="/code-of-conduct" external>
+                        Code of Conduct
+                      </Link>
+                    </span>
+                  </label>
+                  {errors.conduct && (
+                    <p class="field-error" id="conduct-error">
+                      {errors.conduct}
+                    </p>
+                  )}
+                </fieldset>
+              </li>
+            </ol>
+            {checksPerson && <Turnstile />}
+            <p>
+              <Button type="submit">Sign up</Button>
+            </p>
+          </form>
+          {!user && (
+            <p class="join-login">
+              Already a member? <Link href={loginUrl("/members")}>Log in</Link>
+            </p>
+          )}
+        </Band>
       </Fragment>
     )
   }
 </Base>
-
-<script>
-  import { followNames } from "@sortitionusa/accounts/accounts/publicName.client";
-
-  followNames("firstName", "lastName", "displayName");
-</script>
 
 <style>
   /* As the chapter's admins typed it, line breaks included: it is plain text. */
@@ -159,10 +451,40 @@ const what = chapter ? `Sortition USA and ${chapter.display_name}` : "Sortition 
     white-space: pre-line;
   }
 
-  .join-form {
-    margin-top: var(--space-4);
+  /* A checkbox and what ticking it says, side by side, as the donation form sets its choices. */
+  .choice {
     display: flex;
-    flex-direction: column;
+    gap: var(--space-2);
+    align-items: baseline;
+  }
+
+  .survey-referrer {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .survey-referrer legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
+  }
+
+  .survey-note {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .survey-actions {
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-3);
+  }
+
+  .next-step + .next-step {
+    margin-block-start: var(--space-5);
+  }
+
+  .join-login {
+    margin-block-start: var(--space-4);
   }
 </style>

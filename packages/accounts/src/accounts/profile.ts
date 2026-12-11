@@ -89,3 +89,15 @@ export function memberLabel(user: PublicNames & { email: string }, opts: { withE
   if (opts.withEmail) return adminLabelFor(user);
   return displayNameOf(user) ?? UNNAMED_MEMBER_LABEL;
 }
+
+/**
+ * The longest bio accepted: a few sentences, enough to say who someone is
+ * beside their name on the leadership page, not an essay.
+ */
+export const MAX_BIO_LENGTH = 600;
+
+/** A bio as a form sent it: trimmed, and cut to length by code point, as cleanNamePart cuts. */
+export function cleanBio(value: unknown): string {
+  const chars = Array.from((typeof value === "string" ? value : "").trim());
+  return chars.slice(0, MAX_BIO_LENGTH).join("").trim();
+}

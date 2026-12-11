@@ -8,7 +8,7 @@ import { POST as verifyRoute } from "../../src/pages/api/auth/verify";
 import { handleOidcProviderRequest } from "../../src/lib/oidc/provider";
 import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 import { verifiedClaims } from "../helpers/jwt";
-import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
+import { createMagicLinkToken } from "@sortitionusa/accounts/db/magicLinks";
 import { filterSignedInTo } from "@sortitionusa/accounts/db/oidc";
 import { getUserRoles, revokeRole } from "@sortitionusa/accounts/db/roles";
 import { revokeMembership } from "@sortitionusa/accounts/accounts/revoke";

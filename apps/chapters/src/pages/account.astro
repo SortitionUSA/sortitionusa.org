@@ -4,10 +4,13 @@ import AccountLayout from "../layouts/AccountLayout.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import {
+  MAX_BIO_LENGTH,
   MAX_DISPLAY_NAME_LENGTH,
   MAX_NAME_PART_LENGTH,
   displayNameOf,
 } from "@sortitionusa/accounts/accounts/profile";
+import { listTeams, listUserTeamIds } from "@sortitionusa/accounts/db/teams";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
@@ -16,6 +19,7 @@ import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
 import { MAX_USER_PHOTO_BYTES, USER_PHOTO_EDGE, photoUrlOf } from "@sortitionusa/accounts/accounts/photos";
+import { env } from "cloudflare:workers";
 
 // Deliberately not gated on a capability or a tenant kind: this page edits
 // only the signed-in user's own account, and they may reach it from whichever
@@ -35,6 +39,7 @@ const firstName = saved?.firstName ?? locals.user.first_name;
 const lastName = saved?.lastName ?? locals.user.last_name;
 const displayName = saved?.displayName ?? locals.user.display_name;
 const showOnAbout = saved?.showOnAbout ?? locals.user.show_on_about === 1;
+const bio = saved?.bio ?? locals.user.bio;
 // What a blank public name leaves them named by: their leadership-page name, if they have one.
 const personName = locals.user.person_name;
 const shownName = displayNameOf({ display_name: displayName, person_name: personName });
@@ -55,7 +60,13 @@ const isAdmin = locals.roles.some((role) => role.role === "admin");
 const notifyResult = Astro.getActionResult(actions.account.updateNotifications);
 const notifyChapterChanges =
   notifyResult?.data?.notifyChapterChanges ?? locals.user.notify_chapter_changes === 1;
-const error = result?.error ?? photoError ?? notifyResult?.error;
+const teamsResult = Astro.getActionResult(actions.account.updateTeams);
+const [teams, storedTeamIds] = await Promise.all([
+  listTeams(env.DB),
+  listUserTeamIds(env.DB, locals.user.id),
+]);
+const myTeams = new Set(teamsResult?.data?.teams ?? storedTeamIds);
+const error = result?.error ?? photoError ?? notifyResult?.error ?? teamsResult?.error;
 ---
 
 <AccountLayout title="Your account" chapter={chapter}>
@@ -63,9 +74,10 @@ const error = result?.error ?? photoError ?? notifyResult?.error;
 
   {error && <FormError>{error.message}</FormError>}
   {
-    (result?.data?.success || photoResult?.data?.success || notifyResult?.data?.success) && (
-      <p role="status">Saved.</p>
-    )
+    (result?.data?.success ||
+      photoResult?.data?.success ||
+      notifyResult?.data?.success ||
+      teamsResult?.data?.success) && <p role="status">Saved.</p>
   }
 
   <Card>
@@ -116,6 +128,13 @@ const error = result?.error ?? photoError ?? notifyResult?.error;
           }
         </Fragment>
       </Field>
+      <Field label="Short bio" for="bio" class="name-field">
+        <TextArea id="bio" name="bio" value={bio} rows={4} maxlength={MAX_BIO_LENGTH} />
+        <Fragment slot="hint">
+          A few sentences about you, shown with your public name where people are introduced, such as the
+          leadership page.
+        </Fragment>
+      </Field>
       <input type="hidden" name="showOnAboutAsked" value="true" />
       <label>
         <input type="checkbox" name="showOnAbout" value="true" checked={showOnAbout} />
@@ -128,7 +147,7 @@ const error = result?.error ?? photoError ?? notifyResult?.error;
   <Card class="photo-card">
     <Heading level={2}>Photo</Heading>
     <div class="photo">
-      <Portrait name={shownName} photo={photoUrl} />
+      <Portrait name={shownName} photo={photoUrl} silhouette />
       <div class="photo-forms">
         <form
           method="POST"
@@ -148,7 +167,7 @@ const error = result?.error ?? photoError ?? notifyResult?.error;
             />
             <Fragment slot="hint">
               PNG, JPEG, WebP, or GIF. Shown beside your name wherever you're named, and visible to anyone
-              with its link. Without one, your public name's initials show instead.
+              with its link. Without one, your public name's initials show where you're named.
             </Fragment>
           </Field>
           <Button type="submit">Upload</Button>
@@ -164,6 +183,26 @@ const error = result?.error ?? photoError ?? notifyResult?.error;
         }
       </div>
     </div>
+  </Card>
+
+  <Card class="teams-card">
+    <Heading level={2} id="volunteer">Volunteer</Heading>
+    <form method="POST" action={actions.account.updateTeams} class="teams-form">
+      <ul class="teams">
+        {
+          teams.map((team) => (
+            <li>
+              <label>
+                <input type="checkbox" name="team" value={team.id} checked={myTeams.has(team.id)} />
+                <strong>{team.name}</strong>
+              </label>
+              {team.description && <p class="team-description">{team.description}</p>}
+            </li>
+          ))
+        }
+      </ul>
+      <Button type="submit">Save</Button>
+    </form>
   </Card>
 
   {
@@ -198,10 +237,30 @@ const error = result?.error ?? photoError ?? notifyResult?.error;
   }
 
   .photo-card,
+  .teams-card,
   .notify-card {
     margin-top: var(--space-4);
   }
 
+  .teams {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  /* As the global admin typed it, line breaks included: it is plain text. */
+  .team-description {
+    margin: 0;
+    padding-left: var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    white-space: pre-line;
+  }
+
+  .teams-form,
   .notify-form {
     display: flex;
     flex-direction: column;

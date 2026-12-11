@@ -30,6 +30,7 @@ const { user } = Astro.locals;
       { href: "/chapters", label: "Chapters" },
       { href: "/admin/roles", label: "Roles" },
       { href: "/admin/members", label: "Members" },
+      { href: "/admin/teams", label: "Teams" },
     ]}
     account={user && { email: user.email, person: personOf(user) }}
     accountHref={`${accountsOrigin()}/account`}

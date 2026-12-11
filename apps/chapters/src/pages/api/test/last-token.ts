@@ -4,7 +4,7 @@ import type { APIRoute } from "astro";
 /**
  * Test/dev-only. Only responds (never 404s) when ENABLE_DEV_TENANT_HEADER is
  * set, which never happens in a real deployment — see src/middleware.ts and
- * src/lib/auth/magicLink.ts's debugCapture hook.
+ * packages/accounts' auth/magicLink.ts's debugCapture hook.
  */
 export const GET: APIRoute = async ({ url }) => {
   if (env.ENABLE_DEV_TENANT_HEADER !== "true") {

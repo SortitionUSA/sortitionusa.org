@@ -104,6 +104,8 @@ export interface UserRow {
   show_on_about: 0 | 1;
   /** Whether they're emailed of changes to the people of chapters they administer; 1 until they say otherwise on /account (migration 0030). */
   notify_chapter_changes: 0 | 1;
+  /** A short bio they write on /account, plain text; empty until they do (migration 0032). */
+  bio: string;
   created_at: string;
   last_login_at: string | null;
   /**
@@ -239,4 +241,11 @@ export interface SsoHandoffTokenRow {
   created_at: string;
   /** sha256(nonce cookie) — binds the token to the browser that minted it. */
   browser_nonce: string | null;
+}
+
+/** A national volunteer team (migration 0032): its name is fixed, its description the global admin's. */
+export interface TeamRow {
+  id: string;
+  name: string;
+  description: string;
 }

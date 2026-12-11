@@ -7,6 +7,7 @@ import {
   loginFromHere,
   originFor,
   signupAs,
+  submitSignup,
 } from "./helpers";
 
 /**
@@ -297,8 +298,12 @@ test("an approval-required signup can be approved by a chapter admin", async ({ 
   // The SF chapter is seeded with requires_approval = 1.
   const applicantContext = await chapterContext(browser, "sf");
   const applicantPage = await applicantContext.newPage();
-  await signupAs(applicantPage, "sf-applicant@example.com");
-  await expect(applicantPage).toHaveURL(/\/signup\/pending/);
+  await submitSignup(applicantPage, "sf-applicant@example.com");
+  await applicantPage.getByRole("button", { name: "Skip" }).click();
+  // A national member at once; the chapter's admins approve the rest.
+  await expect(applicantPage.getByRole("status").first()).toContainText(
+    "An organizer needs to approve your request before you join SF Chapter.",
+  );
 
   const adminContext = await chapterContext(browser, "accounts");
   const adminPage = await adminContext.newPage();
@@ -334,7 +339,7 @@ test("a global admin can find a member and revoke their membership, chapters and
   const memberCtx = await chapterContext(browser, "dc");
   const memberPage = await memberCtx.newPage();
   await signupAs(memberPage, email);
-  await expect(memberPage).toHaveURL(`${originFor("dc")}/`);
+  await expect(memberPage).toHaveURL(`${WEBSITE_ORIGIN}/members`);
 
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
@@ -370,17 +375,14 @@ test("a global admin can find a member and revoke their membership, chapters and
   await page.goto(`${originFor("dc")}/members`);
   await expect(page.locator("body")).not.toContainText(email);
 
-  // Signed out everywhere, so the member's own browser can't join again.
-  await memberPage.goto(`${WEBSITE_ORIGIN}/join`);
-  await expect(memberPage).toHaveURL(/\/login\?site=website&return=%2Fjoin$/);
-  await memberPage.goto(`${WEBSITE_ORIGIN}/`);
-  const rejoin = await memberPage.evaluate(async () => {
-    const body = new FormData();
-    body.set("firstName", "Back");
-    body.set("lastName", "Again");
-    return (await fetch("/_actions/account.becomeMember", { method: "POST", body })).status;
-  });
-  expect(rejoin).toBe(404);
+  // Signed out everywhere: the members' home sends them to join, and joining again as the
+  // blocked address is told nothing and makes nothing.
+  await memberPage.goto(`${WEBSITE_ORIGIN}/members`);
+  await expect(memberPage).toHaveURL(new RegExp(`^${WEBSITE_ORIGIN}/join`));
+  await submitSignup(memberPage, email, `${WEBSITE_ORIGIN}/join`, { firstName: "Back", lastName: "Again" });
+  await expect(memberPage).toHaveURL(/step=next/);
+  await page.goto(`${WEBSITE_ORIGIN}/admin/members?q=${tag}`);
+  await expect(page.getByText("No members match that search.")).toBeVisible();
 
   // Lifting the block takes the address off the list, and gives nothing back.
   await page.goto(`${WEBSITE_ORIGIN}/admin/members`);

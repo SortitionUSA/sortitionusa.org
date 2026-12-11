@@ -9,7 +9,8 @@ test("the header says whose site it is, and offers each reader the pages they ca
   const header = page.locator("header.site-header");
 
   await page.goto("/");
-  await expect(header.locator(".chapter-brand")).toHaveText(/DC Chapter\s+a chapter of\s+Sortition USA/);
+  await expect(header.locator(".chapter-home")).toHaveText("DC Chapter");
+  await expect(header.locator(".chapter-brand p")).toHaveText("a chapter of Sortition USA");
   await expect(header.getByRole("link", { name: "Log in" })).toBeVisible();
   await expect(header.locator("nav a")).toHaveCount(0);
 

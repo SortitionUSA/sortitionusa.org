@@ -247,8 +247,8 @@ export const saveOther = defineChapterUpdateAction("chapter.design.view", {
 
 /**
  * Deletes the chapter, once its address is typed out in full. It is closed
- * rather than erased, as from the global admin's list, which can bring it
- * back: its site stops answering, and its people and pages are kept.
+ * rather than erased, so the global admin can reactivate it from the main
+ * website's chapters page: its site stops answering, and its people and pages are kept.
  */
 export const remove = defineChapterAction("global.chapters.remove", {
   input: z.object({ address: text(300) }),

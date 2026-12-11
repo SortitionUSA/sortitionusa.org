@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ROOT_DOMAIN, WEBSITE_ORIGIN, chapterContext, fetchAsTenant, loginAs } from "./helpers";
+import { WEBSITE_ORIGIN, chapterContext, fetchAsTenant, loginAs } from "./helpers";
 
 /**
  * Every form page answers its own POST by rendering a page, and that render
@@ -190,13 +190,15 @@ test("Chapters renders the chapter it just added", async ({ browser }) => {
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.goto(`${WEBSITE_ORIGIN}/chapters`);
   await page.getByRole("button", { name: "Add a chapter" }).click();
   await page.fill("#slug", "sacramento");
   await page.fill("#displayName", "Sacramento Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
 
-  await expect(page.locator(".card").filter({ hasText: `sacramento.${ROOT_DOMAIN}` })).toHaveCount(1);
+  await expect(page.locator(".chapter-list").getByRole("link", { name: /Sacramento Chapter/ })).toHaveCount(
+    1,
+  );
 
   await context.close();
 });

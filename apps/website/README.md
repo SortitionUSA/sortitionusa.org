@@ -144,8 +144,7 @@ table. apps/chapters' [docs/auth.md](../chapters/docs/auth.md) says how, and
 `src/lib/accountRequest.ts` is this site's half: only these pages, the
 routes behind them (`/api/auth/`, `/_actions/`) and the chapters page load a
 session, under their own security headers, and every other page is as it was.
-The chapters page is public, but reads the session to show a chapter's Manage
-button to whoever may open its settings, and the global admin the chapter tools
+The chapters page is public, but reads the session to show the global admin the chapter tools
 beside "Start a new chapter": adding a chapter, importing a CSV of them, and
 reactivating one deactivated on its settings. The code both apps run is
 `packages/accounts`.

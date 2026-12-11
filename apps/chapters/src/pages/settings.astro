@@ -479,8 +479,8 @@ const resources = [
         {deleted?.error && <FormError>{deleted.error.message}</FormError>}
         <p>
           Its site stops working and it leaves the chapter map. Its people and pages are kept, and a global
-          admin can bring it back from the <Link href={`${website}/chapters#new-chapter`}>chapters page</Link>
-          .
+          admin can bring it back on the <Link href={`${website}/chapters#new-chapter`}>chapters page</Link>,
+          under Deactivated chapters.
         </p>
         <form method="POST" action={actions.chapter.remove}>
           <Field label={`Type ${address} to confirm`} for="address">

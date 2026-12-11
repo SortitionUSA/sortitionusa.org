@@ -1,10 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
-import ChapterDirectory, { type ManageLink } from "../components/ChapterDirectory.astro";
+import ChapterDirectory from "../components/ChapterDirectory.astro";
 import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
-import { manageHref } from "../lib/accounts";
-import { hasChapterAdmin, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { listChapters } from "@sortitionusa/accounts/db/chapters";
 import { IMPORT_COLUMNS } from "@sortitionusa/accounts/chapters/csvImport";
 import Dialog from "@sortitionusa/astro/components/Dialog.astro";
@@ -27,10 +26,9 @@ export const prerender = false;
 
 const chapters = await getChapters(readLiveDatabase);
 
-// What the visitor may manage, from the session src/middleware.ts loads for this page. A chapter's
-// Manage button is for whoever may open its settings, as the chapter site's own Settings link is
-// (hasChapterAdmin). Adding, importing and reactivating chapters are the global admin's alone,
-// beside starting one; renaming and deactivating one are on its own settings.
+// Whether the visitor is the global admin, from the session src/middleware.ts loads for this page.
+// Adding, importing and reactivating chapters are theirs alone, beside starting one; renaming and
+// deactivating one are on its own settings.
 const { roles } = Astro.locals;
 const admin = isGlobalAdmin(roles);
 
@@ -52,9 +50,6 @@ const deactivated = admin
   ? (await listChapters(env.DB, { includeRemoved: true })).filter((row) => row.status !== "active")
   : [];
 const rootDomain = env.ROOT_DOMAIN;
-
-const manage = (chapterId: string): ManageLink | null =>
-  hasChapterAdmin(roles, chapterId) ? { href: manageHref(chapterId) } : null;
 
 const MEETING = "https://calendly.com/leonorasc/meeting";
 
@@ -127,7 +122,7 @@ const groupDot = (i: number) => `--dot: var(--color-${seriesGroup(i)}-dark)`;
   </Band>
 
   <Band width="page">
-    <ChapterDirectory chapters={chapters} sponsor={sponsorHref} manage={manage} />
+    <ChapterDirectory chapters={chapters} sponsor={sponsorHref} />
   </Band>
 
   <Band id="new-chapter">

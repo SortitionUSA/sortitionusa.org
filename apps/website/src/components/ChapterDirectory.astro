@@ -13,28 +13,17 @@ import NextIcon from "../assets/icons/next.svg";
 import { chaptersByState, levelDot, onMap, type Chapter } from "../lib/chapters";
 import { STATE_OUTLINES } from "../lib/statePaths";
 
-/** A chapter's Manage button: where its settings are. */
-export interface ManageLink {
-  href: string;
-}
-
 /**
  * The chapter map, the list of chapters beside it (under it on a narrow screen), and each state's
  * section, which opens over the list from either.
  */
 interface Props {
   chapters: Chapter[];
-  /** A chapter's Manage button, for a reader who may manage it, or null for one who may not. */
-  manage?: (chapterId: string) => ManageLink | null;
   /** Where a chapter's Sponsor button goes, given its name: the donate form, with it chosen. */
   sponsor?: (name: string) => string;
 }
 
-const {
-  chapters,
-  manage = () => null,
-  sponsor = (name) => `/donate?${new URLSearchParams({ chapter: name })}`,
-} = Astro.props;
+const { chapters, sponsor = (name) => `/donate?${new URLSearchParams({ chapter: name })}` } = Astro.props;
 const stateName = (code: string) => STATE_OUTLINES.find((state) => state.code === code)?.name;
 // Where a chapter is, as its own page says it: its state, or its locality and state.
 const location = ({ scope, locality, state }: Chapter) =>
@@ -100,8 +89,7 @@ const sections = [
               <CloseIcon />
             </IconButton>
             {list.map((chapter) => {
-              const { id, name, level, membersOnly, cochairs, links, site, favicon, members } = chapter;
-              const link = manage(id);
+              const { name, level, membersOnly, cochairs, links, site, join, favicon, members } = chapter;
               return (
                 <div class="chapter-entry" data-page>
                   <div class="chapter-heading">
@@ -114,15 +102,19 @@ const sections = [
                   </div>
                   {location(chapter) && <p class="chapter-location">{location(chapter)}</p>}
                   {cochairs.length > 0 && (
-                    <p class="chapter-cochairs">
-                      <strong>{cochairs.length === 1 ? "Chair:" : "Co-chairs:"}</strong>
-                      {cochairs.map(({ name, photo }) => (
-                        <span>
-                          <Portrait name={name} photo={photo} size="small" />
-                          {name}
-                        </span>
-                      ))}
-                    </p>
+                    <Fragment>
+                      <Heading level={3} class="chapter-subheading">
+                        {cochairs.length === 1 ? "Chair" : "Co-chairs"}
+                      </Heading>
+                      <ul class="chapter-cochairs">
+                        {cochairs.map(({ name, photo }) => (
+                          <li>
+                            <Portrait name={name} photo={photo} size="small" />
+                            {name}
+                          </li>
+                        ))}
+                      </ul>
+                    </Fragment>
                   )}
                   <div class="get-involved">
                     <Heading level={3}>Get involved</Heading>
@@ -136,18 +128,18 @@ const sections = [
                   {membersOnly && <p>This chapter shares its details with members only.</p>}
                   <p class="actions">
                     {/* Each says which chapter, unseen, since a section can hold several. */}
-                    <Button href={site}>
-                      Visit<span class="visually-hidden">{` ${name}`}</span>
+                    {join && (
+                      <Button href={join}>
+                        Join<span class="visually-hidden">{` ${name}`}</span>
+                      </Button>
+                    )}
+                    <Button href={site} variant={join ? "secondary" : "primary"}>
+                      Learn<span class="visually-hidden">{` about ${name}`}</span>
                     </Button>
                     {/* Not for a local partner, which is its own organization. */}
                     {level !== "Local Partner" && (
                       <Button href={sponsor(name)} variant="secondary">
                         Sponsor<span class="visually-hidden">{` ${name}`}</span>
-                      </Button>
-                    )}
-                    {link && (
-                      <Button href={link.href} variant="secondary">
-                        Manage<span class="visually-hidden">{` ${name}`}</span>
                       </Button>
                     )}
                   </p>

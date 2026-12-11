@@ -1,6 +1,6 @@
 import { test, expect, type BrowserContext } from "@playwright/test";
 import {
-  WEBSITE_ORIGIN,
+  GLOBAL_ORIGIN,
   HANDOFF_NONCE_PREFIX,
   ROOT_DOMAIN,
   SESSION_COOKIE,
@@ -65,16 +65,14 @@ async function sessionCookies(context: BrowserContext, slug: string) {
   return (await cookiesOn(context, slug)).filter((c) => c.name === SESSION_COOKIE);
 }
 
-test("a global admin can jump from the chapter map into a chapter", async ({ browser }) => {
+test("a global admin's handoff lands signed in on a chapter's settings", async ({ browser }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  // The global admin's "Manage" link, in DC's section of the website's chapter
-  // map, is the whole flow: mint on the accounts host, cross to the chapter,
-  // redeem, land signed in there.
-  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters#DC`);
-  await page.getByRole("link", { name: "Manage DC Chapter" }).click();
+  // The handoff route is the whole flow: mint on the accounts host, cross to
+  // the chapter, redeem, land signed in there.
+  await page.goto(`${GLOBAL_ORIGIN}/api/handoff/chapter-dc`);
 
   await expect(page).toHaveURL(`${originFor("dc")}/settings`);
   await expect(accountMenu(page)).toContainText("global@example.com");

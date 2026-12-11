@@ -18,8 +18,8 @@ test("the accounts host's root sends a global admin to the global admin, on the 
 
   const response = await page.goto("/");
   expect(response!.status()).toBe(200);
-  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters`);
-  await expect(page.locator("h1")).toHaveText("Chapters");
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/roles`);
+  await expect(page.locator("h1")).toHaveText("Roles");
 
   await context.close();
 });
@@ -75,7 +75,7 @@ test("the global admin's pages live under the main website's /admin", async ({ b
   await loginAs(page, "global@example.com");
 
   for (const [path, heading] of [
-    ["/admin/chapters", "Chapters"],
+    ["/admin/members", "Members"],
     ["/admin/roles", "Roles"],
   ] as const) {
     const response = await page.goto(`${WEBSITE_ORIGIN}${path}`);

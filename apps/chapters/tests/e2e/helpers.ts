@@ -58,7 +58,7 @@ export async function fetchAsTenant(
   const target = new URL(url, originFor(slug));
   return context.request.get(`${LOOPBACK_ORIGIN}${target.pathname}${target.search}`, {
     ...init,
-    headers: { Host: target.host, Cookie: await cookieHeader(context), ...init.headers },
+    headers: { Host: target.host, Cookie: await cookieHeader(context, target.origin), ...init.headers },
   });
 }
 
@@ -95,8 +95,10 @@ export async function cookiesOn(context: BrowserContext, slug: string) {
  * baseURL) — build a Cookie header explicitly from the context's stored
  * cookies for API-style requests that need the session.
  */
-export async function cookieHeader(context: BrowserContext): Promise<string> {
-  const cookies = await context.cookies();
+export async function cookieHeader(context: BrowserContext, origin?: string): Promise<string> {
+  // Given an origin, only the cookies a browser would send there: every host's session cookie
+  // has the same name, and the server reads the first.
+  const cookies = await context.cookies(origin);
   return cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 

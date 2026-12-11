@@ -18,6 +18,7 @@ const row: ChapterRow = {
   locality: "",
   chapter_level: "leading",
   visibility: "public",
+  accepting_members: 0,
   favicon_key: null,
   member_count: 3,
   links: "[]",
@@ -34,6 +35,13 @@ const row: ChapterRow = {
 };
 
 describe("a chapter read from the database", () => {
+  it("is joined on its own site, and only while it takes members", () => {
+    expect(chapterFromRow(row).join).toBeNull();
+    expect(chapterFromRow({ ...row, accepting_members: 1 }).join).toBe(
+      "http://dc.sortitionusa.localhost:4321/signup",
+    );
+  });
+
   it("names its level, state and site", () => {
     const chapter = chapterFromRow(row);
     expect(chapter.level).toBe("Leading");

@@ -22,7 +22,7 @@ the account pages, the global admin under `/admin` and becoming a member at
 `/join`, which sign in on chapters' accounts host and hold a session of their
 own here (README.md, "Signing in"; `src/lib/accountRequest.ts`, which
 `src/middleware.ts` loads only for them and for the chapters page, which shows
-a chapter's Manage button to whoever may open its admin). Pages are in
+the global admin its chapter tools). Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,

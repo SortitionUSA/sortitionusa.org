@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { WEBSITE_ORIGIN, chapterContext, chooseInCombobox, loginAs, originFor } from "./helpers";
+import { chapterContext, chooseInCombobox, loginAs, originFor } from "./helpers";
 
 /**
  * The level and the location are fields of the admin page whose controls depend
@@ -49,10 +49,8 @@ test("a global admin can set a chapter's level", async ({ browser }) => {
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  // From the global admin's chapter map, on the main website: California's section, and its
-  // chapter's way in.
-  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters#CA`);
-  await page.getByRole("link", { name: "Manage SF Chapter" }).click();
+  // Straight to the chapter's settings, which aligns with the accounts host and lands signed in.
+  await page.goto(`${originFor("sf")}/settings`);
   await expect(page).toHaveURL(`${originFor("sf")}/settings`);
 
   await expect(page.locator("#level")).toHaveValue("starting");

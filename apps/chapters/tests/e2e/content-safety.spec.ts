@@ -63,7 +63,7 @@ test("a real PNG uploads and is served with hardened headers", async ({ browser 
   await expect(img).toBeVisible();
 
   const src = await img.getAttribute("src");
-  expect(src).toMatch(/^\/media\/chapters\/dc\/public\/logo\/.+\.png$/);
+  expect(src).toMatch(/^\/media\/chapters\/dc\/public\/logos\/.+\.png$/);
 
   const res = await fetchAsTenant(context, "dc", src!);
   expect(res.status()).toBe(200);

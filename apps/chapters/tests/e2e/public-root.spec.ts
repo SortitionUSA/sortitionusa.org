@@ -53,16 +53,17 @@ test("a chapter admin gets one from their own public home page", async ({ browse
   await context.close();
 });
 
-test("an anonymous visitor to a chapter gets the nav and no way into admin", async ({ browser }) => {
+test("an anonymous visitor to a chapter gets its public page and no way into the others", async ({
+  browser,
+}) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
   await page.goto("/");
   await expect(page.locator("h1")).toHaveText("DC Chapter");
-  await expect(page.locator("header.site-header nav a")).toHaveText(["About", "Events", "Location"]);
-  await expect(page.locator("header.site-header a:has-text('Admin')")).toHaveCount(0);
-  // The bar says whose site this is; the home page's hero doesn't repeat it.
-  await expect(page.locator("header.site-header .site-title")).toHaveText("DC Chapter");
+  for (const label of ["Members", "Admin"]) {
+    await expect(page.locator(`header.site-header a:has-text("${label}")`)).toHaveCount(0);
+  }
   await expect(page).toHaveTitle("DC Chapter · Sortition USA");
 
   await context.close();

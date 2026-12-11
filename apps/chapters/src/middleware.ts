@@ -7,7 +7,7 @@ import { isServableHost, resolveTenant, tenantSlug } from "./lib/tenant/resolve"
 import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import { alignmentRedirect } from "@sortitionusa/accounts/auth/alignment";
 import { originsFor, tenantCspSource } from "./lib/tenant/urls";
-import { isNonPageRequest, requiresChapterAccess } from "./lib/chapters/publicPages";
+import { isNonPageRequest, movedTo, requiresChapterAccess } from "./lib/chapters/publicPages";
 import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 import { withSecurityHeaders } from "@sortitionusa/accounts/http/securityHeaders";
 
@@ -133,6 +133,9 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     }
     return next();
   }
+
+  const moved = movedTo(url.pathname);
+  if (moved) return context.redirect(moved, 301);
 
   // Bring this chapter into step with the accounts host if anything has
   // happened there since it last looked — see packages/accounts'

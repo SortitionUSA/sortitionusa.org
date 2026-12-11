@@ -31,7 +31,7 @@ describe("every routed response carries the app-wide security headers", () => {
     const chapter = await seedChapter(env.DB, { slug: "sh-pages", displayName: "SH" });
     const host = `${chapter.slug}.sortitionusa.org`;
 
-    for (const path of ["/", "/login", "/signup", "/admin", "/admin/design"]) {
+    for (const path of ["/", "/login", "/signup", "/members", "/admin"]) {
       const headers = await headersFor(`https://${host}${path}`);
 
       const csp = headers.get("content-security-policy");

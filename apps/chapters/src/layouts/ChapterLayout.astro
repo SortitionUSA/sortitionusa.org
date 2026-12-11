@@ -1,0 +1,35 @@
+---
+import "../theme/global.css";
+import Page from "@sortitionusa/astro/layouts/website/Page.astro";
+import SiteHeader from "../theme/components/SiteHeader.astro";
+import SiteFooter from "../theme/components/SiteFooter.astro";
+import { documentProps } from "./document";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+
+/**
+ * The shell a chapter's three pages share — public, members' and admin: the
+ * bar above, the footer below, and the chapter's accent on the document. With
+ * `bands`, the page is <Band> sections, as in the website's Page.
+ *
+ * Its header and footer are a step lighter than the rest of the organization's
+ * sites, so a chapter's site can be told from them.
+ */
+interface Props {
+  chapter: ChapterRow;
+  /** What the page is, before the chapter's name; none for its public page. */
+  title?: string;
+  bands?: boolean;
+}
+
+const { chapter, title, bands } = Astro.props;
+const document = documentProps(
+  [title, chapter.display_name].filter(Boolean).join(" · "),
+  chapter.theme_accent_key,
+);
+---
+
+<Page {...document} style={`${document.style}; --color-chrome: var(--iron)`} bands={bands}>
+  <SiteHeader slot="header" chapter={chapter} />
+  <slot />
+  <SiteFooter slot="footer" chapter={chapter} />
+</Page>

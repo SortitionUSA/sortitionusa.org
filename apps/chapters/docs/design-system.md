@@ -136,29 +136,18 @@ running none of it gets the whole form with every field answerable.
 
 ## Header and footer
 
-Every page with a frame is in the website's style
-([`packages/astro`](../../../packages/astro/)'s `layouts/website/`): public
-pages through `PublicLayout`, the admin screens through `AdminLayout`. The
-header band leads with the skin's logo on every host, and the logo leads to the
-main website. The accounts host's pages, signing in and `/account`, are bare
-`BaseLayout` pages; the global admin, the main website's now, wears
-`packages/astro`'s `AdminHeader` there.
+A chapter's three pages — its public one, `/members` and `/admin` — share
+`src/layouts/ChapterLayout.astro`, in the website's style
+([`packages/astro`](../../../packages/astro/)'s `layouts/website/`) with the
+header and footer a step lighter, so a chapter's site can be told from the
+organization's. The accounts host's pages, signing in and `/account`, are bare
+`BaseLayout` pages.
 
-A chapter host adds its own name — the way back to the chapter's home, and on
-the home page the only place it shows, so the page doesn't repeat it (its
-heading stays in the outline, visually hidden) — and its navigation:
-About, Events and Location, from the one list in
-[`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts) that
-the members-only visibility rule also reads. Anyone with an admin area gets a
-link to it, offered from the same check the admin pages make.
-
-Public pages close with the website's own footer, `OrganizationFooter` from
-the same package — what Sortition USA is, a way to donate, the legal pages,
-how to get in touch and its accounts elsewhere, with its links reaching the
-website from here — and then what only a chapter adds: the way to every
-chapter, and the chapter's own name. The admin screens' header carries the
-admin sections and the account instead, and they have no footer — nobody
-arrives at one from the marketing site.
+The header leads with the chapter's logo, or its name until it has one, as the
+way to its public page, and beneath it whose chapter it is. Then Members and
+Admin, each only for someone its page would let in, asked as the page asks it,
+and the account menu; or Log in. The footer is the chapter's too: whose chapter
+it is, Donate, which sponsors this chapter, and the chapter's own links.
 
 The chapter sites' original style — a light bar and a footer in the accent's
 wash — is `layouts/chapters/` in the same package, kept so either site can be

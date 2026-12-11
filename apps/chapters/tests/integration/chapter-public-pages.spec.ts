@@ -7,24 +7,13 @@ import { SESSION_COOKIE_NAME } from "@sortitionusa/accounts/auth/session";
 import { ALIGNMENT_STAMP_COOKIE, SSO_HINT_COOKIE, nowStamp } from "@sortitionusa/accounts/auth/alignment";
 import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 import { createSessionRecord } from "@sortitionusa/accounts/db/sessions";
-import {
-  ANONYMOUS_CHAPTER_PAGES,
-  CHAPTER_NAV,
-  CHAPTER_PUBLIC_PATHS,
-} from "../../src/lib/chapters/publicPages";
+import { ANONYMOUS_CHAPTER_PAGES } from "../../src/lib/chapters/publicPages";
 import type { Tenant } from "../../src/lib/tenant/resolve";
 import type { UserRow } from "@sortitionusa/accounts/db/types";
 
-/**
- * A members-only chapter closes every page the nav offers, not just the ones
- * that happened to exist when the rule was written.
- *
- * The regression this pins: /about and /events were added to the chapter nav
- * after the visibility check named "/" and "/location" by hand. A new public
- * page that misses that list is readable by anyone who knows its URL, on a
- * chapter that explicitly asked not to be — so the nav and the check now read
- * one list, and this walks that list rather than restating it.
- */
+/** The pages a chapter has: its public one, its members' and its admins'. */
+const CHAPTER_PAGES = ["/", "/members", "/admin"];
+
 const PLACEHOLDER: Tenant = { kind: "not_found", slug: "" };
 
 async function get(
@@ -68,7 +57,7 @@ async function memberCookies(user: UserRow, host: string): Promise<Record<string
 }
 
 describe("a members-only chapter's public pages", () => {
-  it("closes every page in the nav to a visitor with no session", async () => {
+  it("closes every page to a visitor with no session", async () => {
     const chapter = await seedChapter(
       env.DB,
       { slug: "closed", displayName: "Closed" },
@@ -76,7 +65,7 @@ describe("a members-only chapter's public pages", () => {
     );
     const host = `${chapter.slug}.sortitionusa.org`;
 
-    for (const path of CHAPTER_PUBLIC_PATHS) {
+    for (const path of CHAPTER_PAGES) {
       const { status, location, reached } = await get(host, path);
       expect(status, path).toBe(302);
       expect(location, path).toBe("/login");
@@ -95,23 +84,14 @@ describe("a members-only chapter's public pages", () => {
     await seedRole(env.DB, user.id, chapter.id, "member");
     const cookies = await memberCookies(user, host);
 
-    for (const path of CHAPTER_PUBLIC_PATHS) {
+    for (const path of CHAPTER_PAGES) {
       const { reached } = await get(host, path, cookies);
       expect(reached, path).toBe(true);
     }
   });
 
-  /*
-   * Regression: the gate matched `CHAPTER_PUBLIC_PATHS` by exact string, and
-   * Astro's `trailingSlash` default is "ignore" — /about and /about/ both
-   * render the page, with no redirect between them. So a members-only
-   * chapter served its About, Events and Location pages, in full, to anyone
-   * who appended a slash. Confirmed against a running Worker before the fix:
-   * /about → 302, /about/ → 200 with the chapter's description in the body.
-   *
-   * The loop above can't catch this, because it walks the same list the gate
-   * reads. This one walks the spellings a browser can ask for instead.
-   */
+  // Astro renders /members and /members/ alike, with no redirect between
+  // them: a gate that matched one spelling would serve the other to anyone.
   it("closes the spellings that render the same page", async () => {
     const chapter = await seedChapter(
       env.DB,
@@ -120,13 +100,11 @@ describe("a members-only chapter's public pages", () => {
     );
     const host = `${chapter.slug}.sortitionusa.org`;
 
-    for (const item of CHAPTER_NAV) {
-      for (const path of [`${item.href}/`, `${item.href}//`]) {
-        const { status, location, reached } = await get(host, path);
-        expect(status, path).toBe(302);
-        expect(location, path).toBe("/login");
-        expect(reached, path).toBe(false);
-      }
+    for (const path of ["/members/", "/members//", "/admin/"]) {
+      const { status, location, reached } = await get(host, path);
+      expect(status, path).toBe(302);
+      expect(location, path).toBe("/login");
+      expect(reached, path).toBe(false);
     }
   });
 
@@ -171,14 +149,6 @@ describe("a members-only chapter's public pages", () => {
       expect(reached, path).toBe(false);
     }
   });
-
-  it("covers every page the nav links to", () => {
-    // The nav is what tells a visitor these URLs exist, so a nav entry outside
-    // the gate is a page a members-only chapter advertises and doesn't close.
-    for (const item of CHAPTER_NAV) {
-      expect(CHAPTER_PUBLIC_PATHS.has(item.href), item.href).toBe(true);
-    }
-  });
 });
 
 describe("a public chapter", () => {
@@ -186,9 +156,26 @@ describe("a public chapter", () => {
     const chapter = await seedChapter(env.DB, { slug: "open", displayName: "Open" });
     const host = `${chapter.slug}.sortitionusa.org`;
 
-    for (const path of CHAPTER_PUBLIC_PATHS) {
+    for (const path of CHAPTER_PAGES) {
       const { reached } = await get(host, path);
       expect(reached, path).toBe(true);
+    }
+  });
+
+  it("sends the pages folded into these three to where they went", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "moved", displayName: "Moved" });
+    const host = `${chapter.slug}.sortitionusa.org`;
+
+    for (const [from, to] of [
+      ["/about", "/"],
+      ["/events/", "/"],
+      ["/admin/design", "/admin"],
+      ["/admin/roles", "/members"],
+    ] as const) {
+      const { status, location, reached } = await get(host, from);
+      expect(status, from).toBe(301);
+      expect(location, from).toBe(to);
+      expect(reached, from).toBe(false);
     }
   });
 });

@@ -25,11 +25,8 @@ export type Capability =
   // -- Accounts host: the chapter registry -----------------------------------
   // Renaming is its own name because it is neither opening a chapter nor
   // closing one: the row survives, and what changes is what the organization
-  // calls it. It sits here rather than among a chapter's own settings for the
-  // same reason `chapter.level.edit` does — the registry is the list Sortition
-  // USA keeps, and a chapter renaming itself in it is the list ceasing to be
-  // the organization's. Giving chapters a say later is a `chapter.`-prefixed
-  // capability of its own, not a widening of this one.
+  // calls it, in the list it keeps. A chapter naming itself on its own admin
+  // page is `chapter.name.edit`, below.
   | "global.chapters.create"
   | "global.chapters.rename"
   | "global.chapters.remove"
@@ -64,10 +61,9 @@ export type Capability =
   | "global.wiki.administer"
   // -- A chapter's people ---------------------------------------------------
   // Four separate readings of the same roster, from least to most
-  // disclosing: who lets themselves be shown on About (users.show_on_about),
-  // who is here, what they may do, and the address they never chose. The
-  // first is the anonymous role's; `chapter.emails.view` is the one an editor
-  // lacks.
+  // disclosing: who lets themselves be shown (users.show_on_about), who is
+  // here, what they may do, and the address they never chose. Every member
+  // holds the first, which opens the members' page; an editor lacks the last.
   | "chapter.roster.view"
   | "chapter.members.view"
   | "chapter.roles.view"
@@ -76,16 +72,22 @@ export type Capability =
   | "chapter.roles.revoke"
   | "chapter.membership.requests.view"
   | "chapter.membership.requests.decide"
+  | "chapter.cochairs.assign"
   // -- A chapter's events ---------------------------------------------------
   | "chapter.events.view"
   | "chapter.events.create"
   | "chapter.events.cancel"
   | "chapter.events.calendar.edit"
-  // -- A chapter's public page ----------------------------------------------
+  // -- A chapter's pages ----------------------------------------------------
   | "chapter.design.view"
+  | "chapter.name.edit"
+  | "chapter.logo.edit"
   | "chapter.content.edit"
-  | "chapter.photo.manage"
-  | "chapter.cochairs.assign"
+  | "chapter.resources.edit"
+  // Adding a photo to the members' gallery, and removing anyone's from it.
+  // Whoever added one may remove it without the second.
+  | "chapter.gallery.upload"
+  | "chapter.gallery.manage"
   | "chapter.theme.edit"
   // Its own name rather than part of `chapter.content.edit`, because a link
   // can be members-only: the same edit that adds one decides whether a
@@ -93,16 +95,17 @@ export type Capability =
   | "chapter.links.edit"
   // -- A chapter's settings -------------------------------------------------
   // Whether the page is public at all is its own capability: it is the only
-  // setting on the Design form that decides who may read the chapter, rather
-  // than how the chapter reads.
+  // setting that decides who may read the chapter, rather than how the
+  // chapter reads.
   | "chapter.membership.settings.edit"
   | "chapter.visibility.edit"
   | "chapter.timezone.edit"
-  | "chapter.state.edit"
-  // Setting a chapter's level is the organization's judgement of that chapter,
-  // so it is named apart from the settings a chapter makes about itself. No
-  // chapter role holds it — see LEVEL_ASSESSMENT below.
+  // A chapter's level is the organization's judgement of it, and its location
+  // is its place on the organization's map, so both are named apart from the
+  // settings a chapter makes about itself. No chapter role holds either — see
+  // ORGANIZATION_SETTINGS below.
   | "chapter.level.edit"
+  | "chapter.location.edit"
   // -- A chapter's section of the wiki ----------------------------------------
   // Editing the pages the wiki keeps for this chapter. Asked, like the two
   // `global.wiki.` capabilities, when the wiki logs someone in; the wiki is
@@ -139,13 +142,14 @@ const PEOPLE_ADMINISTRATION = [
   "chapter.roles.revoke",
   "chapter.membership.requests.view",
   "chapter.membership.requests.decide",
+  "chapter.cochairs.assign",
 ] as const satisfies readonly Capability[];
 
 /**
  * A chapter's calendar.
  *
  * `chapter.events.calendar.edit` sits in this group rather than with the
- * Design form's settings because it's the same audience as the rest of a
+ * admin page's settings because it's the same audience as the rest of a
  * chapter's calendar — including `coordinator`, which holds no Design
  * capability at all. See apps/chapters' src/lib/events/googleCalendar.ts.
  */
@@ -157,33 +161,31 @@ const EVENT_MANAGEMENT = [
 ] as const satisfies readonly Capability[];
 
 /**
- * The chapter's public page and the form that edits it.
+ * The chapter's pages and the forms that edit them.
  *
- * `chapter.members.view` belongs to this group because the co-chair picker on
- * that form is a list of the chapter's roster: filling the form in means
- * seeing who holds a role here, so whoever edits the page can read the names.
- * Only the names — the addresses are `chapter.emails.view`, which this group
- * does not carry.
+ * `chapter.members.view` belongs to this group because the members' page is
+ * one of them: whoever edits it sees every name on it. Only the names — the
+ * addresses are `chapter.emails.view`, which this group does not carry.
  */
 const PUBLIC_PAGE_EDITING = [
   "chapter.design.view",
   "chapter.members.view",
+  "chapter.logo.edit",
   "chapter.content.edit",
-  "chapter.photo.manage",
-  "chapter.cochairs.assign",
+  "chapter.resources.edit",
+  "chapter.gallery.manage",
   "chapter.theme.edit",
   "chapter.links.edit",
 ] as const satisfies readonly Capability[];
 
 /**
  * How the chapter behaves rather than how it reads: who may join it, who may
- * read it at all, what clock its events keep, and and which state it is in.
+ * read it at all, and what clock its events keep.
  */
 const CHAPTER_SETTINGS = [
   "chapter.membership.settings.edit",
   "chapter.visibility.edit",
   "chapter.timezone.edit",
-  "chapter.state.edit",
 ] as const satisfies readonly Capability[];
 
 /**
@@ -194,39 +196,47 @@ const CHAPTER_SETTINGS = [
  */
 const ADDRESS_DISCLOSURE = ["chapter.emails.view"] as const satisfies readonly Capability[];
 
-/**
- * Setting a chapter's level.
- *
- * The only chapter-scoped capability that no chapter role holds. A level is
- * Sortition USA's assessment of a chapter — how far along it is, or that it is
- * an allied organization rather than a chapter at all — so a chapter promoting
- * itself to Leading would be the concept defeating its own purpose. It is
- * spread into the global admin's row and nowhere else, which is what makes the
- * Design form render the control read-only for everyone who administers only
- * their own chapter.
- *
- * It is still `chapter.`-prefixed and still asked about a particular chapter,
- * because that is what it is: authority over one chapter's level. Only the
- * grant that carries it happens to be scoped to no chapter, which is how a
- * global grant answers a chapter-scoped question everywhere (see `can`).
- *
- * Keeping it out of the chapter roles is a deliberate starting point rather
- * than a law: giving it to `admin` later is one line here, and the Design form
- * follows without an edit, because what it renders is decided by the check and
- * not by who the reader is.
- */
-const LEVEL_ASSESSMENT = ["chapter.level.edit"] as const satisfies readonly Capability[];
+/** What the chapter is called, everywhere it is named: its admins', not its editors'. */
+const CHAPTER_NAMING = ["chapter.name.edit"] as const satisfies readonly Capability[];
 
 /**
- * Putting a chapter's meetings in your own calendar.
+ * What Sortition USA decides about a chapter: its level, and where it is.
+ *
+ * The only chapter-scoped capabilities that no chapter role holds. A level is
+ * an assessment of a chapter, so one promoting itself to Leading would be the
+ * concept defeating its own purpose; a location is a place on a map every
+ * chapter shares, where a state has one state chapter. They are spread into
+ * the global admin's row and nowhere else, which is what makes the admin page
+ * show both as plain text to everyone who administers only their own chapter.
+ *
+ * They are still `chapter.`-prefixed and still asked about a particular
+ * chapter, because that is what they are authority over. Only the grant that
+ * carries them happens to be scoped to no chapter, which is how a global
+ * grant answers a chapter-scoped question everywhere (see `can`).
+ *
+ * Giving either to `admin` later is one line here, and the admin page follows
+ * without an edit, because what it renders is decided by the check and not by
+ * who the reader is.
+ */
+const ORGANIZATION_SETTINGS = [
+  "chapter.level.edit",
+  "chapter.location.edit",
+] as const satisfies readonly Capability[];
+
+/**
+ * What belonging to a chapter lets you do: see who else does, put its meetings
+ * in your own calendar, and add to its gallery.
  *
  * Its own group because every chapter role holds it, including `member`, so
  * it can't live in a group built for the people who administer something. It
- * is asked with `can(..., { chapterId })`, because a feed for this
- * chapter's calendar is authority over this chapter's calendar and a role in
- * a different one says nothing about it.
+ * is asked with `can(..., { chapterId })`: a role in a different chapter says
+ * nothing about this one.
  */
-const CALENDAR_SUBSCRIPTION = ["chapter.calendar.subscribe"] as const satisfies readonly Capability[];
+const BELONGING = [
+  "chapter.roster.view",
+  "chapter.calendar.subscribe",
+  "chapter.gallery.upload",
+] as const satisfies readonly Capability[];
 
 /** The chapter's own section of the wiki. */
 const WIKI_SECTION_EDITING = ["chapter.wiki.edit"] as const satisfies readonly Capability[];
@@ -234,10 +244,10 @@ const WIKI_SECTION_EDITING = ["chapter.wiki.edit"] as const satisfies readonly C
 /**
  * Everything a chapter can be asked to do about itself.
  *
- * LEVEL_ASSESSMENT is deliberately not in here. This list is what the chapter
+ * ORGANIZATION_SETTINGS is deliberately not in here. This list is what the chapter
  * `admin` role gets and what a global admin gets on top of the registry
  * capabilities, so anything added to it reaches both — which is right for
- * every capability a chapter exercises over itself, and wrong for the one it
+ * every capability a chapter exercises over itself, and wrong for the two it
  * doesn't.
  */
 const ALL_CHAPTER_CAPABILITIES = [
@@ -245,6 +255,7 @@ const ALL_CHAPTER_CAPABILITIES = [
   ...ADDRESS_DISCLOSURE,
   ...EVENT_MANAGEMENT,
   ...PUBLIC_PAGE_EDITING,
+  ...CHAPTER_NAMING,
   ...CHAPTER_SETTINGS,
   ...WIKI_SECTION_EDITING,
 ] as const satisfies readonly Capability[];
@@ -255,13 +266,12 @@ const ALL_CHAPTER_CAPABILITIES = [
 // exports are widened again, because a list of specific literals won't accept
 // `.includes(capability)` for an arbitrary Capability.
 const CHAPTER_ROLES = {
-  admin: [...ALL_CHAPTER_CAPABILITIES, ...CALENDAR_SUBSCRIPTION],
-  coordinator: [...EVENT_MANAGEMENT, ...CALENDAR_SUBSCRIPTION],
-  editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS, ...CALENDAR_SUBSCRIPTION],
+  admin: [...ALL_CHAPTER_CAPABILITIES, ...BELONGING],
+  coordinator: [...EVENT_MANAGEMENT, ...BELONGING],
+  editor: [...PUBLIC_PAGE_EDITING, ...CHAPTER_SETTINGS, ...BELONGING],
   // `member` administers nothing in its own chapter. Belonging is what it
-  // records — what opens a members-only chapter (hasChapterAccess) — and
-  // putting the chapter's meetings in your own calendar.
-  member: [...CALENDAR_SUBSCRIPTION],
+  // records — what opens a members-only chapter (hasChapterAccess).
+  member: [...BELONGING],
 } satisfies Record<Role, readonly Capability[]>;
 
 export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = CHAPTER_ROLES;
@@ -334,8 +344,8 @@ const GLOBAL_ROLES = {
     ...WIKI_EDITING,
     ...WIKI_ADMINISTRATION,
     ...ALL_CHAPTER_CAPABILITIES,
-    ...LEVEL_ASSESSMENT,
-    ...CALENDAR_SUBSCRIPTION,
+    ...ORGANIZATION_SETTINGS,
+    ...BELONGING,
   ],
   // A national member: someone who belongs to Sortition USA, through a
   // chapter or not. Every chapter grant carries one (grantRole), so every
@@ -345,21 +355,6 @@ const GLOBAL_ROLES = {
 } satisfies Partial<Record<Role, readonly Capability[]>>;
 
 export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[]>> = GLOBAL_ROLES;
-
-/**
- * The anonymous role: what everyone holds, signed in or not, on every chapter
- * — so what it holds, every other role holds too. It is not a row in
- * user_roles; `can` reads it for every caller, for any question that names a
- * chapter.
- *
- * Holding a capability is not reaching the page that uses it: a members-only
- * chapter's About is closed to a visitor before anything here is asked
- * (ANONYMOUS_CHAPTER_PAGES), so on such a chapter only its members see the
- * roster.
- */
-const ANONYMOUS_ROLE = ["chapter.roster.view"] as const satisfies readonly Capability[];
-
-export const ANONYMOUS_ROLE_CAPABILITIES: readonly Capability[] = ANONYMOUS_ROLE;
 
 /**
  * Every capability is granted to some role — checked by the compiler, because
@@ -374,19 +369,16 @@ export const ANONYMOUS_ROLE_CAPABILITIES: readonly Capability[] = ANONYMOUS_ROLE
  * `Exclude` names the offender in the error.
  */
 type GrantedCapability =
-  | (typeof CHAPTER_ROLES)[Role][number]
-  | (typeof GLOBAL_ROLES)[keyof typeof GLOBAL_ROLES][number]
-  | (typeof ANONYMOUS_ROLE)[number];
+  (typeof CHAPTER_ROLES)[Role][number] | (typeof GLOBAL_ROLES)[keyof typeof GLOBAL_ROLES][number];
 
 type AssertNever<T extends never> = T;
 export type NoUngrantedCapability = AssertNever<Exclude<Capability, GrantedCapability>>;
 
-// Each admin section is linked on the strength of being able to *open* it, not
-// to write anything in it — the view capability, never the mutation. The pages
-// check for themselves regardless; this only decides what is worth showing.
-export const ADMIN_NAV_CAPABILITIES = [
-  { href: "/admin/members", label: "Members", capability: "chapter.members.view" as const },
-  { href: "/admin/roles", label: "Roles", capability: "chapter.roles.view" as const },
-  { href: "/admin/design", label: "Design", capability: "chapter.design.view" as const },
-  { href: "/admin/events", label: "Events", capability: "chapter.events.view" as const },
-];
+/**
+ * What opens a chapter's admin page: any one of these. A coordinator holds
+ * only the second, and is shown only the calendar.
+ */
+export const CHAPTER_ADMIN_CAPABILITIES = [
+  "chapter.design.view",
+  "chapter.events.view",
+] as const satisfies readonly Capability[];

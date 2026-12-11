@@ -5,45 +5,87 @@ import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
 import AccountMenu from "@sortitionusa/astro/components/AccountMenu.astro";
 import { personOf } from "@sortitionusa/accounts/accounts/photos";
 import { DEFAULT_SKIN } from "@sortitionusa/astro/skins/tokens";
-import { accessibleAdminNav } from "@sortitionusa/accounts/rbac/authorize";
-import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
+import { can, hasChapterAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import { isLocalPartner } from "../../lib/chapters/links";
 
 /**
- * The bar above a chapter's public page, in the website's style: the
- * Sortition USA mark, leading to the main website, the chapter's own name — the way home, and on the home
- * page the only place it shows — its navigation, and the way back to the admin
- * side for anyone who has one.
+ * The bar above a chapter's pages: the chapter's logo, or its name until it
+ * has one, leading to its public page, with whose chapter it is beneath; and
+ * the pages this reader may open, or Log in.
  *
- * The admin link is offered only to someone an admin page would actually let
- * in — asked the same way each of those pages asks it, so the header can't
- * advertise a 403.
- *
- * Someone signed in also gets the account menu, as on the admin side: who
- * they are, their account, and Log out.
- *
- * The accounts host has no public page to put it on — its root is the admin
- * dashboard — so on anything but a chapter it renders as nothing rather than
- * as an empty strip.
+ * Each link is offered only to someone its page would let in, asked the same
+ * way the page asks it, so the header can't advertise a 403.
  */
-const { tenant, roles, user, origins } = Astro.locals;
+interface Props {
+  chapter: ChapterRow;
+}
 
-const chapter = tenant.kind === "chapter" ? tenant.chapter : null;
+const { chapter } = Astro.props;
+const { roles, user, origins } = Astro.locals;
+const website = origins.website();
 
-/** Where this viewer's admin area is, or null if they haven't got one. */
-const adminHref = user && chapter && accessibleAdminNav(roles, chapter.id).length > 0 ? "/admin" : null;
+const pages = [
+  ...(can(roles, "chapter.roster.view", { chapterId: chapter.id })
+    ? [{ href: "/members", label: "Members" }]
+    : []),
+  ...(hasChapterAdmin(roles, chapter.id) ? [{ href: "/admin", label: "Admin" }] : []),
+];
 ---
 
-{
-  chapter && (
-    <Header
-      skin={DEFAULT_SKIN}
-      home={`${origins.website()}/`}
-      homeLabel="Sortition USA"
-      title={chapter.display_name}
-    >
-      <NavMenu label="Chapter" items={CHAPTER_NAV} direction="row" />
-      {adminHref && <Link href={adminHref}>Admin</Link>}
-      {user && <AccountMenu account={{ email: user.email, person: personOf(user) }} accountHref="/account" />}
-    </Header>
-  )
-}
+<Header skin={DEFAULT_SKIN}>
+  <div slot="brand" class="chapter-brand">
+    <Link href="/" class="chapter-home">
+      {
+        chapter.logo_key ? (
+          <img src={`/media/${chapter.logo_key}`} alt={chapter.display_name} />
+        ) : (
+          chapter.display_name
+        )
+      }
+    </Link>
+    <p>
+      a <Link href={`${website}/chapters`}>{isLocalPartner(chapter) ? "local partner" : "chapter"}</Link> of{
+        " "
+      }
+      <Link href={`${website}/`}>Sortition USA</Link>
+    </p>
+  </div>
+  {pages.length > 0 && <NavMenu label="Chapter" items={pages} direction="row" />}
+  {
+    user ? (
+      <AccountMenu account={{ email: user.email, person: personOf(user) }} accountHref="/account" />
+    ) : (
+      <Link href="/login">Log in</Link>
+    )
+  }
+</Header>
+
+<style>
+  .chapter-brand p {
+    margin: 0;
+  }
+
+  /* Global, because the <a> is rendered by Link, outside this scope. */
+  .chapter-brand :global(a) {
+    color: var(--color-chrome-text);
+  }
+  .chapter-brand :global(a:hover) {
+    color: var(--color-accent-light);
+  }
+
+  .chapter-brand :global(.chapter-home) {
+    display: block;
+    width: fit-content;
+    font-family: var(--font-head);
+    font-size: var(--font-size-h3);
+    letter-spacing: var(--letter-spacing-heading);
+    text-decoration: none;
+  }
+
+  .chapter-home img {
+    display: block;
+    max-width: 100%;
+    height: var(--logo-height);
+  }
+</style>

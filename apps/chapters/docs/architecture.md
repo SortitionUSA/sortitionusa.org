@@ -246,22 +246,27 @@ slug is its **placement** — the thing that decides who may read it
 | -------------------------- | ---------------------------------- | ------------------------------------- |
 | `chapters/<slug>/public/`  | anyone, always                     | `public, max-age=3600`                |
 | `chapters/<slug>/content/` | follows the chapter's `visibility` | `private, no-store` when members-only |
+| `chapters/<slug>/members/` | anyone with a role in the chapter  | `private, no-store`                   |
 
 The split exists because a `members_only` chapter still has to render its own
 login page to someone who isn't a member yet. Gating a logo, favicon or
 link-preview image on membership makes the chapter unrenderable to exactly the
 person it is asking to sign in — so identity assets go under `public/` and
 everything that reveals what the chapter does or who is in it goes under
-`content/`. A key under the chapter prefix but outside both placements is
+`content/`, or under `members/` when it is its members' alone even on a public
+chapter. A key under the chapter prefix but outside these placements is
 refused: an object whose access rules we can't name is one we don't serve.
 
-Group photos are content, and land at
-`chapters/<slug>/content/photos/<uuid>.<ext>`. Nothing writes to `public/`
-yet — the first chapter logo or favicon will.
+The logo is at `chapters/<slug>/public/logos/<uuid>.<ext>` and the gallery's
+photos at `chapters/<slug>/members/gallery/<uuid>.<ext>`, listed in
+`chapter_photos`. A chapter's old group photo is in its gallery, at the
+`content/photos/` key it already had.
 
 - The extension comes from **server-side magic-byte detection**
   (`lib/r2/imageType.ts`), never the uploaded filename. PNG, JPEG, WebP and GIF
-  only, 5 MB cap.
+  only. The browser shrinks what it can before sending (below), and the server
+  refuses a logo over 512 KB or a gallery photo over 960 KB
+  (`lib/r2/upload.ts`).
 - Reads go through `src/pages/media/[...key].ts`, which enforces the chapter
   prefix and the placement, hides members-only content from non-members (404,
   not 403), serves only the validated content types inline and forces anything
@@ -311,7 +316,7 @@ supporting:
 
 Conversion to UTC uses `Intl.DateTimeFormat` to find the zone offset _at that
 instant_, so occurrences either side of a DST boundary keep their wall-clock
-time. The zone is the chapter's, set on the Design form from the allow-list in
+time. The zone is the chapter's, set on the admin page from the allow-list in
 `lib/time/timezones.ts` — which is also what the pages format occurrences
 with, since a `Date` rendered without an explicit zone comes out in the
 Worker's, i.e. UTC.

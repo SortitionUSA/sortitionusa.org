@@ -131,69 +131,65 @@ const choices = custom ? [...byState].filter(([, list]) => list.length > 1) : []
             <IconButton href="#chapters" label="Close" class="chapter-close">
               <CloseIcon />
             </IconButton>
-            {list.map(
-              ({ id, name, state, scope, locality, level, membersOnly, goal, cochairs, links, site }) => (
-                <div class="chapter-entry" data-page>
-                  <div class="chapter-heading">
-                    {/* A state chapter is known by its state. */}
-                    <Heading level={2}>{scope === "state" ? (stateName(state) ?? name) : name}</Heading>
-                    <span class="level" style={levelDot(level)}>
-                      {level}
-                      <i />
-                    </span>
-                  </div>
-                  {scope === "local" && <p>{`Local chapter${locality ? ` · ${locality}` : ""}`}</p>}
-                  {goal && <Heading level={3}>Current goal</Heading>}
-                  {goal && <p>{goal}</p>}
-                  {cochairs.length > 0 && <Heading level={3}>Co-chairs</Heading>}
-                  {cochairs.length > 0 && (
-                    <ul class="cochairs">
-                      {cochairs.map(({ name, photo }) => (
-                        <li>
-                          <Portrait name={name} photo={photo} size="small" />
-                          {name}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <Heading level={3}>Get involved</Heading>
-                  {membersOnly && <p>This chapter shares its details with members only.</p>}
-                  <p class="actions">
-                    {/* Each says which chapter, unseen, since a section can hold several. */}
-                    <Button href={site}>
-                      Visit<span class="visually-hidden">{` ${name}`}</span>
-                    </Button>
-                    {/* Not for a local partner, which is its own organization. */}
-                    {level !== "Local Partner" && (
-                      <Button href={sponsor(name)} variant="secondary">
-                        Sponsor<span class="visually-hidden">{` ${name}`}</span>
-                      </Button>
-                    )}
-                    {(() => {
-                      const link = manage(id);
-                      return (
-                        link && (
-                          <Button href={link.href} variant="secondary">
-                            Manage<span class="visually-hidden">{` ${name}`}</span>
-                            {link.adminOnly && <AdminOnly />}
-                          </Button>
-                        )
-                      );
-                    })()}
-                  </p>
-                  {links.length > 0 && (
-                    <p>
-                      {links.map(({ label, url }, i) => (
-                        <>
-                          {i > 0 && " · "}
-                          <Link href={url}>{label}</Link>
-                        </>
-                      ))}
-                    </p>
-                  )}
+            {list.map(({ id, name, state, scope, locality, level, membersOnly, cochairs, links, site }) => (
+              <div class="chapter-entry" data-page>
+                <div class="chapter-heading">
+                  {/* A state chapter is known by its state. */}
+                  <Heading level={2}>{scope === "state" ? (stateName(state) ?? name) : name}</Heading>
+                  <span class="level" style={levelDot(level)}>
+                    {level}
+                    <i />
+                  </span>
                 </div>
-              ),
-            )}
+                {scope === "local" && <p>{`Local chapter${locality ? ` · ${locality}` : ""}`}</p>}
+                {cochairs.length > 0 && <Heading level={3}>Co-chairs</Heading>}
+                {cochairs.length > 0 && (
+                  <ul class="cochairs">
+                    {cochairs.map(({ name, photo }) => (
+                      <li>
+                        <Portrait name={name} photo={photo} size="small" />
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Heading level={3}>Get involved</Heading>
+                {membersOnly && <p>This chapter shares its details with members only.</p>}
+                <p class="actions">
+                  {/* Each says which chapter, unseen, since a section can hold several. */}
+                  <Button href={site}>
+                    Visit<span class="visually-hidden">{` ${name}`}</span>
+                  </Button>
+                  {/* Not for a local partner, which is its own organization. */}
+                  {level !== "Local Partner" && (
+                    <Button href={sponsor(name)} variant="secondary">
+                      Sponsor<span class="visually-hidden">{` ${name}`}</span>
+                    </Button>
+                  )}
+                  {(() => {
+                    const link = manage(id);
+                    return (
+                      link && (
+                        <Button href={link.href} variant="secondary">
+                          Manage<span class="visually-hidden">{` ${name}`}</span>
+                          {link.adminOnly && <AdminOnly />}
+                        </Button>
+                      )
+                    );
+                  })()}
+                </p>
+                {links.length > 0 && (
+                  <p>
+                    {links.map(({ label, url }, i) => (
+                      <>
+                        {i > 0 && " · "}
+                        <Link href={url}>{label}</Link>
+                      </>
+                    ))}
+                  </p>
+                )}
+              </div>
+            ))}
             {/* A state with several chapters shows one at a time (the script below), a dot for
                 each under it and arrows either side to page through them. */}
             {list.length > 1 && (

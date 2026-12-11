@@ -2,9 +2,8 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
-import { getUserRoles, isChapterMember, listChapterMembers } from "@sortitionusa/accounts/db/roles";
+import { getUserRoles, isChapterMember, listChapterMemberPage } from "@sortitionusa/accounts/db/roles";
 import { can } from "@sortitionusa/accounts/rbac/authorize";
-import { memberLabel } from "@sortitionusa/accounts/accounts/profile";
 import {
   getUsersByIds,
   setUserDisplayName,
@@ -12,32 +11,12 @@ import {
   setUserShowOnAbout,
 } from "@sortitionusa/accounts/db/users";
 import { cochairUserIds, describeCochairs, readCochairs } from "@sortitionusa/accounts/chapters/cochairs";
-import { describeRoster } from "../../src/lib/chapters/roster";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 
 async function reload(chapterId: string): Promise<ChapterRow> {
   const row = await env.DB.prepare("SELECT * FROM chapters WHERE id = ?").bind(chapterId).first<ChapterRow>();
   return row!;
 }
-
-describe("chapter goal", () => {
-  it("starts empty and persists without disturbing the other settings", async () => {
-    const chapter = await seedChapter(
-      env.DB,
-      { slug: "goal", displayName: "Goal" },
-      { description: "Original", themeAccentKey: "teal" },
-    );
-    expect(chapter.goal).toBe("");
-
-    await updateChapterDesign(env.DB, chapter.id, { goal: "Local Meet Ups" });
-
-    expect(await reload(chapter.id)).toMatchObject({
-      goal: "Local Meet Ups",
-      description: "Original",
-      theme_accent_key: "teal",
-    });
-  });
-});
 
 describe("co-chair slots", () => {
   it("stores a member link and a plain name in separate slots", async () => {
@@ -87,7 +66,7 @@ describe("co-chair slots", () => {
     const chapter = await seedChapter(env.DB, { slug: "cc-untouched", displayName: "Untouched" });
     await updateChapterDesign(env.DB, chapter.id, { cochairs: { 1: { kind: "text", name: "Sam Patel" } } });
 
-    await updateChapterDesign(env.DB, chapter.id, { goal: "Local Meet Ups" });
+    await updateChapterDesign(env.DB, chapter.id, { description: "Edited" });
 
     expect(readCochairs(await reload(chapter.id))[1]).toEqual({ kind: "text", name: "Sam Patel" });
   });
@@ -146,10 +125,6 @@ describe("an account with no public name, on the leadership page", () => {
       named: [{ name: "Ethan Example", photo: null }],
       others: 1,
     });
-    expect((await listChapterMembers(env.DB, chapter.id)).map((user) => user.id)).toEqual([
-      ethan.id,
-      nameless.id,
-    ]);
 
     // Their own public name, once they set one, wins.
     await setUserDisplayName(env.DB, ethan.id, "Ethan E");
@@ -158,58 +133,22 @@ describe("an account with no public name, on the leadership page", () => {
   });
 });
 
-describe("who a chapter may name as a co-chair", () => {
-  it("accepts someone holding any role in this chapter", async () => {
+describe("who is one of a chapter's people", () => {
+  it("is anyone holding a role in it, and no one else", async () => {
     const chapter = await seedChapter(env.DB, { slug: "cc-member", displayName: "Member" });
-    const editor = await seedUser(env.DB, "editor@example.com");
-    await seedRole(env.DB, editor.id, chapter.id, "editor");
-
-    expect(await isChapterMember(env.DB, chapter.id, editor.id)).toBe(true);
-  });
-
-  it("rejects a user id belonging to another chapter", async () => {
-    // The guard behind the Design form's co-chair picker: the chapter id is
-    // the authorized one from defineChapterAction, so a forged user id in the
-    // form can't publish a stranger's account on this chapter's home page.
-    const chapter = await seedChapter(env.DB, { slug: "cc-victim", displayName: "Victim" });
     const other = await seedChapter(env.DB, { slug: "cc-other", displayName: "Other" });
+    const editor = await seedUser(env.DB, "editor@example.com");
     const stranger = await seedUser(env.DB, "stranger@example.com");
-    await seedRole(env.DB, stranger.id, other.id, "admin");
-
-    expect(await isChapterMember(env.DB, chapter.id, stranger.id)).toBe(false);
-  });
-
-  it("rejects a user with an account but no role anywhere", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "cc-roleless", displayName: "Roleless" });
     const nobody = await seedUser(env.DB, "nobody@example.com");
-
-    expect(await isChapterMember(env.DB, chapter.id, nobody.id)).toBe(false);
-  });
-
-  it("rejects a global admin who holds no role in the chapter", async () => {
-    // A global admin can edit this form, but the person being *named* on the
-    // page is a separate question: the picker only offers this chapter's own
-    // people, and a global grant (chapter_id IS NULL) isn't one of them.
-    const chapter = await seedChapter(env.DB, { slug: "cc-global", displayName: "Global" });
     const globalAdmin = await seedUser(env.DB, "global@example.com");
+    await seedRole(env.DB, editor.id, chapter.id, "editor");
+    await seedRole(env.DB, stranger.id, other.id, "admin");
     await seedRole(env.DB, globalAdmin.id, null, "admin");
 
-    expect(await isChapterMember(env.DB, chapter.id, globalAdmin.id)).toBe(false);
-  });
-
-  it("lists each of the chapter's people once, whatever roles they hold", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "cc-list", displayName: "List" });
-    const dana = await seedUser(env.DB, "list-dana@example.com");
-    const sam = await seedUser(env.DB, "list-sam@example.com");
-    const outsider = await seedUser(env.DB, "list-outsider@example.com");
-    await seedRole(env.DB, dana.id, chapter.id, "admin");
-    await seedRole(env.DB, dana.id, chapter.id, "member");
-    await seedRole(env.DB, sam.id, chapter.id, "member");
-    await seedRole(env.DB, outsider.id, null, "admin");
-
-    const members = await listChapterMembers(env.DB, chapter.id);
-
-    expect(members.map((m) => m.email)).toEqual(["list-dana@example.com", "list-sam@example.com"]);
+    expect(await isChapterMember(env.DB, chapter.id, editor.id)).toBe(true);
+    for (const user of [stranger, nobody, globalAdmin]) {
+      expect(await isChapterMember(env.DB, chapter.id, user.id), user.email).toBe(false);
+    }
   });
 });
 
@@ -293,91 +232,48 @@ describe("a user's display name", () => {
   });
 });
 
-describe("who the co-chair picker shows an email address to", () => {
-  // Regression: the picker labelled every option with adminLabelFor, which
-  // always emits the address. /admin/design is reached with
-  // chapter.design.view, which an editor holds, so that published the whole
-  // chapter roster to a role with no claim on the addresses. Reading one is
-  // now its own capability, chapter.emails.view, which an editor lacks.
-  async function labelsSeenBy(role: "admin" | "editor", slug: string): Promise<string[]> {
-    const chapter = await seedChapter(env.DB, { slug, displayName: slug });
-    const named = await seedUser(env.DB, `${slug}-named@example.com`);
-    const unnamed = await seedUser(env.DB, `${slug}-unnamed@example.com`);
-    await seedRole(env.DB, named.id, chapter.id, "member");
-    await seedRole(env.DB, unnamed.id, chapter.id, "member");
-    await setUserDisplayName(env.DB, named.id, "Dana Ruiz");
-
-    // The viewer holds a role here too, so they appear in their own picker.
-    const viewer = await seedUser(env.DB, `${slug}-viewer@example.com`);
-    await seedRole(env.DB, viewer.id, chapter.id, role);
-    await setUserDisplayName(env.DB, viewer.id, "Viewer");
-
-    const roles = await getUserRoles(env.DB, viewer.id);
-    const withEmail = can(roles, "chapter.emails.view", { chapterId: chapter.id });
-    const members = await listChapterMembers(env.DB, chapter.id);
-    return members.map((m) => memberLabel(m, { withEmail }));
-  }
-
-  it("shows an editor names only, never an address", async () => {
-    const labels = await labelsSeenBy("editor", "cc-editor");
-
-    expect(labels).toEqual(["Dana Ruiz", "Viewer", "No name"]);
-    expect(labels.join(" ")).not.toContain("@");
-  });
-
-  it("still shows an admin the address, which is what tells two people apart", async () => {
-    const labels = await labelsSeenBy("admin", "cc-admin");
-
-    expect(labels).toEqual([
-      "Dana Ruiz (cc-admin-named@example.com)",
-      "Viewer (cc-admin-viewer@example.com)",
-      "cc-admin-unnamed@example.com",
-    ]);
-  });
-
-  it("is a capability an editor lacks, not a side effect of the page gate", async () => {
+describe("who a chapter's list of members shows an email address to", () => {
+  it("is an admin, and not an editor, who sees the same people", async () => {
     const chapter = await seedChapter(env.DB, { slug: "cc-cap", displayName: "Cap" });
-    const editor = await seedUser(env.DB, "cc-cap-editor@example.com");
-    const admin = await seedUser(env.DB, "cc-cap-admin@example.com");
-    await seedRole(env.DB, editor.id, chapter.id, "editor");
-    await seedRole(env.DB, admin.id, chapter.id, "admin");
+    const here = { chapterId: chapter.id };
 
-    const editorRoles = await getUserRoles(env.DB, editor.id);
-    const adminRoles = await getUserRoles(env.DB, admin.id);
+    for (const role of ["editor", "admin"] as const) {
+      const user = await seedUser(env.DB, `cc-cap-${role}@example.com`);
+      await seedRole(env.DB, user.id, chapter.id, role);
+      const roles = await getUserRoles(env.DB, user.id);
 
-    // The editor still reaches the Design page and still sees who the members
-    // are — it is the address, not the page or the roster, that
-    // chapter.emails.view withholds.
-    expect(can(editorRoles, "chapter.design.view", { chapterId: chapter.id })).toBe(true);
-    expect(can(editorRoles, "chapter.members.view", { chapterId: chapter.id })).toBe(true);
-    expect(can(editorRoles, "chapter.emails.view", { chapterId: chapter.id })).toBe(false);
-    expect(can(adminRoles, "chapter.emails.view", { chapterId: chapter.id })).toBe(true);
+      expect(can(roles, "chapter.members.view", here), role).toBe(true);
+      expect(can(roles, "chapter.emails.view", here), role).toBe(role === "admin");
+    }
   });
 });
 
-describe("the roster on About", () => {
-  it("counts a member who opted out rather than showing them, while the co-chair picker still offers them", async () => {
+describe("a member who would rather not be listed", () => {
+  it("is counted to the chapter's other members, and still listed to who looks after it", async () => {
     const chapter = await seedChapter(env.DB, { slug: "roster-opt-out", displayName: "Roster" });
     const listed = await seedUser(env.DB, "listed@example.com");
     const hidden = await seedUser(env.DB, "hidden@example.com");
-    await seedRole(env.DB, listed.id, chapter.id, "member");
-    await seedRole(env.DB, hidden.id, chapter.id, "member");
-    await setUserDisplayName(env.DB, listed.id, "Lee Listed");
+    for (const user of [listed, hidden]) await seedRole(env.DB, user.id, chapter.id, "member");
     await setUserDisplayName(env.DB, hidden.id, "Hana Hidden");
 
-    const roster = async () => describeRoster(await listChapterMembers(env.DB, chapter.id));
+    const list = async (everyone: boolean, search = "") => {
+      const page = await listChapterMemberPage(env.DB, chapter.id, {
+        search,
+        withEmails: false,
+        everyone,
+        page: 1,
+      });
+      return { ids: page.members.map((member) => member.user_id).sort(), hidden: page.hidden };
+    };
     // Opt-out: everyone starts shown.
-    expect((await roster()).hidden).toBe(0);
+    expect(await list(false)).toEqual({ ids: [listed.id, hidden.id].sort(), hidden: 0 });
 
     await setUserShowOnAbout(env.DB, hidden.id, false);
-    expect(await roster()).toEqual({
-      shown: [{ name: "Lee Listed", photo: null, label: "Lee Listed" }],
-      hidden: 1,
-    });
-    expect((await listChapterMembers(env.DB, chapter.id)).map((user) => user.id)).toContain(hidden.id);
-
-    await setUserShowOnAbout(env.DB, hidden.id, true);
-    expect((await roster()).hidden).toBe(0);
+    expect(await list(false)).toEqual({ ids: [listed.id], hidden: 1 });
+    expect(await list(true)).toEqual({ ids: [listed.id, hidden.id].sort(), hidden: 0 });
+    // Nor can they be found by name: not even as a count, which would confirm the guess.
+    expect(await list(false, "Hana")).toEqual({ ids: [], hidden: 0 });
+    expect((await list(true, "Hana")).ids).toEqual([hidden.id]);
   });
 
   it("is kept as it is by a profile save that doesn't ask, as /join's doesn't", async () => {

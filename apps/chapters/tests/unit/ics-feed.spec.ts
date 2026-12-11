@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildIcsFeed, calendarName } from "../../src/lib/events/icsFeed";
 import { buildIcsCalendar } from "../../src/lib/events/ics";
-import type { ChapterRow, EventRow } from "@sortitionusa/accounts/db/types";
+import type { EventRow } from "@sortitionusa/accounts/db/types";
+import { chapterRow } from "../helpers/rows";
 
 const NOW = new Date("2026-09-14T12:00:00Z");
 const TZ = "America/New_York";
@@ -11,37 +12,6 @@ const ROOT = "sortitionusa.org";
  * 75-octet line folding. */
 function unfold(ics: string): string {
   return ics.replace(/\r\n /g, "");
-}
-
-function chapter(overrides: Partial<ChapterRow> = {}): ChapterRow {
-  return {
-    id: "chapter-dc",
-    slug: "dc",
-    display_name: "DC Chapter",
-    description: "The Washington DC chapter of Sortition USA.",
-    group_photo_key: null,
-    timezone: TZ,
-    accepting_members: 1,
-    requires_approval: 0,
-    visibility: "public",
-    meeting_location_doc: "",
-    theme_accent_key: "default",
-    state_code: "DC",
-    scope: "local",
-    locality: "",
-    chapter_level: "leading",
-    goal: "",
-    google_calendar_id: null,
-    cochair_1_user_id: null,
-    cochair_1_name: "",
-    cochair_2_user_id: null,
-    cochair_2_name: "",
-    links: "[]",
-    status: "active",
-    created_at: "2026-01-01 00:00:00",
-    updated_at: "2026-01-01 00:00:00",
-    ...overrides,
-  };
 }
 
 function event(overrides: Partial<EventRow> = {}): EventRow {
@@ -71,7 +41,7 @@ function event(overrides: Partial<EventRow> = {}): EventRow {
 describe("buildIcsFeed", () => {
   it("is a calendar a client can name and re-poll", () => {
     const ics = buildIcsFeed({
-      chapter: chapter(),
+      chapter: chapterRow(),
       events: [event()],
       timezone: TZ,
       origin: "https://dc.sortitionusa.org",
@@ -111,7 +81,7 @@ describe("buildIcsFeed", () => {
       now: NOW,
     });
     const feed = buildIcsFeed({
-      chapter: chapter(),
+      chapter: chapterRow(),
       events: [one],
       timezone: TZ,
       origin: "https://dc.sortitionusa.org",
@@ -131,7 +101,7 @@ describe("buildIcsFeed", () => {
 
   it("mints UIDs under the deployment's own domain", () => {
     const feed = buildIcsFeed({
-      chapter: chapter(),
+      chapter: chapterRow(),
       events: [event()],
       timezone: TZ,
       origin: "https://dc.sortitionusa.dev",
@@ -148,7 +118,7 @@ describe("buildIcsFeed", () => {
 
   it("escapes text that would otherwise break the document", () => {
     const ics = buildIcsFeed({
-      chapter: chapter(),
+      chapter: chapterRow(),
       events: [event({ title: "Meet; talk, plan", description: "Line one\r\nLine two" })],
       timezone: TZ,
       origin: "https://dc.sortitionusa.org",
@@ -166,7 +136,7 @@ describe("buildIcsFeed", () => {
     // registered nowhere — so an escaped comma is what a subscriber reads the
     // calendar as being called, backslash and all.
     const ics = buildIcsFeed({
-      chapter: chapter({ display_name: "DC; Chapter, one", description: "Ward 1, DC; since 2026" }),
+      chapter: chapterRow({ display_name: "DC; Chapter, one", description: "Ward 1, DC; since 2026" }),
       events: [],
       timezone: TZ,
       origin: "https://dc.sortitionusa.org",
@@ -182,7 +152,7 @@ describe("buildIcsFeed", () => {
 
   it("still escapes what would break the line rather than the value", () => {
     const ics = buildIcsFeed({
-      chapter: chapter({ display_name: "DC \\ Chapter", description: "One\r\nTwo" }),
+      chapter: chapterRow({ display_name: "DC \\ Chapter", description: "One\r\nTwo" }),
       events: [],
       timezone: TZ,
       origin: "https://dc.sortitionusa.org",
@@ -197,7 +167,7 @@ describe("buildIcsFeed", () => {
 
   it("points a meeting-location event at the page that renders it", () => {
     const ics = buildIcsFeed({
-      chapter: chapter(),
+      chapter: chapterRow(),
       events: [event({ location_type: "meeting_location", location_text: null })],
       timezone: TZ,
       origin: "https://dc.sortitionusa.org",
@@ -209,14 +179,12 @@ describe("buildIcsFeed", () => {
     // Unfolded first, the way a client reads it: this LOCATION runs past 75
     // octets, so the URL arrives split across a CRLF + space and asserting on
     // the raw string would be asserting that folding is broken.
-    expect(unfold(ics)).toContain(
-      "LOCATION:DC Chapter meeting location — see https://dc.sortitionusa.org/location",
-    );
+    expect(unfold(ics)).toContain("LOCATION:DC Chapter meeting location — see https://dc.sortitionusa.org/");
   });
 
   it("is a valid empty calendar when a chapter has no events", () => {
     const ics = buildIcsFeed({
-      chapter: chapter(),
+      chapter: chapterRow(),
       events: [],
       timezone: TZ,
       origin: "https://dc.sortitionusa.org",
@@ -233,11 +201,11 @@ describe("buildIcsFeed", () => {
 
 describe("calendarName", () => {
   it("says whose calendar it is, since a sidebar has no chapter site around it", () => {
-    expect(calendarName(chapter({ display_name: "DC" }), "production")).toBe("DC · Sortition USA");
+    expect(calendarName(chapterRow({ display_name: "DC" }), "production")).toBe("DC · Sortition USA");
   });
 
   it("doesn't repeat a name that already says it", () => {
-    expect(calendarName(chapter({ display_name: "Sortition USA DC" }), "production")).toBe(
+    expect(calendarName(chapterRow({ display_name: "Sortition USA DC" }), "production")).toBe(
       "Sortition USA DC",
     );
   });
@@ -245,7 +213,7 @@ describe("calendarName", () => {
   it("leads with the deployment anywhere but production", () => {
     // A staging subscription otherwise sits beside the real one under the same
     // name, and nothing in the sidebar says which meetings are test data.
-    expect(calendarName(chapter({ display_name: "DC" }), "staging")).toBe("STAGING - DC · Sortition USA");
-    expect(calendarName(chapter({ display_name: "DC" }), "preview")).toBe("PREVIEW - DC · Sortition USA");
+    expect(calendarName(chapterRow({ display_name: "DC" }), "staging")).toBe("STAGING - DC · Sortition USA");
+    expect(calendarName(chapterRow({ display_name: "DC" }), "preview")).toBe("PREVIEW - DC · Sortition USA");
   });
 });

@@ -1,10 +1,10 @@
 import type { ChapterRow } from "../db/types";
 
 /**
- * A chapter's links elsewhere, shown on its About page.
+ * A chapter's links elsewhere, shown on its page.
  *
  * At most one of each kind, in the order below — that order is the order they
- * are offered on the Design form and shown on the page, whatever order they
+ * are offered on the admin page and shown on the page, whatever order they
  * were saved in. A link with no URL isn't a link: it is never stored, so
  * "shown only when set" holds by construction rather than by every reader
  * remembering to filter.
@@ -25,20 +25,46 @@ export type ChapterLinkKind = (typeof CHAPTER_LINK_KINDS)[number];
 
 export interface ChapterLinkKindInfo {
   label: string;
+  /** What following it does, for its button: "Join on Signal". */
+  action: string;
   placeholder: string;
 }
 
 export const CHAPTER_LINK_KIND_INFO: Record<ChapterLinkKind, ChapterLinkKindInfo> = {
-  signal: { label: "Signal", placeholder: "https://signal.group/#CjQKIA…" },
-  whatsapp: { label: "WhatsApp", placeholder: "https://chat.whatsapp.com/AbCdEfGhIjKlMnOp" },
-  telegram: { label: "Telegram", placeholder: "https://t.me/yourchapter" },
-  facebook_group: { label: "Facebook group", placeholder: "https://www.facebook.com/groups/yourchapter" },
-  substack: { label: "Substack", placeholder: "https://yourchapter.substack.com" },
-  twitter: { label: "X (Twitter)", placeholder: "https://x.com/yourchapter" },
-  bluesky: { label: "Bluesky", placeholder: "https://bsky.app/profile/yourchapter.bsky.social" },
-  mastodon: { label: "Mastodon", placeholder: "https://mastodon.social/@yourchapter" },
-  upscrolled: { label: "UpScrolled", placeholder: "https://upscrolled.com/@yourchapter" },
-  custom: { label: "Other link", placeholder: "https://example.org/your-page" },
+  signal: { label: "Signal", action: "Join on Signal", placeholder: "https://signal.group/#CjQKIA…" },
+  whatsapp: {
+    label: "WhatsApp",
+    action: "Join on WhatsApp",
+    placeholder: "https://chat.whatsapp.com/AbCdEfGhIjKlMnOp",
+  },
+  telegram: { label: "Telegram", action: "Join on Telegram", placeholder: "https://t.me/yourchapter" },
+  facebook_group: {
+    label: "Facebook group",
+    action: "Join on Facebook",
+    placeholder: "https://www.facebook.com/groups/yourchapter",
+  },
+  substack: {
+    label: "Substack",
+    action: "Subscribe on Substack",
+    placeholder: "https://yourchapter.substack.com",
+  },
+  twitter: { label: "X (Twitter)", action: "Follow on X", placeholder: "https://x.com/yourchapter" },
+  bluesky: {
+    label: "Bluesky",
+    action: "Follow on Bluesky",
+    placeholder: "https://bsky.app/profile/yourchapter.bsky.social",
+  },
+  mastodon: {
+    label: "Mastodon",
+    action: "Follow on Mastodon",
+    placeholder: "https://mastodon.social/@yourchapter",
+  },
+  upscrolled: {
+    label: "UpScrolled",
+    action: "Follow on UpScrolled",
+    placeholder: "https://upscrolled.com/@yourchapter",
+  },
+  custom: { label: "Other link", action: "Visit", placeholder: "https://example.org/your-page" },
 };
 
 export interface ChapterLink {
@@ -89,7 +115,7 @@ function isLinkKind(value: unknown): value is ChapterLinkKind {
  * The links a stored document holds, in display order.
  *
  * Every entry is re-validated, not only the document's shape: this is what
- * stands between a hand-edited row and an href on the About page. An entry
+ * stands between a hand-edited row and an href on the chapter's page. An entry
  * that fails is dropped rather than failing the whole list, so one bad link
  * can't take the chapter's Signal group off the page with it.
  */
@@ -158,7 +184,7 @@ export function sameChapterLinks(
   );
 }
 
-/** One kind's fields as the Design form submits them. */
+/** One kind's fields as the admin page submits them. */
 export interface ChapterLinkSubmission {
   url: string;
   label: string;
@@ -168,7 +194,7 @@ export interface ChapterLinkSubmission {
 export type ParsedChapterLinks = { ok: true; links: ChapterLink[] } | { ok: false; error: string };
 
 /**
- * What the Design form's link fields ask the list to become. A blank URL
+ * What the admin page's link fields ask the list to become. A blank URL
  * removes that kind; anything else must be a URL normalizeLinkUrl accepts,
  * and a custom link must say what it is.
  */

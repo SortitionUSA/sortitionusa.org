@@ -1,30 +1,19 @@
 import { describe, expect, it } from "vitest";
-import {
-  ANONYMOUS_CHAPTER_PAGES,
-  CHAPTER_NAV,
-  CHAPTER_PUBLIC_PATHS,
-  requiresChapterAccess,
-} from "../../src/lib/chapters/publicPages";
+import { ANONYMOUS_CHAPTER_PAGES, movedTo, requiresChapterAccess } from "../../src/lib/chapters/publicPages";
 import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 
 describe("requiresChapterAccess", () => {
-  it("closes every page the nav advertises", () => {
-    for (const path of CHAPTER_PUBLIC_PATHS) {
+  it("closes each of the chapter's pages", () => {
+    for (const path of ["/", "/members", "/admin"]) {
       expect(requiresChapterAccess(path), path).toBe(true);
     }
   });
 
-  /*
-   * Regression: the gate used to be `CHAPTER_PUBLIC_PATHS.has(url.pathname)`.
-   * Astro's `trailingSlash` default is "ignore", so /about and /about/ both
-   * render the page and nothing redirects between them — which meant a
-   * members-only chapter served its About, Events and Location pages to
-   * anyone who appended a slash.
-   */
+  // Astro renders /members and /members/ alike, with no redirect between
+  // them, so a gate matching one spelling leaves the other open.
   it("closes the spellings that render the same page", () => {
-    for (const item of CHAPTER_NAV) {
-      expect(requiresChapterAccess(`${item.href}/`), `${item.href}/`).toBe(true);
-      expect(requiresChapterAccess(`${item.href}//`), `${item.href}//`).toBe(true);
+    for (const path of ["//", "/members/", "/members//", "/admin/"]) {
+      expect(requiresChapterAccess(path), path).toBe(true);
     }
   });
 
@@ -78,6 +67,20 @@ describe("requiresChapterAccess", () => {
       "/api/",
     ]) {
       expect(requiresChapterAccess(path), path).toBe(false);
+    }
+  });
+});
+
+describe("movedTo", () => {
+  it("answers an old page's address with the page it is part of now", () => {
+    expect(movedTo("/about")).toBe("/");
+    expect(movedTo("/admin/design/")).toBe("/admin");
+    expect(movedTo("/admin/roles")).toBe("/members");
+  });
+
+  it("never sends a page to itself, or on to another that moved", () => {
+    for (const path of ["/", "/members", "/admin", "/login", "/admin/else"]) {
+      expect(movedTo(path), path).toBeNull();
     }
   });
 });

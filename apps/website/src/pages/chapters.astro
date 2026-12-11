@@ -3,7 +3,7 @@ import Base from "../layouts/Base.astro";
 import ChapterDirectory, { type ManageLink } from "../components/ChapterDirectory.astro";
 import AdminOnly from "../components/AdminOnly.astro";
 import { manageHref } from "../lib/accounts";
-import { accessibleAdminNav, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { hasChapterAdmin, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { getChapters, seriesGroup } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
 import Button from "@sortitionusa/astro/components/Button.astro";
@@ -22,15 +22,15 @@ const chapters = await getChapters(readLiveDatabase);
 
 // What the visitor may manage, from the session src/middleware.ts loads for this page. A chapter's
 // Manage button is for whoever may open its admin, as the chapter site's own Admin link is
-// (accessibleAdminNav); it is admin-only when only the global admin's grant opens it, not a role
+// (hasChapterAdmin); it is admin-only when only the global admin's grant opens it, not a role
 // on the chapter itself. Adding a chapter is the global admin's alone.
 const { roles } = Astro.locals;
 const admin = isGlobalAdmin(roles);
 const chapterRoles = roles.filter((role) => role.chapter_id !== null);
 const manage = (chapterId: string): ManageLink | null =>
-  accessibleAdminNav(roles, chapterId).length === 0
-    ? null
-    : { href: manageHref(chapterId), adminOnly: accessibleAdminNav(chapterRoles, chapterId).length === 0 };
+  hasChapterAdmin(roles, chapterId)
+    ? { href: manageHref(chapterId), adminOnly: !hasChapterAdmin(chapterRoles, chapterId) }
+    : null;
 
 const MEETING = "https://calendly.com/leonorasc/meeting";
 

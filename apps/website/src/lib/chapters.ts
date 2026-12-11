@@ -44,9 +44,8 @@ export interface Chapter {
   locality: string;
   level: Level;
   // A members-only chapter shows only its name, level and site here, as on chapters' own
-  // public map; its goal, co-chairs and links are for members.
+  // public map; its co-chairs and links are for members.
   membersOnly: boolean;
-  goal: string;
   // A member co-chair carries their account's photo (users.photo_key), as chapters shows it.
   cochairs: { name: string; photo: string | null }[];
   links: { label: string; url: string }[];
@@ -62,7 +61,6 @@ export interface ChapterRow {
   locality: string;
   chapter_level: string;
   visibility: "public" | "members_only";
-  goal: string;
   links: string;
   cochair_1_user_id: string | null;
   cochair_1_name: string;
@@ -79,7 +77,7 @@ export interface ChapterRow {
 // A member co-chair is shown by the name they set on their account, or else the name of the
 // person their account is linked to (people.user_id), and never by their email, so the query
 // reads no email; one with neither name isn't listed.
-const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.goal, c.links,
+const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.links,
   c.cochair_1_user_id, c.cochair_1_name, u1.display_name AS cochair_1_member,
   p1.name AS cochair_1_person, u1.photo_key AS cochair_1_photo,
   c.cochair_2_user_id, c.cochair_2_name, u2.display_name AS cochair_2_member,
@@ -169,7 +167,6 @@ export function chapterFromRow(row: ChapterRow): Chapter {
     locality: row.locality.trim(),
     level: LEVEL_NAMES[row.chapter_level] ?? "Not assessed",
     membersOnly,
-    goal: membersOnly ? "" : row.goal.trim(),
     cochairs: membersOnly ? [] : [cochair(row, 1), cochair(row, 2)].filter((person) => person !== null),
     links: membersOnly ? [] : publicLinks(row.links),
     site: chapterSite(row.slug),

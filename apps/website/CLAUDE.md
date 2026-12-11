@@ -31,7 +31,7 @@ change to the database, not an edit here. Chapters are what the chapter sites
 themselves edit, and this site's chapters page is the organization's one
 chapter map: chapters has none of its own. It reads them on request, so a
 chapter's change — an import included — shows the moment it's saved. The page
-shows only what a chapter makes public, so a members-only chapter's goal,
+shows only what a chapter makes public, so a members-only chapter's
 co-chairs and links, any link not marked public, and every email address stay
 out of it. The map's state outlines are generated, by
 `scripts/generate-state-paths.mjs` into `src/lib/statePaths.ts`. It is checked and previewed per pull request (README.md,

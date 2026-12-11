@@ -95,7 +95,7 @@ export async function setUserProfile(
     .run();
 }
 
-/** Whether the user is shown on their chapters' About pages — the tests' way to set it; /account uses setUserProfile. */
+/** Whether the user is named in their chapters' lists of members — the tests' way to set it; /account uses setUserProfile. */
 export async function setUserShowOnAbout(db: D1Database, userId: string, show: boolean): Promise<void> {
   await db
     .prepare("UPDATE users SET show_on_about = ? WHERE id = ?")

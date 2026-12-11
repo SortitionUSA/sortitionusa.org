@@ -3,7 +3,8 @@
  * The website style's header: a dark band, the skin's dark logo linking home
  * with the site's own name beside it when it has one (`title`, linking to
  * `titleHref`), and at the far end whatever the page puts in the slot — a
- * <NavMenu direction="row">, and any links or forms. The band runs full width;
+ * <NavMenu direction="row">, and any links or forms. A site with a brand of its
+ * own puts it in the `brand` slot, in place of the logo. The band runs full width;
  * its contents line up with the page's.
  */
 import Link from "../../components/Link.astro";
@@ -22,16 +23,18 @@ const { skin, home = "/", homeLabel = "Sortition USA home", title, titleHref = "
 
 <header class="site-header">
   <div class="site-brand">
-    <Link href={home} class="site-logo">
-      <SkinLogo skin={skin} file="logo-horizontal-dark.svg" alt={homeLabel} />
-    </Link>
-    {
-      title && (
-        <Link href={titleHref} class="site-title">
-          {title}
-        </Link>
-      )
-    }
+    <slot name="brand">
+      <Link href={home} class="site-logo">
+        <SkinLogo skin={skin} file="logo-horizontal-dark.svg" alt={homeLabel} />
+      </Link>
+      {
+        title && (
+          <Link href={titleHref} class="site-title">
+            {title}
+          </Link>
+        )
+      }
+    </slot>
   </div>
   <div class="site-header-content">
     <slot />

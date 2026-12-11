@@ -10,23 +10,33 @@ import {
 } from "./_shared";
 import {
   removeFromChapterEndingSessions,
-  revokeRoleEndingSessions,
+  setPositionEndingSessions,
 } from "@sortitionusa/accounts/oidc/backchannelLogout";
-import { grantRole } from "@sortitionusa/accounts/db/roles";
+import { cochairUserIds, readCochair } from "@sortitionusa/accounts/chapters/cochairs";
+import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
+import { ASSIGNABLE_POSITIONS, grantRole, isChapterMember } from "@sortitionusa/accounts/db/roles";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
 import { approveMembershipRequest, denyMembershipRequest } from "@sortitionusa/accounts/db/membership";
 import { tellChapterAdminsLater, tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
 
-const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
+// These are driven by plain <form method="POST"> in src/pages/members.astro;
+// defineChapterAction pins `accept: "form"`.
 
-// These are driven by plain <form method="POST"> in src/pages/admin/roles.astro
-// and members.astro; defineChapterAction pins `accept: "form"`.
-
+/** Adds someone to the chapter by address. Chairs are chosen among its people, with setPosition. */
 export const grant = defineChapterAction("chapter.roles.grant", {
-  input: z.object({ email: z.email(), role: ROLE_ENUM }),
+  input: z.object({ email: z.email(), role: z.enum(["admin", "editor", "member"]) }),
   handler: async (input, context, chapter) => {
     const database = db(context);
     const target = await findOrCreateUser(database, input.email);
+    // They hold one role here, so a second grant beside it is a change to
+    // make where the first can be seen.
+    if (await isChapterMember(database, chapter.id, target.id)) {
+      throw new ActionError({
+        code: "CONFLICT",
+        message: "They're in this chapter already. Change their role in the list.",
+      });
+    }
     const by = requireUser(context);
     const { chapterGrant } = await grantRole(database, target.id, chapter.id, input.role, by.id);
     tellOfGrantLater(noticeScope(context), {
@@ -40,10 +50,60 @@ export const grant = defineChapterAction("chapter.roles.grant", {
   },
 });
 
-export const revoke = defineChapterAction("chapter.roles.revoke", {
-  input: z.object({ userId: z.string(), role: ROLE_ENUM }),
+/**
+ * Makes one of the chapter's people a chair, an admin, an editor or a member:
+ * one role in place of whatever they held. It takes away as well as gives, so
+ * it needs both capabilities, and `chapter.cochairs.assign` when either side
+ * of the change is a chair.
+ */
+export const setPosition = defineChapterAction(["chapter.roles.grant", "chapter.roles.revoke"], {
+  input: z.object({ userId: z.string(), position: z.enum(ASSIGNABLE_POSITIONS) }),
   handler: async (input, context, chapter) => {
-    await revokeRoleEndingSessions(logoutScope(context), input.userId, chapter.id, input.role);
+    const by = requireUser(context);
+    const { userId, position } = input;
+    if (position === "chair" || cochairUserIds(chapter).includes(userId)) {
+      requireChapterCapability(context, "chapter.cochairs.assign");
+    }
+    const staysAdmin = position === "chair" || position === "admin";
+    if (userId === by.id && !staysAdmin && !isGlobalAdmin(context.locals.roles)) {
+      throw new ActionError({
+        code: "FORBIDDEN",
+        message: "You can't stop being an admin yourself. Another admin can do it.",
+      });
+    }
+    const set = await setPositionEndingSessions(logoutScope(context), {
+      userId,
+      chapterId: chapter.id,
+      position,
+      grantedBy: by.id,
+    });
+    if (!set) {
+      throw new ActionError({
+        code: "CONFLICT",
+        message:
+          position === "chair"
+            ? "A chapter has two chairs at most. Change one's role first."
+            : "They're no longer in this chapter.",
+      });
+    }
+    if (set.raised && position !== "member") {
+      tellChapterAdminsLater(noticeScope(context), {
+        chapterId: chapter.id,
+        memberId: userId,
+        change: { kind: "promoted", by, role: position },
+      });
+    }
+    return { success: true as const };
+  },
+});
+
+/** Stops naming a chair who was typed in by name, with no account here to change the role of. */
+export const removeNamedChair = defineChapterAction("chapter.cochairs.assign", {
+  input: z.object({ slot: z.coerce.number().pipe(z.union([z.literal(1), z.literal(2)])) }),
+  handler: async (input, context, chapter) => {
+    if (readCochair(chapter, input.slot).kind === "text") {
+      await updateChapterDesign(db(context), chapter.id, { cochairs: { [input.slot]: { kind: "none" } } });
+    }
     return { success: true as const };
   },
 });

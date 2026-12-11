@@ -1,0 +1,500 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import ChapterLayout from "../layouts/ChapterLayout.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Combobox from "@sortitionusa/astro/components/Combobox.astro";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Grid from "@sortitionusa/astro/components/Grid.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import Person from "@sortitionusa/astro/components/Person.astro";
+import Table from "@sortitionusa/astro/components/Table.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import CloseIcon from "@sortitionusa/astro/icons/close.svg";
+import RemovePersonIcon from "@sortitionusa/astro/icons/remove-person.svg";
+import { can } from "@sortitionusa/accounts/rbac/authorize";
+import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabilities";
+import {
+  ASSIGNABLE_POSITIONS,
+  listChapterAdmins,
+  listChapterMemberPage,
+} from "@sortitionusa/accounts/db/roles";
+import { listPendingMembershipRequests } from "@sortitionusa/accounts/db/membership";
+import { listChapterPhotos } from "@sortitionusa/accounts/db/chapterPhotos";
+import { displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
+import { personOf } from "@sortitionusa/accounts/accounts/photos";
+import { COCHAIR_SLOTS, readCochair } from "@sortitionusa/accounts/chapters/cochairs";
+import { readChapterResources } from "@sortitionusa/accounts/chapters/resources";
+import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
+import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
+import { GALLERY_EDGE, MAX_GALLERY_BYTES } from "../lib/r2/upload";
+
+// What belonging to the chapter opens: its people, its resources and its gallery. Whoever
+// administers its people does it here too, in the same list.
+const { locals } = Astro;
+if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
+const chapter = locals.tenant.chapter;
+if (!locals.user) return Astro.redirect("/login?return=/members");
+const user = locals.user;
+
+// Each control and each thing disclosed is its own capability, checked as its action checks it,
+// so a reader holding some and not others sees the part they may see.
+const may = (requirement: CapabilityRequirement) => can(locals.roles, requirement, { chapterId: chapter.id });
+if (!may("chapter.roster.view")) return Astro.redirect("/");
+const everyone = may("chapter.members.view");
+const withEmails = may("chapter.emails.view");
+const canGrant = may("chapter.roles.grant");
+const canRemove = may("chapter.roles.revoke");
+const canSetPosition = may(["chapter.roles.grant", "chapter.roles.revoke"]);
+const canAssignChairs = may("chapter.cochairs.assign");
+const canDecide = may("chapter.membership.requests.decide");
+const canApprove = may(["chapter.membership.requests.decide", "chapter.roles.grant"]);
+const canUpload = may("chapter.gallery.upload");
+const managesGallery = may("chapter.gallery.manage");
+
+const query = Astro.url.searchParams;
+const search = (query.get("q") ?? "").trim();
+const page = Math.min(Math.max(Math.trunc(Number(query.get("page"))) || 1, 1), 10_000);
+/** This page, keeping the search and the page of the list, with `extra` in its query. */
+function here(extra: Record<string, string> = {}): string {
+  const params = new URLSearchParams({
+    ...(search ? { q: search } : {}),
+    ...(page > 1 ? { page: String(page) } : {}),
+    ...extra,
+  });
+  return params.size ? `/members?${params}` : "/members";
+}
+/** A form's action, which replaces the page's query, coming back to the same place in the list. */
+const keeping = (action: string) => `${action}${here().replace("/members?", "&").replace("/members", "")}`;
+
+const SAVED: Record<string, string> = {
+  added: "Added to the chapter.",
+  role: "Role changed.",
+  approved: "Request decided.",
+  removed: "Removed from the chapter.",
+  image: "Gallery updated.",
+};
+const granted = Astro.getActionResult(actions.roles.grant);
+if (granted && !granted.error) return Astro.redirect("/members?saved=added");
+const positioned = Astro.getActionResult(actions.roles.setPosition);
+if (positioned && !positioned.error) return Astro.redirect(here({ saved: "role" }));
+const unnamed = Astro.getActionResult(actions.roles.removeNamedChair);
+if (unnamed && !unnamed.error) return Astro.redirect(here({ saved: "role" }));
+const decided = Astro.getActionResult(actions.roles.decideMembership);
+if (decided && !decided.error) return Astro.redirect(here({ saved: "approved" }));
+const removed = Astro.getActionResult(actions.roles.removeMember);
+if (removed && !removed.error) return Astro.redirect(here({ saved: "removed" }));
+const uploaded = Astro.getActionResult(actions.gallery.upload);
+if (uploaded && !uploaded.error) return Astro.redirect("/members?saved=image#gallery");
+const unhung = Astro.getActionResult(actions.gallery.remove);
+if (unhung && !unhung.error) return Astro.redirect("/members?saved=image#gallery");
+
+const saved = SAVED[query.get("saved") ?? ""];
+const peopleError = [granted, positioned, unnamed, decided, removed].find((result) => result?.error)?.error;
+// Astro refuses a body over its limit before the action reads it, in its own words.
+const galleryError =
+  uploaded?.error?.code === "CONTENT_TOO_LARGE"
+    ? tooLargeMessage(MAX_GALLERY_BYTES)
+    : (uploaded?.error ?? unhung?.error)?.message;
+
+const [listed, applicants, photos] = await Promise.all([
+  listChapterMemberPage(env.DB, chapter.id, { search, withEmails, everyone, page }),
+  may("chapter.membership.requests.view") && page === 1 && !search
+    ? listPendingMembershipRequests(env.DB, chapter.id)
+    : [],
+  listChapterPhotos(env.DB, chapter.id),
+]);
+const resources = readChapterResources(chapter);
+// Chairs typed in by name before a chair had to be one of the chapter's people.
+const namedChairs = COCHAIR_SLOTS.flatMap((slot) => {
+  const cochair = readCochair(chapter, slot);
+  return cochair.kind === "text" ? [{ slot, name: cochair.name }] : [];
+});
+
+const nameOf = (member: { display_name: string; person_name: string | null; email: string | null }) =>
+  displayNameOf(member) ?? member.email ?? UNNAMED_MEMBER_LABEL;
+const applicantName = (request: (typeof applicants)[number]) =>
+  nameOf({ ...request, email: withEmails ? request.email : null });
+const positions = ASSIGNABLE_POSITIONS.filter((position) => position !== "chair" || canAssignChairs);
+
+// Removing takes a confirmation: the icon only asks, by linking here with ?remove=, which opens a
+// dialog saying what goes. Only someone on the page as listed can be asked about.
+const removing = canRemove
+  ? listed.members.find((member) => member.user_id === query.get("remove") && member.user_id !== user.id)
+  : undefined;
+// Removing the chapter's last admin is allowed — a global admin may be doing it on purpose — but
+// it leaves nobody to run the chapter or be told of its new members, so the dialog says so.
+const lastAdmin =
+  (removing?.position === "admin" || removing?.position === "chair") &&
+  (await listChapterAdmins(env.DB, chapter.id)).length === 1;
+const mayRemovePhoto = (photo: (typeof photos)[number]) =>
+  managesGallery || (canUpload && photo.uploaded_by === user.id);
+const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage") && mayRemovePhoto(photo));
+---
+
+<ChapterLayout chapter={chapter} title="Members">
+  <Heading level={1}>Members</Heading>
+
+  {peopleError && <FormError>{peopleError.message}</FormError>}
+  {saved && !peopleError && !galleryError && <p role="status">{saved}</p>}
+
+  {
+    removing && (
+      <Dialog
+        id="remove"
+        title={`Remove ${nameOf(removing)} from ${chapter.display_name}?`}
+        open
+        closeHref={here()}
+      >
+        <p>They'll lose their role here. They stay a member of Sortition USA, and can ask to join again.</p>
+        {lastAdmin && <p class="no-admin">They're the chapter's only admin: it will have none.</p>}
+        <form method="POST" action={keeping(actions.roles.removeMember.toString())}>
+          <input type="hidden" name="userId" value={removing.user_id} />
+          <div class="actions end">
+            <Button variant="secondary" commandfor="remove" command="close">
+              Cancel
+            </Button>
+            <Button type="submit">Remove from chapter</Button>
+          </div>
+        </form>
+      </Dialog>
+    )
+  }
+
+  <section class="people">
+    <form method="GET">
+      <FieldRow>
+        <Field label={withEmails ? "Search by name or email" : "Search by name"} for="q">
+          <TextInput id="q" name="q" type="search" value={search} />
+        </Field>
+        <Button type="submit">Search</Button>
+      </FieldRow>
+    </form>
+
+    {
+      listed.members.length + applicants.length === 0 ? (
+        <p>{search ? "No members match that search." : "No members to show."}</p>
+      ) : (
+        <Table align="middle">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Role</th>
+              <th>Member since</th>
+              {canRemove && <th />}
+            </tr>
+          </thead>
+          <tbody>
+            {applicants.map((request) => (
+              <tr>
+                <td>
+                  <Person
+                    {...personOf(request)}
+                    label={displayNameOf(request) ?? UNNAMED_MEMBER_LABEL}
+                    unnamed={!displayNameOf(request)}
+                    detail={withEmails ? request.email : null}
+                  />
+                </td>
+                <td>applicant</td>
+                <td colspan={canRemove ? 2 : 1}>
+                  {canDecide && (
+                    <form method="POST" action={actions.roles.decideMembership} class="actions">
+                      <input type="hidden" name="requestId" value={request.id} />
+                      {canApprove && (
+                        <Button type="submit" name="decision" value="approved">
+                          Approve<span class="visually-hidden">{` ${applicantName(request)}`}</span>
+                        </Button>
+                      )}
+                      <Button type="submit" name="decision" value="denied" variant="secondary">
+                        Deny<span class="visually-hidden">{` ${applicantName(request)}`}</span>
+                      </Button>
+                    </form>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {listed.members.map((member) => (
+              <tr>
+                <td>
+                  <Person
+                    {...personOf(member)}
+                    label={displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}
+                    unnamed={!displayNameOf(member)}
+                    detail={member.email}
+                  />
+                </td>
+                <td>
+                  {canSetPosition && (canAssignChairs || member.position !== "chair") ? (
+                    <form method="POST" action={keeping(actions.roles.setPosition.toString())}>
+                      <input type="hidden" name="userId" value={member.user_id} />
+                      <FieldRow>
+                        <Field
+                          label={`Role of ${nameOf(member)}`}
+                          for={`position-${member.user_id}`}
+                          hideLabel
+                        >
+                          <Combobox
+                            id={`position-${member.user_id}`}
+                            name="position"
+                            value={member.position}
+                            options={[
+                              ...positions,
+                              ...(member.position === "coordinator" ? ["coordinator"] : []),
+                            ].map((position) => ({ value: position, label: position }))}
+                          />
+                        </Field>
+                        <Button type="submit" variant="secondary">
+                          Save<span class="visually-hidden">{` ${nameOf(member)}'s role`}</span>
+                        </Button>
+                      </FieldRow>
+                    </form>
+                  ) : (
+                    member.position
+                  )}
+                </td>
+                <td>{formatStoredDay(member.joined_at)}</td>
+                {canRemove && (
+                  <td class="row-action">
+                    {member.user_id !== user.id && (
+                      <IconButton
+                        href={here({ remove: member.user_id })}
+                        variant="link"
+                        label={`Remove ${nameOf(member)} from the chapter`}
+                      >
+                        <RemovePersonIcon />
+                      </IconButton>
+                    )}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )
+    }
+    {
+      listed.hidden > 0 && (
+        <p>
+          Not listed: {listed.hidden} {listed.hidden === 1 ? "member" : "members"}. Whether you are is yours
+          to choose, on <Link href="/account">your account</Link>.
+        </p>
+      )
+    }
+    {
+      (page > 1 || listed.more || search) && (
+        <p class="actions">
+          {page > 1 && <Link href={here({ page: String(page - 1) })}>Previous</Link>}
+          {listed.more && <Link href={here({ page: String(page + 1) })}>Next</Link>}
+          {search && <Link href="/members">Show everyone</Link>}
+        </p>
+      )
+    }
+
+    {
+      canAssignChairs && namedChairs.length > 0 && (
+        <ul class="named-chairs">
+          {namedChairs.map(({ slot, name }) => (
+            <li>
+              <span>{name} is named as a chair, without an account here.</span>
+              <form method="POST" action={keeping(actions.roles.removeNamedChair.toString())}>
+                <input type="hidden" name="slot" value={slot} />
+                <Button type="submit" variant="link">
+                  Stop naming them<span class="visually-hidden">{`: ${name}`}</span>
+                </Button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+
+    {
+      canGrant && (
+        <Fragment>
+          <Heading level={2}>Add someone</Heading>
+          <form method="POST" action={actions.roles.grant}>
+            <FieldRow>
+              <Field label="Email" for="email">
+                <TextInput id="email" name="email" type="email" required />
+              </Field>
+              <Field label="Role" for="role">
+                <Combobox
+                  id="role"
+                  name="role"
+                  value="member"
+                  options={["member", "editor", "admin"].map((role) => ({ value: role, label: role }))}
+                />
+              </Field>
+              <Button type="submit">Add</Button>
+            </FieldRow>
+          </form>
+        </Fragment>
+      )
+    }
+  </section>
+
+  {
+    resources.length > 0 && (
+      <section>
+        <Heading level={2} id="resources">
+          Resources
+        </Heading>
+        <ul>
+          {resources.map(({ url, description }) => (
+            <li>
+              <Link href={url} external>
+                {description}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <section>
+    <Heading level={2} id="gallery">Gallery</Heading>
+    {galleryError && <FormError>{galleryError}</FormError>}
+    {
+      removingPhoto && (
+        <Dialog id="remove-image" title="Remove this image?" open closeHref="/members#gallery">
+          <img class="removing" src={`/media/${removingPhoto.key}`} alt="The image to remove" />
+          <p>It's deleted for everyone, and can't be brought back.</p>
+          <form method="POST" action={actions.gallery.remove}>
+            <input type="hidden" name="photoId" value={removingPhoto.id} />
+            <div class="actions end">
+              <Button variant="secondary" commandfor="remove-image" command="close">
+                Cancel
+              </Button>
+              <Button type="submit">Remove image</Button>
+            </div>
+          </form>
+        </Dialog>
+      )
+    }
+    {
+      photos.length === 0 ? (
+        <p>No images yet.</p>
+      ) : (
+        <Grid as="ul">
+          {photos.map((photo) => (
+            <li class="photo">
+              <Link href={`/media/${photo.key}`}>
+                <img
+                  src={`/media/${photo.key}`}
+                  alt={`Image added ${formatStoredDay(photo.created_at)}`}
+                  loading="lazy"
+                />
+              </Link>
+              {mayRemovePhoto(photo) && (
+                <IconButton
+                  href={`/members?removeImage=${photo.id}`}
+                  variant="secondary"
+                  label={`Remove the image added ${formatStoredDay(photo.created_at)}`}
+                  class="remove-photo"
+                >
+                  <CloseIcon />
+                </IconButton>
+              )}
+            </li>
+          ))}
+        </Grid>
+      )
+    }
+    {
+      canUpload && (
+        <form method="POST" action={actions.gallery.upload} enctype="multipart/form-data" class="upload">
+          <Field label="Add an image" for="photo">
+            <input
+              id="photo"
+              name="photo"
+              type="file"
+              accept={ALLOWED_IMAGE_TYPES.join(",")}
+              data-photo-edge={GALLERY_EDGE}
+              data-max-bytes={MAX_GALLERY_BYTES}
+              required
+            />
+            <Fragment slot="hint">PNG, JPEG, WebP, or GIF. Only members see the gallery.</Fragment>
+          </Field>
+          <Button type="submit">Upload image</Button>
+        </form>
+      )
+    }
+  </section>
+</ChapterLayout>
+
+<script>
+  import { shrinkPhotoOnChoose } from "../lib/accounts/photoResize.client";
+
+  shrinkPhotoOnChoose("photo");
+</script>
+
+<style>
+  .people {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .people :global(.field-row) {
+    margin: 0;
+  }
+
+  /* Beside the email on a phone, the field's half of the row is narrower than a combobox's least. */
+  .people :global(.field-row .ts-wrapper) {
+    min-width: 0;
+  }
+
+  /* A chapter left with no admin is the part of removing most worth stopping for. */
+  .no-admin {
+    color: var(--color-error-text);
+  }
+
+  .named-chairs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .named-chairs li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .photo {
+    position: relative;
+  }
+
+  .photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+  }
+
+  .photo :global(.remove-photo) {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-2);
+  }
+
+  .removing {
+    display: block;
+    max-width: 100%;
+    max-height: 16rem;
+  }
+
+  .upload {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+  }
+</style>

@@ -72,7 +72,6 @@ describe("parseChapterCsv", () => {
       slug: "ca",
       displayName: "California",
       stateCode: "CA",
-      goal: "Culver City Assembly",
       level: "leading",
       cochairs: ["Wayne L", "Alex L"],
       link: {

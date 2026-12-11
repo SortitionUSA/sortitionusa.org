@@ -1,7 +1,6 @@
 import type { UserRoleRow } from "../db/types";
 import {
-  ADMIN_NAV_CAPABILITIES,
-  ANONYMOUS_ROLE_CAPABILITIES,
+  CHAPTER_ADMIN_CAPABILITIES,
   CHAPTER_ROLE_CAPABILITIES,
   GLOBAL_ROLE_CAPABILITIES,
   type Capability,
@@ -30,10 +29,6 @@ interface Scope {
 }
 
 function holds(roles: UserRoleRow[], capability: Capability, scope: Scope): boolean {
-  // The anonymous role, which every caller holds — see ANONYMOUS_ROLE_CAPABILITIES.
-  // Only for a question naming its chapter, like any chapter-scoped grant
-  // (see Scope): it answers what a reader of that chapter may see.
-  if (scope.chapterId && ANONYMOUS_ROLE_CAPABILITIES.includes(capability)) return true;
   for (const r of roles) {
     if (r.chapter_id === null) {
       const globalCaps = GLOBAL_ROLE_CAPABILITIES[r.role] ?? [];
@@ -112,15 +107,12 @@ export function requireCapability(
 }
 
 /**
- * The admin sections of a chapter this caller may open.
+ * Whether the caller has an admin page on this chapter.
  *
- * The one definition of "has an admin area here", so the sidebar, the /admin
- * index and the link in the public header can't disagree about who gets one —
- * a header offering a page that answers 403 is worse than no header.
+ * The one definition of it, so the page, the link in the chapter's header and
+ * the website's Manage button can't disagree about who gets one — a header
+ * offering a page that answers 403 is worse than no header.
  */
-export function accessibleAdminNav(
-  roles: UserRoleRow[],
-  chapterId: string,
-): (typeof ADMIN_NAV_CAPABILITIES)[number][] {
-  return ADMIN_NAV_CAPABILITIES.filter((item) => can(roles, item.capability, { chapterId }));
+export function hasChapterAdmin(roles: UserRoleRow[], chapterId: string): boolean {
+  return CHAPTER_ADMIN_CAPABILITIES.some((capability) => can(roles, capability, { chapterId }));
 }

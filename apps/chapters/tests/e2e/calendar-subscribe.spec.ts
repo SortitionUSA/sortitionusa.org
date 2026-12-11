@@ -20,7 +20,10 @@ test("a chapter with a calendar offers it three ways", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
-  await page.goto("/events");
+  await page.goto("/");
+
+  // The agenda itself, read-only: these are Google's events, not ours.
+  expect(await page.locator("iframe.agenda-embed").getAttribute("src")).toContain(`src=${ENCODED_ID}`);
 
   // Google's own add-a-calendar flow, which is what makes this a
   // subscription rather than a one-time import.
@@ -53,7 +56,7 @@ test("the panel says the calendar's privacy is Google's, not ours", async ({ bro
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
-  await page.goto("/events");
+  await page.goto("/");
   await expect(page.locator(".subscribe")).toContainText("anyone with this address can read it");
 
   await context.close();
@@ -63,8 +66,8 @@ test("a chapter with no calendar offers nothing to subscribe to", async ({ brows
   const context = await chapterContext(browser, "sf");
   const page = await context.newPage();
 
-  await page.goto("/events");
-  await expect(page.locator("body")).toContainText("No calendar has been set up for this chapter yet.");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Public events" })).toHaveCount(0);
   await expect(page.locator(".subscribe")).toHaveCount(0);
   await expect(page.locator("iframe")).toHaveCount(0);
 
@@ -74,16 +77,16 @@ test("a chapter with no calendar offers nothing to subscribe to", async ({ brows
 test("a members-only chapter still gates the page the calendar sits on", async ({ browser }) => {
   // Google's sharing setting decides who can read the calendar; ours still
   // decides who can read the page. The second half is what this pins — the
-  // switch to an embed must not have made /events public on a closed chapter.
+  // embed must not make the page it is on public for a closed chapter.
   const context = await chapterContext(browser, "nyc");
   const page = await context.newPage();
 
-  await page.goto("/events");
+  await page.goto("/");
   await expect(page).toHaveURL(/\/login/);
 
   await loginAs(page, "member-nyc@example.com");
-  await page.goto("/events");
-  await expect(page.locator("main h1")).toHaveText("Events");
+  await page.goto("/");
+  await expect(page.locator("main h1")).toHaveText("NYC Chapter");
 
   await context.close();
 });

@@ -18,7 +18,6 @@ const row: ChapterRow = {
   locality: "",
   chapter_level: "leading",
   visibility: "public",
-  goal: " Local meetups ",
   links: "[]",
   cochair_1_user_id: null,
   cochair_1_name: "",
@@ -38,7 +37,6 @@ describe("a chapter read from the database", () => {
     expect(chapter.level).toBe("Leading");
     expect(chapter.state).toBe("DC");
     expect(chapter.site).toBe("http://dc.sortitionusa.localhost:4321");
-    expect(chapter.goal).toBe("Local meetups");
   });
 
   it("says whether it is a state or a local chapter, and where a local one is", () => {
@@ -124,14 +122,14 @@ describe("a chapter read from the database", () => {
     ]);
   });
 
-  it("keeps a members-only chapter's goal, co-chairs and links private", () => {
+  it("keeps a members-only chapter's co-chairs and links private", () => {
     const chapter = chapterFromRow({
       ...row,
       visibility: "members_only",
       cochair_2_name: "Grace H",
       links: JSON.stringify([{ kind: "signal", url: "https://signal.group/#x", membersOnly: false }]),
     });
-    expect(chapter).toMatchObject({ membersOnly: true, goal: "", cochairs: [], links: [] });
+    expect(chapter).toMatchObject({ membersOnly: true, cochairs: [], links: [] });
     expect(chapter.site).toBe("http://dc.sortitionusa.localhost:4321");
   });
 });

@@ -12,61 +12,20 @@ export async function getUserRoles(db: D1Database, userId: string): Promise<User
   return results;
 }
 
-export async function listChapterRoleGrants(
-  db: D1Database,
-  chapterId: string,
-): Promise<(UserRoleRow & PersonColumns)[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT user_roles.*, users.email as email, users.display_name as display_name, people.name as person_name,
-              users.photo_key as photo_key
-       FROM user_roles
-       JOIN users ON users.id = user_roles.user_id
-       ${LINKED_PERSON}
-       WHERE user_roles.chapter_id = ?
-       ORDER BY users.email, user_roles.role`,
-    )
+/** How many people a chapter has: everyone holding any role in it. */
+export async function countChapterMembers(db: D1Database, chapterId: string): Promise<number> {
+  const row = await db
+    .prepare("SELECT COUNT(DISTINCT user_id) AS members FROM user_roles WHERE chapter_id = ?")
     .bind(chapterId)
-    .all<UserRoleRow & PersonColumns>();
-  return results;
-}
-
-/**
- * Everyone holding any role in a chapter, one row per person.
- *
- * DISTINCT because a role grant is per role: someone who is both an admin and
- * a member would otherwise appear twice in the co-chair picker and the roster
- * on About that read this. Ordered so named people sort first — an unnamed
- * member can't be shown publicly as a co-chair (see
- * ../chapters/cochairs.ts), so they are the less useful half of the list.
- *
- * Rows carry the address; a page showing them to anyone without
- * chapter.emails.view takes only what personOf gives it — and About, only
- * for those who haven't opted out (describeRoster).
- */
-export async function listChapterMembers(db: D1Database, chapterId: string): Promise<UserRow[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT DISTINCT users.*, people.name AS person_name
-       FROM users
-       JOIN user_roles ON user_roles.user_id = users.id
-       ${LINKED_PERSON}
-       WHERE user_roles.chapter_id = ?
-       ORDER BY COALESCE(NULLIF(trim(users.display_name), ''), people.name) IS NULL,
-                COALESCE(NULLIF(trim(users.display_name), ''), people.name), users.email`,
-    )
-    .bind(chapterId)
-    .all<UserRow>();
-  return results;
+    .first<{ members: number }>();
+  return row?.members ?? 0;
 }
 
 /**
  * Whether a user holds any role in a chapter.
  *
  * The chapter id is the caller's authorized one, never a form field, so this
- * answers "may this chapter name this person" and not "does this id exist" —
- * see the co-chair handling in src/actions/design.ts, which uses it to keep a
- * forged user id from linking a stranger's account to a chapter page.
+ * answers "is this one of this chapter's people" and not "does this id exist".
  */
 export async function isChapterMember(db: D1Database, chapterId: string, userId: string): Promise<boolean> {
   const row = await db
@@ -283,7 +242,7 @@ export async function listNationalMembers(
     )
     .bind(...search.binds, MEMBER_PAGE_SIZE + 1)
     .all<NationalMember>();
-  return pageOf(results);
+  return pageOf(results, MEMBER_PAGE_SIZE);
 }
 
 /**
@@ -307,28 +266,54 @@ function memberSearch(opts: { search: string; withEmails: boolean }): { sql: str
 }
 
 /** A page of a member list read one row past it, and whether that row was there. */
-function pageOf<T>(rows: T[]): { members: T[]; more: boolean } {
-  return { members: rows.slice(0, MEMBER_PAGE_SIZE), more: rows.length > MEMBER_PAGE_SIZE };
-}
-
-/** One of a chapter's people; `joined_at` is their earliest grant there still standing. */
-export interface ChapterMember extends NationalMember {
-  /** Every role they hold in the chapter, most authority first, comma-separated. */
-  roles: string;
+function pageOf<T>(rows: T[], size: number): { members: T[]; more: boolean } {
+  return { members: rows.slice(0, size), more: rows.length > size };
 }
 
 /**
+ * What someone is in a chapter: the one role shown and set on its members'
+ * page. A chair is an admin holding one of its two co-chair slots, and each
+ * role can do what the next can: every chair is an admin, every admin an
+ * editor, every editor a member. `coordinator` is a grant older chapters may
+ * still have; it is shown, and no longer given.
+ */
+export const CHAPTER_POSITIONS = ["chair", "admin", "editor", "coordinator", "member"] as const;
+export type ChapterPosition = (typeof CHAPTER_POSITIONS)[number];
+
+/** The positions an admin can give. */
+export const ASSIGNABLE_POSITIONS = ["chair", "admin", "editor", "member"] as const;
+export type AssignablePosition = (typeof ASSIGNABLE_POSITIONS)[number];
+
+/** How many people the members' page lists at once. */
+export const CHAPTER_MEMBER_PAGE_SIZE = 20;
+
+/** One of a chapter's people; `joined_at` is their earliest grant there still standing. */
+export interface ChapterMember extends NationalMember {
+  position: ChapterPosition;
+}
+
+const POSITION = `MIN(CASE
+  WHEN users.id IN (chapters.cochair_1_user_id, chapters.cochair_2_user_id) THEN 0
+  WHEN user_roles.role = 'admin' THEN 1
+  WHEN user_roles.role = 'editor' THEN 2
+  WHEN user_roles.role = 'coordinator' THEN 3
+  ELSE 4 END)`;
+
+/**
  * A page of a chapter's people — everyone holding any role in it, one row
- * each, as listChapterMembers counts them — most recently joined first,
- * optionally narrowed by a search, as listNationalMembers reads Sortition
- * USA's. `withEmails` is the caller's `chapter.emails.view` answer, and
- * governs the search as it does there.
+ * each — by position, then most recently joined, optionally narrowed by a
+ * search. `withEmails` is the caller's `chapter.emails.view` answer, and
+ * governs the search as it does in listNationalMembers. `everyone` is their
+ * `chapter.members.view`: without it, only those who let themselves be shown
+ * (users.show_on_about) are listed or matched, and the rest are `hidden`, a
+ * count — asked only where nothing is searched for, as a count of hidden
+ * matches would name them one guess at a time.
  */
 export async function listChapterMemberPage(
   db: D1Database,
   chapterId: string,
-  opts: { search: string; withEmails: boolean },
-): Promise<{ members: ChapterMember[]; more: boolean }> {
+  opts: { search: string; withEmails: boolean; everyone: boolean; page: number },
+): Promise<{ members: ChapterMember[]; more: boolean; hidden: number }> {
   const search = memberSearch(opts);
   // Every interpolated fragment is chosen from literals, never from input.
   const { results } = await db
@@ -337,19 +322,97 @@ export async function listChapterMemberPage(
               users.photo_key AS photo_key,
               ${opts.withEmails ? "users.email" : "NULL"} AS email,
               MIN(user_roles.created_at) AS joined_at,
-              group_concat(user_roles.role, ', ' ORDER BY CASE user_roles.role
-                WHEN 'admin' THEN 0 WHEN 'coordinator' THEN 1 WHEN 'editor' THEN 2 ELSE 3 END) AS roles
+              ${POSITION} AS position
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
+       JOIN chapters ON chapters.id = user_roles.chapter_id
        ${LINKED_PERSON}
-       WHERE user_roles.chapter_id = ? ${search.sql}
+       WHERE user_roles.chapter_id = ? ${opts.everyone ? "" : "AND users.show_on_about = 1"} ${search.sql}
        GROUP BY users.id
-       ORDER BY joined_at DESC, users.id
-       LIMIT ?`,
+       ORDER BY position, joined_at DESC, users.id
+       LIMIT ? OFFSET ?`,
     )
-    .bind(chapterId, ...search.binds, MEMBER_PAGE_SIZE + 1)
-    .all<ChapterMember>();
-  return pageOf(results);
+    .bind(
+      chapterId,
+      ...search.binds,
+      CHAPTER_MEMBER_PAGE_SIZE + 1,
+      (opts.page - 1) * CHAPTER_MEMBER_PAGE_SIZE,
+    )
+    .all<Omit<ChapterMember, "position"> & { position: number }>();
+  const hidden =
+    opts.everyone || opts.search.trim()
+      ? null
+      : await db
+          .prepare(
+            `SELECT COUNT(DISTINCT users.id) AS hidden
+             FROM user_roles JOIN users ON users.id = user_roles.user_id
+             WHERE user_roles.chapter_id = ? AND users.show_on_about = 0`,
+          )
+          .bind(chapterId)
+          .first<{ hidden: number }>();
+  const members = results.map((row) => ({ ...row, position: CHAPTER_POSITIONS[row.position]! }));
+  return { ...pageOf(members, CHAPTER_MEMBER_PAGE_SIZE), hidden: hidden?.hidden ?? 0 };
+}
+
+/**
+ * The batch that makes one of a chapter's people `position`, and nothing else
+ * there: the role it stands for, in place of any others they hold, and a
+ * co-chair slot taken or given up. Led by a read of their roles before it,
+ * and one of whether it may happen at all, which every write repeats as its
+ * own condition, so none can land without the others: they must hold a role
+ * here already, and a new chair needs a free slot.
+ */
+export function setPositionStatements(
+  db: D1Database,
+  change: { userId: string; chapterId: string; position: AssignablePosition; grantedBy: string },
+  blockKey: string | null,
+): D1PreparedStatement[] {
+  const { userId, chapterId, position, grantedBy } = change;
+  const role: Role = position === "chair" ? "admin" : position;
+  const free = (slot: 1 | 2) => `(cochair_${slot}_user_id IS NULL AND trim(cochair_${slot}_name) = '')`;
+  const allowed = {
+    sql: `EXISTS (SELECT 1 FROM user_roles WHERE user_id = ? AND chapter_id = ?)${
+      position === "chair"
+        ? ` AND EXISTS (SELECT 1 FROM chapters WHERE id = ? AND (
+              ? IN (cochair_1_user_id, cochair_2_user_id) OR ${free(1)} OR ${free(2)}))`
+        : ""
+    }`,
+    binds: position === "chair" ? [userId, chapterId, chapterId, userId] : [userId, chapterId],
+  };
+  return [
+    db.prepare("SELECT * FROM user_roles WHERE user_id = ?").bind(userId),
+    db.prepare(`SELECT (${allowed.sql}) AS allowed`).bind(...allowed.binds),
+    ...grantStatements(db, { userId, chapterId, role, grantedBy }, blockKey, allowed),
+    // After the grant, so they are never without a role between the two.
+    db
+      .prepare(
+        `DELETE FROM user_roles WHERE user_id = ? AND chapter_id = ? AND role <> ? AND (${allowed.sql})`,
+      )
+      .bind(userId, chapterId, role, ...allowed.binds),
+    position === "chair"
+      ? db
+          .prepare(
+            `UPDATE chapters SET
+               cochair_1_user_id = CASE WHEN ${free(1)} THEN ?1 ELSE cochair_1_user_id END,
+               cochair_2_user_id = CASE WHEN NOT ${free(1)} AND ${free(2)} THEN ?1 ELSE cochair_2_user_id END
+             WHERE id = ?2
+               AND ?1 NOT IN (COALESCE(cochair_1_user_id, ''), COALESCE(cochair_2_user_id, ''))
+               AND EXISTS (SELECT 1 FROM user_roles WHERE user_id = ?1 AND chapter_id = ?2)`,
+          )
+          .bind(userId, chapterId)
+      : leaveChairStatement(db, userId, chapterId),
+  ];
+}
+
+/** Empties either co-chair slot linked to someone. A slot left empty shows no one. */
+function leaveChairStatement(db: D1Database, userId: string, chapterId: string): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE chapters
+       SET cochair_1_user_id = NULLIF(cochair_1_user_id, ?1), cochair_2_user_id = NULLIF(cochair_2_user_id, ?1)
+       WHERE id = ?2 AND ?1 IN (cochair_1_user_id, cochair_2_user_id)`,
+    )
+    .bind(userId, chapterId);
 }
 
 /** A chapter's admins: everyone holding its `admin` role. */
@@ -394,7 +457,7 @@ export async function listChapterNoticeRecipients(
 /**
  * Takes someone out of a chapter: every role they hold in it, and either
  * co-chair slot linked to their account, so its pages stop naming as co-chair
- * someone who is no longer one of its people. A slot left empty shows no one.
+ * someone who is no longer one of its people.
  */
 export function removeFromChapterStatements(
   db: D1Database,
@@ -403,13 +466,7 @@ export function removeFromChapterStatements(
 ): D1PreparedStatement[] {
   return [
     db.prepare("DELETE FROM user_roles WHERE user_id = ? AND chapter_id = ?").bind(userId, chapterId),
-    db
-      .prepare(
-        `UPDATE chapters
-         SET cochair_1_user_id = NULLIF(cochair_1_user_id, ?1), cochair_2_user_id = NULLIF(cochair_2_user_id, ?1)
-         WHERE id = ?2 AND ?1 IN (cochair_1_user_id, cochair_2_user_id)`,
-      )
-      .bind(userId, chapterId),
+    leaveChairStatement(db, userId, chapterId),
   ];
 }
 

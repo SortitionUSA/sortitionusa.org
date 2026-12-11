@@ -136,7 +136,7 @@ running none of it gets the whole form with every field answerable.
 
 ## Header and footer
 
-A chapter's three pages — its public one, `/members` and `/admin` — share
+A chapter's three pages — its public one, `/members` and `/settings` — share
 `src/layouts/ChapterLayout.astro`, in the website's style
 ([`packages/astro`](../../../packages/astro/)'s `layouts/website/`) with the
 header and footer a step lighter, so a chapter's site can be told from the
@@ -150,7 +150,7 @@ question, and otherwise Sortition USA's.
 The header leads with the chapter's logo and its name, set large as the main
 site's is, as the way to its public page, and beneath the name, small and
 italic, whose chapter it is. Then Members and
-Settings (the page at `/admin`), each only for someone its page would let in, asked as the page asks it,
+Settings, each only for someone its page would let in, asked as the page asks it,
 and the account menu; or Log in. The footer is the chapter's too: whose chapter
 it is, Donate, which sponsors this chapter, and the chapter's own links.
 

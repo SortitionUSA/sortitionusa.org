@@ -23,8 +23,9 @@ const MOVED_PAGES: ReadonlyMap<string, string> = new Map([
   ["/about", "/"],
   ["/events", "/"],
   ["/location", "/"],
-  ["/admin/design", "/admin"],
-  ["/admin/events", "/admin"],
+  ["/admin", "/settings"],
+  ["/admin/design", "/settings"],
+  ["/admin/events", "/settings"],
   ["/admin/members", "/members"],
   ["/admin/roles", "/members"],
 ]);

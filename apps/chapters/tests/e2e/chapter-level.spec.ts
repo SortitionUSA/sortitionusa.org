@@ -11,7 +11,7 @@ test("a chapter admin sees their level and is given nothing to change it with", 
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto(`${originFor("dc")}/admin`);
+  await page.goto(`${originFor("dc")}/settings`);
 
   const field = page.locator("#basics form > div").filter({ hasText: "Status" }).first();
   await expect(field).toContainText("Leading");
@@ -30,7 +30,7 @@ test("a chapter admin sees their level and is given nothing to change it with", 
   await page.click('button[type="submit"]:has-text("Save details")');
   await expect(page.locator(".form-error")).toHaveCount(0);
 
-  await page.goto(`${originFor("dc")}/admin`);
+  await page.goto(`${originFor("dc")}/settings`);
   await expect(page.locator("#membership")).toHaveValue("Come to a meeting.");
   // Saving an unrelated field left the level exactly as it was — the write it
   // was never charged for is also the write it never made.
@@ -53,14 +53,14 @@ test("a global admin can set a chapter's level", async ({ browser }) => {
   // chapter's way in.
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters#CA`);
   await page.getByRole("link", { name: "Manage SF Chapter" }).click();
-  await expect(page).toHaveURL(`${originFor("sf")}/admin`);
+  await expect(page).toHaveURL(`${originFor("sf")}/settings`);
 
   await expect(page.locator("#level")).toHaveValue("starting");
   await page.selectOption("#level", "leading");
   await page.click('button[type="submit"]:has-text("Save basics")');
   await expect(page.locator(".form-error")).toHaveCount(0);
 
-  await page.goto(`${originFor("sf")}/admin`);
+  await page.goto(`${originFor("sf")}/settings`);
   await expect(page.locator("#level")).toHaveValue("leading");
 
   await context.close();
@@ -70,7 +70,7 @@ test("a chapter's locality is asked for only when it is a local one", async ({ b
   const context = await chapterContext(browser, "sf");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
-  await page.goto("/admin");
+  await page.goto("/settings");
 
   // The field is the collapsing row, not the input inside it — see <Reveal>.
   const locality = page.locator(".reveal", { has: page.locator("#locality") });

@@ -238,7 +238,7 @@ test("an active chapter links to its site and to managing it; a removed one does
 
   // Manage is the SSO handoff: it lands signed in on the chapter's own admin.
   await dc.getByRole("link", { name: "Manage" }).click();
-  await expect(page).toHaveURL(`${originFor("dc")}/admin`);
+  await expect(page).toHaveURL(`${originFor("dc")}/settings`);
   await expect(accountMenu(page)).toContainText("global@example.com");
 
   await context.close();
@@ -518,7 +518,7 @@ test("deleting a chapter from its admin page takes its whole address", async ({ 
   await page.fill("#displayName", "Shortlived Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
 
-  await page.goto(`${originFor("shortlived")}/admin`);
+  await page.goto(`${originFor("shortlived")}/settings`);
   await page.fill("#address", "shortlived");
   await page.getByRole("button", { name: "Delete chapter" }).click();
   await expect(page.locator('[role="alert"]')).toContainText("nothing was deleted");

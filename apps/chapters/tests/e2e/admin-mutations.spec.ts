@@ -20,7 +20,7 @@ test("a chapter admin can open the pages they have capabilities for", async ({ b
 
   // Regression: the chapter id was read from a locals field that never
   // existed, so a chapter's own admin got 403 on all of these.
-  for (const path of ["/members", "/admin"]) {
+  for (const path of ["/members", "/settings"]) {
     const res = await page.goto(path);
     expect(res?.status(), `${path} should be reachable by a chapter admin`).toBe(200);
   }
@@ -68,7 +68,7 @@ test("saving the admin page updates the public one", async ({ browser }) => {
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/admin");
+  await page.goto("/settings");
   await page.fill("#description", "A brand new description for the DC chapter.");
   await page.click('button:has-text("Save details")');
   await page.goto("/");
@@ -76,17 +76,17 @@ test("saving the admin page updates the public one", async ({ browser }) => {
 
   // An emptied field arrives as null from Astro's form parsing; the schema
   // has to tolerate that or the whole save is rejected with no feedback.
-  await page.goto("/admin");
+  await page.goto("/settings");
   await page.fill("#description", "");
   await page.click('button:has-text("Save details")');
-  await page.goto("/admin");
+  await page.goto("/settings");
   await expect(page.locator("#description")).toHaveValue("");
 
   // The zone has no visible effect until the chapter has events, so check it
   // where it is stored rather than rendered.
   await page.selectOption("#timezone", "America/Denver");
   await page.click('button:has-text("Save other settings")');
-  await page.goto("/admin");
+  await page.goto("/settings");
   await expect(page.locator("#timezone")).toHaveValue("America/Denver");
 
   await context.close();
@@ -137,7 +137,7 @@ test("a coordinator can edit the chapter's calendar field", async ({ browser }) 
 
   // chapter.events.calendar.edit rides with EVENT_MANAGEMENT, so the role
   // that may edit nothing else on this page still owns this one field.
-  await page.goto("/admin");
+  await page.goto("/settings");
   await expect(page.locator("#googleCalendarUrl")).toHaveValue("dc-seed@group.calendar.google.com");
   await expect(page.locator("#basics, #details, #socials, #resources, #other, #delete")).toHaveCount(0);
 
@@ -149,14 +149,14 @@ test("a link that isn't a calendar is refused before anything is stored", async 
   const page = await context.newPage();
   await loginAs(page, "coordinator@example.com");
 
-  await page.goto("/admin");
+  await page.goto("/settings");
   await page.fill("#googleCalendarUrl", "https://example.com/not-a-calendar");
   await page.click('button:has-text("Save calendar")');
 
   // Rejected by the parser, so no fetch was attempted and the stored id is
   // untouched.
   await expect(page.locator('[role="alert"]')).toContainText("doesn't look like a Google Calendar");
-  await page.goto("/admin");
+  await page.goto("/settings");
   await expect(page.locator("#googleCalendarUrl")).toHaveValue("dc-seed@group.calendar.google.com");
 
   await context.close();

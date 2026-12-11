@@ -35,7 +35,7 @@ test("a combobox picks a value and the form saves it", async ({ browser }) => {
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/admin");
+  await page.goto("/settings");
   await expect(page.locator("#themeAccentKey + .ts-wrapper .ts-control")).toBeVisible();
 
   // The label is the showing skin's name for the group; the key is what is stored.
@@ -54,7 +54,7 @@ test("a combobox's value sits in the middle of the control", async ({ browser })
 
   // One list with a search box and one without, since Tom Select lays the two
   // out differently.
-  await page.goto("/admin");
+  await page.goto("/settings");
   for (const id of ["themeAccentKey", "timezone"]) {
     const control = page.locator(`#${id} + .ts-wrapper .ts-control`);
     await expect(control.locator(".item")).toBeVisible();
@@ -77,7 +77,7 @@ test("a long list filters as you type", async ({ browser }) => {
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/admin");
+  await page.goto("/settings");
   // Time zones and states get a search box; a four-option list does not.
   const zones = page.locator("#timezone + .ts-wrapper");
   await zones.locator(".ts-control").click();
@@ -110,7 +110,7 @@ test("every label names a control the browser can follow", async ({ browser }) =
   // element it focuses, and for a list with no search box that is a <div> —
   // which `for` may not name. Waiting on the no-search wrapper is what makes
   // the scan below meaningful: before it mounts there is nothing to repoint.
-  await page.goto("/admin");
+  await page.goto("/settings");
   await expect(page.locator("#themeAccentKey + .ts-wrapper .ts-control")).toBeVisible();
   await expect(page.locator("#themeAccentKey")).not.toHaveAttribute("data-search", "1");
   await expect(page.locator("#timezone")).toHaveAttribute("data-search", "1");

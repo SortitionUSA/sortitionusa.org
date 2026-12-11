@@ -27,7 +27,7 @@ const pages = [
   ...(can(roles, "chapter.roster.view", { chapterId: chapter.id })
     ? [{ href: "/members", label: "Members" }]
     : []),
-  ...(hasChapterAdmin(roles, chapter.id) ? [{ href: "/admin", label: "Settings" }] : []),
+  ...(hasChapterAdmin(roles, chapter.id) ? [{ href: "/settings", label: "Settings" }] : []),
 ];
 ---
 

@@ -58,7 +58,7 @@ async function mintHandoff(context: BrowserContext, chapterId: string): Promise<
 }
 
 function ssoUrl(slug: string, token: string): string {
-  return `${originFor(slug)}/api/auth/sso?token=${encodeURIComponent(token)}&return=/admin`;
+  return `${originFor(slug)}/api/auth/sso?token=${encodeURIComponent(token)}&return=/settings`;
 }
 
 async function sessionCookies(context: BrowserContext, slug: string) {
@@ -76,7 +76,7 @@ test("a global admin can jump from the chapter map into a chapter", async ({ bro
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters#DC`);
   await page.getByRole("link", { name: "Manage DC Chapter" }).click();
 
-  await expect(page).toHaveURL(`${originFor("dc")}/admin`);
+  await expect(page).toHaveURL(`${originFor("dc")}/settings`);
   await expect(accountMenu(page)).toContainText("global@example.com");
 
   // The session it established is the chapter's own, not the accounts host's.
@@ -92,7 +92,7 @@ test("a handoff token can only be used once", async ({ browser }) => {
 
   const token = await mintHandoff(context, "chapter-dc");
   await page.goto(ssoUrl("dc", token));
-  await expect(page).toHaveURL(`${originFor("dc")}/admin`);
+  await expect(page).toHaveURL(`${originFor("dc")}/settings`);
 
   await page.goto(ssoUrl("dc", token));
   await expect(page).toHaveURL(/error=invalid_handoff/);
@@ -118,7 +118,7 @@ test("a handoff URL opened in a browser that never requested it logs nobody in",
   // The attacker's own browser can still redeem it — rejecting the forced
   // click must not double as a way to burn other people's tokens.
   await attackerPage.goto(ssoUrl("dc", token));
-  await expect(attackerPage).toHaveURL(`${originFor("dc")}/admin`);
+  await expect(attackerPage).toHaveURL(`${originFor("dc")}/settings`);
 
   await attackerContext.close();
   await victimContext.close();

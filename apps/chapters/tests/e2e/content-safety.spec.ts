@@ -13,7 +13,7 @@ test("script typed into the chapter's own words is rendered as text, not markup"
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/admin");
+  await page.goto("/settings");
   await page.fill("#description", "<script>window.__pwned = true</script> Park in Lot B.");
   await page.click('button:has-text("Save details")');
 
@@ -30,7 +30,7 @@ test("an HTML file disguised as an image is rejected on upload", async ({ browse
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/admin");
+  await page.goto("/settings");
   await page.setInputFiles("#logo", {
     name: "payload.png",
     mimeType: "image/png",
@@ -54,11 +54,11 @@ test("a real PNG uploads and is served with hardened headers", async ({ browser 
     "base64",
   );
 
-  await page.goto("/admin");
+  await page.goto("/settings");
   await page.setInputFiles("#logo", { name: "logo.png", mimeType: "image/png", buffer: png });
   await page.click('button[type="submit"]:has-text("Save basics")');
 
-  await page.goto("/admin");
+  await page.goto("/settings");
   const img = page.locator('img[alt="Current logo"]');
   await expect(img).toBeVisible();
 
@@ -82,11 +82,11 @@ test("one chapter cannot fetch another chapter's media", async ({ browser }) => 
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
     "base64",
   );
-  await dcPage.goto("/admin");
+  await dcPage.goto("/settings");
   await dcPage.setInputFiles("#logo", { name: "logo.png", mimeType: "image/png", buffer: png });
   await dcPage.click('button[type="submit"]:has-text("Save basics")');
 
-  await dcPage.goto("/admin");
+  await dcPage.goto("/settings");
   const src = await dcPage.locator('img[alt="Current logo"]').getAttribute("src");
   expect(src).toBeTruthy();
 

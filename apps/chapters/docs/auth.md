@@ -207,7 +207,7 @@ out of that comparison:
   loop.
 - Two backstops cover what the stamps can't see: a session with no hint at all
   (evicted cookie) re-checks, and a chapter stamp older than the max alignment
-  age re-checks anyway — hourly under `/admin`, daily elsewhere. Without that,
+  age re-checks anyway — hourly on a chapter's `/settings`, daily elsewhere. Without that,
   a global session that simply _expired_, with no logout to stamp, would leave
   chapter sessions alive indefinitely. Both backstops need a session to be at
   risk, so neither fires for a signed-out visitor: there is nothing to correct,
@@ -239,7 +239,7 @@ the website is protected by the answer, which only fills the header.
 POST, action, API or media request, because a redirect would discard them:
 
 ```
-dc/admin  ──▶  accounts/api/auth/align?chapter=dc&return=/admin&ticket=…
+dc/settings  ──▶  accounts/api/auth/align?chapter=dc&return=/settings&ticket=…
                    ├── no session here      ──▶ dc/api/auth/sso?state=signed_out&…
                    ├── not allowed there    ──▶ dc/api/auth/sso?state=denied&…
                    └── otherwise mint       ──▶ dc/api/auth/sso?token=…

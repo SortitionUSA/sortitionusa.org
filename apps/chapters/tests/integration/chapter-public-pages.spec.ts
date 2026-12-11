@@ -12,7 +12,7 @@ import type { Tenant } from "../../src/lib/tenant/resolve";
 import type { UserRow } from "@sortitionusa/accounts/db/types";
 
 /** The pages a chapter has: its public one, its members' and its admins'. */
-const CHAPTER_PAGES = ["/", "/members", "/admin"];
+const CHAPTER_PAGES = ["/", "/members", "/settings"];
 
 const PLACEHOLDER: Tenant = { kind: "not_found", slug: "" };
 
@@ -100,7 +100,7 @@ describe("a members-only chapter's public pages", () => {
     );
     const host = `${chapter.slug}.sortitionusa.org`;
 
-    for (const path of ["/members/", "/members//", "/admin/"]) {
+    for (const path of ["/members/", "/members//", "/settings/"]) {
       const { status, location, reached } = await get(host, path);
       expect(status, path).toBe(302);
       expect(location, path).toBe("/login");
@@ -142,7 +142,7 @@ describe("a members-only chapter's public pages", () => {
     );
     const host = `${chapter.slug}.sortitionusa.org`;
 
-    for (const path of ["/team", "/account", "/admin"]) {
+    for (const path of ["/team", "/account", "/settings"]) {
       const { status, location, reached } = await get(host, path);
       expect(status, path).toBe(302);
       expect(location, path).toBe("/login");
@@ -169,7 +169,8 @@ describe("a public chapter", () => {
     for (const [from, to] of [
       ["/about", "/"],
       ["/events/", "/"],
-      ["/admin/design", "/admin"],
+      ["/admin", "/settings"],
+      ["/admin/design", "/settings"],
       ["/admin/roles", "/members"],
     ] as const) {
       const { status, location, reached } = await get(host, from);

@@ -22,7 +22,7 @@ test("Settings renders each section as it was just saved", async ({ browser }) =
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/admin");
+  await page.goto("/settings");
   await page.fill("#description", "Visible the moment it is saved.");
   await page.click('button:has-text("Save details")');
   await expect(page.locator("#details p[role=status]")).toContainText("Saved.");
@@ -140,7 +140,7 @@ test("Events renders the calendar it just disconnected", async ({ browser }) => 
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto("/admin");
+  await page.goto("/settings");
   await expect(page.locator("#googleCalendarUrl")).toHaveValue("nyc-seed@group.calendar.google.com");
 
   await page.fill("#googleCalendarUrl", "");

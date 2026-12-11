@@ -34,7 +34,8 @@ test("the pages folded into these three lead to where they went", async ({ brows
 
   for (const [from, to] of [
     ["/about", "/"],
-    ["/admin/design", "/admin"],
+    ["/admin", "/settings"],
+    ["/admin/design", "/settings"],
     ["/admin/roles", "/members"],
   ] as const) {
     const response = await page.goto(from);
@@ -105,7 +106,7 @@ test("a trailing slash redirects to the one canonical URL", async ({ browser }) 
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  for (const path of ["/members", "/admin", "/account"]) {
+  for (const path of ["/members", "/settings", "/account"]) {
     const response = await page.goto(`${path}/`);
     expect(response!.status(), path).toBe(200);
     expect(new URL(page.url()).pathname, path).toBe(path);
@@ -120,7 +121,7 @@ test("a members-only chapter refuses the slashed spelling too", async ({ browser
   const context = await chapterContext(browser, "nyc");
   const page = await context.newPage();
 
-  for (const path of ["/members/", "/admin/", "/account/"]) {
+  for (const path of ["/members/", "/settings/", "/account/"]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/login/);
   }

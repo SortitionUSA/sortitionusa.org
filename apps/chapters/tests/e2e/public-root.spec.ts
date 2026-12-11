@@ -46,9 +46,9 @@ test("a chapter admin gets one from their own public home page", async ({ browse
   await loginAs(page, "admin@example.com");
 
   await page.goto("/");
-  await page.click("header.site-header a:has-text('Admin')");
+  await page.click("header.site-header a:has-text('Settings')");
 
-  await expect(page).toHaveURL(`${originFor("dc")}/admin`);
+  await expect(page).toHaveURL(`${originFor("dc")}/settings`);
 
   await context.close();
 });

@@ -8,7 +8,7 @@ test("a members-only link is on the chapter's page for a member and nowhere for 
   const page = await admin.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/admin");
+  await page.goto("/settings");
   await page.fill("#link_signal_url", "signal.group/#CjQKIAbc");
   await page.check('input[name="link_signal_members_only"]');
   await page.fill("#link_bluesky_url", "https://bsky.app/profile/dc.bsky.social");
@@ -35,7 +35,7 @@ test("a members-only link is on the chapter's page for a member and nowhere for 
   await visitor.close();
 
   // Leave DC as the seed made it for every test after this one.
-  await page.goto("/admin");
+  await page.goto("/settings");
   await page.fill("#link_signal_url", "");
   await page.uncheck('input[name="link_signal_members_only"]');
   await page.fill("#link_bluesky_url", "");
@@ -54,7 +54,7 @@ test("a link that isn't https is refused with the field named", async ({ browser
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/admin");
+  await page.goto("/settings");
   await page.fill("#link_whatsapp_url", "javascript:alert(1)");
   await page.click('button[type="submit"]:has-text("Save socials")');
   await expect(page.locator("p[role=alert]")).toContainText("WhatsApp");

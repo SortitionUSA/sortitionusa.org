@@ -1,6 +1,6 @@
 ---
 import { actions } from "astro:actions";
-import ChapterLayout from "../../layouts/ChapterLayout.astro";
+import ChapterLayout from "../layouts/ChapterLayout.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Combobox from "@sortitionusa/astro/components/Combobox.astro";
@@ -11,9 +11,9 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
-import ChapterLinkIcon from "../../theme/components/ChapterLinkIcon.astro";
-import LevelBadge from "../../theme/components/LevelBadge.astro";
-import Reveal from "../../theme/components/Reveal.astro";
+import ChapterLinkIcon from "../theme/components/ChapterLinkIcon.astro";
+import LevelBadge from "../theme/components/LevelBadge.astro";
+import Reveal from "../theme/components/Reveal.astro";
 import { can, hasChapterAdmin, requireCapability } from "@sortitionusa/accounts/rbac/authorize";
 import type { Capability } from "@sortitionusa/accounts/rbac/capabilities";
 import {
@@ -35,11 +35,11 @@ import {
   readChapterResources,
 } from "@sortitionusa/accounts/chapters/resources";
 import { US_STATES } from "@sortitionusa/accounts/chapters/states";
-import { chapterAddress } from "../../lib/chapters/address";
-import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../../lib/r2/imageType";
-import { FAVICON_EDGE, LOGO_EDGE, MAX_FAVICON_BYTES, MAX_LOGO_BYTES } from "../../lib/r2/upload";
-import { CHAPTER_TIMEZONES } from "../../lib/time/timezones";
-import { BRAND_PALETTE } from "../../theme/palette";
+import { chapterAddress } from "../lib/chapters/address";
+import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
+import { FAVICON_EDGE, LOGO_EDGE, MAX_FAVICON_BYTES, MAX_LOGO_BYTES } from "../lib/r2/upload";
+import { CHAPTER_TIMEZONES } from "../lib/time/timezones";
+import { BRAND_PALETTE } from "../theme/palette";
 
 // Everything about the chapter but its people, on one page: each section is a form of its own,
 // saved by itself (src/actions/chapter.ts).
@@ -66,7 +66,7 @@ const results = {
   other: Astro.getActionResult(actions.chapter.saveOther),
 };
 for (const [section, result] of Object.entries(results)) {
-  if (result && !result.error) return Astro.redirect(`/admin?saved=${section}#${section}`);
+  if (result && !result.error) return Astro.redirect(`/settings?saved=${section}#${section}`);
 }
 type Section = keyof typeof results;
 const errors: Partial<Record<Section, string>> = Object.fromEntries(
@@ -495,7 +495,7 @@ const resources = [
 </ChapterLayout>
 
 <script>
-  import { shrinkPhotoOnChoose } from "../../lib/accounts/photoResize.client";
+  import { shrinkPhotoOnChoose } from "../lib/accounts/photoResize.client";
 
   shrinkPhotoOnChoose("logo");
   shrinkPhotoOnChoose("favicon");

@@ -195,7 +195,7 @@ deploys, may say (docs/auth.md, "Development and test hooks").
 | A row shape             | `packages/accounts/src/db/types.ts`, mirroring the `CHECK` constraint             |
 | A write path            | `src/actions/`, per-field capabilities in the `changes` callback                  |
 | A new permission        | `packages/accounts/src/rbac/capabilities.ts`, a role that holds it, the checks    |
-| A chapter setting       | A column, `ChapterDesignUpdate`, `designChanges`, its section of `/admin`         |
+| A chapter setting       | A column, `ChapterDesignUpdate`, `designChanges`, its section of `/settings`      |
 | Domain logic            | `src/lib/<area>/`, or `packages/accounts` if the website needs it too             |
 | A chapter page          | `src/pages/`, linked from `src/theme/components/SiteHeader.astro`                 |
 | A calendar feed         | `src/lib/events/icsFeed.ts` — one VEVENT per event, carrying its RRULE            |

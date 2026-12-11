@@ -48,7 +48,7 @@ test("no page trips its own CSP", async ({ browser }) => {
   await watchCspViolations(page);
   await loginAs(page, "admin@example.com");
 
-  for (const path of ["/", "/login", "/members", "/admin"]) {
+  for (const path of ["/", "/login", "/members", "/settings"]) {
     await page.goto(path);
     expect(await cspViolations(page), path).toEqual([]);
   }

@@ -146,7 +146,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     const location = alignmentRedirect({
       cookies,
       hasSession: locals.user !== null,
-      admin: url.pathname.startsWith("/admin"),
+      admin: url.pathname.startsWith("/settings"),
       accountsOrigin: locals.origins.global(),
       destination: { chapter: tenant.chapter.slug },
       returnTo: `${url.pathname}${url.search}`,

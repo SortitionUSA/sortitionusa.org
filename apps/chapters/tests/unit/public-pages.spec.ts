@@ -4,7 +4,7 @@ import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 
 describe("requiresChapterAccess", () => {
   it("closes each of the chapter's pages", () => {
-    for (const path of ["/", "/members", "/admin"]) {
+    for (const path of ["/", "/members", "/settings"]) {
       expect(requiresChapterAccess(path), path).toBe(true);
     }
   });
@@ -12,7 +12,7 @@ describe("requiresChapterAccess", () => {
   // Astro renders /members and /members/ alike, with no redirect between
   // them, so a gate matching one spelling leaves the other open.
   it("closes the spellings that render the same page", () => {
-    for (const path of ["//", "/members/", "/members//", "/admin/"]) {
+    for (const path of ["//", "/members/", "/members//", "/settings/"]) {
       expect(requiresChapterAccess(path), path).toBe(true);
     }
   });
@@ -23,7 +23,7 @@ describe("requiresChapterAccess", () => {
    * be a hole waiting for the next page to be added.
    */
   it("closes a page nobody has listed anywhere", () => {
-    for (const path of ["/team", "/newsletter", "/account", "/admin", "/admin/design"]) {
+    for (const path of ["/team", "/newsletter", "/account", "/settings", "/admin/design"]) {
       expect(requiresChapterAccess(path), path).toBe(true);
     }
   });
@@ -74,12 +74,13 @@ describe("requiresChapterAccess", () => {
 describe("movedTo", () => {
   it("answers an old page's address with the page it is part of now", () => {
     expect(movedTo("/about")).toBe("/");
-    expect(movedTo("/admin/design/")).toBe("/admin");
+    expect(movedTo("/admin/design/")).toBe("/settings");
+    expect(movedTo("/admin")).toBe("/settings");
     expect(movedTo("/admin/roles")).toBe("/members");
   });
 
   it("never sends a page to itself, or on to another that moved", () => {
-    for (const path of ["/", "/members", "/admin", "/login", "/admin/else"]) {
+    for (const path of ["/", "/members", "/settings", "/login", "/admin/else"]) {
       expect(movedTo(path), path).toBeNull();
     }
   });

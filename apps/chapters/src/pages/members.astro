@@ -75,14 +75,14 @@ const keeping = (action: string) => `${action}${here().replace("/members?", "&")
 
 const SAVED: Record<string, string> = {
   added: "Added to the chapter.",
-  role: "Role changed.",
+  role: "Roles saved.",
   approved: "Request decided.",
   removed: "Removed from the chapter.",
   image: "Gallery updated.",
 };
 const granted = Astro.getActionResult(actions.roles.grant);
 if (granted && !granted.error) return Astro.redirect("/members?saved=added");
-const positioned = Astro.getActionResult(actions.roles.setPosition);
+const positioned = Astro.getActionResult(actions.roles.setPositions);
 if (positioned && !positioned.error) return Astro.redirect(here({ saved: "role" }));
 const unnamed = Astro.getActionResult(actions.roles.removeNamedChair);
 if (unnamed && !unnamed.error) return Astro.redirect(here({ saved: "role" }));
@@ -121,6 +121,9 @@ const nameOf = (member: { display_name: string; person_name: string | null; emai
   displayNameOf(member) ?? member.email ?? UNNAMED_MEMBER_LABEL;
 const applicantName = (request: (typeof applicants)[number]) =>
   nameOf({ ...request, email: withEmails ? request.email : null });
+// The rows' role controls belong to one form, saved by the one button under the table.
+const rolesEditable =
+  canSetPosition && listed.members.some((member) => canAssignChairs || member.position !== "chair");
 const positions = ASSIGNABLE_POSITIONS.filter((position) => position !== "chair" || canAssignChairs);
 
 // Removing takes a confirmation: the icon only asks, by linking here with ?remove=, which opens a
@@ -232,29 +235,19 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
                   </td>
                   <td>
                     {canSetPosition && (canAssignChairs || member.position !== "chair") ? (
-                      <form method="POST" action={keeping(actions.roles.setPosition.toString())}>
-                        <input type="hidden" name="userId" value={member.user_id} />
-                        <FieldRow>
-                          <Field
-                            label={`Role of ${nameOf(member)}`}
-                            for={`position-${member.user_id}`}
-                            hideLabel
-                          >
-                            <Combobox
-                              id={`position-${member.user_id}`}
-                              name="position"
-                              value={member.position}
-                              options={[
-                                ...positions,
-                                ...(member.position === "coordinator" ? ["coordinator"] : []),
-                              ].map((position) => ({ value: position, label: position }))}
-                            />
-                          </Field>
-                          <Button type="submit" variant="secondary">
-                            Save<span class="visually-hidden">{` ${nameOf(member)}'s role`}</span>
-                          </Button>
-                        </FieldRow>
-                      </form>
+                      <Field label={`Role of ${nameOf(member)}`} for={`position-${member.user_id}`} hideLabel>
+                        <input type="hidden" name="userId" value={member.user_id} form="roles" />
+                        <Combobox
+                          id={`position-${member.user_id}`}
+                          name="position"
+                          form="roles"
+                          value={member.position}
+                          options={[
+                            ...positions,
+                            ...(member.position === "coordinator" ? ["coordinator"] : []),
+                          ].map((position) => ({ value: position, label: position }))}
+                        />
+                      </Field>
                     ) : (
                       member.position
                     )}
@@ -277,6 +270,13 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
               ))}
             </tbody>
           </Table>
+        )
+      }
+      {
+        rolesEditable && (
+          <form id="roles" method="POST" action={keeping(actions.roles.setPositions.toString())}>
+            <Button type="submit">Save changes</Button>
+          </form>
         )
       }
       {

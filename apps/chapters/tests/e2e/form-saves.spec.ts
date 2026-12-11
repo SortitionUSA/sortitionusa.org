@@ -118,8 +118,8 @@ test("Members renders the person it just added, and the role it just changed", a
   await expect(row.locator("select")).toHaveValue("editor");
 
   await row.locator("select").selectOption("admin");
-  await row.getByRole("button", { name: /^Save/ }).click();
-  await expect(page.getByRole("status")).toHaveText("Role changed.");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status")).toHaveText("Roles saved.");
   await expect(row.locator("select")).toHaveValue("admin");
 
   await context.close();

@@ -15,8 +15,8 @@ test("a chair is chosen among the chapter's people, and named on its public page
   const setRole = async (role: string) => {
     await page.goto("/members?q=chair-check");
     await row.locator("select").selectOption(role);
-    await row.getByRole("button", { name: /^Save/ }).click();
-    await expect(page.getByRole("status")).toHaveText("Role changed.");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("status")).toHaveText("Roles saved.");
     await expect(row.locator("select")).toHaveValue(role);
   };
 

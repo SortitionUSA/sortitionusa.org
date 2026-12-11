@@ -14,7 +14,13 @@ import {
 } from "@sortitionusa/accounts/oidc/backchannelLogout";
 import { cochairUserIds, readCochair } from "@sortitionusa/accounts/chapters/cochairs";
 import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
-import { ASSIGNABLE_POSITIONS, grantRole, isChapterMember } from "@sortitionusa/accounts/db/roles";
+import {
+  CHAPTER_MEMBER_PAGE_SIZE,
+  CHAPTER_POSITIONS,
+  getChapterPositions,
+  grantRole,
+  isChapterMember,
+} from "@sortitionusa/accounts/db/roles";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
 import { approveMembershipRequest, denyMembershipRequest } from "@sortitionusa/accounts/db/membership";
@@ -23,7 +29,7 @@ import { tellChapterAdminsLater, tellOfGrantLater } from "@sortitionusa/accounts
 // These are driven by plain <form method="POST"> in src/pages/members.astro;
 // defineChapterAction pins `accept: "form"`.
 
-/** Adds someone to the chapter by address. Chairs are chosen among its people, with setPosition. */
+/** Adds someone to the chapter by address. Chairs are chosen among its people, with setPositions. */
 export const grant = defineChapterAction("chapter.roles.grant", {
   input: z.object({ email: z.email(), role: z.enum(["admin", "editor", "member"]) }),
   handler: async (input, context, chapter) => {
@@ -51,49 +57,69 @@ export const grant = defineChapterAction("chapter.roles.grant", {
 });
 
 /**
- * Makes one of the chapter's people a chair, an admin, an editor or a member:
- * one role in place of whatever they held. It takes away as well as gives, so
- * it needs both capabilities, and `chapter.cochairs.assign` when either side
- * of the change is a chair.
+ * Saves the Members page's roles: each of the chapter's people listed there
+ * made a chair, an admin, an editor or a member, one role in place of whatever
+ * they held. Only the rows whose role changed are written, chairs given up
+ * before any taken, so swapping the two in one save finds a free seat. Each
+ * change takes away as well as gives, so it needs both capabilities, and
+ * `chapter.cochairs.assign` when either side of it is a chair. A refused
+ * change stops the save there, and says whose it was.
  */
-export const setPosition = defineChapterAction(["chapter.roles.grant", "chapter.roles.revoke"], {
-  input: z.object({ userId: z.string(), position: z.enum(ASSIGNABLE_POSITIONS) }),
+export const setPositions = defineChapterAction(["chapter.roles.grant", "chapter.roles.revoke"], {
+  input: z.object({
+    userId: z.array(z.string()).max(CHAPTER_MEMBER_PAGE_SIZE),
+    position: z.array(z.enum(CHAPTER_POSITIONS)).max(CHAPTER_MEMBER_PAGE_SIZE),
+  }),
   handler: async (input, context, chapter) => {
     const by = requireUser(context);
-    const { userId, position } = input;
-    if (position === "chair" || cochairUserIds(chapter).includes(userId)) {
-      requireChapterCapability(context, "chapter.cochairs.assign");
+    if (input.userId.length !== input.position.length) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "Reload the page and try again." });
     }
-    const staysAdmin = position === "chair" || position === "admin";
-    if (userId === by.id && !staysAdmin && !isGlobalAdmin(context.locals.roles)) {
-      throw new ActionError({
-        code: "FORBIDDEN",
-        message: "You can't stop being an admin yourself. Another admin can do it.",
-      });
-    }
-    const set = await setPositionEndingSessions(logoutScope(context), {
-      userId,
-      chapterId: chapter.id,
-      position,
-      grantedBy: by.id,
-    });
-    if (!set) {
-      throw new ActionError({
-        code: "CONFLICT",
-        message:
-          position === "chair"
-            ? "A chapter has two chairs at most. Change one's role first."
-            : "They're no longer in this chapter.",
-      });
-    }
-    if (set.raised && position !== "member") {
-      tellChapterAdminsLater(noticeScope(context), {
+    const now = await getChapterPositions(db(context), chapter.id, input.userId);
+    const changes = input.userId
+      .map((userId, index) => ({ userId, position: input.position[index]!, was: now.get(userId) }))
+      .filter((change) => change.was && change.was !== change.position)
+      .sort((a, b) => Number(a.position === "chair") - Number(b.position === "chair"));
+
+    for (const { userId, position } of changes) {
+      // A coordinator keeps the role they were given before it was retired, but nobody new gets it.
+      if (position === "coordinator") {
+        throw new ActionError({ code: "BAD_REQUEST", message: "Nobody can be made a coordinator now." });
+      }
+      if (position === "chair" || cochairUserIds(chapter).includes(userId)) {
+        requireChapterCapability(context, "chapter.cochairs.assign");
+      }
+      const staysAdmin = position === "chair" || position === "admin";
+      if (userId === by.id && !staysAdmin && !isGlobalAdmin(context.locals.roles)) {
+        throw new ActionError({
+          code: "FORBIDDEN",
+          message: "You can't stop being an admin yourself. Another admin can do it.",
+        });
+      }
+      const set = await setPositionEndingSessions(logoutScope(context), {
+        userId,
         chapterId: chapter.id,
-        memberId: userId,
-        change: { kind: "promoted", by, role: position },
+        position,
+        grantedBy: by.id,
       });
+      if (!set) {
+        throw new ActionError({
+          code: "CONFLICT",
+          message:
+            position === "chair"
+              ? "A chapter has two chairs at most. Change one's role first."
+              : "Someone listed is no longer in this chapter.",
+        });
+      }
+      if (set.raised && position !== "member") {
+        tellChapterAdminsLater(noticeScope(context), {
+          chapterId: chapter.id,
+          memberId: userId,
+          change: { kind: "promoted", by, role: position },
+        });
+      }
     }
-    return { success: true as const };
+    return { success: true as const, changed: changes.length };
   },
 });
 

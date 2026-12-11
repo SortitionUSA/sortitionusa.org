@@ -531,9 +531,11 @@ two things only sometimes is checked for the second only when it does it:
   `chapter.membership.requests.decide`. Approving one also grants the
   applicant the `member` role, so that branch additionally requires
   `chapter.roles.grant`; denying does not.
-- `roles.setPosition` — changing someone's role gives one and takes another, so
-  it needs `chapter.roles.grant` and `chapter.roles.revoke`; when either role
-  is chair it also requires `chapter.cochairs.assign`.
+- `roles.setPositions` — the Members page's roles, saved together; each change
+  gives one role and takes another, so it needs `chapter.roles.grant` and
+  `chapter.roles.revoke`, and when either role is chair also
+  `chapter.cochairs.assign`. Only the rows whose role changed are checked and
+  written.
 - `chapter.saveBasics` and the admin page's other sections — a section posts
   every field it has on every save, so requiring the union would make the
   widest of them the price of touching any. Instead

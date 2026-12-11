@@ -16,9 +16,11 @@ interface Props {
   id?: string;
   disabled?: boolean;
   searchable?: boolean;
+  /** The id of a form it belongs to elsewhere on the page. */
+  form?: string;
 }
 
-const { name, options, value = "", id, disabled = false, searchable } = Astro.props;
+const { name, options, value = "", id, disabled = false, searchable, form } = Astro.props;
 
 // Typing to filter earns its place on the long lists — time zones, states,
 // every chapter — and gets in the way on the short ones, where pointing at one
@@ -26,7 +28,14 @@ const { name, options, value = "", id, disabled = false, searchable } = Astro.pr
 const withSearch = searchable ?? options.length > 8;
 ---
 
-<select id={id} name={name} disabled={disabled} data-combobox data-search={withSearch ? "1" : undefined}>
+<select
+  id={id}
+  name={name}
+  form={form}
+  disabled={disabled}
+  data-combobox
+  data-search={withSearch ? "1" : undefined}
+>
   {
     options.map((option) => (
       <option value={option.value} selected={option.value === value}>

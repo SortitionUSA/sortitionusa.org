@@ -354,6 +354,27 @@ export async function listChapterMemberPage(
   return { ...pageOf(members, CHAPTER_MEMBER_PAGE_SIZE), hidden: hidden?.hidden ?? 0 };
 }
 
+/** Where each of `userIds` stands in the chapter now; someone holding no role there is absent. */
+export async function getChapterPositions(
+  db: D1Database,
+  chapterId: string,
+  userIds: readonly string[],
+): Promise<Map<string, ChapterPosition>> {
+  if (userIds.length === 0) return new Map();
+  const { results } = await db
+    .prepare(
+      `SELECT users.id AS user_id, ${POSITION} AS position
+       FROM user_roles
+       JOIN users ON users.id = user_roles.user_id
+       JOIN chapters ON chapters.id = user_roles.chapter_id
+       WHERE user_roles.chapter_id = ? AND users.id IN (${userIds.map(() => "?").join(", ")})
+       GROUP BY users.id`,
+    )
+    .bind(chapterId, ...userIds)
+    .all<{ user_id: string; position: number }>();
+  return new Map(results.map((row) => [row.user_id, CHAPTER_POSITIONS[row.position]!]));
+}
+
 /**
  * The batch that makes one of a chapter's people `position`, and nothing else
  * there: the role it stands for, in place of any others they hold, and a

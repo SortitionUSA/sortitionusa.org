@@ -19,7 +19,7 @@ import {
   visibleChapterLinks,
 } from "@sortitionusa/accounts/chapters/links";
 import { chapterLocation, membershipText } from "@sortitionusa/accounts/chapters/membershipText";
-import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
+import { can, hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import ChapterLinkIcon from "../theme/components/ChapterLinkIcon.astro";
 import GoogleCalendarSubscribe from "../theme/components/GoogleCalendarSubscribe.astro";
 import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
@@ -46,6 +46,8 @@ const cochairCount = cochairs.named.length + cochairs.others;
 const belongs = roles.some((role) => role.chapter_id === chapter.id);
 const joinable = chapter.accepting_members === 1 && !belongs;
 const sponsor = sponsorHref(origins.website(), chapter);
+// Asked as the header asks it before offering the Members page.
+const seesMembers = can(roles, "chapter.roster.view", { chapterId: chapter.id });
 
 // Google's frame can't be transparent, so it takes the ground of the band it sits in.
 const agendaUrl = chapter.google_calendar_id
@@ -77,15 +79,18 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
       </div>
     </div>
     {
-      (location || website) && (
-        <p>
+      location && (
+        <Heading level={2} size={3} class="location">
           {location}
-          {location && website && " · "}
-          {website && (
-            <Link href={website} external>
-              {new URL(website).hostname.replace(/^www\./, "")}
-            </Link>
-          )}
+        </Heading>
+      )
+    }
+    {
+      website && (
+        <p>
+          <Link href={website} external>
+            {new URL(website).hostname.replace(/^www\./, "")}
+          </Link>
         </p>
       )
     }
@@ -103,17 +108,11 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
         </p>
       )
     }
-    {chapter.description && <p class="chapter-text">{chapter.description}</p>}
-    <p class="actions">
-      {joinable && <Button href="/signup">Join</Button>}
-      {
-        sponsor && (
-          <Button href={sponsor} variant="secondary">
-            Sponsor
-          </Button>
-        )
-      }
+    <p>
+      <strong>Sortition USA members:</strong>{" "}
+      {seesMembers ? <Link href="/members">{memberCount}</Link> : memberCount}
     </p>
+    {chapter.description && <p class="chapter-text">{chapter.description}</p>}
   </Band>
 
   {
@@ -129,13 +128,17 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
   }
 
   <Band>
-    <Heading level={2} id="members">Members</Heading>
-    <p>Sortition USA members in {chapter.display_name}: <strong>{memberCount}</strong></p>
+    <Heading level={2} id="get-involved"> Get involved </Heading>
     <p class="chapter-text">{membershipText(chapter)}</p>
     {
-      joinable && (
-        <p>
-          <Button href="/signup">Join {chapter.display_name}</Button>
+      (joinable || sponsor) && (
+        <p class="actions">
+          {joinable && <Button href="/signup">Join</Button>}
+          {sponsor && (
+            <Button href={sponsor} variant="secondary">
+              Sponsor
+            </Button>
+          )}
         </p>
       )
     }
@@ -186,6 +189,10 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
   .chapter-intro img {
     max-width: 10rem;
     max-height: 10rem;
+  }
+
+  :global(.location) {
+    margin-block-end: var(--space-2);
   }
 
   .chapter-intro :global(h1),

@@ -2,6 +2,7 @@
 import Footer from "@sortitionusa/astro/layouts/website/Footer.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
+import OrganizationMark from "@sortitionusa/astro/components/OrganizationMark.astro";
 import ChapterLinkIcon from "./ChapterLinkIcon.astro";
 import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import {
@@ -31,8 +32,8 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
 <Footer>
   <p>
     {chapter.display_name} is a{" "}
-    <Link href={`${website}/chapters`}>{isLocalPartner(chapter) ? "local partner" : "chapter"}</Link> of Sortition
-    USA, a 501(c)(3) public charity.
+    <Link href={`${website}/chapters`}>{isLocalPartner(chapter) ? "local partner" : "chapter"}</Link> of{" "}
+    <Link href={`${website}/`}><OrganizationMark />Sortition USA</Link>, a 501(c)(3) public charity.
   </p>
   {
     donate && (

@@ -1,12 +1,13 @@
 ---
 import Link from "@sortitionusa/astro/components/Link.astro";
+import OrganizationMark from "@sortitionusa/astro/components/OrganizationMark.astro";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 import { isLocalPartner } from "../../lib/chapters/links";
 
 /**
- * Whose site a page is, for the start of its header: the chapter's logo, or
- * its name until it has one, leading to its public page, with whose chapter it
- * is beneath. `origin` is the chapter's own, for a page on another host.
+ * Whose site a page is, for the start of its header: the chapter's logo and
+ * name, leading to its public page, with whose chapter it is beneath the name.
+ * `origin` is the chapter's own, for a page on another host.
  */
 interface Props {
   chapter: ChapterRow;
@@ -19,25 +20,27 @@ const website = Astro.locals.origins.website();
 
 <div class="chapter-brand">
   <Link href={`${origin}/`} class="chapter-home">
-    {
-      chapter.logo_key ? (
-        <img src={`${origin}/media/${chapter.logo_key}`} alt={chapter.display_name} />
-      ) : (
-        chapter.display_name
-      )
-    }
+    {chapter.logo_key && <img src={`${origin}/media/${chapter.logo_key}`} alt="" />}
+    <span class="chapter-name">{chapter.display_name}</span>
   </Link>
   <p>
     a <Link href={`${website}/chapters`}>{isLocalPartner(chapter) ? "local partner" : "chapter"}</Link> of{
       " "
     }
-    <Link href={`${website}/`}>Sortition USA</Link>
+    <Link href={`${website}/`}><OrganizationMark />Sortition USA</Link>
   </p>
 </div>
 
 <style>
   .chapter-brand p {
     margin: 0;
+    font-size: var(--font-size-sm);
+    font-style: italic;
+  }
+  /* Under the name, not the logo. */
+  .chapter-brand:has(img) p {
+    padding-inline-start: calc(var(--logo-size) + var(--space-3));
+    margin-block-start: calc(-1 * var(--space-3));
   }
 
   /* Global, because the <a> is rendered by Link, outside this scope. */
@@ -49,17 +52,23 @@ const website = Astro.locals.origins.website();
   }
 
   .chapter-brand :global(.chapter-home) {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
     width: fit-content;
-    font-family: var(--font-head);
-    font-size: var(--font-size-h3);
-    letter-spacing: var(--letter-spacing-heading);
     text-decoration: none;
   }
 
   .chapter-home img {
     display: block;
-    max-width: 100%;
     height: var(--logo-size);
+  }
+
+  .chapter-name {
+    font-family: var(--font-head);
+    font-size: var(--font-size-h2);
+    font-weight: 700;
+    letter-spacing: var(--letter-spacing-heading);
+    line-height: var(--line-height-heading);
   }
 </style>

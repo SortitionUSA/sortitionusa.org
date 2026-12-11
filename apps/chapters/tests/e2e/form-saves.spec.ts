@@ -51,7 +51,7 @@ test("Admin renders each section as it was just saved", async ({ browser }) => {
   const res = await fetchAsTenant(context, "dc", (await img.getAttribute("src")) ?? "");
   expect(res.status()).toBe(200);
 
-  // Back to the name, which the header shows until there is a logo.
+  // Back to the name alone.
   await page.check('input[name="removeLogo"]');
   await page.click('button:has-text("Save basics")');
   await expect(img).toHaveCount(0);

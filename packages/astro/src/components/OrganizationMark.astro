@@ -1,0 +1,25 @@
+---
+import { mark } from "../skins/logos";
+
+/**
+ * Sortition USA's favicon, the mark's innermost ring, in one color: the text's
+ * around it, so it can sit beside the name in a line of the header or footer.
+ * Decoration beside the name, so hidden from assistive technology.
+ */
+const ring = mark.rings[0]!;
+---
+
+<svg class="organization-mark" viewBox="-44 -44 88 88" aria-hidden="true">
+  {ring.map(({ x, y }) => <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r={mark.radius} />)}
+</svg>
+
+<style>
+  .organization-mark {
+    display: inline-block;
+    width: 1.25em;
+    height: 1.25em;
+    margin-inline-end: var(--space-1);
+    vertical-align: -0.25em;
+    fill: currentColor;
+  }
+</style>

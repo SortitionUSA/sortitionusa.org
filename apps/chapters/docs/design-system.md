@@ -147,8 +147,10 @@ column under a header that says only whose site it is and above an empty footer.
 That is the chapter's, with its colors and favicon, when there is one in
 question, and otherwise Sortition USA's.
 
-The header leads with the chapter's logo, or its name until it has one, as the
-way to its public page, and beneath it whose chapter it is. Then Members and
+The header leads with the chapter's logo and its name, set large as the main
+site's is, as the way to its public page, and beneath the name, small and
+italic, whose chapter it is, beside Sortition USA's mark in white
+(`OrganizationMark.astro`, which the footer's line names it with too). Then Members and
 Admin, each only for someone its page would let in, asked as the page asks it,
 and the account menu; or Log in. The footer is the chapter's too: whose chapter
 it is, Donate, which sponsors this chapter, and the chapter's own links.

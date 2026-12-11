@@ -9,6 +9,7 @@ export interface ChapterRow {
   description: string;
   /** Its logo's key in the chapter-media bucket, or null — see apps/chapters' src/lib/r2/keys.ts. */
   logo_key: string | null;
+  favicon_key: string | null;
   /** Its own site elsewhere, an https URL, or "". Read through ../chapters/links.ts's normalizeLinkUrl. */
   website: string;
   /** Why to join, or "" for the default — see ../chapters/membershipText.ts. */

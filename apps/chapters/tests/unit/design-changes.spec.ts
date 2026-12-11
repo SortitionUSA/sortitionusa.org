@@ -23,7 +23,7 @@ function unchangedIntent(chapter: ChapterRow, overrides: Partial<DesignIntent> =
     locality: chapter.locality,
     level: chapter.chapter_level,
     links: readChapterLinks(chapter),
-    changingLogo: false,
+    changingImages: false,
     ...overrides,
   };
 }
@@ -96,7 +96,7 @@ describe("what a save of the admin page asks permission for", () => {
     const { capabilities, update } = pending(chapterRow(), {
       description: "Rewritten",
       visibility: "members_only",
-      changingLogo: true,
+      changingImages: true,
     });
 
     expect(capabilities.sort()).toEqual(

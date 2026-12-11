@@ -7,12 +7,11 @@ import { personOf } from "@sortitionusa/accounts/accounts/photos";
 import { DEFAULT_SKIN } from "@sortitionusa/astro/skins/tokens";
 import { can, hasChapterAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
-import { isLocalPartner } from "../../lib/chapters/links";
+import ChapterBrand from "./ChapterBrand.astro";
 
 /**
- * The bar above a chapter's pages: the chapter's logo, or its name until it
- * has one, leading to its public page, with whose chapter it is beneath; and
- * the pages this reader may open, or Log in.
+ * The bar above a chapter's pages: whose site it is, and the pages this
+ * reader may open, or Log in.
  *
  * Each link is offered only to someone its page would let in, asked the same
  * way the page asks it, so the header can't advertise a 403.
@@ -22,8 +21,7 @@ interface Props {
 }
 
 const { chapter } = Astro.props;
-const { roles, user, origins } = Astro.locals;
-const website = origins.website();
+const { roles, user } = Astro.locals;
 
 const pages = [
   ...(can(roles, "chapter.roster.view", { chapterId: chapter.id })
@@ -34,23 +32,7 @@ const pages = [
 ---
 
 <Header skin={DEFAULT_SKIN}>
-  <div slot="brand" class="chapter-brand">
-    <Link href="/" class="chapter-home">
-      {
-        chapter.logo_key ? (
-          <img src={`/media/${chapter.logo_key}`} alt={chapter.display_name} />
-        ) : (
-          chapter.display_name
-        )
-      }
-    </Link>
-    <p>
-      a <Link href={`${website}/chapters`}>{isLocalPartner(chapter) ? "local partner" : "chapter"}</Link> of{
-        " "
-      }
-      <Link href={`${website}/`}>Sortition USA</Link>
-    </p>
-  </div>
+  <ChapterBrand slot="brand" chapter={chapter} />
   {pages.length > 0 && <NavMenu label="Chapter" items={pages} direction="row" />}
   {
     user ? (
@@ -60,32 +42,3 @@ const pages = [
     )
   }
 </Header>
-
-<style>
-  .chapter-brand p {
-    margin: 0;
-  }
-
-  /* Global, because the <a> is rendered by Link, outside this scope. */
-  .chapter-brand :global(a) {
-    color: var(--color-chrome-text);
-  }
-  .chapter-brand :global(a:hover) {
-    color: var(--color-accent-light);
-  }
-
-  .chapter-brand :global(.chapter-home) {
-    display: block;
-    width: fit-content;
-    font-family: var(--font-head);
-    font-size: var(--font-size-h3);
-    letter-spacing: var(--letter-spacing-heading);
-    text-decoration: none;
-  }
-
-  .chapter-home img {
-    display: block;
-    max-width: 100%;
-    height: var(--logo-height);
-  }
-</style>

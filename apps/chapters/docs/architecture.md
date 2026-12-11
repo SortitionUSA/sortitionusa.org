@@ -257,7 +257,8 @@ everything that reveals what the chapter does or who is in it goes under
 chapter. A key under the chapter prefix but outside these placements is
 refused: an object whose access rules we can't name is one we don't serve.
 
-The logo is at `chapters/<slug>/public/logos/<uuid>.<ext>` and the gallery's
+The logo is at `chapters/<slug>/public/logos/<uuid>.<ext>`, the favicon
+beside it under `favicons/`, and the gallery's
 photos at `chapters/<slug>/members/gallery/<uuid>.<ext>`, listed in
 `chapter_photos`. A chapter's old group photo is in its gallery, at the
 `content/photos/` key it already had.
@@ -265,7 +266,8 @@ photos at `chapters/<slug>/members/gallery/<uuid>.<ext>`, listed in
 - The extension comes from **server-side magic-byte detection**
   (`lib/r2/imageType.ts`), never the uploaded filename. PNG, JPEG, WebP and GIF
   only. The browser shrinks what it can before sending (below), and the server
-  refuses a logo over 512 KB or a gallery photo over 960 KB
+  refuses a logo over 512 KB, a favicon over 128 KB or a gallery photo over
+  960 KB
   (`lib/r2/upload.ts`).
 - Reads go through `src/pages/media/[...key].ts`, which enforces the chapter
   prefix and the placement, hides members-only content from non-members (404,
@@ -332,7 +334,7 @@ Every visual value is a token from a skin in `packages/skins`, rendered into
 [design system](../../../docs/design-system.md) says how.
 `src/theme/components/` holds the primitives. Chapters choose one accent from
 `src/theme/palette.ts` (`chapters.theme_accent_key`) — one of the skin's color
-groups — which `BaseLayout` applies by repointing `--color-accent` and its
+groups — which `layouts/document.ts` applies by repointing `--color-accent` and its
 companions on `<html>`. See [design-system.md](design-system.md).
 
 ## Environments

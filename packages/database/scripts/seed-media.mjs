@@ -9,7 +9,8 @@
 // Run from a project that has wrangler installed; the flags after the bucket
 // go to every `wrangler r2 object` call. The bucket is an argument rather than
 // read from wrangler.jsonc so that a project can run this without installing
-// this package's dependencies.
+// this package's dependencies. `--from <dir>`, before those flags, adds that
+// folder's files in place of media/'s: the website's sample chapter's images.
 
 import { execFile } from "node:child_process";
 import { readdirSync } from "node:fs";
@@ -68,16 +69,19 @@ export async function seed(bucket, files, wrangler) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [bucket, ...location] = process.argv.slice(2);
+  const [bucket, ...rest] = process.argv.slice(2);
+  const [from, location] = rest[0] === "--from" ? [rest[1], rest.slice(2)] : [undefined, rest];
   if (!bucket || location.length === 0) {
-    console.error("Usage: node seed-media.mjs <bucket> (--remote | --local [--persist-to <dir>])");
+    console.error(
+      "Usage: node seed-media.mjs <bucket> [--from <dir>] (--remote | --local [--persist-to <dir>])",
+    );
     process.exit(2);
   }
   const wrangler = (args) =>
     promisify(execFile)("node_modules/.bin/wrangler", [...args, ...location], {
       maxBuffer: 64 * 1024 * 1024,
     });
-  const { added, kept } = await seed(bucket, mediaFiles(), wrangler);
+  const { added, kept } = await seed(bucket, mediaFiles(from), wrangler);
   for (const key of added) console.log(`added ${bucket}/${key}`);
   console.log(`${added.length} added, ${kept.length} already there.`);
 }

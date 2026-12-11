@@ -1,4 +1,5 @@
 import type { DocumentProps } from "@sortitionusa/astro/layouts/document";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 import { accentStyle } from "../theme/palette";
 import { DEFAULT_SKIN } from "@sortitionusa/astro/skins/tokens";
 
@@ -17,5 +18,20 @@ export function documentProps(title: string, accentKey?: string, skinTester?: bo
     skin: DEFAULT_SKIN,
     style: accentKey ? accentStyle(accentKey) : undefined,
     skinTester,
+  };
+}
+
+/**
+ * The same for a page that is a chapter's: its accent, its favicon, and a
+ * header and footer a step lighter than the rest of the organization's sites,
+ * so a chapter's can be told from them. `origin` is the chapter's own, for a
+ * page on another host.
+ */
+export function chapterDocumentProps(title: string, chapter: ChapterRow, origin = ""): DocumentProps {
+  const document = documentProps(title, chapter.theme_accent_key);
+  return {
+    ...document,
+    style: `${document.style}; --color-chrome: var(--iron)`,
+    icon: chapter.favicon_key ? `${origin}/media/${chapter.favicon_key}` : undefined,
   };
 }

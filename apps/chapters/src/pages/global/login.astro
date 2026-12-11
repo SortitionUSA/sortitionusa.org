@@ -1,6 +1,6 @@
 ---
 import { env } from "cloudflare:workers";
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import AccountLayout from "../../layouts/AccountLayout.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import { safeReturnPath } from "../../lib/tenant/urls";
@@ -66,56 +66,54 @@ const sent = Astro.url.searchParams.get("sent") === "1";
 const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log in · Sortition USA";
 ---
 
-<BaseLayout title={title}>
-  <main class="container-narrow" style="padding-block: var(--space-6);">
-    <Heading level={1}
-      >{activeChapter ? `Log in to ${activeChapter.display_name}` : "Log in to Sortition USA"}</Heading
-    >
-    <p>Enter your email and we'll send you a link to log in.</p>
+<AccountLayout title={title} chapter={activeChapter}>
+  <Heading level={1}
+    >{activeChapter ? `Log in to ${activeChapter.display_name}` : "Log in to Sortition USA"}</Heading
+  >
+  <p>Enter your email and we'll send you a link to log in.</p>
 
-    {
-      sent && (
-        <Card>
-          <p>Check your email for a sign-in link. It expires in 15 minutes.</p>
-        </Card>
-      )
-    }
+  {
+    sent && (
+      <Card>
+        <p>Check your email for a sign-in link. It expires in 15 minutes.</p>
+      </Card>
+    )
+  }
 
-    {
-      error === "invalid_token" && (
-        <Card>
-          <p>That link is invalid or has expired. Request a new one below.</p>
-        </Card>
-      )
-    }
+  {
+    error === "invalid_token" && (
+      <Card>
+        <p>That link is invalid or has expired. Request a new one below.</p>
+      </Card>
+    )
+  }
 
-    {
-      error === "invalid_handoff" && (
-        <Card>
-          <p>That sign-in link had already been used or expired. Log in again below.</p>
-        </Card>
-      )
-    }
+  {
+    error === "invalid_handoff" && (
+      <Card>
+        <p>That sign-in link had already been used or expired. Log in again below.</p>
+      </Card>
+    )
+  }
 
-    <form
-      method="post"
-      action="/api/auth/magic-link"
-      style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;"
-    >
-      <input type="hidden" name="purpose" value="login" />
-      {Object.entries(returnTo).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
-      <Field label="Email address" for="email">
-        <TextInput id="email" name="email" type="email" required autocomplete="email" value={email ?? ""} />
-      </Field>
-      <Button type="submit">Send sign-in link</Button>
-    </form>
+  <form
+    method="post"
+    action="/api/auth/magic-link"
+    style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;"
+  >
+    <input type="hidden" name="purpose" value="login" />
+    {Object.entries(returnTo).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
+    <Field label="Email address" for="email">
+      <TextInput id="email" name="email" type="email" required autocomplete="email" value={email ?? ""} />
+    </Field>
+    <Button type="submit">Send sign-in link</Button>
+  </form>
 
-    {
-      activeChapter?.accepting_members === 1 && (
-        <p style="margin-top: 1.5rem;">
-          New here? <Link href={`/signup?chapter=${activeChapter.slug}`}>Sign up</Link>
-        </p>
-      )
-    }
-  </main>
-</BaseLayout>
+  {
+    activeChapter?.accepting_members === 1 && (
+      <p style="margin-top: 1.5rem;">
+        New here? <Link href={`/signup?chapter=${activeChapter.slug}`}>Sign up</Link>
+      </p>
+    )
+  }
+</AccountLayout>

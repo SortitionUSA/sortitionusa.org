@@ -52,7 +52,7 @@ const agendaUrl = chapter.google_calendar_id
   ? googleCalendarAgendaEmbedUrl(
       chapter.google_calendar_id,
       resolveChapterTimezone(chapter.timezone),
-      TOKENS["--color-surface"],
+      TOKENS["--color-background-alt"],
     )
   : null;
 
@@ -118,7 +118,7 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
 
   {
     agendaUrl && (
-      <Band ground="surface">
+      <Band>
         <Heading level={2} id="events">
           Public events
         </Heading>
@@ -183,13 +183,9 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
     margin-block-end: var(--space-4);
   }
 
-  /* On the dark of the header it is for, so one drawn for a dark page shows here. */
   .chapter-intro img {
     max-width: 10rem;
     max-height: 10rem;
-    padding: var(--space-2);
-    border-radius: var(--radius);
-    background: var(--color-chrome);
   }
 
   .chapter-intro :global(h1),

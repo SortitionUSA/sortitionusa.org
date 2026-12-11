@@ -39,8 +39,8 @@ export interface DesignIntent {
   level?: string;
   /** Every link the form now holds, in display order. */
   links?: ChapterLink[];
-  /** Whether a logo came with the form, or is to go. A new one's key isn't known until it lands. */
-  changingLogo?: boolean;
+  /** Whether a logo or favicon came with the form, or is to go. A new one's key isn't known until it lands. */
+  changingImages?: boolean;
 }
 
 /**
@@ -102,7 +102,7 @@ export function designChanges(chapter: ChapterRow, intent: DesignIntent): Change
 
   // Not a field: the key exists only once the upload has succeeded, so the
   // capability is required here and the bucket write happens after the check.
-  changes.effect("chapter.logo.edit", intent.changingLogo ?? false);
+  changes.effect("chapter.logo.edit", intent.changingImages ?? false);
 
   return changes;
 }

@@ -27,6 +27,7 @@ export function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     display_name: "DC Chapter",
     description: "",
     logo_key: null,
+    favicon_key: null,
     website: "",
     membership: "",
     resources: "[]",

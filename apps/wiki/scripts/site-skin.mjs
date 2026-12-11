@@ -322,7 +322,11 @@ body {
 }
 
 .susa-header summary {
+  list-style: none;
   cursor: pointer;
+}
+.susa-header summary::-webkit-details-marker {
+  display: none;
 }
 
 /* :visited too, or Vector's a:visited outranks them and draws a visited link
@@ -334,6 +338,9 @@ body {
 .susa-nav > ul > li > a:visited,
 .susa-nav summary {
   color: ${value("--color-chrome-text")};
+}
+.susa-title,
+.susa-nav summary {
   font-weight: 700;
 }
 .susa-title:hover,

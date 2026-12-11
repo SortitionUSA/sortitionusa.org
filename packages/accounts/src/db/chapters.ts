@@ -123,6 +123,7 @@ export interface ChapterDesignUpdate {
   resources?: ChapterResource[];
   meetingLocationDoc?: string;
   logoKey?: string | null;
+  faviconKey?: string | null;
   acceptingMembers?: boolean;
   requiresApproval?: boolean;
   visibility?: ChapterVisibility;
@@ -169,6 +170,10 @@ export async function updateChapterDesign(
   if (update.logoKey !== undefined) {
     fields.push("logo_key = ?");
     values.push(update.logoKey);
+  }
+  if (update.faviconKey !== undefined) {
+    fields.push("favicon_key = ?");
+    values.push(update.faviconKey);
   }
   if (update.displayName !== undefined) {
     fields.push("display_name = ?");

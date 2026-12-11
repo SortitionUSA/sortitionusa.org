@@ -58,6 +58,8 @@ const DEV_STYLE_SOURCE = import.meta.env.DEV ? " 'unsafe-inline'" : "";
 export interface SecurityHeaderSources {
   /** Our own other hosts, which a form here may answer with a redirect to. */
   formAction: string;
+  /** Our own other hosts whose images a page here shows, if any. */
+  images?: string;
   /** What a page here may frame, if anything. */
   frame?: string;
   /** Another origin a page's script may fetch from, if any. */
@@ -70,7 +72,7 @@ function contentSecurityPolicy(sources: SecurityHeaderSources): string {
     "script-src 'self'",
     `style-src 'self' https://fonts.googleapis.com${DEV_STYLE_SOURCE}`,
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self'",
+    `img-src 'self'${sources.images ? ` ${sources.images}` : ""}`,
     "font-src 'self' https://fonts.gstatic.com",
     `connect-src 'self'${sources.connect ? ` ${sources.connect}` : ""}`,
     ...(sources.frame ? [`frame-src ${sources.frame}`] : []),

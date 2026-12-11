@@ -56,8 +56,9 @@ const { skin, home = "/", homeLabel = "Sortition USA home", title, titleHref = "
     background: var(--color-chrome);
     color: var(--color-chrome-text);
     /* The dark logo has an 8-unit margin of its own on a 64-unit-high logo, so
-       4.5rem draws the logo itself at 3.6rem. */
+       4.5rem draws the logo itself at 3.6rem: the size of anything set to match it. */
     --logo-height: 4.5rem;
+    --logo-size: calc(var(--logo-height) * 0.8);
   }
 
   /* The logo and the site's own name, together at the start of the band; the
@@ -83,8 +84,12 @@ const { skin, home = "/", homeLabel = "Sortition USA home", title, titleHref = "
   .site-header :global(.nav-menu > ul > li > a),
   .site-header :global(.nav-menu summary) {
     color: var(--color-chrome-text);
-    font-weight: 700;
     text-decoration: none;
+  }
+  /* A menu is bold and a link isn't, which tells what opens from what goes somewhere. */
+  .site-title,
+  .site-header :global(.nav-menu summary) {
+    font-weight: 700;
   }
   .site-title:hover,
   .site-header-content > :global(a:hover),
@@ -93,21 +98,21 @@ const { skin, home = "/", homeLabel = "Sortition USA home", title, titleHref = "
     color: var(--color-accent-light);
   }
 
-  /* Who is signed in (AccountMenu): its trigger in the band's colors, a step smaller than the
-     links beside it. Its panel keeps its own. */
-  .site-header :global(.account-menu) {
-    font-size: var(--font-size-sm);
+  /* Who is signed in (AccountMenu): their portrait, as big as the logo. */
+  .site-header :global(.account-menu > summary .portrait) {
+    --size: var(--logo-size);
   }
   .site-header :global(.account-menu > summary) {
-    color: var(--color-chrome-text);
+    border-radius: 50%;
   }
   .site-header :global(.account-menu > summary:hover) {
-    color: var(--color-accent-light);
+    box-shadow: 0 0 0 2px var(--color-chrome-text);
   }
 
   /* The page you're on, marked in the header's own accent. */
   .site-header :global(.nav-menu a[aria-current="page"]) {
     color: var(--color-accent-light);
+    font-weight: inherit;
   }
 
   /* The site's own name is set in the head face, like a heading, a step above

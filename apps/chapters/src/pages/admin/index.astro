@@ -1,6 +1,7 @@
 ---
 import { actions } from "astro:actions";
 import ChapterLayout from "../../layouts/ChapterLayout.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Combobox from "@sortitionusa/astro/components/Combobox.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
@@ -36,7 +37,7 @@ import {
 import { US_STATES } from "@sortitionusa/accounts/chapters/states";
 import { chapterAddress } from "../../lib/chapters/address";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../../lib/r2/imageType";
-import { LOGO_EDGE, MAX_LOGO_BYTES } from "../../lib/r2/upload";
+import { FAVICON_EDGE, LOGO_EDGE, MAX_FAVICON_BYTES, MAX_LOGO_BYTES } from "../../lib/r2/upload";
 import { CHAPTER_TIMEZONES } from "../../lib/time/timezones";
 import { BRAND_PALETTE } from "../../theme/palette";
 
@@ -100,18 +101,20 @@ const resources = [
 ].slice(0, MAX_RESOURCES);
 ---
 
-<ChapterLayout chapter={chapter} title="Admin">
-  <Heading level={1}>Admin</Heading>
-  <p>
-    Change what {chapter.display_name} shows and how it works. Who belongs to it, and their roles, are on the{
-      " "
-    }
-    <Link href="/members">Members page</Link>.
-  </p>
+<ChapterLayout chapter={chapter} title="Admin" bands>
+  <Band>
+    <Heading level={1}>Admin</Heading>
+    <p>
+      Change what {chapter.display_name} shows and how it works. Who belongs to it, and their roles, are on the{
+        " "
+      }
+      <Link href="/members">Members page</Link>.
+    </p>
+  </Band>
 
   {
     editsDesign && (
-      <section id="basics">
+      <Band id="basics">
         <Heading level={2}>Basics</Heading>
         {errors.basics && <FormError>{errors.basics}</FormError>}
         {saved === "basics" && <p role="status">Saved.</p>}
@@ -143,12 +146,36 @@ const resources = [
               data-max-bytes={MAX_LOGO_BYTES}
             />
             <Fragment slot="hint">
-              PNG, JPEG, WebP, or GIF. It stands in for the name at the top of every page, on dark gray.
+              PNG, JPEG, WebP, or GIF. It stands in for the name at the top of every page, on dark gray, and
+              is on the public page, on light gray, so it should show on both.
             </Fragment>
           </Field>
           {chapter.logo_key && (
             <label>
               <input type="checkbox" name="removeLogo" value="true" /> Remove the logo, and show the name
+            </label>
+          )}
+
+          <Field label="Favicon" for="favicon">
+            {chapter.favicon_key && (
+              <img src={`/media/${chapter.favicon_key}`} alt="Current favicon" class="favicon" />
+            )}
+            <input
+              id="favicon"
+              name="favicon"
+              type="file"
+              accept={ALLOWED_IMAGE_TYPES.join(",")}
+              data-photo-edge={FAVICON_EDGE}
+              data-max-bytes={MAX_FAVICON_BYTES}
+            />
+            <Fragment slot="hint">
+              PNG, JPEG, WebP, or GIF, best square. It marks the chapter's pages in a browser's tabs; without
+              one, Sortition USA's does.
+            </Fragment>
+          </Field>
+          {chapter.favicon_key && (
+            <label>
+              <input type="checkbox" name="removeFavicon" value="true" /> Remove the favicon
             </label>
           )}
 
@@ -228,13 +255,13 @@ const resources = [
           </Field>
           <Button type="submit">Save basics</Button>
         </form>
-      </section>
+      </Band>
     )
   }
 
   {
     editsDesign && (
-      <section id="details">
+      <Band id="details">
         <Heading level={2}>Details</Heading>
         {errors.details && <FormError>{errors.details}</FormError>}
         {saved === "details" && <p role="status">Saved.</p>}
@@ -264,13 +291,13 @@ const resources = [
           </Field>
           <Button type="submit">Save details</Button>
         </form>
-      </section>
+      </Band>
     )
   }
 
   {
     may("chapter.events.view") && (
-      <section id="events">
+      <Band id="events">
         <Heading level={2}>Events</Heading>
         {errors.events && <FormError>{errors.events}</FormError>}
         {saved === "events" && <p role="status">Saved.</p>}
@@ -294,13 +321,13 @@ const resources = [
         ) : (
           <p>{chapter.google_calendar_id ?? "No calendar yet."}</p>
         )}
-      </section>
+      </Band>
     )
   }
 
   {
     editsDesign && (
-      <section id="socials">
+      <Band id="socials">
         <Heading level={2}>Socials</Heading>
         {errors.socials && <FormError>{errors.socials}</FormError>}
         {saved === "socials" && <p role="status">Saved.</p>}
@@ -358,13 +385,13 @@ const resources = [
           ))}
           <Button type="submit">Save socials</Button>
         </form>
-      </section>
+      </Band>
     )
   }
 
   {
     editsDesign && (
-      <section id="resources">
+      <Band id="resources">
         <Heading level={2}>Resources</Heading>
         {errors.resources && <FormError>{errors.resources}</FormError>}
         {saved === "resources" && <p role="status">Saved.</p>}
@@ -402,13 +429,13 @@ const resources = [
           ))}
           <Button type="submit">Save resources</Button>
         </form>
-      </section>
+      </Band>
     )
   }
 
   {
     editsDesign && (
-      <section id="other">
+      <Band id="other">
         <Heading level={2}>Other</Heading>
         {errors.other && <FormError>{errors.other}</FormError>}
         {saved === "other" && <p role="status">Saved.</p>}
@@ -441,13 +468,13 @@ const resources = [
           </Field>
           <Button type="submit">Save other settings</Button>
         </form>
-      </section>
+      </Band>
     )
   }
 
   {
     may("global.chapters.remove") && (
-      <section id="delete">
+      <Band id="delete">
         <Heading level={2}>Delete this chapter</Heading>
         {deleted?.error && <FormError>{deleted.error.message}</FormError>}
         <p>
@@ -462,7 +489,7 @@ const resources = [
             Delete chapter
           </Button>
         </form>
-      </section>
+      </Band>
     )
   }
 </ChapterLayout>
@@ -471,13 +498,10 @@ const resources = [
   import { shrinkPhotoOnChoose } from "../../lib/accounts/photoResize.client";
 
   shrinkPhotoOnChoose("logo");
+  shrinkPhotoOnChoose("favicon");
 </script>
 
 <style>
-  section {
-    margin-block-start: var(--space-6);
-  }
-
   form,
   fieldset {
     display: flex;
@@ -504,6 +528,11 @@ const resources = [
     padding: var(--space-2);
     border-radius: var(--radius);
     background: var(--color-chrome);
+  }
+
+  .favicon {
+    align-self: start;
+    width: 3rem;
   }
 
   /* The logo and the checkbox are on the row's control line, not on its labels: each is a

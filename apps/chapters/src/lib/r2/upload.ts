@@ -40,6 +40,10 @@ async function storePhoto(
 export const LOGO_EDGE = 512;
 export const MAX_LOGO_BYTES = 512 * 1024;
 
+/** How large a favicon is sent. With a logo in the same form, the two stay under Astro's cap (below). */
+export const FAVICON_EDGE = 192;
+export const MAX_FAVICON_BYTES = 128 * 1024;
+
 /** How large a gallery image is sent: its longer side, in pixels, enough to fill a page. */
 export const GALLERY_EDGE = 1600;
 /** Under Astro's 1 MB cap on an action's body, so the action reads it and says why. */
@@ -52,6 +56,16 @@ export function storeChapterLogo(bucket: R2Bucket, slug: string, file: File): Pr
     file,
     (extension) => chapterImageKey(slug, "public", "logos", extension),
     MAX_LOGO_BYTES,
+  );
+}
+
+/** A chapter's favicon, as public as its logo and kept the same way. */
+export function storeChapterFavicon(bucket: R2Bucket, slug: string, file: File): Promise<ReplacePhotoResult> {
+  return storePhoto(
+    bucket,
+    file,
+    (extension) => chapterImageKey(slug, "public", "favicons", extension),
+    MAX_FAVICON_BYTES,
   );
 }
 

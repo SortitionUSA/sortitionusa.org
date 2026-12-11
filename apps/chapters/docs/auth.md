@@ -715,7 +715,7 @@ three things keep it that way:
 - `build.inlineStylesheets: "never"` in `astro.config.mjs`, so Astro's CSS ends
   up in files under `/_astro/` instead of `<style>` blocks in the head.
 - The per-chapter accent color rides on a `style` attribute on `<html>`
-  (`layouts/BaseLayout.astro`), not a `<style>` block.
+  (`layouts/document.ts`), not a `<style>` block.
 - The rich-text editor's stored document reaches the client on a `data-`
   attribute (`lib/richtext/editor.client.ts`) rather than through an
   `is:inline` script — which also keeps chapter-controlled JSON out of a script
@@ -743,7 +743,9 @@ Google Fonts families and a skin's stylesheet imports them:
 `https://fonts.googleapis.com` for the stylesheet and `https://fonts.gstatic.com`
 for the files. Neither can run script.
 
-The rest of the policy is `img-src` and `connect-src` on `'self'`,
+The rest of the policy is `img-src` and `connect-src` on `'self'` — with our own
+other hosts added to `img-src` on the accounts host, whose login page shows the
+logo of the chapter being logged in to —
 `object-src 'none'`, `base-uri 'none'` — an injected `<base>` would silently
 repoint every relative form action and link, the login POST included — and
 `frame-ancestors 'self'` on every page (the account-switch page narrows its

@@ -8,6 +8,7 @@
 -- (0012), and for the same reason: each holds an href.
 
 ALTER TABLE chapters ADD COLUMN logo_key TEXT;
+ALTER TABLE chapters ADD COLUMN favicon_key TEXT;
 ALTER TABLE chapters ADD COLUMN website TEXT NOT NULL DEFAULT '';
 ALTER TABLE chapters ADD COLUMN membership TEXT NOT NULL DEFAULT '';
 ALTER TABLE chapters ADD COLUMN resources TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(resources));

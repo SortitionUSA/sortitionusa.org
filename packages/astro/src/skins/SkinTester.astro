@@ -311,7 +311,8 @@ const { skin: defaultSkin, gallery } = Astro.props;
   async function show(base: string, skin?: Skin) {
     const showing = ++shown;
     document.querySelector<HTMLLinkElement>("#skin-css")!.href = `/skins/${base}/skin.css`;
-    const icon = document.querySelector<HTMLLinkElement>("#skin-icon")!;
+    // Absent on a page with a favicon of its own.
+    const icon = document.querySelector<HTMLLinkElement>("#skin-icon");
     const images = document.querySelectorAll<HTMLImageElement>("img[data-skin-image]");
     document.querySelectorAll("[data-custom-logo]").forEach((svg) => svg.remove());
     for (const img of images) img.style.removeProperty("display");
@@ -320,7 +321,7 @@ const { skin: defaultSkin, gallery } = Astro.props;
     if (!skin) {
       for (const name of valueNames) root.style.removeProperty(name);
       fonts?.remove();
-      icon.href = `/skins/${base}/favicon.svg`;
+      if (icon) icon.href = `/skins/${base}/favicon.svg`;
       for (const img of images) img.src = `/skins/${base}/${img.dataset.skinImage}`;
       return;
     }
@@ -340,7 +341,7 @@ const { skin: defaultSkin, gallery } = Astro.props;
     const [logo, mark] = await logoOf(base);
     // A later call has already drawn something else.
     if (showing !== shown) return;
-    icon.href = favicon(skin, mark);
+    if (icon) icon.href = favicon(skin, mark);
     for (const img of images) {
       const file = img.dataset.skinImage as LogoFile;
       if (!LOGO_FILES.includes(file)) continue;

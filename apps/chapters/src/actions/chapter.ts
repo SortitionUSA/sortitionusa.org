@@ -17,7 +17,7 @@ import { CHAPTER_STATE_CODES, stateName, stateTimezone } from "@sortitionusa/acc
 import { CHAPTER_LEVEL_KEYS } from "@sortitionusa/accounts/chapters/levels";
 import { designChanges } from "../lib/chapters/designChanges";
 import { isChapterAddress } from "../lib/chapters/address";
-import { storeChapterLogo } from "../lib/r2/upload";
+import { storeChapterFavicon, storeChapterLogo } from "../lib/r2/upload";
 import { BRAND_PALETTE } from "../theme/palette";
 import { CHAPTER_TIMEZONE_IDS } from "../lib/time/timezones";
 
@@ -61,6 +61,8 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
       .transform((v) => v ?? undefined),
     logo: z.instanceof(File).optional(),
     removeLogo: z.coerce.boolean().optional().default(false),
+    favicon: z.instanceof(File).optional(),
+    removeFavicon: z.coerce.boolean().optional().default(false),
     level: offered(CHAPTER_LEVEL_KEYS),
     website: text(MAX_LINK_URL_LENGTH),
     // Present only with the location fields, whose own blanks are answers: ""
@@ -103,7 +105,8 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
       level: input.level,
       ...location,
       timezone,
-      changingLogo: input.removeLogo || Boolean(input.logo?.size),
+      changingImages:
+        input.removeLogo || input.removeFavicon || Boolean(input.logo?.size) || Boolean(input.favicon?.size),
     });
   },
   handler: async (input, context, chapter, update) => {
@@ -120,18 +123,30 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
     }
 
     // After the check, never before: an upload is a write to the bucket. The
-    // key is the one thing written that the form didn't submit.
-    let logoKey: string | null | undefined;
-    if (input.logo?.size) {
-      const stored = await storeChapterLogo(bucket(context), chapter.slug, input.logo);
-      if (!stored.ok) throw new ActionError({ code: "BAD_REQUEST", message: stored.error });
-      logoKey = stored.key;
-    } else if (input.removeLogo) {
-      logoKey = null;
-    }
-    await updateChapterDesign(database, chapter.id, { ...update, logoKey });
-    // Last, so a failed write leaves the chapter with a logo that still exists.
-    if (logoKey !== undefined && chapter.logo_key) await bucket(context).delete(chapter.logo_key);
+    // keys are the only things written that the form didn't submit.
+    const media = bucket(context);
+    const stored: string[] = [];
+    const store = async (
+      save: typeof storeChapterLogo,
+      file: File | undefined,
+      remove: boolean,
+    ): Promise<string | null | undefined> => {
+      if (!file?.size) return remove ? null : undefined;
+      const result = await save(media, chapter.slug, file);
+      if (!result.ok) {
+        // The save is refused whole, so an image already stored by it goes too.
+        await Promise.all(stored.map((key) => media.delete(key)));
+        throw new ActionError({ code: "BAD_REQUEST", message: result.error });
+      }
+      stored.push(result.key);
+      return result.key;
+    };
+    const logoKey = await store(storeChapterLogo, input.logo, input.removeLogo);
+    const faviconKey = await store(storeChapterFavicon, input.favicon, input.removeFavicon);
+    await updateChapterDesign(database, chapter.id, { ...update, logoKey, faviconKey });
+    // Last, so a failed write leaves the chapter with images that still exist.
+    if (logoKey !== undefined && chapter.logo_key) await media.delete(chapter.logo_key);
+    if (faviconKey !== undefined && chapter.favicon_key) await media.delete(chapter.favicon_key);
     return { success: true as const };
   },
 });

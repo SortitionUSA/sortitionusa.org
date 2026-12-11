@@ -21,6 +21,7 @@ const theme = literalTheme(skinNamed(DEFAULT_SKIN).skin, tokens);
  */
 const USED = [
   "--color-background",
+  "--color-background-alt",
   "--color-surface",
   "--color-text",
   "--color-heading",

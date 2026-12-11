@@ -15,6 +15,7 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `slug`                        | Subdomain label; also the R2 key prefix. Set once, at creation     |
 | `display_name`, `description` | Shown on the public page                                           |
 | `logo_key`                    | R2 key under `chapters/<slug>/public/`, or NULL to show the name   |
+| `favicon_key`                 | The same for its favicon, or NULL to show the skin's               |
 | `website`                     | Another site of the chapter's own, https only, or `''`             |
 | `membership`                  | Why to join; `''` shows the default (`chapters/membershipText.ts`) |
 | `resources`                   | JSON list of links and what they are, for the members' page        |

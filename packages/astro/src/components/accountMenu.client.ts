@@ -14,14 +14,13 @@ export interface SignedInAccount {
  * attributes, so Portrait's styles reach them.
  */
 export function fillAccountMenu(menu: HTMLElement, account: SignedInAccount): void {
-  const label = account.name ?? account.email;
-  const text = menu.querySelector<HTMLElement>(".person-text > span:first-child");
-  if (text) text.textContent = label;
-  const email = menu.querySelector<HTMLElement>(".account-email");
-  if (email) {
-    email.textContent = account.email;
-    email.hidden = account.name === null;
+  const name = menu.querySelector<HTMLElement>(".account-name");
+  if (name) {
+    name.textContent = account.name;
+    name.hidden = account.name === null;
   }
+  const email = menu.querySelector<HTMLElement>(".account-email");
+  if (email) email.textContent = account.email;
 
   const portrait = menu.querySelector<HTMLElement>(".portrait");
   if (portrait) {

@@ -2,6 +2,7 @@
 import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import ChapterLayout from "../layouts/ChapterLayout.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Combobox from "@sortitionusa/astro/components/Combobox.astro";
 import Dialog from "@sortitionusa/astro/components/Dialog.astro";
@@ -137,210 +138,212 @@ const mayRemovePhoto = (photo: (typeof photos)[number]) =>
 const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage") && mayRemovePhoto(photo));
 ---
 
-<ChapterLayout chapter={chapter} title="Members">
-  <Heading level={1}>Members</Heading>
+<ChapterLayout chapter={chapter} title="Members" bands>
+  <Band>
+    <Heading level={1}>Members</Heading>
 
-  {peopleError && <FormError>{peopleError.message}</FormError>}
-  {saved && !peopleError && !galleryError && <p role="status">{saved}</p>}
-
-  {
-    removing && (
-      <Dialog
-        id="remove"
-        title={`Remove ${nameOf(removing)} from ${chapter.display_name}?`}
-        open
-        closeHref={here()}
-      >
-        <p>They'll lose their role here. They stay a member of Sortition USA, and can ask to join again.</p>
-        {lastAdmin && <p class="no-admin">They're the chapter's only admin: it will have none.</p>}
-        <form method="POST" action={keeping(actions.roles.removeMember.toString())}>
-          <input type="hidden" name="userId" value={removing.user_id} />
-          <div class="actions end">
-            <Button variant="secondary" commandfor="remove" command="close">
-              Cancel
-            </Button>
-            <Button type="submit">Remove from chapter</Button>
-          </div>
-        </form>
-      </Dialog>
-    )
-  }
-
-  <section class="people">
-    <form method="GET">
-      <FieldRow>
-        <Field label={withEmails ? "Search by name or email" : "Search by name"} for="q">
-          <TextInput id="q" name="q" type="search" value={search} />
-        </Field>
-        <Button type="submit">Search</Button>
-      </FieldRow>
-    </form>
+    {peopleError && <FormError>{peopleError.message}</FormError>}
+    {saved && !peopleError && !galleryError && <p role="status">{saved}</p>}
 
     {
-      listed.members.length + applicants.length === 0 ? (
-        <p>{search ? "No members match that search." : "No members to show."}</p>
-      ) : (
-        <Table align="middle">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Role</th>
-              <th>Member since</th>
-              {canRemove && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {applicants.map((request) => (
+      removing && (
+        <Dialog
+          id="remove"
+          title={`Remove ${nameOf(removing)} from ${chapter.display_name}?`}
+          open
+          closeHref={here()}
+        >
+          <p>They'll lose their role here. They stay a member of Sortition USA, and can ask to join again.</p>
+          {lastAdmin && <p class="no-admin">They're the chapter's only admin: it will have none.</p>}
+          <form method="POST" action={keeping(actions.roles.removeMember.toString())}>
+            <input type="hidden" name="userId" value={removing.user_id} />
+            <div class="actions end">
+              <Button variant="secondary" commandfor="remove" command="close">
+                Cancel
+              </Button>
+              <Button type="submit">Remove from chapter</Button>
+            </div>
+          </form>
+        </Dialog>
+      )
+    }
+
+    <div class="people">
+      <form method="GET">
+        <FieldRow>
+          <Field label={withEmails ? "Search by name or email" : "Search by name"} for="q">
+            <TextInput id="q" name="q" type="search" value={search} />
+          </Field>
+          <Button type="submit">Search</Button>
+        </FieldRow>
+      </form>
+
+      {
+        listed.members.length + applicants.length === 0 ? (
+          <p>{search ? "No members match that search." : "No members to show."}</p>
+        ) : (
+          <Table align="middle">
+            <thead>
               <tr>
-                <td>
-                  <Person
-                    {...personOf(request)}
-                    label={displayNameOf(request) ?? UNNAMED_MEMBER_LABEL}
-                    unnamed={!displayNameOf(request)}
-                    detail={withEmails ? request.email : null}
-                  />
-                </td>
-                <td>applicant</td>
-                <td colspan={canRemove ? 2 : 1}>
-                  {canDecide && (
-                    <form method="POST" action={actions.roles.decideMembership} class="actions">
-                      <input type="hidden" name="requestId" value={request.id} />
-                      {canApprove && (
-                        <Button type="submit" name="decision" value="approved">
-                          Approve<span class="visually-hidden">{` ${applicantName(request)}`}</span>
-                        </Button>
-                      )}
-                      <Button type="submit" name="decision" value="denied" variant="secondary">
-                        Deny<span class="visually-hidden">{` ${applicantName(request)}`}</span>
-                      </Button>
-                    </form>
-                  )}
-                </td>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Member since</th>
+                {canRemove && <th />}
               </tr>
-            ))}
-            {listed.members.map((member) => (
-              <tr>
-                <td>
-                  <Person
-                    {...personOf(member)}
-                    label={displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}
-                    unnamed={!displayNameOf(member)}
-                    detail={member.email}
-                  />
-                </td>
-                <td>
-                  {canSetPosition && (canAssignChairs || member.position !== "chair") ? (
-                    <form method="POST" action={keeping(actions.roles.setPosition.toString())}>
-                      <input type="hidden" name="userId" value={member.user_id} />
-                      <FieldRow>
-                        <Field
-                          label={`Role of ${nameOf(member)}`}
-                          for={`position-${member.user_id}`}
-                          hideLabel
-                        >
-                          <Combobox
-                            id={`position-${member.user_id}`}
-                            name="position"
-                            value={member.position}
-                            options={[
-                              ...positions,
-                              ...(member.position === "coordinator" ? ["coordinator"] : []),
-                            ].map((position) => ({ value: position, label: position }))}
-                          />
-                        </Field>
-                        <Button type="submit" variant="secondary">
-                          Save<span class="visually-hidden">{` ${nameOf(member)}'s role`}</span>
+            </thead>
+            <tbody>
+              {applicants.map((request) => (
+                <tr>
+                  <td>
+                    <Person
+                      {...personOf(request)}
+                      label={displayNameOf(request) ?? UNNAMED_MEMBER_LABEL}
+                      unnamed={!displayNameOf(request)}
+                      detail={withEmails ? request.email : null}
+                    />
+                  </td>
+                  <td>applicant</td>
+                  <td colspan={canRemove ? 2 : 1}>
+                    {canDecide && (
+                      <form method="POST" action={actions.roles.decideMembership} class="actions">
+                        <input type="hidden" name="requestId" value={request.id} />
+                        {canApprove && (
+                          <Button type="submit" name="decision" value="approved">
+                            Approve<span class="visually-hidden">{` ${applicantName(request)}`}</span>
+                          </Button>
+                        )}
+                        <Button type="submit" name="decision" value="denied" variant="secondary">
+                          Deny<span class="visually-hidden">{` ${applicantName(request)}`}</span>
                         </Button>
-                      </FieldRow>
-                    </form>
-                  ) : (
-                    member.position
-                  )}
-                </td>
-                <td>{formatStoredDay(member.joined_at)}</td>
-                {canRemove && (
-                  <td class="row-action">
-                    {member.user_id !== user.id && (
-                      <IconButton
-                        href={here({ remove: member.user_id })}
-                        variant="link"
-                        label={`Remove ${nameOf(member)} from the chapter`}
-                      >
-                        <RemovePersonIcon />
-                      </IconButton>
+                      </form>
                     )}
                   </td>
-                )}
-              </tr>
+                </tr>
+              ))}
+              {listed.members.map((member) => (
+                <tr>
+                  <td>
+                    <Person
+                      {...personOf(member)}
+                      label={displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}
+                      unnamed={!displayNameOf(member)}
+                      detail={member.email}
+                    />
+                  </td>
+                  <td>
+                    {canSetPosition && (canAssignChairs || member.position !== "chair") ? (
+                      <form method="POST" action={keeping(actions.roles.setPosition.toString())}>
+                        <input type="hidden" name="userId" value={member.user_id} />
+                        <FieldRow>
+                          <Field
+                            label={`Role of ${nameOf(member)}`}
+                            for={`position-${member.user_id}`}
+                            hideLabel
+                          >
+                            <Combobox
+                              id={`position-${member.user_id}`}
+                              name="position"
+                              value={member.position}
+                              options={[
+                                ...positions,
+                                ...(member.position === "coordinator" ? ["coordinator"] : []),
+                              ].map((position) => ({ value: position, label: position }))}
+                            />
+                          </Field>
+                          <Button type="submit" variant="secondary">
+                            Save<span class="visually-hidden">{` ${nameOf(member)}'s role`}</span>
+                          </Button>
+                        </FieldRow>
+                      </form>
+                    ) : (
+                      member.position
+                    )}
+                  </td>
+                  <td>{formatStoredDay(member.joined_at)}</td>
+                  {canRemove && (
+                    <td class="row-action">
+                      {member.user_id !== user.id && (
+                        <IconButton
+                          href={here({ remove: member.user_id })}
+                          variant="link"
+                          label={`Remove ${nameOf(member)} from the chapter`}
+                        >
+                          <RemovePersonIcon />
+                        </IconButton>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )
+      }
+      {
+        listed.hidden > 0 && (
+          <p>
+            Not listed: {listed.hidden} {listed.hidden === 1 ? "member" : "members"}. Whether you are is yours
+            to choose, on <Link href="/account">your account</Link>.
+          </p>
+        )
+      }
+      {
+        (page > 1 || listed.more || search) && (
+          <p class="actions">
+            {page > 1 && <Link href={here({ page: String(page - 1) })}>Previous</Link>}
+            {listed.more && <Link href={here({ page: String(page + 1) })}>Next</Link>}
+            {search && <Link href="/members">Show everyone</Link>}
+          </p>
+        )
+      }
+
+      {
+        canAssignChairs && namedChairs.length > 0 && (
+          <ul class="named-chairs">
+            {namedChairs.map(({ slot, name }) => (
+              <li>
+                <span>{name} is named as a chair, without an account here.</span>
+                <form method="POST" action={keeping(actions.roles.removeNamedChair.toString())}>
+                  <input type="hidden" name="slot" value={slot} />
+                  <Button type="submit" variant="link">
+                    Stop naming them<span class="visually-hidden">{`: ${name}`}</span>
+                  </Button>
+                </form>
+              </li>
             ))}
-          </tbody>
-        </Table>
-      )
-    }
-    {
-      listed.hidden > 0 && (
-        <p>
-          Not listed: {listed.hidden} {listed.hidden === 1 ? "member" : "members"}. Whether you are is yours
-          to choose, on <Link href="/account">your account</Link>.
-        </p>
-      )
-    }
-    {
-      (page > 1 || listed.more || search) && (
-        <p class="actions">
-          {page > 1 && <Link href={here({ page: String(page - 1) })}>Previous</Link>}
-          {listed.more && <Link href={here({ page: String(page + 1) })}>Next</Link>}
-          {search && <Link href="/members">Show everyone</Link>}
-        </p>
-      )
-    }
+          </ul>
+        )
+      }
 
-    {
-      canAssignChairs && namedChairs.length > 0 && (
-        <ul class="named-chairs">
-          {namedChairs.map(({ slot, name }) => (
-            <li>
-              <span>{name} is named as a chair, without an account here.</span>
-              <form method="POST" action={keeping(actions.roles.removeNamedChair.toString())}>
-                <input type="hidden" name="slot" value={slot} />
-                <Button type="submit" variant="link">
-                  Stop naming them<span class="visually-hidden">{`: ${name}`}</span>
-                </Button>
-              </form>
-            </li>
-          ))}
-        </ul>
-      )
-    }
-
-    {
-      canGrant && (
-        <Fragment>
-          <Heading level={2}>Add someone</Heading>
-          <form method="POST" action={actions.roles.grant}>
-            <FieldRow>
-              <Field label="Email" for="email">
-                <TextInput id="email" name="email" type="email" required />
-              </Field>
-              <Field label="Role" for="role">
-                <Combobox
-                  id="role"
-                  name="role"
-                  value="member"
-                  options={["member", "editor", "admin"].map((role) => ({ value: role, label: role }))}
-                />
-              </Field>
-              <Button type="submit">Add</Button>
-            </FieldRow>
-          </form>
-        </Fragment>
-      )
-    }
-  </section>
+      {
+        canGrant && (
+          <Fragment>
+            <Heading level={2}>Add someone</Heading>
+            <form method="POST" action={actions.roles.grant}>
+              <FieldRow>
+                <Field label="Email" for="email">
+                  <TextInput id="email" name="email" type="email" required />
+                </Field>
+                <Field label="Role" for="role">
+                  <Combobox
+                    id="role"
+                    name="role"
+                    value="member"
+                    options={["member", "editor", "admin"].map((role) => ({ value: role, label: role }))}
+                  />
+                </Field>
+                <Button type="submit">Add</Button>
+              </FieldRow>
+            </form>
+          </Fragment>
+        )
+      }
+    </div>
+  </Band>
 
   {
     resources.length > 0 && (
-      <section>
+      <Band>
         <Heading level={2} id="resources">
           Resources
         </Heading>
@@ -353,11 +356,11 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
             </li>
           ))}
         </ul>
-      </section>
+      </Band>
     )
   }
 
-  <section>
+  <Band>
     <Heading level={2} id="gallery">Gallery</Heading>
     {galleryError && <FormError>{galleryError}</FormError>}
     {
@@ -425,7 +428,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
         </form>
       )
     }
-  </section>
+  </Band>
 </ChapterLayout>
 
 <script>

@@ -250,7 +250,7 @@ describe("chapter.links", () => {
 describe("what a chapter writes about itself", () => {
   it("starts blank, and each column reads back as written", async () => {
     const chapter = await seedChapter(env.DB, { slug: "own-words", displayName: "Own words" });
-    expect(chapter).toMatchObject({ logo_key: null, website: "", membership: "" });
+    expect(chapter).toMatchObject({ logo_key: null, favicon_key: null, website: "", membership: "" });
     expect(readChapterResources(chapter)).toEqual([]);
 
     const resources = [{ url: "https://example.org/notes", description: "Meeting notes" }];
@@ -258,7 +258,8 @@ describe("what a chapter writes about itself", () => {
       displayName: "Our own words",
       website: "https://example.org/",
       membership: "Come along",
-      logoKey: "chapters/own-words/public/logo/a.png",
+      logoKey: "chapters/own-words/public/logos/a.png",
+      faviconKey: "chapters/own-words/public/favicons/a.png",
       scope: "local",
       locality: "Berkeley",
       resources,
@@ -269,7 +270,8 @@ describe("what a chapter writes about itself", () => {
       display_name: "Our own words",
       website: "https://example.org/",
       membership: "Come along",
-      logo_key: "chapters/own-words/public/logo/a.png",
+      logo_key: "chapters/own-words/public/logos/a.png",
+      favicon_key: "chapters/own-words/public/favicons/a.png",
       scope: "local",
       locality: "Berkeley",
       // Nothing it wasn't told to write.
@@ -279,7 +281,10 @@ describe("what a chapter writes about itself", () => {
     expect(readChapterResources(after)).toEqual(resources);
 
     await updateChapterDesign(env.DB, chapter.id, { logoKey: null });
-    expect((await getChapterById(env.DB, chapter.id))!.logo_key).toBeNull();
+    expect(await getChapterById(env.DB, chapter.id)).toMatchObject({
+      logo_key: null,
+      favicon_key: "chapters/own-words/public/favicons/a.png",
+    });
   });
 
   it("refuses resources that aren't JSON at the database", async () => {

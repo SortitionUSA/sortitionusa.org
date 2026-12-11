@@ -13,7 +13,7 @@ Needs Node 26.8.1 (see `.nvmrc`), the same as chapters. Run commands from this d
 nvm use
 npm install
 npm run db:migrate:local  # the local D1 the site reads people and chapters from, shared with chapters; again after a migration
-npm run db:seed:local     # optional: sample chapters, from the Google Sheet the site used to read
+npm run db:seed:local     # optional: sample chapters, All Sorts NYC among them (scripts/local-chapters.sql)
 npm run dev      # sortitionusa.localhost:4322
 npm run dev:all  # this and chapters together, signing in across both (below)
 npm run build    # outputs to dist/

@@ -1,0 +1,65 @@
+---
+import Link from "@sortitionusa/astro/components/Link.astro";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import { isLocalPartner } from "../../lib/chapters/links";
+
+/**
+ * Whose site a page is, for the start of its header: the chapter's logo, or
+ * its name until it has one, leading to its public page, with whose chapter it
+ * is beneath. `origin` is the chapter's own, for a page on another host.
+ */
+interface Props {
+  chapter: ChapterRow;
+  origin?: string;
+}
+
+const { chapter, origin = "" } = Astro.props;
+const website = Astro.locals.origins.website();
+---
+
+<div class="chapter-brand">
+  <Link href={`${origin}/`} class="chapter-home">
+    {
+      chapter.logo_key ? (
+        <img src={`${origin}/media/${chapter.logo_key}`} alt={chapter.display_name} />
+      ) : (
+        chapter.display_name
+      )
+    }
+  </Link>
+  <p>
+    a <Link href={`${website}/chapters`}>{isLocalPartner(chapter) ? "local partner" : "chapter"}</Link> of{
+      " "
+    }
+    <Link href={`${website}/`}>Sortition USA</Link>
+  </p>
+</div>
+
+<style>
+  .chapter-brand p {
+    margin: 0;
+  }
+
+  /* Global, because the <a> is rendered by Link, outside this scope. */
+  .chapter-brand :global(a) {
+    color: var(--color-chrome-text);
+  }
+  .chapter-brand :global(a:hover) {
+    color: var(--color-accent-light);
+  }
+
+  .chapter-brand :global(.chapter-home) {
+    display: block;
+    width: fit-content;
+    font-family: var(--font-head);
+    font-size: var(--font-size-h3);
+    letter-spacing: var(--letter-spacing-heading);
+    text-decoration: none;
+  }
+
+  .chapter-home img {
+    display: block;
+    max-width: 100%;
+    height: var(--logo-size);
+  }
+</style>

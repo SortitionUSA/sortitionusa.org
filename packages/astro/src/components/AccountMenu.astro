@@ -2,13 +2,11 @@
 import Button from "./Button.astro";
 import Dropdown from "./Dropdown.astro";
 import Link from "./Link.astro";
-import Person from "./Person.astro";
+import Portrait from "./Portrait.astro";
 
 /**
- * Who is signed in, as a <Dropdown>: their portrait and their name, or their
- * address while they have none, opening onto their account page and Log out.
- * The address is in the panel when the name stands in the trigger, so it is
- * always somewhere they can check it.
+ * Who is signed in, as a <Dropdown>: their portrait, opening onto their name
+ * and address, their account page and Log out.
  *
  * Log out is a form, because logging out is a POST — the origin check is what
  * stops another site logging someone out — drawn as a row like the link above
@@ -21,7 +19,7 @@ import Person from "./Person.astro";
  * form, for a page whose session is held on another host.
  */
 interface Props {
-  /** Who is signed in: their address, and what <Person> draws for them (personOf). */
+  /** Who is signed in: their address, and what <Portrait> draws for them (personOf). */
   account: { email: string; person: { name: string | null; photo: string | null } } | null;
   /** Their account page, on whichever host keeps it. */
   accountHref: string;
@@ -51,12 +49,14 @@ const shown = pending ? { email: "", person: { name: null, photo: null } } : acc
       hidden={pending}
       data-pending={pending ? "" : undefined}
     >
-      <Person slot="trigger" {...shown.person} label={shown.person.name ?? (shown.email || " ")} />
-      {(pending || shown.person.name) && (
-        <p class="account-email" hidden={pending}>
-          {shown.email}
-        </p>
-      )}
+      <Fragment slot="trigger">
+        <Portrait {...shown.person} size="small" />
+        <span class="visually-hidden">Your account menu</span>
+      </Fragment>
+      <div class="account-who">
+        {(pending || shown.person.name) && <strong class="account-name">{shown.person.name}</strong>}
+        <span class="account-email">{shown.email}</span>
+      </div>
       <Link href={accountHref}>Your account</Link>
       <form method="post" action={logoutAction} data-logout-first={logoutFirst}>
         <Button type="submit" variant="link">
@@ -95,13 +95,18 @@ const shown = pending ? { email: "", person: { name: null, photo: null } } : acc
 </script>
 
 <style>
-  .account-email {
+  .account-who {
+    display: flex;
+    flex-direction: column;
     margin: 0 0 var(--space-1);
     padding: 0 var(--space-3) var(--space-1);
     border-bottom: 1px solid var(--color-border);
+    white-space: nowrap;
+  }
+
+  .account-email {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
-    white-space: nowrap;
   }
 
   form {

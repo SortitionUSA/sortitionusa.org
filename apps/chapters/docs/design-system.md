@@ -12,7 +12,7 @@ The chapter sites draw the same default skin as the main website,
 A chapter picks one key from `BRAND_PALETTE`
 ([`src/theme/palette.ts`](../src/theme/palette.ts),
 `chapters.theme_accent_key`); everything else in the theme is the skin's. A key
-names one of the skin's color groups, and `BaseLayout` repoints the accent
+names one of the skin's color groups, and `layouts/document.ts` repoints the accent
 roles at it on `<html>`'s `style` attribute — `--color-accent` at the group's
 dark shade, `--color-accent-light` at its light one, `--color-accent-soft` at
 its lightest — so the accent follows whichever skin is showing.
@@ -140,8 +140,12 @@ A chapter's three pages — its public one, `/members` and `/admin` — share
 `src/layouts/ChapterLayout.astro`, in the website's style
 ([`packages/astro`](../../../packages/astro/)'s `layouts/website/`) with the
 header and footer a step lighter, so a chapter's site can be told from the
-organization's. The accounts host's pages, signing in and `/account`, are bare
-`BaseLayout` pages.
+organization's.
+
+Logging in, signing up and `/account` are `AccountLayout.astro`: one narrow
+column under a header that says only whose site it is and above an empty footer.
+That is the chapter's, with its colors and favicon, when there is one in
+question, and otherwise Sortition USA's.
 
 The header leads with the chapter's logo, or its name until it has one, as the
 way to its public page, and beneath it whose chapter it is. Then Members and

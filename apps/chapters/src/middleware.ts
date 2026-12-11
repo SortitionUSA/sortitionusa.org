@@ -176,6 +176,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const response = await route(context, next);
   return withSecurityHeaders(response, {
     formAction: tenantSource,
+    // Logging in to a chapter shows its logo, which only its own host serves.
+    images: context.locals.tenant?.kind === "global" ? tenantSource : undefined,
     frame: "https://calendar.google.com",
   });
 });

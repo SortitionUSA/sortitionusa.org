@@ -11,7 +11,7 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
-import ChapterLinkIcon from "../theme/components/ChapterLinkIcon.astro";
+import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astro";
 import LevelBadge from "../theme/components/LevelBadge.astro";
 import Reveal from "../theme/components/Reveal.astro";
 import { can, hasChapterAdmin, requireCapability } from "@sortitionusa/accounts/rbac/authorize";
@@ -479,7 +479,8 @@ const resources = [
         {deleted?.error && <FormError>{deleted.error.message}</FormError>}
         <p>
           Its site stops working and it leaves the chapter map. Its people and pages are kept, and a global
-          admin can bring it back from the <Link href={`${website}/admin/chapters`}>list of chapters</Link>.
+          admin can bring it back from the <Link href={`${website}/chapters#new-chapter`}>chapters page</Link>
+          .
         </p>
         <form method="POST" action={actions.chapter.remove}>
           <Field label={`Type ${address} to confirm`} for="address">

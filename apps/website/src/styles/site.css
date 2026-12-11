@@ -11,20 +11,6 @@
     --logo-height: 16.6rem;
   }
 
-  .cochairs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3) var(--space-4);
-    padding: 0;
-    list-style: none;
-  }
-
-  .cochairs li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
   .profile {
     display: flex;
     gap: var(--space-5);
@@ -131,7 +117,7 @@
     grid-area: 1 / 1;
   }
   .chapter-panel:has(.chapter:target) .chapter-list {
-    visibility: hidden;
+    display: none;
   }
 
   /* Every chapter. Each links to its state's section. */
@@ -187,8 +173,10 @@
     background: var(--dot);
   }
 
-  .chapter {
+  .chapter-card {
     position: relative;
+  }
+  .chapter {
     outline: none;
     scroll-margin-top: var(--space-3);
   }
@@ -204,19 +192,70 @@
   .chapter-entry > :last-child {
     margin-block-end: 0;
   }
+  /* As its own page leads: its favicon, its name and level, then where it is, its chairs, and
+     how to get involved, its count of members in a pill beside it. */
   .chapter-heading {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-1) var(--space-3);
     /* Clear of the close button. */
     padding-right: var(--space-5);
   }
   .chapter-heading h2 {
-    margin-block-end: 0;
+    margin: 0;
   }
-  .chapter-heading + p {
-    margin-block-start: var(--space-1);
+  .chapter-favicon {
+    width: var(--space-5);
+    height: var(--space-5);
+    object-fit: contain;
+  }
+  .chapter-location {
+    margin-block: var(--space-2) 0;
+    font-family: var(--font-head);
+    font-weight: var(--heading-weight);
+  }
+  .chapter-cochairs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  .chapter-cochairs span {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .get-involved {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-4);
+  }
+  .get-involved h3 {
+    margin: 0;
+  }
+  .member-count {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-background-alt);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--heading-weight);
+    cursor: default;
+  }
+  /* Each of its own links by the service's mark, named on hover and to a screen reader. */
+  .chapter-socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chapter-socials a {
+    display: flex;
+    color: var(--color-text);
   }
   /* Paging through a state's chapters (ChapterDirectory): a dot for each, the one shown filled,
      between its arrows. */
@@ -225,7 +264,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
-    margin-block-start: var(--space-4);
+    margin-block-start: var(--space-3);
   }
   .chapter-pager ul {
     display: flex;
@@ -234,19 +273,19 @@
     padding: 0;
     list-style: none;
   }
+  /* Each in its chapter's level color (levelDot), faded but for the one shown. */
   .chapter-pager-dot {
     display: block;
     width: 0.75rem;
     height: 0.75rem;
     padding: 0;
-    border: 1px solid var(--color-border-strong);
+    border: 0;
     border-radius: 50%;
-    background: var(--color-surface);
+    background: var(--dot-faded);
     cursor: pointer;
   }
   .chapter-pager-dot[aria-current="true"] {
-    border-color: var(--color-text);
-    background: var(--color-text);
+    background: var(--dot);
   }
   .chapter-close {
     position: absolute;
@@ -254,39 +293,25 @@
     right: var(--space-2);
   }
 
-  /* A page's tools for the list (ChapterDirectory's `tools`): above it, out of its scrolling. */
-  .chapter-directory-tools {
-    margin-top: var(--space-5);
-  }
-  .chapter-directory-tools + .chapter-panel {
-    margin-top: var(--space-3);
-  }
-
-  /* The map with the list of chapters beside it, given the room (ChapterDirectory), the tools
-     above the list. A state's section runs its full length, as the list does, a state with
+  /* The map with the list of chapters beside it, given the room (ChapterDirectory). The list is
+     never taller than the map, and scrolls; a state's section may run longer, a state with
      several chapters showing one at a time. */
   @media (width > 60rem) {
     .chapter-directory {
       display: grid;
       grid-template-columns: 3fr 2fr;
-      grid-template-rows: auto 1fr;
       column-gap: var(--space-5);
     }
     .chapter-directory .chapter-map {
-      grid-row: 1 / span 2;
       align-self: start;
     }
-    .chapter-directory-tools {
-      grid-column: 2;
-      margin-top: 0;
-    }
     .chapter-directory .chapter-panel {
-      grid-column: 2;
-      grid-row: 2;
       margin-block: 0;
     }
-    .chapter-directory-tools + .chapter-panel {
-      margin-top: var(--space-3);
+    /* Sized by nothing in it, so the row is the map's height, and the list scrolls inside. */
+    .chapter-directory .chapter-panel:not(:has(.chapter:target)) {
+      contain: size;
+      overflow-y: auto;
     }
   }
 
@@ -350,22 +375,53 @@
     font-weight: normal;
   }
 
-  /* What only the global admin is shown (src/components/AdminOnly.astro), and the footnote saying
-     so: a small asterisk in the first series group (seriesGroup), never the primary. */
-  .admin-only {
-    color: var(--color-2-dark);
-    font-family: var(--font-body);
-    font-weight: bold;
+  /* The global admin's chapter tools, beside starting one (chapters.astro). */
+  .import-result {
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
   }
-  /* In a button, whose contents sit a gap apart, it closes up to the word it marks and sits
-     above it. */
-  .button .admin-only {
-    align-self: flex-start;
-    margin-inline-start: calc(-1 * var(--space-2));
+  .import-result p,
+  .import-result ul {
+    margin: 0;
   }
-  .admin-only-note {
+  .deactivated {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+  .deactivated li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .deactivated small,
+  .hint {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+  }
+  .dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  /* The domain is part of the answer, so it stays on the field's line, unbroken; the field is
+     sized for a word, and gives way before the hostname does. */
+  .subdomain {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .subdomain-suffix {
+    white-space: nowrap;
+    color: var(--color-text-muted);
+  }
+  .subdomain > .field {
+    flex: 0 1 7rem;
   }
 
   .sponsorship-footnotes,

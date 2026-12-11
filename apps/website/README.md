@@ -135,7 +135,7 @@ deleted first.
 
 ## Signing in
 
-The global admin (`/admin`, `/admin/chapters`, `/admin/roles`, `/admin/members`)
+The global admin (`/admin`, `/admin/roles`, `/admin/members`)
 and becoming a member (`/join`) are pages someone is signed in on. They sign in
 on chapters' accounts host (`accounts.<root domain>`), which hands the browser
 back here with a single-use handoff, as it does to a chapter; this site then
@@ -145,10 +145,9 @@ table. apps/chapters' [docs/auth.md](../chapters/docs/auth.md) says how, and
 routes behind them (`/api/auth/`, `/_actions/`) and the chapters page load a
 session, under their own security headers, and every other page is as it was.
 The chapters page is public, but reads the session to show a chapter's Manage
-button to whoever may open its admin, and the global admin a way to add a
-chapter, each control the global admin alone is shown marked with an asterisk
-(`src/components/AdminOnly.astro`) that the page's "* Admin only" footnote
-explains. The code both apps run is
+button to whoever may open its settings, and the global admin the chapter tools
+beside "Start a new chapter": adding a chapter, importing a CSV of them, and
+reactivating one deactivated on its settings. The code both apps run is
 `packages/accounts`.
 
 A deployed site needs two secrets, which the actions here read as chapters'

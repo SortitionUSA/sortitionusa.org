@@ -18,6 +18,8 @@ const row: ChapterRow = {
   locality: "",
   chapter_level: "leading",
   visibility: "public",
+  favicon_key: null,
+  member_count: 3,
   links: "[]",
   cochair_1_user_id: null,
   cochair_1_name: "",
@@ -117,19 +119,28 @@ describe("a chapter read from the database", () => {
       { kind: "telegram", url: "javascript:alert(1)", label: "", membersOnly: false },
     ]);
     expect(chapterFromRow({ ...row, links }).links).toEqual([
-      { label: "Signal", url: "https://signal.group/#public" },
-      { label: "Sign-up form", url: "https://example.org/form" },
+      { kind: "signal", label: "Signal", url: "https://signal.group/#public" },
+      { kind: "custom", label: "Sign-up form", url: "https://example.org/form" },
     ]);
   });
 
-  it("keeps a members-only chapter's co-chairs and links private", () => {
+  it("counts its members, and finds its favicon on its own site", () => {
+    const chapter = chapterFromRow({ ...row, favicon_key: "chapters/dc/public/favicons/a.png" });
+    expect(chapter.members).toBe(3);
+    expect(chapter.favicon).toBe(
+      "http://dc.sortitionusa.localhost:4321/media/chapters/dc/public/favicons/a.png",
+    );
+    expect(chapterFromRow(row).favicon).toBeNull();
+  });
+
+  it("keeps a members-only chapter's co-chairs, links and count private", () => {
     const chapter = chapterFromRow({
       ...row,
       visibility: "members_only",
       cochair_2_name: "Grace H",
       links: JSON.stringify([{ kind: "signal", url: "https://signal.group/#x", membersOnly: false }]),
     });
-    expect(chapter).toMatchObject({ membersOnly: true, cochairs: [], links: [] });
+    expect(chapter).toMatchObject({ membersOnly: true, cochairs: [], links: [], members: null });
     expect(chapter.site).toBe("http://dc.sortitionusa.localhost:4321");
   });
 });

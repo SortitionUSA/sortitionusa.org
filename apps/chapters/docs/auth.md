@@ -645,7 +645,7 @@ Unblocking (`global.members.unblock`) marks the record lifted rather than
 deleting it, and restores nothing: the address signs up again like anyone.
 
 Global `admin` holds the global capabilities — `global.chapters.create`,
-`global.chapters.rename`, `global.chapters.remove`,
+`global.chapters.remove`,
 `global.chapters.reactivate`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
 `global.members.view`, `global.members.emails.view`, `global.members.revoke`,

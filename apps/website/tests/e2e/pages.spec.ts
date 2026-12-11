@@ -91,7 +91,7 @@ test("/chapters shows a chapter saved after the build", async ({ page }) => {
 // The account pages sign in on the accounts host, which this suite doesn't run: apps/chapters'
 // e2e suite runs both and signs in through them. Here, only that someone signed out is sent there,
 // and that the action routes behind them read as absent.
-for (const path of ["/admin", "/admin/chapters", "/admin/roles", "/admin/members", "/join"]) {
+for (const path of ["/admin", "/admin/roles", "/admin/members", "/join"]) {
   test(`${path} sends someone signed out to sign in`, async ({ request }) => {
     const response = await request.get(path, { headers: { accept: "text/html" }, maxRedirects: 0 });
     expect(response.status()).toBe(302);
@@ -103,6 +103,6 @@ for (const path of ["/admin", "/admin/chapters", "/admin/roles", "/admin/members
 }
 
 test("the actions read as absent to someone signed out", async ({ request }) => {
-  const response = await request.post("/_actions/globalAdmin.removeChapter", { maxRedirects: 0 });
+  const response = await request.post("/_actions/globalAdmin.reactivateChapter", { maxRedirects: 0 });
   expect(response.status()).toBe(404);
 });

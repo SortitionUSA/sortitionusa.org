@@ -37,8 +37,7 @@ or writes any more, kept for what chapters had put in them.
 
 `display_name` and `slug` are both set when a chapter is created, and only the
 first can be changed afterwards — by the chapter's admins on its admin page
-(`chapter.name.edit`), or by a global admin from the chapter list at the main
-website's `/admin/chapters` (`global.chapters.rename`). The slug is where the
+(`chapter.name.edit`), which a global admin holds on every chapter. The slug is where the
 site lives rather than what it is called: it is what the `Host` header resolves
 to and the prefix every R2 key already carries, so changing it would relocate a
 live site and orphan its uploads.

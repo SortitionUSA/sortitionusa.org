@@ -28,7 +28,6 @@ export type Capability =
   // calls it, in the list it keeps. A chapter naming itself on its own admin
   // page is `chapter.name.edit`, below.
   | "global.chapters.create"
-  | "global.chapters.rename"
   | "global.chapters.remove"
   | "global.chapters.reactivate"
   // Filling the registry from a spreadsheet: it opens chapters and sets what
@@ -282,10 +281,9 @@ const CHAPTER_ROLES = {
 
 export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = CHAPTER_ROLES;
 
-/** The chapter list itself: opening a chapter, naming one, closing it, reopening it. */
+/** The chapter list itself: opening a chapter, closing it, reopening it. */
 const CHAPTER_REGISTRY = [
   "global.chapters.create",
-  "global.chapters.rename",
   "global.chapters.remove",
   "global.chapters.reactivate",
   "global.chapters.import",

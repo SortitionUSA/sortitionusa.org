@@ -40,8 +40,8 @@ its branch's own website preview, `<prefix>www` on the previews zone, not its
 root domain — so every link to it reads `WEBSITE_ORIGIN`, set per environment
 in `wrangler.jsonc`, through `locals.origins.website()`.
 
-Adding a chapter is two steps and no deploy: create it in the global admin (the
-main website's `/admin/chapters`), then add a proxied DNS record for its
+Adding a chapter is two steps and no deploy: create it as the global admin (Add a
+chapter, on the main website's `/chapters`), then add a proxied DNS record for its
 subdomain.
 
 The website signs in through this Worker too. It holds a session of its own,

@@ -97,8 +97,12 @@ export async function cookiesOn(context: BrowserContext, slug: string) {
  */
 export async function cookieHeader(context: BrowserContext, origin?: string): Promise<string> {
   // Given an origin, only the cookies a browser would send there: every host's session cookie
-  // has the same name, and the server reads the first.
-  const cookies = await context.cookies(origin);
+  // has the same name, and the server reads the first. Playwright's own lookup by URL also
+  // returns the bare domain's host-only cookies for a subdomain, so the host is matched here.
+  const host = origin && new URL(origin).hostname;
+  const cookies = (await context.cookies()).filter(
+    (c) => !host || c.domain === host || (c.domain.startsWith(".") && host.endsWith(c.domain)),
+  );
   return cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 

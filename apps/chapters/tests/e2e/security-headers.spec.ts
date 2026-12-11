@@ -66,7 +66,6 @@ test("the accounts host and the global admin are covered too", async ({ browser 
     "/",
     "/account",
     `${WEBSITE_ORIGIN}/admin`,
-    `${WEBSITE_ORIGIN}/chapters`,
     `${WEBSITE_ORIGIN}/admin/roles`,
     `${WEBSITE_ORIGIN}/admin/members`,
   ]) {

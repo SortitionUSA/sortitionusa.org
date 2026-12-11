@@ -804,6 +804,13 @@ account if one is signed in, else `dev-viewer@example.org`, created on first
 use. It holds for actions too, so it does what that role can. Anywhere but the
 local environment the cookie is ignored and the switcher isn't drawn.
 
+On the main website, `astro dev` draws a button in the same banner for every
+account in the local database, and Log out. The accounts host's
+`/api/dev/users` lists them to the website's origin, and `/api/dev/login?as=`
+signs in as one straight off a GET — login CSRF anywhere real — and hands the
+browser back to the website page it came from. Both answer 404 anywhere but
+the local environment, and on any host but the accounts host.
+
 Nothing else varies by environment: the dev and test servers set the same
 cookies, with the same names and attributes, that a deployment does — over
 https, or on the dev servers' `sortitionusa.localhost`, over http, which

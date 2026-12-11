@@ -26,6 +26,9 @@ import {
 } from "@sortitionusa/accounts/db/memberSurveys";
 import SignupDot from "../assets/dots/signup.svg";
 import WavingDot from "../assets/dots/waving.svg";
+import WelcomeDots from "../assets/dots/welcome.svg";
+import GiftDot from "../assets/dots/gift.svg";
+import HandsDots from "../assets/dots/hands.svg";
 import Turnstile from "../components/Turnstile.astro";
 import { chapterOrigin, loginUrl } from "../lib/accounts";
 import { MEETING } from "../lib/calendar";
@@ -219,62 +222,73 @@ const title = shown === "welcome" ? "Welcome" : shown === "next" ? "Next steps" 
     ) : shown === "next" ? (
       <Fragment>
         <Band>
-          <div class="lotty-intro end">
-            <WavingDot />
+          <div class="join-welcome">
+            <WelcomeDots />
+            <Heading level={1}>Contribution</Heading>
+            <p>Welcome to the community!</p>
+            {pending && chapter && (
+              <p role="status">
+                An organizer needs to approve your request before you join {chapter.display_name}. We’ll be in
+                touch.
+              </p>
+            )}
+            <p>Here are some next steps:</p>
+          </div>
+        </Band>
+        <Band>
+          <div class="lotty-intro">
+            <GiftDot />
             <div>
-              <Heading level={1}>Contribution</Heading>
-              <p>Welcome to the community!</p>
-              {pending && chapter && (
-                <p role="status">
-                  An organizer needs to approve your request before you join {chapter.display_name}. We’ll be
-                  in touch.
-                </p>
-              )}
+              <Heading level={2}>Donate</Heading>
+              <p>
+                Membership is free, but if you are able to help support Sortition USA with a small recurring
+                gift, it will make a huge difference. <strong>Supporters</strong> contribute at least $5 per
+                month. <strong>Gold Supporters</strong> contribute at least $25.
+              </p>
+              <p>
+                <Button href="/donate">Donate</Button>
+              </p>
             </div>
           </div>
         </Band>
-        <Band ground="surface">
-          <Heading level={2}>Next steps</Heading>
-          <section class="next-step">
-            <Heading level={3}>Donate</Heading>
+        {!chapter && !inAnyChapter && (
+          <Band>
+            <Heading level={2}>Join a chapter</Heading>
+            <p>Find and join a chapter near you and get involved.</p>
             <p>
-              Membership is free, but if you are able to help support Sortition USA with a small recurring
-              gift, it will make a huge difference. <strong>Supporters</strong> contribute at least $5 per
-              month. <strong>Gold Supporters</strong> contribute at least $25.
+              <Button href="/chapters">Explore chapters</Button>
             </p>
-            <p>
-              <Button href="/donate">Donate</Button>
-            </p>
-          </section>
-          {!chapter && !inAnyChapter && (
-            <section class="next-step">
-              <Heading level={3}>Join a chapter</Heading>
-              <p>Find and join a chapter near you and get involved.</p>
+          </Band>
+        )}
+        <Band>
+          <div class="lotty-intro end">
+            <WavingDot />
+            <div>
+              <Heading level={2}>Intro meeting</Heading>
+              <p>Book an intro meeting and start connecting.</p>
               <p>
-                <Button href="/chapters">Explore chapters</Button>
+                <Button href={MEETING}>Book meeting</Button>
               </p>
-            </section>
-          )}
-          <section class="next-step">
-            <Heading level={3}>Intro meeting</Heading>
-            <p>Book an intro meeting and start connecting.</p>
-            <p>
-              <Button href={MEETING}>Book meeting</Button>
-            </p>
-          </section>
-          <section class="next-step">
-            <Heading level={3}>Members area</Heading>
-            {member ? (
-              <p>You’re now signed in and have full access to our members area.</p>
-            ) : (
-              <p role="status">
-                Check your email for a link to log in. Then you’ll have full access to our members area.
+            </div>
+          </div>
+        </Band>
+        <Band>
+          <div class="lotty-intro">
+            <HandsDots />
+            <div>
+              <Heading level={2}>Members area</Heading>
+              {member ? (
+                <p>You’re now signed in and have full access to our members area.</p>
+              ) : (
+                <p role="status">
+                  Check your email for a link to log in. Then you’ll have full access to our members area.
+                </p>
+              )}
+              <p>
+                <Button href="/members">Explore!</Button>
               </p>
-            )}
-            <p>
-              <Button href="/members">Explore!</Button>
-            </p>
-          </section>
+            </div>
+          </div>
         </Band>
       </Fragment>
     ) : (
@@ -487,8 +501,13 @@ const title = shown === "welcome" ? "Welcome" : shown === "next" ? "Next steps" 
     gap: var(--space-3);
   }
 
-  .next-step + .next-step {
-    margin-block-start: var(--space-5);
+  /* The welcoming dots over the heading, all of it centered. */
+  .join-welcome {
+    text-align: center;
+  }
+  .join-welcome .lotty-dot {
+    display: block;
+    margin-inline: auto;
   }
 
   .join-login {

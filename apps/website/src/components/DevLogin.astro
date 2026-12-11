@@ -1,0 +1,62 @@
+---
+import { nationalAccountUrl, nationalLogoutUrl } from "../lib/chapters";
+
+/**
+ * Local development's one-click login and logout, in the testing banner: a button per account
+ * in the local database, which the accounts host's local-only /api/dev/users lists and
+ * /api/dev/login signs in as, and Log out, as the account menu's. Only `astro dev` renders it,
+ * and the accounts host answers neither endpoint on any deployment but `local`.
+ */
+const dev = import.meta.env.DEV;
+---
+
+{
+  dev && (
+    <div class="dev-login" data-accounts={new URL(nationalAccountUrl()).origin}>
+      LOCAL: log in as <span class="dev-login-users" />
+      <form method="post" action="/api/auth/logout" data-logout-first={nationalLogoutUrl()}>
+        {/* eslint-disable-next-line no-restricted-syntax -- the banner's own plain control, unskinned like its others */}
+        <button type="submit">Log out</button>
+      </form>
+    </div>
+  )
+}
+
+<script>
+  const bar = document.querySelector<HTMLElement>(".dev-login");
+  const slot = bar?.querySelector(".dev-login-users");
+  if (bar && slot) {
+    const accounts = bar.dataset.accounts!;
+    fetch(`${accounts}/api/dev/users`)
+      .then((response) => response.json() as Promise<{ id: string; name: string; roles: string | null }[]>)
+      .then((users) => {
+        for (const user of users) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = user.name;
+          button.title = user.roles ?? "no roles";
+          button.addEventListener("click", () => {
+            const next = location.pathname + location.search;
+            location.assign(`${accounts}/api/dev/login?${new URLSearchParams({ as: user.id, next })}`);
+          });
+          slot.append(button);
+        }
+      })
+      .catch(() => slot.append("(start the chapters app)"));
+  }
+</script>
+
+<style>
+  /* Literal, like the banner it sits in, which looks the same under every skin. */
+  .dev-login,
+  .dev-login-users,
+  .dev-login form {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    align-items: center;
+  }
+  .dev-login button {
+    font: inherit;
+  }
+</style>

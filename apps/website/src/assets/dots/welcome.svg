@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot wide" viewBox="10 4 222 210" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot wide" viewBox="0 4 242 210" aria-hidden="true">
   <path class="line" stroke-width="2.2" d="M106 22 L102 15 M120 19 V10 M134 22 L138 15"></path>
   <path class="line" stroke-width="2" d="M34 64.4 C 28.4 61.2, 24.8 57.2, 24.8 49.2"></path>
   <circle class="ink" cx="24.8" cy="49.2" r="3"></circle>

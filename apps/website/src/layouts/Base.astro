@@ -1,6 +1,7 @@
 ---
 import "../styles/site.css";
 import Page from "@sortitionusa/astro/layouts/website/Page.astro";
+import DevLogin from "../components/DevLogin.astro";
 import Header from "../components/Header.astro";
 import OrganizationFooter from "@sortitionusa/astro/layouts/website/OrganizationFooter.astro";
 import { defaultSkin } from "../lib/skins";
@@ -15,6 +16,7 @@ const { title, bands } = Astro.props;
 
 <Page title={title} skin={defaultSkin} skinGallery="/skins" bands={bands}>
   <slot name="head" slot="head" />
+  <DevLogin slot="dev" />
   <Header slot="header" />
   <slot />
   <OrganizationFooter slot="footer" />

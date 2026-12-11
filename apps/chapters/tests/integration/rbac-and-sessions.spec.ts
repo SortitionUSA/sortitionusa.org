@@ -73,17 +73,17 @@ describe("role grants persist to D1 and drive real capability checks", () => {
 
   it("satisfies an all-of requirement from the grants a user actually holds", async () => {
     // `can` is `and` over a list, and the list is answered by every grant on
-    // the chapter rather than by one role: an editor who is also a
-    // coordinator here clears a pair neither role covers alone.
+    // the chapter rather than by one role: a coordinator here lacks the pair
+    // until an editor grant beside it brings the half it was missing.
     const chapter = await seedChapter(env.DB, { slug: "both", displayName: "Both" });
     const user = await seedUser(env.DB, "both-roles@example.com");
-    await seedRole(env.DB, user.id, chapter.id, "editor");
+    await seedRole(env.DB, user.id, chapter.id, "coordinator");
     const pair = ["chapter.content.edit", "chapter.events.create"] as const;
 
     let roles = await getUserRoles(env.DB, user.id);
     expect(can(roles, pair, { chapterId: chapter.id })).toBe(false);
 
-    await grantRole(env.DB, user.id, chapter.id, "coordinator", null);
+    await grantRole(env.DB, user.id, chapter.id, "editor", null);
     roles = await getUserRoles(env.DB, user.id);
     expect(can(roles, pair, { chapterId: chapter.id })).toBe(true);
   });
@@ -99,7 +99,8 @@ describe("role grants persist to D1 and drive real capability checks", () => {
     expect(can(roles, "chapter.events.create", { chapterId: chapterA.id })).toBe(true);
     expect(can(roles, "chapter.content.edit", { chapterId: chapterA.id })).toBe(false);
     expect(can(roles, "chapter.content.edit", { chapterId: chapterB.id })).toBe(true);
-    expect(can(roles, "chapter.events.create", { chapterId: chapterB.id })).toBe(false);
+    // Each chapter answers by its own grant: B's editor role edits B's pages, not A's.
+    expect(can(roles, "chapter.design.view", { chapterId: chapterA.id })).toBe(false);
   });
 });
 

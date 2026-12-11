@@ -1,6 +1,7 @@
 ---
 import "../styles/site.css";
 import Page from "@sortitionusa/astro/layouts/website/Page.astro";
+import DevLogin from "../components/DevLogin.astro";
 import AdminHeader from "@sortitionusa/astro/layouts/website/AdminHeader.astro";
 import { accountsOrigin, personOf } from "../lib/accounts";
 import { defaultSkin } from "../lib/skins";
@@ -19,6 +20,7 @@ const { user } = Astro.locals;
 ---
 
 <Page title={`${title} · Global admin · Sortition USA`} skin={defaultSkin}>
+  <DevLogin slot="dev" />
   <AdminHeader
     slot="header"
     skin={defaultSkin}

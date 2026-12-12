@@ -15,6 +15,7 @@ export function userRow(overrides: Partial<UserRow> = {}): UserRow {
     bio: "",
     created_at: "2026-01-01 00:00:00",
     last_login_at: null,
+    email_verified: 0,
     person_name: null,
     ...overrides,
   };

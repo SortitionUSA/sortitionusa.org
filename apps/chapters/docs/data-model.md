@@ -111,7 +111,7 @@ mid-render.
 ### `users`
 
 `id`, unique `email`, `display_name`, `first_name`, `last_name`, `photo_key`,
-`show_on_about`, `bio`, `created_at`, `last_login_at`. No password. Rows are created on demand:
+`show_on_about`, `bio`, `created_at`, `last_login_at`, `email_verified`. No password. Rows are created on demand:
 when someone joins on the main website's `/join` (`createUserIfNew`, for an address nobody has),
 confirms a sign-up, or is granted a role by email (`findOrCreateUser`).
 
@@ -124,6 +124,11 @@ unless a `people` row is linked to the account, whose name is public already
 on the leadership page. `displayNameOf` names the account by it while
 `display_name` is blank, and every query reading accounts joins it in as
 `person_name` (`packages/accounts/src/db/users.ts`), which is not a column.
+
+`email_verified` is 1 once the person has followed a magic link mailed to the
+address, and set with `last_login_at` (`markUserLoggedIn`): every sign-in is
+one, so the two agree. An account made by a grant, or by `/join` for someone
+signed out, is 0 until its owner follows a link.
 
 `first_name` and `last_name` are required on `/join`, where the person becomes
 a member, and never shown publicly. `/join` fills the public name from them

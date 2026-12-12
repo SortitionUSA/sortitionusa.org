@@ -56,8 +56,12 @@ export async function createUserIfNew(db: D1Database, email: string): Promise<Us
   return inserted ? getUserById(db, id) : null;
 }
 
+/** Records a sign-in, which only a magic link mailed to the address makes, so it proves the address too. */
 export async function markUserLoggedIn(db: D1Database, userId: string): Promise<void> {
-  await db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(userId).run();
+  await db
+    .prepare("UPDATE users SET last_login_at = datetime('now'), email_verified = 1 WHERE id = ?")
+    .bind(userId)
+    .run();
 }
 
 /**

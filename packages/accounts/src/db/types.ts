@@ -108,6 +108,8 @@ export interface UserRow {
   bio: string;
   created_at: string;
   last_login_at: string | null;
+  /** Whether they've followed a magic link mailed to `email`; set with last_login_at — see docs/data-model.md (migration 0035). */
+  email_verified: 0 | 1;
   /**
    * Not a column: the name of the leadership-page person linked to the
    * account (people.user_id), or null. Every query reading accounts joins it

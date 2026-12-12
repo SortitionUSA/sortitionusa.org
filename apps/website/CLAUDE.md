@@ -20,8 +20,7 @@ each message in the same database and emails it (README.md, "The contact
 form"); the invite page (`/invite`), which opens the visitor's own email
 to send an invite and keeps nothing of it (README.md, "The invite page"); and
 the account pages, the global admin under `/admin`, becoming a member at
-`/join` (README.md, "Joining") and the members' home at `/members`, with its resources page, whose links the
-global admin edits (`src/lib/resources.ts`), which sign
+`/join` (README.md, "Joining") and the members' home at `/members`, which sign
 in on chapters' accounts host and hold a session of their
 own here (README.md, "Signing in"; `src/lib/accountRequest.ts`, which
 `src/middleware.ts` loads only for them and for the chapters page, which shows
@@ -30,10 +29,7 @@ the global admin its chapter tools). Pages are in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,
 through `src/lib/database.ts`), so changing one is a deploy of the site after a
-change to the database, not an edit here; and the organization's socials, which
-the global admin edits on `/admin/socials` (`src/lib/socials.ts`): every footer
-reads them, at build on a page built ahead, so a change shows there at the next
-deploy and on the subscribe page at once. Chapters are what the chapter sites
+change to the database, not an edit here. Chapters are what the chapter sites
 themselves edit, and this site's chapters page is the organization's one
 chapter map: chapters has none of its own. It reads them on request, so a
 chapter's change — an import included — shows the moment it's saved. The page

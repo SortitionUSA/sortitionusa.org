@@ -5,18 +5,13 @@ import DevLogin from "../components/DevLogin.astro";
 import Header from "../components/Header.astro";
 import OrganizationFooter from "@sortitionusa/astro/layouts/website/OrganizationFooter.astro";
 import { defaultSkin } from "../lib/skins";
-import { getSocials } from "../lib/socials";
-import type { Social } from "@sortitionusa/astro/organization/socials";
 
 interface Props {
   title: string;
   bands?: boolean;
-  /** For a page that has read them already, so the footer doesn't read them again. */
-  socials?: readonly Social[];
 }
 
 const { title, bands } = Astro.props;
-const socials = Astro.props.socials ?? (await getSocials(Astro.isPrerendered));
 ---
 
 <Page title={title} skin={defaultSkin} skinGallery="/skins" bands={bands}>
@@ -24,5 +19,5 @@ const socials = Astro.props.socials ?? (await getSocials(Astro.isPrerendered));
   <DevLogin slot="dev" />
   <Header slot="header" />
   <slot />
-  <OrganizationFooter slot="footer" socials={socials} />
+  <OrganizationFooter slot="footer" />
 </Page>

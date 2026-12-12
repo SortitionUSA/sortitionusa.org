@@ -13,13 +13,6 @@ import { isReservedSlug } from "@sortitionusa/accounts/chapters/reservedSlugs";
 import { tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
 import { ACCOUNTS_SUBDOMAIN } from "../lib/chapters";
 import { MAX_TEAM_DESCRIPTION_LENGTH, setTeamDescription } from "@sortitionusa/accounts/db/teams";
-import { parseSocialSubmission, saveSocials as storeSocials } from "../lib/socials";
-import {
-  MAX_RESOURCE_ROWS,
-  parseResourceSubmission,
-  saveResources as storeResources,
-} from "../lib/resources";
-import { SOCIAL_KINDS } from "@sortitionusa/astro/organization/socials";
 
 const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
 const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
@@ -178,43 +171,6 @@ export const describeTeam = defineGlobalAction("global.teams.describe", {
     if (!(await setTeamDescription(db(context), input.team, input.description))) {
       throw new ActionError({ code: "NOT_FOUND", message: "That team no longer exists." });
     }
-    return { success: true as const };
-  },
-});
-
-// A form posts a blank field as null; a list of them is still a list of rows.
-const ROW = z
-  .string()
-  .nullish()
-  .transform((v) => v ?? "");
-
-/** Where Sortition USA is elsewhere, from /admin/socials: every channel's row at once. */
-export const saveSocials = defineGlobalAction("global.socials.edit", {
-  input: z.object({
-    kind: z.array(z.string()).max(SOCIAL_KINDS.length),
-    href: z.array(ROW).max(SOCIAL_KINDS.length),
-    action: z.array(ROW).max(SOCIAL_KINDS.length),
-    about: z.array(ROW).max(SOCIAL_KINDS.length),
-  }),
-  handler: async (input, context) => {
-    const parsed = parseSocialSubmission(input);
-    if (!parsed.ok) throw new ActionError({ code: "BAD_REQUEST", message: parsed.error });
-    await storeSocials(db(context), parsed.socials);
-    return { success: true as const };
-  },
-});
-
-/** The members' resources page's links, from /admin/resources: the whole list at once, in order. */
-export const saveResources = defineGlobalAction("global.resources.edit", {
-  input: z.object({
-    section: z.array(ROW).max(MAX_RESOURCE_ROWS),
-    title: z.array(ROW).max(MAX_RESOURCE_ROWS),
-    url: z.array(ROW).max(MAX_RESOURCE_ROWS),
-  }),
-  handler: async (input, context) => {
-    const parsed = parseResourceSubmission(input);
-    if (!parsed.ok) throw new ActionError({ code: "BAD_REQUEST", message: parsed.error });
-    await storeResources(db(context), parsed.resources);
     return { success: true as const };
   },
 });

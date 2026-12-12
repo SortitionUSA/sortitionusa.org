@@ -7,7 +7,6 @@ import "../../styles/site.css";
 import Page from "@sortitionusa/astro/layouts/website/Page.astro";
 import SiteHeader from "@sortitionusa/astro/layouts/website/Header.astro";
 import OrganizationFooter from "@sortitionusa/astro/layouts/website/OrganizationFooter.astro";
-import { getSocials } from "../../lib/socials";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Figure from "@sortitionusa/astro/components/Figure.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
@@ -269,7 +268,7 @@ const sizes = [
     </Table>
   </div>
 
-  <OrganizationFooter slot="footer" socials={await getSocials(Astro.isPrerendered)} />
+  <OrganizationFooter slot="footer" />
 </Page>
 
 <style>

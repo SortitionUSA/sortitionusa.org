@@ -25,14 +25,11 @@ RUN composer install --working-dir OpenIDConnect --no-dev --no-interaction --no-
 # The website's header and the default skin, for every page: what
 # scripts/site-skin.mjs makes of packages/skins and packages/astro. The build
 # context is the repository's root for these, and /.dockerignore decides which
-# of packages/ the script gets. The footer's channels are the database's,
-# written beside package.json by scripts/export-socials.mjs before every build.
-# The Node is .nvmrc's.
+# of packages/ the script gets. The Node is .nvmrc's.
 FROM node:26.8.1-slim AS site-skin
 WORKDIR /repository
 COPY packages/ packages/
 COPY apps/wiki/scripts/site-skin.mjs apps/wiki/scripts/
-COPY apps/wiki/organization-socials.json apps/wiki/
 RUN node apps/wiki/scripts/site-skin.mjs /site-skin
 
 FROM mediawiki

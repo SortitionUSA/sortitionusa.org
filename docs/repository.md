@@ -32,8 +32,7 @@ own paths, and use GitHub Environments and concurrency groups prefixed the same
 way, since both belong to the whole repository. The staging and production
 deploys are the exception: one workflow per environment deploys the shared
 database and then every project that reads it ([.github/workflows/README.md](../.github/workflows/README.md)). The
-wiki reads only the organization's socials from it, for its footer, when its
-image is built, so it deploys from its own workflow.
+wiki reads none of it, so it deploys from its own workflow.
 
 ## `.dockerignore`
 

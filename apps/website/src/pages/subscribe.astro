@@ -2,6 +2,7 @@
 import { env } from "cloudflare:workers";
 import Base from "../layouts/Base.astro";
 import Portrait from "@sortitionusa/astro/components/Portrait.astro";
+import social from "@sortitionusa/astro/organization/social.json";
 import SelfieDot from "../assets/dots/selfie.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
@@ -19,7 +20,6 @@ import { EMAIL_ADDRESS } from "../lib/emailAddress.mjs";
 import { formText } from "../lib/form";
 import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 import { ago, latestPosts } from "../lib/socialLatest";
-import { getSocials } from "../lib/socials";
 
 // On request, so each channel's latest post is current (src/lib/socialLatest.ts keeps each
 // channel's feed a day), and to take the newsletter form. Subscribing puts the address on the
@@ -51,11 +51,10 @@ if (Astro.request.method === "POST") {
   Astro.response.status = 400;
 }
 
-const socials = await getSocials(false);
-const latest = await latestPosts(socials);
+const latest = await latestPosts();
 ---
 
-<Base title="Subscribe | Sortition USA" bands socials={socials}>
+<Base title="Subscribe | Sortition USA" bands>
   <Band>
     <Heading level={1}>Subscribe</Heading>
 
@@ -102,9 +101,9 @@ const latest = await latestPosts(socials);
       </div>
     </div>
     {
-      socials.map(({ kind, label, href, action, about, icon }, index) => {
-        const post = latest.get(kind);
-        return (
+      social
+        .filter((link) => link.href)
+        .map(({ label, href, action, about, icon }, index) => (
           <article class="profile">
             <Portrait index={index}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -114,24 +113,24 @@ const latest = await latestPosts(socials);
             <div>
               <Heading level={3}>{label}</Heading>
               <p>{about}</p>
-              {post && (
+              {latest.has(label) && (
                 <p class="social-latest">
                   Latest:{" "}
-                  <Link href={post.href} external>
-                    {post.title}
+                  <Link href={latest.get(label)!.href} external>
+                    {latest.get(label)!.title}
                   </Link>
-                  , <time datetime={post.date.toISOString()}>{ago(post.date)}</time>
+                  ,{" "}
+                  <time datetime={latest.get(label)!.date.toISOString()}>{ago(latest.get(label)!.date)}</time>
                 </p>
               )}
               <p>
-                <Button href={href} variant="secondary">
+                <Button href={href!} variant="secondary">
                   {action} on {label.replace(" group", "")}
                 </Button>
               </p>
             </div>
           </article>
-        );
-      })
+        ))
     }
   </Band>
 </Base>

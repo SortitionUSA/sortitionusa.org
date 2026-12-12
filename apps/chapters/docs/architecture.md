@@ -2,7 +2,7 @@
 
 One Astro app, one Worker, many sites. This document covers how a request
 becomes a tenant-scoped page, how the code is layered, and how media and
-events work. Auth has its own document ([auth.md](auth.md)), as does the
+events work. Auth has its own documents ([auth.md](auth.md), [rbac.md](rbac.md)), as does the
 schema ([data-model.md](data-model.md)).
 
 ## Multi-tenancy
@@ -176,7 +176,7 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
 });
 ```
 
-See [auth.md](auth.md#change-scoped-checks).
+See [rbac.md](rbac.md#change-scoped-checks).
 
 `defineUserAction` is the one wrapper without a capability, used by
 `/account`'s actions (`account.updateProfile`, `account.updateTeams` and the

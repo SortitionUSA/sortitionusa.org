@@ -16,15 +16,15 @@ website's (apps/website); the accounts, roles and sign-in code both apps run is
 
 ## Docs
 
-| Read                                           | When the task involves                                         |
-| ---------------------------------------------- | -------------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md)   | Tenancy, the request lifecycle, layering, media, events        |
-| [docs/auth.md](docs/auth.md)                   | Login, sessions, the SSO handoff, roles, capabilities, headers |
-| [docs/data-model.md](docs/data-model.md)       | Tables, relationships, migration conventions                   |
-| [docs/design-system.md](docs/design-system.md) | What only chapters draws: accents, the level badge, controls   |
-| [docs/testing.md](docs/testing.md)             | The three test tiers and what belongs in each                  |
-| [docs/environments.md](docs/environments.md)   | Standing up an environment, previews, local development        |
-| [docs/workflows.md](docs/workflows.md)         | CI, deploys and bootstrap for this project                     |
+| Read                                           | When the task involves                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------ |
+| [docs/architecture.md](docs/architecture.md)   | Tenancy, the request lifecycle, layering, media, events            |
+| [docs/auth.md](docs/auth.md)                   | Login, sessions, the SSO handoff, the wiki's sign-in, headers      |
+| [docs/rbac.md](docs/rbac.md)                   | Roles, capabilities, change-scoped checks, national members        |
+| [docs/data-model.md](docs/data-model.md)       | Tables, relationships, migration conventions                       |
+| [docs/design-system.md](docs/design-system.md) | What only chapters draws: accents, the level badge, its controls   |
+| [docs/testing.md](docs/testing.md)             | The three test tiers and what belongs in each                      |
+| [docs/environments.md](docs/environments.md)   | Standing up an environment, previews, workflows, local development |
 
 ## Commands
 
@@ -66,7 +66,7 @@ authorization — every role that held the old name holds all the new ones. A
 capability nothing checks reads as a guarantee and enforces nothing, and one
 granted to nobody can only be refused, so the compiler rejects it
 (`NoUngrantedCapability`). Nobody bypasses the table, the global admin
-included. See [docs/auth.md](docs/auth.md#roles-and-capabilities).
+included. See [docs/rbac.md](docs/rbac.md).
 
 **A capability is required when the request exercises it, not when the form
 mentions it.** `defineChapterUpdateAction`'s `changes` callback pairs each
@@ -75,7 +75,7 @@ capability one branch needs is checked on that branch (`decideMembership`
 asks `chapter.roles.grant` on approval only). Write the update you were handed
 and nothing else — a field the diff calls unchanged was never authorized, and
 reading a change set open in an action is an ESLint error. See
-[docs/auth.md](docs/auth.md#change-scoped-checks).
+[docs/rbac.md](docs/rbac.md#change-scoped-checks).
 
 **Every mutation is an Astro action built by a wrapper in
 `src/actions/_shared.ts`.** `defineChapterAction` and
@@ -135,7 +135,7 @@ to UTC.
 `<textarea>` or `<select>`, which is an ESLint error. Checkbox, radio, file and
 hidden inputs stay raw. A label belongs to `<Field>` (a `<label for>` anywhere
 else is an ESLint error) and fields side by side to `<FieldRow>`. See
-[docs/design-system.md](docs/design-system.md#form-controls).
+[the design system](../../docs/design-system.md#form-controls).
 
 **No inline `<script>` or `<style>` in served HTML.** The app-wide CSP is
 `script-src 'self'` with no nonces or hashes, which only works because there's

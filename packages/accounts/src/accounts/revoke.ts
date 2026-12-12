@@ -54,7 +54,7 @@ export async function planRevocation(db: D1Database, userId: string): Promise<Re
 
 /**
  * Ends someone's membership of Sortition USA and blocks their address, in one
- * batch across every account sharing its block key: apps/chapters' docs/auth.md says what
+ * batch across every account sharing its block key: apps/chapters' docs/rbac.md says what
  * goes and what the block refuses. Pending requests are denied because an
  * approval would grant a chapter role, and with it the membership just ended.
  * Returns the ids of the accounts revoked, whose wiki sessions are the

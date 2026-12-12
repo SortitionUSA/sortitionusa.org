@@ -28,9 +28,9 @@ close a report with what it would take to make a push succeed.
 | ---------------------------------------------------------- | -------------------------------------------------------------------- |
 | [docs/dev-workflow.md](docs/dev-workflow.md)               | Any change: branches, which checks to run, reviews, keeping it small |
 | [docs/code-style.md](docs/code-style.md)                   | Writing code or docs: comments, where shared rules go                |
-| [docs/design-system.md](docs/design-system.md)             | Anything visual: skins, tokens, roles, base styles                   |
+| [docs/design-system.md](docs/design-system.md)             | Anything visual: skins, tokens, roles, base styles, form controls    |
 | [docs/writing.md](docs/writing.md)                         | Any text a person reads: the name, sentence case, auth verbs         |
-| [docs/repository.md](docs/repository.md)                   | Where a project, package or workflow goes                            |
+| [README.md](README.md)                                     | Where a project, package or workflow goes                            |
 | [apps/chapters/CLAUDE.md](apps/chapters/CLAUDE.md)         | The chapter sites and the accounts host; indexes their docs          |
 | [apps/website/CLAUDE.md](apps/website/CLAUDE.md)           | The main website, the global admin and `/join`                       |
 | [apps/wiki/CLAUDE.md](apps/wiki/CLAUDE.md)                 | The wiki: MediaWiki in a Cloudflare Container                        |

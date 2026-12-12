@@ -45,73 +45,13 @@ The reference's own pairings are unreadable, so each level's `ink` is its fill
 darkened on its own hue until it clears AA on its own wash.
 `tests/unit/level-contrast.spec.ts` enforces it.
 
-## Form controls
+## Its own controls
 
-A text field, a combobox and a date field sit next to each other in the same
-forms and have to read as one control. They can't share a class — two are
-elements a vendor script (Tom Select, flatpickr) builds at runtime — so they
-share one rule set instead:
-[`field.css`](../../../packages/astro/src/components/field.css), over the
-`--control-*` tokens (`control` in `packages/skins/tokens.json`).
-
-| Token                      | For                                                    |
-| -------------------------- | ------------------------------------------------------ |
-| `--control-padding-y`/`-x` | The space inside a control                             |
-| `--control-min-width`      | The narrowest a control in a row gets                  |
-| `--control-height`         | A control's height, stated rather than left to leading |
-| `--control-button-height`  | A button's height, for the same reason                 |
-| `--control-label-gap`      | A label to the control it names                        |
-| `--control-focus-ring`     | The ring a focused control wears, in the accent's wash |
-
-What the skin settles:
-
-- **Text controls fill their column**, because the combobox beside them does;
-  a native input would size to a `size` attribute nobody set.
-- **Hover and focus are the accent**, never the browser default: the border
-  goes to `--color-accent`, and focus adds the ring — a ring rather than a
-  fill, so a focused control still reads as an input.
-- **A disabled control is the page's ground with muted text**, and no opacity
-  on top — Tom Select's own dimming would put the text below the contrast
-  floor.
-
-Use `<TextInput>`, `<TextArea>`, `<Combobox>` and `<DateField>` rather than a
-raw `<input>`, `<textarea>` or `<select>`; ESLint enforces it. The exceptions
-are the inputs that wear none of this — checkbox, radio, file, hidden.
-
-A `<Combobox>` carries a chevron at its trailing edge, drawn from two borders
-in [`combobox.css`](../../../packages/astro/src/components/combobox.css) rather
-than an image the CSP would have to admit. It is the only mark separating a
-list from a text field: everything else about the two is deliberately
-identical, down to the value sitting in the middle of the control (measured in
-`tests/e2e/form-controls.spec.ts`).
-
-### A label, and a row of them
-
-The skin settles what a control looks like;
-[`fieldgroup.css`](../../../packages/astro/src/components/fieldgroup.css)
-settles the space around it, behind `<Field>` and `<FieldRow>`.
-
-`<Field>` is a label, the control it names and an optional hint, stacked
-`--control-label-gap` apart. ESLint refuses a `<label for>` written anywhere
-else, so the distance can't be re-decided per form. A checkbox or radio wraps
-its own input and is outside this.
-
-`<FieldRow>` lays several out side by side, and settles the two alignments a
-flex row gets wrong on its own:
-
-- **The groups line up on their controls, not on their boxes.** A label that
-  wraps to two lines makes its group taller, so the row shares a bottom edge
-  rather than a centre line — otherwise that field's control sits half a line
-  below its neighbours'.
-- **A button in the row is centred on the control line.** Bottom alignment
-  would leave a taller button hanging below the fields it acts on, so it comes
-  back up by half the difference — `calc((var(--control-height) -
-var(--control-button-height)) / 2)`, which is why both heights are tokens.
-  Change either and the alignment follows.
-
-Fields in a row share it evenly, because a control fills its column. The
-exception is `field-fixed`, for a field whose answer is short — a time, a
-duration — which sizes to what its own list needs.
+`<DateField>` (`src/theme/components/DateField.astro`) is a date or time
+input that flatpickr takes over on load. It wears `field.css` like every other
+control — the repository's
+[form controls](../../../docs/design-system.md#form-controls) — and ESLint
+refuses a raw date or time input anywhere else.
 
 ### A field asked only sometimes
 

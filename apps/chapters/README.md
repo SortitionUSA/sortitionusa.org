@@ -146,15 +146,15 @@ the main website. CI lives at the repository root, in
 
 ## Documentation
 
-| Document                                       | Covers                                                        |
-| ---------------------------------------------- | ------------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md)   | Multi-tenancy, the request lifecycle, layering, media, events |
-| [docs/auth.md](docs/auth.md)                   | Login, sessions, the SSO handoff, roles and capabilities      |
-| [docs/data-model.md](docs/data-model.md)       | Tables, relationships, migration conventions                  |
-| [docs/design-system.md](docs/design-system.md) | What only chapters draws: accents, the level badge, controls  |
-| [docs/testing.md](docs/testing.md)             | The three test tiers and what belongs in each                 |
-| [docs/environments.md](docs/environments.md)   | Standing up an environment: Cloudflare, Resend, GitHub, DNS   |
-| [docs/workflows.md](docs/workflows.md)         | How CI, deploys, and bootstrap fit together                   |
+| Document                                       | Covers                                                                     |
+| ---------------------------------------------- | -------------------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md)   | Multi-tenancy, the request lifecycle, layering, media, events              |
+| [docs/auth.md](docs/auth.md)                   | Login, sessions, the SSO handoff, the wiki's sign-in, headers              |
+| [docs/rbac.md](docs/rbac.md)                   | Roles and capabilities, and who may change what                            |
+| [docs/data-model.md](docs/data-model.md)       | Tables, relationships, migration conventions                               |
+| [docs/design-system.md](docs/design-system.md) | What only chapters draws: accents, the level badge, controls               |
+| [docs/testing.md](docs/testing.md)             | The three test tiers and what belongs in each                              |
+| [docs/environments.md](docs/environments.md)   | Standing up an environment, and how CI, deploys and bootstrap fit together |
 
 Conventions — comments, formatting, copy — are the repository's
 ([docs/code-style.md](../../docs/code-style.md),

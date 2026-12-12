@@ -1,8 +1,9 @@
-# Authentication and authorization
+# Authentication
 
 There are no passwords. Identity is an email address, proven by clicking a
-link sent to it; sessions, cross-subdomain access and roles are built on top of
-that.
+link sent to it; sessions and cross-subdomain access are built on top of that.
+What a signed-in person may do — roles and capabilities — is
+[rbac.md](rbac.md).
 
 This document says _why_ each guard exists. Several of them look removable
 until you know the attack they close.
@@ -145,7 +146,7 @@ can't be joined is a 404, never a national sign-up in its place.
   a person sent the form.
 
 Becoming a member (`packages/accounts/src/accounts/join.ts`) grants a national
-`member` (below) and, for a chapter that can be joined:
+`member` ([rbac.md](rbac.md#national-members)) and, for a chapter that can be joined:
 
 - `requires_approval = 0` → the chapter's `member` role too, or
 - `requires_approval = 1` → a row in `membership_requests`, which a chapter
@@ -378,7 +379,7 @@ check it and there is no key set to publish. It carries the person's id
 (`sub`), email, and a name (`wikiNameOf`): their public name (`displayNameOf`:
 their `display_name`, else their leadership-page name) or `Member <id>`, never
 their address, because it signs their edits in the wiki's public history. Then
-what they may do there, read through the capability table like any other
+what they may do there, read through the [capability table](rbac.md) like any other
 permission (`packages/accounts/src/oidc/wikiAccess.ts`):
 
 | Capability               | Held by                                               | In the ID token                           |
@@ -435,234 +436,6 @@ Astro, they get none of the middleware: `src/lib/oidc/provider.ts` reads the
 host itself, answers only the accounts host, and builds every response's
 headers. The authorize endpoint is a GET a browser follows, so it is an
 ordinary Astro route with the session.
-
-## Roles and capabilities
-
-Grants live in `user_roles`. A `NULL` `chapter_id` means a **global** grant;
-otherwise the grant is scoped to that chapter.
-
-Capabilities are narrow: one names one action, not one job. A request that does
-several separable things is checked for all of them, which is why the check
-helpers take a single capability or a list — a list means _and_, never _or_.
-
-Four chapter roles, mapped to capabilities in
-`packages/accounts/src/rbac/capabilities.ts`. Each row is composed from named
-groups — one area of a chapter's business each — so a capability added to an
-area reaches every role that holds it.
-
-| Role          | Chapter-scoped capabilities                                                                                                                                                                                                                                                                                                              |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.name.edit`                                                                                              |
-| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, and `member`'s                                                                                                                                                                                                                  |
-| `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `coordinator`'s, `chapter.wiki.edit`, and `member`'s |
-| `member`      | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload` — and membership itself, which is what members-only visibility checks                                                                                                                                                                                      |
-
-`coordinator` is no longer given (`roles.setPositions` refuses it) and is shown
-only where it is still held.
-
-Global `admin` holds the global capabilities — `global.chapters.create`,
-`global.chapters.remove`, `global.chapters.reactivate`,
-`global.chapters.import`, `global.admins.grant`, `global.admins.revoke`,
-`global.chapters.roles.grant`, `global.chapters.roles.revoke`,
-`global.members.view`, `global.members.emails.view`, `global.members.revoke`,
-`global.members.unblock`, `global.teams.describe`, `global.wiki.edit`,
-`global.wiki.administer` — **and every chapter capability**, written out in
-`GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant is
-scoped to no chapter, which is what makes it global: `can` answers a
-chapter-scoped question from it whatever chapter is asked about. Granting
-global admin is named apart from granting a role in one chapter because it
-hands over every chapter at once.
-
-Nobody is exempt from the table, this account included: the table is the only
-thing that decides, so a capability that should not follow from global admin
-can be left out of its row — which an exception inside `can` gives no way to
-say. The chapter half of the row is derived from the same groups the chapter
-roles use, so a new capability reaches a global admin on its own, and
-forgetting one cannot lock the account that administers every chapter out of
-all of them.
-
-Three rules keep the list honest:
-
-- **Every capability is checked somewhere.** One nothing asks about reads as a
-  guarantee and enforces nothing, while whatever does gate that operation is
-  the real permission under a name that claims less.
-- **Every capability is granted to some role**, and the compiler enforces it
-  (`NoUngrantedCapability`). An orphan is not a locked door but a broken one: a
-  page gated on it 403s every role there is, the global admin included.
-- **Splitting a capability does not move an authorization**: every role
-  holding the name being split holds all the names replacing it.
-
-### What no chapter role holds
-
-`chapter.level.edit` and `chapter.location.edit` are chapter-scoped and asked
-about a particular chapter, but held only by global admin. A chapter's
-location is its place on a map every chapter shares, where a state has one
-state chapter; its level is Sortition USA's assessment of it, so a chapter
-promoting itself to Leading would defeat the concept's purpose.
-
-What makes that a guarantee rather than a note on a form is that `/settings`
-asks the same check the action does. A reader holding it gets a `<select>`; a
-reader without it gets the level as a badge and no control — not a disabled
-one, which would still read as theirs. The level is then absent from what that
-reader submits, and `designChanges` skips an absent field rather than reading
-it as a change; otherwise every chapter admin saving a description would be
-403'd by a control they were never shown. Granting either capability to the
-chapter `admin` role later is one line in `capabilities.ts`, and the form
-follows, because what it renders is decided by the check.
-
-### Reading a chapter's people
-
-Reads are separated from writes, and from each other where they disclose
-different things. Four readings of who belongs to a chapter, least disclosing
-first: `chapter.roster.view` (who lets themselves be listed,
-`users.show_on_about`; every member's), `chapter.members.view` (everyone
-here), `chapter.roles.view` (what they may do) and `chapter.emails.view` (the
-address they never chose to publish — separate from administering people for
-that reason; that one role holds both is a fact about the role).
-
-A chapter's `/members` is gated on `chapter.roster.view` and lists everyone
-holding a role there, chairs first, then by role, newest first: the listed
-ones and a count of the rest, or everyone with `chapter.members.view`. It shows
-and searches addresses only with `chapter.emails.view`; without it, a reader
-sees the account's public name or a placeholder, and the list's query doesn't
-return the address. Its requests to join are `chapter.membership.requests.view`,
-checked in the page rather than folded into the gate, so a reader given one and
-not the other sees the half they may see instead of a 403. The form adding
-someone by email accepts an address the admin already knows rather than
-disclosing one, so there is nothing to gate.
-
-### Changing a chapter's people
-
-A request that does two things only sometimes is checked for the second only
-when it does it:
-
-- `roles.decideMembership` — settling a request needs
-  `chapter.membership.requests.decide`. Approving also grants the applicant
-  `member`, so that branch additionally requires `chapter.roles.grant`; denying
-  does not.
-- `roles.setPositions` — the Members page's roles, saved together. Someone is
-  one thing in a chapter: a member, an editor, an admin or a chair (an admin in
-  one of the chapter's two co-chair slots). Each change gives one role and
-  takes another, so it needs `chapter.roles.grant` and `chapter.roles.revoke`,
-  and `chapter.cochairs.assign` when either side is a chair. Only rows whose
-  role changed are written, each in one batch (`setPositionStatements`), and an
-  admin who isn't a global one can't stop being an admin themselves.
-- `roles.removeMember` (`chapter.roles.revoke`) takes every role they hold in
-  the chapter and any co-chair slot linked to them; their national membership
-  stays, and an admin can't remove themselves. Removing the chapter's last
-  admin is allowed, with the dialog saying so.
-
-A chapter's admins, and every global admin, are emailed when its people change
-(`packages/accounts/src/accounts/chapterNotice.ts`), after the response:
-someone joins it (on `/join`, by an approved request, or by a grant), asks to
-join it, or is given a role beyond membership. Whoever made the change and
-whoever it is about aren't emailed, and neither is an admin who turned these
-off on `/account` (`users.notify_chapter_changes`, on by default). What a grant
-did is read in the same batch that writes it (`grantBatch`), so two grants at
-once can't both count as someone's arrival. Without `RESEND_API_KEY` (locally)
-nothing is sent.
-
-### Change-scoped checks
-
-`chapter.saveBasics` and `/settings`' other sections post every field they
-have on every save, so requiring the union would make the widest capability the
-price of touching any. Instead each field names its own capability and is
-checked only when the submission changes it.
-
-`packages/accounts/src/rbac/changes.ts` builds a `ChangeSet`: each entry is a
-field of the update, the capability changing it needs, and the two values to
-compare. Equal values are not a change — nothing is required, and nothing is
-written. `src/lib/chapters/designChanges.ts` is `/settings`' mapping, and the
-whole of what its forms may touch: a field missing from it cannot be saved, and
-a field with the wrong capability there is guarded by the wrong permission.
-
-What makes it sound is that one record answers both questions. A field the
-diff calls unchanged is not written either, so a comparison that errs in the
-permissive direction skips the write it skipped the check for, rather than
-writing something nobody was authorized for. So never write a field that isn't
-in the set, and never widen a comparison without asking what it would then let
-through. Anything with an effect rather than a value — replacing the logo,
-whose key exists only once the upload succeeds — is declared as an `effect`,
-and performed after the check.
-
-The check is not something a handler remembers to call.
-`defineChapterUpdateAction` takes the change set as a required argument, checks
-every capability it names before the handler body runs, and hands the
-authorized update to the handler. Reading the set open inside an action is an
-ESLint error, so the values to write can only come from the far side of the
-check.
-
-Its `requirement` argument is the floor: what it takes to reach the form at
-all — `chapter.design.view` for `/settings`. A save that changes nothing needs
-nothing beyond the floor, which is an answer computed from a diff and never an
-empty capability list handed to a check (`can` and the `require*` helpers only
-accept non-empty requirements for exactly that reason: `[].every(...)` is
-true).
-
-### National members
-
-A **national member** is a global `member` grant: someone who belongs to
-Sortition USA, through a chapter or not. Everyone who holds a role is one —
-`grantRole`, the only SQL that writes `user_roles`, adds the national grant in
-the same batch as any chapter role or global admin. Revoking a role leaves it:
-leaving a chapter, or the global admins, isn't leaving Sortition USA. It holds
-`global.wiki.edit` and nothing else — no chapter capability, since a global
-grant answers chapter questions for every chapter; a national member is in no
-chapter until they join one.
-
-Global admins see national members at the main website's `/admin/people`,
-newest first, filterable by role, chapter and team, and searchable by name —
-and by address only for a reader holding `global.members.emails.view`, since
-matching on an address they can't see would disclose it. The page is gated on
-`global.members.view`, and the address column and the revoke and unblock
-controls on their own capabilities.
-
-Revoking (`global.members.revoke`, `packages/accounts/src/accounts/revoke.ts`)
-is also a block, recorded in `membership_revocations`: while it stands, its
-address can't sign up, log in, or be granted a role. The block matches the
-address with any `+tag` removed and `googlemail.com` read as `gmail.com`
-(`emailBlockKey`), so `name+a@gmail.com` and `name@googlemail.com` — one inbox
-— are blocked together, and every account already sharing that key is revoked
-with it. For each, in one batch: the national grant and every chapter grant,
-any pending request (an approval would grant a chapter role, and with it the
-membership), any join left unfinished (`join_progress`), and every session.
-Each account's wiki sessions end too, by back-channel logout.
-
-The block is enforced at each way in: `requestMagicLink` and `/join` mail a
-blocked address nothing, answering as for an unknown one so the form discloses
-no block; `verifyMagicLink` refuses a link mailed before the block; and
-`grantRole` throws `BlockedEmailError`, which the action wrappers answer with
-its message. A revocation is refused when any account it would block is a
-global admin, who would otherwise be locked out still holding every chapter;
-that grant is the global roles page's to take first. The page asks before it
-revokes, naming every account the block covers, each chapter role lost and any
-chapter left without an admin. Unblocking (`global.members.unblock`) marks the
-record lifted rather than deleting it, and restores nothing.
-
-### Checking
-
-In `packages/accounts/src/rbac/authorize.ts` and `src/actions/_shared.ts`:
-
-- `requireCapability(locals, requirement)` — in page frontmatter. Returns a
-  `Response` to return immediately, or `null` to proceed. It defaults the
-  chapter to `locals.tenant`, because threading the id by hand and forgetting
-  would silently drop every chapter-scoped grant and 403 the chapter's own
-  admins.
-- `requireChapterCapability(context, requirement)` — in actions. Throws an
-  `ActionError`, and returns the chapter row so the handler can't operate
-  cross-tenant. `defineChapterUpdateAction` calls it for the floor and again
-  for each capability the submission's changes earned.
-- `hasChapterAccess(roles, chapterId)` — a different question: "is this person
-  in this chapter at all", for members-only pages and stored media (see
-  [architecture.md](architecture.md#media)), not "may they do this".
-- `hasChapterAdmin(roles, chapterId)` — whether a reader has a `/settings` page
-  on a chapter: any one of `CHAPTER_ADMIN_CAPABILITIES`. The page and its link
-  in the chapter's header both ask it, so the header can't offer a page that
-  refuses.
-
-The first global admin cannot be created through the UI (there'd be nobody to
-grant it), so the bootstrap workflow seeds one. See
-[environments.md](environments.md).
 
 ## Framing and headers
 

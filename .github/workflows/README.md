@@ -4,27 +4,17 @@ Every project's workflows live here, because GitHub reads them from the
 repository root only. Each carries its project's name, acts only on that
 project's paths, and documents itself in the project's own docs.
 
-| Prefix                    | Project                                       | Documented in                                              |
-| ------------------------- | --------------------------------------------- | ---------------------------------------------------------- |
-| `chapters-`, `_chapters-` | [apps/chapters](../../apps/chapters/)         | [docs/workflows.md](../../apps/chapters/docs/workflows.md) |
-| `website-`, `_website-`   | [apps/website](../../apps/website/)           | [README.md](../../apps/website/README.md#ci-and-previews)  |
-| `wiki-`, `_wiki-`         | [apps/wiki](../../apps/wiki/)                 | [README.md](../../apps/wiki/README.md#ci-and-deploys)      |
-| `skins-`                  | [packages/skins](../../packages/skins/)       | [README.md](../../packages/skins/README.md)                |
-| `astro-`                  | [packages/astro](../../packages/astro/)       | [README.md](../../packages/astro/README.md)                |
-| `accounts-`               | [packages/accounts](../../packages/accounts/) | [README.md](../../packages/accounts/README.md)             |
-| `database-`, `_database-` | [packages/database](../../packages/database/) | [README.md](../../packages/database/README.md)             |
-| `workflows-`              | [.github](../)                                | [below](#pull-request-checks)                              |
-| none                      | every project, per environment                | below                                                      |
-
-The workflows that act on a whole environment are the exception to one set per
-project, and carry no prefix: `deploy-staging.yml`, `deploy-production.yml`,
-`bootstrap-environment.yml` and `reset-preview-data.yml`. Each does the shared
-database's part first, then each project's, in one run under one concurrency
-group, because the schema must be in place before any project's code or data
-that needs it. A project's own `_<project>-*.yml` does only that project's
-part, and the database's `_database-*.yml` only the database's. The wiki reads
-nothing of the shared database, so it deploys from its own
-`wiki-deploy-staging.yml` and `wiki-deploy-production.yml` instead.
+| Prefix                    | Project                                       | Documented in                                                              |
+| ------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
+| `chapters-`, `_chapters-` | [apps/chapters](../../apps/chapters/)         | [docs/environments.md](../../apps/chapters/docs/environments.md#workflows) |
+| `website-`, `_website-`   | [apps/website](../../apps/website/)           | [README.md](../../apps/website/README.md#ci-and-previews)                  |
+| `wiki-`, `_wiki-`         | [apps/wiki](../../apps/wiki/)                 | [README.md](../../apps/wiki/README.md#ci-and-deploys)                      |
+| `skins-`                  | [packages/skins](../../packages/skins/)       | [README.md](../../packages/skins/README.md)                                |
+| `astro-`                  | [packages/astro](../../packages/astro/)       | [README.md](../../packages/astro/README.md)                                |
+| `accounts-`               | [packages/accounts](../../packages/accounts/) | [README.md](../../packages/accounts/README.md)                             |
+| `database-`, `_database-` | [packages/database](../../packages/database/) | [README.md](../../packages/database/README.md)                             |
+| `workflows-`              | [.github](../)                                | [below](#pull-request-checks)                                              |
+| none                      | every project, per environment                | [below](#per-environment)                                                  |
 
 A leading underscore marks a reusable workflow, called with `uses:` and never
 triggered on its own.
@@ -34,7 +24,50 @@ A step more than one project's workflows take is a composite action in
 `database-backups` bucket, for the D1 deploys and the wiki's alike.
 
 Push-triggered deploys have no required checks to block, so they filter their
-trigger by path directly; pull request workflows can't (below).
+trigger by path directly; pull request workflows can't
+([below](#pull-request-checks)).
+
+## Per environment
+
+The workflows that act on a whole environment are the exception to one set per
+project, and carry no prefix:
+
+| File                        | Trigger                  | What it does                                                                               |
+| --------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `deploy-staging.yml`        | push to `main`           | Validates, migrates the shared database, then deploys chapters and the website to staging. |
+| `deploy-production.yml`     | push to `env/production` | The same for production, backing the database up before migrating it.                      |
+| `bootstrap-environment.yml` | manual                   | Adds whatever an environment lacks: the database, then each project; safe to re-run.       |
+| `reset-preview-data.yml`    | manual                   | Drops and re-migrates the shared preview database, then reseeds each project's fixtures.   |
+
+Each does the shared database's part first, then each project's, in one run
+under one concurrency group, because the schema must be in place before any
+project's code or data that needs it. A project's own `_<project>-*.yml` does
+only that project's part, and the database's `_database-*.yml` only the
+database's. The wiki reads nothing of the shared database, so it deploys from
+its own `wiki-deploy-staging.yml` and `wiki-deploy-production.yml` instead.
+The database's side of them, and restoring it, is
+[packages/database/README.md](../../packages/database/README.md).
+
+Promotion is a fast-forward: merge `main` into `env/production` (or open a PR
+between them) and the production deploy runs off that push.
+
+### Ordering inside a deploy
+
+The database deploys first, and the projects after it, in one run holding one
+`deploy-<environment>` group;
+[packages/database/README.md](../../packages/database/README.md#deploying)
+says why, and what it means for writing a migration. Deploys to one
+environment are serialised rather than cancelled: a run killed between the
+migrations and the deploys after them would leave a migrated database in front
+of the previous Workers.
+
+### Bootstrap only ever adds
+
+`bootstrap-environment.yml` adds whatever of an environment is missing and
+modifies nothing that exists; see
+[packages/database/README.md](../../packages/database/README.md#bootstrapping-an-environment).
+Each project's part runs once the database's has, and a run that dies partway
+is finished by running it again.
 
 ## Pull request checks
 

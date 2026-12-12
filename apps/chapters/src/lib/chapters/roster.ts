@@ -12,12 +12,12 @@ import type { UserRoleRow, UserRow } from "@sortitionusa/accounts/db/types";
  * never named — "and three more", "+3" — so the roster stays honest about
  * the chapter's size without saying who chose not to be listed.
  *
- * Only what personOf gives is kept, never the row: the rows carry addresses.
- * `label` is what a screen reader says for each — their name, or that they
- * have none — since the portrait itself is hidden from it.
+ * Only what personOf gives is kept, and the account's id, never the row: the
+ * rows carry addresses. `label` is what a screen reader says for each — their
+ * name, or that they have none — since the portrait itself is hidden from it.
  */
 export interface Roster {
-  shown: (ReturnType<typeof personOf> & { label: string })[];
+  shown: (ReturnType<typeof personOf> & { id: string; label: string })[];
   hidden: number;
 }
 
@@ -34,6 +34,16 @@ export async function readRoster(db: D1Database, roles: UserRoleRow[], chapterId
   return describeRoster(await listChapterMembers(db, chapterId));
 }
 
+/**
+ * The roster less the members a page has already named — its co-chairs, named
+ * before "and 2 more" — whether it showed them or only counted them.
+ */
+export function rosterBeyond(roster: Roster, named: ReadonlySet<string>): Roster {
+  const shown = roster.shown.filter((member) => !named.has(member.id));
+  const left = Math.max(0, rosterSize(roster) - named.size);
+  return { shown, hidden: Math.max(0, left - shown.length) };
+}
+
 /** How many members a roster stands for, shown or not. */
 export function rosterSize({ shown, hidden }: Roster): number {
   return shown.length + hidden;
@@ -43,7 +53,7 @@ export function describeRoster(members: UserRow[]): Roster {
   const listed = members.filter((member) => member.show_on_about === 1);
   const shown = listed.map((member) => {
     const person = personOf(member);
-    return { ...person, label: person.name ?? UNNAMED_MEMBER_LABEL };
+    return { ...person, id: member.id, label: person.name ?? UNNAMED_MEMBER_LABEL };
   });
   return { shown, hidden: members.length - listed.length };
 }

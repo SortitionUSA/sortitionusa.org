@@ -10,7 +10,8 @@ import { TOKENS } from "@sortitionusa/astro/skins/tokens";
 import { getUsersByIds } from "@sortitionusa/accounts/db/users";
 import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
 import { showsMembers } from "@sortitionusa/accounts/chapters/memberVisibility";
-import { hiddenMembersPhrase, readRoster, rosterSize } from "../lib/chapters/roster";
+import { hiddenMembersPhrase, readRoster, rosterBeyond, rosterSize } from "../lib/chapters/roster";
+import { displayNameOf } from "@sortitionusa/accounts/accounts/profile";
 import { cochairUserIds, describeCochairs, othersPhrase } from "@sortitionusa/accounts/chapters/cochairs";
 import { DEFAULT_CHAPTER_LEVEL, getChapterLevel } from "@sortitionusa/accounts/chapters/levels";
 import {
@@ -50,11 +51,18 @@ const joinable = chapter.accepting_members === 1 && !belongs;
 const sponsor = sponsorHref(origins.website(), chapter);
 // Asked as the header asks it before offering the Members page.
 const seesMembers = can(roles, "chapter.roster.view", { chapterId: chapter.id });
-// The members, as a stack of their portraits (names only for screen readers), ending in one more
-// counting anyone not shown, "+3"; shown once the chapter has enough of them (showsMembers).
+// Once the chapter has enough members to show (showsMembers), one line: its co-chairs by name,
+// then the rest of its members, "and 2 more", as a stack of their portraits (names only for screen
+// readers) ending in one counting anyone not shown, "+3". Until then, its co-chairs alone.
 const membersShown = rosterSize(roster) > 0 && showsMembers(rosterSize(roster), env.DEPLOYMENT);
-const hiddenPhrase = hiddenMembersPhrase(roster, "stack");
-const spokenHiddenPhrase = hiddenMembersPhrase(roster, "list");
+const namedCochairIds = new Set(
+  [...cochairUsers].filter(([, user]) => displayNameOf(user)).map(([id]) => id),
+);
+const others = rosterBeyond(roster, namedCochairIds);
+const otherCount = rosterSize(others);
+const cochairRole = cochairCount === 1 ? "chair" : "co-chair";
+const hiddenPhrase = hiddenMembersPhrase(others, "stack");
+const spokenHiddenPhrase = hiddenMembersPhrase(others, "list");
 
 // Google's frame can't be transparent, so it takes the ground of the band it sits in.
 const agendaUrl = chapter.google_calendar_id
@@ -103,33 +111,37 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
     }
     {
       (cochairCount > 0 || membersShown) && (
-        <dl class="chapter-facts">
-          {cochairCount > 0 && (
+        <div class="chapter-people">
+          {membersShown ? (
             <Fragment>
-              <dt>{cochairCount === 1 ? "Chair" : "Co-chairs"}:</dt>
-              <dd>
-                {cochairs.named.map(({ name, photo }, index) => (
-                  <>
-                    {index > 0 && ", "}
-                    <Person name={name} photo={photo} label={name} size="small" />
-                  </>
-                ))}
-                {cochairs.others > 0 && ` ${othersPhrase(cochairs.others)}`}
-              </dd>
-            </Fragment>
-          )}
-          {membersShown && (
-            <Fragment>
-              <dt>Sortition USA {seesMembers ? <Link href="/members">members</Link> : "members"}:</dt>
-              <dd>
+              <strong>Sortition USA {seesMembers ? <Link href="/members">members</Link> : "members"}:</strong>
+              {cochairs.named.map(({ name, photo }, index) => (
+                <span>
+                  <Person name={name} photo={photo} label={name} size="small" /> ({cochairRole})
+                  {(index < cochairs.named.length - 1 || otherCount > 0) && ","}
+                </span>
+              ))}
+              {cochairs.named.length > 0 && otherCount > 0 && <span>and {otherCount} more</span>}
+              {(others.shown.length > 0 || cochairs.named.length === 0) && (
                 <PortraitStack
-                  people={roster.shown}
+                  people={others.shown}
                   more={hiddenPhrase ? { text: hiddenPhrase, label: spokenHiddenPhrase } : null}
                 />
-              </dd>
+              )}
+            </Fragment>
+          ) : (
+            <Fragment>
+              <strong>{cochairCount === 1 ? "Chair" : "Co-chairs"}:</strong>
+              {cochairs.named.map(({ name, photo }, index) => (
+                <span>
+                  <Person name={name} photo={photo} label={name} size="small" />
+                  {index < cochairs.named.length - 1 && ","}
+                </span>
+              ))}
+              {cochairs.others > 0 && <span>{othersPhrase(cochairs.others)}</span>}
             </Fragment>
           )}
-        </dl>
+        </div>
       )
     }
     {chapter.description && <p class="chapter-text">{chapter.description}</p>}
@@ -198,20 +210,13 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
 </ChapterLayout>
 
 <style>
-  /* The labels end at one edge, whatever their length, and what each names starts after it. */
-  .chapter-facts {
-    display: grid;
-    grid-template-columns: max-content 1fr;
+  /* One line of people, wrapping between them rather than through a name and its portrait. */
+  .chapter-people {
+    display: flex;
+    margin-block-end: var(--space-4);
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2) var(--space-3);
-    margin: 0 0 var(--space-4);
-  }
-  .chapter-facts dt {
-    font-weight: var(--heading-weight);
-    text-align: end;
-  }
-  .chapter-facts dd {
-    margin: 0;
+    gap: var(--space-2);
   }
 
   .chapter-intro {

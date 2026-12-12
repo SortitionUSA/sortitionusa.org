@@ -219,14 +219,16 @@
     },
     "production": {
       "name": "chapters",
-      // The bare apex (sortitionusa.org) is intentionally excluded — it is
+      // On sortition.us for now, until the organization settles its domain;
+      // moving it signs everyone out, since sessions are the root domain's.
+      // The bare apex (sortition.us) is intentionally excluded — it is
       // the main website (apps/website) and must not be captured by
-      // this Worker. Each chapter subdomain plus accounts.sortitionusa.org
+      // this Worker. Each chapter subdomain plus accounts.sortition.us
       // still needs its own proxied DNS record before it resolves.
       "routes": [
         {
-          "pattern": "*.sortitionusa.org/*",
-          "zone_name": "sortitionusa.org",
+          "pattern": "*.sortition.us/*",
+          "zone_name": "sortition.us",
         },
       ],
       "d1_databases": [
@@ -245,15 +247,16 @@
       ],
       "vars": {
         "DEPLOYMENT": "production",
-        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
+        "RESEND_FROM_EMAIL": "no-reply@sortition.us",
         "RESEND_FROM_NAME": "Sortition USA",
-        "ROOT_DOMAIN": "sortitionusa.org",
+        "ROOT_DOMAIN": "sortition.us",
         "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
-        // The bare domain, where the website is meant to be, though until it
-        // takes it from the Squarespace site (apps/website's wrangler.jsonc,
-        // env.production, says how) these links reach Squarespace.
-        "WEBSITE_ORIGIN": "https://sortitionusa.org",
-        "WIKI_ORIGIN": "https://wiki.sortitionusa.org",
+        // The bare domain, where the website is.
+        "WEBSITE_ORIGIN": "https://sortition.us",
+        // No wiki in production yet (wiki-deploy-production.yml deploys only
+        // when run by hand), so no sign-in client for it: without
+        // WIKI_ORIGIN the accounts host offers the wiki nothing.
+        // "WIKI_ORIGIN": "https://wiki.sortition.us",
       },
     },
   },

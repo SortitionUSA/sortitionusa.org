@@ -16,7 +16,7 @@
 # A run that dies partway is recovered by running it again.
 #
 # What it deliberately does NOT do, because none of it has a CLI:
-#   * verify sortitionusa.org as a Resend sending domain and add DKIM/SPF
+#   * verify the root domain as a Resend sending domain and add DKIM/SPF
 #   * create the proxied DNS records for accounts.<root domain>, each chapter
 #     subdomain, and on staging and production the bare domain the website serves (the Worker
 #     *routes* are in each wrangler.jsonc and are deployed, but a hostname
@@ -122,7 +122,7 @@ jobs:
     with:
       environment: ${{ inputs.environment }}
       create_only: true
-      url: ${{ fromJSON('{"staging":"https://sortitionusa.dev","production":"https://sortitionusa.org","preview":"https://website-preview.sortition-usa.workers.dev"}')[inputs.environment] }}
+      url: ${{ fromJSON('{"staging":"https://sortitionusa.dev","production":"https://sortition.us","preview":"https://website-preview.sortition-usa.workers.dev"}')[inputs.environment] }}
     secrets: inherit
 
   # Not on previews, whose website is on workers.dev. After chapters, whose

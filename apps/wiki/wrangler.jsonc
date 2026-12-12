@@ -48,9 +48,11 @@
     },
     "production": {
       "name": "wiki",
-      // More specific than chapters' `*.sortitionusa.org/*`, as staging's is
+      // Not deployed yet: wiki-deploy-production.yml runs only by hand. On
+      // sortition.us, as chapters' production is, for when it is.
+      // More specific than chapters' `*.sortition.us/*`, as staging's is
       // than chapters-staging's. Needs a proxied DNS record for the host.
-      "routes": [{ "pattern": "wiki.sortitionusa.org/*", "zone_name": "sortitionusa.org" }],
+      "routes": [{ "pattern": "wiki.sortition.us/*", "zone_name": "sortition.us" }],
       "containers": [
         {
           "class_name": "Wiki",
@@ -68,11 +70,11 @@
         // Up for a day after its last request, so editors don't wait for a
         // cold start; it sleeps only on a day with no visitors at all.
         "WIKI_SLEEP_AFTER": "24h",
-        "WIKI_SERVER": "https://wiki.sortitionusa.org",
-        "WIKI_OIDC_ISSUER": "https://accounts.sortitionusa.org",
-        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
+        "WIKI_SERVER": "https://wiki.sortition.us",
+        "WIKI_OIDC_ISSUER": "https://accounts.sortition.us",
+        "RESEND_FROM_EMAIL": "no-reply@sortition.us",
         // chapters' too, for its links to the main website.
-        "WEBSITE_ORIGIN": "https://sortitionusa.org",
+        "WEBSITE_ORIGIN": "https://sortition.us",
       },
     },
   },

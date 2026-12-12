@@ -3,7 +3,7 @@
 Sortition USA's wiki: MediaWiki 1.43 (the long-term-support release), in a
 [Cloudflare Container](https://developers.cloudflare.com/containers/) behind a
 small Worker, with its database on MariaDB Cloud. Staging is at
-`wiki.sortitionusa.dev` and production at `wiki.sortitionusa.org`.
+`wiki.sortitionusa.dev`. Production, at `wiki.sortition.us`, isn't deployed yet.
 
 Needs Docker, and Node 26.8.1 (see `.nvmrc`) for the Worker. Run commands from
 this directory.
@@ -176,8 +176,12 @@ root's `.dockerignore` or a `wiki-` workflow. There is no
 preview: it would need a database of its own.
 
 `wiki-deploy-staging.yml` deploys staging on every push to `main` that touches
-the same paths, and `wiki-deploy-production.yml` production on every push to
-`env/production`, each after the same checks. Both run
+the same paths, after the same checks. `wiki-deploy-production.yml` deploys
+production only when run by hand for now, while production has no wiki: its
+push trigger on `env/production` is commented out, as is `WIKI_ORIGIN` in
+chapters' and the website's production vars, and production is named in the
+website's `WITHOUT_WIKI` (`build-vars.mjs`). All four come back together once
+production's wiki is set up. Both run
 `_wiki-deploy.yml`: it backs the database up, then `wrangler deploy` builds
 the image on the runner, pushes it to Cloudflare's registry and rolls the
 container out. The wiki isn't part of `deploy-staging.yml` or
@@ -220,7 +224,7 @@ Once per environment, staging or production, before its first deploy.
    Containers:Edit, and Workers R2 Storage:Edit for the backups, beside the
    account's `CLOUDFLARE_ACCOUNT_ID` variable.
 3. **DNS.** A proxied record for the wiki's host (`wiki.sortitionusa.dev`,
-   `wiki.sortitionusa.org`). The route in `wrangler.jsonc` catches it before
+   `wiki.sortition.us`). The route in `wrangler.jsonc` catches it before
    chapters' wildcard does.
 4. **The database.** A MariaDB Cloud server comes with an admin login and no
    database, so the wiki's is made by hand: a database, and a user with

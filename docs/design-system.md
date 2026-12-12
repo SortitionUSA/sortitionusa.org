@@ -74,7 +74,7 @@ page, headings, links, `.button`, `.eyebrow` — over those names, in
 specificity. A site adds its layout and components after it.
 
 A link that leaves Sortition USA's own sites — anything but
-`sortitionusa.org`, `sortitionusa.dev`, `localhost` and their subdomains —
+`sortitionusa.org`, `sortition.us`, `sortitionusa.dev`, `localhost` and their subdomains —
 carries an arrow after its text, drawn from the `link` tokens. Buttons go
 without, and so does a link with the `no-external-mark` class: give it to
 any link without words, such as an icon.

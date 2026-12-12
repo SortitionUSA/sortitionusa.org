@@ -31,7 +31,7 @@ const config = parse(readFileSync(join(projectRoot, "wrangler.jsonc"), "utf8")) 
 describe("the preview machinery cannot reach another environment", () => {
   it("parsed the config it is about to make claims about", () => {
     expect(Object.keys(config.env ?? {}).sort()).toEqual(["preview", "production", "staging"]);
-    expect(config.env?.production?.vars?.ROOT_DOMAIN).toBe("sortitionusa.org");
+    expect(config.env?.production?.vars?.ROOT_DOMAIN).toBe("sortition.us");
   });
 
   it("answers in a preview as the one hostname the router sends it", () => {

@@ -8,7 +8,7 @@
  * where operator-supplied HTML went to the page verbatim.
  *
  * The node set mirrors prosemirror-schema-basic/list closely enough that the
- * admin editor can use it directly (see src/pages/admin/design.astro).
+ * admin editor can use it directly.
  *
  * Nesting depth is bounded by the type definitions themselves — lists hold
  * list items, which hold paragraphs, and no construct recurses — so a

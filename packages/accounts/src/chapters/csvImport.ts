@@ -1,7 +1,7 @@
 import { CHAPTER_LEVELS } from "./levels";
-import { MAX_COCHAIR_NAME_LENGTH, MAX_GOAL_LENGTH } from "./cochairs";
+import { MAX_COCHAIR_NAME_LENGTH } from "./cochairs";
 import { MAX_LINK_LABEL_LENGTH, normalizeLinkUrl, type ChapterLink, type ChapterLinkKind } from "./links";
-import { stateName, US_STATE_CODES } from "./states";
+import { stateName, stateTimezone, US_STATE_CODES } from "./states";
 
 /**
  * Reading the state chapters out of the spreadsheet the organization kept
@@ -10,10 +10,10 @@ import { stateName, US_STATE_CODES } from "./states";
  *
  * One row is one state chapter. The columns are the spreadsheet's own:
  *
- *   state_code, state_name, goal, cochairs, platform, platform_url, chapter_level
+ *   state_code, state_name, cochairs, platform, platform_url, chapter_level
  *
  * Only `state_code` is required. Columns are found by header, so their order
- * doesn't matter, and any others (the sheet's `Sponsored`) are ignored. A file
+ * doesn't matter, and any others (the sheet's `goal` and `Sponsored`) are ignored. A file
  * saved from a spreadsheet as tab-separated reads the same as a CSV.
  *
  * Everything here is pure, so what a file turns into is tested without a
@@ -28,7 +28,6 @@ export interface ImportedChapter {
   /** A state chapter is called by its state: the sheet's state_name, or the state's own. */
   displayName: string;
   stateCode: string;
-  goal: string;
   /** A level key from CHAPTER_LEVELS. */
   level: string;
   /** At most two, the database's two co-chair slots. */
@@ -36,7 +35,7 @@ export interface ImportedChapter {
   /**
    * How to join the chapter. Always members-only: the sheet's links are group
    * invites and sign-up forms, and publishing an invite can't be taken back.
-   * An admin can make one public from the chapter's Design form.
+   * An admin can make one public from the chapter's admin page.
    */
   link: ChapterLink | null;
   timezone: string;
@@ -52,7 +51,6 @@ export const MAX_IMPORT_BYTES = 200_000;
 export const IMPORT_COLUMNS = [
   "state_code",
   "state_name",
-  "goal",
   "cochairs",
   "platform",
   "platform_url",
@@ -151,22 +149,6 @@ function linkKind(url: URL): ChapterLinkKind {
   return "custom";
 }
 
-/**
- * Each state's clock, for the chapter's events. A state split across two zones
- * gets the one most of its people live in; an admin can change it.
- */
-const STATE_TIMEZONES: Record<string, string> = {
-  ...Object.fromEntries("CA NV OR WA".split(" ").map((code) => [code, "America/Los_Angeles"])),
-  ...Object.fromEntries("CO ID MT NM UT WY".split(" ").map((code) => [code, "America/Denver"])),
-  ...Object.fromEntries(
-    "AL AR IA IL KS LA MN MO MS ND NE OK SD TN TX WI".split(" ").map((code) => [code, "America/Chicago"]),
-  ),
-  AZ: "America/Phoenix",
-  AK: "America/Anchorage",
-  HI: "Pacific/Honolulu",
-};
-const EASTERN = "America/New_York";
-
 export function parseChapterCsv(text: string): CsvImport {
   const [header, ...rows] = parseDelimited(text);
   if (!header) return { ok: false, errors: ["The file is empty."] };
@@ -205,12 +187,6 @@ export function parseChapterCsv(text: string): CsvImport {
       return;
     }
 
-    const goal = cell(cells, "goal");
-    if (goal.length > MAX_GOAL_LENGTH) {
-      errors.push(`Row ${line}: the goal is longer than ${MAX_GOAL_LENGTH} characters.`);
-      return;
-    }
-
     const named = parseCochairs(cell(cells, "cochairs"));
     if (named.some((name) => name.length > MAX_COCHAIR_NAME_LENGTH)) {
       errors.push(`Row ${line}: a co-chair's name is longer than ${MAX_COCHAIR_NAME_LENGTH} characters.`);
@@ -240,11 +216,10 @@ export function parseChapterCsv(text: string): CsvImport {
       slug: stateCode.toLowerCase(),
       displayName: cell(cells, "state_name") || stateName(stateCode)!,
       stateCode,
-      goal,
       level,
       cochairs: named.slice(0, 2),
       link,
-      timezone: STATE_TIMEZONES[stateCode] ?? EASTERN,
+      timezone: stateTimezone(stateCode),
     });
   });
 

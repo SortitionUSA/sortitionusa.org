@@ -2,12 +2,14 @@ import { env } from "cloudflare:workers";
 import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
 import { getUserRoles } from "@sortitionusa/accounts/db/roles";
+import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
+import { DEV_VIEW_AS_COOKIE, DEV_VIEWER_EMAIL, readDevView, viewAs } from "./lib/auth/devViewAs";
 import { loadSession } from "@sortitionusa/accounts/auth/session";
 import { isServableHost, resolveTenant, tenantSlug } from "./lib/tenant/resolve";
 import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import { alignmentRedirect } from "@sortitionusa/accounts/auth/alignment";
 import { originsFor, tenantCspSource } from "./lib/tenant/urls";
-import { isNonPageRequest, requiresChapterAccess } from "./lib/chapters/publicPages";
+import { isNonPageRequest, movedTo, requiresChapterAccess } from "./lib/chapters/publicPages";
 import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 import { withSecurityHeaders } from "@sortitionusa/accounts/http/securityHeaders";
 
@@ -134,6 +136,9 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     return next();
   }
 
+  const moved = movedTo(url.pathname);
+  if (moved) return context.redirect(moved, 301);
+
   // Bring this chapter into step with the accounts host if anything has
   // happened there since it last looked — see packages/accounts'
   // auth/alignment.ts.
@@ -141,12 +146,21 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     const location = alignmentRedirect({
       cookies,
       hasSession: locals.user !== null,
-      admin: url.pathname.startsWith("/admin"),
+      admin: url.pathname.startsWith("/settings"),
       accountsOrigin: locals.origins.global(),
       destination: { chapter: tenant.chapter.slug },
       returnTo: `${url.pathname}${url.search}`,
     });
     if (location) return context.redirect(location, 302);
+  }
+
+  // Local development only: see the chapter as the testing banner's switcher picked
+  // (lib/auth/devViewAs.ts). After alignment, which must see the real session.
+  const devView = env.DEPLOYMENT === "local" ? readDevView(cookies.get(DEV_VIEW_AS_COOKIE)?.value) : null;
+  if (devView) {
+    const viewer =
+      locals.user ?? (devView === "logged-out" ? null : await findOrCreateUser(db, DEV_VIEWER_EMAIL));
+    Object.assign(locals, viewAs(devView, viewer, tenant.chapter.id));
   }
 
   // Default-deny: on a members-only chapter every page is closed to a
@@ -173,6 +187,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const response = await route(context, next);
   return withSecurityHeaders(response, {
     formAction: tenantSource,
+    // Logging in to a chapter shows its logo, which only its own host serves.
+    images: context.locals.tenant?.kind === "global" ? tenantSource : undefined,
     frame: "https://calendar.google.com",
   });
 });

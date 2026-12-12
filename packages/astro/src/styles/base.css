@@ -48,10 +48,11 @@
 
   /* A link that leaves Sortition USA's own sites carries an arrow. Matched here rather than in
      Link.astro so plain links the rich-text renderer emits get it too. Our sites are
-     sortitionusa.org, production's sortition.us for now, staging's sortitionusa.dev and local
-     dev's localhost, each with its subdomains. A button, or a link marked .no-external-mark (an icon-only one, say), goes
-     without: the arrow belongs after words. Inline-block keeps the link's underline off it, and
-     the empty alternative text keeps screen readers from reading it out. */
+     sortitionusa.org, production's sortition.us for now, staging's sortitionusa.dev, previews'
+     sortitionusa-previews.dev and local dev's localhost, each with its subdomains, so only a link
+     to another apex is marked. A button, or a link marked .no-external-mark (an icon-only one,
+     say), goes without: the arrow belongs after words. Inline-block keeps the link's underline
+     off it, and the empty alternative text keeps screen readers from reading it out. */
   a[href^="http"]:not(
       [href^="https://sortitionusa.org"],
       [href*=".sortitionusa.org"],
@@ -59,6 +60,8 @@
       [href*=".sortition.us"],
       [href^="https://sortitionusa.dev"],
       [href*=".sortitionusa.dev"],
+      [href^="https://sortitionusa-previews.dev"],
+      [href*=".sortitionusa-previews.dev"],
       [href^="http://localhost"],
       [href*=".localhost"],
       .button,
@@ -141,6 +144,13 @@
   .icon-button svg {
     width: var(--control-icon-size);
     height: var(--control-icon-size);
+  }
+
+  /* A checkbox large enough to see and hit, where browsers draw one about 13px square. */
+  input[type="checkbox"] {
+    flex: none;
+    width: var(--control-check-size);
+    height: var(--control-check-size);
   }
 
   /* A row of buttons; centered, or at the end of the line for a form's, as a confirmation's

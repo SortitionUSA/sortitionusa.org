@@ -20,7 +20,7 @@ export interface PublicNames {
  * Returns null rather than falling back to the email: the whole point of
  * storing a separate name is that the address stays out of anything a
  * visitor can see. Callers decide what absence means — the home page skips
- * the co-chair, the Design form warns the admin.
+ * the co-chair, the members' page says they have none.
  */
 export function displayNameOf(user: PublicNames | undefined): string | null {
   const name = user?.display_name.trim() || user?.person_name?.trim();
@@ -82,14 +82,22 @@ export const UNNAMED_MEMBER_LABEL = "No name";
 /**
  * How to label a member to a reader who may not be entitled to the address.
  *
- * `withEmail` is the caller's `chapter.emails.view` answer. The Design form is
- * reached with `chapter.content.edit`, which an editor holds, so labelling its
- * co-chair options with adminLabelFor handed every editor the address of
- * everyone holding any role in the chapter. Passing the capability in rather
- * than reading roles here keeps this a pure function of what the caller may
- * see, and keeps the check next to the authorized chapter it is scoped to.
+ * `withEmail` is the caller's `chapter.emails.view` answer, passed in so that
+ * the check stays next to the authorized chapter it is scoped to.
  */
 export function memberLabel(user: PublicNames & { email: string }, opts: { withEmail: boolean }): string {
   if (opts.withEmail) return adminLabelFor(user);
   return displayNameOf(user) ?? UNNAMED_MEMBER_LABEL;
+}
+
+/**
+ * The longest bio accepted: a few sentences, enough to say who someone is
+ * beside their name on the leadership page, not an essay.
+ */
+export const MAX_BIO_LENGTH = 600;
+
+/** A bio as a form sent it: trimmed, and cut to length by code point, as cleanNamePart cuts. */
+export function cleanBio(value: unknown): string {
+  const chars = Array.from((typeof value === "string" ? value : "").trim());
+  return chars.slice(0, MAX_BIO_LENGTH).join("").trim();
 }

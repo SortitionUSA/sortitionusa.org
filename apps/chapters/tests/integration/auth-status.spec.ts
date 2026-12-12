@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { seedUser } from "../helpers/seed";
+import { seedRole, seedUser } from "../helpers/seed";
+import { getUserRoles } from "@sortitionusa/accounts/db/roles";
 import { fakeContext } from "../helpers/fakeContext";
 import { GET as statusRoute } from "../../src/pages/api/auth/status";
 
@@ -12,7 +13,7 @@ function statusRequest(origin?: string): Request {
 
 interface Answer {
   signedIn: boolean;
-  account?: { email: string; name: string | null; photo: string | null };
+  account?: { email: string; name: string | null; photo: string | null; globalAdmin: boolean };
 }
 
 async function answer(res: Response): Promise<Answer> {
@@ -38,8 +39,41 @@ describe("the accounts host tells the website whether a browser is signed in", (
 
     expect(await answer(res)).toEqual({
       signedIn: true,
-      account: { email: "status-member@example.com", name: null, photo: null },
+      account: { email: "status-member@example.com", name: null, photo: null, globalAdmin: false },
     });
+  });
+
+  it("says whether they are a global admin, for the menu's link to the admin area", async () => {
+    const user = await seedUser(env.DB, "status-global@example.com");
+    await seedRole(env.DB, user.id, null, "admin");
+
+    const res = await statusRoute(
+      fakeContext({
+        request: statusRequest(env.WEBSITE_ORIGIN),
+        tenant: { kind: "global" },
+        user,
+        roles: await getUserRoles(env.DB, user.id),
+      }) as never,
+    );
+
+    expect((await answer(res)).account?.globalAdmin).toBe(true);
+  });
+
+  it("names a photo where the website serves it", async () => {
+    const user = await seedUser(env.DB, "status-photo@example.com");
+    for (const [photo_key, photo] of [
+      ["users/a1b2.webp", "/photos/users/a1b2.webp"],
+      ["people/dana-ruiz.png", "/people/dana-ruiz.png"],
+    ] as const) {
+      const res = await statusRoute(
+        fakeContext({
+          request: statusRequest(env.WEBSITE_ORIGIN),
+          tenant: { kind: "global" },
+          user: { ...user, photo_key },
+        }) as never,
+      );
+      expect((await answer(res)).account?.photo).toBe(photo);
+    }
   });
 
   it("lets the website read the answer with the cookie, and no one else", async () => {

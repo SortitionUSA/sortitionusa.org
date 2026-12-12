@@ -110,8 +110,8 @@ login's groups are made exactly what chapters says:
 
 Both of those belong to chapters' global admins today. A login also says which
 chapters' sections someone may edit (`wiki_chapters`, from
-`chapter.wiki.edit`, which chapter admins hold), for when the wiki has chapter
-sections; until then a chapter admin can sign in and edit nothing.
+`chapter.wiki.edit`, which chapter admins and editors hold), for when the wiki
+has chapter sections; until then they can sign in and edit nothing.
 
 A login's groups are synced as it signs in. When chapters takes something
 away, it ends the person's wiki sessions through back-channel logout: it POSTs

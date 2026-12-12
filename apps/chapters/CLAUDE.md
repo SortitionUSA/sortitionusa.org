@@ -182,8 +182,9 @@ file types come from magic bytes, not filenames.
 
 **`ENABLE_DEV_TENANT_HEADER` gates the dev-only hooks** (`X-Dev-Chapter-Slug`,
 `/api/test/last-token`, magic-link token capture). It must never appear in
-`wrangler.jsonc` for any deployed environment. The one hook outside it is
-printing a sign-in link instead of emailing it, gated on `DEPLOYMENT` being
+`wrangler.jsonc` for any deployed environment. The hooks outside it are
+printing a sign-in link instead of emailing it, and the one-click logins of
+`src/pages/api/dev/` (docs/auth.md), gated on `DEPLOYMENT` being
 `local`, which only the top level of `wrangler.jsonc`, the one nothing
 deploys, may say (docs/auth.md, "Development and test hooks").
 
@@ -195,9 +196,9 @@ deploys, may say (docs/auth.md, "Development and test hooks").
 | A row shape             | `packages/accounts/src/db/types.ts`, mirroring the `CHECK` constraint             |
 | A write path            | `src/actions/`, per-field capabilities in the `changes` callback                  |
 | A new permission        | `packages/accounts/src/rbac/capabilities.ts`, a role that holds it, the checks    |
-| A chapter setting       | A column, `ChapterDesignUpdate`, the action, the Design form                      |
+| A chapter setting       | A column, `ChapterDesignUpdate`, `designChanges`, its section of `/settings`      |
 | Domain logic            | `src/lib/<area>/`, or `packages/accounts` if the website needs it too             |
-| A chapter page          | `src/pages/` + `CHAPTER_NAV` in `src/lib/chapters/publicPages.ts`                 |
+| A chapter page          | `src/pages/`, linked from `src/theme/components/SiteHeader.astro`                 |
 | A calendar feed         | `src/lib/events/icsFeed.ts` — one VEVENT per event, carrying its RRULE            |
 | A global admin page     | apps/website's `src/pages/admin/`, guarded by its `refuseUnless`                  |
 | An accounts host page   | `src/pages/global/` + `GLOBAL_PAGE_PATHS` in `src/middleware.ts`                  |

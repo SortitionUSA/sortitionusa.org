@@ -2,6 +2,7 @@
 // here and baked into the bundle as import.meta.env.<NAME>, because the environment is
 // chosen at build time (CLOUDFLARE_ENV) and the pages reading them are built ahead.
 import { readFileSync } from "node:fs";
+import process from "node:process";
 import { URL } from "node:url";
 import { parse } from "jsonc-parser";
 import { EMAIL_ADDRESS } from "./src/lib/emailAddress.mjs";
@@ -12,9 +13,11 @@ function buildVar(environment, name) {
   return vars?.[name];
 }
 
-// Where a chapter's own site is: a URL with `{slug}` in place of the chapter's.
+// Where a chapter's own site is: a URL with `{slug}` in place of the chapter's. A CHAPTER_ORIGIN
+// in the build's own environment wins, for a build served where wrangler.jsonc doesn't say:
+// apps/chapters' end-to-end suite, whose chapters are on its test domain.
 export function chapterOrigin(environment) {
-  const origin = buildVar(environment, "CHAPTER_ORIGIN");
+  const origin = process.env.CHAPTER_ORIGIN ?? buildVar(environment, "CHAPTER_ORIGIN");
   if (!origin?.includes("{slug}")) {
     throw new Error(
       `wrangler.jsonc gives ${environment ?? "the local environment"} no CHAPTER_ORIGIN with {slug} in it`,

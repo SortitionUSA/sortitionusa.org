@@ -35,7 +35,9 @@
   const root = document.documentElement;
   root.dataset.skin = skin;
   document.getElementById("skin-css").href = `${base}${own ? own.base : skin}/skin.css`;
-  document.getElementById("skin-icon").href = own ? own.favicon : `${base}${skin}/favicon.svg`;
+  // A page with a favicon of its own has no skin's to replace.
+  const icon = document.getElementById("skin-icon");
+  if (icon) icon.href = own ? own.favicon : `${base}${skin}/favicon.svg`;
   if (!own) return;
   for (const [name, value] of own.values) root.style.setProperty(name, value);
   const fonts = document.createElement("link");

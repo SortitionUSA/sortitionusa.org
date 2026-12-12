@@ -1,0 +1,51 @@
+---
+import "../theme/global.css";
+import Page from "@sortitionusa/astro/layouts/website/Page.astro";
+import Header from "@sortitionusa/astro/layouts/website/Header.astro";
+import Footer from "@sortitionusa/astro/layouts/website/Footer.astro";
+import { DEFAULT_SKIN } from "@sortitionusa/astro/skins/tokens";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import ChapterBrand from "../theme/components/ChapterBrand.astro";
+import { chapterDocumentProps, documentProps } from "./document";
+
+/**
+ * A page about someone's account — logging in, signing up, their details — in
+ * one narrow column: the header says only whose site it is, and the footer
+ * says nothing, so there is nowhere to go but through. That is the chapter's
+ * they came from or are on, if any, and otherwise Sortition USA's.
+ */
+interface Props {
+  title: string;
+  chapter?: ChapterRow | null;
+}
+
+const { title, chapter } = Astro.props;
+const { origins } = Astro.locals;
+// Logging in and signing up are on the accounts host, which has none of the chapter's media.
+const origin = chapter ? origins.chapter(chapter.slug) : "";
+---
+
+<Page {...chapter ? chapterDocumentProps(title, chapter, origin) : documentProps(title)}>
+  {
+    chapter ? (
+      <Header slot="header" skin={DEFAULT_SKIN}>
+        <ChapterBrand slot="brand" chapter={chapter} origin={origin} />
+      </Header>
+    ) : (
+      <Header slot="header" skin={DEFAULT_SKIN} home={`${origins.website()}/`} />
+    )
+  }
+  <div class="wide">
+    <div class="column">
+      <slot />
+    </div>
+  </div>
+  <Footer slot="footer" />
+</Page>
+
+<style>
+  .column {
+    max-width: var(--width-narrow);
+    margin-inline: auto;
+  }
+</style>

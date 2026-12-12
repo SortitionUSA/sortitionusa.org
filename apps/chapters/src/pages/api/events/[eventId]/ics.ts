@@ -55,7 +55,7 @@ export const GET: APIRoute = async ({ params, url, locals }) => {
 
   const location =
     event.location_type === "meeting_location"
-      ? `${tenant.chapter.display_name} meeting location — see ${url.origin}/location`
+      ? `${tenant.chapter.display_name} meeting location — see ${url.origin}/`
       : (event.location_text ?? "");
 
   const ics = buildIcsCalendar({

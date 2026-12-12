@@ -157,7 +157,7 @@ export function consumeAlignmentTicket(cookies: Cookies, presented: string | nul
 export interface AlignmentRequest {
   cookies: Cookies;
   hasSession: boolean;
-  /** Under /admin, where a session is re-checked hourly rather than daily. */
+  /** On a chapter's /settings, where a session is re-checked hourly rather than daily. */
   admin: boolean;
   /** The accounts host. */
   accountsOrigin: string;

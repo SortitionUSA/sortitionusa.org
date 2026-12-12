@@ -1,0 +1,92 @@
+---
+import EnvelopeDot from "../assets/dots/envelope.svg";
+import NewspaperDot from "../assets/dots/newspaper.svg";
+
+/**
+ * A form's opening heading and text, with a Lotty Dot holding what the form is about beside them:
+ * an envelope (Contact, Invite) or a newspaper (Subscribe). Once the form is `sent`, the text is
+ * the `thanks` slot's and the dot lets go of what it holds and says thank you; with reduced
+ * motion it goes straight to saying it.
+ *
+ * A page that sends its form from a script, without loading another page, dispatches
+ * `thanks-intro:thank` on the intro instead: the thanks, kept in a template until then, takes the
+ * text's place, and the dot says it the same way.
+ *
+ * Each drawing animates between its two poses itself, waiting for the page to begin its
+ * `<dot>-dot-go` animation; the bow is CSS, timed to the drawing's own animations.
+ */
+interface Props {
+  sent: boolean;
+  dot?: "envelope" | "newspaper";
+  /** `end` puts the dot at the far end of the line, as Contact and Invite have it. */
+  end?: boolean;
+}
+
+const { sent, dot = "envelope", end = true } = Astro.props;
+const Dot = dot === "newspaper" ? NewspaperDot : EnvelopeDot;
+---
+
+<div class:list={["lotty-intro thanks-intro", { end, sent }]} data-dot={dot}>
+  <Dot />
+  <div class="thanks-intro-text">{sent ? <slot name="thanks" /> : <slot />}</div>
+  {
+    !sent && (
+      <template>
+        <slot name="thanks" />
+      </template>
+    )
+  }
+</div>
+
+<script>
+  function thank(intro: HTMLElement) {
+    intro.classList.add("sent");
+    const name = intro.dataset.dot;
+    const dot = intro.querySelector<SVGSVGElement>(`.${name}-dot`);
+    const go = dot?.querySelector<SVGAnimationElement>(`#${name}-dot-go`);
+    if (!dot || !go) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      go.beginElement();
+      dot.setCurrentTime(dot.getCurrentTime() + 10);
+    } else {
+      // A second's pause first, so the thanks reads before the dot moves.
+      setTimeout(() => {
+        go.beginElement();
+        dot.classList.add("going");
+      }, 1000);
+    }
+  }
+
+  for (const intro of document.querySelectorAll<HTMLElement>(".thanks-intro")) {
+    if (intro.classList.contains("sent")) thank(intro);
+    intro.addEventListener("thanks-intro:thank", () => {
+      const thanks = intro.querySelector("template");
+      if (thanks) intro.querySelector(".thanks-intro-text")?.replaceChildren(thanks.content.cloneNode(true));
+      thank(intro);
+    });
+  }
+</script>
+
+<style>
+  .thanks-intro :global(.lotty-dot) {
+    overflow: visible;
+  }
+  .thanks-intro :global(.lotty-dot.going .stand) {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: 3.2s ease-in-out both thanks-bow;
+  }
+  @keyframes thanks-bow {
+    0%,
+    45% {
+      transform: none;
+    }
+    65% {
+      transform: scaleY(0.9);
+    }
+    85%,
+    100% {
+      transform: none;
+    }
+  }
+</style>

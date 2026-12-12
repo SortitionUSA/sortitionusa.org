@@ -19,11 +19,13 @@ export const GET: APIRoute = async ({ params, locals }) => {
   const placement = classifyChapterMediaKey(chapter.slug, key);
   if (!placement) return new Response("Not found", { status: 404 });
 
-  // Only `content/` follows the chapter's visibility. A `members_only`
-  // chapter still needs to render its own login page to someone who has no
-  // session yet, so the identity assets under `public/` — logo, favicon, link
-  // preview — stay readable; see src/lib/r2/keys.ts for what belongs where.
-  const isPrivate = placement === "content" && chapter.visibility === "members_only";
+  // `members/` is always its members' alone, and `content/` follows the
+  // chapter's visibility. A `members_only` chapter still needs to render its
+  // own login page to someone who has no session yet, so the identity assets
+  // under `public/` — logo, favicon, link preview — stay readable; see
+  // src/lib/r2/keys.ts for what belongs where.
+  const isPrivate =
+    placement === "members" || (placement === "content" && chapter.visibility === "members_only");
   if (isPrivate && (!locals.user || !hasChapterAccess(locals.roles, chapter.id))) {
     return new Response("Not found", { status: 404 });
   }

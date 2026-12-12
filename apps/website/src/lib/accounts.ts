@@ -42,14 +42,6 @@ export function siblingCspSource(): string {
   return `${chapter.protocol}//*.${parent}`;
 }
 
-/**
- * A chapter's admin, by way of the accounts host, which holds the session a chapter's handoff is
- * minted from (apps/chapters' src/pages/api/handoff/[chapterId].ts).
- */
-export function manageHref(chapterId: string): string {
-  return `${accountsOrigin()}/api/handoff/${encodeURIComponent(chapterId)}`;
-}
-
 /** What <Person> draws for an account: its public name and photo, as this site serves it. */
 export function personOf(user: PublicNames & { photo_key: string | null }) {
   return { name: displayNameOf(user), photo: accountPhotoUrl(user.photo_key) };

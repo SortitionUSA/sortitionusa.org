@@ -1,9 +1,19 @@
 import { generateToken } from "../auth/tokens";
 import { deliverWithRetries, realDeliveryDeps, type DeliveryDeps } from "../http/retry";
 import { filterSignedInTo } from "../db/oidc";
-import { getUserRoles, removeFromChapterStatements, revokeRole } from "../db/roles";
-import type { UserRoleRow } from "../db/types";
-import type { Role } from "../db/types";
+import {
+  CHAPTER_POSITIONS,
+  getUserRoles,
+  removeFromChapterStatements,
+  revokeRole,
+  setPositionStatements,
+  type AssignablePosition,
+} from "../db/roles";
+import { getChapterById } from "../db/chapters";
+import { getUserById } from "../db/users";
+import { emailBlockKey } from "../accounts/blocks";
+import { cochairUserIds } from "../chapters/cochairs";
+import type { Role, UserRoleRow } from "../db/types";
 import { oidcClients, type OidcClient, type OidcClientEnv } from "./clients";
 import { signIdToken } from "./idToken";
 import { wikiGroupsReduced } from "./wikiAccess";
@@ -66,6 +76,37 @@ export async function removeFromChapterEndingSessions(
   const before = read!.results as UserRoleRow[];
   const after = before.filter((held) => held.chapter_id !== chapterId);
   if (wikiGroupsReduced(before, after)) endSessionsLater(scope, [userId]);
+}
+
+/**
+ * Makes one of a chapter's people `position` (setPositionStatements), ending
+ * their wiki sessions as revoking a role would. Null, with nothing written,
+ * when they hold no role there or a new chair finds no free slot; otherwise
+ * whether it raised them, which is news to the chapter's admins.
+ */
+export async function setPositionEndingSessions(
+  scope: LogoutScope,
+  change: { userId: string; chapterId: string; position: AssignablePosition; grantedBy: string },
+): Promise<{ raised: boolean } | null> {
+  const db = scope.env.DB;
+  const [user, chapter] = await Promise.all([
+    getUserById(db, change.userId),
+    getChapterById(db, change.chapterId),
+  ]);
+  if (!user || !chapter) return null;
+  const results = await db.batch(setPositionStatements(db, change, emailBlockKey(user.email)));
+  if ((results[1]!.results[0] as { allowed: number }).allowed === 0) return null;
+
+  const before = results[0]!.results as UserRoleRow[];
+  const role: Role = change.position === "chair" ? "admin" : change.position;
+  const here = before.filter((held) => held.chapter_id === change.chapterId);
+  const after = [...before.filter((held) => held.chapter_id !== change.chapterId), { ...here[0]!, role }];
+  if (wikiGroupsReduced(before, after)) endSessionsLater(scope, [change.userId]);
+
+  const held = cochairUserIds(chapter).includes(change.userId)
+    ? 0
+    : Math.min(...here.map((grant) => CHAPTER_POSITIONS.indexOf(grant.role)));
+  return { raised: CHAPTER_POSITIONS.indexOf(change.position) < held };
 }
 
 /** A logout token for `subject`, signed as its ID tokens are (signIdToken). */

@@ -1,58 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { designChanges, type DesignIntent } from "../../src/lib/chapters/designChanges";
-import { plainTextToRichTextDoc } from "../../src/lib/richtext/schema";
 import { readChapterLinks } from "@sortitionusa/accounts/chapters/links";
+import { readChapterResources } from "@sortitionusa/accounts/chapters/resources";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import { chapterRow } from "../helpers/rows";
 
-const LOCATION = JSON.stringify(plainTextToRichTextDoc("The library, second floor"));
-
-function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
-  return {
-    id: "c1",
-    slug: "dc",
-    display_name: "DC",
-    description: "A chapter",
-    group_photo_key: null,
-    timezone: "America/New_York",
-    accepting_members: 1,
-    requires_approval: 0,
-    visibility: "public",
-    meeting_location_doc: LOCATION,
-    theme_accent_key: "teal",
-    state_code: "DC",
-    scope: "local",
-    locality: "",
-    chapter_level: "established",
-    goal: "Local Meet Ups",
-    google_calendar_id: null,
-    cochair_1_user_id: null,
-    cochair_1_name: "Dana Ruiz",
-    cochair_2_user_id: null,
-    cochair_2_name: "",
-    links: "[]",
-    status: "active",
-    created_at: "now",
-    updated_at: "now",
-    ...overrides,
-  };
-}
-
-/** A submission of the form exactly as it was rendered: nothing edited. */
+/** Every section's form at once, exactly as it was rendered: nothing edited. */
 function unchangedIntent(chapter: ChapterRow, overrides: Partial<DesignIntent> = {}): DesignIntent {
   return {
+    displayName: chapter.display_name,
     description: chapter.description,
-    meetingLocationDoc: chapter.meeting_location_doc,
+    website: chapter.website,
+    membership: chapter.membership,
+    resources: readChapterResources(chapter),
     acceptingMembers: chapter.accepting_members === 1,
     requiresApproval: chapter.requires_approval === 1,
     visibility: chapter.visibility,
     themeAccentKey: chapter.theme_accent_key,
     timezone: chapter.timezone,
+    scope: chapter.scope,
     stateCode: chapter.state_code,
+    locality: chapter.locality,
     level: chapter.chapter_level,
-    goal: chapter.goal,
-    cochairs: { 1: { kind: "text", name: chapter.cochair_1_name }, 2: { kind: "none" } },
     links: readChapterLinks(chapter),
-    replacingPhoto: false,
+    changingImages: false,
     ...overrides,
   };
 }
@@ -61,9 +32,9 @@ function pending(chapter: ChapterRow, overrides: Partial<DesignIntent> = {}) {
   return designChanges(chapter, unchangedIntent(chapter, overrides)).pending();
 }
 
-describe("what the Design form's save asks permission for", () => {
+describe("what a save of the admin page asks permission for", () => {
   it("asks for nothing, and writes nothing, when nothing was edited", () => {
-    // The whole point of the per-field check: the form posts every field on
+    // The whole point of the per-field check: a form posts every field it has on
     // every save, so a submission that alters none of them must not require
     // the capability for any of them.
     const { capabilities, update } = pending(chapterRow());
@@ -89,14 +60,14 @@ describe("what the Design form's save asks permission for", () => {
     });
 
     expect(pending(chapterRow(), { stateCode: "MD" })).toEqual({
-      capabilities: ["chapter.state.edit"],
+      capabilities: ["chapter.location.edit"],
       update: { stateCode: "MD" },
     });
 
     // Taking a chapter off the map is the same field moving, not a field
     // being left alone: "" is a value here, and it needs the same capability.
     expect(pending(chapterRow(), { stateCode: "" })).toEqual({
-      capabilities: ["chapter.state.edit"],
+      capabilities: ["chapter.location.edit"],
       update: { stateCode: "" },
     });
 
@@ -109,24 +80,29 @@ describe("what the Design form's save asks permission for", () => {
   it("names a capability once however many of its fields moved", () => {
     const { capabilities, update } = pending(chapterRow(), {
       description: "Rewritten",
-      goal: "Deliberation",
+      membership: "Come along",
+      website: "https://dc.example/",
     });
 
     expect(capabilities).toEqual(["chapter.content.edit"]);
-    expect(update).toEqual({ description: "Rewritten", goal: "Deliberation" });
+    expect(update).toEqual({
+      description: "Rewritten",
+      membership: "Come along",
+      website: "https://dc.example/",
+    });
   });
 
   it("accumulates the capabilities of everything that did change", () => {
     const { capabilities, update } = pending(chapterRow(), {
       description: "Rewritten",
       visibility: "members_only",
-      replacingPhoto: true,
+      changingImages: true,
     });
 
     expect(capabilities.sort()).toEqual(
-      ["chapter.content.edit", "chapter.photo.manage", "chapter.visibility.edit"].sort(),
+      ["chapter.content.edit", "chapter.logo.edit", "chapter.visibility.edit"].sort(),
     );
-    // The photo contributes a capability and no field: its key doesn't exist
+    // The logo contributes a capability and no field: its key doesn't exist
     // until the upload the check permits has actually happened.
     expect(update).toEqual({ description: "Rewritten", visibility: "members_only" });
   });
@@ -146,58 +122,35 @@ describe("what the Design form's save asks permission for", () => {
     });
   });
 
-  it("does not count a meeting location that only re-serialized as edited", () => {
-    // The editor round-trips the document through the parser, so an untouched
-    // location comes back as a string that may differ from the column while
-    // saying the same thing. Charging for that would make every save need
-    // chapter.content.edit.
-    const chapter = chapterRow({ meeting_location_doc: `  ${LOCATION}\n` });
-    const reserialized = JSON.stringify(JSON.parse(LOCATION));
-
-    expect(pending(chapter, { meetingLocationDoc: reserialized })).toEqual({
+  it("asks for nothing, and writes nothing, for fields another section has", () => {
+    // Each section posts its own fields alone, so the rest arrive as
+    // undefined: "not offered", never a blank to write.
+    expect(designChanges(chapterRow({ membership: "Ours" }), {}).pending()).toEqual({
       capabilities: [],
       update: {},
     });
   });
 
-  it("counts a genuinely edited meeting location as content", () => {
-    const edited = JSON.stringify(plainTextToRichTextDoc("The community centre"));
-    const { capabilities, update } = pending(chapterRow(), { meetingLocationDoc: edited });
-
-    expect(capabilities).toEqual(["chapter.content.edit"]);
-    expect(update).toEqual({ meetingLocationDoc: edited });
-  });
-
-  it("leaves the location alone when the form submitted none", () => {
-    // The no-JS path's answer for "the textarea came back as rendered".
-    expect(pending(chapterRow(), { meetingLocationDoc: undefined })).toEqual({
-      capabilities: [],
-      update: {},
+  it("asks for the name's own capability, and the organization's for the rest of where a chapter is", () => {
+    expect(pending(chapterRow(), { displayName: "Greater DC" })).toEqual({
+      capabilities: ["chapter.name.edit"],
+      update: { displayName: "Greater DC" },
+    });
+    expect(pending(chapterRow(), { scope: "state", locality: "Georgetown" })).toEqual({
+      capabilities: ["chapter.location.edit"],
+      update: { scope: "state", locality: "Georgetown" },
     });
   });
 
-  it("writes both co-chair slots whole when either one moved", () => {
-    const chapter = chapterRow();
-    const { capabilities, update } = pending(chapter, {
-      cochairs: { 1: { kind: "text", name: "Dana Ruiz" }, 2: { kind: "member", userId: "u9" } },
-    });
+  it("writes the resources whole, and only when they say something else", () => {
+    const resource = { url: "https://example.org/notes", description: "Meeting notes" };
+    const chapter = chapterRow({ resources: JSON.stringify([resource]) });
 
-    expect(capabilities).toEqual(["chapter.cochairs.assign"]);
-    // Both slots: the database writes a slot's two columns together, so the
-    // update carries the pair the diff compared.
-    expect(update.cochairs).toEqual({
-      1: { kind: "text", name: "Dana Ruiz" },
-      2: { kind: "member", userId: "u9" },
+    expect(pending(chapter)).toEqual({ capabilities: [], update: {} });
+    expect(pending(chapter, { resources: [] })).toEqual({
+      capabilities: ["chapter.resources.edit"],
+      update: { resources: [] },
     });
-  });
-
-  it("does not count co-chairs as edited when both slots say the same thing", () => {
-    const chapter = chapterRow({ cochair_1_user_id: "u9", cochair_1_name: "" });
-    expect(
-      pending(chapter, {
-        cochairs: { 1: { kind: "member", userId: "u9" }, 2: { kind: "none" } },
-      }),
-    ).toEqual({ capabilities: [], update: {} });
   });
 });
 
@@ -212,7 +165,7 @@ describe("what the Design form's save asks permission for", () => {
  * level is and quietly demand chapter.level.edit — so every chapter admin
  * saving a description would be 403'd by a control they were never shown.
  */
-describe("a Design form that didn't offer the level", () => {
+describe("a form that didn't offer the level", () => {
   it("asks for nothing and writes nothing when the level is absent", () => {
     const chapter = chapterRow({ chapter_level: "leading" });
 

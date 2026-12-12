@@ -1,7 +1,7 @@
 export interface UsState {
   /** USPS two-letter code — what chapters.state_code holds. */
   code: string;
-  /** The name the Design form's state picker shows. */
+  /** The name the admin page's state picker shows. */
   name: string;
 }
 
@@ -78,7 +78,7 @@ export const US_STATES: readonly UsState[] = [
 export const US_STATE_CODES: readonly string[] = US_STATES.map((state) => state.code);
 
 /**
- * What the Design form's state `<select>` may submit: a state, or "" for a
+ * What the admin page's state `<select>` may submit: a state, or "" for a
  * chapter that isn't on the map yet.
  *
  * Tuple-typed for `z.enum()`, which is how the write path refuses anything
@@ -90,4 +90,25 @@ export const CHAPTER_STATE_CODES = ["", ...US_STATE_CODES] as [string, ...string
 /** The state's name, or null for "" and for a code that isn't a state. */
 export function stateName(code: string): string | null {
   return US_STATES.find((state) => state.code === code)?.name ?? null;
+}
+
+/**
+ * Each state's clock, for the chapter's events. A state split across two zones
+ * gets the one most of its people live in; an admin can change it.
+ */
+const STATE_TIMEZONES: Record<string, string> = {
+  ...Object.fromEntries("CA NV OR WA".split(" ").map((code) => [code, "America/Los_Angeles"])),
+  ...Object.fromEntries("CO ID MT NM UT WY".split(" ").map((code) => [code, "America/Denver"])),
+  ...Object.fromEntries(
+    "AL AR IA IL KS LA MN MO MS ND NE OK SD TN TX WI".split(" ").map((code) => [code, "America/Chicago"]),
+  ),
+  AZ: "America/Phoenix",
+  AK: "America/Anchorage",
+  HI: "Pacific/Honolulu",
+};
+const EASTERN = "America/New_York";
+
+/** The clock a chapter in this state starts on; Eastern for one with no state. */
+export function stateTimezone(code: string): string {
+  return STATE_TIMEZONES[code] ?? EASTERN;
 }

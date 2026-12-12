@@ -2,6 +2,7 @@ import { newId } from "../ids";
 import type { ChapterCochair, CochairSlot } from "../chapters/cochairs";
 import { COCHAIR_SLOTS } from "../chapters/cochairs";
 import { serializeChapterLinks, type ChapterLink } from "../chapters/links";
+import { serializeChapterResources, type ChapterResource } from "../chapters/resources";
 import type { ChapterRow, ChapterVisibility } from "./types";
 
 export async function getChapterBySlug(db: D1Database, slug: string): Promise<ChapterRow | null> {
@@ -67,7 +68,7 @@ export interface CreateChapterInput {
 export async function createChapter(db: D1Database, input: CreateChapterInput): Promise<ChapterRow> {
   const id = newId();
   // Accepting members from the start, against the column's 0 default: every
-  // chapter takes members, and the Design form no longer has a control that
+  // chapter takes members, and the admin page no longer has a control that
   // could open one up later.
   await db
     .prepare(
@@ -114,9 +115,15 @@ export async function setChapterStatus(
 }
 
 export interface ChapterDesignUpdate {
+  displayName?: string;
   description?: string;
+  website?: string;
+  membership?: string;
+  /** The whole list, replacing what is stored. See ../chapters/resources.ts. */
+  resources?: ChapterResource[];
   meetingLocationDoc?: string;
-  groupPhotoKey?: string | null;
+  logoKey?: string | null;
+  faviconKey?: string | null;
   acceptingMembers?: boolean;
   requiresApproval?: boolean;
   visibility?: ChapterVisibility;
@@ -126,9 +133,10 @@ export interface ChapterDesignUpdate {
   /** A code from CHAPTER_STATE_CODES — see ../chapters/states.ts. */
   stateCode?: string;
   scope?: ChapterRow["scope"];
+  /** The place a local chapter covers; "" for a state chapter. */
+  locality?: string;
   /** A key from CHAPTER_LEVEL_KEYS — see ../chapters/levels.ts. */
   level?: string;
-  goal?: string;
   /** See ChapterRow.google_calendar_id. `null` clears it. */
   googleCalendarId?: string | null;
   /**
@@ -136,7 +144,7 @@ export interface ChapterDesignUpdate {
    * id and its plain-text name always move together, so switching a slot from
    * one form to the other can't strand the half being abandoned. The caller
    * is responsible for having checked that a `member` slot names someone who
-   * actually holds a role in this chapter — see src/actions/design.ts.
+   * actually holds a role in this chapter — see db/roles.ts' setPositionStatements.
    */
   cochairs?: Partial<Record<CochairSlot, ChapterCochair>>;
   /** The whole list, replacing what is stored. See ../chapters/links.ts. */
@@ -159,9 +167,29 @@ export async function updateChapterDesign(
     fields.push("meeting_location_doc = ?");
     values.push(update.meetingLocationDoc);
   }
-  if (update.groupPhotoKey !== undefined) {
-    fields.push("group_photo_key = ?");
-    values.push(update.groupPhotoKey);
+  if (update.logoKey !== undefined) {
+    fields.push("logo_key = ?");
+    values.push(update.logoKey);
+  }
+  if (update.faviconKey !== undefined) {
+    fields.push("favicon_key = ?");
+    values.push(update.faviconKey);
+  }
+  if (update.displayName !== undefined) {
+    fields.push("display_name = ?");
+    values.push(update.displayName);
+  }
+  if (update.website !== undefined) {
+    fields.push("website = ?");
+    values.push(update.website);
+  }
+  if (update.membership !== undefined) {
+    fields.push("membership = ?");
+    values.push(update.membership);
+  }
+  if (update.resources !== undefined) {
+    fields.push("resources = ?");
+    values.push(serializeChapterResources(update.resources));
   }
   if (update.acceptingMembers !== undefined) {
     fields.push("accepting_members = ?");
@@ -195,9 +223,9 @@ export async function updateChapterDesign(
     fields.push("chapter_level = ?");
     values.push(update.level);
   }
-  if (update.goal !== undefined) {
-    fields.push("goal = ?");
-    values.push(update.goal);
+  if (update.locality !== undefined) {
+    fields.push("locality = ?");
+    values.push(update.locality);
   }
   if (update.googleCalendarId !== undefined) {
     fields.push("google_calendar_id = ?");

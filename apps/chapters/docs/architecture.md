@@ -40,8 +40,8 @@ its branch's own website preview, `<prefix>www` on the previews zone, not its
 root domain — so every link to it reads `WEBSITE_ORIGIN`, set per environment
 in `wrangler.jsonc`, through `locals.origins.website()`.
 
-Adding a chapter is two steps and no deploy: create it in the global admin (the
-main website's `/admin/chapters`), then add a proxied DNS record for its
+Adding a chapter is two steps and no deploy: create it as the global admin (Add a
+chapter, on the main website's `/chapters`), then add a proxied DNS record for its
 subdomain.
 
 The website signs in through this Worker too. It holds a session of its own,
@@ -96,7 +96,7 @@ edge:
      handful in `ANONYMOUS_CHAPTER_PAGES`
      ([`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts)),
      which are the ways a visitor stops being anonymous — `/login`,
-     `/signup`, `/signup/pending`, `/tenant-unavailable`. Requests that
+     `/signup`, `/tenant-unavailable`. Requests that
      aren't pages (`/api/`, `/media/`, `/_actions/`, `/_astro/`, `/_image`)
      answer for themselves and are left alone.
 
@@ -190,7 +190,8 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
 See [auth.md](auth.md#change-scoped-checks).
 
 `defineUserAction` is the one wrapper without a capability, used by
-`account.updateProfile`. There is no permission that would describe "may edit
+`/account`'s actions (`account.updateProfile`, `account.updateTeams` and the
+rest). There is no permission that would describe "may edit
 your own name" — every signed-in user has it, on every host, role or no role —
 so the guard is structural instead: the authenticated user arrives as a handler
 argument the same way the authorized chapter does, and nothing in the input can
@@ -246,22 +247,29 @@ slug is its **placement** — the thing that decides who may read it
 | -------------------------- | ---------------------------------- | ------------------------------------- |
 | `chapters/<slug>/public/`  | anyone, always                     | `public, max-age=3600`                |
 | `chapters/<slug>/content/` | follows the chapter's `visibility` | `private, no-store` when members-only |
+| `chapters/<slug>/members/` | anyone with a role in the chapter  | `private, no-store`                   |
 
 The split exists because a `members_only` chapter still has to render its own
 login page to someone who isn't a member yet. Gating a logo, favicon or
 link-preview image on membership makes the chapter unrenderable to exactly the
 person it is asking to sign in — so identity assets go under `public/` and
 everything that reveals what the chapter does or who is in it goes under
-`content/`. A key under the chapter prefix but outside both placements is
+`content/`, or under `members/` when it is its members' alone even on a public
+chapter. A key under the chapter prefix but outside these placements is
 refused: an object whose access rules we can't name is one we don't serve.
 
-Group photos are content, and land at
-`chapters/<slug>/content/photos/<uuid>.<ext>`. Nothing writes to `public/`
-yet — the first chapter logo or favicon will.
+The logo is at `chapters/<slug>/public/logos/<uuid>.<ext>`, the favicon
+beside it under `favicons/`, and the gallery's
+photos at `chapters/<slug>/members/gallery/<uuid>.<ext>`, listed in
+`chapter_photos`. A chapter's old group photo is in its gallery, at the
+`content/photos/` key it already had.
 
 - The extension comes from **server-side magic-byte detection**
   (`lib/r2/imageType.ts`), never the uploaded filename. PNG, JPEG, WebP and GIF
-  only, 5 MB cap.
+  only. The browser shrinks what it can before sending (below), and the server
+  refuses a logo over 512 KB, a favicon over 128 KB or a gallery photo over
+  960 KB
+  (`lib/r2/upload.ts`).
 - Reads go through `src/pages/media/[...key].ts`, which enforces the chapter
   prefix and the placement, hides members-only content from non-members (404,
   not 403), serves only the validated content types inline and forces anything
@@ -311,7 +319,7 @@ supporting:
 
 Conversion to UTC uses `Intl.DateTimeFormat` to find the zone offset _at that
 instant_, so occurrences either side of a DST boundary keep their wall-clock
-time. The zone is the chapter's, set on the Design form from the allow-list in
+time. The zone is the chapter's, set on the admin page from the allow-list in
 `lib/time/timezones.ts` — which is also what the pages format occurrences
 with, since a `Date` rendered without an explicit zone comes out in the
 Worker's, i.e. UTC.
@@ -327,7 +335,7 @@ Every visual value is a token from a skin in `packages/skins`, rendered into
 [design system](../../../docs/design-system.md) says how.
 `src/theme/components/` holds the primitives. Chapters choose one accent from
 `src/theme/palette.ts` (`chapters.theme_accent_key`) — one of the skin's color
-groups — which `BaseLayout` applies by repointing `--color-accent` and its
+groups — which `layouts/document.ts` applies by repointing `--color-accent` and its
 companions on `<html>`. See [design-system.md](design-system.md).
 
 ## Environments

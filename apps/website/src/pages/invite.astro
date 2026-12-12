@@ -8,7 +8,7 @@ import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
-import EnvelopeIntro from "../components/EnvelopeIntro.astro";
+import ThanksIntro from "../components/ThanksIntro.astro";
 import Turnstile from "../components/Turnstile.astro";
 import {
   DEFAULT_MESSAGE,
@@ -65,14 +65,14 @@ const invalid = (field: InviteField) =>
 
 <Base title="Invite | Sortition USA" bands>
   <Band>
-    <EnvelopeIntro sent={sent}>
+    <ThanksIntro sent={sent}>
       <Heading level={1}>Invite a friend</Heading>
       <p>Share the movement! Customize the message below and send personal invites.</p>
       <Fragment slot="thanks">
         <Heading level={1}>Thank you</Heading>
         <p role="status">You're a movement builder! Thanks for inviting others to join.</p>
       </Fragment>
-    </EnvelopeIntro>
+    </ThanksIntro>
   </Band>
   {
     !sent && (
@@ -246,6 +246,6 @@ const invalid = (field: InviteField) =>
     history.replaceState(null, "", "/invite?sent");
     form.closest(".band")?.remove();
     scrollTo(0, 0);
-    document.querySelector(".envelope-intro")?.dispatchEvent(new Event("envelope-intro:thank"));
+    document.querySelector(".thanks-intro")?.dispatchEvent(new Event("thanks-intro:thank"));
   });
 </script>

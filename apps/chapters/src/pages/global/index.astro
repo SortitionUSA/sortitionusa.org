@@ -1,5 +1,5 @@
 ---
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import AccountLayout from "../../layouts/AccountLayout.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import { isGlobalAdmin, isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 
@@ -17,9 +17,7 @@ if (isGlobalAdmin(locals.roles)) return Astro.redirect(`${locals.origins.website
 if (!isNationalMember(locals.roles)) return Astro.redirect(`${locals.origins.website()}/join`);
 ---
 
-<BaseLayout title="Welcome · Sortition USA">
-  <main class="container-narrow" style="padding-block: var(--space-6);">
-    <Heading level={1}>Welcome to Sortition USA</Heading>
-    <p>You're a member of Sortition USA. You can join a local chapter whenever you like.</p>
-  </main>
-</BaseLayout>
+<AccountLayout title="Welcome · Sortition USA">
+  <Heading level={1}>Welcome to Sortition USA</Heading>
+  <p>You're a member of Sortition USA. You can join a local chapter whenever you like.</p>
+</AccountLayout>

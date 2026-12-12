@@ -2,9 +2,8 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedUser } from "../helpers/seed";
 import { designChanges, type DesignIntent } from "../../src/lib/chapters/designChanges";
-import { readCochairs } from "@sortitionusa/accounts/chapters/cochairs";
 import { readChapterLinks } from "@sortitionusa/accounts/chapters/links";
-import { parseRichTextJson } from "../../src/lib/richtext/schema";
+import { readChapterResources } from "@sortitionusa/accounts/chapters/resources";
 import { getChapterById } from "@sortitionusa/accounts/db/chapters";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
@@ -20,7 +19,7 @@ describe("chapter timezone", () => {
   it("defaults to a zone the app is willing to offer", async () => {
     const chapter = await seedChapter(env.DB, { slug: "tz-default", displayName: "Default" });
     // The column's SQL DEFAULT and DEFAULT_CHAPTER_TIMEZONE have to agree, or
-    // a freshly created chapter opens the Design form on a zone that isn't in
+    // a freshly created chapter opens the admin page on a zone that isn't in
     // the <select> and gets silently moved on the first save.
     expect(chapter.timezone).toBe(DEFAULT_CHAPTER_TIMEZONE);
     expect(CHAPTER_TIMEZONE_IDS).toContain(chapter.timezone);
@@ -136,46 +135,40 @@ describe("chapter.google_calendar_id", () => {
   });
 });
 
-/**
- * The form as rendered off this row, with nothing edited.
- *
- * The location is the document the editor would post back: it seeds itself
- * from the stored one and re-serializes on submit, which is not the column
- * byte for byte — an empty column, for instance, comes back as an empty
- * document. That round trip is exactly what the diff has to see through.
- */
+/** Every section's form as rendered off this row, with nothing edited. */
 function asRendered(chapter: ChapterRow, overrides: Partial<DesignIntent> = {}): DesignIntent {
-  const stored = parseRichTextJson(chapter.meeting_location_doc);
   return {
+    displayName: chapter.display_name,
     description: chapter.description,
-    meetingLocationDoc: stored.ok ? JSON.stringify(stored.doc) : "",
+    website: chapter.website,
+    membership: chapter.membership,
+    resources: readChapterResources(chapter),
     acceptingMembers: chapter.accepting_members === 1,
     requiresApproval: chapter.requires_approval === 1,
     visibility: chapter.visibility,
     themeAccentKey: chapter.theme_accent_key,
     timezone: chapter.timezone,
+    scope: chapter.scope,
     stateCode: chapter.state_code,
+    locality: chapter.locality,
     level: chapter.chapter_level,
-    goal: chapter.goal,
-    cochairs: readCochairs(chapter),
     links: readChapterLinks(chapter),
-    replacingPhoto: false,
     ...overrides,
   };
 }
 
 /**
- * The Design form posts every field on every save, so what a save is allowed
+ * A section of the admin page posts every field it has on every save, so what a save is allowed
  * to do is decided by what it actually changes. These run the diff against a
  * chapter row that has been through D1 — the column types are the thing that
  * bites, `accepting_members` being 0/1 where the form says true/false.
  */
-describe("what a Design save changes decides what it needs", () => {
+describe("what a save changes decides what it needs", () => {
   it("asks for no capability and writes no column when the form comes back as it went out", async () => {
     const chapter = await seedChapter(
       env.DB,
       { slug: "chg-none", displayName: "None" },
-      { description: "As it was", themeAccentKey: "teal", goal: "Local Meet Ups" },
+      { description: "As it was", themeAccentKey: "teal", membership: "Come along" },
     );
 
     const { capabilities, update } = designChanges(chapter, asRendered(chapter)).pending();
@@ -229,27 +222,6 @@ describe("what a Design save changes decides what it needs", () => {
 
     expect(capabilities).toEqual(["chapter.content.edit"]);
   });
-
-  it("counts a co-chair slot pointing at a different member", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "chg-cochair", displayName: "Cochair" });
-    const member = await seedUser(env.DB, "chg-cochair-member@example.com");
-
-    const { capabilities, update } = designChanges(
-      chapter,
-      asRendered(chapter, {
-        cochairs: { 1: { kind: "member", userId: member.id }, 2: { kind: "none" } },
-      }),
-    ).pending();
-
-    expect(capabilities).toEqual(["chapter.cochairs.assign"]);
-
-    await updateChapterDesign(env.DB, chapter.id, update);
-    const after = (await getChapterById(env.DB, chapter.id))!;
-    expect(readCochairs(after)).toEqual({
-      1: { kind: "member", userId: member.id },
-      2: { kind: "none" },
-    });
-  });
 });
 
 describe("chapter.links", () => {
@@ -275,7 +247,55 @@ describe("chapter.links", () => {
   });
 });
 
-describe("settings the Design form no longer offers", () => {
+describe("what a chapter writes about itself", () => {
+  it("starts blank, and each column reads back as written", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "own-words", displayName: "Own words" });
+    expect(chapter).toMatchObject({ logo_key: null, favicon_key: null, website: "", membership: "" });
+    expect(readChapterResources(chapter)).toEqual([]);
+
+    const resources = [{ url: "https://example.org/notes", description: "Meeting notes" }];
+    await updateChapterDesign(env.DB, chapter.id, {
+      displayName: "Our own words",
+      website: "https://example.org/",
+      membership: "Come along",
+      logoKey: "chapters/own-words/public/logos/a.png",
+      faviconKey: "chapters/own-words/public/favicons/a.png",
+      scope: "local",
+      locality: "Berkeley",
+      resources,
+    });
+
+    const after = (await getChapterById(env.DB, chapter.id))!;
+    expect(after).toMatchObject({
+      display_name: "Our own words",
+      website: "https://example.org/",
+      membership: "Come along",
+      logo_key: "chapters/own-words/public/logos/a.png",
+      favicon_key: "chapters/own-words/public/favicons/a.png",
+      scope: "local",
+      locality: "Berkeley",
+      // Nothing it wasn't told to write.
+      slug: "own-words",
+      description: chapter.description,
+    });
+    expect(readChapterResources(after)).toEqual(resources);
+
+    await updateChapterDesign(env.DB, chapter.id, { logoKey: null });
+    expect(await getChapterById(env.DB, chapter.id)).toMatchObject({
+      logo_key: null,
+      favicon_key: "chapters/own-words/public/favicons/a.png",
+    });
+  });
+
+  it("refuses resources that aren't JSON at the database", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "resources-check", displayName: "Check" });
+    await expect(
+      env.DB.prepare("UPDATE chapters SET resources = ? WHERE id = ?").bind("not json", chapter.id).run(),
+    ).rejects.toThrow();
+  });
+});
+
+describe("settings no form offers", () => {
   it("are accepting members and public on a new chapter", async () => {
     const chapter = await seedChapter(env.DB, { slug: "hidden-defaults", displayName: "Defaults" });
     expect(chapter.accepting_members).toBe(1);
@@ -290,7 +310,6 @@ describe("settings the Design form no longer offers", () => {
       { acceptingMembers: false, visibility: "members_only" },
     );
 
-    // What the action passes now that neither control is rendered.
     const { capabilities, update } = designChanges(chapter, {
       ...asRendered(chapter),
       description: "Edited",

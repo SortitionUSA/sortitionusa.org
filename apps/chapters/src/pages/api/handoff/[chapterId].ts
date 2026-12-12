@@ -31,7 +31,7 @@ export const GET: APIRoute = async ({ params, locals, cookies, request }) => {
     locals.user.id,
     { kind: "chapter", chapterId: chapter.id },
     locals.origins.chapter(chapter.slug),
-    "/admin",
+    "/settings",
   );
   return handoff ? redirectTo(handoff) : new Response("Forbidden", { status: 403 });
 };

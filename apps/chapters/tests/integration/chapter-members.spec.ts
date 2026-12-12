@@ -1,14 +1,28 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
-import { getUserRoles, grantRole, listChapterMemberPage } from "@sortitionusa/accounts/db/roles";
+import {
+  CHAPTER_MEMBER_PAGE_SIZE,
+  countChapterMembers,
+  getUserRoles,
+  grantRole,
+  listChapterMemberPage,
+  type AssignablePosition,
+} from "@sortitionusa/accounts/db/roles";
 import { setUserDisplayName, setUserNotifyChapterChanges } from "@sortitionusa/accounts/db/users";
 import { getChapterById, updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
 import { chapterNotices, grantNews } from "@sortitionusa/accounts/accounts/chapterNotice";
-import { removeFromChapterEndingSessions } from "@sortitionusa/accounts/oidc/backchannelLogout";
+import {
+  removeFromChapterEndingSessions,
+  setPositionEndingSessions,
+} from "@sortitionusa/accounts/oidc/backchannelLogout";
+import { cochairUserIds } from "@sortitionusa/accounts/chapters/cochairs";
+
+/** What ending someone's wiki sessions needs: these have none to end. */
+const SCOPE = { env: env as never, issuer: "https://accounts.example", waitUntil: () => {} };
 
 describe("a chapter's member list", () => {
-  it("lists each of the chapter's people once, with their roles, and no one else's", async () => {
+  it("lists each of the chapter's people once, with the role they are shown as, and no one else's", async () => {
     const chapter = await seedChapter(env.DB, { slug: "roster-list", displayName: "Roster" });
     const other = await seedChapter(env.DB, { slug: "roster-other", displayName: "Other" });
     const both = await seedUser(env.DB, "roster-both@example.com");
@@ -21,15 +35,18 @@ describe("a chapter's member list", () => {
     const { members, more } = await listChapterMemberPage(env.DB, chapter.id, {
       search: "",
       withEmails: true,
+      everyone: true,
+      page: 1,
     });
 
+    expect(await countChapterMembers(env.DB, chapter.id)).toBe(1);
     expect(more).toBe(false);
     expect(members).toHaveLength(1);
     expect(members[0]).toMatchObject({
       user_id: both.id,
       display_name: "Roster Both",
       email: "roster-both@example.com",
-      roles: "admin, member",
+      position: "admin",
     });
   });
 
@@ -40,11 +57,37 @@ describe("a chapter's member list", () => {
     await seedRole(env.DB, user.id, chapter.id, "member");
 
     const search = (q: string, withEmails: boolean) =>
-      listChapterMemberPage(env.DB, chapter.id, { search: q, withEmails }).then((r) => r.members);
+      listChapterMemberPage(env.DB, chapter.id, { search: q, withEmails, everyone: true, page: 1 }).then(
+        (r) => r.members,
+      );
     expect(await search("roster-hidden", false)).toEqual([]);
     expect(await search("roster-hidden", true)).toHaveLength(1);
     const [byName] = await search("Quiet", false);
     expect(byName?.email).toBeNull();
+  });
+
+  it("puts the chairs first, then by role, a page at a time", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "roster-pages", displayName: "Pages" });
+    const chair = await seedUser(env.DB, "roster-pages-chair@example.com");
+    await seedRole(env.DB, chair.id, chapter.id, "admin");
+    for (let i = 0; i < CHAPTER_MEMBER_PAGE_SIZE; i++) {
+      const user = await seedUser(env.DB, `roster-pages-${i}@example.com`);
+      await seedRole(env.DB, user.id, chapter.id, i === 0 ? "editor" : "member");
+    }
+    await updateChapterDesign(env.DB, chapter.id, {
+      cochairs: { 1: { kind: "member", userId: chair.id } },
+    });
+
+    const list = (page: number) =>
+      listChapterMemberPage(env.DB, chapter.id, { search: "", withEmails: false, everyone: true, page });
+    const first = await list(1);
+    const second = await list(2);
+
+    expect(first.members.slice(0, 3).map((member) => member.position)).toEqual(["chair", "editor", "member"]);
+    expect(first.members).toHaveLength(CHAPTER_MEMBER_PAGE_SIZE);
+    expect([first.more, second.more]).toEqual([true, false]);
+    const everyone = [...first.members, ...second.members].map((member) => member.user_id);
+    expect(new Set(everyone).size).toBe(CHAPTER_MEMBER_PAGE_SIZE + 1);
   });
 
   it("removes every role in the chapter and keeps the national membership", async () => {
@@ -53,15 +96,80 @@ describe("a chapter's member list", () => {
     await grantRole(env.DB, user.id, chapter.id, "member", null);
     await grantRole(env.DB, user.id, chapter.id, "editor", null);
 
-    await removeFromChapterEndingSessions(
-      { env: env as never, issuer: "https://accounts.example", waitUntil: () => {} },
-      user.id,
-      chapter.id,
-    );
+    await removeFromChapterEndingSessions(SCOPE, user.id, chapter.id);
 
     expect((await getUserRoles(env.DB, user.id)).map((r) => [r.chapter_id, r.role])).toEqual([
       [null, "member"],
     ]);
+  });
+});
+
+describe("giving one of a chapter's people a role", () => {
+  async function chapterWith(slug: string, ...names: string[]) {
+    const chapter = await seedChapter(env.DB, { slug, displayName: slug });
+    const actor = await seedUser(env.DB, `${slug}-actor@example.com`);
+    const users = await Promise.all(names.map((name) => seedUser(env.DB, `${slug}-${name}@example.com`)));
+    for (const user of users) await grantRole(env.DB, user.id, chapter.id, "member", null);
+    const set = (userId: string, position: AssignablePosition) =>
+      setPositionEndingSessions(SCOPE, { userId, chapterId: chapter.id, position, grantedBy: actor.id });
+    const rolesOf = async (userId: string) =>
+      (await getUserRoles(env.DB, userId)).filter((r) => r.chapter_id === chapter.id).map((r) => r.role);
+    const chairs = async () => cochairUserIds((await getChapterById(env.DB, chapter.id))!);
+    return { chapter, users, set, rolesOf, chairs };
+  }
+
+  it("leaves them that role alone, and says whether it raised them", async () => {
+    const { chapter, users, set, rolesOf } = await chapterWith("position-one", "ann");
+    const ann = users[0]!;
+    // Two grants at once, as chapters made before could hold.
+    await grantRole(env.DB, ann.id, chapter.id, "coordinator", null);
+
+    expect(await set(ann.id, "editor")).toEqual({ raised: true });
+    expect(await rolesOf(ann.id)).toEqual(["editor"]);
+    expect(await set(ann.id, "editor")).toEqual({ raised: false });
+    expect(await set(ann.id, "member")).toEqual({ raised: false });
+    expect(await rolesOf(ann.id)).toEqual(["member"]);
+  });
+
+  it("makes a chair an admin in a co-chair slot, and any other role gives the slot up", async () => {
+    const { users, set, rolesOf, chairs } = await chapterWith("position-chair", "ann", "ben");
+    const [ann, ben] = [users[0]!, users[1]!];
+
+    expect(await set(ann.id, "chair")).toEqual({ raised: true });
+    expect(await set(ben.id, "chair")).toEqual({ raised: true });
+    expect(await rolesOf(ann.id)).toEqual(["admin"]);
+    expect(await chairs()).toEqual([ann.id, ben.id]);
+    // Asked again, they keep the one slot.
+    expect(await set(ann.id, "chair")).toEqual({ raised: false });
+    expect(await chairs()).toEqual([ann.id, ben.id]);
+
+    expect(await set(ann.id, "admin")).toEqual({ raised: false });
+    expect(await rolesOf(ann.id)).toEqual(["admin"]);
+    expect(await chairs()).toEqual([ben.id]);
+  });
+
+  it("writes nothing for a third chair, counting one named without an account", async () => {
+    const { chapter, users, set, rolesOf, chairs } = await chapterWith("position-full", "ann", "ben");
+    const [ann, ben] = [users[0]!, users[1]!];
+    await updateChapterDesign(env.DB, chapter.id, { cochairs: { 2: { kind: "text", name: "Sam Patel" } } });
+    await set(ann.id, "chair");
+
+    expect(await set(ben.id, "chair")).toBeNull();
+    expect(await rolesOf(ben.id)).toEqual(["member"]);
+    expect(await chairs()).toEqual([ann.id]);
+  });
+
+  it("writes nothing for someone who isn't one of the chapter's people", async () => {
+    const { set, rolesOf, chairs } = await chapterWith("position-stranger");
+    const other = await seedChapter(env.DB, { slug: "position-elsewhere", displayName: "Elsewhere" });
+    const stranger = await seedUser(env.DB, "position-stranger@example.com");
+    await grantRole(env.DB, stranger.id, other.id, "admin", null);
+
+    for (const position of ["member", "admin", "chair"] as const) {
+      expect(await set(stranger.id, position), position).toBeNull();
+    }
+    expect(await rolesOf(stranger.id)).toEqual([]);
+    expect(await chairs()).toEqual([]);
   });
 });
 
@@ -75,11 +183,7 @@ describe("removing someone from a chapter", () => {
       cochairs: { 1: { kind: "member", userId: kept.id }, 2: { kind: "member", userId: removed.id } },
     });
 
-    await removeFromChapterEndingSessions(
-      { env: env as never, issuer: "https://accounts.example", waitUntil: () => {} },
-      removed.id,
-      chapter.id,
-    );
+    await removeFromChapterEndingSessions(SCOPE, removed.id, chapter.id);
 
     const row = await getChapterById(env.DB, chapter.id);
     expect(row?.cochair_1_user_id).toBe(kept.id);
@@ -152,7 +256,7 @@ describe("telling a chapter's admins of a change to its people", () => {
     expect(toAdmin.text).toContain(
       "New Person (notice-all-new@example.com) joined notice-all <Chapter> by signing up on the Sortition USA website.",
     );
-    expect(toAdmin.text).toContain("https://notice-all.example/admin/members");
+    expect(toAdmin.text).toContain("https://notice-all.example/members");
     expect(toAdmin.text).toContain("because you're an admin of notice-all <Chapter>");
     expect(sent.find((n) => n.to === global.email)!.text).toContain("because you're a global admin");
     // The chapter's name is operator input, and escaped in the HTML.
@@ -160,7 +264,7 @@ describe("telling a chapter's admins of a change to its people", () => {
     expect(toAdmin.html).not.toContain("<Chapter>");
   });
 
-  it("points a request at the Roles page, where it is decided", async () => {
+  it("points a request at the Members page, where it is decided", async () => {
     const { chapter, member } = await chapterWithAdmins("notice-request");
 
     const [sent] = await notices("notice-request", {
@@ -171,7 +275,7 @@ describe("telling a chapter's admins of a change to its people", () => {
 
     expect(sent!.subject).toBe("Request to join notice-request <Chapter>");
     expect(sent!.text).toContain("asked to join notice-request <Chapter>");
-    expect(sent!.text).toContain("https://notice-request.example/admin/roles");
+    expect(sent!.text).toContain("https://notice-request.example/members");
   });
 
   it("leaves out the admin who made the change, and names them to the rest", async () => {

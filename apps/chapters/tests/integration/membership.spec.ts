@@ -125,7 +125,7 @@ describe("asking to join", () => {
 
 describe("what a pending request discloses", () => {
   it("carries the display name, so the list has a label without the address", async () => {
-    // The Roles page renders pending requests through memberLabel, which only
+    // The emails telling admins of a request name its applicant through memberLabel, which only
     // reaches for the address when the reader holds chapter.emails.view. That
     // needs a name to fall back to, so the join has to carry one.
     const chapter = await seedChapter(env.DB, { slug: "pending-label", displayName: "Pending" });

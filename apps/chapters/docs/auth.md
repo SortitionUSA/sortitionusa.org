@@ -130,45 +130,47 @@ user's token from that user's inbox.
 
 ## Signing up
 
-Joining is two steps, because the first takes only an email address.
+Joining is the main website's `/join` (its README, "Joining"), one form that
+makes a member: first and last name, an address, and agreement to the mission
+and the Code of Conduct. A chapter's `/signup` and the accounts host's
+redirect there, carrying the chapter if it can be joined; a sign-up naming a
+chapter that can't be joined is refused (404), never turned into a national
+one.
 
-1. **Signing up** (`/signup`) mails a `signup` magic link carrying the chapter
-   the visitor started from, or none. Redeeming it proves the address: it makes
-   the account if there is none and signs the person in, and nothing more —
-   they are not yet a member of anything, and are sent to `/join`, on the main
-   website, which signs them in there through the handoff below. A sign-up
-   naming a chapter that can't be joined is refused, never turned into a
-   national one.
-2. **Becoming a member** (the main website's `/join`, its
-   `account.becomeMember` action) asks for
-   their first and last name, which are required, and a public name
-   (`display_name`), filled from them as they type unless they write their own.
-   It then grants a national `member` (below) and, for the chapter carried
-   along if it can still be joined (`packages/accounts/src/accounts/join.ts`), either:
-   - `requires_approval = 0` → the chapter's `member` role too, or
-   - `requires_approval = 1` → a row in `membership_requests`; joining Sortition
-     USA isn't the chapter's to approve, so they are a national member either
-     way. A chapter admin approves it from `/admin/roles`, which grants `member`.
+- **Signed in**, the person's account is made a member.
+- **Signed out**, nobody has proven the address, so no session is made from
+  it. An address with no account (`createUserIfNew`, one `INSERT`, so no read
+  can race it) is made a member with the names typed and mailed a `login` link
+  back to the website's `/members`; until they follow it they are a member who
+  isn't signed in anywhere. An address that already has an account changes
+  nothing and is mailed a `login` link back to `/join`, to finish joining
+  signed in. A blocked address is sent nothing, as the sign-in form treats it.
+  Turnstile checks a person sent the form.
 
-   A chapter that closed in between is left out, and they join Sortition USA
-   alone. Then they are handed to the chapter signed in, by a handoff minted
-   there and then (`packages/accounts/src/auth/chapterHandoff.ts`) — alignment alone would miss a
-   role given in the same second the chapter last looked — or sent to its
-   public `/signup/pending` page, or, with no chapter, welcomed on `/join`
-   itself.
+Becoming a member grants a national `member` (below) and, for the chapter
+carried along if it can still be joined
+(`packages/accounts/src/accounts/join.ts`), either:
 
-Anyone signed in who isn't a member yet — someone who confirmed an address and
-left — is sent to the website's `/join` by the accounts host's root, so a later
-login picks up where they stopped.
+- `requires_approval = 0` → the chapter's `member` role too, or
+- `requires_approval = 1` → a row in `membership_requests`; joining Sortition
+  USA isn't the chapter's to approve, so they are a national member either
+  way. A chapter admin approves it from `/members`, which grants `member`.
+
+Magic links are issued by `packages/accounts/src/auth/magicLink.ts`, which
+both apps call: chapters' `/api/auth/magic-link` for the sign-in form, the
+website's `/join` for the links above. A `signup` link mailed before joining
+moved to the website still redeems: it makes the account and signs it in, and
+the accounts host's root sends someone signed in who isn't a member yet to
+`/join`.
 
 **The mailing list.** The Squarespace site's contacts are the mailing list, and
 chapters keeps each person's contact up to date (`packages/accounts/src/squarespace/contacts.ts`),
 after the response, so a Squarespace outage never holds up signing up or
 joining:
 
-- Confirming a sign-up makes the contact, with no names yet and
-  `acceptsMarketing` as the form's "Send me news" box was left. Squarespace documents the names as required; they are sent empty on the strength of its own home-page form making contacts from an address alone, which no test against the real API has confirmed yet — a refusal shows in production's log. The contact's id is kept on `users.squarespace_contact_id`.
-- Becoming a member patches the first and last name in.
+- Joining makes the contact, named, with `acceptsMarketing` as the form's
+  "Sign up for news and updates" box was left; so does confirming a `signup`
+  link still in flight, with no names yet. Squarespace documents the names as required; they are sent empty on the strength of its own home-page form making contacts from an address alone, which no test against the real API has confirmed yet — a refusal shows in production's log. The contact's id is kept on `users.squarespace_contact_id`.
 - An address Squarespace already has (409) — from the home page's form, say —
   is found with a search and adopted. Patching it sends only names chapters
   has, and consent only to give it, never to take back one given elsewhere.
@@ -207,7 +209,7 @@ out of that comparison:
   loop.
 - Two backstops cover what the stamps can't see: a session with no hint at all
   (evicted cookie) re-checks, and a chapter stamp older than the max alignment
-  age re-checks anyway — hourly under `/admin`, daily elsewhere. Without that,
+  age re-checks anyway — hourly on a chapter's `/settings`, daily elsewhere. Without that,
   a global session that simply _expired_, with no logout to stamp, would leave
   chapter sessions alive indefinitely. Both backstops need a session to be at
   risk, so neither fires for a signed-out visitor: there is nothing to correct,
@@ -227,7 +229,8 @@ cookie is host-only to the accounts host. So it asks `/api/auth/status` there,
 with credentials. The route answers only on the accounts host, with
 `{"signedIn": false}` or `{"signedIn": true, "account": …}`: the person's own
 address, public name and photo, which the account menu shows, as every other
-site's header shows them. It is never cached, and admits by CORS only
+site's header shows them, and whether they are a global admin, which adds the
+menu's link to the admin area. It is never cached, and admits by CORS only
 `WEBSITE_ORIGIN` (`websiteCors`), so no other page can read it. The cookie only
 travels because the website and the accounts host are the same site; a branch
 preview's website, on another site, always hears "no" and shows Login. Nothing on
@@ -239,7 +242,7 @@ the website is protected by the answer, which only fills the header.
 POST, action, API or media request, because a redirect would discard them:
 
 ```
-dc/admin  ──▶  accounts/api/auth/align?chapter=dc&return=/admin&ticket=…
+dc/settings  ──▶  accounts/api/auth/align?chapter=dc&return=/settings&ticket=…
                    ├── no session here      ──▶ dc/api/auth/sso?state=signed_out&…
                    ├── not allowed there    ──▶ dc/api/auth/sso?state=denied&…
                    └── otherwise mint       ──▶ dc/api/auth/sso?token=…
@@ -385,11 +388,11 @@ check it and there is no key set to publish. It carries the person's id
 what they may do there, read through the capability table like any other
 permission (`packages/accounts/src/oidc/wikiAccess.ts`):
 
-| Capability               | Held by                                  | In the ID token                           |
-| ------------------------ | ---------------------------------------- | ----------------------------------------- |
-| `global.wiki.administer` | global `admin`                           | `wiki_groups`: `sysop`, `interface-admin` |
-| `global.wiki.edit`       | global `admin`, national `member`        | `wiki_groups`: `editor`                   |
-| `chapter.wiki.edit`      | a chapter's `admin` (and global `admin`) | `wiki_chapters`: its slug                 |
+| Capability               | Held by                                               | In the ID token                           |
+| ------------------------ | ----------------------------------------------------- | ----------------------------------------- |
+| `global.wiki.administer` | global `admin`                                        | `wiki_groups`: `sysop`, `interface-admin` |
+| `global.wiki.edit`       | global `admin`, national `member`                     | `wiki_groups`: `editor`                   |
+| `chapter.wiki.edit`      | a chapter's `admin` and `editor` (and global `admin`) | `wiki_chapters`: its slug                 |
 
 The wiki makes a login's groups exactly `wiki_groups`, synced as it signs in.
 So a change that takes a group away ends the person's wiki sessions there and
@@ -452,42 +455,26 @@ request that does several separable things is checked for all of them, which is
 why the check helpers take either a single capability or a list — a list means
 _and_, never _or_.
 
-Four roles, and the anonymous one everyone holds, mapped to capabilities in
+Four roles, mapped to capabilities in
 `packages/accounts/src/rbac/capabilities.ts`:
 
-| Role          | Chapter-scoped capabilities                                                                                                                                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.wiki.edit`                                             |
-| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`                                                                                                                                                                                      |
-| `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.content.edit`, `chapter.photo.manage`, `chapter.cochairs.assign`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.state.edit` |
-| `member`      | nothing inside the chapter — membership itself, which is what members-only visibility checks                                                                                                                                                                 |
-| `anonymous`   | `chapter.roster.view` — held by everyone, signed in or not, so by every role above too                                                                                                                                                                       |
+| Role          | Chapter-scoped capabilities                                                                                                                                                                                                                                                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin`       | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.name.edit`                                                                                              |
+| `coordinator` | `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, and `member`'s                                                                                                                                                                                                                  |
+| `editor`      | `chapter.design.view`, `chapter.members.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `coordinator`'s, `chapter.wiki.edit`, and `member`'s |
+| `member`      | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload` — and membership itself, which is what members-only visibility checks                                                                                                                                                                                      |
 
-### The anonymous role
+### What no chapter role holds
 
-What a visitor may do is in the table too, rather than being whatever a page
-forgot to check. `ANONYMOUS_ROLE_CAPABILITIES` is not a row in `user_roles`:
-`can` reads it for every caller, for any question that names a chapter — one
-that doesn't is refused, as it is for every chapter-scoped grant. Today it holds one capability, `chapter.roster.view` — About's list of
-members who allow it (`users.show_on_about`), by name and photo. That is
-narrower than `chapter.members.view`, which is everyone holding a role,
-opted out or not, for the co-chair picker.
-
-Holding a capability doesn't open the page it is used on. A members-only
-chapter closes About to a visitor in the middleware, before the page asks
-anything, so there only members see the roster. That gate covers pages and
-not `/api` or actions, so anything serving the roster there must ask
-`hasChapterAccess` of a members-only chapter itself.
-
-### A capability no chapter role holds
-
-`chapter.level.edit` is the other way round from everything above: it is
-chapter-scoped and asked about a particular chapter, but it appears in the
-global-admin row and in none of the four. A chapter's level is Sortition USA's
+`chapter.level.edit` and `chapter.location.edit` are the other way round from
+everything above: chapter-scoped and asked about a particular chapter, but in
+the global-admin row and in none of the four. A chapter's location is its place
+on a map every chapter shares, where a state has one state chapter. A chapter's level is Sortition USA's
 assessment of that chapter, so a chapter promoting itself to Leading would be
 the concept defeating its own purpose.
 
-What makes that a guarantee rather than a note on a form is that the Design
+What makes that a guarantee rather than a note on a form is that the admin
 page asks the same check the action does. A reader holding it gets a
 `<select>`; a reader without it gets the level as a badge and no control of any
 kind — not a disabled one, which would still read as theirs. And because the
@@ -520,26 +507,24 @@ there is, including the global admin — whose grant is spelled out in the same
 table rather than answered for ahead of it.
 
 Reads are separated from writes, and from each other where they disclose
-different things. The Roles page is gated on `chapter.roles.view`; the pending
-queue on it is `chapter.membership.requests.view`, checked in the page rather
-than folded into the gate so that a reader given one and not the other sees the
-half they may see instead of a 403. The same holds for the four readings of a
-chapter's roster: `chapter.roster.view` (who lets themselves be shown on
-About, the anonymous role's), `chapter.members.view` (who is here),
+different things. The members' page is gated on `chapter.roster.view`; the
+requests to join in its list are `chapter.membership.requests.view`, checked in
+the page rather than folded into the gate so that a reader given one and not
+the other sees the half they may see instead of a 403. The same holds for the
+four readings of who belongs to a chapter: `chapter.roster.view` (who lets
+themselves be listed, every member's), `chapter.members.view` (who is here),
 `chapter.roles.view` (what they may do) and `chapter.emails.view` (the address
 they never chose).
 
 `chapter.emails.view` governs showing one member another member's email
-address: the co-chair picker on the Design form, and both the grants table and
-the pending-request list on Roles. It is separate from administering people
+address, in the members' page's list and its requests to join. It is separate from administering people
 because an address is the one piece of identity a member never chose to
 publish; that one role holds both is a fact about the role, not about the two
 capabilities.
 
-Every rendering of someone else's address goes through `memberLabel`, which
-takes the capability as an argument, so a reader without it sees the account
-name the member set (or a placeholder) and never the address. The one input
-that still names an address is the grant-by-email form: it accepts one the
+A reader without it sees the account name the member set (or a placeholder) and
+never the address: the list's query doesn't return it. The one input that still
+names an address is the form adding someone by email: it accepts one the
 admin already knows rather than disclosing one, so there is nothing to gate.
 
 A request that does two things is checked for both, and a request that does
@@ -549,9 +534,14 @@ two things only sometimes is checked for the second only when it does it:
   `chapter.membership.requests.decide`. Approving one also grants the
   applicant the `member` role, so that branch additionally requires
   `chapter.roles.grant`; denying does not.
-- `design.updateSettings` — the Design form posts prose, a photo, the
-  co-chairs, the accent colour and three settings on every save, so requiring
-  the union would make the widest of them the price of touching any. Instead
+- `roles.setPositions` — the Members page's roles, saved together; each change
+  gives one role and takes another, so it needs `chapter.roles.grant` and
+  `chapter.roles.revoke`, and when either role is chair also
+  `chapter.cochairs.assign`. Only the rows whose role changed are checked and
+  written.
+- `chapter.saveBasics` and the admin page's other sections — a section posts
+  every field it has on every save, so requiring the union would make the
+  widest of them the price of touching any. Instead
   each field names its own capability and is checked only when the submission
   changes that field. See **Change-scoped checks** below.
 
@@ -560,8 +550,8 @@ two things only sometimes is checked for the second only when it does it:
 `packages/accounts/src/rbac/changes.ts` builds a `ChangeSet`: each entry is a field of the
 update, the capability changing it needs, and the two values to compare.
 Equal values are not a change — nothing is required, and nothing is written.
-`lib/chapters/designChanges.ts` is the Design form's mapping, and it is the
-whole of what that form may touch: a field missing from it cannot be saved,
+`lib/chapters/designChanges.ts` is the admin page's mapping, and it is the
+whole of what its forms may touch: a field missing from it cannot be saved,
 and a field with the wrong capability there is guarded by the wrong permission.
 
 What makes it sound is that one record answers both questions. A field the
@@ -570,7 +560,7 @@ permissive direction skips the write it skipped the check for, rather than
 writing something nobody was authorized for. Two consequences worth keeping:
 never write a field that isn't in the set, and never widen a comparison
 without asking what it would then let through. Anything with an effect rather
-than a value — replacing the group photo, whose key exists only once the
+than a value — replacing the logo, whose key exists only once the
 upload succeeds — is declared as an `effect`, and performed after the check.
 
 The check is not something a handler remembers to call.
@@ -581,7 +571,7 @@ authorized chapter. Reading the set open inside an action is an ESLint error,
 so the values to write can only come from the far side of the check.
 
 Its `requirement` argument is the floor: what it takes to reach the form at
-all. For the Design form that is `chapter.design.view` — a caller who may not
+all. For the admin page's that is `chapter.design.view` — a caller who may not
 open the form is refused before any diff is computed. A save that changes
 nothing needs nothing beyond the floor, which is an answer computed from a
 diff and never an empty capability list handed to a check (`can` and the
@@ -597,18 +587,28 @@ nothing else, and in particular no chapter capability, since a global grant
 answers chapter questions for every chapter; a national member is in no
 chapter until they join one.
 
-Global admins see national members at the main website's `/admin/members`,
-newest first, searchable by name — and by address only for a reader holding
+Global admins see national members at the main website's `/admin/people`,
+newest first, filterable by role, chapter and team, and searchable by name —
+and by address only for a reader holding
 `global.members.emails.view`, since matching on an address they can't see
 would disclose it. The page is gated on `global.members.view`, and the
 address column and the revoke control on their own capabilities, so a reader
 ever given one without the others sees the part they may see.
 
-A chapter's own `/admin/members` lists its people the same way: everyone
-holding any role there, with those roles, newest first. It is gated on
-`chapter.members.view` (an editor holds it, for the co-chair picker), shows
-and searches addresses only with `chapter.emails.view`, and offers removal
-with `chapter.roles.revoke`. Removing someone takes every role they hold in
+A chapter's own `/members` lists its people: everyone holding any role there,
+chairs first, then by role, newest first. It is gated on `chapter.roster.view`,
+every member's, who sees those who let themselves be listed
+(`users.show_on_about`) and a count of the rest; `chapter.members.view` lists
+everyone. It shows and searches addresses only with `chapter.emails.view`.
+
+Someone is one thing in a chapter: a member, an editor, an admin or a chair,
+each able to do what the one before can. A chair is an admin in one of the
+chapter's two co-chair slots. Changing it (`setPositionStatements`) replaces
+whatever they held in one batch, and an admin who isn't a global one can't stop
+being an admin themselves. `coordinator` is shown where it is still held, and
+no longer given.
+
+Removing someone (`chapter.roles.revoke`) takes every role they hold in
 the chapter, and any co-chair slot linked to them, and ends their wiki
 sessions if that took a wiki group; their national membership stays, and an
 admin can't remove themselves. Removing the chapter's last admin is allowed,
@@ -617,7 +617,7 @@ as the global admin's revoke is, with the dialog saying so.
 A chapter's admins, and every global admin, are emailed when its people
 change (`packages/accounts/src/accounts/chapterNotice.ts`), after the
 response: someone joins it (signing up on `/join`, an approved request, or a
-grant from the chapter's Roles page or the global admin), asks to join it,
+grant from the chapter's Members page or the global admin), asks to join it,
 or is given a role beyond membership while already in it. Whoever made the
 change and whoever it is about aren't emailed, and neither is an admin who
 turned these off on `/account` (`users.notify_chapter_changes`, on by
@@ -649,7 +649,7 @@ Unblocking (`global.members.unblock`) marks the record lifted rather than
 deleting it, and restores nothing: the address signs up again like anyone.
 
 Global `admin` holds the global capabilities — `global.chapters.create`,
-`global.chapters.rename`, `global.chapters.remove`,
+`global.chapters.remove`,
 `global.chapters.reactivate`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
 `global.members.view`, `global.members.emails.view`, `global.members.revoke`,
@@ -685,12 +685,12 @@ Three entry points, in `packages/accounts/src/rbac/authorize.ts` and `actions/_s
   cross-tenant. `defineChapterUpdateAction` calls it for the floor and again
   for each capability the submission's changes earned.
 - `hasChapterAccess(roles, chapterId)` — "is this person in this chapter at
-  all", used for members-only pages and `content/` media (see
+  all", used for members-only pages and media (see
   [architecture.md](architecture.md#media) for the media placement split).
 
-Admin navigation is derived from `ADMIN_NAV_CAPABILITIES`, on the view
-capability of each section rather than anything it writes, so a section a user
-can't open isn't linked — but the pages check for themselves regardless.
+`hasChapterAdmin` is whether a reader has an admin page on a chapter: any one of
+`CHAPTER_ADMIN_CAPABILITIES`. The page, its link in the header and the website's
+Manage button all ask it, so none of them can offer a page that refuses.
 
 The first global admin cannot be created through the UI (there'd be nobody to
 grant it), so the bootstrap workflow seeds one. See
@@ -721,7 +721,7 @@ three things keep it that way:
 - `build.inlineStylesheets: "never"` in `astro.config.mjs`, so Astro's CSS ends
   up in files under `/_astro/` instead of `<style>` blocks in the head.
 - The per-chapter accent color rides on a `style` attribute on `<html>`
-  (`layouts/BaseLayout.astro`), not a `<style>` block.
+  (`layouts/document.ts`), not a `<style>` block.
 - The rich-text editor's stored document reaches the client on a `data-`
   attribute (`lib/richtext/editor.client.ts`) rather than through an
   `is:inline` script — which also keeps chapter-controlled JSON out of a script
@@ -749,7 +749,9 @@ Google Fonts families and a skin's stylesheet imports them:
 `https://fonts.googleapis.com` for the stylesheet and `https://fonts.gstatic.com`
 for the files. Neither can run script.
 
-The rest of the policy is `img-src` and `connect-src` on `'self'`,
+The rest of the policy is `img-src` and `connect-src` on `'self'` — with our own
+other hosts added to `img-src` on the accounts host, whose login page shows the
+logo of the chapter being logged in to —
 `object-src 'none'`, `base-uri 'none'` — an injected `<base>` would silently
 repoint every relative form action and link, the login POST included — and
 `frame-ancestors 'self'` on every page (the account-switch page narrows its
@@ -796,7 +798,20 @@ Worker:
 
 Without the flag, the local environment (`DEPLOYMENT` "local", the top level
 of `wrangler.jsonc`, which nothing deploys) prints each link in the dev
-server's output instead of emailing it.
+server's output instead of emailing it. It also offers the testing banner's
+"view as" switcher on a chapter's pages (`lib/auth/devViewAs.ts`): a
+`dev_view_as` cookie the middleware reads, after alignment, to make the request
+logged out or a member, editor or admin of that chapter alone — the real
+account if one is signed in, else `dev-viewer@example.org`, created on first
+use. It holds for actions too, so it does what that role can. Anywhere but the
+local environment the cookie is ignored and the switcher isn't drawn.
+
+On the main website, `astro dev` draws a button in the same banner for every
+account in the local database, and Log out. The accounts host's
+`/api/dev/users` lists them to the website's origin, and `/api/dev/login?as=`
+signs in as one straight off a GET — login CSRF anywhere real — and hands the
+browser back to the website page it came from. Both answer 404 anywhere but
+the local environment, and on any host but the accounts host.
 
 Nothing else varies by environment: the dev and test servers set the same
 cookies, with the same names and attributes, that a deployment does — over

@@ -2,13 +2,7 @@ import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineGlobalAction, logoutScope, noticeScope } from "./_shared";
 import { endSessionsLater, revokeRoleEndingSessions } from "@sortitionusa/accounts/oidc/backchannelLogout";
-import {
-  createChapter,
-  getChapterById,
-  getChapterBySlug,
-  setChapterDisplayName,
-  setChapterStatus,
-} from "@sortitionusa/accounts/db/chapters";
+import { createChapter, getChapterBySlug, setChapterStatus } from "@sortitionusa/accounts/db/chapters";
 import { applyChapterImport } from "@sortitionusa/accounts/chapters/chapterImport";
 import { MAX_IMPORT_BYTES, parseChapterCsv } from "@sortitionusa/accounts/chapters/csvImport";
 import { grantRole } from "@sortitionusa/accounts/db/roles";
@@ -18,6 +12,7 @@ import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
 import { isReservedSlug } from "@sortitionusa/accounts/chapters/reservedSlugs";
 import { tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
 import { ACCOUNTS_SUBDOMAIN } from "../lib/chapters";
+import { MAX_TEAM_DESCRIPTION_LENGTH, setTeamDescription } from "@sortitionusa/accounts/db/teams";
 
 const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
 const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
@@ -48,26 +43,6 @@ export const addChapter = defineGlobalAction("global.chapters.create", {
   },
 });
 
-/**
- * Renames a chapter. Only the name: the slug is left alone, because it is the
- * chapter's address rather than its title — see setChapterDisplayName.
- */
-export const renameChapter = defineGlobalAction("global.chapters.rename", {
-  input: z.object({ chapterId: z.string(), displayName: DISPLAY_NAME }),
-  handler: async (input, context) => {
-    const database = db(context);
-    // Without this, renaming a chapter that isn't there is an UPDATE matching
-    // no rows, which reads exactly like a rename that worked: the list comes
-    // back, simply without the change.
-    const chapter = await getChapterById(database, input.chapterId);
-    if (!chapter) {
-      throw new ActionError({ code: "NOT_FOUND", message: "That chapter no longer exists." });
-    }
-    await setChapterDisplayName(database, chapter.id, input.displayName);
-    return { success: true as const };
-  },
-});
-
 export const importChapters = defineGlobalAction("global.chapters.import", {
   input: z.object({ file: z.instanceof(File) }),
   handler: async (input, context) => {
@@ -94,14 +69,6 @@ export const importChapters = defineGlobalAction("global.chapters.import", {
       updated: applied.updated,
       warnings: parsed.warnings,
     };
-  },
-});
-
-export const removeChapter = defineGlobalAction("global.chapters.remove", {
-  input: z.object({ chapterId: z.string() }),
-  handler: async (input, context) => {
-    await setChapterStatus(db(context), input.chapterId, "removed");
-    return { success: true as const };
   },
 });
 
@@ -185,6 +152,25 @@ export const unblockAddress = defineGlobalAction("global.members.unblock", {
   input: z.object({ revocationId: z.string() }),
   handler: async (input, context) => {
     await liftBlock(db(context), input.revocationId, context.locals.user!.id);
+    return { success: true as const };
+  },
+});
+
+/** What a volunteer team is for, as members see it on /account, from /admin/teams. */
+export const describeTeam = defineGlobalAction("global.teams.describe", {
+  input: z.object({
+    team: z.string(),
+    // Blank arrives as null, and clearing a description has to be allowed.
+    description: z
+      .string()
+      .max(MAX_TEAM_DESCRIPTION_LENGTH)
+      .nullish()
+      .transform((v) => (v ?? "").trim()),
+  }),
+  handler: async (input, context) => {
+    if (!(await setTeamDescription(db(context), input.team, input.description))) {
+      throw new ActionError({ code: "NOT_FOUND", message: "That team no longer exists." });
+    }
     return { success: true as const };
   },
 });

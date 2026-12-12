@@ -1,44 +1,55 @@
 import { personOf } from "@sortitionusa/accounts/accounts/photos";
 import { listChapterMembers } from "@sortitionusa/accounts/db/roles";
-import { can } from "@sortitionusa/accounts/rbac/authorize";
 import { UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
 import { numberInWords } from "@sortitionusa/accounts/words";
-import type { UserRoleRow, UserRow } from "@sortitionusa/accounts/db/types";
+import type { UserRow } from "@sortitionusa/accounts/db/types";
 
 /**
- * A chapter's members as its pages show them — a grid on About, a stack of
- * portraits on the home page — to whoever reads them (anyone, on a public
- * chapter): the portrait and public name of everyone who hasn't opted out on
+ * A chapter's members as its page shows them, a stack of portraits, to
+ * anyone who may read the page: the portrait and public name of everyone who hasn't opted out on
  * /account (`users.show_on_about`), and how many have. Those are counted,
  * never named — "and three more", "+3" — so the roster stays honest about
  * the chapter's size without saying who chose not to be listed.
  *
- * Only what personOf gives is kept, never the row: the rows carry addresses.
- * `label` is what a screen reader says for each — their name, or that they
- * have none — since the portrait itself is hidden from it.
+ * Only what personOf gives is kept, and the account's id, never the row: the
+ * rows carry addresses. `label` is what a screen reader says for each — their
+ * name, or that they have none — since the portrait itself is hidden from it.
  */
 export interface Roster {
-  shown: (ReturnType<typeof personOf> & { label: string })[];
+  shown: (ReturnType<typeof personOf> & { id: string; label: string })[];
   hidden: number;
 }
 
-const NO_ROSTER: Roster = { shown: [], hidden: 0 };
+/**
+ * The roster, for anyone who may read the chapter's page: a members-only
+ * chapter's page is its members' alone (src/middleware.ts), so its roster is
+ * too. The full list, with its roles, is the Members page's, for whoever holds
+ * chapter.roster.view.
+ */
+export async function readRoster(db: D1Database, chapterId: string): Promise<Roster> {
+  return describeRoster(await listChapterMembers(db, chapterId));
+}
 
 /**
- * The roster for a reader with these roles: chapter.roster.view, which the
- * anonymous role holds, so everyone who may read the page — or nothing, for
- * a reader the table ever says otherwise about, without the query.
+ * The roster less the members a page has already named — its co-chairs, named
+ * before "and 2 more" — whether it showed them or only counted them.
  */
-export async function readRoster(db: D1Database, roles: UserRoleRow[], chapterId: string): Promise<Roster> {
-  if (!can(roles, "chapter.roster.view", { chapterId })) return NO_ROSTER;
-  return describeRoster(await listChapterMembers(db, chapterId));
+export function rosterBeyond(roster: Roster, named: ReadonlySet<string>): Roster {
+  const shown = roster.shown.filter((member) => !named.has(member.id));
+  const left = Math.max(0, rosterSize(roster) - named.size);
+  return { shown, hidden: Math.max(0, left - shown.length) };
+}
+
+/** How many members a roster stands for, shown or not. */
+export function rosterSize({ shown, hidden }: Roster): number {
+  return shown.length + hidden;
 }
 
 export function describeRoster(members: UserRow[]): Roster {
   const listed = members.filter((member) => member.show_on_about === 1);
   const shown = listed.map((member) => {
     const person = personOf(member);
-    return { ...person, label: person.name ?? UNNAMED_MEMBER_LABEL };
+    return { ...person, id: member.id, label: person.name ?? UNNAMED_MEMBER_LABEL };
   });
   return { shown, hidden: members.length - listed.length };
 }
@@ -50,10 +61,10 @@ export function hasMembers({ shown, hidden }: Roster): boolean {
 
 /**
  * What follows the portraits for the members not shown, in the form's own
- * voice: a stack of them (the home page) ends in a portrait reading "+3",
- * terse as the stack is; a list (About) ends in words, "and three more". With
- * nobody shown to follow, it is the count alone: "3" beside the home page's
- * "Members:" label, "Three members" under About's heading.
+ * voice: the stack on the chapter's page ends in a portrait reading "+3",
+ * terse as the stack is; what a screen reader hears of it (`list`) ends in
+ * words, "and three more". With nobody shown to follow, it is the count alone:
+ * "3", or "Three members".
  */
 export function hiddenMembersPhrase({ shown, hidden }: Roster, form: "stack" | "list"): string {
   if (hidden === 0) return "";

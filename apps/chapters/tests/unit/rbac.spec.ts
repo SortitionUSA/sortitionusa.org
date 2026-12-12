@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  accessibleAdminNav,
   can,
   hasChapterAccess,
+  hasChapterAdmin,
   isGlobalAdmin,
   isNationalMember,
 } from "@sortitionusa/accounts/rbac/authorize";
-import { ADMIN_NAV_CAPABILITIES, CHAPTER_ROLE_CAPABILITIES } from "@sortitionusa/accounts/rbac/capabilities";
+import {
+  CHAPTER_ADMIN_CAPABILITIES,
+  CHAPTER_ROLE_CAPABILITIES,
+} from "@sortitionusa/accounts/rbac/capabilities";
 import type { UserRoleRow } from "@sortitionusa/accounts/db/types";
 
 function role(overrides: Partial<UserRoleRow>): UserRoleRow {
@@ -67,25 +70,41 @@ describe("can", () => {
     expect(can(admin, "chapter.events.calendar.edit", { chapterId: "c1" })).toBe(true);
   });
 
-  it("restricts an editor to the page and its settings", () => {
+  it("lets an editor run everything but the chapter's people and its name", () => {
+    const here = { chapterId: "c1" };
     const roles = [role({ chapter_id: "c1", role: "editor" })];
-    expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(true);
-    expect(can(roles, "chapter.visibility.edit", { chapterId: "c1" })).toBe(true);
-    expect(can(roles, "chapter.events.create", { chapterId: "c1" })).toBe(false);
-    expect(can(roles, "chapter.events.calendar.edit", { chapterId: "c1" })).toBe(false);
+    for (const capability of [
+      "chapter.content.edit",
+      "chapter.resources.edit",
+      "chapter.visibility.edit",
+      "chapter.events.create",
+      "chapter.events.calendar.edit",
+      "chapter.wiki.edit",
+    ] as const) {
+      expect(can(roles, capability, here)).toBe(true);
+    }
+    for (const capability of [
+      "chapter.name.edit",
+      "chapter.roles.grant",
+      "chapter.roles.revoke",
+      "chapter.emails.view",
+      "chapter.membership.requests.decide",
+    ] as const) {
+      expect(can(roles, capability, here)).toBe(false);
+    }
   });
 
-  it("gives everyone, signed in or not, the roster on About — and nothing more of the chapter's people", () => {
-    const anyone = [
+  it("shows a chapter's members to its members, those who let themselves be listed, and to no one else", () => {
+    const here = { chapterId: "c1" };
+    const member = [role({ chapter_id: "c1", role: "member" })];
+    expect(can(member, "chapter.roster.view", here)).toBe(true);
+    expect(can(member, "chapter.members.view", here)).toBe(false);
+    for (const roles of [
       [],
-      [role({ chapter_id: "c1", role: "member" })],
+      [role({ chapter_id: "c2", role: "admin" })],
       [role({ chapter_id: null, role: "member" })],
-    ];
-    for (const roles of anyone) {
-      expect(can(roles, "chapter.roster.view", { chapterId: "c1" })).toBe(true);
-      expect(can(roles, "chapter.members.view", { chapterId: "c1" })).toBe(false);
-      // A question naming no chapter is refused, as for any chapter-scoped grant.
-      expect(can(roles, "chapter.roster.view")).toBe(false);
+    ]) {
+      expect(can(roles, "chapter.roster.view", here)).toBe(false);
     }
   });
 
@@ -142,12 +161,12 @@ describe("can", () => {
   it("supports a user holding multiple roles across chapters", () => {
     const roles = [
       role({ chapter_id: "c1", role: "coordinator" }),
-      role({ chapter_id: "c2", role: "editor" }),
+      role({ chapter_id: "c2", role: "admin" }),
     ];
     expect(can(roles, "chapter.events.create", { chapterId: "c1" })).toBe(true);
     expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(false);
-    expect(can(roles, "chapter.content.edit", { chapterId: "c2" })).toBe(true);
-    expect(can(roles, "chapter.events.create", { chapterId: "c2" })).toBe(false);
+    expect(can(roles, "chapter.roles.grant", { chapterId: "c2" })).toBe(true);
+    expect(can(roles, "chapter.roles.grant", { chapterId: "c1" })).toBe(false);
   });
 });
 
@@ -191,16 +210,16 @@ describe("can, given several capabilities at once", () => {
     expect(can(roles, ["chapter.content.edit", "chapter.roles.grant"], { chapterId: "c1" })).toBe(false);
   });
 
-  it("adds up capabilities across two roles on the same chapter", () => {
+  it("adds up capabilities across two roles", () => {
     // Nobody with only one of these roles satisfies the pair; someone holding
     // both does, because the check is over the grants, not over a single role.
     const editor = [role({ chapter_id: "c1", role: "editor" })];
-    const coordinator = [role({ id: "r2", chapter_id: "c1", role: "coordinator" })];
-    const both = [...editor, ...coordinator];
-    const pair = ["chapter.content.edit", "chapter.events.create"] as const;
+    const national = [role({ id: "r2", chapter_id: null, role: "member" })];
+    const both = [...editor, ...national];
+    const pair = ["chapter.content.edit", "global.wiki.edit"] as const;
 
     expect(can(editor, pair, { chapterId: "c1" })).toBe(false);
-    expect(can(coordinator, pair, { chapterId: "c1" })).toBe(false);
+    expect(can(national, pair, { chapterId: "c1" })).toBe(false);
     expect(can(both, pair, { chapterId: "c1" })).toBe(true);
   });
 
@@ -216,37 +235,6 @@ describe("hasChapterAccess", () => {
     expect(hasChapterAccess([role({ chapter_id: null, role: "admin" })], "c1")).toBe(true);
     expect(hasChapterAccess([role({ chapter_id: "c2", role: "admin" })], "c1")).toBe(false);
     expect(hasChapterAccess([], "c1")).toBe(false);
-  });
-});
-
-describe("global.chapters.rename", () => {
-  // Renaming lives in the registry row, so it is refused to every chapter
-  // role including that chapter's own admin — the same reasoning as
-  // chapter.level.edit, one prefix up.
-  const RENAME = "global.chapters.rename";
-
-  it.each(["admin", "coordinator", "editor", "member"] as const)("is refused a chapter %s", (name) => {
-    const roles = [role({ chapter_id: "c1", role: name })];
-    expect(can(roles, RENAME, { chapterId: "c1" })).toBe(false);
-  });
-
-  it("is held by a global admin", () => {
-    expect(can([role({ chapter_id: null, role: "admin" })], RENAME)).toBe(true);
-  });
-
-  it("is held alongside the rest of the registry, not instead of any of it", () => {
-    // Splitting rename out of "administer the registry" must not have moved
-    // an authorization: whoever could open and close chapters can still do
-    // both, and can now name one.
-    const roles = [role({ chapter_id: null, role: "admin" })];
-    for (const capability of [
-      "global.chapters.create",
-      "global.chapters.rename",
-      "global.chapters.remove",
-      "global.chapters.reactivate",
-    ] as const) {
-      expect(can(roles, capability), capability).toBe(true);
-    }
   });
 });
 
@@ -267,84 +255,70 @@ describe("chapter.level.edit", () => {
     expect(can(roles, LEVEL, { chapterId: "c2" })).toBe(true);
   });
 
-  // The distinction the split exists to make: a chapter admin holds everything
-  // else on the Design form and not this.
-  it("is the only Design-form field a chapter admin is refused", () => {
+  it("comes with where the chapter is, and nothing else a chapter admin is refused", () => {
     const roles = [role({ chapter_id: "c1", role: "admin" })];
     for (const capability of [
+      "chapter.name.edit",
+      "chapter.logo.edit",
       "chapter.content.edit",
+      "chapter.links.edit",
+      "chapter.resources.edit",
       "chapter.theme.edit",
       "chapter.timezone.edit",
-      "chapter.state.edit",
       "chapter.visibility.edit",
       "chapter.cochairs.assign",
-      "chapter.photo.manage",
       "chapter.membership.settings.edit",
     ] as const) {
       expect(can(roles, capability, { chapterId: "c1" }), capability).toBe(true);
     }
     expect(can(roles, LEVEL, { chapterId: "c1" })).toBe(false);
+    expect(can(roles, "chapter.location.edit", { chapterId: "c1" })).toBe(false);
   });
 });
 
-describe("accessibleAdminNav", () => {
-  // The one definition of "has an admin area here", read by AdminLayout, the
-  // /admin index and the public header alike. Its whole promise is that the
-  // link and the page agree, so the promise is what these assert: a section
-  // appears exactly when `can` would let its page open.
-  const labels = (roles: UserRoleRow[], chapterId: string) =>
-    accessibleAdminNav(roles, chapterId).map((item) => item.label);
+describe("a chapter's people and their photos", () => {
+  const as = (name: UserRoleRow["role"]) => [role({ chapter_id: "c1", role: name })];
+  const here = { chapterId: "c1" };
 
-  it("offers a chapter admin every section", () => {
-    expect(labels([role({ chapter_id: "c1", role: "admin" })], "c1")).toEqual([
-      "Members",
-      "Roles",
-      "Design",
-      "Events",
-    ]);
+  it("has its chairs chosen by an admin, as its roles are, and not by an editor", () => {
+    for (const capability of ["chapter.cochairs.assign", "chapter.roles.grant"] as const) {
+      expect(can(as("admin"), capability, here), capability).toBe(true);
+      expect(can(as("editor"), capability, here), capability).toBe(false);
+    }
   });
 
-  it("offers a coordinator only the one they can open", () => {
-    expect(labels([role({ chapter_id: "c1", role: "coordinator" })], "c1")).toEqual(["Events"]);
+  it.each(["admin", "coordinator", "editor", "member"] as const)("lets a %s add to the gallery", (name) => {
+    expect(can(as(name), "chapter.gallery.upload", here)).toBe(true);
+    expect(can(as(name), "chapter.gallery.upload", { chapterId: "c2" })).toBe(false);
   });
 
-  it("offers an editor the page they edit, and the names it picks co-chairs from", () => {
-    expect(labels([role({ chapter_id: "c1", role: "editor" })], "c1")).toEqual(["Members", "Design"]);
+  it("lets only an editor or an admin take out someone else's photo", () => {
+    expect(can(as("admin"), "chapter.gallery.manage", here)).toBe(true);
+    expect(can(as("editor"), "chapter.gallery.manage", here)).toBe(true);
+    expect(can(as("coordinator"), "chapter.gallery.manage", here)).toBe(false);
+    expect(can(as("member"), "chapter.gallery.manage", here)).toBe(false);
+  });
+});
+
+describe("hasChapterAdmin", () => {
+  // Read by the chapter's header, its admin page and the website's list of
+  // chapters, so a link to the page is offered exactly where it opens.
+  it.each([
+    ["admin", true],
+    ["editor", true],
+    ["coordinator", true],
+    ["member", false],
+  ] as const)("is %s: %s", (name, expected) => {
+    const roles = [role({ chapter_id: "c1", role: name })];
+    expect(hasChapterAdmin(roles, "c1")).toBe(expected);
+    expect(hasChapterAdmin(roles, "c2")).toBe(false);
+    expect(CHAPTER_ADMIN_CAPABILITIES.some((capability) => can(roles, capability, { chapterId: "c1" }))).toBe(
+      expected,
+    );
   });
 
-  it("offers a plain member nothing, so they are shown no way in", () => {
-    expect(labels([role({ chapter_id: "c1", role: "member" })], "c1")).toEqual([]);
+  it("is true for a global admin on a chapter they hold no role in, and false for a visitor", () => {
+    expect(hasChapterAdmin([role({ chapter_id: null, role: "admin" })], "c9")).toBe(true);
+    expect(hasChapterAdmin([], "c1")).toBe(false);
   });
-
-  it("offers nothing on a chapter the caller's roles are not for", () => {
-    const roles = [role({ chapter_id: "c1", role: "admin" })];
-    expect(labels(roles, "c2")).toEqual([]);
-  });
-
-  it("offers a global admin every section, on a chapter they hold no role in", () => {
-    expect(labels([role({ chapter_id: null, role: "admin" })], "c9")).toEqual([
-      "Members",
-      "Roles",
-      "Design",
-      "Events",
-    ]);
-  });
-
-  // The invariant the function exists for: a header offering a page that
-  // answers 403 is worse than no header. Asserting it against `can` rather
-  // than against a list of labels is what keeps the two from drifting when a
-  // section is added or a capability is split.
-  it.each(["admin", "coordinator", "editor", "member"] as const)(
-    "never offers a chapter %s a section its page would refuse",
-    (name) => {
-      const roles = [role({ chapter_id: "c1", role: name })];
-      const offered = new Set(accessibleAdminNav(roles, "c1").map((item) => item.href));
-
-      for (const item of ADMIN_NAV_CAPABILITIES) {
-        expect(offered.has(item.href), `${name} ${item.href}`).toBe(
-          can(roles, item.capability, { chapterId: "c1" }),
-        );
-      }
-    },
-  );
 });

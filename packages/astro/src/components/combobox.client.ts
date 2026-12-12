@@ -34,6 +34,8 @@ export function mountComboboxes(): void {
       allowEmptyOption: true,
       maxOptions: null,
       create: false,
+      // A table scrolls sideways (Table.astro), which would cut off a list opening inside it.
+      dropdownParent: select.closest(".table-scroll") ? "body" : undefined,
       onDropdownOpen(dropdown: HTMLElement) {
         dropdown.querySelector(".option.selected")?.scrollIntoView({ block: "nearest" });
       },

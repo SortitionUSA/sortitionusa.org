@@ -1,47 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  cochairChoiceOf,
   describeCochairs,
   othersPhrase,
   cochairUserIds,
-  parseCochairChoice,
   readCochair,
   readCochairs,
 } from "@sortitionusa/accounts/chapters/cochairs";
 import { adminLabelFor, displayNameOf } from "@sortitionusa/accounts/accounts/profile";
-import type { ChapterRow } from "@sortitionusa/accounts/db/types";
-import { userRow } from "../helpers/rows";
-
-function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
-  return {
-    id: "chapter-1",
-    slug: "dc",
-    display_name: "DC",
-    description: "",
-    group_photo_key: null,
-    timezone: "America/New_York",
-    accepting_members: 1,
-    requires_approval: 0,
-    visibility: "public",
-    meeting_location_doc: "",
-    theme_accent_key: "default",
-    state_code: "",
-    scope: "local",
-    locality: "",
-    chapter_level: "unassessed",
-    goal: "",
-    google_calendar_id: null,
-    cochair_1_user_id: null,
-    cochair_1_name: "",
-    cochair_2_user_id: null,
-    cochair_2_name: "",
-    links: "[]",
-    status: "active",
-    created_at: "2026-01-01 00:00:00",
-    updated_at: "2026-01-01 00:00:00",
-    ...overrides,
-  };
-}
+import { chapterRow, userRow } from "../helpers/rows";
 
 describe("reading a co-chair slot", () => {
   it("reads an empty slot as unset", () => {
@@ -128,35 +94,6 @@ describe("naming a user", () => {
   it("labels admin listings with the address as well, where the reader may see it", () => {
     expect(adminLabelFor(userRow({ display_name: "Dana Ruiz" }))).toBe("Dana Ruiz (dana@example.com)");
     expect(adminLabelFor(userRow())).toBe("dana@example.com");
-  });
-});
-
-describe("the Design form's co-chair dropdown", () => {
-  it("reads a member choice as that member, whatever was typed in the name field", () => {
-    expect(parseCochairChoice("member:user-1", "Jane Doe")).toEqual({ kind: "member", userId: "user-1" });
-  });
-
-  it("reads the typed name only when the choice is to name someone", () => {
-    expect(parseCochairChoice("text", "  Jane Doe ")).toEqual({ kind: "text", name: "Jane Doe" });
-    expect(parseCochairChoice("none", "Jane Doe")).toEqual({ kind: "none" });
-  });
-
-  it("reads a blank, a nameless or an unknown choice as an empty slot", () => {
-    expect(parseCochairChoice("", "")).toEqual({ kind: "none" });
-    expect(parseCochairChoice("text", "   ")).toEqual({ kind: "none" });
-    expect(parseCochairChoice("member:", "")).toEqual({ kind: "none" });
-    expect(parseCochairChoice("user-1", "")).toEqual({ kind: "none" });
-  });
-
-  it("renders each stored slot as the choice that saves it back unchanged", () => {
-    for (const cochair of [
-      { kind: "none" },
-      { kind: "member", userId: "user-1" },
-      { kind: "text", name: "Jane Doe" },
-    ] as const) {
-      const name = cochair.kind === "text" ? cochair.name : "";
-      expect(parseCochairChoice(cochairChoiceOf(cochair), name)).toEqual(cochair);
-    }
   });
 });
 

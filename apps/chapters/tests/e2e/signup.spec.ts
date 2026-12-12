@@ -62,13 +62,15 @@ test("joining Sortition USA alone ends on next steps, and a chapter can be joine
   const page = await context.newPage();
 
   // No chapter named: the accounts host's /signup leads to the website's /join.
-  await submitSignup(page, "new-national-member@example.com");
+  await submitSignup(page, "new-national-member@example.com", "/signup", { news: true });
   // Not signed in, and no further, until the emailed link confirms the address.
   await expect(page.getByRole("status")).toContainText(
     "We’ve sent you a link to confirm your email address.",
   );
   await followSignInLink(page, "new-national-member@example.com");
+  // The link carried the news choice to the welcome, which consents for it and drops it.
   await expect(page).toHaveURL(/step=welcome/);
+  await expect(page).not.toHaveURL(/news=/);
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByRole("heading", { name: "Join a chapter" })).toBeVisible();
   await expect(page.getByText("You’re now signed in")).toBeVisible();

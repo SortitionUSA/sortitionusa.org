@@ -30,6 +30,7 @@ import { chapterOrigin, loginUrl } from "../lib/accounts";
 import { MEETING } from "../lib/calendar";
 import {
   MAX_EMAIL_LENGTH,
+  consentToNewsLater,
   joinSignedIn,
   joinSignedOut,
   readJoin,
@@ -105,6 +106,12 @@ if (Astro.request.method === "POST") {
 } else if (step === "welcome" || step === "next") {
   // Only a member, signed in by the link that confirmed their address, goes on past signing up.
   if (!member) return Astro.redirect(here());
+  // News chosen signed out waits for that link, which carries the choice here; then the address
+  // drops it, so a reload asks nothing twice.
+  if (url.searchParams.get("news") === "1") {
+    consentToNewsLater(locals.cfContext, user.id);
+    return Astro.redirect(here({ step, ...(pending && { pending: "1" }) }));
+  }
 } else if (step !== "confirm" && member && (!chapter || inChapter)) {
   // Already in everything this page could join them to.
   return Astro.redirect(chapter ? `${chapterOrigin(chapter.slug)}/` : "/members");

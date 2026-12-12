@@ -160,13 +160,14 @@ export async function submitSignup(
   page: Page,
   email: string,
   from = "/signup",
-  { firstName = "Sam", lastName = "Signup" } = {},
+  { firstName = "Sam", lastName = "Signup", news = false } = {},
 ): Promise<void> {
   await page.goto(from);
   await page.waitForURL(/\/join/);
   await page.fill("#firstName", firstName);
   await page.fill("#lastName", lastName);
   if (!(await page.locator("#email").getAttribute("readonly"))) await page.fill("#email", email);
+  if (news) await page.check('input[name="news"]');
   await page.check('input[name="mission"]');
   await page.check('input[name="conduct"]');
   await page.getByRole("button", { name: "Sign up" }).click();

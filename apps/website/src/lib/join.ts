@@ -91,6 +91,14 @@ async function makeMember(ctx: Waiter, user: UserRow, values: JoinValues, chapte
   return { awaitingApproval };
 }
 
+/**
+ * Puts a member who chose news on the mailing list, consenting: once the link that confirmed their
+ * address has signed them in, so nobody can sign up an address for news that isn't theirs.
+ */
+export function consentToNewsLater(ctx: Waiter, userId: string): void {
+  syncContactLater(ctx, env, userId, { acceptsMarketing: true });
+}
+
 /** Joining signed in: the account is theirs by their session, so it is simply made a member. */
 export function joinSignedIn(
   ctx: Waiter,
@@ -104,7 +112,8 @@ export function joinSignedIn(
 /**
  * Joining signed out, by an address nobody has proven. An address with no account becomes a
  * member at once, with the names typed, and is mailed a link that confirms the address by signing
- * in, and carries on to the welcome; nothing after signing up is open to it until then. An address
+ * in, and carries on to the welcome; nothing after signing up is open to it until then, news
+ * included: the link carries the choice, and the welcome consents for it. An address
  * that already has an account changes nothing — whoever typed it may not be its owner — and is
  * mailed a link to sign in and finish joining there, signed in. A blocked address is sent nothing,
  * as the sign-in form treats it. The page tells all three the same thing: check your email.
@@ -148,6 +157,8 @@ export async function joinSignedOut(
     return;
   }
 
-  const { awaitingApproval } = await makeMember(ctx, user, values, chapter);
-  await mail(join({ step: "welcome", ...(awaitingApproval && { pending: "1" }) }));
+  const { awaitingApproval } = await makeMember(ctx, user, { ...values, news: false }, chapter);
+  await mail(
+    join({ step: "welcome", ...(awaitingApproval && { pending: "1" }), ...(values.news && { news: "1" }) }),
+  );
 }

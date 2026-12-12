@@ -189,7 +189,9 @@ membership buttons once the header's script learns someone is signed in
    - **Signed out**, nobody has proven the address, so Turnstile checks a person
      sent it, and then an address with no account becomes a member at once
      with the names typed, and is mailed a link that confirms the address by
-     signing in and returns to the welcome. An address that already has an
+     signing in and returns to the welcome. News waits for that link too: the
+     contact is made without consent, and the link carries the choice to the
+     welcome, which gives it. An address that already has an
      account changes nothing, since whoever typed it may not own it, and is
      mailed a link to sign in and finish joining. A blocked address is sent
      nothing. All three are shown the same **Check your email** (`confirm`).

@@ -205,9 +205,7 @@ step — see [auth.md](auth.md).
 
 Everything a chapter or a person writes is stored and rendered as plain text,
 escaped by Astro; links are re-validated on read
-([data-model.md](data-model.md#chapters)). `src/lib/richtext/` holds a
-validated JSON document schema, an escaping renderer and a ProseMirror editor
-for rich text; no page uses them now.
+([data-model.md](data-model.md#chapters)).
 
 ## Media
 

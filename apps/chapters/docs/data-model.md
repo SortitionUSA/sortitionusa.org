@@ -39,9 +39,7 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `links`                       | JSON list of links to follow it, each public or members-only                             |
 | `status`                      | `active` \| `removed` — removal is soft                                                  |
 
-`goal`, `group_photo_key` and `meeting_location_doc` are unused: nothing reads
-them, and only `meeting_location_doc` can still be written
-(`ChapterDesignUpdate.meetingLocationDoc`), by nothing that calls it.
+`goal` and `group_photo_key` are unused: nothing reads or writes them.
 
 `display_name` can be changed after creation, by whoever holds
 `chapter.name.edit` (a chapter's admins, and every global admin); `slug`

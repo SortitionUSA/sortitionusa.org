@@ -20,8 +20,6 @@ export interface ChapterRow {
   accepting_members: 0 | 1;
   requires_approval: 0 | 1;
   visibility: ChapterVisibility;
-  /** Serialized rich-text document JSON — see apps/chapters' src/lib/richtext/. Never HTML. */
-  meeting_location_doc: string;
   theme_accent_key: string;
   /**
    * USPS two-letter code, or "" for a chapter that isn't on the chapter map

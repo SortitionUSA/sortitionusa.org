@@ -464,9 +464,8 @@ three things keep it that way:
   up in files under `/_astro/` instead of `<style>` blocks.
 - The per-chapter accent color rides on a `style` attribute on `<html>`
   (`src/layouts/document.ts`), not a `<style>` block.
-- The rich-text editor's stored document reaches the client on a `data-`
-  attribute (`src/lib/richtext/editor.client.ts`) rather than an `is:inline`
-  script — which also keeps chapter-controlled JSON out of a script body, where
+- Client code takes its data from `data-` attributes rather than an
+  `is:inline` script — which also keeps stored text out of a script body, where
   a literal `</script>` would end the element early.
 
 Nonces would add nothing: a nonce tells the inline scripts you wrote apart from
@@ -475,8 +474,7 @@ has no nonce support in any case — its built-in CSP emits build-time hashes in
 a `<meta>` tag, which can't cover markup that varies per request.)
 
 The one concession is `style-src-attr 'unsafe-inline'`: pages use `style="..."`
-attributes and ProseMirror sets more at runtime, and no nonce or hash can cover
-a style _attribute_. It's scoped to attributes, so `style-src` still refuses
+attributes, and no nonce or hash can cover a style _attribute_. It's scoped to attributes, so `style-src` still refuses
 inline `<style>` elements. Style injection without script injection is a
 defacement risk, not code execution. `astro dev` alone also admits inline
 `<style>`, because Vite serves stylesheets that way; no build carries it.

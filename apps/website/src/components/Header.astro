@@ -16,13 +16,20 @@ const items = websiteMenu({
   wiki: `${import.meta.env.WIKI_ORIGIN}/`,
   join: nationalSignupUrl(),
   login: nationalLoginUrl(),
+  volunteer: `${nationalAccountUrl()}#volunteer`,
 });
 ---
 
 <SiteHeader skin={defaultSkin}>
   <NavMenu label="Main" items={items} direction="row" data-sign-in-status={signInStatusUrl()} />
   {/* Logging out here ends the session on the accounts host first, which these pages can't hold. */}
-  <AccountMenu account={null} accountHref={nationalAccountUrl()} logoutFirst={nationalLogoutUrl()} pending />
+  <AccountMenu
+    account={null}
+    accountHref={nationalAccountUrl()}
+    adminHref="/admin"
+    logoutFirst={nationalLogoutUrl()}
+    pending
+  />
 </SiteHeader>
 
 <script>
@@ -31,10 +38,13 @@ const items = websiteMenu({
   // The page is static, so it can't know who is signed in: it ships the signed-out menu and asks
   // the chapters app, which alone can see the session, whether to swap in the member menu and the
   // account menu, naming who. Any failure leaves the signed-out menu, which is always safe to show.
+  // Anything else on the page marked `data-show="signed-out"` goes with the signed-out menu.
   const account = document.querySelector<HTMLElement>(".account-menu[data-pending]");
   const nav = document.querySelector<HTMLElement>("[data-sign-in-status]");
   const showMembers = () => {
-    for (const item of nav!.querySelectorAll<HTMLElement>("[data-show]")) {
+    for (const item of document.querySelectorAll<HTMLElement>(
+      '[data-show="signed-in"], [data-show="signed-out"]',
+    )) {
       item.hidden = item.dataset.show !== "signed-in";
     }
   };

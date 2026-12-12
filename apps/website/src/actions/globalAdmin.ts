@@ -12,6 +12,7 @@ import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
 import { isReservedSlug } from "@sortitionusa/accounts/chapters/reservedSlugs";
 import { tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
 import { ACCOUNTS_SUBDOMAIN } from "../lib/chapters";
+import { MAX_TEAM_DESCRIPTION_LENGTH, setTeamDescription } from "@sortitionusa/accounts/db/teams";
 
 const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
 const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
@@ -151,6 +152,25 @@ export const unblockAddress = defineGlobalAction("global.members.unblock", {
   input: z.object({ revocationId: z.string() }),
   handler: async (input, context) => {
     await liftBlock(db(context), input.revocationId, context.locals.user!.id);
+    return { success: true as const };
+  },
+});
+
+/** What a volunteer team is for, as members see it on /account, from /admin/teams. */
+export const describeTeam = defineGlobalAction("global.teams.describe", {
+  input: z.object({
+    team: z.string(),
+    // Blank arrives as null, and clearing a description has to be allowed.
+    description: z
+      .string()
+      .max(MAX_TEAM_DESCRIPTION_LENGTH)
+      .nullish()
+      .transform((v) => (v ?? "").trim()),
+  }),
+  handler: async (input, context) => {
+    if (!(await setTeamDescription(db(context), input.team, input.description))) {
+      throw new ActionError({ code: "NOT_FOUND", message: "That team no longer exists." });
+    }
     return { success: true as const };
   },
 });

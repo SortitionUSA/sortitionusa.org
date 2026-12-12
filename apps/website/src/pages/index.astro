@@ -47,9 +47,15 @@ const advantages = [
       When courts use lotteries to select citizens for juries or to select judges for cases, that’s sortition.
     </p>
     <p>
-      <Link href="/about"><strong>Sortition USA</strong></Link> is a welcoming group of people who believe sortition
-      can help solve many problems in America and are building a movement to prove it.
+      <Link href="/about"><strong>Sortition USA</strong></Link> is a welcoming group of thinkers and doers who believe
+      sortition can help solve many problems in America. And together we’re building a movement to prove it.
     </p>
+    {/* For someone signed out: the header's script hides it once it knows someone is signed in. */}
+    <div data-show="signed-out">
+      <p class="actions">
+        <Button href="/members">Learn about membership</Button>
+      </p>
+    </div>
   </Band>
 
   <Band class="home-assemblies" ground="alt" width="page">
@@ -170,11 +176,14 @@ const advantages = [
           folks who first heard the word “sortition” last week. Well, actually, not <em>all</em> sorts; we don’t
           yet have someone exactly like you.
         </p>
-        <p class="actions centered">
-          <Button href={nationalSignupUrl()}>Become a member*</Button>
-          <Button href="/subscribe" variant="secondary">Keep me posted*</Button>
-        </p>
-        <p class="home-who-free">*It’s free!</p>
+        <div data-show="signed-out">
+          <p class="actions centered">
+            <Button href={nationalSignupUrl()}>Become a member*</Button>
+            <Button href="/members" variant="secondary">Learn more</Button>
+            <Button href="/subscribe" variant="secondary">Keep me posted*</Button>
+          </p>
+          <p class="home-who-free">*It’s free!</p>
+        </div>
       </div>
     </div>
   </Band>

@@ -5,12 +5,12 @@ import {
   isThrottled,
   peekMagicLinkToken,
 } from "../db/magicLinks";
-import { isEmailBlocked } from "@sortitionusa/accounts/db/revocations";
-import { findOrCreateUser, getUserByEmail, markUserLoggedIn } from "@sortitionusa/accounts/db/users";
-import type { MagicLinkPurpose, MagicLinkTokenRow, UserRow } from "@sortitionusa/accounts/db/types";
+import { isEmailBlocked } from "../db/revocations";
+import { findOrCreateUser, getUserByEmail, markUserLoggedIn } from "../db/users";
+import type { MagicLinkPurpose, MagicLinkTokenRow, UserRow } from "../db/types";
 import { senderOf, sendEmail } from "@sortitionusa/astro/email/send";
-import { magicLinkEmailHtml, magicLinkEmailText, type EmailEnv } from "./email";
-import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
+import { magicLinkEmailHtml, magicLinkEmailText, type EmailEnv } from "./magicLinkEmail";
+import { generateToken, hashToken } from "./tokens";
 
 export interface RequestMagicLinkInput {
   email: string;
@@ -181,4 +181,38 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
     chapterId: tokenRow.chapter_id,
     acceptsMarketing: tokenRow.accepts_marketing === 1,
   };
+}
+
+/**
+ * Where a link goes in place of an email, away from a deployment: none sends
+ * one locally. The e2e and integration suites (ENABLE_DEV_TENANT_HEADER) read
+ * it back from the database (apps/chapters' src/pages/api/test/last-token.ts);
+ * the dev servers (`DEPLOYMENT` "local", the top level of a wrangler.jsonc,
+ * which nothing deploys) print it, for whoever is running them to follow.
+ * Both apps issue links — chapters' sign-in forms and the main website's
+ * /join — so both pass their env through this one.
+ */
+export function magicLinkCapture(
+  db: D1Database,
+  env: { ENABLE_DEV_TENANT_HEADER?: string; DEPLOYMENT?: string },
+  purpose: MagicLinkPurpose,
+): RequestMagicLinkOptions["debugCapture"] {
+  if (env.ENABLE_DEV_TENANT_HEADER === "true") {
+    return async (rawToken: string, normalizedEmail: string) => {
+      await db
+        .prepare(
+          `INSERT INTO dev_magic_link_debug (email, purpose, raw_token)
+           VALUES (?, ?, ?)
+           ON CONFLICT(email, purpose) DO UPDATE SET raw_token = excluded.raw_token, created_at = datetime('now')`,
+        )
+        .bind(normalizedEmail, purpose, rawToken)
+        .run();
+    };
+  }
+  if (env.DEPLOYMENT === "local") {
+    return async (_rawToken: string, normalizedEmail: string, link: string) => {
+      console.log(`The ${purpose} link for ${normalizedEmail}: ${link}`);
+    };
+  }
+  return undefined;
 }

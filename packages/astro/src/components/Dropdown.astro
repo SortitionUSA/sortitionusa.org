@@ -101,6 +101,11 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
     text-decoration: none;
     white-space: nowrap;
   }
+  /* A row drawn hidden stays hidden: the rule above would outrank the attribute. */
+  .dropdown :global(a[hidden]),
+  .dropdown :global(.link-button[hidden]) {
+    display: none;
+  }
   .dropdown :global(a:hover),
   .dropdown :global(.link-button:hover) {
     color: var(--color-accent);

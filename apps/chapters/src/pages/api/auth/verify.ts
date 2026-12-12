@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import type { APIContext, APIRoute } from "astro";
-import { peekMagicLink, verifyMagicLink } from "../../../lib/auth/magicLink";
+import { peekMagicLink, verifyMagicLink } from "@sortitionusa/accounts/auth/magicLink";
 import { accountSwitchPrompt } from "@sortitionusa/accounts/auth/accountSwitch";
 import { rememberedEmail } from "@sortitionusa/accounts/auth/rememberedBrowser";
 import { establishSession } from "@sortitionusa/accounts/auth/session";

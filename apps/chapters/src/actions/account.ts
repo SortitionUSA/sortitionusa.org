@@ -1,12 +1,13 @@
 import { ActionError, type ActionAPIContext } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineUserAction, peopleMedia } from "./_shared";
-import { MAX_DISPLAY_NAME_LENGTH, cleanNamePart } from "@sortitionusa/accounts/accounts/profile";
+import { MAX_DISPLAY_NAME_LENGTH, cleanBio, cleanNamePart } from "@sortitionusa/accounts/accounts/profile";
 import {
   setUserNotifyChapterChanges,
   setUserPhotoKey,
   setUserProfile,
 } from "@sortitionusa/accounts/db/users";
+import { setUserTeams } from "@sortitionusa/accounts/db/teams";
 import { discardUserPhoto, storeUserPhoto } from "../lib/r2/upload";
 
 // Cleared fields arrive as null (Astro maps a blank form field to null), and
@@ -33,6 +34,11 @@ export const updateProfile = defineUserAction({
     // loaded before the checkbox existed, saved after, mustn't opt anyone out.
     showOnAbout: z.coerce.boolean().optional().default(false),
     showOnAboutAsked: z.coerce.boolean().optional().default(false),
+    // Absent from a form loaded before the field existed, which then keeps the stored bio.
+    bio: z
+      .string()
+      .nullish()
+      .transform((v) => (v === undefined ? undefined : cleanBio(v))),
   }),
   handler: async (input, context, user) => {
     const showOnAbout = input.showOnAboutAsked ? input.showOnAbout : undefined;
@@ -49,7 +55,20 @@ export const updateProfile = defineUserAction({
       lastName: input.lastName,
       displayName: input.displayName,
       showOnAbout,
+      bio: input.bio,
     };
+  },
+});
+
+/**
+ * The volunteer teams you've offered to help on, from /account. Its own form, which always renders
+ * every team's checkbox, so a team left unticked is one you're not on.
+ */
+export const updateTeams = defineUserAction({
+  input: z.object({ team: z.array(z.string()).optional().default([]) }),
+  handler: async (input, context, user) => {
+    await setUserTeams(db(context), user.id, input.team);
+    return { success: true as const, teams: input.team };
   },
 });
 

@@ -380,7 +380,7 @@
     font-weight: normal;
   }
 
-  /* The global admin's chapter tools, beside starting one (chapters.astro). */
+  /* The global admin's chapter tools (admin/chapters.astro). */
   .import-result {
     padding: var(--space-3);
     border: 1px solid var(--color-border);
@@ -409,7 +409,7 @@
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }
-  .dialog-form {
+  .admin-form {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -667,7 +667,29 @@
     }
   }
 
-  /* The member steps on /members/connect: each numbered in a dot of its color (--dot). */
+  /* A list whose bullets are dots, each of its own color (--dot), as on /join. */
+  .dot-list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+  .dot-list > li {
+    display: grid;
+    grid-template-columns: var(--space-3) 1fr;
+    gap: var(--space-3);
+    align-items: center;
+  }
+  .dot-list > li::before {
+    content: "";
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: 50%;
+    background: var(--dot);
+  }
+
+  /* The member steps on the members' home: each numbered in a dot of its color (--dot). */
   .member-steps {
     display: grid;
     gap: var(--space-4);

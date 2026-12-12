@@ -1,5 +1,9 @@
-// Cloudflare Turnstile's server-side check, for the forms a stranger can send: contact and invite.
+// Cloudflare Turnstile's server-side check, for the forms a stranger can send: contact, invite,
+// subscribe and join.
 // Locally and in previews the keys are Turnstile's published test keys, which always pass.
+
+/** Where Turnstile's script and frame come from (src/components/Turnstile.astro). */
+export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 
 /** What a form says when Turnstile doesn't pass it. */
 export const NOT_A_PERSON = "We couldn't check that you're a person. Try sending it again.";
@@ -25,7 +29,7 @@ export async function passedTurnstile(secret: string, token: string, ip: string 
   body.set("secret", secret);
   body.set("response", token);
   if (ip) body.set("remoteip", ip);
-  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+  const response = await fetch(`${TURNSTILE_ORIGIN}/turnstile/v0/siteverify`, {
     method: "POST",
     body,
     signal: AbortSignal.timeout(5000),

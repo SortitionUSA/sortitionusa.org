@@ -241,7 +241,8 @@ zone for:
 - one per chapter subdomain, e.g. `dc.<root domain>`
 
 Then log in at `https://accounts.<root domain>` as the admin you seeded, and add
-chapters through the Chapters page. Adding a chapter is always two steps: create
+chapters on the global admin's Chapters page (`/admin/chapters` on the main
+website). Adding a chapter is always two steps: create
 it in the UI, then add its DNS record. No redeploy is needed for a new chapter.
 
 ## Branch previews

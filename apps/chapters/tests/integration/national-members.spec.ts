@@ -2,11 +2,13 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import {
+  countPeople,
   getUserRoles,
   grantRole,
   listChapterGrantsHeld,
   listNationalMembers,
 } from "@sortitionusa/accounts/db/roles";
+import { setUserTeams } from "@sortitionusa/accounts/db/teams";
 import { planRevocation, revokeMembership } from "@sortitionusa/accounts/accounts/revoke";
 import { Refusal } from "@sortitionusa/accounts/refusal";
 import { BlockedEmailError } from "@sortitionusa/accounts/accounts/blocks";
@@ -19,8 +21,8 @@ import {
 import { createSessionRecord } from "@sortitionusa/accounts/db/sessions";
 import { createMembershipRequest, listPendingMembershipRequests } from "@sortitionusa/accounts/db/membership";
 import { setUserDisplayName } from "@sortitionusa/accounts/db/users";
-import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
-import { requestMagicLink, verifyMagicLink } from "../../src/lib/auth/magicLink";
+import { createMagicLinkToken } from "@sortitionusa/accounts/db/magicLinks";
+import { requestMagicLink, verifyMagicLink } from "@sortitionusa/accounts/auth/magicLink";
 import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 import { hasChapterAccess, isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { joinAsMember, joinableChapter } from "@sortitionusa/accounts/accounts/join";
@@ -76,6 +78,69 @@ describe("the national member list", () => {
     expect(
       (await listNationalMembers(env.DB, { search: "unlisted-admin", withEmails: true })).members,
     ).toEqual([]);
+  });
+});
+
+describe("narrowing the national member list", () => {
+  it("filters by role, chapter and team, together meaning and", async () => {
+    const north = await seedChapter(env.DB, { slug: "filter-north", displayName: "Filter North" });
+    const south = await seedChapter(env.DB, { slug: "filter-south", displayName: "Filter South" });
+    const ada = await nationalMember("filter-ada@example.com", "Filter Ada");
+    const bo = await nationalMember("filter-bo@example.com", "Filter Bo");
+    const cy = await nationalMember("filter-cy@example.com", "Filter Cy");
+    await seedRole(env.DB, ada.id, north.id, "admin");
+    await seedRole(env.DB, bo.id, south.id, "admin");
+    await seedRole(env.DB, cy.id, north.id, "member");
+    await seedRole(env.DB, cy.id, null, "admin");
+    await setUserTeams(env.DB, bo.id, ["tech"]);
+
+    const names = async (filters: Parameters<typeof listNationalMembers>[1]) =>
+      (await listNationalMembers(env.DB, filters)).members.map((m) => m.display_name).sort();
+    const base = { search: "Filter ", withEmails: false };
+
+    expect(await names({ ...base, chapterId: north.id })).toEqual(["Filter Ada", "Filter Cy"]);
+    expect(await names({ ...base, role: "admin" })).toEqual(["Filter Ada", "Filter Bo"]);
+    expect(await names({ ...base, role: "admin", chapterId: north.id })).toEqual(["Filter Ada"]);
+    expect(await names({ ...base, role: "global-admin" })).toEqual(["Filter Cy"]);
+    expect(await names({ ...base, role: "global-admin", chapterId: south.id })).toEqual([]);
+    expect(await names({ ...base, teamId: "tech" })).toEqual(["Filter Bo"]);
+    expect(await names({ ...base, teamId: "tech", chapterId: north.id })).toEqual([]);
+    expect(await names({ ...base, chapterId: "no-such-chapter" })).toEqual([]);
+  });
+
+  it("finds a chapter's chairs by their co-chair slots", async () => {
+    const chaired = await nationalMember("filter-chair@example.com", "Filter Chair");
+    const chapter = await seedChapter(env.DB, { slug: "filter-chaired", displayName: "Filter Chaired" });
+    await seedRole(env.DB, chaired.id, chapter.id, "admin");
+    await env.DB.prepare("UPDATE chapters SET cochair_1_user_id = ? WHERE id = ?")
+      .bind(chaired.id, chapter.id)
+      .run();
+
+    const { members } = await listNationalMembers(env.DB, {
+      search: "Filter Chair",
+      withEmails: false,
+      role: "chair",
+      chapterId: chapter.id,
+    });
+    expect(members.map((m) => m.user_id)).toEqual([chaired.id]);
+  });
+
+  it("counts members, those in chapters, volunteers and global admins", async () => {
+    const before = await countPeople(env.DB);
+    const chapter = await seedChapter(env.DB, { slug: "count-chapter", displayName: "Count Chapter" });
+    const member = await nationalMember("count-member@example.com", "Count Member");
+    await seedRole(env.DB, member.id, chapter.id, "member");
+    await setUserTeams(env.DB, member.id, ["tech", "chapters"]);
+    // Not a member: neither counted as one nor as a volunteer.
+    const outsider = await seedUser(env.DB, "count-outsider@example.com");
+    await setUserTeams(env.DB, outsider.id, ["tech"]);
+    await seedRole(env.DB, outsider.id, null, "admin");
+
+    const after = await countPeople(env.DB);
+    expect(after.members - before.members).toBe(1);
+    expect(after.inChapters - before.inChapters).toBe(1);
+    expect(after.volunteers - before.volunteers).toBe(1);
+    expect(after.globalAdmins - before.globalAdmins).toBe(1);
   });
 });
 

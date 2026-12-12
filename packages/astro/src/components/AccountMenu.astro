@@ -17,12 +17,21 @@ import Portrait from "./Portrait.astro";
  * (accountMenu.client.ts) names them and shows it once the page has asked.
  * `logoutFirst` is a logout elsewhere that Log out posts to before its own
  * form, for a page whose session is held on another host.
+ *
+ * `adminHref` is the global admin area, listed for someone who is a global
+ * admin (`account.globalAdmin`); on a pending menu it is drawn hidden, and
+ * fillAccountMenu shows it if the answer says so.
  */
 interface Props {
   /** Who is signed in: their address, and what <Portrait> draws for them (personOf). */
-  account: { email: string; person: { name: string | null; photo: string | null } } | null;
+  account: {
+    email: string;
+    person: { name: string | null; photo: string | null };
+    globalAdmin?: boolean;
+  } | null;
   /** Their account page, on whichever host keeps it. */
   accountHref: string;
+  adminHref?: string;
   /** Where Log out posts: this host's logout. */
   logoutAction?: string;
   logoutFirst?: string;
@@ -33,6 +42,7 @@ interface Props {
 const {
   account,
   accountHref,
+  adminHref,
   logoutAction = "/api/auth/logout",
   logoutFirst,
   pending = false,
@@ -50,7 +60,7 @@ const shown = pending ? { email: "", person: { name: null, photo: null } } : acc
       data-pending={pending ? "" : undefined}
     >
       <Fragment slot="trigger">
-        <Portrait {...shown.person} size="small" />
+        <Portrait {...shown.person} size="small" silhouette />
         <span class="visually-hidden">Your account menu</span>
       </Fragment>
       <div class="account-who">
@@ -58,6 +68,11 @@ const shown = pending ? { email: "", person: { name: null, photo: null } } : acc
         <span class="account-email">{shown.email}</span>
       </div>
       <Link href={accountHref}>Your account</Link>
+      {adminHref && (pending || shown.globalAdmin) && (
+        <Link href={adminHref} class="account-admin" hidden={pending}>
+          Admin
+        </Link>
+      )}
       <form method="post" action={logoutAction} data-logout-first={logoutFirst}>
         <Button type="submit" variant="link">
           Log out

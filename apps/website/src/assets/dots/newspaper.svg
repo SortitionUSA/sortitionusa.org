@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot newspaper-dot" style="--lotty-color: var(--color-3)" viewBox="60 80 120 134" aria-hidden="true">
+  <!--
+    Two poses over one body: reading a newspaper held open in both hands, then saying thank you.
+    The animations wait for the page to begin "newspaper-dot-go" (src/components/ThanksIntro.astro);
+    the rest are timed from it. Each arm keeps one curve, so it can bend from one pose to the other.
+  -->
+  <g class="stand">
+    <path
+      class="line"
+      stroke-width="2.6"
+      d="M112 160 C 110 180, 106 194, 103 206 M128 160 C 130 180, 134 194, 137 206"></path>
+    <circle class="ink" cx="103" cy="206" r="5"></circle>
+    <circle class="ink" cx="137" cy="206" r="5"></circle>
+    <circle class="body" cx="120" cy="120" r="38"></circle>
+  </g>
+
+  <g class="open-eyes">
+    <circle class="ink" cx="111" cy="110" r="3.4"></circle>
+    <circle class="ink" cx="129" cy="110" r="3.4"></circle>
+    <animate attributeName="opacity" to="0" begin="newspaper-dot-go.begin+1.2s" dur="0.3s" fill="freeze"></animate>
+  </g>
+  <path class="line closed-eyes" stroke-width="2.6" opacity="0" d="M103 110 q5 -6 10 0 M125 110 q5 -6 10 0">
+    <animate attributeName="opacity" to="1" begin="newspaper-dot-go.begin+1.3s" dur="0.3s" fill="freeze"></animate>
+  </path>
+
+  <g class="newspaper">
+    <path class="prop" d="M80 132 H160 V176 H80 Z"></path>
+    <path class="line" stroke-width="1.4" d="M120 132 V176"></path>
+    <path class="ink" d="M86 138 H114 V144 H86 Z M126 138 H154 V144 H126 Z"></path>
+    <path
+      class="line"
+      stroke-width="1.4"
+      d="M86 151 H114 M86 157 H110 M86 163 H114 M86 169 H106 M126 151 H154 M126 157 H150 M126 163 H154 M126 169 H146"></path>
+    <animateTransform
+      id="newspaper-dot-go"
+      attributeName="transform"
+      type="translate"
+      to="0 40"
+      begin="indefinite"
+      dur="0.5s"
+      calcMode="spline"
+      keyTimes="0;1"
+      keySplines="0.5 0 1 1"
+      fill="freeze"></animateTransform>
+    <animate attributeName="opacity" to="0" begin="newspaper-dot-go.begin+0.3s" dur="0.4s" fill="freeze"></animate>
+  </g>
+
+  <path class="line" stroke-width="2.6" d="M84 116 C 70 124, 70 140, 80 150">
+    <animate
+      attributeName="d"
+      to="M83 128 C 88 148, 106 154, 117 144"
+      begin="newspaper-dot-go.begin+0.4s"
+      dur="1s"
+      calcMode="spline"
+      keyTimes="0;1"
+      keySplines="0.4 0 0.2 1"
+      fill="freeze"></animate>
+  </path>
+  <circle class="ink" cx="80" cy="150" r="4.2">
+    <animate attributeName="cx" to="117" begin="newspaper-dot-go.begin+0.4s" dur="1s" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" fill="freeze"></animate>
+    <animate attributeName="cy" to="144" begin="newspaper-dot-go.begin+0.4s" dur="1s" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" fill="freeze"></animate>
+  </circle>
+  <path class="line" stroke-width="2.6" d="M156 116 C 170 124, 170 140, 160 150">
+    <animate
+      attributeName="d"
+      to="M157 128 C 152 148, 134 154, 123 144"
+      begin="newspaper-dot-go.begin+0.4s"
+      dur="1s"
+      calcMode="spline"
+      keyTimes="0;1"
+      keySplines="0.4 0 0.2 1"
+      fill="freeze"></animate>
+  </path>
+  <circle class="ink" cx="160" cy="150" r="4.2">
+    <animate attributeName="cx" to="123" begin="newspaper-dot-go.begin+0.4s" dur="1s" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" fill="freeze"></animate>
+    <animate attributeName="cy" to="144" begin="newspaper-dot-go.begin+0.4s" dur="1s" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" fill="freeze"></animate>
+  </circle>
+</svg>

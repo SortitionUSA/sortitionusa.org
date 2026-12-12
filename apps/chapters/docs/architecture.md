@@ -96,7 +96,7 @@ edge:
      handful in `ANONYMOUS_CHAPTER_PAGES`
      ([`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts)),
      which are the ways a visitor stops being anonymous — `/login`,
-     `/signup`, `/signup/pending`, `/tenant-unavailable`. Requests that
+     `/signup`, `/tenant-unavailable`. Requests that
      aren't pages (`/api/`, `/media/`, `/_actions/`, `/_astro/`, `/_image`)
      answer for themselves and are left alone.
 
@@ -190,7 +190,8 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
 See [auth.md](auth.md#change-scoped-checks).
 
 `defineUserAction` is the one wrapper without a capability, used by
-`account.updateProfile`. There is no permission that would describe "may edit
+`/account`'s actions (`account.updateProfile`, `account.updateTeams` and the
+rest). There is no permission that would describe "may edit
 your own name" — every signed-in user has it, on every host, role or no role —
 so the guard is structural instead: the authenticated user arrives as a handler
 argument the same way the authorized chapter does, and nothing in the input can

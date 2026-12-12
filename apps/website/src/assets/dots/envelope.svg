@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot envelope-dot" style="--lotty-color: var(--color-5)" viewBox="64 80 146 134" aria-hidden="true">
   <!--
     Two poses over one body: holding an envelope out to the side, then saying thank you. The
-    animations wait for the page to begin "envelope-dot-go" (src/components/EnvelopeIntro.astro); the rest
+    animations wait for the page to begin "envelope-dot-go" (src/components/ThanksIntro.astro); the rest
     are timed from it. Each arm keeps one curve, so it can bend from one pose to the other.
   -->
   <g class="stand">

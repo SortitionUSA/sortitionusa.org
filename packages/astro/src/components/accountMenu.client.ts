@@ -5,13 +5,15 @@ export interface SignedInAccount {
   email: string;
   name: string | null;
   photo: string | null;
+  /** Whether they are a global admin, which shows the menu's link to the admin area. */
+  globalAdmin?: boolean;
 }
 
 /**
  * Names who is signed in in a `pending` AccountMenu, as the server would have drawn it, and shows
- * it. The portrait is filled as Portrait draws one — their photo, or else their name's initials,
- * or else the plain figure it already has — and its new parts carry the portrait's own scoping
- * attributes, so Portrait's styles reach them.
+ * it. The portrait is filled as Portrait draws one — their photo, or else the silhouette it
+ * already has (or, for a portrait without one, their name's initials) — and its new parts carry
+ * the portrait's own scoping attributes, so Portrait's styles reach them.
  */
 export function fillAccountMenu(menu: HTMLElement, account: SignedInAccount): void {
   const name = menu.querySelector<HTMLElement>(".account-name");
@@ -33,7 +35,7 @@ export function fillAccountMenu(menu: HTMLElement, account: SignedInAccount): vo
       img.alt = "";
       img.decoding = "async";
       picture = img;
-    } else if (initials) {
+    } else if (initials && !portrait.hasAttribute("data-silhouette")) {
       picture = document.createElement("span");
       picture.className = "initials";
       picture.dataset.initials = initials;
@@ -45,6 +47,9 @@ export function fillAccountMenu(menu: HTMLElement, account: SignedInAccount): vo
       portrait.replaceChildren(picture);
     }
   }
+
+  const admin = menu.querySelector<HTMLElement>(".account-admin");
+  if (admin) admin.hidden = account.globalAdmin !== true;
 
   menu.hidden = false;
   delete menu.dataset.pending;

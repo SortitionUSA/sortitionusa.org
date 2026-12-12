@@ -1,4 +1,5 @@
 ---
+import { MEETING } from "../../lib/calendar";
 import Base from "../../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
@@ -27,7 +28,7 @@ const director = import.meta.env.EXECUTIVE_DIRECTOR_EMAIL;
       <li>
         Email the executive director at <Link href={`mailto:${director}`}>{director}</Link>
       </li>
-      <li><Link href="https://calendly.com/leonorasc/meeting">Request a meeting</Link></li>
+      <li><Link href={MEETING}>Request a meeting</Link></li>
     </ul>
   </Band>
 

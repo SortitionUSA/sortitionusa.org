@@ -1,0 +1,97 @@
+---
+import Base from "../../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import HandsDots from "../../assets/dots/hands.svg";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import { dotColor } from "@sortitionusa/astro/components/portrait";
+import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { accountsOrigin } from "../../lib/accounts";
+import { CALENDAR_EMBED, CALENDAR_SUBSCRIBE } from "../../lib/calendar";
+import { nationalSignupUrl } from "../../lib/chapters";
+
+export const prerender = false;
+
+// Two pages at one address, as the old site's /members was: for a member, the members' home —
+// connecting, then the calendar; for anyone else, signed in or not, what membership is, and the
+// way to /join.
+const member = Astro.locals.user !== null && isNationalMember(Astro.locals.roles);
+
+// The first steps from the Squarespace site's /member-welcome, without its progress tracker,
+// each linking what it asks you to do to where it is done.
+const steps = [
+  { link: "View and add our calendar", rest: " to attend upcoming events", href: "#calendar" },
+  { link: "Join our Discord community", rest: "", href: "https://discord.gg/twuDZy257k" },
+  { link: "Follow and share our social media", rest: " to spread the word", href: "/subscribe" },
+  { link: "Become a volunteer or join a team", rest: "", href: `${accountsOrigin()}/account#volunteer` },
+  { link: "Become a recurring donor", rest: " and make our mission a reality", href: "/donate" },
+  { link: "Join or start a chapter", rest: " near you", href: "/chapters" },
+];
+const why = [
+  "Connect with sortition supporters across America",
+  "Participate in educational and community events",
+  "Contribute to our forum, wiki, and other social tools",
+  "Find ways to help build the movement",
+  "It’s free!",
+];
+---
+
+{
+  member ? (
+    <Base title="Members | Sortition USA" bands>
+      <Band>
+        <div class="lotty-aside">
+          <HandsDots />
+        </div>
+        <Heading level={1}>Members</Heading>
+        <Heading level={2} id="connect">
+          Connect
+        </Heading>
+        <p>
+          Get to know the friendly folks in the Sortition USA community and explore how you can help build the
+          movement.
+        </p>
+
+        <ol class="member-steps lotty-clear">
+          {steps.map(({ link, rest, href }, i) => (
+            <li style={dotColor(i)}>
+              <p>
+                <Link href={href}>{link}</Link>
+                {rest}.
+              </p>
+            </li>
+          ))}
+        </ol>
+      </Band>
+
+      <Band ground="surface">
+        <Heading level={2} id="calendar">
+          Calendar
+        </Heading>
+        <iframe class="member-calendar" src={CALENDAR_EMBED} title="Sortition USA events" loading="lazy" />
+        <p>
+          <Button href={CALENDAR_SUBSCRIBE}>Add this calendar to your own calendar</Button>
+        </p>
+      </Band>
+    </Base>
+  ) : (
+    <Base title="Membership | Sortition USA" bands>
+      <Band>
+        <Heading level={1}>Sortition USA membership</Heading>
+        <Heading level={2}>Why join?</Heading>
+        <ul class="dot-list">
+          {why.map((reason, i) => (
+            <li style={dotColor(i)}>{reason}</li>
+          ))}
+        </ul>
+        <p class="actions">
+          <Button href={nationalSignupUrl()}>Sign me up</Button>
+          <Button href="/subscribe" variant="secondary">
+            Keep me posted
+          </Button>
+        </p>
+      </Band>
+    </Base>
+  )
+}

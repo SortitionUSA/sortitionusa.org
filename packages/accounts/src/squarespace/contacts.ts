@@ -184,3 +184,46 @@ export function syncContactLater(
   }
   ctx.waitUntil(syncContact(api, env.DB, userId, acceptsMarketing));
 }
+
+/**
+ * Subscribes an address to the mailing list, from the main website's Subscribe page: a contact
+ * made from the address alone, as Squarespace's own home-page form makes one, consenting to
+ * marketing; or, for an address Squarespace already has, that contact found and given consent,
+ * never anything taken from it. No account is made: subscribing isn't joining. Never throws.
+ */
+export async function subscribeAddress(api: Api, email: string): Promise<void> {
+  try {
+    const created = await call(
+      api,
+      "POST",
+      "/v1/contacts",
+      { firstName: "", lastName: "", locale: "en-US", primaryEmail: { email, acceptsMarketing: true } },
+      (status) => status === 409,
+    );
+    if (!created) return;
+    await created.body?.cancel();
+    if (created.status !== 409) return;
+    const id = await findContactId(api, email);
+    if (!id) return;
+    const path = `/v1/contacts/${encodeURIComponent(id)}`;
+    await (await call(api, "PATCH", path, { primaryEmail: { acceptsMarketing: true } }))?.body?.cancel();
+  } catch (error) {
+    console.error("Subscribing an address on Squarespace failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
+/** subscribeAddress after the response, as syncContactLater, so the page never waits on Squarespace. */
+export function subscribeAddressLater(
+  ctx: { waitUntil: (promise: Promise<unknown>) => void },
+  env: Omit<SquarespaceEnv, "DB">,
+  email: string,
+): void {
+  const api = squarespaceFor(env);
+  if (!api) {
+    console.error("SQUARESPACE_API_KEY isn't set; a subscriber wasn't added to Squarespace");
+    return;
+  }
+  ctx.waitUntil(subscribeAddress(api, email));
+}

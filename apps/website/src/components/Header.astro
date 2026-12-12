@@ -23,7 +23,13 @@ const items = websiteMenu({
 <SiteHeader skin={defaultSkin}>
   <NavMenu label="Main" items={items} direction="row" data-sign-in-status={signInStatusUrl()} />
   {/* Logging out here ends the session on the accounts host first, which these pages can't hold. */}
-  <AccountMenu account={null} accountHref={nationalAccountUrl()} logoutFirst={nationalLogoutUrl()} pending />
+  <AccountMenu
+    account={null}
+    accountHref={nationalAccountUrl()}
+    adminHref="/admin"
+    logoutFirst={nationalLogoutUrl()}
+    pending
+  />
 </SiteHeader>
 
 <script>

@@ -8,6 +8,20 @@ export async function listTeams(db: D1Database): Promise<TeamRow[]> {
   return results;
 }
 
+/** How many members have volunteered for each team, by team id; a team nobody has is absent. */
+export async function countTeamVolunteers(db: D1Database): Promise<Map<string, number>> {
+  const { results } = await db
+    .prepare(
+      `SELECT user_teams.team_id AS team_id, COUNT(*) AS volunteers
+       FROM user_teams
+       JOIN user_roles national ON national.user_id = user_teams.user_id
+         AND national.chapter_id IS NULL AND national.role = 'member'
+       GROUP BY user_teams.team_id`,
+    )
+    .all<{ team_id: string; volunteers: number }>();
+  return new Map(results.map((row) => [row.team_id, row.volunteers]));
+}
+
 /** The ids of the teams the user has volunteered for. */
 export async function listUserTeamIds(db: D1Database, userId: string): Promise<string[]> {
   const { results } = await db

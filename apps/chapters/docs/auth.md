@@ -229,7 +229,8 @@ cookie is host-only to the accounts host. So it asks `/api/auth/status` there,
 with credentials. The route answers only on the accounts host, with
 `{"signedIn": false}` or `{"signedIn": true, "account": …}`: the person's own
 address, public name and photo, which the account menu shows, as every other
-site's header shows them. It is never cached, and admits by CORS only
+site's header shows them, and whether they are a global admin, which adds the
+menu's link to the admin area. It is never cached, and admits by CORS only
 `WEBSITE_ORIGIN` (`websiteCors`), so no other page can read it. The cookie only
 travels because the website and the accounts host are the same site; a branch
 preview's website, on another site, always hears "no" and shows Login. Nothing on
@@ -586,8 +587,9 @@ nothing else, and in particular no chapter capability, since a global grant
 answers chapter questions for every chapter; a national member is in no
 chapter until they join one.
 
-Global admins see national members at the main website's `/admin/members`,
-newest first, searchable by name — and by address only for a reader holding
+Global admins see national members at the main website's `/admin/people`,
+newest first, filterable by role, chapter and team, and searchable by name —
+and by address only for a reader holding
 `global.members.emails.view`, since matching on an address they can't see
 would disclose it. The page is gated on `global.members.view`, and the
 address column and the revoke control on their own capabilities, so a reader

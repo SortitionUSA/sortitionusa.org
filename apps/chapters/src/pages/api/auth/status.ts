@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { personOf, photoUrlOf } from "@sortitionusa/accounts/accounts/photos";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { websiteCors } from "../../../lib/auth/websiteCors";
 
 /**
@@ -12,7 +13,9 @@ import { websiteCors } from "../../../lib/auth/websiteCors";
  * Only reachable on the accounts host, where sessions begin, and readable only
  * by the website's origin (`WEBSITE_ORIGIN`): CORS admits that one origin,
  * with credentials, and no other page can read the answer. It says no more
- * than the website's own admin pages show the same person about themselves.
+ * than the website's own admin pages show the same person about themselves,
+ * and whether they are a global admin, for the menu's link to the admin area,
+ * which is only a link: every admin page asks the roles again.
  *
  * The cookie reaches this request because the website and the accounts host are
  * the same site (sortitionusa.org); a branch preview's website, on another
@@ -39,6 +42,7 @@ export const GET: APIRoute = ({ locals, request }) => {
           email: user.email,
           ...personOf(user),
           photo: photoUrlOf(user)?.replace(/^\/photos\/people\//, "/people/") ?? null,
+          globalAdmin: isGlobalAdmin(locals.roles),
         },
       }
     : { signedIn: false };

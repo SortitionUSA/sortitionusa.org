@@ -5,6 +5,8 @@ export interface SignedInAccount {
   email: string;
   name: string | null;
   photo: string | null;
+  /** Whether they are a global admin, which shows the menu's link to the admin area. */
+  globalAdmin?: boolean;
 }
 
 /**
@@ -45,6 +47,9 @@ export function fillAccountMenu(menu: HTMLElement, account: SignedInAccount): vo
       portrait.replaceChildren(picture);
     }
   }
+
+  const admin = menu.querySelector<HTMLElement>(".account-admin");
+  if (admin) admin.hidden = account.globalAdmin !== true;
 
   menu.hidden = false;
   delete menu.dataset.pending;

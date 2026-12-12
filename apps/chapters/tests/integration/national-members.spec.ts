@@ -278,28 +278,17 @@ describe("the block a revocation leaves", () => {
     const user = await seedUser(env.DB, "mailed@example.com");
     await seedRole(env.DB, user.id, null, "member");
     const early = generateToken();
-    await createMagicLinkToken(
-      env.DB,
-      await hashToken(early),
-      "mailed@example.com",
-      "login",
-      null,
-      null,
-      null,
-      null,
-    );
+    await createMagicLinkToken(env.DB, await hashToken(early), "mailed@example.com", null, null, null);
 
     await revokeMembership(env.DB, user.id, user.id);
 
     const captured: string[] = [];
-    for (const purpose of ["login", "signup"] as const) {
-      await requestMagicLink(
-        env.DB,
-        env as never,
-        { email: "mailed+other@example.com", purpose, chapterId: null, verifyUrlBase: "https://x/verify" },
-        { debugCapture: async (token) => void captured.push(token) },
-      );
-    }
+    await requestMagicLink(
+      env.DB,
+      env as never,
+      { email: "mailed+other@example.com", verifyUrlBase: "https://x/verify" },
+      { debugCapture: async (token) => void captured.push(token) },
+    );
     expect(captured).toEqual([]);
     expect(await verifyMagicLink(env.DB, early)).toEqual({ outcome: "invalid" });
   });
@@ -344,28 +333,9 @@ describe("the block a revocation leaves", () => {
   });
 });
 
-describe("becoming a member, the step after a sign-up", () => {
-  async function signedUp(email: string, chapterId: string | null) {
-    const raw = generateToken();
-    await createMagicLinkToken(env.DB, await hashToken(raw), email, "signup", chapterId, null, null, null);
-    const result = await verifyMagicLink(env.DB, raw);
-    if (result.outcome !== "signed_up") throw new Error(`expected a sign-up, got ${result.outcome}`);
-    return result;
-  }
-
-  it("confirming a sign-up signs the person in a member of nothing, with the chapter carried on", async () => {
-    const chapter = await seedChapter(
-      env.DB,
-      { slug: "carried", displayName: "Carried" },
-      { acceptingMembers: true },
-    );
-    const result = await signedUp("confirmed-only@example.com", chapter.id);
-    expect(result.chapterId).toBe(chapter.id);
-    expect(await getUserRoles(env.DB, result.user.id)).toEqual([]);
-  });
-
+describe("becoming a member, which /join does", () => {
   it("joins Sortition USA alone", async () => {
-    const { user } = await signedUp("joins-alone@example.com", null);
+    const user = await seedUser(env.DB, "joins-alone@example.com");
     expect(await joinAsMember(env.DB, user.id, null)).toEqual({
       awaitingApproval: false,
       news: null,
@@ -381,7 +351,7 @@ describe("becoming a member, the step after a sign-up", () => {
       { slug: "open-join", displayName: "Open" },
       { acceptingMembers: true },
     );
-    const { user } = await signedUp("joins-open@example.com", chapter.id);
+    const user = await seedUser(env.DB, "joins-open@example.com");
     expect(await joinAsMember(env.DB, user.id, chapter)).toEqual({
       awaitingApproval: false,
       news: { kind: "signed-up" },
@@ -397,7 +367,7 @@ describe("becoming a member, the step after a sign-up", () => {
       { slug: "apply-again", displayName: "Apply again" },
       { acceptingMembers: true, requiresApproval: true },
     );
-    const { user } = await signedUp("already-in@example.com", chapter.id);
+    const user = await seedUser(env.DB, "already-in@example.com");
     await grantRole(env.DB, user.id, chapter.id, "member", null);
 
     expect(await joinAsMember(env.DB, user.id, chapter)).toEqual({ awaitingApproval: false, news: null });
@@ -410,7 +380,7 @@ describe("becoming a member, the step after a sign-up", () => {
       { slug: "apply", displayName: "Apply" },
       { acceptingMembers: true, requiresApproval: true },
     );
-    const { user } = await signedUp("applicant@example.com", chapter.id);
+    const user = await seedUser(env.DB, "applicant@example.com");
     expect(await joinAsMember(env.DB, user.id, chapter)).toEqual({
       awaitingApproval: true,
       news: { kind: "requested" },

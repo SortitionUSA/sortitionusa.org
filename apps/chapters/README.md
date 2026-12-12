@@ -95,7 +95,7 @@ instead, for you to open.
 The e2e suite reads its links back from a dev-only route instead:
 
 ```
-GET /api/test/last-token?email=admin@example.com&purpose=login
+GET /api/test/last-token?email=admin@example.com
 ```
 
 That route, and the `X-Dev-Chapter-Slug` header the e2e suite uses instead of

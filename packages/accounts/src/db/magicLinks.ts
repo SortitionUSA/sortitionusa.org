@@ -1,21 +1,17 @@
-import type { MagicLinkPurpose, MagicLinkTokenRow } from "./types";
+import type { MagicLinkTokenRow } from "./types";
 
 const TOKEN_TTL_MINUTES = 15;
 const THROTTLE_WINDOW_MINUTES = 15;
 const THROTTLE_MAX_UNCONSUMED = 3;
 
-export async function countRecentUnconsumedTokens(
-  db: D1Database,
-  email: string,
-  purpose: MagicLinkPurpose,
-): Promise<number> {
+export async function countRecentUnconsumedTokens(db: D1Database, email: string): Promise<number> {
   const row = await db
     .prepare(
       `SELECT COUNT(*) as count FROM magic_link_tokens
-       WHERE email = ? AND purpose = ? AND consumed_at IS NULL
+       WHERE email = ? AND consumed_at IS NULL
          AND created_at > datetime('now', ?)`,
     )
-    .bind(email.toLowerCase(), purpose, `-${THROTTLE_WINDOW_MINUTES} minutes`)
+    .bind(email.toLowerCase(), `-${THROTTLE_WINDOW_MINUTES} minutes`)
     .first<{ count: number }>();
   return row?.count ?? 0;
 }
@@ -28,8 +24,6 @@ export async function createMagicLinkToken(
   db: D1Database,
   hashedToken: string,
   email: string,
-  purpose: MagicLinkPurpose,
-  chapterId: string | null,
   returnChapterId: string | null,
   returnSite: MagicLinkTokenRow["return_site"],
   returnPath: string | null,
@@ -42,14 +36,12 @@ export async function createMagicLinkToken(
   await db
     .prepare(
       `INSERT INTO magic_link_tokens
-         (id, email, purpose, chapter_id, return_chapter_id, return_site, return_path, accepts_marketing, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))`,
+         (id, email, purpose, return_chapter_id, return_site, return_path, accepts_marketing, expires_at)
+       VALUES (?, ?, 'login', ?, ?, ?, ?, datetime('now', ?))`,
     )
     .bind(
       hashedToken,
       email.toLowerCase(),
-      purpose,
-      chapterId,
       returnChapterId,
       returnSite,
       returnPath,
@@ -58,6 +50,8 @@ export async function createMagicLinkToken(
     )
     .run();
 }
+
+// Every link is a login; a `signup` row, which nothing makes, is never live.
 
 /**
  * Reads a live token without claiming it, so a redemption that still needs a
@@ -73,7 +67,7 @@ export async function peekMagicLinkToken(
   const row = await db
     .prepare(
       `SELECT * FROM magic_link_tokens
-       WHERE id = ? AND consumed_at IS NULL AND expires_at > datetime('now')`,
+       WHERE id = ? AND purpose = 'login' AND consumed_at IS NULL AND expires_at > datetime('now')`,
     )
     .bind(hashedToken)
     .first<MagicLinkTokenRow>();
@@ -93,7 +87,7 @@ export async function consumeMagicLinkToken(
     .prepare(
       `UPDATE magic_link_tokens
        SET consumed_at = datetime('now')
-       WHERE id = ? AND consumed_at IS NULL AND expires_at > datetime('now')
+       WHERE id = ? AND purpose = 'login' AND consumed_at IS NULL AND expires_at > datetime('now')
        RETURNING *`,
     )
     .bind(hashedToken)

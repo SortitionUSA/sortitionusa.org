@@ -142,19 +142,13 @@ export async function joinSignedOut(
       env as typeof env & { RESEND_API_KEY: string },
       {
         email: values.email,
-        purpose: "login",
-        chapterId: null,
         returnSite: WEBSITE_SITE,
         returnPath,
         acceptsMarketing,
         verifyUrlBase: `${accountsOrigin()}/api/auth/verify`,
       },
       {
-        debugCapture: magicLinkCapture(
-          db,
-          env as { ENABLE_DEV_TENANT_HEADER?: string; DEPLOYMENT: string },
-          "login",
-        ),
+        debugCapture: magicLinkCapture(db, env as { ENABLE_DEV_TENANT_HEADER?: string; DEPLOYMENT: string }),
       },
     );
 

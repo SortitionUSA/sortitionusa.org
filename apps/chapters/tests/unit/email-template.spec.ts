@@ -5,7 +5,7 @@ import { skinNamed } from "@sortitionusa/astro/skins/index";
 import { DEFAULT_SKIN, TOKENS } from "@sortitionusa/astro/skins/tokens";
 
 const LINK = "https://accounts.sortitionusa.org/api/auth/verify?token=abc123";
-const render = () => magicLinkEmailHtml({ link: LINK, purpose: "login" });
+const render = () => magicLinkEmailHtml({ link: LINK });
 
 describe("the magic-link email", () => {
   it("styles itself from the theme tokens", () => {
@@ -42,22 +42,8 @@ describe("the magic-link email", () => {
     expect(html).toContain(`>${LINK}</a>`);
   });
 
-  it("escapes a chapter name into the heading rather than trusting it", () => {
-    const html = magicLinkEmailHtml({
-      link: LINK,
-      purpose: "signup",
-      chapterName: '<img src=x onerror="alert(1)">',
-    });
-
-    // display_name is operator input read back out of D1, and the app-wide
-    // rule is that stored content never reaches markup unescaped — an email
-    // client is a weaker sandbox than the browser, not a stronger one.
-    expect(html).not.toContain("<img");
-    expect(html).toContain("&lt;img");
-  });
-
   it("carries a text part that stands on its own", () => {
-    const text = magicLinkEmailText({ link: LINK, purpose: "login" });
+    const text = magicLinkEmailText({ link: LINK });
 
     // This is the multipart/alternative half a text-only client renders, and
     // its absence is a spam signal in its own right. It has to contain the
@@ -67,22 +53,9 @@ describe("the magic-link email", () => {
     expect(text).toContain("15 minutes");
   });
 
-  it("says when following a login link also signs the address up for news, as /join's does", () => {
-    const note = "Confirming also signs you up for news from Sortition USA by email.";
-    expect(magicLinkEmailText({ link: LINK, purpose: "login", acceptsMarketing: true })).toContain(note);
-    expect(magicLinkEmailText({ link: LINK, purpose: "login" })).not.toContain(note);
-  });
-
-  it("carries the chapter name into both halves", () => {
-    const opts = { link: LINK, purpose: "signup" as const, chapterName: "DC Chapter" };
-
-    expect(magicLinkEmailHtml(opts)).toContain("DC Chapter");
-    expect(magicLinkEmailText(opts)).toContain("DC Chapter");
-  });
-
   it("tells the inbox's owner that confirming subscribes them, when the form asked for news", () => {
     // Whoever ticked the box needn't own the inbox; the click is the owner's.
-    const asked = { link: LINK, purpose: "signup" as const, acceptsMarketing: true };
+    const asked = { link: LINK, acceptsMarketing: true };
     expect(magicLinkEmailHtml(asked)).toContain("signs you up for news");
     expect(magicLinkEmailText(asked)).toContain("signs you up for news");
     expect(magicLinkEmailText({ ...asked, acceptsMarketing: false })).not.toContain("news");

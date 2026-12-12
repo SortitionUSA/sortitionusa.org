@@ -106,14 +106,13 @@ export async function cookieHeader(context: BrowserContext, origin?: string): Pr
   return cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 
-async function fetchDebugToken(request: APIRequestContext, email: string, purpose: "login" | "signup") {
+async function fetchDebugToken(request: APIRequestContext, email: string) {
   // Links are issued on the accounts host, and the caller may be pinned to a
   // chapter — so this is addressed there explicitly.
-  const res = await request.get(
-    `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=${purpose}`,
-    { headers: hostHeaderFor("accounts") },
-  );
-  if (!res.ok()) throw new Error(`No debug token found for ${email}/${purpose}`);
+  const res = await request.get(`${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}`, {
+    headers: hostHeaderFor("accounts"),
+  });
+  if (!res.ok()) throw new Error(`No debug token found for ${email}`);
   const body = (await res.json()) as { token: string };
   return body.token;
 }
@@ -146,7 +145,7 @@ export async function loginFromHere(page: Page, email: string): Promise<void> {
   await page.fill("#email", email);
   await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
-  const token = await fetchDebugToken(page.request, email, "login");
+  const token = await fetchDebugToken(page.request, email);
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
 }
@@ -175,7 +174,7 @@ export async function submitSignup(
 
 /** Follows the sign-in link /join mailed `email`, and lands wherever it returns to. */
 export async function followSignInLink(page: Page, email: string): Promise<void> {
-  const token = await fetchDebugToken(page.request, email, "login");
+  const token = await fetchDebugToken(page.request, email);
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
 }

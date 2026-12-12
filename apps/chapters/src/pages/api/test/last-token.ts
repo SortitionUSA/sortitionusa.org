@@ -12,15 +12,14 @@ export const GET: APIRoute = async ({ url }) => {
   }
 
   const email = url.searchParams.get("email")?.trim().toLowerCase();
-  const purpose = url.searchParams.get("purpose");
-  if (!email || (purpose !== "login" && purpose !== "signup")) {
+  if (!email) {
     return new Response("Bad request", { status: 400 });
   }
 
   const row = await env.DB.prepare(
-    "SELECT raw_token FROM dev_magic_link_debug WHERE email = ? AND purpose = ?",
+    "SELECT raw_token FROM dev_magic_link_debug WHERE email = ? AND purpose = 'login'",
   )
-    .bind(email, purpose)
+    .bind(email)
     .first<{ raw_token: string }>();
 
   if (!row) return new Response("Not found", { status: 404 });

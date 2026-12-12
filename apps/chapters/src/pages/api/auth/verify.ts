@@ -6,7 +6,6 @@ import { rememberedEmail } from "@sortitionusa/accounts/auth/rememberedBrowser";
 import { establishSession } from "@sortitionusa/accounts/auth/session";
 import { stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
 import { handoffUrl, type HandoffFrom } from "@sortitionusa/accounts/auth/chapterHandoff";
-import { getChapterById } from "@sortitionusa/accounts/db/chapters";
 import { getUnfinishedJoin } from "@sortitionusa/accounts/db/joinProgress";
 import { resumeJoinPath } from "@sortitionusa/accounts/accounts/join";
 import { safeReturnPath, tenantCspSource } from "../../../lib/tenant/urls";
@@ -51,22 +50,6 @@ async function completeVerification(context: APIContext, token: string): Promise
       destinationOrigin(destination, context.locals.origins),
       path,
     );
-  const toWebsite = async (path: string) =>
-    redirectTo((await handOff({ kind: "website" }, path)) ?? `${context.locals.origins.website()}${path}`);
-
-  // A sign-up proves an address and nothing more: becoming a member is the
-  // next step, on the main website, with the chapter it started from. Handed
-  // over signed in, rather than left to the website's alignment, which would
-  // take another round trip through here to get there.
-  if (result.outcome === "signed_up") {
-    // A confirmed address joins the mailing list, named or not.
-    syncContactLater(context.locals.cfContext, env, result.user.id, {
-      acceptsMarketing: result.acceptsMarketing,
-    });
-    const chapter = result.chapterId ? await getChapterById(db, result.chapterId) : null;
-    const join = `/join${chapter ? `?${new URLSearchParams({ chapter: chapter.slug })}` : ""}`;
-    return toWebsite(join);
-  }
 
   // News asked for by whoever filled in /join, which only the inbox's owner,
   // following this one link, consents to.
@@ -79,7 +62,12 @@ async function completeVerification(context: APIContext, token: string): Promise
   // finish what it started: the wiki's sign-in request, say.
   if (result.returnSite || result.returnChapterId) {
     const unfinished = await getUnfinishedJoin(db, result.user.id);
-    if (unfinished) return toWebsite(resumeJoinPath(unfinished));
+    if (unfinished) {
+      const resume = resumeJoinPath(unfinished);
+      return redirectTo(
+        (await handOff({ kind: "website" }, resume)) ?? `${context.locals.origins.website()}${resume}`,
+      );
+    }
   }
 
   // A login comes back to the page that started it, on the site that started

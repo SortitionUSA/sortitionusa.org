@@ -6,8 +6,6 @@ export type EmailEnv = ResendEnv;
 
 export interface MagicLinkEmailOptions {
   link: string;
-  purpose: "login" | "signup";
-  chapterName?: string;
   /** A form that asked for news: confirming subscribes, so the mail says so. */
   acceptsMarketing?: boolean;
 }
@@ -30,11 +28,7 @@ const IGNORE_NOTE = "If you didn't request this, you can ignore this email.";
  * belongs to several chapters, so the mail speaks for Sortition USA rather
  * than dressing up as whichever chapter happened to send it.
  */
-function magicLinkHeading(opts: MagicLinkEmailOptions): string {
-  return opts.purpose === "signup"
-    ? `Confirm your sign-up${opts.chapterName ? ` for ${opts.chapterName}` : ""}`
-    : "Log in to your account";
-}
+const HEADING = "Log in to your account";
 
 /**
  * In the layout every email has (packages/astro/src/email/layout.ts, which
@@ -43,7 +37,7 @@ function magicLinkHeading(opts: MagicLinkEmailOptions): string {
 export function magicLinkEmailHtml(opts: MagicLinkEmailOptions): string {
   const note = subscribeNote(opts);
   return emailHtml({
-    heading: magicLinkHeading(opts),
+    heading: HEADING,
     paragraphs: [`Click the button below. ${EXPIRY_NOTE}`, ...(note ? [note] : [])],
     button: { label: "Continue", href: opts.link },
     linkNote: "Or paste this link into your browser:",
@@ -54,7 +48,7 @@ export function magicLinkEmailHtml(opts: MagicLinkEmailOptions): string {
 /** The text/plain half of the same message. See magicLinkEmailHtml(). */
 export function magicLinkEmailText(opts: MagicLinkEmailOptions): string {
   return [
-    magicLinkHeading(opts),
+    HEADING,
     "",
     `Open the link below to continue. ${EXPIRY_NOTE}`,
     ...(subscribeNote(opts) ? ["", subscribeNote(opts)!] : []),

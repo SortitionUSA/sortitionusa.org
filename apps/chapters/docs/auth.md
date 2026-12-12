@@ -64,11 +64,12 @@ opened on another device — so it is recorded on the token row, not in a
 cookie: `return_chapter_id` (migration 0005) or `return_site` (0029) for the
 site, and `return_path` for the page on it.
 
-1. `POST /api/auth/magic-link` with an email and a purpose (`login` or
-   `signup`), plus the destination (`chapter` or `site`) and `return` path
-   when one started the flow.
+1. `POST /api/auth/magic-link` with an email, plus the destination
+   (`chapter` or `site`) and `return` path when one started the flow. Every
+   link is a sign-in, to an account there already is: an account is made
+   only by joining, on the website's `/join`.
 2. `requestMagicLink` normalizes the address and returns **quietly** — sending
-   nothing — when the account doesn't exist (for `login`), when the address is
+   nothing — when the account doesn't exist, when the address is
    throttled (3 unconsumed tokens in 15 minutes), or when Resend errors. The
    caller always renders the same "check your email" page, so the endpoint is
    not an account-existence or throttling oracle. A provider outage that 500'd
@@ -173,19 +174,18 @@ carried along if it can still be joined
 
 Magic links are issued by `packages/accounts/src/auth/magicLink.ts`, which
 both apps call: chapters' `/api/auth/magic-link` for the sign-in form, the
-website's `/join` for the links above. A `signup` link mailed before joining
-moved to the website still redeems: it makes the account and signs it in, and
-the accounts host's root sends someone signed in who isn't a member yet to
-`/join`.
+website's `/join` for the links above. A link's `purpose` is always `login`;
+a `signup` row, which nothing makes, is never redeemed.
 
 **The mailing list.** The Squarespace site's contacts are the mailing list, and
 chapters keeps each person's contact up to date (`packages/accounts/src/squarespace/contacts.ts`),
 after the response, so a Squarespace outage never holds up signing up or
 joining:
 
-- Joining makes the contact, named, with `acceptsMarketing` as the form's
-  "Sign up for news and updates" box was left; so does confirming a `signup`
-  link still in flight, with no names yet. Squarespace documents the names as required; they are sent empty on the strength of its own home-page form making contacts from an address alone, which no test against the real API has confirmed yet — a refusal shows in production's log. The contact's id is kept on `users.squarespace_contact_id`.
+- Joining makes the contact, named, consenting to news only when the form's
+  "Sign up for news and updates" box was ticked by someone signed in; signed
+  out, following the link `/join` mailed gives it (above). The contact's id is
+  kept on `users.squarespace_contact_id`.
 - An address Squarespace already has (409) — from the home page's form, say —
   is found with a search and adopted. Patching it sends only names chapters
   has, and consent only to give it, never to take back one given elsewhere.

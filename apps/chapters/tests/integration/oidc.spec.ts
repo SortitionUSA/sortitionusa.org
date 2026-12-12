@@ -345,7 +345,6 @@ describe("coming back to the accounts host after logging in", () => {
     const user = await seedUser(env.DB, "oidc-return@example.com");
     const form = new FormData();
     form.set("email", user.email);
-    form.set("purpose", "login");
     form.set("return", RETURN);
     const sent = await magicLinkRoute(
       fakeContext({
@@ -367,16 +366,7 @@ describe("coming back to the accounts host after logging in", () => {
   it("follows nothing but a path of ours, whatever the row says", async () => {
     const user = await seedUser(env.DB, "oidc-return-unsafe@example.com");
     const raw = generateToken();
-    await createMagicLinkToken(
-      env.DB,
-      await hashToken(raw),
-      user.email,
-      "login",
-      null,
-      null,
-      null,
-      "//evil.example/x",
-    );
+    await createMagicLinkToken(env.DB, await hashToken(raw), user.email, null, null, "//evil.example/x");
     expect((await verify(raw)).headers.get("location")).toBe("/");
   });
 

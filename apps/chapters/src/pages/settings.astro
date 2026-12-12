@@ -135,6 +135,20 @@ const resources = [
             </Field>
           )}
 
+          <Field label="Website" for="website">
+            {/* type="text", not "url": the browser would refuse an address typed with no scheme,
+                which the action accepts and fixes. */}
+            <TextInput
+              id="website"
+              name="website"
+              value={chapter.website}
+              maxlength={MAX_LINK_URL_LENGTH}
+              placeholder="https://example.org"
+              inputmode="url"
+            />
+            <Fragment slot="hint">If the chapter has another site of its own.</Fragment>
+          </Field>
+
           <Field label="Logo" for="logo">
             {chapter.logo_key && <img src={`/media/${chapter.logo_key}`} alt="Current logo" class="logo" />}
             <input
@@ -195,20 +209,6 @@ const resources = [
               <Fragment slot="hint">{level.description} Sortition USA sets this.</Fragment>
             </Field>
           )}
-
-          <Field label="Website" for="website">
-            {/* type="text", not "url": the browser would refuse an address typed with no scheme,
-                which the action accepts and fixes. */}
-            <TextInput
-              id="website"
-              name="website"
-              value={chapter.website}
-              maxlength={MAX_LINK_URL_LENGTH}
-              placeholder="https://example.org"
-              inputmode="url"
-            />
-            <Fragment slot="hint">If the chapter has another site of its own.</Fragment>
-          </Field>
 
           {canEditLocation ? (
             <fieldset>

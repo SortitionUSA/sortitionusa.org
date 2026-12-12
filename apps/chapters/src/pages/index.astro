@@ -94,19 +94,19 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
       </div>
     </div>
     {
-      location && (
-        <Heading level={2} size={3} class="location">
-          {location}
-        </Heading>
-      )
-    }
-    {
-      website && (
-        <p>
-          <Link href={website} external>
-            {new URL(website).hostname.replace(/^www\./, "")}
-          </Link>
-        </p>
+      (location || website) && (
+        <div class="location-line">
+          {location && (
+            <Heading level={2} size={3} class="location">
+              {location}
+            </Heading>
+          )}
+          {website && (
+            <Link href={website} external>
+              Website
+            </Link>
+          )}
+        </div>
       )
     }
     {
@@ -232,8 +232,16 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
     max-height: 10rem;
   }
 
-  :global(.location) {
+  /* Where the chapter is, and its own site beside it. */
+  .location-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
     margin-block-end: var(--space-2);
+  }
+  .location-line :global(.location) {
+    margin: 0;
   }
 
   .chapter-intro :global(h1),

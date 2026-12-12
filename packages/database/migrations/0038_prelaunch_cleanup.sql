@@ -8,8 +8,10 @@
 --
 -- The `coordinator` role: nobody has been able to give it, and each grant of
 -- it becomes a member grant in the same chapter, which it already carried
--- (BELONGING). Its holders lose the calendar, which an editor has. user_roles
--- is rebuilt so that its CHECK names only the roles there are.
+-- (BELONGING). Its holders lose the calendar, which an editor has. A global
+-- coordinator grant, which held nothing, is dropped rather than made a
+-- national membership. user_roles is rebuilt so that its CHECK names only
+-- the roles there are.
 --
 -- Nothing references either rebuilt table, and each is recreated with the
 -- references and indexes it had.
@@ -41,7 +43,7 @@ ALTER TABLE member_surveys_new RENAME TO member_surveys;
 INSERT OR IGNORE INTO user_roles (id, user_id, chapter_id, role, granted_by, created_at)
 SELECT lower(hex(randomblob(16))), user_id, chapter_id, 'member', granted_by, created_at
 FROM user_roles
-WHERE role = 'coordinator';
+WHERE role = 'coordinator' AND chapter_id IS NOT NULL;
 
 CREATE TABLE user_roles_new (
   id TEXT PRIMARY KEY,

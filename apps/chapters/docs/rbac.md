@@ -10,7 +10,7 @@ Capabilities are narrow: one names one action, not one job. A request that does
 several separable things is checked for all of them, which is why the check
 helpers take a single capability or a list — a list means _and_, never _or_.
 
-Four chapter roles, mapped to capabilities in
+Three chapter roles, mapped to capabilities in
 `packages/accounts/src/rbac/capabilities.ts`. Each row is composed from named
 groups — one area of a chapter's business each — so a capability added to an
 area reaches every role that holds it.

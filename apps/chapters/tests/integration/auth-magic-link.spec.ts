@@ -137,6 +137,8 @@ describe("magic link auth flow", () => {
     });
     const user = await getUserByEmail(env.DB, "new@example.com");
     expect(await getUserRoles(env.DB, user!.id)).toEqual([]);
+    // Following the link mailed to the address proved it.
+    expect(user!.email_verified).toBe(1);
 
     // The same token cannot be replayed.
     const replay = await verifyRoute(
@@ -195,6 +197,8 @@ describe("magic link auth flow", () => {
     const chapter = await seedChapter(env.DB, { slug: "dc-return", displayName: "DC Return" });
     const user = await seedUser(env.DB, "returning@example.com");
     await seedRole(env.DB, user.id, chapter.id, "member");
+    // Made by naming the address, as a grant does: nobody has shown they hold it yet.
+    expect(user.email_verified).toBe(0);
 
     const login = async (fields: Record<string, string>) => {
       const sent = await requestMagicLinkRoute(
@@ -219,6 +223,7 @@ describe("magic link auth flow", () => {
     };
 
     const website = await login({ site: "website", return: "/admin/members" });
+    expect((await getUserByEmail(env.DB, user.email))!.email_verified).toBe(1);
     expect(website.sent).toBe("/login?sent=1&site=website&return=%2Fadmin%2Fmembers");
     expect(handoffTo(website.verified)).toEqual({
       origin: "http://localhost:4322",

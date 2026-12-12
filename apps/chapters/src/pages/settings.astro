@@ -342,19 +342,9 @@ const resources = [
               <span class="link-icon">
                 <ChapterLinkIcon kind={kind} size={22} />
               </span>
-              {kind === "custom" && (
-                <Field label="Name" for="link_custom_label" class="field-fixed">
-                  <TextInput
-                    id="link_custom_label"
-                    name="link_custom_label"
-                    value={stored?.label ?? ""}
-                    maxlength={MAX_LINK_LABEL_LENGTH}
-                    placeholder="Our newsletter"
-                  />
-                </Field>
-              )}
               {/* The logo names the service, so its label is for screen readers only. The custom
-                  link keeps both labels on screen: there are two boxes beside one icon. */}
+                  link keeps both labels on screen, Link then Description as under Resources: there
+                  are two boxes beside one icon. */}
               <Field
                 label={kind === "custom" ? "Link" : `${label} link`}
                 for={`link_${kind}_url`}
@@ -371,6 +361,17 @@ const resources = [
                   spellcheck="false"
                 />
               </Field>
+              {kind === "custom" && (
+                <Field label="Description" for="link_custom_label" class="field-fixed">
+                  <TextInput
+                    id="link_custom_label"
+                    name="link_custom_label"
+                    value={stored?.label ?? ""}
+                    maxlength={MAX_LINK_LABEL_LENGTH}
+                    placeholder="Our newsletter"
+                  />
+                </Field>
+              )}
               <label class="link-members-only">
                 <input
                   type="checkbox"
@@ -402,7 +403,8 @@ const resources = [
         <form method="POST" action={actions.chapter.saveResources}>
           {resources.map(({ url, description }, i) => (
             <FieldRow>
-              <Field label={`Resource ${i + 1} link`} for={`resourceUrl${i}`} hideLabel={i > 0}>
+              {/* The first row's labels head both columns; the rest keep theirs for screen readers. */}
+              <Field label={i === 0 ? "Link" : `Link ${i + 1}`} for={`resourceUrl${i}`} hideLabel={i > 0}>
                 <TextInput
                   id={`resourceUrl${i}`}
                   name="resourceUrl"
@@ -413,7 +415,7 @@ const resources = [
                 />
               </Field>
               <Field
-                label={`Resource ${i + 1} description`}
+                label={i === 0 ? "Description" : `Description ${i + 1}`}
                 for={`resourceDescription${i}`}
                 hideLabel={i > 0}
               >

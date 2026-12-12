@@ -68,8 +68,6 @@ export async function accountRequest(
     // The site's header asks the accounts host whether anyone is signed in, to pick its menu
     // (src/components/Header.astro), on /join as on every other page.
     connect: accountsOrigin(),
-    // The chapters page shows each chapter's favicon, which only its own site serves.
-    images: siblingCspSource(),
     // Joining is checked by Turnstile (packages/accounts' http/securityHeaders.ts, `script`), and
     // the members' home embeds the organization's Google calendar.
     ...(path === "/join" && { script: TURNSTILE_ORIGIN, frame: TURNSTILE_ORIGIN }),

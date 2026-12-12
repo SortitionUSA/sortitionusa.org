@@ -3,15 +3,13 @@ import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 
 /**
  * The pages someone is signed in on: the global admin, becoming a member and the members' home, and the routes that
- * sign them in and out; and the chapters page, public but showing the global admin its chapter
- * tools. Everything else on the site is public, mostly built ahead, and reads
+ * sign them in and out. Everything else on the site is public, mostly built ahead, and reads
  * no session — so it is left exactly as it was, and only these load one.
  */
 function isAccountPath(path: string): boolean {
   return (
     path === "/join" ||
     path === "/members" ||
-    path === "/chapters" ||
     path === "/admin" ||
     path.startsWith("/admin/") ||
     path.startsWith("/api/auth/") ||

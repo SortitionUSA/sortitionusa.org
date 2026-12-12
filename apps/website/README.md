@@ -144,11 +144,10 @@ back here with a single-use handoff, as it does to a chapter; this site then
 holds a session of its own, host-only, in the shared database's `sessions`
 table. apps/chapters' [docs/auth.md](../chapters/docs/auth.md) says how, and
 `src/lib/accountRequest.ts` is this site's half: only these pages, the
-routes behind them (`/api/auth/`, `/_actions/`) and the chapters page load a
-session, under their own security headers, and every other page is as it was.
-The chapters page is public, but reads the session to show the global admin the chapter tools
-beside "Start a new chapter": adding a chapter, importing a CSV of them, and
-reactivating one deactivated on its settings. The code both apps run is
+routes behind them (`/api/auth/`, `/_actions/`) load a session, under their
+own security headers, and every other page is as it was. The global admin's
+Chapters page (`/admin/chapters`) adds a chapter, imports a CSV of them, and
+reactivates one deactivated on its settings. The code both apps run is
 `packages/accounts`.
 
 A deployed site needs two secrets, which the actions here read as chapters'

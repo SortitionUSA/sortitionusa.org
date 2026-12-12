@@ -1,5 +1,143 @@
 ---
-// The global admin's chapter tools are on the public chapters page now, beside starting one.
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import Admin from "../../layouts/Admin.astro";
+import { refuseUnless } from "../../lib/signedIn";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { listChapters } from "@sortitionusa/accounts/db/chapters";
+import { IMPORT_COLUMNS } from "@sortitionusa/accounts/chapters/csvImport";
+
 export const prerender = false;
-return Astro.redirect("/chapters#new-chapter", 301);
+
+// Adding, importing and reactivating chapters. Renaming and deactivating one are on its own
+// settings; the public chapters page shows what these make, on request.
+const refused = refuseUnless(Astro, isGlobalAdmin);
+if (refused) return refused;
+
+// Each change can be refused, and Astro answers a refused action by rendering this page again, so
+// each says why under its own form. One that worked comes back by a redirect, so reloading
+// doesn't post it twice.
+const added = Astro.getActionResult(actions.globalAdmin.addChapter);
+const imported = Astro.getActionResult(actions.globalAdmin.importChapters);
+const reactivated = Astro.getActionResult(actions.globalAdmin.reactivateChapter);
+if (added?.data) return Astro.redirect("/admin/chapters?added=1", 303);
+if (reactivated?.data) return Astro.redirect("/admin/chapters?reactivated=1", 303);
+const status =
+  Astro.url.searchParams.get("added") === "1"
+    ? "Chapter added. It's on the map once its location is set, on its settings."
+    : Astro.url.searchParams.get("reactivated") === "1"
+      ? "Chapter reactivated."
+      : null;
+
+const deactivated = (await listChapters(env.DB, { includeRemoved: true })).filter(
+  (row) => row.status !== "active",
+);
+const rootDomain = env.ROOT_DOMAIN;
 ---
+
+<Admin title="Chapters">
+  <Heading level={1}>Chapters</Heading>
+
+  {status && <p role="status">{status}</p>}
+  {
+    imported?.data && (
+      <div role="status" class="import-result">
+        <p>
+          {imported.data.created.length > 0 && `Added ${imported.data.created.join(", ")}. `}
+          {imported.data.updated.length > 0 && `Updated ${imported.data.updated.join(", ")}.`}
+        </p>
+        {imported.data.warnings.length > 0 && (
+          <ul>
+            {imported.data.warnings.map((warning) => (
+              <li>{warning}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )
+  }
+
+  <section aria-labelledby="add-chapter">
+    <Heading level={2} id="add-chapter">Add a chapter</Heading>
+    {added?.error && <FormError>{added.error.message}</FormError>}
+    <form method="POST" action={actions.globalAdmin.addChapter} class="admin-form">
+      <Field label="Subdomain" for="slug">
+        <div class="subdomain">
+          <TextInput id="slug" name="slug" placeholder="dc" required pattern="[a-z][a-z0-9-]{1,30}" />
+          <span class="subdomain-suffix">.{rootDomain}</span>
+        </div>
+      </Field>
+      <Field label="Display name" for="displayName">
+        <TextInput id="displayName" name="displayName" placeholder="DC Chapter" required />
+      </Field>
+      <p>
+        <Button type="submit">Add</Button>
+      </p>
+    </form>
+  </section>
+
+  <section aria-labelledby="import-chapters">
+    <Heading level={2} id="import-chapters">Import CSV</Heading>
+    {imported?.error && <FormError>{imported.error.message}</FormError>}
+    <form
+      method="POST"
+      action={actions.globalAdmin.importChapters}
+      enctype="multipart/form-data"
+      class="admin-form"
+    >
+      <Field label="CSV file" for="file">
+        <input
+          id="file"
+          name="file"
+          type="file"
+          accept=".csv,.tsv,text/csv,text/tab-separated-values"
+          required
+        />
+      </Field>
+      <p class="hint">
+        {
+          IMPORT_COLUMNS.map((column, i) => (
+            <>
+              {i > 0 && ", "}
+              <code>{column}</code>
+            </>
+          ))
+        }
+      </p>
+      <p>
+        <Button type="submit">Import</Button>
+      </p>
+    </form>
+  </section>
+
+  {
+    deactivated.length > 0 && (
+      <section aria-labelledby="deactivated-chapters">
+        <Heading level={2} id="deactivated-chapters">
+          Deactivated chapters
+        </Heading>
+        {reactivated?.error && <FormError>{reactivated.error.message}</FormError>}
+        <ul class="deactivated">
+          {deactivated.map((row) => (
+            <li>
+              <span>
+                {row.display_name} <small>{`${row.slug}.${rootDomain}`}</small>
+              </span>
+              <form method="POST" action={`${actions.globalAdmin.reactivateChapter}`}>
+                <input type="hidden" name="chapterId" value={row.id} />
+                <Button type="submit" variant="secondary">
+                  Reactivate<span class="visually-hidden">{` ${row.display_name}`}</span>
+                </Button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</Admin>

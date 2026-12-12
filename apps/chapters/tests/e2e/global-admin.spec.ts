@@ -12,16 +12,15 @@ import {
 } from "./helpers";
 
 /**
- * Adds a chapter as the global admin does, beside "Start a new chapter" on the main website's
- * chapters page, which comes back by a redirect saying so.
+ * Adds a chapter as the global admin does, on the main website's /admin/chapters, which comes back
+ * by a redirect saying so.
  */
 async function addChapter(page: Page, slug: string, name: string) {
-  await page.goto(`${WEBSITE_ORIGIN}/chapters`);
-  await page.getByRole("button", { name: "Add a chapter" }).click();
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
   await page.fill("#slug", slug);
   await page.fill("#displayName", name);
   await page.click('button[type="submit"]:has-text("Add")');
-  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/chapters?added=1#new-chapter`);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters?added=1`);
 }
 
 /** A chapter in the list beside the map, where a new one with no state set is listed too. */
@@ -29,8 +28,7 @@ function listed(page: Page, name: string) {
   return page.locator(".chapter-list").getByRole("link", { name: new RegExp(name) });
 }
 
-// The global admin is the main website's (apps/website's src/pages/admin, and its chapter tools on
-// the chapters page), signed in to through the accounts host's handoff, as a chapter's admin is:
+// The global admin is the main website's (apps/website's src/pages/admin), signed in to through the accounts host's handoff, as a chapter's admin is:
 // each test signs in on the accounts host, then goes to the website, which aligns with it.
 
 test("a global admin can add a chapter and see it listed", async ({ browser }) => {
@@ -40,10 +38,10 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
 
   await addChapter(page, "boston", "Boston Chapter");
   await expect(page.getByRole("status")).toContainText("Chapter added.");
-  await expect(listed(page, "Boston Chapter")).toHaveCount(1);
-  // It came back by a redirect, so reloading adds nothing twice and opens no dialog.
+  // It came back by a redirect, so reloading adds nothing twice.
   await page.reload();
-  await expect(page.getByRole("dialog", { name: "Add a chapter" })).toBeHidden();
+  await expect(page.locator(".form-error")).toHaveCount(0);
+  await page.goto(`${WEBSITE_ORIGIN}/chapters`);
   await expect(listed(page, "Boston Chapter")).toHaveCount(1);
 
   // The new chapter is immediately routable.
@@ -56,34 +54,30 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
   await chapterCtx.close();
 });
 
-test("only the global admin is shown the chapter tools", async ({ browser }) => {
+test("the chapter tools are the global admin's alone", async ({ browser }) => {
   // A chapter's own admin, but not the global admin.
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto(`${WEBSITE_ORIGIN}/chapters`);
-  await expect(page.getByRole("heading", { name: "Start a new chapter" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add a chapter" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Import CSV" })).toHaveCount(0);
+  const response = await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  expect(response?.status()).toBe(403);
 
   await context.close();
 });
 
-test("a refused chapter says why in the dialog it came from", async ({ browser }) => {
+test("a refused chapter says why under the form it came from", async ({ browser }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto(`${WEBSITE_ORIGIN}/chapters`);
-  await page.getByRole("button", { name: "Add a chapter" }).click();
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
   await page.fill("#slug", "dc");
   await page.fill("#displayName", "Another DC");
   await page.click('button[type="submit"]:has-text("Add")');
 
-  const dialog = page.getByRole("dialog", { name: "Add a chapter" });
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("That subdomain is already in use.");
+  const section = page.locator("section", { has: page.getByRole("heading", { name: "Add a chapter" }) });
+  await expect(section).toContainText("That subdomain is already in use.");
 
   await context.close();
 });
@@ -113,8 +107,7 @@ test("a global admin can import chapters from a spreadsheet", async ({ browser }
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto(`${WEBSITE_ORIGIN}/chapters`);
-  await page.getByRole("button", { name: "Import CSV" }).click();
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
   await page.setInputFiles("#file", {
     name: "chapters.csv",
     mimeType: "text/csv",
@@ -177,12 +170,14 @@ test("a deleted chapter's site goes offline, and the global admin can reactivate
   await page.goto(`${originFor("portland")}/settings`);
   await page.fill("#address", new URL(originFor("portland")).host);
   await page.getByRole("button", { name: "Delete chapter" }).click();
-  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/chapters`);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters`);
 
-  // Off the map, and under Deactivated chapters instead.
-  await expect(listed(page, "Portland Chapter")).toHaveCount(0);
+  // Under Deactivated chapters, and off the map.
   const deactivated = page.locator(".deactivated li").filter({ hasText: `portland.${ROOT_DOMAIN}` });
   await expect(deactivated).toContainText("Portland Chapter");
+  await page.goto(`${WEBSITE_ORIGIN}/chapters`);
+  await expect(listed(page, "Portland Chapter")).toHaveCount(0);
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
 
   const chapterCtx = await chapterContext(browser, "portland");
   const chapterPage = await chapterCtx.newPage();
@@ -190,10 +185,11 @@ test("a deleted chapter's site goes offline, and the global admin can reactivate
   await expect(chapterPage.locator("h1")).toContainText("This site isn't available");
 
   await deactivated.getByRole("button", { name: "Reactivate Portland Chapter" }).click();
-  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/chapters?reactivated=1#new-chapter`);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters?reactivated=1`);
   await expect(page.getByRole("status")).toHaveText("Chapter reactivated.");
-  await expect(listed(page, "Portland Chapter")).toHaveCount(1);
   await expect(page.locator(".deactivated li").filter({ hasText: `portland.${ROOT_DOMAIN}` })).toHaveCount(0);
+  await page.goto(`${WEBSITE_ORIGIN}/chapters`);
+  await expect(listed(page, "Portland Chapter")).toHaveCount(1);
 
   await chapterPage.goto("/");
   await expect(chapterPage.locator("h1")).toContainText("Portland Chapter");

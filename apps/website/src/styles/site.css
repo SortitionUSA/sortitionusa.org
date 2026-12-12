@@ -380,7 +380,7 @@
     font-weight: normal;
   }
 
-  /* The global admin's chapter tools, beside starting one (chapters.astro). */
+  /* The global admin's chapter tools (admin/chapters.astro). */
   .import-result {
     padding: var(--space-3);
     border: 1px solid var(--color-border);
@@ -409,7 +409,7 @@
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }
-  .dialog-form {
+  .admin-form {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);

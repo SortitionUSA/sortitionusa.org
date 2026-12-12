@@ -6,9 +6,7 @@
   "compatibility_date": "2026-08-01",
   // Built by @astrojs/cloudflare, which writes the Worker's entry and points
   // wrangler at it (dist/server/wrangler.json): the static build, and a Worker
-  // for the routes rendered on request — the chapters page and the people's
-  // photos. No response depends on the Host header, so a workers.dev hostname
-  // is as good a place to serve the site from as any.
+  // for the routes rendered on request (CLAUDE.md, "What this is").
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "./dist/client",

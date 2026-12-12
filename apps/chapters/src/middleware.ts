@@ -115,7 +115,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     // table isn't a hole here — the path falls through to the chapter route of
     // the same name, which 404s on a host that has no chapter, and a
     // capability asked with no chapter in scope admits only a global admin
-    // (src/lib/rbac/authorize.ts). It is someone typing a URL with a trailing
+    // (packages/accounts' rbac/authorize.ts). It is someone typing a URL with a trailing
     // slash and being told it doesn't exist.
     const globalPath = canonicalPath(url.pathname);
     if (isWebsitePage(globalPath)) {

@@ -12,7 +12,7 @@ import { magicLinkCapture, requestMagicLink } from "@sortitionusa/accounts/auth/
 
 /**
  * The mailing list, against the mock Squarespace every deployment but
- * production talks to (src/lib/squarespace/contacts.ts).
+ * production talks to (packages/accounts' squarespace/contacts.ts).
  */
 const GLOBAL = { kind: "global" as const };
 const ORIGIN = "https://accounts.sortitionusa.org";

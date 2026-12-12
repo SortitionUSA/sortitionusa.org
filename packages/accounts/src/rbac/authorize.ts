@@ -108,9 +108,9 @@ export function requireCapability(
 /**
  * Whether the caller has an admin page on this chapter.
  *
- * The one definition of it, so the page, the link in the chapter's header and
- * the website's Manage button can't disagree about who gets one — a header
- * offering a page that answers 403 is worse than no header.
+ * The one definition of it, so the page and the link in the chapter's header
+ * can't disagree about who gets one — a header offering a page that answers
+ * 403 is worse than no header.
  */
 export function hasChapterAdmin(roles: UserRoleRow[], chapterId: string): boolean {
   return CHAPTER_ADMIN_CAPABILITIES.some((capability) => can(roles, capability, { chapterId }));

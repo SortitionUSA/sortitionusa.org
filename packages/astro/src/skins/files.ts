@@ -297,7 +297,7 @@ export const LOGO_FILES = [
 ] as const;
 export type LogoFile = (typeof LOGO_FILES)[number];
 
-// SVG fills are written in uppercase hex, as the files these replaced were.
+// SVG fills are written in uppercase hex.
 export const hex = (color: string) => color.toUpperCase();
 
 // A dark logo sits on the skin's charcoal, so its dots take each group's lighter base shade and

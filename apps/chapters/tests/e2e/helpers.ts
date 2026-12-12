@@ -5,9 +5,8 @@ export const ROOT_DOMAIN = "sortitionusa.test";
 
 /**
  * Cookie names as the browser sees them, spelled out rather than imported:
- * src/lib/auth/* pulls in `cloudflare:workers`, which plain Node can't load.
- * The `__Host-` / `__Secure-` prefixes are load-bearing — a browser enforces
- * them — so pinning them at this tier is the point, not an inconvenience.
+ * the `__Host-` / `__Secure-` prefixes are load-bearing — a browser enforces
+ * them — so pinning them at this tier is the point.
  */
 export const SESSION_COOKIE = "__Host-session";
 export const ALIGNMENT_STAMP_COOKIE = "__Host-sso_aligned";

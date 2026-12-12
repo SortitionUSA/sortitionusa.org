@@ -9,7 +9,7 @@ function redirectTo(url: string): Response {
 }
 
 /**
- * The global half of session alignment (src/lib/auth/alignment.ts).
+ * The global half of session alignment (packages/accounts' auth/alignment.ts).
  *
  * A chapter, or the main website, sends a browser here when the hint says the
  * accounts host has authenticated since it last looked. This endpoint answers with one

@@ -71,7 +71,7 @@ jobs:
       - name: Seed a global admin who can actually log in
         run: |
           set -euo pipefail
-          # Stored lower-cased, as everywhere in the app (src/lib/db/users.ts),
+          # Stored lower-cased, as everywhere in the app (packages/accounts' db/users.ts),
           # and masked, since GitHub masks the secret only as written. A global
           # admin is a national member too, as grantRole makes one.
           email="$(printf '%s' "$ADMIN_EMAIL" | tr '[:upper:]' '[:lower:]')"

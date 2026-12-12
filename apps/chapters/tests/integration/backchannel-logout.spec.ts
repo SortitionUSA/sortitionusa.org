@@ -11,7 +11,7 @@ import { recordOidcSignIn } from "@sortitionusa/accounts/db/oidc";
 import { verifiedClaims } from "../helpers/jwt";
 
 /**
- * Back-channel logout's delivery (src/lib/oidc/backchannelLogout.ts): what
+ * Back-channel logout's delivery (packages/accounts' oidc/backchannelLogout.ts): what
  * chapters sends the wiki, to whom, and how it tries again. The wiki's end
  * is the OpenID Connect extension's, checked against the real image by hand.
  */

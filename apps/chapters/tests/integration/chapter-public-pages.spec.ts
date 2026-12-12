@@ -43,7 +43,7 @@ async function get(
  * The cookies a member's browser carries on this chapter: a host-scoped
  * session, plus the two alignment stamps saying it is already in step with the
  * accounts host. Without the stamps every request bounces off to align first and
- * the visibility rule below never gets asked — see src/lib/auth/alignment.ts.
+ * the visibility rule below never gets asked — see packages/accounts' auth/alignment.ts.
  */
 async function memberCookies(user: UserRow, host: string): Promise<Record<string, string>> {
   const raw = generateToken();

@@ -142,7 +142,6 @@ $siteBand = static function ( string $file ) use ( $siteSkin ): string {
 	};
 	return strtr( file_get_contents( "$siteSkin/$file" ), [
 		'{website}' => $escape( wikiEnv( 'WEBSITE_ORIGIN' ) ),
-		'{chapters}' => $escape( wikiEnv( 'WIKI_OIDC_ISSUER', '' ) ),
 	] );
 };
 $wgHooks['BeforePageDisplay'][] = static function ( OutputPage $out ) use ( $siteSkin, $siteBand ) {
@@ -169,8 +168,8 @@ wfLoadExtensions( [
 //
 // Anyone may read. Writing belongs to the groups chapters grants, not to
 // having an account: everyone signs in through chapters (below), and every
-// login's groups are made exactly what chapters says (apps/chapters,
-// src/lib/oidc/wikiAccess.ts):
+// login's groups are made exactly what chapters says (packages/accounts'
+// oidc/wikiAccess.ts):
 //
 //   editor           edits the general pages     global.wiki.edit
 //   sysop            administers the wiki        global.wiki.administer
@@ -224,7 +223,7 @@ if ( $oidcIssuer !== '' && $oidcClientSecret !== '' ) {
 		'plugin' => 'OpenIDConnect',
 		'data' => [
 			'providerURL' => $oidcIssuer,
-			// Chapters' WIKI_CLIENT_ID (src/lib/oidc/clients.ts).
+			// Chapters' WIKI_CLIENT_ID (packages/accounts' oidc/clients.ts).
 			'clientID' => 'wiki',
 			'clientsecret' => $oidcClientSecret,
 			'codeChallengeMethod' => 'S256',

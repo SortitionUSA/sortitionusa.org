@@ -13,6 +13,7 @@ import { filterSignedInTo } from "@sortitionusa/accounts/db/oidc";
 import { getUserRoles, revokeRole } from "@sortitionusa/accounts/db/roles";
 import { revokeMembership } from "@sortitionusa/accounts/accounts/revoke";
 import type { UserRow } from "@sortitionusa/accounts/db/types";
+import { markUserLoggedIn } from "@sortitionusa/accounts/db/users";
 
 /**
  * Chapters as the wiki's OpenID Connect provider (src/lib/oidc,
@@ -205,6 +206,8 @@ describe("the token endpoint", () => {
       aud: "wiki",
       nonce: "wiki-nonce",
       email: "oidc-admin@example.com",
+      // Seeded, so never signed in by a link mailed to the address.
+      email_verified: false,
       wiki_groups: ["sysop", "interface-admin", "editor"],
     });
     // No display name set: a neutral stand-in, never the address.
@@ -217,6 +220,7 @@ describe("the token endpoint", () => {
     const admin = await seedUser(env.DB, "oidc-chapter-admin@example.com");
     await seedRole(env.DB, admin.id, chapter.id, "admin");
     await env.DB.prepare("UPDATE users SET display_name = 'Pat Example' WHERE id = ?").bind(admin.id).run();
+    await markUserLoggedIn(env.DB, admin.id);
     const { verifier, challenge } = await pkce();
 
     const body = (await (await exchange(await codeFor(admin, challenge), verifier)).json()) as {
@@ -226,6 +230,7 @@ describe("the token endpoint", () => {
     expect(claims.wiki_groups).toEqual(["editor"]);
     expect(claims.wiki_chapters).toEqual(["oidc-dc"]);
     expect(claims.preferred_username).toBe("Pat Example");
+    expect(claims.email_verified).toBe(true);
   });
 
   it("records that the person has signed in to the wiki, so a logout can reach them there", async () => {

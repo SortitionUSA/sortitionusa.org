@@ -150,10 +150,8 @@ included:
 
 Both bands' links to the website go to the environment's `WEBSITE_ORIGIN`,
 which `LocalSettings.php` puts in place of `{website}` as it serves a page,
-but for the menu's Wiki item, which stays on the wiki, and Join, which goes to
-`/signup` on chapters' accounts host (the environment's `WIKI_OIDC_ISSUER`, in
-place of `{chapters}`), which sends it on to the website's `/join`. So one
-image serves both environments.
+but for the menu's Wiki item, which stays on the wiki. So one image serves
+both environments.
 
 A change to the skin, the default skin, the menu or the footer reaches the
 wiki with its next deploy, and nothing about the look is edited on the wiki

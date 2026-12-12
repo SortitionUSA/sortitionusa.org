@@ -25,10 +25,10 @@ interface Env {
   /**
    * The secret the wiki authenticates with at the OpenID Connect token
    * endpoint, and that signs its ID tokens. A Worker secret on both sides,
-   * and absent where there is no wiki — see src/lib/oidc/clients.ts.
+   * and absent where there is no wiki — see packages/accounts' oidc/clients.ts.
    */
   WIKI_OIDC_CLIENT_SECRET?: string;
-  /** Squarespace's API key — see src/lib/squarespace/contacts.ts. */
+  /** Squarespace's API key — see packages/accounts' squarespace/contacts.ts. */
   SQUARESPACE_API_KEY?: string;
 }
 

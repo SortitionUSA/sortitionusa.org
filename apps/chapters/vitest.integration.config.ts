@@ -27,7 +27,7 @@ export default defineConfig({
           ROOT_DOMAIN: "sortitionusa.org",
           WEBSITE_ORIGIN: "http://localhost:4322",
           // Makes the wiki a client of the OpenID Connect provider, as
-          // staging and production do (src/lib/oidc/clients.ts).
+          // staging and production do (packages/accounts' oidc/clients.ts).
           WIKI_ORIGIN: "https://wiki.sortitionusa.org",
           WIKI_OIDC_CLIENT_SECRET: "integration-test-client-secret",
         },

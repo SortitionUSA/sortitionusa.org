@@ -12,13 +12,13 @@ export default defineConfig({
    *
    * This closes that at the source: Astro answers the slashed spelling with a
    * redirect to the canonical one, so nothing downstream ever sees it. The
-   * canonicalizing in src/lib/tenant/paths.ts stays anyway, deliberately —
+   * canonicalizing in packages/accounts' tenant/paths.ts stays anyway, deliberately —
    * an authorization rule that is only correct while a framework config says
    * so is one config edit away from being wrong again, and nothing about
    * flipping this line back would look like it was reopening a hole.
    */
   trailingSlash: "never",
-  // Sign-in sessions are our own (src/lib/auth/session.ts), so Astro's session store goes unused.
+  // Sign-in sessions are our own (packages/accounts' auth/session.ts), so Astro's session store goes unused.
   // Left on, the adapter binds it to a KV namespace with no ID, which wrangler then tries to create
   // on each preview upload, failing once the namespace exists.
   session: false,

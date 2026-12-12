@@ -21,7 +21,7 @@ import {
  * Chapters take their sessions from the accounts host without anyone clicking
  * anything: each one compares its own stamp against the hint the accounts host
  * writes on every login and logout, and goes to ask when it's behind. See
- * src/lib/auth/alignment.ts and docs/auth.md.
+ * packages/accounts' auth/alignment.ts and docs/auth.md.
  */
 
 async function cookieNames(context: BrowserContext, slug: string): Promise<string[]> {

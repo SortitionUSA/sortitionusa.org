@@ -5,7 +5,7 @@ import { tenantOrigins } from "../../src/lib/tenant/urls";
 
 /**
  * A minimal stand-in for Astro's AstroCookies, covering exactly what
- * src/lib/auth/session.ts uses (get/set/delete). Captures Set-Cookie-style
+ * packages/accounts' auth/session.ts uses (get/set/delete). Captures Set-Cookie-style
  * writes so tests can assert on them.
  */
 export interface CookieWrite {

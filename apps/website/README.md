@@ -130,7 +130,7 @@ route, and each environment a proxied DNS record for the bare domain itself.
 route matches `www`, so the redirect is a Single Redirect rule on the zone, which
 runs before either Worker. The Bootstrap workflow adds it, with a proxied `www`
 DNS record, if either is missing (`_website-www-redirect.yml`), which needs
-Zone → DNS:Edit and Zone → Single Redirect:Edit on the token as well. An
+Zone → DNS:Edit and Zone → Dynamic URL Redirects:Edit on the token as well. An
 existing `www` record is left alone, so production's, Squarespace's, has to be
 deleted first.
 

@@ -14,39 +14,73 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { subscribeAddressLater } from "@sortitionusa/accounts/squarespace/contacts";
+import { sendEmail, senderOf } from "@sortitionusa/astro/email/send";
 import ThanksIntro from "../components/ThanksIntro.astro";
 import Turnstile from "../components/Turnstile.astro";
 import { EMAIL_ADDRESS } from "../lib/emailAddress.mjs";
 import { formText } from "../lib/form";
+import { confirm, confirmationEmail, startConfirmation } from "../lib/subscribe";
 import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 import { ago, latestPosts } from "../lib/socialLatest";
 
 // On request, so each channel's latest post is current (src/lib/socialLatest.ts keeps each
-// channel's feed a day), and to take the newsletter form. Subscribing puts the address on the
-// mailing list, the Squarespace site's contacts, consenting to news, and makes no account
-// (packages/accounts' squarespace/contacts.ts, subscribeAddress); then the page reloads to say
-// thanks, so reloading can't send it twice. Turnstile checks a person sent it.
+// channel's feed a day), and to take the newsletter form. Subscribing is in two steps (README.md,
+// "Joining"): the form, which Turnstile checks a person sent, mails the address a link; the link
+// opens this page asking to confirm, and confirming puts the address on the mailing list, the
+// Squarespace site's contacts, consenting to news, and makes no account (packages/accounts'
+// squarespace/contacts.ts, subscribeAddress). Confirming is a button, not the link itself, so a
+// mail scanner that opens links can't confirm for anyone. Each step answers with a redirect, so
+// reloading can't send it twice.
 export const prerender = false;
 
-// The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
-// don't know it.
-const secrets = env as { TURNSTILE_SECRET_KEY?: string };
+// The secrets aren't in wrangler.jsonc's vars outside local and previews, so the generated types
+// don't know them.
+const secrets = env as { RESEND_API_KEY?: string; TURNSTILE_SECRET_KEY?: string };
 
 const MAX_EMAIL_LENGTH = 254;
 const sent = Astro.url.searchParams.has("sent");
+const confirmed = Astro.url.searchParams.has("confirmed");
+// The token from the link: asked about, not spent, until the button sends it back.
+let token = Astro.url.searchParams.get("confirm");
 let email = "";
 let problem: string | undefined;
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
-  email = formText(form, "email");
-  if (!email || email.length > MAX_EMAIL_LENGTH || !EMAIL_ADDRESS.test(email)) {
-    problem = "Enter an email address, like name@example.com.";
-  } else if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
-    problem = NOT_A_PERSON;
+  if (form.get("form") === "confirm") {
+    const address = await confirm(env.DB, formText(form, "token"));
+    if (address) {
+      subscribeAddressLater(Astro.locals.cfContext, env, address);
+      return Astro.redirect("/subscribe?confirmed", 303);
+    }
+    token = null;
+    problem = "That link has expired or was already used. Enter your email to get a new one.";
   } else {
-    subscribeAddressLater(Astro.locals.cfContext, env, email.toLowerCase());
-    return Astro.redirect("/subscribe?sent", 303);
+    email = formText(form, "email");
+    if (!email || email.length > MAX_EMAIL_LENGTH || !EMAIL_ADDRESS.test(email)) {
+      problem = "Enter an email address, like name@example.com.";
+    } else if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
+      problem = NOT_A_PERSON;
+    } else {
+      const address = email.toLowerCase();
+      const link = `${Astro.url.origin}/subscribe?${new URLSearchParams({ confirm: await startConfirmation(env.DB, address) })}`;
+      if (secrets.RESEND_API_KEY) {
+        try {
+          await sendEmail(secrets.RESEND_API_KEY, { ...senderOf(env), ...confirmationEmail(address, link) });
+          return Astro.redirect("/subscribe?sent", 303);
+        } catch (error) {
+          console.error("Couldn't email a newsletter confirmation", error);
+          problem = "Your email didn't go through. Try again in a little while.";
+        }
+      } else if (env.DEPLOYMENT === "local") {
+        // Locally there is nothing to send with, so the link is printed, as a sign-in link is.
+        console.log(`Newsletter confirmation link for ${address}: ${link}`);
+        return Astro.redirect("/subscribe?sent", 303);
+      } else {
+        console.error("RESEND_API_KEY isn't set; a newsletter confirmation wasn't sent");
+        problem = "Your email didn't go through. Try again in a little while.";
+      }
+    }
   }
   Astro.response.status = 400;
 }
@@ -58,35 +92,56 @@ const latest = await latestPosts();
   <Band>
     <Heading level={1}>Subscribe</Heading>
 
-    <ThanksIntro sent={sent} dot="newspaper" end={false}>
+    <ThanksIntro sent={sent || confirmed} dot="newspaper" end={false}>
       <Heading level={2} id="newsletter">Newsletter</Heading>
-      <p>Stay connected with the movement.</p>
-      <form method="post" action="/subscribe" class="subscribe-form" novalidate>
-        {problem && <FormError>{problem}</FormError>}
-        <FieldRow>
-          <Field label="Email" for="email" hideLabel>
-            <TextInput
-              id="email"
-              name="email"
-              type="email"
-              value={email}
-              maxlength={MAX_EMAIL_LENGTH}
-              autocomplete="email"
-              placeholder="Email"
-              required
-            />
-          </Field>
-          <Button type="submit">Subscribe</Button>
-        </FieldRow>
-        <Turnstile />
-      </form>
+      {
+        token ? (
+          <Fragment>
+            <p>Confirm that you’d like our newsletter.</p>
+            <form method="post" action="/subscribe">
+              <input type="hidden" name="form" value="confirm" />
+              <input type="hidden" name="token" value={token} />
+              <Button type="submit">Confirm</Button>
+            </form>
+          </Fragment>
+        ) : (
+          <Fragment>
+            <p>Stay connected with the movement.</p>
+            <form method="post" action="/subscribe" class="subscribe-form" novalidate>
+              {problem && <FormError>{problem}</FormError>}
+              <FieldRow>
+                <Field label="Email" for="email" hideLabel>
+                  <TextInput
+                    id="email"
+                    name="email"
+                    type="email"
+                    value={email}
+                    maxlength={MAX_EMAIL_LENGTH}
+                    autocomplete="email"
+                    placeholder="Email"
+                    required
+                  />
+                </Field>
+                <Button type="submit">Subscribe</Button>
+              </FieldRow>
+              <Turnstile />
+            </form>
+          </Fragment>
+        )
+      }
       <div slot="thanks" class="subscribe-thanks" role="status">
         <Heading level={2} id="newsletter">Newsletter</Heading>
         <Card>
-          <p>
-            Thank you for subscribing! We’re excited to stay in touch. And we’d love to help you find more
-            ways to get involved. Please consider <Link href="/join">becoming a member</Link>; it’s free.
-          </p>
+          {
+            confirmed ? (
+              <p>
+                Thank you for subscribing! We’re excited to stay in touch. And we’d love to help you find more
+                ways to get involved. Please consider <Link href="/join">becoming a member</Link>; it’s free.
+              </p>
+            ) : (
+              <p>Check your email for a link to confirm your subscription.</p>
+            )
+          }
         </Card>
       </div>
     </ThanksIntro>

@@ -208,8 +208,14 @@ allow, on `/join` alone. Chapters' e2e suite, which runs this site with
 `ENABLE_DEV_TENANT_HEADER`, joins without Turnstile; no deployed environment
 sets it.
 
-The Subscribe page's newsletter form is not joining: it adds the address to the
-mailing list, consenting to news, and makes no account.
+The Subscribe page's newsletter form is not joining: it makes no account. It
+mails the address a link (`src/lib/subscribe.ts`, kept hashed in
+`newsletter_confirmations`, migration `0033`, good for two days), and the link
+opens the page asking to confirm; only its Confirm button, which spends the
+link, adds the address to the mailing list, consenting to news. A button, not
+the link itself, so a mail scanner that opens links can't subscribe anyone.
+Locally, with no `RESEND_API_KEY`, the link is printed to the dev server's
+console instead.
 
 ## The contact form
 

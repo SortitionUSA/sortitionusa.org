@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
 import { LOCAL_STATE } from "../../src/lib/database";
@@ -65,14 +66,16 @@ for (const path of ["/leadership", "/advisors"]) {
   });
 }
 
+/** A statement run against the local database the suite's site reads. */
+const sql = (command: string) =>
+  promisify(execFile)("node_modules/.bin/wrangler", [
+    ...["d1", "execute", "DB", "--local", "--persist-to", LOCAL_STATE],
+    ...["--config", "../../packages/database/wrangler.jsonc", "--command", command],
+  ]);
+
 // The one page read from the database on request rather than at build time, so a chapter saved
 // after the build shows without a deploy: what lets an import on the chapter sites reach the map.
 test("/chapters shows a chapter saved after the build", async ({ page }) => {
-  const sql = (command: string) =>
-    promisify(execFile)("node_modules/.bin/wrangler", [
-      ...["d1", "execute", "DB", "--local", "--persist-to", LOCAL_STATE],
-      ...["--config", "../../packages/database/wrangler.jsonc", "--command", command],
-    ]);
   await sql("DELETE FROM chapters WHERE id = 'e2e-live'");
   await sql(
     "INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, locality, chapter_level) " +
@@ -83,6 +86,28 @@ test("/chapters shows a chapter saved after the build", async ({ page }) => {
     await expect(page.locator(".chapter-list")).toContainText("Wyoming");
   } finally {
     await sql("DELETE FROM chapters WHERE id = 'e2e-live'");
+  }
+});
+
+// Only the emailed link's owner subscribes an address, and the link does it once, by its button.
+test("a newsletter confirmation link subscribes once", async ({ page }) => {
+  const token = `e2e-${Date.now()}`;
+  const hash = createHash("sha256").update(token).digest("base64url");
+  await sql(
+    "INSERT INTO newsletter_confirmations (token_hash, email, expires_at) " +
+      `VALUES ('${hash}', 'e2e-subscriber@example.com', datetime('now', '+1 day'))`,
+  );
+  try {
+    await page.goto(`/subscribe?confirm=${token}`);
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page).toHaveURL(/\/subscribe\?confirmed$/);
+    await expect(page.getByRole("status")).toContainText("Thank you for subscribing!");
+
+    await page.goto(`/subscribe?confirm=${token}`);
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByRole("alert")).toContainText("That link has expired or was already used.");
+  } finally {
+    await sql(`DELETE FROM newsletter_confirmations WHERE token_hash = '${hash}'`);
   }
 });
 

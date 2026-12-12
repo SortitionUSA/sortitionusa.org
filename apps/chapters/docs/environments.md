@@ -388,8 +388,8 @@ Locally the root domain is `sortitionusa.localhost`, so
 `dc.sortitionusa.localhost:4321` is the `dc` chapter, and every site shares a
 cookie domain, as deployed (packages/database's README, "Locally"). Off it,
 routing falls back to the leftmost hostname label: `dc.localhost:4321` is the
-`dc` chapter too, but can't sign in across hosts. The e2e suite instead sends an
-`X-Dev-Chapter-Slug` header, gated behind `ENABLE_DEV_TENANT_HEADER`, which is
-not set in `wrangler.jsonc` and so is inert in every deployed environment.
+`dc` chapter too, but can't sign in across hosts. The e2e suite gives every
+tenant a real hostname of its own
+([testing.md](testing.md#every-tenant-has-a-real-hostname-over-https)).
 
 `npm run ci` runs what CI runs: lint, typecheck, unit, integration, build.

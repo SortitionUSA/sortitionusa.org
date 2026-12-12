@@ -59,11 +59,11 @@ const pending = url.searchParams.get("pending") === "1";
 const here = (params: Record<string, string> = {}) => joinPath(chapter?.slug, params);
 
 // The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
-// don't know it. Chapters' e2e suite runs this site with ENABLE_DEV_TENANT_HEADER, as it runs
+// don't know it. Chapters' e2e suite runs this site with ENABLE_TEST_HOOKS, as it runs
 // chapters (apps/chapters' CLAUDE.md), and joins without Turnstile, which needs a browser to
 // reach Cloudflare; no deployed environment sets it.
-const secrets = env as { TURNSTILE_SECRET_KEY?: string; ENABLE_DEV_TENANT_HEADER?: string };
-const checksPerson = !user && secrets.ENABLE_DEV_TENANT_HEADER !== "true";
+const secrets = env as { TURNSTILE_SECRET_KEY?: string; ENABLE_TEST_HOOKS?: string };
+const checksPerson = !user && secrets.ENABLE_TEST_HOOKS !== "true";
 
 let values: JoinValues = {
   firstName: user?.first_name ?? "",

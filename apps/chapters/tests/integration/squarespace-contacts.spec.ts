@@ -76,7 +76,7 @@ async function joinSignedOut(email: string, news: boolean): Promise<void> {
       acceptsMarketing: news,
       verifyUrlBase: `${ORIGIN}/api/auth/verify`,
     },
-    { debugCapture: magicLinkCapture(env.DB, { ENABLE_DEV_TENANT_HEADER: "true" }) },
+    { debugCapture: magicLinkCapture(env.DB, { ENABLE_TEST_HOOKS: "true" }) },
   );
 }
 

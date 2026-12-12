@@ -28,7 +28,7 @@ bindings from `wrangler.jsonc`. `tests/integration/apply-migrations.ts` applies
 `packages/database/migrations` to a fresh D1 before the suite, so the schema
 under test is the schema that ships.
 
-`ENABLE_DEV_TENANT_HEADER` is set for this project, so magic-link requests
+`ENABLE_TEST_HOOKS` is set for this project, so magic-link requests
 capture their token instead of calling Resend, and the wiki is made an OpenID
 Connect client, as in staging and production.
 

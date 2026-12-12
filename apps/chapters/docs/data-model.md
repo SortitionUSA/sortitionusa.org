@@ -254,7 +254,7 @@ exists in a cookie, an email, or a URL.
 
 ### `dev_magic_link_debug`
 
-Test-only. Written only when `ENABLE_DEV_TENANT_HEADER=true`, which no deployed
+Test-only. Written only when `ENABLE_TEST_HOOKS=true`, which no deployed
 environment sets. Holds the raw magic-link token so e2e tests can complete a
 login without an email provider; its read route 404s when the flag is unset.
 

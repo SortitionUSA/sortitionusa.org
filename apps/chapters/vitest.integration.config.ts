@@ -21,7 +21,7 @@ export default defineConfig({
           TEST_MIGRATIONS: await readD1Migrations(MIGRATIONS_PATH),
           // Lets requestMagicLink()'s debugCapture path (see
           // src/pages/api/auth/magic-link.ts) skip real email sending here.
-          ENABLE_DEV_TENANT_HEADER: "true",
+          ENABLE_TEST_HOOKS: "true",
           // The tests' own deployment, rather than the dev servers' local one
           // (wrangler.jsonc), so what they assert doesn't move with it.
           ROOT_DOMAIN: "sortitionusa.org",

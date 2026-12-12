@@ -148,7 +148,7 @@ export async function joinSignedOut(
         verifyUrlBase: `${accountsOrigin()}/api/auth/verify`,
       },
       {
-        debugCapture: magicLinkCapture(db, env as { ENABLE_DEV_TENANT_HEADER?: string; DEPLOYMENT: string }),
+        debugCapture: magicLinkCapture(db, env as { ENABLE_TEST_HOOKS?: string; DEPLOYMENT: string }),
       },
     );
 

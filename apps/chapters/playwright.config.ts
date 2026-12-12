@@ -33,7 +33,7 @@ const SETUP_AND_SERVE = [
   // secure for cookie purposes.
   //
   // The main website, which /join and the global admin are part of, is the second server below.
-  "npx wrangler dev --port 8787 --local --local-protocol https --var ENABLE_DEV_TENANT_HEADER:true --var ROOT_DOMAIN:sortitionusa.test --var WEBSITE_ORIGIN:https://sortitionusa.test:8789",
+  "npx wrangler dev --port 8787 --local --local-protocol https --var ENABLE_TEST_HOOKS:true --var ROOT_DOMAIN:sortitionusa.test --var WEBSITE_ORIGIN:https://sortitionusa.test:8789",
 ].join(" && ");
 
 // The main website on the bare test domain, as it is on the real one, so the handoff's nonce
@@ -47,7 +47,7 @@ const TEST_CHAPTER_ORIGIN = "https://{slug}.sortitionusa.test:8787";
 const WEBSITE_SETUP_AND_SERVE = [
   "npm run db:migrate:local",
   `CLOUDFLARE_INCLUDE_PROCESS_ENV=true CHAPTER_ORIGIN=${TEST_CHAPTER_ORIGIN} npm run build`,
-  `npx wrangler dev --port 8789 --local --local-protocol https --persist-to ../chapters/.wrangler/state --var ENABLE_DEV_TENANT_HEADER:true --var ROOT_DOMAIN:sortitionusa.test --var CHAPTER_ORIGIN:${TEST_CHAPTER_ORIGIN}`,
+  `npx wrangler dev --port 8789 --local --local-protocol https --persist-to ../chapters/.wrangler/state --var ENABLE_TEST_HOOKS:true --var ROOT_DOMAIN:sortitionusa.test --var CHAPTER_ORIGIN:${TEST_CHAPTER_ORIGIN}`,
 ].join(" && ");
 
 export default defineConfig({

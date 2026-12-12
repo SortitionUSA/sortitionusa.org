@@ -102,10 +102,7 @@ export function isGlobalHost(
 /**
  * Which tenant a slug means. `globalSubdomain` comes from a wrangler var, so
  * the same code serves production, staging, a preview and a local dev server
- * without knowing which it is on.
- *
- * The slug comes from tenantSlug() above, or — in dev and test only — from the
- * override header the middleware gates behind ENABLE_DEV_TENANT_HEADER.
+ * without knowing which it is on. The slug comes from tenantSlug() above.
  */
 export async function resolveTenant(db: D1Database, slug: string, globalSubdomain: string): Promise<Tenant> {
   const wanted = slug.toLowerCase();

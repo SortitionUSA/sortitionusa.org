@@ -522,17 +522,15 @@ framing another's admin. CSP `'self'` is per-origin and does.
 
 ## Development and test hooks
 
-Two test-only hooks are gated behind `ENABLE_DEV_TENANT_HEADER`, which is set
-only by `wrangler dev --var` in the e2e run and the integration test config —
-never in `wrangler.jsonc`, and therefore never in a deployed Worker
+The test-only hooks are gated behind `ENABLE_TEST_HOOKS`, which is set only by
+`wrangler dev --var` in the e2e run and the integration test config — never in
+`wrangler.jsonc`, and therefore never in a deployed Worker
 (`tests/unit/dev-flags.spec.ts`):
 
-- `X-Dev-Chapter-Slug` overrides tenant resolution for a single-host server.
-  The e2e suite runs real hostnames instead, since alignment is a cross-host
-  flow (see [testing.md](testing.md)).
 - Magic-link tokens are written to `dev_magic_link_debug` instead of being
   emailed, and read back via `GET /api/test/last-token`, which 404s when the
   flag is unset.
+- The main website's `/join` takes a signed-out sign-up without Turnstile.
 
 Without the flag, the local environment (`DEPLOYMENT` "local", the top level of
 `wrangler.jsonc`, which nothing deploys) prints each link in the dev server's

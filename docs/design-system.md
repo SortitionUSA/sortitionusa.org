@@ -101,15 +101,12 @@ a raw `<a>`, `<button>`, heading, `<nav>`, `<table>`, `<figure>`, text input,
 that renders it. A project adds its own controls the same way — chapters'
 `DateField`.
 
-A page's frame is a layout from the package. There are two styles; both sites
-use the website style, and no page uses the chapters style:
+A page's frame is a layout from the package, in the website style: dark
+header and footer bands meeting the page on waves, content in the text column
+(`layouts/website/Page.astro`, `Header.astro`, `Footer.astro`,
+`OrganizationFooter.astro`). Both sites use it.
 
-| Style    | Layout                                                                                   | Look                                                                               |
-| -------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Website  | `layouts/website/Page.astro`, `Header.astro`, `Footer.astro`, `OrganizationFooter.astro` | Dark header and footer bands meeting the page on waves, content in the text column |
-| Chapters | `layouts/chapters/Page.astro`, `SidebarPage.astro`, `Header.astro`, `Footer.astro`       | A light bar, a footer in the accent's wash, a sidebar for working screens          |
-
-Every website-style page meets its header and footer on the same broad wave.
+Every page meets its header and footer on the same broad wave.
 A page in sections is a page of bands: `Page` with `bands`, and nothing in it
 but `layouts/website/Band.astro` sections. They run edge to edge, alternating
 between `--color-background` and `--color-background-alt`, each meeting the
@@ -119,7 +116,7 @@ own, like a form's choices; the next band's wave follows it. Its `width` prop
 widens its contents: `wide`, for a drawing beside the text, or `page`, for
 columns side by side.
 
-Both are built on `layouts/Document.astro`, the HTML document with the skin's
+The layout is built on `layouts/Document.astro`, the HTML document with the skin's
 stylesheet and the base styles. A layout takes its header and footer in slots,
 so a site fills them with its own links without restyling them. The website's
 footer is `OrganizationFooter`, and what it says is `organization/footer.ts`,

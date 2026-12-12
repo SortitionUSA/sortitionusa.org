@@ -46,7 +46,7 @@ export interface RequestMagicLinkInput {
  */
 export interface RequestMagicLinkOptions {
   /**
-   * Test/dev-only hook (see src/middleware.ts's ENABLE_DEV_TENANT_HEADER
+   * Test/dev-only hook (magicLinkCapture below, under the ENABLE_TEST_HOOKS
    * flag). When provided, the raw token is handed to this callback instead
    * of being emailed — lets e2e tests complete the magic-link flow without a
    * real email provider. Never wired up outside local dev / CI.
@@ -155,7 +155,7 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
 
 /**
  * Where a link goes in place of an email, away from a deployment: none sends
- * one locally. The e2e and integration suites (ENABLE_DEV_TENANT_HEADER) read
+ * one locally. The e2e and integration suites (ENABLE_TEST_HOOKS) read
  * it back from the database (apps/chapters' src/pages/api/test/last-token.ts);
  * the dev servers (`DEPLOYMENT` "local", the top level of a wrangler.jsonc,
  * which nothing deploys) print it, for whoever is running them to follow.
@@ -164,9 +164,9 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
  */
 export function magicLinkCapture(
   db: D1Database,
-  env: { ENABLE_DEV_TENANT_HEADER?: string; DEPLOYMENT?: string },
+  env: { ENABLE_TEST_HOOKS?: string; DEPLOYMENT?: string },
 ): RequestMagicLinkOptions["debugCapture"] {
-  if (env.ENABLE_DEV_TENANT_HEADER === "true") {
+  if (env.ENABLE_TEST_HOOKS === "true") {
     return async (rawToken: string, normalizedEmail: string) => {
       await db
         .prepare(

@@ -15,7 +15,7 @@ function redirectTo(url: string): Response {
  * accounts host has authenticated since it last looked. This endpoint answers with one
  * of three redirects back, and the chapter acts on whichever it gets:
  *
- *   token=…            → a handoff to redeem, exactly as a deliberate jump
+ *   token=…            → a handoff to redeem, as after a sign-in
  *   state=signed_out   → nobody is signed in here; end any session there
  *   state=denied       → signed in, but not as somebody who may be there
  *
@@ -44,10 +44,9 @@ export const GET: APIRoute = async ({ locals, url, cookies, request }) => {
 
   if (!locals.user) return back({ state: "signed_out" });
 
-  // Refuses a chapter unless the user is a global admin or holds a role on it.
-  // Alignment made this the whole cross-tenant boundary: before, a handoff
-  // began with a deliberate click on a chapter the dashboard had already
-  // filtered; now any visit to any chapter's URL asks for one.
+  // Refuses a chapter unless the user is a global admin or holds a role on it
+  // (issueSsoHandoff). Any visit to any chapter's URL asks for a handoff, so
+  // this refusal is what keeps a chapter's sessions to the people in it.
   const handoff = await handoffUrl(
     { db: env.DB, cookies, host: request.headers.get("host") ?? "", rootDomain: env.ROOT_DOMAIN },
     locals.user.id,

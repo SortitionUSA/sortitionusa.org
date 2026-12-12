@@ -202,7 +202,7 @@ Joining updates the mailing list and tells a chapter's admins (packages/accounts
 `squarespace/contacts.ts`, `accounts/chapterNotice.ts`). Turnstile's script and
 frame are the one widening of `script-src` the account pages' security headers
 allow, on `/join` alone. Chapters' e2e suite, which runs this site with
-`ENABLE_DEV_TENANT_HEADER`, joins without Turnstile; no deployed environment
+`ENABLE_TEST_HOOKS`, joins without Turnstile; no deployed environment
 sets it.
 
 The Subscribe page's newsletter form is not joining: it makes no account.

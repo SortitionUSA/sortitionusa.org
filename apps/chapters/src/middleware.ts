@@ -72,17 +72,11 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     return new Response("Not found", { status: 404 });
   }
 
-  // Dev/test-only escape hatch so Playwright can exercise different chapters
-  // and the global tenant without real DNS. `ENABLE_DEV_TENANT_HEADER` is
-  // never set in the deployed Worker's config — only passed via `--var` when
-  // launching `wrangler dev` for e2e tests — so this header is inert (and
-  // therefore not a host-header spoofing vector) in production.
-  const devOverrideSlug =
-    env.ENABLE_DEV_TENANT_HEADER === "true"
-      ? (request.headers.get("x-dev-chapter-slug") ?? undefined)
-      : undefined;
-  const slug = devOverrideSlug ?? tenantSlug(host, env.ROOT_DOMAIN, env.PREVIEW_HOST_PREFIX);
-  const tenant = await resolveTenant(db, slug, env.GLOBAL_ADMIN_SUBDOMAIN);
+  const tenant = await resolveTenant(
+    db,
+    tenantSlug(host, env.ROOT_DOMAIN, env.PREVIEW_HOST_PREFIX),
+    env.GLOBAL_ADMIN_SUBDOMAIN,
+  );
   locals.tenant = tenant;
   locals.origins = originsFor(url, env);
 

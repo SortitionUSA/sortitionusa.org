@@ -68,9 +68,8 @@ edge:
 `src/middleware.ts` runs on every request and is the only place that populates
 `Astro.locals`:
 
-1. **Resolve the tenant** from `Host` (or, with `ENABLE_DEV_TENANT_HEADER`
-   only, the `X-Dev-Chapter-Slug` header) → `locals.tenant`, and the origins
-   of the other sites → `locals.origins`.
+1. **Resolve the tenant** from `Host` → `locals.tenant`, and the origins of
+   the other sites → `locals.origins`.
 2. **Load the session** from the session cookie, validated against the current
    host, with a sliding refresh in `waitUntil` → `locals.user`.
 3. **Load the user's role grants** → `locals.roles`. An anonymous request to

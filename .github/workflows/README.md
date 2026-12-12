@@ -21,8 +21,7 @@ project, and carry no prefix: `deploy-staging.yml`, `deploy-production.yml`,
 `bootstrap-environment.yml` and `reset-preview-data.yml`. Each does the shared
 database's part first, then each project's, in one run under one concurrency
 group, because the schema must be in place before any project's code or data
-that needs it. Bootstrap only adds what an environment lacks and modifies
-nothing, so it is safe to run again. A project's own `_<project>-*.yml` does only that project's
+that needs it. A project's own `_<project>-*.yml` does only that project's
 part, and the database's `_database-*.yml` only the database's. The wiki reads
 nothing of the shared database, so it deploys from its own
 `wiki-deploy-staging.yml` and `wiki-deploy-production.yml` instead.
@@ -32,11 +31,10 @@ triggered on its own.
 
 A step more than one project's workflows take is a composite action in
 `.github/actions/`: `store-backup` puts a database backup in the private
-`database-backups` bucket, and decides that bucket and its expiry, for the D1
-deploys and the wiki's alike.
+`database-backups` bucket, for the D1 deploys and the wiki's alike.
 
 Push-triggered deploys have no required checks to block, so they filter their
-trigger by path directly.
+trigger by path directly; pull request workflows can't (below).
 
 ## Pull request checks
 
@@ -73,11 +71,12 @@ no one name reports on every pull request.
 `workflows-pull-request.yml` holds every PR workflow to this on any pull
 request that changes `.github/`: a `result` job with `if: always()`, that needs
 every other job, under a name no other `result` job has and that the table
-above lists. A job left out of `needs` could fail without blocking a merge.
+above lists (it greps this file for it). A job left out of `needs` could fail
+without blocking a merge.
 
-A new PR workflow ends in a `result` job like the others. Add its name to the
-table and to branch protection's required checks; until it's in branch
-protection, nothing requires it, and no check can see that it isn't.
+So a new PR workflow ends in a `result` job like the others, and its name goes
+in the table and in branch protection's required checks — the one step no
+check can see is missing.
 
 A preview job links its preview from the pull request through its GitHub
 Environment's `url` — the "View deployment" button — rather than a comment.

@@ -26,11 +26,12 @@ hostname names, and fetches that alias. It changes nothing about the response.
 
 **`packages/astro/preview/entry/`** — the preview Worker's entry, wrapping the
 one `@astrojs/cloudflare` builds, and shared with the main website's preview.
-The router's fetch arrives with a workers.dev Host, so this puts the browser's hostname back before Astro is handed the
-request. It has to happen there rather than in `src/middleware.ts`, because
-Astro runs its origin check ahead of user middleware and that check compares
-`Origin` against the request URL — on a workers.dev URL those never match, so
-every form submission would answer 403.
+The router's fetch arrives with a workers.dev Host, so this puts the
+browser's hostname back before Astro is handed the request. It has to happen
+there rather than in `src/middleware.ts`, because Astro runs its origin check
+ahead of user middleware and that check compares `Origin` against the request
+URL — on a workers.dev URL those never match, so every form submission would
+answer 403.
 
 The forwarded hostname is trusted only with the router's shared secret, and
 only when it names this preview's own namespace.
@@ -52,20 +53,16 @@ claim a chapter's hostname. Its Worker needs the same `PREVIEW_SHARED_SECRET`
 
 ## Deploying
 
-The router, once per zone:
+The router is deployed by hand, once per zone — the commands are in
+[environments.md](../docs/environments.md#branch-previews), step 5 — and no
+workflow deploys it, so redeploy it after a change here, such as the website's
+tenant.
+
+A branch is uploaded per push by `chapters-pull-request.yml`'s preview job:
 
 ```bash
-npx wrangler deploy --config preview/router/wrangler.jsonc
-printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --config preview/router/wrangler.jsonc
-```
-
-Redeploy it after a change here, such as the website's tenant: the router is
-not deployed by any workflow.
-
-A branch, per push (CI):
-
-```bash
+sed -i "s/REPLACE_PER_BRANCH--/$ALIAS--/g" wrangler.jsonc   # the branch's hostname prefix
 CLOUDFLARE_ENV=preview npm run build
-node ../../packages/astro/preview/wrap-entry.mjs   # refuses any bundle that isn't a preview
+node ../../packages/astro/preview/wrap-entry.mjs           # refuses any bundle that isn't a preview
 npx wrangler versions upload --env preview --preview-alias "$ALIAS"
 ```

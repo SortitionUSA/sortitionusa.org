@@ -31,10 +31,11 @@ close a report with what it would take to make a push succeed.
 | [docs/design-system.md](docs/design-system.md)             | Anything visual: skins, tokens, roles, base styles                   |
 | [docs/writing.md](docs/writing.md)                         | Any text a person reads: the name, sentence case, auth verbs         |
 | [docs/repository.md](docs/repository.md)                   | Where a project, package or workflow goes                            |
-| [apps/chapters/CLAUDE.md](apps/chapters/CLAUDE.md)         | The chapter sites and global admin; indexes their docs               |
-| [apps/website/CLAUDE.md](apps/website/CLAUDE.md)           | The main website                                                     |
+| [apps/chapters/CLAUDE.md](apps/chapters/CLAUDE.md)         | The chapter sites and the accounts host; indexes their docs          |
+| [apps/website/CLAUDE.md](apps/website/CLAUDE.md)           | The main website, the global admin and `/join`                       |
 | [apps/wiki/CLAUDE.md](apps/wiki/CLAUDE.md)                 | The wiki: MediaWiki in a Cloudflare Container                        |
 | [packages/skins/README.md](packages/skins/README.md)       | Visual themes, tokens, logos                                         |
 | [packages/astro/README.md](packages/astro/README.md)       | Shared Astro source, and how an app imports it                       |
+| [packages/accounts/README.md](packages/accounts/README.md) | Accounts, roles and sign-in, shared by chapters and the website      |
 | [packages/database/README.md](packages/database/README.md) | Migrations, environments' databases, people media, restores          |
 | [.github/workflows/README.md](.github/workflows/README.md) | CI, previews, deploys                                                |

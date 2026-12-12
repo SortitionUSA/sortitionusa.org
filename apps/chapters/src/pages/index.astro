@@ -8,7 +8,10 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Person from "@sortitionusa/astro/components/Person.astro";
 import { TOKENS } from "@sortitionusa/astro/skins/tokens";
 import { getUsersByIds } from "@sortitionusa/accounts/db/users";
-import { countChapterMembers } from "@sortitionusa/accounts/db/roles";
+import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
+import { showsMembers } from "@sortitionusa/accounts/chapters/memberVisibility";
+import { hiddenMembersPhrase, readRoster, rosterBeyond, rosterSize } from "../lib/chapters/roster";
+import { displayNameOf } from "@sortitionusa/accounts/accounts/profile";
 import { cochairUserIds, describeCochairs, othersPhrase } from "@sortitionusa/accounts/chapters/cochairs";
 import { DEFAULT_CHAPTER_LEVEL, getChapterLevel } from "@sortitionusa/accounts/chapters/levels";
 import {
@@ -30,9 +33,9 @@ const { tenant, roles, origins } = Astro.locals;
 if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 const { chapter } = tenant;
 
-const [cochairUsers, memberCount] = await Promise.all([
+const [cochairUsers, roster] = await Promise.all([
   getUsersByIds(env.DB, cochairUserIds(chapter)),
-  countChapterMembers(env.DB, chapter.id),
+  readRoster(env.DB, chapter.id),
 ]);
 
 const level = getChapterLevel(chapter.chapter_level);
@@ -48,6 +51,18 @@ const joinable = chapter.accepting_members === 1 && !belongs;
 const sponsor = sponsorHref(origins.website(), chapter);
 // Asked as the header asks it before offering the Members page.
 const seesMembers = can(roles, "chapter.roster.view", { chapterId: chapter.id });
+// Once the chapter has enough members to show (showsMembers), one line: its co-chairs by name,
+// then the rest of its members, "and 2 more", as a stack of their portraits (names only for screen
+// readers) ending in one counting anyone not shown, "+3". Until then, its co-chairs alone.
+const membersShown = rosterSize(roster) > 0 && showsMembers(rosterSize(roster), env.DEPLOYMENT);
+const namedCochairIds = new Set(
+  [...cochairUsers].filter(([, user]) => displayNameOf(user)).map(([id]) => id),
+);
+const others = rosterBeyond(roster, namedCochairIds);
+const otherCount = rosterSize(others);
+const cochairRole = cochairCount === 1 ? "chair" : "co-chair";
+const hiddenPhrase = hiddenMembersPhrase(others, "stack");
+const spokenHiddenPhrase = hiddenMembersPhrase(others, "list");
 
 // Google's frame can't be transparent, so it takes the ground of the band it sits in.
 const agendaUrl = chapter.google_calendar_id
@@ -79,39 +94,56 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
       </div>
     </div>
     {
-      location && (
-        <Heading level={2} size={3} class="location">
-          {location}
-        </Heading>
+      (location || website) && (
+        <div class="location-line">
+          {location && (
+            <Heading level={2} size={3} class="location">
+              {location}
+            </Heading>
+          )}
+          {website && (
+            <Link href={website} external>
+              Website
+            </Link>
+          )}
+        </div>
       )
     }
     {
-      website && (
-        <p>
-          <Link href={website} external>
-            {new URL(website).hostname.replace(/^www\./, "")}
-          </Link>
-        </p>
+      (cochairCount > 0 || membersShown) && (
+        <div class="chapter-people">
+          {membersShown ? (
+            <Fragment>
+              <strong>Sortition USA {seesMembers ? <Link href="/members">members</Link> : "members"}:</strong>
+              {cochairs.named.map(({ name, photo }, index) => (
+                <span>
+                  <Person name={name} photo={photo} label={name} size="small" /> ({cochairRole})
+                  {(index < cochairs.named.length - 1 || otherCount > 0) && ","}
+                </span>
+              ))}
+              {cochairs.named.length > 0 && otherCount > 0 && <span>and {otherCount} more</span>}
+              {(others.shown.length > 0 || cochairs.named.length === 0) && (
+                <PortraitStack
+                  people={others.shown}
+                  more={hiddenPhrase ? { text: hiddenPhrase, label: spokenHiddenPhrase } : null}
+                />
+              )}
+            </Fragment>
+          ) : (
+            <Fragment>
+              <strong>{cochairCount === 1 ? "Chair" : "Co-chairs"}:</strong>
+              {cochairs.named.map(({ name, photo }, index) => (
+                <span>
+                  <Person name={name} photo={photo} label={name} size="small" />
+                  {index < cochairs.named.length - 1 && ","}
+                </span>
+              ))}
+              {cochairs.others > 0 && <span>{othersPhrase(cochairs.others)}</span>}
+            </Fragment>
+          )}
+        </div>
       )
     }
-    {
-      cochairCount > 0 && (
-        <p>
-          <strong>{cochairCount === 1 ? "Chair" : "Co-chairs"}:</strong>{" "}
-          {cochairs.named.map(({ name, photo }, index) => (
-            <>
-              {index > 0 && ", "}
-              <Person name={name} photo={photo} label={name} size="small" />
-            </>
-          ))}
-          {cochairs.others > 0 && ` ${othersPhrase(cochairs.others)}`}
-        </p>
-      )
-    }
-    <p>
-      <strong>Sortition USA members:</strong>{" "}
-      {seesMembers ? <Link href="/members">{memberCount}</Link> : memberCount}
-    </p>
     {chapter.description && <p class="chapter-text">{chapter.description}</p>}
   </Band>
 
@@ -178,6 +210,15 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
 </ChapterLayout>
 
 <style>
+  /* One line of people, wrapping between them rather than through a name and its portrait. */
+  .chapter-people {
+    display: flex;
+    margin-block-end: var(--space-4);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
   .chapter-intro {
     display: flex;
     flex-wrap: wrap;
@@ -191,8 +232,16 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
     max-height: 10rem;
   }
 
-  :global(.location) {
+  /* Where the chapter is, and its own site beside it. */
+  .location-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
     margin-block-end: var(--space-2);
+  }
+  .location-line :global(.location) {
+    margin: 0;
   }
 
   .chapter-intro :global(h1),

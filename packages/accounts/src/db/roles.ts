@@ -22,6 +22,35 @@ export async function countChapterMembers(db: D1Database, chapterId: string): Pr
 }
 
 /**
+ * Everyone holding any role in a chapter, one row per person.
+ *
+ * DISTINCT because a role grant is per role: someone who is both an admin and
+ * a member would otherwise appear twice in the roster on a chapter's page
+ * that reads this. Ordered so named people sort first — an unnamed
+ * member can't be shown publicly as a co-chair (see
+ * ../chapters/cochairs.ts), so they are the less useful half of the list.
+ *
+ * Rows carry the address; a page showing them to anyone without
+ * chapter.emails.view takes only what personOf gives it, and only for
+ * those who haven't opted out (describeRoster).
+ */
+export async function listChapterMembers(db: D1Database, chapterId: string): Promise<UserRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT users.*, people.name AS person_name
+       FROM users
+       JOIN user_roles ON user_roles.user_id = users.id
+       ${LINKED_PERSON}
+       WHERE user_roles.chapter_id = ?
+       ORDER BY COALESCE(NULLIF(trim(users.display_name), ''), people.name) IS NULL,
+                COALESCE(NULLIF(trim(users.display_name), ''), people.name), users.email`,
+    )
+    .bind(chapterId)
+    .all<UserRow>();
+  return results;
+}
+
+/**
  * Whether a user holds any role in a chapter.
  *
  * The chapter id is the caller's authorized one, never a form field, so this

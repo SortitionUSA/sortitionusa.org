@@ -72,20 +72,20 @@ describe("role grants persist to D1 and drive real capability checks", () => {
   });
 
   it("satisfies an all-of requirement from the grants a user actually holds", async () => {
-    // `can` is `and` over a list, and the list is answered by every grant on
-    // the chapter rather than by one role: a coordinator here lacks the pair
-    // until an editor grant beside it brings the half it was missing.
+    // `can` is `and` over a list, and the list is answered by every grant the
+    // user holds rather than by one role. A chapter role comes with a national
+    // membership (grantRole), so an editor here clears a pair whose halves are
+    // the two grants', and still not on a chapter where only one of them holds.
     const chapter = await seedChapter(env.DB, { slug: "both", displayName: "Both" });
+    const other = await seedChapter(env.DB, { slug: "other", displayName: "Other" });
     const user = await seedUser(env.DB, "both-roles@example.com");
-    await seedRole(env.DB, user.id, chapter.id, "coordinator");
-    const pair = ["chapter.content.edit", "chapter.events.create"] as const;
+    await seedRole(env.DB, user.id, chapter.id, "editor");
+    const pair = ["chapter.content.edit", "global.wiki.edit"] as const;
 
-    let roles = await getUserRoles(env.DB, user.id);
-    expect(can(roles, pair, { chapterId: chapter.id })).toBe(false);
-
-    await grantRole(env.DB, user.id, chapter.id, "editor", null);
-    roles = await getUserRoles(env.DB, user.id);
+    const roles = await getUserRoles(env.DB, user.id);
+    expect(roles.map((r) => r.chapter_id).sort()).toEqual([chapter.id, null].sort());
     expect(can(roles, pair, { chapterId: chapter.id })).toBe(true);
+    expect(can(roles, pair, { chapterId: other.id })).toBe(false);
   });
 
   it("a user can hold independent roles on two different chapters", async () => {
@@ -101,6 +101,7 @@ describe("role grants persist to D1 and drive real capability checks", () => {
     expect(can(roles, "chapter.content.edit", { chapterId: chapterB.id })).toBe(true);
     // Each chapter answers by its own grant: B's editor role edits B's pages, not A's.
     expect(can(roles, "chapter.design.view", { chapterId: chapterA.id })).toBe(false);
+    expect(can(roles, "chapter.roles.grant", { chapterId: chapterB.id })).toBe(false);
   });
 });
 

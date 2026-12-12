@@ -2,6 +2,8 @@
 import { MEETING } from "../lib/calendar";
 import Base from "../layouts/Base.astro";
 import ChapterDirectory from "../components/ChapterDirectory.astro";
+import { env } from "cloudflare:workers";
+import { showsMembers } from "@sortitionusa/accounts/chapters/memberVisibility";
 import { getChapters, seriesGroup } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
 import Button from "@sortitionusa/astro/components/Button.astro";
@@ -16,7 +18,12 @@ import FlagDot from "../assets/dots/flag.svg";
 // waiting for this site's next deploy.
 export const prerender = false;
 
-const chapters = await getChapters(readLiveDatabase);
+// A chapter's member count shows once it has enough members, as its own page's roster does.
+const chapters = (await getChapters(readLiveDatabase)).map((chapter) =>
+  chapter.members !== null && !showsMembers(chapter.members, env.DEPLOYMENT)
+    ? { ...chapter, members: null }
+    : chapter,
+);
 
 // A chapter's Sponsor button comes back here, to the sponsorship section, naming the chapter
 // (?sponsor=<name>), so the chapter levels' gifts go to it. A local partner, its own

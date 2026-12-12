@@ -71,13 +71,16 @@ describe("the national member list", () => {
     expect(found.map((m) => m.display_name)).toEqual(["100% Member"]);
   });
 
-  it("lists nobody who holds only a chapter-less admin grant", async () => {
-    const admin = await seedUser(env.DB, "unlisted-admin@example.com");
+  it("lists a global admin, who is a member by being one", async () => {
+    const admin = await seedUser(env.DB, "listed-admin@example.com");
     await seedRole(env.DB, admin.id, null, "admin");
 
-    expect(
-      (await listNationalMembers(env.DB, { search: "unlisted-admin", withEmails: true })).members,
-    ).toEqual([]);
+    const { members: found } = await listNationalMembers(env.DB, {
+      search: "listed-admin",
+      withEmails: true,
+      role: "global-admin",
+    });
+    expect(found.map((m) => m.user_id)).toEqual([admin.id]);
   });
 });
 
@@ -134,12 +137,15 @@ describe("narrowing the national member list", () => {
     // Not a member: neither counted as one nor as a volunteer.
     const outsider = await seedUser(env.DB, "count-outsider@example.com");
     await setUserTeams(env.DB, outsider.id, ["tech"]);
-    await seedRole(env.DB, outsider.id, null, "admin");
+    // A global admin, and so a member, and a volunteer by being on a team.
+    const admin = await seedUser(env.DB, "count-admin@example.com");
+    await seedRole(env.DB, admin.id, null, "admin");
+    await setUserTeams(env.DB, admin.id, ["tech"]);
 
     const after = await countPeople(env.DB);
-    expect(after.members - before.members).toBe(1);
+    expect(after.members - before.members).toBe(2);
     expect(after.inChapters - before.inChapters).toBe(1);
-    expect(after.volunteers - before.volunteers).toBe(1);
+    expect(after.volunteers - before.volunteers).toBe(2);
     expect(after.globalAdmins - before.globalAdmins).toBe(1);
   });
 });

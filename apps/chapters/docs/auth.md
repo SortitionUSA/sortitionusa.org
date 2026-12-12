@@ -579,10 +579,11 @@ diff and never an empty capability list handed to a check (`can` and the
 reason).
 
 A **national member** is a global `member` grant: someone who belongs to
-Sortition USA, through a chapter or not. Every chapter member is one, always —
-`grantRole` adds the national grant in the same batch as any chapter grant, and
-it is the app's only SQL that writes `user_roles`. Revoking a chapter role leaves it:
-leaving a chapter isn't leaving Sortition USA. It holds `global.wiki.edit` and
+Sortition USA, through a chapter or not. Everyone who holds a role is one,
+always — `grantRole` adds the national grant in the same batch as any other
+grant, a chapter role or global admin, and it is the app's only SQL that writes
+`user_roles`. Revoking a role leaves it: leaving a chapter, or the global
+admins, isn't leaving Sortition USA. It holds `global.wiki.edit` and
 nothing else, and in particular no chapter capability, since a global grant
 answers chapter questions for every chapter; a national member is in no
 chapter until they join one.

@@ -3,10 +3,10 @@ import type { NavItem } from "../components/NavMenu.astro";
 /*
  * The main website's menu, from the "SUSA website" proposal: the website's header draws it,
  * and so does the wiki's (apps/wiki, scripts/site-skin.mjs), linking each item back to the
- * website. Paths are the website's own, Join's `/join` among them; `wiki` is where the wiki's
- * home page is, which the caller knows for its environment, left out where there is no wiki
- * (the website's production, for now) to drop its item. Items without a page yet go to their
- * menu's page.
+ * website. Paths are the website's own, Join's `/join` among them (the website's
+ * nationalSignupUrl, which must agree); `wiki` is where the wiki's home page is, which the caller
+ * knows for its environment, left out where there is no wiki (the website's production, for now)
+ * to drop its item. Items without a page yet go to their menu's page.
  *
  * Given `login` (the sign-in page on the chapters app's accounts host), the menu also offers a
  * Login link to signed-out visitors and a Members menu to signed-in ones, whose `show` the

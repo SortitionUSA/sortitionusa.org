@@ -86,13 +86,12 @@ export async function listGlobalAdmins(db: D1Database): Promise<(UserRoleRow & P
  *
  * Throws BlockedEmailError for an address whose membership was revoked.
  *
- * A chapter grant also makes its holder a national member — a global
- * `member` grant — in the same batch, because every chapter member is a
- * national member, always. grantStatements below is the app's only SQL that
- * writes user_roles, so there is no way to put someone in a chapter that
- * skips it. Revoking a
- * chapter role leaves the national grant: leaving a chapter isn't leaving
- * Sortition USA.
+ * Every other grant — any chapter role, or global admin — also makes its
+ * holder a national member, a global `member` grant, in the same batch:
+ * everyone who holds a role is a national member, always. grantStatements
+ * below is the app's only SQL that writes user_roles, so there is no way to
+ * grant a role that skips it. Revoking a role leaves the national grant:
+ * leaving a chapter, or the global admins, isn't leaving Sortition USA.
  */
 export async function grantRole(
   db: D1Database,
@@ -175,9 +174,9 @@ export interface Grant {
 
 /**
  * grantRole's writes, for a caller that needs them in a batch of its own:
- * the grant, and with a chapter grant the national one. Each is skipped for
- * an address blocked under `blockKey`, and for one already held, and — given
- * `onlyIf`, a condition on the database — unless it holds.
+ * the grant, and with any but the national grant itself, the national one.
+ * Each is skipped for an address blocked under `blockKey`, and for one already
+ * held, and — given `onlyIf`, a condition on the database — unless it holds.
  */
 export function grantStatements(
   db: D1Database,
@@ -199,9 +198,9 @@ export function grantStatements(
          ON CONFLICT DO NOTHING`,
       )
       .bind(newId(), grant.userId, scope, role, grant.grantedBy, blockKey, ...onlyIf.binds);
-  return grant.chapterId
-    ? [insert(grant.chapterId, grant.role), insert(null, "member")]
-    : [insert(null, grant.role)];
+  const own = insert(grant.chapterId, grant.role);
+  // grantBatch reads a chapter grant's result as the first of these.
+  return grant.chapterId || grant.role !== "member" ? [own, insert(null, "member")] : [own];
 }
 
 export async function revokeRole(

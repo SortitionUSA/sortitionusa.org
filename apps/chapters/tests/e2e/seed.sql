@@ -39,9 +39,10 @@ VALUES ('role-coordinator-dc', 'user-coordinator', 'chapter-dc', 'coordinator');
 INSERT INTO users (id, email) VALUES ('user-member-nyc', 'member-nyc@example.com');
 INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES ('role-member-nyc', 'user-member-nyc', 'chapter-nyc', 'member');
 
--- Every chapter member is a national member (grantRole adds the grant), so a
--- seed writing chapter grants directly writes these too.
+-- Every chapter member and global admin is a national member (grantRole adds
+-- the grant), so a seed writing those grants directly writes these too.
 INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES
   ('role-national-admin', 'user-admin', NULL, 'member'),
+  ('role-national-global', 'user-global', NULL, 'member'),
   ('role-national-coordinator', 'user-coordinator', NULL, 'member'),
   ('role-national-member-nyc', 'user-member-nyc', NULL, 'member');

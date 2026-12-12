@@ -296,11 +296,11 @@ describe("the token endpoint", () => {
   });
 
   it("asks the roles again: one revoked after the code was issued gets nothing", async () => {
-    const admin = await seedUser(env.DB, "oidc-revoked@example.com");
-    await seedRole(env.DB, admin.id, null, "admin");
+    const member = await seedUser(env.DB, "oidc-revoked@example.com");
+    await seedRole(env.DB, member.id, null, "member");
     const { verifier, challenge } = await pkce();
-    const code = await codeFor(admin, challenge);
-    await revokeRole(env.DB, admin.id, null, "admin");
+    const code = await codeFor(member, challenge);
+    await revokeRole(env.DB, member.id, null, "member");
 
     expect(await (await exchange(code, verifier)).json()).toEqual({ error: "invalid_grant" });
   });

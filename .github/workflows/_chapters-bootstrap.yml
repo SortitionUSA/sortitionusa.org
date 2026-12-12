@@ -200,6 +200,7 @@ jobs:
       # Only into an environment with no global admin at all, so a re-run
       # never grants a second one, nor restores one revoked through the UI.
       # Emails are stored lower-cased everywhere in the app (src/lib/db/users.ts).
+      # A global admin is a national member too, as grantRole makes one.
       - name: Seed the first global admin, unless there is one
         if: inputs.seed_admin
         run: |
@@ -218,4 +219,6 @@ jobs:
             "INSERT OR IGNORE INTO users (id, email) VALUES (lower(hex(randomblob(16))), '$email');"
           npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --yes --command \
             "INSERT OR IGNORE INTO user_roles (id, user_id, chapter_id, role)
-             SELECT lower(hex(randomblob(16))), id, NULL, 'admin' FROM users WHERE email = '$email';"
+             SELECT lower(hex(randomblob(16))), id, NULL, 'admin' FROM users WHERE email = '$email';
+             INSERT OR IGNORE INTO user_roles (id, user_id, chapter_id, role)
+             SELECT lower(hex(randomblob(16))), id, NULL, 'member' FROM users WHERE email = '$email';"

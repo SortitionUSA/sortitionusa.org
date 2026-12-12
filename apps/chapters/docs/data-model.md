@@ -177,7 +177,7 @@ SQLite doesn't dedupe NULLs in a plain `UNIQUE` index, so global and
 chapter-scoped grants get **two partial unique indexes** rather than one
 composite. Roles are `admin` / `coordinator` / `editor` / `member`; see
 [auth.md](auth.md) for what each can do. A global `member` is a national
-member, which every chapter grant brings with it
+member, which every other grant, in a chapter or global admin, brings with it
 ([auth.md](auth.md#roles-and-capabilities)).
 
 ### `membership_revocations`

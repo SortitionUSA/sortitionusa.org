@@ -53,10 +53,25 @@ describe("role grants persist to D1 and drive real capability checks", () => {
     expect(isNationalMember(roles)).toBe(true);
   });
 
-  it("a global admin grant makes no national member", async () => {
+  it("a global admin grant makes a national member, and revoking it doesn't undo it", async () => {
     const user = await seedUser(env.DB, "admin-only@example.com");
     await grantRole(env.DB, user.id, null, "admin", null);
-    expect(isNationalMember(await getUserRoles(env.DB, user.id))).toBe(false);
+    let roles = await getUserRoles(env.DB, user.id);
+    expect(isGlobalAdmin(roles)).toBe(true);
+    expect(isNationalMember(roles)).toBe(true);
+
+    await revokeRole(env.DB, user.id, null, "admin");
+    roles = await getUserRoles(env.DB, user.id);
+    expect(isGlobalAdmin(roles)).toBe(false);
+    expect(isNationalMember(roles)).toBe(true);
+  });
+
+  it("making a national member a global admin adds no second national grant", async () => {
+    const user = await seedUser(env.DB, "member-then-admin@example.com");
+    await grantRole(env.DB, user.id, null, "member", null);
+    await grantRole(env.DB, user.id, null, "admin", null);
+    const roles = await getUserRoles(env.DB, user.id);
+    expect(roles.filter((r) => r.chapter_id === null && r.role === "member")).toHaveLength(1);
   });
 
   it("a global admin passes every chapter capability check without a per-chapter grant", async () => {

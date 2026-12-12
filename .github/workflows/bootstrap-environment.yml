@@ -174,13 +174,13 @@ jobs:
             if [ "${NEEDS_COMMIT:-false}" = "true" ]; then
               echo "#### ⚠️ Commit this before the next deploy"
               echo
-              echo "In \`packages/database/wrangler.jsonc\` and \`apps/chapters/wrangler.jsonc\`, under \`env.$ENVIRONMENT\`, set:"
+              echo "In \`packages/database/wrangler.jsonc\`, \`apps/chapters/wrangler.jsonc\` and \`apps/website/wrangler.jsonc\`, under \`env.$ENVIRONMENT\`, set:"
               echo
               echo '```jsonc'
               echo "\"database_id\": \"$DATABASE_ID\","
               echo '```'
               echo
-              echo "This run patched both files in its own checkouts only. Deploys will fail until the id is committed."
+              echo "This run patched the first two in its own checkouts only. Deploys will fail until the id is committed."
               echo
             fi
             if [ -n "${ROOT_DOMAIN:-}" ]; then

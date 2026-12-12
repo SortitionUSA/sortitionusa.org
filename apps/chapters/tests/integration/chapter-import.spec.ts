@@ -36,7 +36,6 @@ describe("importing chapters from the sheet", () => {
       state_code: "WY",
       scope: "state",
       chapter_level: "starting",
-      goal: "Local Meet Ups",
       cochair_1_name: "Ann A",
       cochair_2_name: "Ben B",
       timezone: "America/Denver",
@@ -46,7 +45,7 @@ describe("importing chapters from the sheet", () => {
     expect(readChapterLinks(await chapter("wy"))).toEqual([
       { kind: "custom", url: "https://discord.com/invite/x", label: "SUSA Discord", membersOnly: true },
     ]);
-    expect(await chapter("mt")).toMatchObject({ chapter_level: "leading", cochair_1_name: "", goal: "" });
+    expect(await chapter("mt")).toMatchObject({ chapter_level: "leading", cochair_1_name: "" });
   });
 
   it("updates a chapter already there, keeping its name, clock, member co-chairs and links", async () => {
@@ -78,7 +77,6 @@ describe("importing chapters from the sheet", () => {
       state_code: "ND",
       scope: "state",
       chapter_level: "established",
-      goal: "New goal",
       cochair_1_user_id: member.id,
       cochair_2_name: "Sheet Two",
     });

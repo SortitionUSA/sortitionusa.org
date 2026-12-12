@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { personOf } from "@sortitionusa/accounts/accounts/photos";
+import { personOf, photoUrlOf } from "@sortitionusa/accounts/accounts/photos";
 import { websiteCors } from "../../../lib/auth/websiteCors";
 
 /**
@@ -30,9 +30,17 @@ export const GET: APIRoute = ({ locals, request }) => {
   });
 
   const { user } = locals;
-  // The photo's path is the website's too: it serves account photos at the same /photos/.
+  // The photo's path on the website, which serves uploads at the same /photos/ but the
+  // leadership page's photos at /people/ alone.
   const body = user
-    ? { signedIn: true, account: { email: user.email, ...personOf(user) } }
+    ? {
+        signedIn: true,
+        account: {
+          email: user.email,
+          ...personOf(user),
+          photo: photoUrlOf(user)?.replace(/^\/photos\/people\//, "/people/") ?? null,
+        },
+      }
     : { signedIn: false };
   return new Response(JSON.stringify(body), { headers });
 };

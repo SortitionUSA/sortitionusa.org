@@ -7,7 +7,15 @@ export interface ChapterRow {
   slug: string;
   display_name: string;
   description: string;
-  group_photo_key: string | null;
+  /** Its logo's key in the chapter-media bucket, or null — see apps/chapters' src/lib/r2/keys.ts. */
+  logo_key: string | null;
+  favicon_key: string | null;
+  /** Its own site elsewhere, an https URL, or "". Read through ../chapters/links.ts's normalizeLinkUrl. */
+  website: string;
+  /** Why to join, or "" for the default — see ../chapters/membershipText.ts. */
+  membership: string;
+  /** JSON list for the members' page. Read it through ../chapters/resources.ts. */
+  resources: string;
   timezone: string;
   accepting_members: 0 | 1;
   requires_approval: 0 | 1;
@@ -36,8 +44,6 @@ export interface ChapterRow {
    * a real member of the list, not an absent value.
    */
   chapter_level: string;
-  /** Free text, e.g. "Local Meet Ups". Shown under the hero on the home page. */
-  goal: string;
   /**
    * The Google Calendar this chapter's events now live on, or null if none
    * is configured yet. Normalized by apps/chapters' src/lib/events/googleCalendar.ts before
@@ -65,6 +71,15 @@ export interface ChapterRow {
   updated_at: string;
 }
 
+/** One photo in a chapter's gallery — migration 0031. */
+export interface ChapterPhotoRow {
+  id: string;
+  chapter_id: string;
+  key: string;
+  uploaded_by: string | null;
+  created_at: string;
+}
+
 export interface UserRow {
   id: string;
   email: string;
@@ -85,7 +100,7 @@ export interface UserRow {
   squarespace_contact_id: string | null;
   /** Their photo's key in the people-media bucket, or null for none — see ../accounts/photos.ts. */
   photo_key: string | null;
-  /** Whether they're shown among their chapter's members on About, rather than counted; 1 until they say otherwise on /account (migration 0026). */
+  /** Whether their chapter's list of members names them to other members, rather than counting them; 1 until they say otherwise on /account (migration 0026). */
   show_on_about: 0 | 1;
   /** Whether they're emailed of changes to the people of chapters they administer; 1 until they say otherwise on /account (migration 0030). */
   notify_chapter_changes: 0 | 1;

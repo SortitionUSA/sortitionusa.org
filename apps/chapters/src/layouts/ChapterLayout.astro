@@ -1,0 +1,31 @@
+---
+import "../theme/global.css";
+import Page from "@sortitionusa/astro/layouts/website/Page.astro";
+import SiteHeader from "../theme/components/SiteHeader.astro";
+import SiteFooter from "../theme/components/SiteFooter.astro";
+import DevViewAs from "../theme/components/DevViewAs.astro";
+import { chapterDocumentProps } from "./document";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+
+/**
+ * The shell a chapter's three pages share — public, members' and admin: the
+ * bar above, the footer below, and the chapter's accent on the document. With
+ * `bands`, the page is <Band> sections, as in the website's Page.
+ */
+interface Props {
+  chapter: ChapterRow;
+  /** What the page is, before the chapter's name; none for its public page. */
+  title?: string;
+  bands?: boolean;
+}
+
+const { chapter, title, bands } = Astro.props;
+const document = chapterDocumentProps([title, chapter.display_name].filter(Boolean).join(" · "), chapter);
+---
+
+<Page {...document} bands={bands}>
+  <DevViewAs slot="dev" />
+  <SiteHeader slot="header" chapter={chapter} />
+  <slot />
+  <SiteFooter slot="footer" chapter={chapter} />
+</Page>

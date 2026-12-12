@@ -1,0 +1,76 @@
+---
+import Link from "@sortitionusa/astro/components/Link.astro";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import { isLocalPartner } from "../../lib/chapters/links";
+
+/**
+ * Whose site a page is, for the start of its header: the chapter's logo and
+ * name, each leading to its public page, with whose chapter it is beneath the
+ * name. `origin` is the chapter's own, for a page on another host.
+ */
+interface Props {
+  chapter: ChapterRow;
+  origin?: string;
+}
+
+const { chapter, origin = "" } = Astro.props;
+const website = Astro.locals.origins.website();
+---
+
+<div class="chapter-brand">
+  {
+    chapter.logo_key && (
+      // The name beside it is the same link, so this one is skipped by the keyboard and by screen readers.
+      <Link href={`${origin}/`} class="chapter-logo" tabindex="-1" aria-hidden="true">
+        <img src={`${origin}/media/${chapter.logo_key}`} alt="" />
+      </Link>
+    )
+  }
+  <div>
+    <Link href={`${origin}/`} class="chapter-home">{chapter.display_name}</Link>
+    <p>
+      a <Link href={`${website}/chapters`}>{isLocalPartner(chapter) ? "local partner" : "chapter"}</Link> of{
+        " "
+      }
+      <Link href={`${website}/`}>Sortition USA</Link>
+    </p>
+  </div>
+</div>
+
+<style>
+  .chapter-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .chapter-brand p {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-style: italic;
+  }
+
+  /* Global, because the <a> is rendered by Link, outside this scope. */
+  .chapter-brand :global(a) {
+    color: var(--color-chrome-text);
+  }
+  .chapter-brand :global(a:hover) {
+    color: var(--color-accent-light);
+  }
+
+  .chapter-brand :global(.chapter-home) {
+    display: block;
+    width: fit-content;
+    font-family: var(--font-head);
+    font-size: var(--font-size-h2);
+    font-weight: 700;
+    letter-spacing: var(--letter-spacing-heading);
+    line-height: var(--line-height-heading);
+    text-decoration: none;
+  }
+
+  .chapter-logo img {
+    display: block;
+    height: var(--logo-size);
+  }
+</style>

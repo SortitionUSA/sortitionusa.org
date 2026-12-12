@@ -1,7 +1,7 @@
 import { emailHtml } from "@sortitionusa/astro/email/layout";
 import { senderOf, sendEmail, type Email, type ResendEnv } from "@sortitionusa/astro/email/send";
 import { getChapterById } from "../db/chapters";
-import { listChapterNoticeRecipients, type ChapterGrant } from "../db/roles";
+import { listChapterNoticeRecipients, type ChapterGrant, type ChapterPosition } from "../db/roles";
 import { getUserById } from "../db/users";
 import type { Role, UserRow } from "../db/types";
 import { CHAPTER_ROLE_CAPABILITIES, GLOBAL_ROLE_CAPABILITIES } from "../rbac/capabilities";
@@ -21,14 +21,14 @@ type Actor = Pick<UserRow, "id"> & PublicNames;
  * What happened. Signing up on the website, or an admin approving a request,
  * makes someone a `member`; an admin's grant can make them anything — `added`
  * for someone new to the chapter, `promoted` for one of its people given a
- * role beside theirs.
+ * further role.
  */
 export type ChapterChange =
   | { kind: "signed-up" }
   | { kind: "requested" }
   | { kind: "approved"; by: Actor }
   | { kind: "added"; by: Actor; role: Role }
-  | { kind: "promoted"; by: Actor; role: Exclude<Role, "member"> };
+  | { kind: "promoted"; by: Actor; role: Exclude<ChapterPosition, "member"> };
 
 export interface ChapterNews {
   chapterId: string;
@@ -78,7 +78,7 @@ const RECIPIENTS_SEE_ADDRESSES = [
   GLOBAL_ROLE_CAPABILITIES.admin ?? [],
 ].every((held) => held.includes("chapter.emails.view"));
 
-const article = (role: Role) => (/^[aeiou]/.test(role) ? "an" : "a");
+const article = (role: ChapterPosition) => (/^[aeiou]/.test(role) ? "an" : "a");
 
 /** The emails, one per admin to tell, of a change to a chapter's people. */
 export async function chapterNotices(
@@ -122,7 +122,7 @@ function describe(
   change: ChapterChange,
   { name, who, by, origin }: { name: string; who: string; by: string; origin: string },
 ) {
-  const members = { label: "See the members", href: `${origin}/admin/members` };
+  const members = { label: "See the members", href: `${origin}/members` };
   switch (change.kind) {
     case "signed-up":
       return {
@@ -133,8 +133,8 @@ function describe(
     case "requested":
       return {
         heading: `Request to join ${name}`,
-        sentence: `${who} signed up on the Sortition USA website and asked to join ${name}. Approve or deny the request on the chapter's Roles page.`,
-        button: { label: "See the request", href: `${origin}/admin/roles` },
+        sentence: `${who} signed up on the Sortition USA website and asked to join ${name}. Approve or deny the request on the chapter's Members page.`,
+        button: { label: "See the request", href: `${origin}/members` },
       };
     case "approved":
       return {

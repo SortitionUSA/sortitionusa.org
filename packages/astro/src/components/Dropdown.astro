@@ -57,8 +57,13 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
     position: relative;
   }
 
+  /* No triangle: a menu's label is enough to say it opens. */
   summary {
+    list-style: none;
     cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
   }
 
   .dropdown {

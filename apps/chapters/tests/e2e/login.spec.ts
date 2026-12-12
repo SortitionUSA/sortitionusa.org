@@ -44,7 +44,7 @@ test("logging in from a chapter goes through the accounts host and comes back", 
 
   // Back on the chapter, signed in there.
   await expect(page).toHaveURL(`${originFor("dc")}/`);
-  await page.goto("/admin");
+  await page.goto("/settings");
   await expect(accountMenu(page)).toContainText("admin@example.com");
 
   const cookies = await cookiesOn(context, "dc");
@@ -94,7 +94,7 @@ test("a login link opened by an already-signed-in visitor asks before switching 
   await expect(victimPage.locator(".card")).toContainText("coordinator@example.com");
 
   // Nothing was swapped, and the token wasn't spent.
-  await victimPage.goto(`${originFor("dc")}/admin`);
+  await victimPage.goto(`${originFor("dc")}/settings`);
   await expect(accountMenu(victimPage)).toContainText("admin@example.com");
 
   // Confirming does go through — the POST it submits is same-origin, so
@@ -111,7 +111,7 @@ test("a login link opened by an already-signed-in visitor asks before switching 
   await expect(victimPage.locator(".card")).toContainText("admin@example.com");
   await victimPage.click('form[action="/api/auth/sso"] button[type="submit"]');
 
-  await victimPage.goto(`${originFor("dc")}/admin`);
+  await victimPage.goto(`${originFor("dc")}/settings`);
   await expect(victimPage.locator("body")).toContainText("coordinator@example.com");
 
   await attackerContext.close();
@@ -135,7 +135,7 @@ test("a first login confirms, and a later one on the same browser doesn't", asyn
 
   // Log out, then log back in on the same browser. The remembered marker
   // survives logout by design, so this one goes straight through.
-  await page.goto("/admin");
+  await page.goto("/settings");
   await logOut(page);
   await page.goto(`${originFor("dc")}/login`);
   await page.fill("#email", "admin@example.com");
@@ -143,7 +143,7 @@ test("a first login confirms, and a later one on the same browser doesn't", asyn
   await page.waitForURL(/sent=1/);
   await page.goto(verifyUrl(await debugToken(page, "admin@example.com")));
   await expect(page).toHaveURL(`${originFor("dc")}/`);
-  await page.goto("/admin");
+  await page.goto("/settings");
   await expect(accountMenu(page)).toContainText("admin@example.com");
 
   await context.close();

@@ -4,10 +4,10 @@ import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 
 export const prerender = false;
 
-// The global admin has no page of its own at its root yet: it opens on its chapters. Refused
+// The global admin has no page of its own at its root yet: it opens on its roles. Refused
 // first, so someone who isn't a global admin is told so here rather than one hop on.
 const refused = refuseUnless(Astro, isGlobalAdmin);
 if (refused) return refused;
 
-return Astro.redirect("/admin/chapters");
+return Astro.redirect("/admin/roles");
 ---

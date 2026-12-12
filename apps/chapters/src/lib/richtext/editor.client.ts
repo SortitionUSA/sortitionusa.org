@@ -113,7 +113,7 @@ export function mountRichTextEditor(options: {
 
   // Tells the server the editor is running, so an empty document is stored as
   // an empty document rather than being mistaken for "the editor never loaded"
-  // and falling back to the (now stale) textarea. See src/actions/design.ts.
+  // and falling back to the (now stale) textarea.
   const activeMarker = document.createElement("input");
   activeMarker.type = "hidden";
   activeMarker.name = "richTextEditorActive";

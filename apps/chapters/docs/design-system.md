@@ -12,7 +12,7 @@ The chapter sites draw the same default skin as the main website,
 A chapter picks one key from `BRAND_PALETTE`
 ([`src/theme/palette.ts`](../src/theme/palette.ts),
 `chapters.theme_accent_key`); everything else in the theme is the skin's. A key
-names one of the skin's color groups, and `BaseLayout` repoints the accent
+names one of the skin's color groups, and `layouts/document.ts` repoints the accent
 roles at it on `<html>`'s `style` attribute — `--color-accent` at the group's
 dark shade, `--color-accent-light` at its light one, `--color-accent-soft` at
 its lightest — so the accent follows whichever skin is showing.
@@ -136,29 +136,23 @@ running none of it gets the whole form with every field answerable.
 
 ## Header and footer
 
-Every page with a frame is in the website's style
-([`packages/astro`](../../../packages/astro/)'s `layouts/website/`): public
-pages through `PublicLayout`, the admin screens through `AdminLayout`. The
-header band leads with the skin's logo on every host, and the logo leads to the
-main website. The accounts host's pages, signing in and `/account`, are bare
-`BaseLayout` pages; the global admin, the main website's now, wears
-`packages/astro`'s `AdminHeader` there.
+A chapter's three pages — its public one, `/members` and `/settings` — share
+`src/layouts/ChapterLayout.astro`, in the website's style
+([`packages/astro`](../../../packages/astro/)'s `layouts/website/`) with the
+header and footer a step lighter, so a chapter's site can be told from the
+organization's.
 
-A chapter host adds its own name — the way back to the chapter's home, and on
-the home page the only place it shows, so the page doesn't repeat it (its
-heading stays in the outline, visually hidden) — and its navigation:
-About, Events and Location, from the one list in
-[`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts) that
-the members-only visibility rule also reads. Anyone with an admin area gets a
-link to it, offered from the same check the admin pages make.
+Logging in, signing up and `/account` are `AccountLayout.astro`: one narrow
+column under a header that says only whose site it is and above an empty footer.
+That is the chapter's, with its colors and favicon, when there is one in
+question, and otherwise Sortition USA's.
 
-Public pages close with the website's own footer, `OrganizationFooter` from
-the same package — what Sortition USA is, a way to donate, the legal pages,
-how to get in touch and its accounts elsewhere, with its links reaching the
-website from here — and then what only a chapter adds: the way to every
-chapter, and the chapter's own name. The admin screens' header carries the
-admin sections and the account instead, and they have no footer — nobody
-arrives at one from the marketing site.
+The header leads with the chapter's logo and its name, set large as the main
+site's is, as the way to its public page, and beneath the name, small and
+italic, whose chapter it is. Then Members and
+Settings, each only for someone its page would let in, asked as the page asks it,
+and the account menu; or Log in. The footer is the chapter's too: whose chapter
+it is, Donate, which sponsors this chapter, and the chapter's own links.
 
 The chapter sites' original style — a light bar and a footer in the accent's
 wash — is `layouts/chapters/` in the same package, kept so either site can be

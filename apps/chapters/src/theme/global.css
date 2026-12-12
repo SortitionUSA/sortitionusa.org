@@ -3,21 +3,15 @@
  * token from the skin (packages/skins); see docs/design-system.md at the repository root.
  */
 
-/* Pages sit in the text column, and forms and single-purpose screens in the narrower one. */
-.container,
-.container-narrow {
+/* For a page with no layout of its own to set its width. */
+.container {
   max-width: var(--width-text);
   margin: 0 auto;
   padding: 0 var(--space-4);
 }
 
-.container-narrow {
-  max-width: var(--width-narrow);
-}
-
 @media (max-width: 640px) {
-  .container,
-  .container-narrow {
+  .container {
     padding: 0 var(--space-3);
   }
 }

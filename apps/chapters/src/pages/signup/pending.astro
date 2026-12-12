@@ -1,5 +1,5 @@
 ---
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import AccountLayout from "../../layouts/AccountLayout.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 
@@ -9,16 +9,11 @@ if (tenant.kind !== "chapter") {
 }
 ---
 
-<BaseLayout
-  title={`Request pending · ${tenant.chapter.display_name}`}
-  accentKey={tenant.chapter.theme_accent_key}
->
-  <main class="container-narrow" style="padding-block: var(--space-6);">
-    <Heading level={1}>Your request is pending</Heading>
-    <p>
-      Thanks for signing up — you're a member of Sortition USA. An organizer needs to approve your request
-      before you join this chapter. We'll be in touch.
-    </p>
-    <p><Link href="/">Back to the home page</Link></p>
-  </main>
-</BaseLayout>
+<AccountLayout title={`Request pending · ${tenant.chapter.display_name}`} chapter={tenant.chapter}>
+  <Heading level={1}>Your request is pending</Heading>
+  <p>
+    Thanks for signing up — you're a member of Sortition USA. An organizer needs to approve your request
+    before you join this chapter. We'll be in touch.
+  </p>
+  <p><Link href="/">Back to the home page</Link></p>
+</AccountLayout>

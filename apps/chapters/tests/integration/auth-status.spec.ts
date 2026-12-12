@@ -42,6 +42,23 @@ describe("the accounts host tells the website whether a browser is signed in", (
     });
   });
 
+  it("names a photo where the website serves it", async () => {
+    const user = await seedUser(env.DB, "status-photo@example.com");
+    for (const [photo_key, photo] of [
+      ["users/a1b2.webp", "/photos/users/a1b2.webp"],
+      ["people/dana-ruiz.png", "/people/dana-ruiz.png"],
+    ] as const) {
+      const res = await statusRoute(
+        fakeContext({
+          request: statusRequest(env.WEBSITE_ORIGIN),
+          tenant: { kind: "global" },
+          user: { ...user, photo_key },
+        }) as never,
+      );
+      expect((await answer(res)).account?.photo).toBe(photo);
+    }
+  });
+
   it("lets the website read the answer with the cookie, and no one else", async () => {
     const website = await statusRoute(
       fakeContext({ request: statusRequest(env.WEBSITE_ORIGIN), tenant: { kind: "global" } }) as never,

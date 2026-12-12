@@ -58,7 +58,7 @@ export async function fetchAsTenant(
   const target = new URL(url, originFor(slug));
   return context.request.get(`${LOOPBACK_ORIGIN}${target.pathname}${target.search}`, {
     ...init,
-    headers: { Host: target.host, Cookie: await cookieHeader(context), ...init.headers },
+    headers: { Host: target.host, Cookie: await cookieHeader(context, target.origin), ...init.headers },
   });
 }
 
@@ -95,8 +95,14 @@ export async function cookiesOn(context: BrowserContext, slug: string) {
  * baseURL) — build a Cookie header explicitly from the context's stored
  * cookies for API-style requests that need the session.
  */
-export async function cookieHeader(context: BrowserContext): Promise<string> {
-  const cookies = await context.cookies();
+export async function cookieHeader(context: BrowserContext, origin?: string): Promise<string> {
+  // Given an origin, only the cookies a browser would send there: every host's session cookie
+  // has the same name, and the server reads the first. Playwright's own lookup by URL also
+  // returns the bare domain's host-only cookies for a subdomain, so the host is matched here.
+  const host = origin && new URL(origin).hostname;
+  const cookies = (await context.cookies()).filter(
+    (c) => !host || c.domain === host || (c.domain.startsWith(".") && host.endsWith(c.domain)),
+  );
   return cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 

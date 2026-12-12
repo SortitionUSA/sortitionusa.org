@@ -1,6 +1,6 @@
 ---
 import { env } from "cloudflare:workers";
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import AccountLayout from "../../layouts/AccountLayout.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import { joinableChapter } from "@sortitionusa/accounts/accounts/join";
@@ -39,38 +39,36 @@ const intro = chapter
   : "Enter your email and we'll send you a link to confirm it. Then you can become a member of Sortition USA.";
 ---
 
-<BaseLayout title={`Sign up · ${name}`}>
-  <main class="container-narrow" style="padding-block: var(--space-6);">
-    <Heading level={1}>Join {name}</Heading>
-    <p>{intro}</p>
+<AccountLayout title={`Sign up · ${name}`} chapter={chapter}>
+  <Heading level={1}>Join {name}</Heading>
+  <p>{intro}</p>
 
-    {
-      sent && (
-        <Card>
-          <p>Check your email for a confirmation link. It expires in 15 minutes.</p>
-        </Card>
-      )
-    }
+  {
+    sent && (
+      <Card>
+        <p>Check your email for a confirmation link. It expires in 15 minutes.</p>
+      </Card>
+    )
+  }
 
-    <form
-      method="post"
-      action="/api/auth/magic-link"
-      style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;"
-    >
-      <input type="hidden" name="purpose" value="signup" />
-      {chapter && <input type="hidden" name="chapter" value={chapter.slug} />}
-      <Field label="Email address" for="email">
-        <TextInput id="email" name="email" type="email" required autocomplete="email" />
-      </Field>
-      <label>
-        <input type="checkbox" name="acceptsMarketing" value="true" />
-        Send me news from Sortition USA
-      </label>
-      <Button type="submit">Continue</Button>
-    </form>
+  <form
+    method="post"
+    action="/api/auth/magic-link"
+    style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;"
+  >
+    <input type="hidden" name="purpose" value="signup" />
+    {chapter && <input type="hidden" name="chapter" value={chapter.slug} />}
+    <Field label="Email address" for="email">
+      <TextInput id="email" name="email" type="email" required autocomplete="email" />
+    </Field>
+    <label>
+      <input type="checkbox" name="acceptsMarketing" value="true" />
+      Send me news from Sortition USA
+    </label>
+    <Button type="submit">Continue</Button>
+  </form>
 
-    <p style="margin-top: 1.5rem;">
-      Already a member? <Link href={chapter ? `/login?chapter=${chapter.slug}` : "/login"}>Log in</Link>
-    </p>
-  </main>
-</BaseLayout>
+  <p style="margin-top: 1.5rem;">
+    Already a member? <Link href={chapter ? `/login?chapter=${chapter.slug}` : "/login"}>Log in</Link>
+  </p>
+</AccountLayout>

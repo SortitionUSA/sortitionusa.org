@@ -9,6 +9,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { MAX_DISPLAY_NAME_LENGTH, MAX_NAME_PART_LENGTH } from "@sortitionusa/accounts/accounts/profile";
 import { joinableChapter } from "@sortitionusa/accounts/accounts/join";
+import { membershipText } from "@sortitionusa/accounts/chapters/membershipText";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { chapterHandoffUrl } from "@sortitionusa/accounts/auth/chapterHandoff";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
@@ -90,6 +91,18 @@ const what = chapter ? `Sortition USA and ${chapter.display_name}` : "Sortition 
         <Heading level={1}>Become a member of {what}</Heading>
         <p>Your email address is confirmed. Tell us your name to become a member.</p>
 
+        {chapter && (
+          <section>
+            <Heading level={2}>{chapter.display_name} membership</Heading>
+            <p class="chapter-membership">{membershipText(chapter)}</p>
+            <p>
+              <strong>
+                {chapter.display_name} membership automatically includes membership in Sortition USA.
+              </strong>
+            </p>
+          </section>
+        )}
+
         {error && <FormError>{error}</FormError>}
 
         <form method="POST" action={action} class="join-form">
@@ -141,6 +154,11 @@ const what = chapter ? `Sortition USA and ${chapter.display_name}` : "Sortition 
 </script>
 
 <style>
+  /* As the chapter's admins typed it, line breaks included: it is plain text. */
+  .chapter-membership {
+    white-space: pre-line;
+  }
+
   .join-form {
     margin-top: var(--space-4);
     display: flex;

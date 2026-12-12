@@ -10,33 +10,37 @@ D1 (SQLite), shared with the other projects. Schema lives in
 
 One row per chapter site. `slug` is the subdomain and is unique.
 
-| Column                        | Notes                                                                 |
-| ----------------------------- | --------------------------------------------------------------------- |
-| `slug`                        | Subdomain label; also the R2 key prefix. Set once, at creation        |
-| `display_name`, `description` | Shown on the home page                                                |
-| `group_photo_key`             | R2 key under `chapters/<slug>/content/`, or NULL                      |
-| `timezone`                    | IANA zone; events are wall-clock in it (see below)                    |
-| `accepting_members`           | Gates `/signup` entirely (404s when off)                              |
-| `requires_approval`           | Sign-ups become `membership_requests` instead of members              |
-| `visibility`                  | `public` \| `members_only` — gates `/`, `/location`, `content/` media |
-| `meeting_location_doc`        | Validated rich-text JSON document (never HTML)                        |
-| `theme_accent_key`            | Key into `src/theme/palette.ts`                                       |
-| `state_code`                  | USPS code, or `''` for "not on the chapter map"                       |
-| `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map       |
-| `goal`                        | Short free-text aim, e.g. "Local Meet Ups"; shown on the home page    |
-| `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`                 |
-| `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                        |
-| `links`                       | JSON list of links shown on About, each public or members-only        |
-| `status`                      | `active` \| `removed` — removal is soft                               |
+| Column                        | Notes                                                              |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `slug`                        | Subdomain label; also the R2 key prefix. Set once, at creation     |
+| `display_name`, `description` | Shown on the public page                                           |
+| `logo_key`                    | R2 key under `chapters/<slug>/public/`, or NULL to show the name   |
+| `favicon_key`                 | The same for its favicon, or NULL to show the skin's               |
+| `website`                     | Another site of the chapter's own, https only, or `''`             |
+| `membership`                  | Why to join; `''` shows the default (`chapters/membershipText.ts`) |
+| `resources`                   | JSON list of links and what they are, for the members' page        |
+| `timezone`                    | IANA zone; events are wall-clock in it (see below)                 |
+| `accepting_members`           | Gates `/signup` entirely (404s when off)                           |
+| `requires_approval`           | Sign-ups become `membership_requests` instead of members           |
+| `visibility`                  | `public` \| `members_only` — gates every page and `content/` media |
+| `theme_accent_key`            | Key into `src/theme/palette.ts`                                    |
+| `state_code`                  | USPS code, or `''` for "not on the chapter map"                    |
+| `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map    |
+| `scope`, `locality`           | `state` or `local`, and for a local one the place it covers        |
+| `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`              |
+| `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                     |
+| `links`                       | JSON list of links to follow it, each public or members-only       |
+| `status`                      | `active` \| `removed` — removal is soft                            |
+
+`goal`, `group_photo_key` and `meeting_location_doc` are columns no page reads
+or writes any more, kept for what chapters had put in them.
 
 `display_name` and `slug` are both set when a chapter is created, and only the
-first can be changed afterwards — by a global admin, from the chapter list at
-the main website's `/admin/chapters`, under `global.chapters.rename`. The slug is where the
+first can be changed afterwards — by the chapter's admins on its admin page
+(`chapter.name.edit`), which a global admin holds on every chapter. The slug is where the
 site lives rather than what it is called: it is what the `Host` header resolves
 to and the prefix every R2 key already carries, so changing it would relocate a
-live site and orphan its uploads. Renaming is a registry capability, held by no
-chapter role, for the same reason `chapter_level` is — the list of chapters is
-the organization's.
+live site and orphan its uploads.
 
 Each co-chair slot is a **pair of columns with a `CHECK` that keeps only one
 populated**: a member link or a plain name, never both. A single polymorphic
@@ -45,12 +49,13 @@ name would keep naming someone after their account is gone, which is why the
 member form is a real foreign key. `packages/accounts/src/chapters/cochairs.ts` is the only
 place that reads the pair back into one value, and a member-linked slot renders
 from the account's public name alone (below) — never from the address, which no
-visitor ever sees.
+visitor ever sees. The plain name is from before a chair had to be one of the
+chapter's people: it is shown, and can be taken away, but not typed any more.
 
-`accepting_members` and `visibility` have no control on the Design form: every
+`accepting_members` and `visibility` have no control on the admin page: every
 chapter takes members and is public. A new chapter is created that way, and
 the save leaves both columns alone, so a chapter that closed itself before the
-controls went keeps what it set. `requires_approval` is still on the form, off
+controls went keeps what it set. `requires_approval` is still on the page, off
 by default.
 
 That leaves `chapter.visibility.edit` granted but never exercised: the check
@@ -61,14 +66,15 @@ it — the `visibility` and `acceptingMembers` branches in `designChanges` and
 `chapter.membership.settings.edit` with `requires_approval`, so only its
 branch goes). The columns, and everything that reads them, stay.
 
-`links` is one JSON column rather than a table because the Design form saves
-it, and that form's per-field authorization diffs the submission against the
+`links` is one JSON column rather than a table because the admin page saves
+it, and that page's per-field authorization diffs the submission against the
 chapter row alone. `packages/accounts/src/chapters/links.ts` is the only reader: it
 re-validates every entry on read (https only, a known kind, at most one of
 each) and keeps an entry members-only unless it is plainly marked public, since
-an invite link to a private group can't be unpublished. The About page shows
-members-only links to whoever `hasChapterAccess` admits — the same people a
-closed chapter lets in.
+an invite link to a private group can't be unpublished. The public page and the
+footer show members-only links to whoever `hasChapterAccess` admits — the same
+people a closed chapter lets in. `resources` is stored the same way, for the
+same reason, and read only by `chapters/resources.ts`.
 
 `state_code` places the chapter on the chapter map, which the main website
 draws on its chapters page ([apps/website](../../website/)). `''` means
@@ -82,8 +88,9 @@ a chapter that silently isn't drawn anywhere.
 `tests/unit/states.spec.ts` reads the migration back to keep the two copies of
 that list in step.
 
-`chapter_level` is the one column on the Design form a chapter does not set
-about itself: `chapter.level.edit` is granted to the global-admin row and to no
+`chapter_level`, like `state_code`, `scope` and `locality`, is a column on the
+admin page a chapter does not set about itself: `chapter.level.edit` (and
+`chapter.location.edit`) is granted to the global-admin row and to no
 chapter role, so a chapter admin is shown their level as a badge with no
 control beside it. Note it stores `'unassessed'` rather than the `''` its
 neighbour `state_code` uses for an absent value — a state is a fact that may
@@ -96,7 +103,7 @@ not edit it. See `packages/accounts/src/chapters/levels.ts`.
 `timezone` carries no `CHECK`, unlike its neighbours. The valid ids are ICU's
 and they move with every tzdata release, so a frozen `IN (...)` list in a
 migration would go stale unnoticed. `src/lib/time/timezones.ts` holds the
-allow-list instead: the Design form renders it, the action validates against
+allow-list instead: the admin page renders it, the action validates against
 it, and the read path resolves a stored id through ICU before use so a row
 that somehow fell outside it degrades to the default rather than throwing
 mid-render.
@@ -127,13 +134,18 @@ linked to the account (`people/…`), which migration 0025 gave every account
 linked when it ran. Linking a person later (`people.user_id`, by hand) should
 set it too. See [architecture.md](architecture.md#account-photos).
 
-`show_on_about` is whether the person is shown among their chapters' members
-— the list on About and the stack of portraits on the home page, both public
-on a public chapter, so it is "Show my chapter membership publicly" on
-`/account`. One who isn't shown is counted after them ("and three more",
-"+3", `lib/chapters/roster.ts`). It is 1 until they untick it: opt-out. It
-governs those alone; the co-chair picker still offers everyone, and a
-co-chair is still named.
+`show_on_about` is whether the person is listed to their chapters' other
+members, on each chapter's `/members`, so it is "Show me in my chapter's list
+of members" on `/account`. One who isn't is counted beneath the list instead.
+It is 1 until they untick it: opt-out. It governs that list alone: whoever
+holds `chapter.members.view` sees everyone, and a chair is still named.
+
+### `chapter_photos`
+
+A chapter's gallery, one row per photo, each naming its object in the
+chapter-media bucket. `uploaded_by` is who may remove it without
+`chapter.gallery.manage`, and is set null with their account: the photo stays
+the chapter's. `addChapterPhoto` refuses one past 200.
 
 ### `user_roles`
 

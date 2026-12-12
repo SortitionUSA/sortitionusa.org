@@ -1,0 +1,554 @@
+---
+import { actions } from "astro:actions";
+import ChapterLayout from "../layouts/ChapterLayout.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Combobox from "@sortitionusa/astro/components/Combobox.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astro";
+import LevelBadge from "../theme/components/LevelBadge.astro";
+import Reveal from "../theme/components/Reveal.astro";
+import { can, hasChapterAdmin, requireCapability } from "@sortitionusa/accounts/rbac/authorize";
+import type { Capability } from "@sortitionusa/accounts/rbac/capabilities";
+import {
+  CHAPTER_LINK_KINDS,
+  CHAPTER_LINK_KIND_INFO,
+  MAX_LINK_LABEL_LENGTH,
+  MAX_LINK_URL_LENGTH,
+  readChapterLinks,
+} from "@sortitionusa/accounts/chapters/links";
+import { CHAPTER_LEVELS, getChapterLevel } from "@sortitionusa/accounts/chapters/levels";
+import {
+  chapterLocation,
+  MAX_MEMBERSHIP_LENGTH,
+  membershipText,
+} from "@sortitionusa/accounts/chapters/membershipText";
+import {
+  MAX_RESOURCE_DESCRIPTION_LENGTH,
+  MAX_RESOURCES,
+  readChapterResources,
+} from "@sortitionusa/accounts/chapters/resources";
+import { US_STATES } from "@sortitionusa/accounts/chapters/states";
+import { chapterAddress } from "../lib/chapters/address";
+import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
+import { FAVICON_EDGE, LOGO_EDGE, MAX_FAVICON_BYTES, MAX_LOGO_BYTES } from "../lib/r2/upload";
+import { CHAPTER_TIMEZONES } from "../lib/time/timezones";
+import { BRAND_PALETTE } from "../theme/palette";
+
+// Everything about the chapter but its people, on one page: each section is a form of its own,
+// saved by itself (src/actions/chapter.ts).
+const { locals } = Astro;
+if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
+const chapter = locals.tenant.chapter;
+if (!hasChapterAdmin(locals.roles, chapter.id)) return requireCapability(locals, "chapter.design.view");
+
+const address = chapterAddress(locals.origins.chapter(chapter.slug));
+const website = locals.origins.website();
+
+// Deleted, the chapter has no site to come back to.
+const deleted = Astro.getActionResult(actions.chapter.remove);
+if (deleted && !deleted.error) return Astro.redirect(`${website}/chapters`);
+
+// A save is answered with a redirect, not a render: everything below reads the chapter as
+// middleware resolved it, before the action ran.
+const results = {
+  basics: Astro.getActionResult(actions.chapter.saveBasics),
+  details: Astro.getActionResult(actions.chapter.saveDetails),
+  events: Astro.getActionResult(actions.events.setCalendar),
+  socials: Astro.getActionResult(actions.chapter.saveSocials),
+  resources: Astro.getActionResult(actions.chapter.saveResources),
+  other: Astro.getActionResult(actions.chapter.saveOther),
+};
+for (const [section, result] of Object.entries(results)) {
+  if (result && !result.error) return Astro.redirect(`/settings?saved=${section}#${section}`);
+}
+type Section = keyof typeof results;
+const errors: Partial<Record<Section, string>> = Object.fromEntries(
+  Object.entries(results).flatMap(([section, result]) => {
+    if (!result?.error) return [];
+    // Only the logo can take a body past Astro's limit, which it refuses in its own words.
+    const tooLarge = result.error.code === "CONTENT_TOO_LARGE";
+    return [[section, tooLarge ? tooLargeMessage(MAX_LOGO_BYTES) : result.error.message]];
+  }),
+);
+const saved = Astro.url.searchParams.get("saved");
+
+// What this reader may change, asked as each action asks it. What they may not is shown as text,
+// not as a disabled control, which would read as theirs but not just now.
+const may = (capability: Capability) => can(locals.roles, capability, { chapterId: chapter.id });
+const editsDesign = may("chapter.design.view");
+const canEditLocation = may("chapter.location.edit");
+const level = getChapterLevel(chapter.chapter_level);
+
+const storedLinks = new Map(readChapterLinks(chapter).map((link) => [link.kind, link]));
+const links = CHAPTER_LINK_KINDS.map((kind) => ({
+  kind,
+  ...CHAPTER_LINK_KIND_INFO[kind],
+  stored: storedLinks.get(kind),
+}));
+
+// Those there are, and a few empty rows to add more in.
+const BLANK_ROWS = 3;
+const resources = [
+  ...readChapterResources(chapter),
+  ...Array.from({ length: BLANK_ROWS }, () => ({ url: "", description: "" })),
+].slice(0, MAX_RESOURCES);
+---
+
+<ChapterLayout chapter={chapter} title="Settings" bands>
+  <Band>
+    <Heading level={1}>Settings</Heading>
+    <p>
+      Change what {chapter.display_name} shows and how it works. Who belongs to it, and their roles, are on the{
+        " "
+      }
+      <Link href="/members">Members page</Link>.
+    </p>
+  </Band>
+
+  {
+    editsDesign && (
+      <Band id="basics">
+        <Heading level={2}>Basics</Heading>
+        {errors.basics && <FormError>{errors.basics}</FormError>}
+        {saved === "basics" && <p role="status">Saved.</p>}
+        <form method="POST" action={actions.chapter.saveBasics} enctype="multipart/form-data">
+          {may("chapter.name.edit") ? (
+            <Field label="Name" for="displayName">
+              <TextInput
+                id="displayName"
+                name="displayName"
+                value={chapter.display_name}
+                maxlength={200}
+                required
+              />
+            </Field>
+          ) : (
+            <Field label="Name">
+              <span>{chapter.display_name}</span>
+            </Field>
+          )}
+
+          <Field label="Website" for="website">
+            {/* type="text", not "url": the browser would refuse an address typed with no scheme,
+                which the action accepts and fixes. */}
+            <TextInput
+              id="website"
+              name="website"
+              value={chapter.website}
+              maxlength={MAX_LINK_URL_LENGTH}
+              placeholder="https://example.org"
+              inputmode="url"
+            />
+            <Fragment slot="hint">If the chapter has another site of its own.</Fragment>
+          </Field>
+
+          <Field label="Logo" for="logo">
+            {chapter.logo_key && <img src={`/media/${chapter.logo_key}`} alt="Current logo" class="logo" />}
+            <input
+              id="logo"
+              name="logo"
+              type="file"
+              accept={ALLOWED_IMAGE_TYPES.join(",")}
+              data-photo-edge={LOGO_EDGE}
+              data-max-bytes={MAX_LOGO_BYTES}
+            />
+            <Fragment slot="hint">
+              PNG, JPEG, WebP, or GIF. It stands in for the name at the top of every page, on dark gray, and
+              is on the public page, on light gray, so it should show on both.
+            </Fragment>
+          </Field>
+          {chapter.logo_key && (
+            <label>
+              <input type="checkbox" name="removeLogo" value="true" /> Remove the logo, and show the name
+            </label>
+          )}
+
+          <Field label="Favicon" for="favicon">
+            {chapter.favicon_key && (
+              <img src={`/media/${chapter.favicon_key}`} alt="Current favicon" class="favicon" />
+            )}
+            <input
+              id="favicon"
+              name="favicon"
+              type="file"
+              accept={ALLOWED_IMAGE_TYPES.join(",")}
+              data-photo-edge={FAVICON_EDGE}
+              data-max-bytes={MAX_FAVICON_BYTES}
+            />
+            <Fragment slot="hint">
+              PNG, JPEG, WebP, or GIF, best square. It marks the chapter's pages in a browser's tabs; without
+              one, Sortition USA's does.
+            </Fragment>
+          </Field>
+          {chapter.favicon_key && (
+            <label>
+              <input type="checkbox" name="removeFavicon" value="true" /> Remove the favicon
+            </label>
+          )}
+
+          {may("chapter.level.edit") ? (
+            <Field label="Status" for="level">
+              <Combobox
+                id="level"
+                name="level"
+                value={chapter.chapter_level}
+                options={CHAPTER_LEVELS.map((option) => ({ value: option.key, label: option.label }))}
+              />
+              <Fragment slot="hint">{level.description} Only Sortition USA can change this.</Fragment>
+            </Field>
+          ) : (
+            <Field label="Status">
+              <LevelBadge level={chapter.chapter_level} />
+              <Fragment slot="hint">{level.description} Sortition USA sets this.</Fragment>
+            </Field>
+          )}
+
+          {canEditLocation ? (
+            <fieldset>
+              <legend>Location</legend>
+              <Field label="Type" for="scope">
+                <Combobox
+                  id="scope"
+                  name="scope"
+                  value={chapter.scope}
+                  options={[
+                    { value: "state", label: "State" },
+                    { value: "local", label: "Local" },
+                  ]}
+                />
+                <Fragment slot="hint">A state has one state chapter, and any number of local ones.</Fragment>
+              </Field>
+              <Field label="State" for="stateCode">
+                <Combobox
+                  id="stateCode"
+                  name="stateCode"
+                  value={chapter.state_code}
+                  options={[
+                    { value: "", label: "Not on the map" },
+                    ...US_STATES.map((state) => ({ value: state.code, label: state.name })),
+                  ]}
+                />
+              </Field>
+              <Reveal when="scope" equals={["local"]}>
+                <Field label="Locality" for="locality">
+                  <TextInput id="locality" name="locality" value={chapter.locality} maxlength={120} />
+                  <Fragment slot="hint">The city, county or region it covers.</Fragment>
+                </Field>
+              </Reveal>
+            </fieldset>
+          ) : (
+            <Field label="Location">
+              <span>{chapterLocation(chapter) ?? "Not set"}</span>
+              <Fragment slot="hint">Only Sortition USA can change this.</Fragment>
+            </Field>
+          )}
+          <Field label="Address">
+            <span>{address}</span>
+            <Fragment slot="hint">Where this site is. It can't be changed here.</Fragment>
+          </Field>
+          <Button type="submit">Save basics</Button>
+        </form>
+      </Band>
+    )
+  }
+
+  {
+    editsDesign && (
+      <Band id="details">
+        <Heading level={2}>Details</Heading>
+        {errors.details && <FormError>{errors.details}</FormError>}
+        {saved === "details" && <p role="status">Saved.</p>}
+        <form method="POST" action={actions.chapter.saveDetails}>
+          <Field label="Description" for="description">
+            <TextArea
+              id="description"
+              name="description"
+              rows={5}
+              value={chapter.description}
+              maxlength={4000}
+            />
+          </Field>
+          <Field label="Membership" for="membership">
+            <TextArea
+              id="membership"
+              name="membership"
+              rows={4}
+              value={chapter.membership}
+              maxlength={MAX_MEMBERSHIP_LENGTH}
+              placeholder={membershipText({ ...chapter, membership: "" })}
+            />
+            <Fragment slot="hint">
+              Why join this chapter? It's on the chapter's page and the page to join. Left blank, the text
+              shown here in gray is used.
+            </Fragment>
+          </Field>
+          <Button type="submit">Save details</Button>
+        </form>
+      </Band>
+    )
+  }
+
+  {
+    may("chapter.events.view") && (
+      <Band id="events">
+        <Heading level={2}>Events</Heading>
+        {errors.events && <FormError>{errors.events}</FormError>}
+        {saved === "events" && <p role="status">Saved.</p>}
+        {may("chapter.events.calendar.edit") ? (
+          <form method="POST" action={actions.events.setCalendar}>
+            <Field label="Calendar link" for="googleCalendarUrl">
+              <TextInput
+                id="googleCalendarUrl"
+                name="googleCalendarUrl"
+                value={chapter.google_calendar_id ?? ""}
+                placeholder="https://calendar.google.com/calendar/embed?src=..."
+              />
+              <Fragment slot="hint">
+                A Google Calendar's embed link, share link, or id. It must be shared publicly — under this
+                calendar's Settings in Google Calendar, enable "Make available to public." Clear this field
+                and save to disconnect it.
+              </Fragment>
+            </Field>
+            <Button type="submit">Save calendar</Button>
+          </form>
+        ) : (
+          <p>{chapter.google_calendar_id ?? "No calendar yet."}</p>
+        )}
+      </Band>
+    )
+  }
+
+  {
+    editsDesign && (
+      <Band id="socials">
+        <Heading level={2}>Socials</Heading>
+        {errors.socials && <FormError>{errors.socials}</FormError>}
+        {saved === "socials" && <p role="status">Saved.</p>}
+        <p>
+          Shown on the chapter's page and at the foot of every page. Leave a link blank to hide it. A
+          members-only link is shown only to people signed in with a role in this chapter — use it for invite
+          links to private groups.
+        </p>
+        <form method="POST" action={actions.chapter.saveSocials}>
+          {links.map(({ kind, label, placeholder, stored }) => (
+            <FieldRow>
+              <span class="link-icon">
+                <ChapterLinkIcon kind={kind} size={22} />
+              </span>
+              {/* The logo names the service, so its label is for screen readers only. The custom
+                  link keeps both labels on screen, Link then Description as under Resources: there
+                  are two boxes beside one icon. */}
+              <Field
+                label={kind === "custom" ? "Link" : `${label} link`}
+                for={`link_${kind}_url`}
+                hideLabel={kind !== "custom"}
+              >
+                <TextInput
+                  id={`link_${kind}_url`}
+                  name={`link_${kind}_url`}
+                  value={stored?.url ?? ""}
+                  maxlength={MAX_LINK_URL_LENGTH}
+                  placeholder={placeholder}
+                  inputmode="url"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </Field>
+              {kind === "custom" && (
+                <Field label="Description" for="link_custom_label" class="field-fixed">
+                  <TextInput
+                    id="link_custom_label"
+                    name="link_custom_label"
+                    value={stored?.label ?? ""}
+                    maxlength={MAX_LINK_LABEL_LENGTH}
+                    placeholder="Our newsletter"
+                  />
+                </Field>
+              )}
+              <label class="link-members-only">
+                <input
+                  type="checkbox"
+                  name={`link_${kind}_members_only`}
+                  value="true"
+                  checked={stored?.membersOnly ?? false}
+                  aria-label={`${label}: members only`}
+                />
+                Members only
+              </label>
+            </FieldRow>
+          ))}
+          <Button type="submit">Save socials</Button>
+        </form>
+      </Band>
+    )
+  }
+
+  {
+    editsDesign && (
+      <Band id="resources">
+        <Heading level={2}>Resources</Heading>
+        {errors.resources && <FormError>{errors.resources}</FormError>}
+        {saved === "resources" && <p role="status">Saved.</p>}
+        <p>
+          Links for the Members page, seen only by members. Clear both boxes to remove one; save to get more
+          rows.
+        </p>
+        <form method="POST" action={actions.chapter.saveResources}>
+          {resources.map(({ url, description }, i) => (
+            <FieldRow>
+              {/* The first row's labels head both columns; the rest keep theirs for screen readers. */}
+              <Field label={i === 0 ? "Link" : `Link ${i + 1}`} for={`resourceUrl${i}`} hideLabel={i > 0}>
+                <TextInput
+                  id={`resourceUrl${i}`}
+                  name="resourceUrl"
+                  value={url}
+                  maxlength={MAX_LINK_URL_LENGTH}
+                  placeholder="https://docs.google.com/…"
+                  inputmode="url"
+                />
+              </Field>
+              <Field
+                label={i === 0 ? "Description" : `Description ${i + 1}`}
+                for={`resourceDescription${i}`}
+                hideLabel={i > 0}
+              >
+                <TextInput
+                  id={`resourceDescription${i}`}
+                  name="resourceDescription"
+                  value={description}
+                  maxlength={MAX_RESOURCE_DESCRIPTION_LENGTH}
+                  placeholder="Meeting notes"
+                />
+              </Field>
+            </FieldRow>
+          ))}
+          <Button type="submit">Save resources</Button>
+        </form>
+      </Band>
+    )
+  }
+
+  {
+    editsDesign && (
+      <Band id="other">
+        <Heading level={2}>Other</Heading>
+        {errors.other && <FormError>{errors.other}</FormError>}
+        {saved === "other" && <p role="status">Saved.</p>}
+        <form method="POST" action={actions.chapter.saveOther}>
+          <label>
+            <input
+              type="checkbox"
+              name="requiresApproval"
+              value="true"
+              checked={chapter.requires_approval === 1}
+            />{" "}
+            New members require approval
+          </label>
+          <Field label="Time zone" for="timezone">
+            <Combobox
+              id="timezone"
+              name="timezone"
+              value={chapter.timezone}
+              options={CHAPTER_TIMEZONES.map((zone) => ({ value: zone.id, label: zone.label }))}
+            />
+            <Fragment slot="hint">Event times are shown in this zone.</Fragment>
+          </Field>
+          <Field label="Accent color" for="themeAccentKey">
+            <Combobox
+              id="themeAccentKey"
+              name="themeAccentKey"
+              value={chapter.theme_accent_key}
+              options={BRAND_PALETTE.map((color) => ({ value: color.key, label: color.label }))}
+            />
+          </Field>
+          <Button type="submit">Save other settings</Button>
+        </form>
+      </Band>
+    )
+  }
+
+  {
+    may("global.chapters.remove") && (
+      <Band id="delete">
+        <Heading level={2}>Delete this chapter</Heading>
+        {deleted?.error && <FormError>{deleted.error.message}</FormError>}
+        <p>
+          Its site stops working and it leaves the chapter map. Its people and pages are kept, and a global
+          admin can bring it back on the <Link href={`${website}/chapters#new-chapter`}>chapters page</Link>,
+          under Deactivated chapters.
+        </p>
+        <form method="POST" action={actions.chapter.remove}>
+          <Field label={`Type ${address} to confirm`} for="address">
+            <TextInput id="address" name="address" autocomplete="off" spellcheck="false" required />
+          </Field>
+          <Button type="submit" variant="secondary">
+            Delete chapter
+          </Button>
+        </form>
+      </Band>
+    )
+  }
+</ChapterLayout>
+
+<script>
+  import { shrinkPhotoOnChoose } from "../lib/accounts/photoResize.client";
+
+  shrinkPhotoOnChoose("logo");
+  shrinkPhotoOnChoose("favicon");
+</script>
+
+<style>
+  form,
+  fieldset {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  form > :global(.button) {
+    align-self: start;
+  }
+
+  fieldset {
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+
+  /* On the dark of the header it is for, so it is seen as it will be there. */
+  .logo {
+    align-self: start;
+    max-width: 100%;
+    max-height: 6rem;
+    padding: var(--space-2);
+    border-radius: var(--radius);
+    background: var(--color-chrome);
+  }
+
+  .favicon {
+    align-self: start;
+    width: 3rem;
+  }
+
+  /* The logo and the checkbox are on the row's control line, not on its labels: each is a
+     control's height tall and centres itself in it, as FieldRow does for a button. */
+  .link-icon,
+  .link-members-only {
+    display: flex;
+    align-items: center;
+    height: var(--control-height);
+  }
+
+  .link-members-only {
+    gap: var(--space-1);
+    white-space: nowrap;
+  }
+</style>

@@ -1,26 +1,92 @@
 ---
-import OrganizationFooter from "@sortitionusa/astro/layouts/website/OrganizationFooter.astro";
+import Footer from "@sortitionusa/astro/layouts/website/Footer.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
+import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astro";
+import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
+import {
+  chapterLinkName,
+  readChapterLinks,
+  visibleChapterLinks,
+} from "@sortitionusa/accounts/chapters/links";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import { isLocalPartner, sponsorHref } from "../../lib/chapters/links";
 
 /**
- * The band at the foot of a chapter's public pages: the website's own footer,
- * its links reaching the website from here, and then what only a chapter adds —
- * the way to every chapter, and the chapter's own name, so the band says whose
- * site this is even at the bottom of a long page.
+ * The band at the foot of a chapter's pages: whose chapter it is, a way to
+ * give to it, and where else it is to be found — the chapter's own accounts,
+ * not the organization's.
  */
-const { tenant, origins } = Astro.locals;
+interface Props {
+  chapter: ChapterRow;
+}
 
+const { chapter } = Astro.props;
+const { roles, origins } = Astro.locals;
 const website = origins.website();
-const chapterName = tenant.kind === "chapter" ? tenant.chapter.display_name : null;
+const donate = sponsorHref(website, chapter);
+const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(roles, chapter.id));
 ---
 
-<OrganizationFooter website={website}>
-  <Link href={`${website}/chapters`}>See all Sortition USA chapters</Link>
-  {chapterName && <p class="footer-chapter">{chapterName}</p>}
-</OrganizationFooter>
+<Footer>
+  <p>
+    {chapter.display_name} is a{" "}
+    <Link href={`${website}/chapters`}>{isLocalPartner(chapter) ? "local partner" : "chapter"}</Link> of{" "}
+    <Link href={`${website}/`}>Sortition USA</Link>, a 501(c)(3) public charity.
+  </p>
+  {
+    donate && (
+      <p>
+        <Button href={donate}>Donate</Button>
+      </p>
+    )
+  }
+  {
+    links.length > 0 && (
+      <ul class="social" aria-label={`${chapter.display_name} elsewhere`}>
+        {links.map((link) => (
+          <li>
+            <Link
+              href={link.url}
+              external
+              class="no-external-mark"
+              aria-label={chapterLinkName(link)}
+              title={chapterLinkName(link)}
+            >
+              <ChapterLinkIcon kind={link.kind} size={24} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</Footer>
 
 <style>
-  .footer-chapter {
-    font-family: var(--font-head);
+  .social {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The marks keep their own colors, some of them black, so each sits on a light dot. Global,
+     because the <a> is rendered by Link, outside this scope. */
+  .social :global(a.no-external-mark) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+  .social :global(a.no-external-mark:hover),
+  .social :global(a.no-external-mark:focus-visible) {
+    box-shadow: 0 0 0 2px var(--color-chrome-text);
   }
 </style>

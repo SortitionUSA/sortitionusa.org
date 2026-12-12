@@ -44,13 +44,22 @@ export interface Chapter {
   locality: string;
   level: Level;
   // A members-only chapter shows only its name, level and site here, as on chapters' own
-  // public map; its goal, co-chairs and links are for members.
+  // public map; its co-chairs and links are for members.
   membersOnly: boolean;
-  goal: string;
   // A member co-chair carries their account's photo (users.photo_key), as chapters shows it.
   cochairs: { name: string; photo: string | null }[];
-  links: { label: string; url: string }[];
+  // `kind` is chapters' (packages/accounts' chapters/links.ts), which picks the link's icon.
+  links: { kind: string; label: string; url: string }[];
   site: string;
+  /** Where to join it, its own sign-up, or null for a chapter not taking members. */
+  join: string | null;
+  /** The chapter's own favicon, on its site, or null for none. */
+  favicon: string | null;
+  /**
+   * How many Sortition USA members it has; null for a members-only chapter. The chapters page
+   * also hides it below showsMembers' threshold.
+   */
+  members: number | null;
 }
 
 export interface ChapterRow {
@@ -62,8 +71,10 @@ export interface ChapterRow {
   locality: string;
   chapter_level: string;
   visibility: "public" | "members_only";
-  goal: string;
   links: string;
+  accepting_members: number;
+  favicon_key: string | null;
+  member_count: number;
   cochair_1_user_id: string | null;
   cochair_1_name: string;
   cochair_1_member: string | null;
@@ -79,7 +90,8 @@ export interface ChapterRow {
 // A member co-chair is shown by the name they set on their account, or else the name of the
 // person their account is linked to (people.user_id), and never by their email, so the query
 // reads no email; one with neither name isn't listed.
-const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.goal, c.links,
+const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.links, c.accepting_members, c.favicon_key,
+  (SELECT COUNT(DISTINCT r.user_id) FROM user_roles r WHERE r.chapter_id = c.id) AS member_count,
   c.cochair_1_user_id, c.cochair_1_name, u1.display_name AS cochair_1_member,
   p1.name AS cochair_1_person, u1.photo_key AS cochair_1_photo,
   c.cochair_2_user_id, c.cochair_2_name, u2.display_name AS cochair_2_member,
@@ -154,7 +166,7 @@ function publicLinks(json: string): Chapter["links"] {
     if (membersOnly !== false || typeof url !== "string" || !url.startsWith("https://")) return [];
     const name =
       kind === "custom" ? (typeof label === "string" ? label.trim() : "") : LINK_LABELS[String(kind)];
-    return name ? [{ label: name, url }] : [];
+    return name ? [{ kind: String(kind), label: name, url }] : [];
   });
 }
 
@@ -169,10 +181,13 @@ export function chapterFromRow(row: ChapterRow): Chapter {
     locality: row.locality.trim(),
     level: LEVEL_NAMES[row.chapter_level] ?? "Not assessed",
     membersOnly,
-    goal: membersOnly ? "" : row.goal.trim(),
     cochairs: membersOnly ? [] : [cochair(row, 1), cochair(row, 2)].filter((person) => person !== null),
     links: membersOnly ? [] : publicLinks(row.links),
     site: chapterSite(row.slug),
+    join: row.accepting_members === 1 ? `${chapterSite(row.slug)}/signup` : null,
+    // Under the chapter's public/ prefix, which its site serves to anyone (chapters' media route).
+    favicon: row.favicon_key ? `${chapterSite(row.slug)}/media/${row.favicon_key}` : null,
+    members: membersOnly ? null : row.member_count,
   };
 }
 

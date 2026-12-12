@@ -81,7 +81,6 @@ export async function applyChapterImport(
       stateCode: chapter.stateCode,
       scope: "state",
       level: chapter.level,
-      goal: chapter.goal,
       cochairs: cochairsFor(chapter, row),
       links,
       ...(row ? {} : { timezone: chapter.timezone }),

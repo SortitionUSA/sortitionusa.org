@@ -35,13 +35,13 @@ test("a combobox picks a value and the form saves it", async ({ browser }) => {
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/admin/design");
+  await page.goto("/settings");
   await expect(page.locator("#themeAccentKey + .ts-wrapper .ts-control")).toBeVisible();
 
   // The label is the showing skin's name for the group; the key is what is stored.
   const label = (await page.locator('#themeAccentKey option[value="clay"]').textContent())!.trim();
   await chooseInCombobox(page, "themeAccentKey", label);
-  await page.click('button[type="submit"]:has-text("Save changes")');
+  await page.click('button[type="submit"]:has-text("Save other settings")');
 
   // Read back from the native element, which is what the form actually posts.
   await expect(page.locator("#themeAccentKey")).toHaveValue("clay");
@@ -54,7 +54,7 @@ test("a combobox's value sits in the middle of the control", async ({ browser })
 
   // One list with a search box and one without, since Tom Select lays the two
   // out differently.
-  await page.goto("/admin/design");
+  await page.goto("/settings");
   for (const id of ["themeAccentKey", "timezone"]) {
     const control = page.locator(`#${id} + .ts-wrapper .ts-control`);
     await expect(control.locator(".item")).toBeVisible();
@@ -77,7 +77,7 @@ test("a long list filters as you type", async ({ browser }) => {
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/admin/design");
+  await page.goto("/settings");
   // Time zones and states get a search box; a four-option list does not.
   const zones = page.locator("#timezone + .ts-wrapper");
   await zones.locator(".ts-control").click();
@@ -95,7 +95,7 @@ test("a long list filters as you type", async ({ browser }) => {
   await expect(options.first()).toContainText("Denver");
   await options.first().click();
 
-  await page.click('button[type="submit"]:has-text("Save changes")');
+  await page.click('button[type="submit"]:has-text("Save other settings")');
   await expect(page.locator("#timezone")).toHaveValue("America/Denver");
 });
 
@@ -104,13 +104,13 @@ test("every label names a control the browser can follow", async ({ browser }) =
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  // The Design form, because it carries both sides of the threshold this is
+  // The admin page, because it carries both sides of the threshold this is
   // about: seven accent colours get no search box, while the time zones do
   // (Combobox.astro, >8 options). Tom Select repoints each label at the
   // element it focuses, and for a list with no search box that is a <div> —
   // which `for` may not name. Waiting on the no-search wrapper is what makes
   // the scan below meaningful: before it mounts there is nothing to repoint.
-  await page.goto("/admin/design");
+  await page.goto("/settings");
   await expect(page.locator("#themeAccentKey + .ts-wrapper .ts-control")).toBeVisible();
   await expect(page.locator("#themeAccentKey")).not.toHaveAttribute("data-search", "1");
   await expect(page.locator("#timezone")).toHaveAttribute("data-search", "1");
@@ -137,14 +137,14 @@ test("every label names a control the browser can follow", async ({ browser }) =
 });
 
 /*
- * Everything from here down drove the create-event form, which /admin/events
- * no longer shows — a chapter's calendar is a linked Google Calendar now, so
- * that page is one text field. What they cover and no live page now does:
+ * Everything from here down drove the create-event form, which no page
+ * shows now — a chapter's calendar is a linked Google Calendar, one text field
+ * on its admin page. What they cover and no live page now does:
  * <DateField>'s flatpickr enhancement, Combobox's explicit
- * `searchable={false}` override (the Design form only ever lets the option
+ * `searchable={false}` override (the admin page only ever lets the option
  * count decide), and the no-JS fallback for all of these. <Reveal>'s
- * disable-when-hidden behaviour is covered on the Design form's co-chair
- * slots, in ./cochairs.spec.ts. They are skipped rather than deleted because every one of those
+ * disable-when-hidden behaviour is covered on the admin page's
+ * locality, in ./chapter-level.spec.ts. They are skipped rather than deleted because every one of those
  * components still ships; the next form to use them is what to re-point
  * these at.
  *

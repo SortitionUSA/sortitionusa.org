@@ -21,14 +21,17 @@ describe("what the wiki lets someone do", () => {
     });
   });
 
-  it("gives a chapter admin that chapter's section and nothing wiki-wide", () => {
-    expect(wikiAccess([role("admin", "c1"), role("member", "c2")])).toEqual({
-      groups: [],
-      chapterIds: ["c1"],
-    });
-  });
+  it.each(["admin", "editor"] as const)(
+    "gives a chapter %s that chapter's section and nothing wiki-wide",
+    (r) => {
+      expect(wikiAccess([role(r, "c1"), role("member", "c2")])).toEqual({
+        groups: [],
+        chapterIds: ["c1"],
+      });
+    },
+  );
 
-  it.each(["coordinator", "editor", "member"] as const)("gives a chapter %s nothing on the wiki", (r) => {
+  it.each(["coordinator", "member"] as const)("gives a chapter %s nothing on the wiki", (r) => {
     expect(wikiAccess([role(r, "c1")])).toEqual({ groups: [], chapterIds: [] });
   });
 

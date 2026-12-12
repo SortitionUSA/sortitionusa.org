@@ -42,26 +42,16 @@ test("a build's style-src admits no inline <style>", async ({ browser }) => {
   await context.close();
 });
 
-test("no page trips its own CSP, including the rich-text editor", async ({ browser }) => {
+test("no page trips its own CSP", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await watchCspViolations(page);
   await loginAs(page, "admin@example.com");
 
-  for (const path of ["/", "/login", "/location", "/admin", "/admin/events"]) {
+  for (const path of ["/", "/login", "/members", "/settings"]) {
     await page.goto(path);
     expect(await cspViolations(page), path).toEqual([]);
   }
-
-  // The editor is the only page with a bundled client script, and ProseMirror
-  // writes style attributes as you type — the case style-src-attr covers.
-  await page.goto("/admin/design");
-  const editor = page.locator(".ProseMirror");
-  await expect(editor).toBeVisible();
-  await editor.click();
-  await editor.pressSequentially("CSP check");
-  await page.click('.rich-text-toolbar button[title="Heading 2"]');
-  expect(await cspViolations(page), "/admin/design").toEqual([]);
 
   await context.close();
 });
@@ -76,7 +66,6 @@ test("the accounts host and the global admin are covered too", async ({ browser 
     "/",
     "/account",
     `${WEBSITE_ORIGIN}/admin`,
-    `${WEBSITE_ORIGIN}/admin/chapters`,
     `${WEBSITE_ORIGIN}/admin/roles`,
     `${WEBSITE_ORIGIN}/admin/members`,
   ]) {

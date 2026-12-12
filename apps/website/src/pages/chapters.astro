@@ -1,9 +1,16 @@
 ---
 import Base from "../layouts/Base.astro";
-import ChapterDirectory, { type ManageLink } from "../components/ChapterDirectory.astro";
-import AdminOnly from "../components/AdminOnly.astro";
-import { manageHref } from "../lib/accounts";
-import { accessibleAdminNav, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import ChapterDirectory from "../components/ChapterDirectory.astro";
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { showsMembers } from "@sortitionusa/accounts/chapters/memberVisibility";
+import { listChapters } from "@sortitionusa/accounts/db/chapters";
+import { IMPORT_COLUMNS } from "@sortitionusa/accounts/chapters/csvImport";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { getChapters, seriesGroup } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
 import Button from "@sortitionusa/astro/components/Button.astro";
@@ -18,19 +25,37 @@ import FlagDot from "../assets/dots/flag.svg";
 // waiting for this site's next deploy.
 export const prerender = false;
 
-const chapters = await getChapters(readLiveDatabase);
+// A chapter's member count shows once it has enough members, as its own page's roster does.
+const chapters = (await getChapters(readLiveDatabase)).map((chapter) =>
+  chapter.members !== null && !showsMembers(chapter.members, env.DEPLOYMENT)
+    ? { ...chapter, members: null }
+    : chapter,
+);
 
-// What the visitor may manage, from the session src/middleware.ts loads for this page. A chapter's
-// Manage button is for whoever may open its admin, as the chapter site's own Admin link is
-// (accessibleAdminNav); it is admin-only when only the global admin's grant opens it, not a role
-// on the chapter itself. Adding a chapter is the global admin's alone.
+// Whether the visitor is the global admin, from the session src/middleware.ts loads for this page.
+// Adding, importing and reactivating chapters are theirs alone, beside starting one; renaming and
+// deactivating one are on its own settings.
 const { roles } = Astro.locals;
 const admin = isGlobalAdmin(roles);
-const chapterRoles = roles.filter((role) => role.chapter_id !== null);
-const manage = (chapterId: string): ManageLink | null =>
-  accessibleAdminNav(roles, chapterId).length === 0
-    ? null
-    : { href: manageHref(chapterId), adminOnly: accessibleAdminNav(chapterRoles, chapterId).length === 0 };
+
+// Each of the global admin's changes can be refused, and Astro answers a refused action by
+// rendering this page again, so each says why in the dialog it came from. One that worked comes
+// back by a redirect, so reloading doesn't post it twice.
+const added = Astro.getActionResult(actions.globalAdmin.addChapter);
+const imported = Astro.getActionResult(actions.globalAdmin.importChapters);
+const reactivated = Astro.getActionResult(actions.globalAdmin.reactivateChapter);
+if (added?.data) return Astro.redirect("/chapters?added=1#new-chapter");
+if (reactivated?.data) return Astro.redirect("/chapters?reactivated=1#new-chapter");
+const status =
+  Astro.url.searchParams.get("added") === "1"
+    ? "Chapter added. It's on the map once its location is set, on its settings."
+    : Astro.url.searchParams.get("reactivated") === "1"
+      ? "Chapter reactivated."
+      : null;
+const deactivated = admin
+  ? (await listChapters(env.DB, { includeRemoved: true })).filter((row) => row.status !== "active")
+  : [];
+const rootDomain = env.ROOT_DOMAIN;
 
 const MEETING = "https://calendly.com/leonorasc/meeting";
 
@@ -103,29 +128,135 @@ const groupDot = (i: number) => `--dot: var(--color-${seriesGroup(i)}-dark)`;
   </Band>
 
   <Band width="page">
-    <ChapterDirectory chapters={chapters} sponsor={sponsorHref} manage={manage} />
+    <ChapterDirectory chapters={chapters} sponsor={sponsorHref} />
   </Band>
 
-  <Band>
+  <Band id="new-chapter">
     <div class="lotty-intro">
       <FlagDot />
       <div>
         <Heading level={2}>Start a new chapter</Heading>
         <p>No chapter near you? Would you like to help start one?</p>
+        {status && <p role="status">{status}</p>}
+        {
+          imported?.data && (
+            <div role="status" class="import-result">
+              <p>
+                {imported.data.created.length > 0 && `Added ${imported.data.created.join(", ")}. `}
+                {imported.data.updated.length > 0 && `Updated ${imported.data.updated.join(", ")}.`}
+              </p>
+              {imported.data.warnings.length > 0 && (
+                <ul>
+                  {imported.data.warnings.map((warning) => (
+                    <li>{warning}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )
+        }
+        {reactivated?.error && <FormError>{reactivated.error.message}</FormError>}
         <p class="actions centered">
           <Button href={MEETING}>Book a meeting</Button>
           {
             admin && (
-              <Button href="/admin/chapters" variant="secondary">
-                Add a chapter
-                <AdminOnly />
-              </Button>
+              <Fragment>
+                <Button variant="secondary" commandfor="add-chapter" command="show-modal">
+                  Add a chapter
+                </Button>
+                <Button variant="secondary" commandfor="import-chapters" command="show-modal">
+                  Import CSV
+                </Button>
+              </Fragment>
             )
           }
         </p>
+        {
+          deactivated.length > 0 && (
+            <Fragment>
+              <Heading level={3}>Deactivated chapters</Heading>
+              <ul class="deactivated">
+                {deactivated.map((row) => (
+                  <li>
+                    <span>
+                      {row.display_name} <small>{`${row.slug}.${rootDomain}`}</small>
+                    </span>
+                    <form method="POST" action={`${actions.globalAdmin.reactivateChapter}`}>
+                      <input type="hidden" name="chapterId" value={row.id} />
+                      <Button type="submit" variant="secondary">
+                        Reactivate<span class="visually-hidden">{` ${row.display_name}`}</span>
+                      </Button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </Fragment>
+          )
+        }
       </div>
     </div>
   </Band>
+
+  {
+    admin && (
+      <Fragment>
+        <Dialog id="add-chapter" title="Add a chapter" open={Boolean(added?.error)}>
+          {added?.error && <FormError>{added.error.message}</FormError>}
+          <form method="POST" action={actions.globalAdmin.addChapter} class="dialog-form">
+            <Field label="Subdomain" for="slug">
+              <div class="subdomain">
+                <TextInput id="slug" name="slug" placeholder="dc" required pattern="[a-z][a-z0-9-]{1,30}" />
+                <span class="subdomain-suffix">.{rootDomain}</span>
+              </div>
+            </Field>
+            <Field label="Display name" for="displayName">
+              <TextInput id="displayName" name="displayName" placeholder="DC Chapter" required />
+            </Field>
+            <div class="actions end">
+              <Button variant="secondary" commandfor="add-chapter" command="close">
+                Cancel
+              </Button>
+              <Button type="submit">Add</Button>
+            </div>
+          </form>
+        </Dialog>
+
+        <Dialog id="import-chapters" title="Import CSV" open={Boolean(imported?.error)}>
+          {imported?.error && <FormError>{imported.error.message}</FormError>}
+          <form
+            method="POST"
+            action={actions.globalAdmin.importChapters}
+            enctype="multipart/form-data"
+            class="dialog-form"
+          >
+            <Field label="CSV file" for="file">
+              <input
+                id="file"
+                name="file"
+                type="file"
+                accept=".csv,.tsv,text/csv,text/tab-separated-values"
+                required
+              />
+            </Field>
+            <p class="hint">
+              {IMPORT_COLUMNS.map((column, i) => (
+                <>
+                  {i > 0 && ", "}
+                  <code>{column}</code>
+                </>
+              ))}
+            </p>
+            <div class="actions end">
+              <Button variant="secondary" commandfor="import-chapters" command="close">
+                Cancel
+              </Button>
+              <Button type="submit">Import</Button>
+            </div>
+          </form>
+        </Dialog>
+      </Fragment>
+    )
+  }
 
   {/* Copied from the Squarespace site's sponsorship page (sortitionusa.org/sponsorchapter). */}
   <Band id="sponsor" width="wide">
@@ -199,16 +330,5 @@ const groupDot = (i: number) => `--dot: var(--color-${seriesGroup(i)}-dark)`;
     <p class="sponsorship-fine">
       Sortition USA is a 501(c)(3) public charity. Gifts are tax-deductible to the extent allowed by law.
     </p>
-    {/* What the asterisks mean, wherever one shows: only the global admin sees any. */}
-    {
-      admin && (
-        <p class="admin-only-note">
-          <span class="admin-only" aria-hidden="true">
-            *
-          </span>{" "}
-          Admin only
-        </p>
-      )
-    }
   </Band>
 </Base>

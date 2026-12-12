@@ -27,7 +27,7 @@ export const updateProfile = defineUserAction({
     firstName: namePart,
     lastName: namePart,
     displayName,
-    // Whether you're shown among your chapters' members on About. An unticked
+    // Whether you're shown in your chapters' lists of members. An unticked
     // checkbox and a form without one post the same nothing, so the form says
     // it asked (showOnAboutAsked) and only then does absent mean no — a page
     // loaded before the checkbox existed, saved after, mustn't opt anyone out.

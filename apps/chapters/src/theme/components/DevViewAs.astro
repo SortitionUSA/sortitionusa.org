@@ -1,0 +1,46 @@
+---
+import { env } from "cloudflare:workers";
+import { DEV_VIEW_AS_COOKIE, readDevView } from "../../lib/auth/devViewAs";
+
+/**
+ * Local development's switcher, in the testing banner: see this chapter as
+ * someone logged out, a member, an editor or an admin (lib/auth/devViewAs.ts).
+ * Never rendered on a deployed site.
+ */
+const view = readDevView(Astro.cookies.get(DEV_VIEW_AS_COOKIE)?.value) ?? "";
+const options = [
+  { value: "", label: "Yourself" },
+  { value: "logged-out", label: "Logged out" },
+  { value: "member", label: "Member" },
+  { value: "editor", label: "Editor" },
+  { value: "admin", label: "Admin" },
+];
+---
+
+{
+  env.DEPLOYMENT === "local" && (
+    <label class="dev-view-as">
+      LOCAL: view as
+      {/* eslint-disable-next-line no-restricted-syntax -- the banner's own plain control, unskinned like its others */}
+      <select id="dev-view-as" data-cookie={DEV_VIEW_AS_COOKIE} autocomplete="off">
+        {options.map(({ value, label }) => (
+          <option value={value} selected={value === view}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+<script>
+  import "../../lib/auth/devViewAs.client";
+</script>
+
+<style>
+  /* Literal, like the banner it sits in, which looks the same under every skin. */
+  .dev-view-as select {
+    margin-left: 0.5rem;
+    font: inherit;
+  }
+</style>

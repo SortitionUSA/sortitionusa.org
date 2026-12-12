@@ -10,7 +10,7 @@ import { parseGoogleCalendarInput, verifyGoogleCalendarReachable } from "../lib/
 export const create = defineChapterAction("chapter.events.create", {
   input: z.object({
     title: z.string().min(1).max(200),
-    // See the note in ./design.ts — a blank textarea arrives as null.
+    // A blank textarea arrives as null.
     description: z
       .string()
       .max(4000)

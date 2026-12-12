@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { chapterContext, loginAs } from "./helpers";
+import { chapterContext, fetchAsTenant, loginAs, signupAs } from "./helpers";
+
+// Eight bytes is a whole PNG as far as the upload path is concerned: the type
+// is detected by magic number alone (src/lib/r2/imageType.ts).
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /**
  * These exercise the admin forms end to end — submit, then re-read the page
@@ -9,68 +13,17 @@ import { chapterContext, loginAs } from "./helpers";
  * went unnoticed: the pages rendered fine, the buttons just did nothing.
  */
 
-test("a chapter admin can open every admin page they have capabilities for", async ({ browser }) => {
+test("a chapter admin can open the pages they have capabilities for", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
   // Regression: the chapter id was read from a locals field that never
   // existed, so a chapter's own admin got 403 on all of these.
-  for (const path of ["/admin/members", "/admin/roles", "/admin/design", "/admin/events"]) {
+  for (const path of ["/members", "/settings"]) {
     const res = await page.goto(path);
     expect(res?.status(), `${path} should be reachable by a chapter admin`).toBe(200);
   }
-
-  await context.close();
-});
-
-test("the chapter's name in the admin nav leads back to its home page", async ({ browser }) => {
-  const context = await chapterContext(browser, "dc");
-  const page = await context.newPage();
-  await loginAs(page, "admin@example.com");
-
-  await page.goto("/admin/events");
-  await page.click("header.site-header .site-title");
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator("h1")).toHaveText("DC Chapter");
-
-  await context.close();
-});
-
-test("granting a role through the Roles form persists it", async ({ browser }) => {
-  const context = await chapterContext(browser, "dc");
-  const page = await context.newPage();
-  await loginAs(page, "admin@example.com");
-
-  await page.goto("/admin/roles");
-  await page.fill("#email", "neweditor@example.com");
-  await page.selectOption("#role", "editor");
-  await page.click('button[type="submit"]:has-text("Grant")');
-
-  await page.goto("/admin/roles");
-  const row = page.locator("tbody tr", { hasText: "neweditor@example.com" });
-  await expect(row).toContainText("editor");
-
-  await context.close();
-});
-
-test("revoking a role through the Roles form removes it", async ({ browser }) => {
-  const context = await chapterContext(browser, "dc");
-  const page = await context.newPage();
-  await loginAs(page, "admin@example.com");
-
-  await page.goto("/admin/roles");
-  await page.fill("#email", "temp-role@example.com");
-  await page.selectOption("#role", "member");
-  await page.click('button[type="submit"]:has-text("Grant")');
-
-  await page.goto("/admin/roles");
-  const row = page.locator("tbody tr", { hasText: "temp-role@example.com" });
-  await expect(row).toHaveCount(1);
-  await row.locator('button:has-text("Revoke")').click();
-
-  await page.goto("/admin/roles");
-  await expect(page.locator("tbody tr", { hasText: "temp-role@example.com" })).toHaveCount(0);
 
   await context.close();
 });
@@ -82,75 +35,93 @@ test("removing someone from the Members page takes them out of the chapter, afte
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/admin/roles");
+  await page.goto("/members");
   await page.fill("#email", "temp-member@example.com");
   await page.selectOption("#role", "member");
-  await page.click('button[type="submit"]:has-text("Grant")');
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Added to the chapter.");
 
-  await page.goto("/admin/members");
-  const row = page.locator("tbody tr", { hasText: "temp-member@example.com" });
-  await expect(row).toContainText("member");
   // Your own row offers no way to remove yourself.
+  await page.goto("/members?q=admin@example.com");
   await expect(
-    page.locator("tbody tr", { hasText: "admin@example.com" }).getByRole("link", { name: /^Remove/ }),
+    page
+      .locator("tbody tr", { hasText: "admin@example.com" })
+      .first()
+      .getByRole("link", { name: /^Remove/ }),
   ).toHaveCount(0);
 
+  await page.goto("/members?q=temp-member");
+  const row = page.locator("tbody tr", { hasText: "temp-member@example.com" });
   await row.getByRole("link", { name: /^Remove/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Remove from chapter" }).click();
 
   await expect(page.getByRole("status")).toHaveText("Removed from the chapter.");
-  await expect(page.locator("tbody tr", { hasText: "temp-member@example.com" })).toHaveCount(0);
+  await expect(row).toHaveCount(0);
 
   await context.close();
 });
 
-test("saving the Design form updates the public home page", async ({ browser }) => {
+test("saving the admin page updates the public one", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/admin/design");
+  await page.goto("/settings");
   await page.fill("#description", "A brand new description for the DC chapter.");
-  await page.selectOption("#themeAccentKey", "teal");
-  await page.selectOption("#timezone", "America/Denver");
-  await page.click('button[type="submit"]:has-text("Save changes")');
-
+  await page.click('button:has-text("Save details")');
   await page.goto("/");
-  await expect(page.locator("body")).toContainText("A brand new description for the DC chapter.");
+  await expect(page.locator("main")).toContainText("A brand new description for the DC chapter.");
+
+  // An emptied field arrives as null from Astro's form parsing; the schema
+  // has to tolerate that or the whole save is rejected with no feedback.
+  await page.goto("/settings");
+  await page.fill("#description", "");
+  await page.click('button:has-text("Save details")');
+  await page.goto("/settings");
+  await expect(page.locator("#description")).toHaveValue("");
 
   // The zone has no visible effect until the chapter has events, so check it
   // where it is stored rather than rendered.
-  await page.goto("/admin/design");
+  await page.selectOption("#timezone", "America/Denver");
+  await page.click('button:has-text("Save other settings")');
+  await page.goto("/settings");
   await expect(page.locator("#timezone")).toHaveValue("America/Denver");
 
   await context.close();
 });
 
-test("clearing a Design text field saves rather than silently failing", async ({ browser }) => {
+test("a member adds an image to the gallery, which only members can open", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
-  await loginAs(page, "admin@example.com");
+  await signupAs(page, "gallery-check@example.com");
 
-  await page.goto("/admin/design");
-  await page.fill("#description", "Temporary text");
-  await page.click('button[type="submit"]:has-text("Save changes")');
+  await page.goto("/members");
+  await page.setInputFiles("#photo", { name: "meeting.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Upload image" }).click();
+  await expect(page.getByRole("status")).toHaveText("Gallery updated.");
 
-  // An emptied field arrives as null from Astro's form parsing; the schema
-  // has to tolerate that or the whole save is rejected with no feedback.
-  await page.goto("/admin/design");
-  await page.fill("#description", "");
-  await page.click('button[type="submit"]:has-text("Save changes")');
+  const image = page.locator(".photo img").first();
+  const src = (await image.getAttribute("src"))!;
+  expect(src).toMatch(/^\/media\/chapters\/dc\/members\/gallery\/.+\.png$/);
+  expect((await fetchAsTenant(context, "dc", src)).status()).toBe(200);
+  const visitor = await chapterContext(browser, "dc");
+  expect((await fetchAsTenant(visitor, "dc", src)).status()).toBe(404);
+  await visitor.close();
 
-  await page.goto("/admin/design");
-  await expect(page.locator("#description")).toHaveValue("");
+  await page
+    .getByRole("link", { name: /^Remove the image/ })
+    .first()
+    .click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove image" }).click();
+  await expect(page.locator(`.photo img[src="${src}"]`)).toHaveCount(0);
 
   await context.close();
 });
 
 /*
- * The Events page is now one field: which Google Calendar this chapter's
+ * The Events section is one field: which Google Calendar this chapter's
  * meetings live on. Setting a real one reaches calendar.google.com to check
  * it is publicly readable, which a browser test must not depend on — so what
  * is pinned here is everything around that fetch: who may edit the field, the
@@ -165,30 +136,10 @@ test("a coordinator can edit the chapter's calendar field", async ({ browser }) 
   await loginAs(page, "coordinator@example.com");
 
   // chapter.events.calendar.edit rides with EVENT_MANAGEMENT, so the role
-  // that holds no Design capability at all still owns this one field.
-  await page.goto("/admin/events");
+  // that may edit nothing else on this page still owns this one field.
+  await page.goto("/settings");
   await expect(page.locator("#googleCalendarUrl")).toHaveValue("dc-seed@group.calendar.google.com");
-
-  await context.close();
-});
-
-test("the calendar is embedded read-only, with nothing to cancel", async ({ browser }) => {
-  const context = await chapterContext(browser, "dc");
-  const page = await context.newPage();
-  await loginAs(page, "coordinator@example.com");
-
-  await page.goto("/admin/events");
-
-  const embed = page.locator("iframe.calendar-embed");
-  await expect(embed).toHaveCount(1);
-  expect(await embed.getAttribute("src")).toContain(
-    `src=${encodeURIComponent("dc-seed@group.calendar.google.com")}`,
-  );
-
-  // These are Google's events, not ours: there is no per-event control to
-  // offer and nothing here that writes to the events table.
-  await expect(page.locator('button:has-text("Cancel event")')).toHaveCount(0);
-  await expect(page.locator('button:has-text("Add event")')).toHaveCount(0);
+  await expect(page.locator("#basics, #details, #socials, #resources, #other, #delete")).toHaveCount(0);
 
   await context.close();
 });
@@ -198,14 +149,14 @@ test("a link that isn't a calendar is refused before anything is stored", async 
   const page = await context.newPage();
   await loginAs(page, "coordinator@example.com");
 
-  await page.goto("/admin/events");
+  await page.goto("/settings");
   await page.fill("#googleCalendarUrl", "https://example.com/not-a-calendar");
-  await page.click('button[type="submit"]:has-text("Save")');
+  await page.click('button:has-text("Save calendar")');
 
   // Rejected by the parser, so no fetch was attempted and the stored id is
   // untouched.
   await expect(page.locator('[role="alert"]')).toContainText("doesn't look like a Google Calendar");
-  await page.goto("/admin/events");
+  await page.goto("/settings");
   await expect(page.locator("#googleCalendarUrl")).toHaveValue("dc-seed@group.calendar.google.com");
 
   await context.close();

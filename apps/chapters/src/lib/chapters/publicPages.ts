@@ -8,34 +8,32 @@
  * list of pages to close — is how this went wrong twice. It reads as the same
  * rule and behaves as the opposite one, because everything nobody thought
  * about lands on the open side of it: a new `src/pages/team.astro` would be
- * public on a closed chapter until someone remembered to go and add it, and
- * /about/ was public because a trailing slash is a spelling nobody enumerated.
+ * public on a closed chapter until someone remembered to go and add it, and a
+ * trailing slash is a spelling nobody enumerates.
  */
 import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 
-export interface ChapterNavItem {
-  href: string;
-  label: string;
-}
-
-export const CHAPTER_NAV: readonly ChapterNavItem[] = [
-  { href: "/about", label: "About" },
-  { href: "/events", label: "Events" },
-  { href: "/location", label: "Location" },
-];
-
 /**
- * The pages the chapter header offers.
- *
- * Nav, not authorization — the gate does not read this. It is still worth
- * naming, because "every page the nav advertises is closed on a closed
- * chapter" is the property the tests hold the gate to, and that sentence
- * needs both halves written down somewhere.
+ * Where the pages folded into a chapter's three were, for bookmarks and the
+ * links in emails already sent. Answered by the middleware, on a chapter only:
+ * Astro's own `redirects` become static rules on every host, and the accounts
+ * host sends some of these same paths to the website.
  */
-export const CHAPTER_PUBLIC_PATHS: ReadonlySet<string> = new Set([
-  "/",
-  ...CHAPTER_NAV.map((item) => item.href),
+const MOVED_PAGES: ReadonlyMap<string, string> = new Map([
+  ["/about", "/"],
+  ["/events", "/"],
+  ["/location", "/"],
+  ["/admin", "/settings"],
+  ["/admin/design", "/settings"],
+  ["/admin/events", "/settings"],
+  ["/admin/members", "/members"],
+  ["/admin/roles", "/members"],
 ]);
+
+/** Where the page at this path is now, or null for one that hasn't moved. */
+export function movedTo(pathname: string): string | null {
+  return MOVED_PAGES.get(canonicalPath(pathname)) ?? null;
+}
 
 /**
  * Requests that aren't pages, and that answer for themselves.

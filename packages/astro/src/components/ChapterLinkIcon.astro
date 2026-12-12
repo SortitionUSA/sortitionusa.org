@@ -1,8 +1,7 @@
 ---
-import type { ChapterLinkKind } from "@sortitionusa/accounts/chapters/links";
-
 /**
- * A link kind's logo, as inline SVG.
+ * A chapter link kind's logo, as inline SVG: the kinds in packages/accounts'
+ * chapters/links.ts, any other drawn as "custom" is.
  *
  * Inline rather than an <img> so it needs no request and no media route, and
  * so the CSP's `img-src` has nothing new to allow. The brand marks are Simple
@@ -14,7 +13,7 @@ import type { ChapterLinkKind } from "@sortitionusa/accounts/chapters/links";
  * the text colour.
  */
 interface Props {
-  kind: ChapterLinkKind;
+  kind: string;
   size?: number;
 }
 
@@ -23,7 +22,7 @@ type Icon =
   | { color: "currentColor"; paths: string[]; stroke: true }
   | { layers: { color: string; d: string }[] };
 
-const ICONS: Record<ChapterLinkKind, Icon> = {
+const ICONS: Record<string, Icon> = {
   signal: {
     color: "#3B45FD",
     paths: [
@@ -92,7 +91,7 @@ const ICONS: Record<ChapterLinkKind, Icon> = {
 };
 
 const { kind, size = 20 } = Astro.props;
-const icon = ICONS[kind];
+const icon = ICONS[kind] ?? ICONS.custom!;
 ---
 
 {

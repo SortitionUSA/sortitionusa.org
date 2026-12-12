@@ -156,10 +156,11 @@ on each save (`setUserTeams`).
 ### `member_surveys`
 
 The optional questionnaire on `/join`'s second step, one row per account, each
-answer NULL when left blank. Someone who joins signed out answers it before
-they can sign in, so joining makes their row with a one-time token, stored as
-its SHA-256 (`token_hash`), good for an hour and consumed by a conditional
-`UPDATE` (`packages/accounts/src/db/memberSurveys.ts`).
+answer NULL when left blank, kept by `saveMemberSurvey`
+(`packages/accounts/src/db/memberSurveys.ts`). Only a member signed in answers
+it: someone who joins signed out reaches it through the link that confirms
+their address. `token_hash` and `token_expires_at` are from when they could
+answer before signing in; nothing sets them now.
 
 ### `chapter_photos`
 

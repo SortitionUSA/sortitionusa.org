@@ -3,7 +3,6 @@
 
 import { env } from "cloudflare:workers";
 import { WEBSITE_SITE } from "@sortitionusa/accounts/auth/sso";
-import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 import { magicLinkCapture, requestMagicLink } from "@sortitionusa/accounts/auth/magicLink";
 import { joinAsMember } from "@sortitionusa/accounts/accounts/join";
 import { tellChapterAdminsLater } from "@sortitionusa/accounts/accounts/chapterNotice";
@@ -14,7 +13,6 @@ import {
 } from "@sortitionusa/accounts/accounts/profile";
 import { isEmailBlocked } from "@sortitionusa/accounts/db/revocations";
 import { createUserIfNew, setUserProfile } from "@sortitionusa/accounts/db/users";
-import { startMemberSurvey } from "@sortitionusa/accounts/db/memberSurveys";
 import type { ChapterRow, UserRow } from "@sortitionusa/accounts/db/types";
 import { syncContactLater } from "@sortitionusa/accounts/squarespace/contacts";
 import { accountsOrigin, chapterOrigin } from "./accounts";
@@ -33,20 +31,6 @@ export interface JoinValues {
 export type JoinField = "firstName" | "lastName" | "email" | "mission" | "conduct";
 
 export const MAX_EMAIL_LENGTH = 254;
-
-/**
- * The browser's one-time token for the questionnaire after joining signed out (packages/accounts'
- * db/memberSurveys.ts). Host-only and HttpOnly, as every token cookie is; `__Host-` requires the
- * whole site's path, and only /join reads it.
- */
-export const SURVEY_COOKIE = "__Host-join_survey";
-export const SURVEY_COOKIE_OPTIONS = {
-  path: "/",
-  httpOnly: true,
-  secure: true,
-  sameSite: "lax",
-  maxAge: 60 * 60,
-} as const;
 
 /**
  * What the sign-up form sent, trimmed, and what's wrong with it, by field. Someone signed in joins
@@ -119,22 +103,19 @@ export function joinSignedIn(
 
 /**
  * Joining signed out, by an address nobody has proven. An address with no account becomes a
- * member at once, with the names typed, and is mailed a link to sign in; its browser gets the
- * questionnaire's token, the one thing it may do as that account before then. An address that
- * already has an account changes nothing — whoever typed it may not be its owner — and is mailed
- * a link to sign in and finish joining there, signed in. A blocked address is told nothing and
- * sent nothing, as the sign-in form treats it.
- *
- * `surveyToken` is null for all but a new account.
+ * member at once, with the names typed, and is mailed a link that confirms the address by signing
+ * in, and carries on to the welcome; nothing after signing up is open to it until then. An address
+ * that already has an account changes nothing — whoever typed it may not be its owner — and is
+ * mailed a link to sign in and finish joining there, signed in. A blocked address is sent nothing,
+ * as the sign-in form treats it. The page tells all three the same thing: check your email.
  */
 export async function joinSignedOut(
   ctx: Waiter,
   values: JoinValues,
   chapter: ChapterRow | null,
-): Promise<Joined & { surveyToken: string | null }> {
+): Promise<void> {
   const db = env.DB;
-  const quiet = { awaitingApproval: false, surveyToken: null };
-  if (await isEmailBlocked(db, values.email)) return quiet;
+  if (await isEmailBlocked(db, values.email)) return;
 
   const mail = (returnPath: string) =>
     requestMagicLink(
@@ -158,16 +139,15 @@ export async function joinSignedOut(
       },
     );
 
+  const join = (params: Record<string, string> = {}) =>
+    `/join?${new URLSearchParams({ ...(chapter && { chapter: chapter.slug }), ...params })}`;
+
   const user = await createUserIfNew(db, values.email);
   if (!user) {
-    const query = chapter ? `?${new URLSearchParams({ chapter: chapter.slug })}` : "";
-    await mail(`/join${query}`);
-    return quiet;
+    await mail(join());
+    return;
   }
 
   const { awaitingApproval } = await makeMember(ctx, user, values, chapter);
-  const surveyToken = generateToken();
-  await startMemberSurvey(db, user.id, await hashToken(surveyToken));
-  await mail("/members");
-  return { awaitingApproval, surveyToken };
+  await mail(join({ step: "welcome", ...(awaitingApproval && { pending: "1" }) }));
 }

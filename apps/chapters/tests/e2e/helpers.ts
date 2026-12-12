@@ -180,16 +180,17 @@ export async function followSignInLink(page: Page, email: string): Promise<void>
 }
 
 /**
- * Joins as a new member, skips the questionnaire, and follows the emailed link to sign in, as a
- * person would: ends on the website's members' home, signed in there, and signed in on any
- * chapter as soon as it is opened (it aligns).
+ * Joins as a new member, follows the emailed link that confirms the address, and skips the
+ * questionnaire, as a person would: ends on the website's next steps, signed in there, and signed
+ * in on any chapter as soon as it is opened (it aligns).
  */
 export async function signupAs(page: Page, email: string, from = "/signup"): Promise<void> {
   await submitSignup(page, email, from);
+  await page.waitForURL(/step=confirm/);
+  await followSignInLink(page, email);
   await page.waitForURL(/step=welcome/);
   await page.getByRole("button", { name: "Skip" }).click();
   await page.waitForURL(/step=next/);
-  await followSignInLink(page, email);
 }
 
 /**

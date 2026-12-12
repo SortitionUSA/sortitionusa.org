@@ -3,6 +3,7 @@ import {
   ROOT_DOMAIN,
   WEBSITE_ORIGIN,
   chapterContext,
+  followSignInLink,
   loginAs,
   loginFromHere,
   originFor,
@@ -299,6 +300,8 @@ test("an approval-required signup can be approved by a chapter admin", async ({ 
   const applicantContext = await chapterContext(browser, "sf");
   const applicantPage = await applicantContext.newPage();
   await submitSignup(applicantPage, "sf-applicant@example.com");
+  await applicantPage.waitForURL(/step=confirm/);
+  await followSignInLink(applicantPage, "sf-applicant@example.com");
   await applicantPage.getByRole("button", { name: "Skip" }).click();
   // A national member at once; the chapter's admins approve the rest.
   await expect(applicantPage.getByRole("status").first()).toContainText(
@@ -339,7 +342,7 @@ test("a global admin can find a member and revoke their membership, chapters and
   const memberCtx = await chapterContext(browser, "dc");
   const memberPage = await memberCtx.newPage();
   await signupAs(memberPage, email);
-  await expect(memberPage).toHaveURL(`${WEBSITE_ORIGIN}/members`);
+  await expect(memberPage).toHaveURL(/step=next/);
 
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
@@ -380,7 +383,7 @@ test("a global admin can find a member and revoke their membership, chapters and
   await memberPage.goto(`${WEBSITE_ORIGIN}/members`);
   await expect(memberPage).toHaveURL(new RegExp(`^${WEBSITE_ORIGIN}/join`));
   await submitSignup(memberPage, email, `${WEBSITE_ORIGIN}/join`, { firstName: "Back", lastName: "Again" });
-  await expect(memberPage).toHaveURL(/step=next/);
+  await expect(memberPage).toHaveURL(/step=confirm/);
   await page.goto(`${WEBSITE_ORIGIN}/admin/members?q=${tag}`);
   await expect(page.getByText("No members match that search.")).toBeVisible();
 

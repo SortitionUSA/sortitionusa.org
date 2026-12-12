@@ -10,17 +10,13 @@ import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
-import { dotColor } from "@sortitionusa/astro/components/portrait";
 import { MAX_NAME_PART_LENGTH } from "@sortitionusa/accounts/accounts/profile";
 import { joinableChapter } from "@sortitionusa/accounts/accounts/join";
 import { membershipText } from "@sortitionusa/accounts/chapters/membershipText";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
-import { hashToken } from "@sortitionusa/accounts/auth/tokens";
 import {
   HEARD_FROM_OPTIONS,
   MAX_SURVEY_ANSWER_LENGTH,
-  answerMemberSurvey,
-  hasLiveSurveyToken,
   readSurvey,
   saveMemberSurvey,
 } from "@sortitionusa/accounts/db/memberSurveys";
@@ -34,8 +30,6 @@ import { chapterOrigin, loginUrl } from "../lib/accounts";
 import { MEETING } from "../lib/calendar";
 import {
   MAX_EMAIL_LENGTH,
-  SURVEY_COOKIE,
-  SURVEY_COOKIE_OPTIONS,
   joinSignedIn,
   joinSignedOut,
   readJoin,
@@ -46,10 +40,10 @@ import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 
 export const prerender = false;
 
-// Becoming a member, in three steps on one page (README.md, "Joining"): the sign-up form, which
-// makes a member; a welcome, with an optional questionnaire; and next steps. /members sends anyone
-// who isn't a member here, so both addresses the old site had lead to it.
-const { locals, url, cookies } = Astro;
+// Becoming a member, in steps on one page (README.md, "Joining"): the sign-up form, which makes a
+// member; signed out, a wait for the emailed link that confirms the address; a welcome, with an
+// optional questionnaire; and next steps. The last two are a member's, signed in.
+const { locals, url } = Astro;
 const db = env.DB;
 const user = locals.user;
 const member = user !== null && isNationalMember(locals.roles);
@@ -63,7 +57,6 @@ const step = url.searchParams.get("step");
 const pending = url.searchParams.get("pending") === "1";
 const here = (params: Record<string, string> = {}) =>
   `/join?${new URLSearchParams({ ...(chapter && { chapter: chapter.slug }), ...params })}`;
-const surveyToken = cookies.get(SURVEY_COOKIE)?.value ?? null;
 
 // The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
 // don't know it. Chapters' e2e suite runs this site with ENABLE_DEV_TENANT_HEADER, as it runs
@@ -87,13 +80,8 @@ if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
 
   if (form.get("form") === "survey") {
-    const answers = form.has("skip") ? null : readSurvey(form);
-    if (member) {
-      if (answers) await saveMemberSurvey(db, user.id, answers);
-    } else if (surveyToken) {
-      await answerMemberSurvey(db, await hashToken(surveyToken), answers);
-    }
-    cookies.delete(SURVEY_COOKIE, { path: "/" });
+    if (!member) return Astro.redirect(here(), 303);
+    if (!form.has("skip")) await saveMemberSurvey(db, user.id, readSurvey(form));
     return Astro.redirect(here({ step: "next", ...(pending && { pending: "1" }) }), 303);
   }
 
@@ -105,26 +93,29 @@ if (Astro.request.method === "POST") {
     problem = NOT_A_PERSON;
   } else {
     const ctx = locals.cfContext;
-    const joined = user
-      ? { ...(await joinSignedIn(ctx, user, values, chapter)), surveyToken: null }
-      : await joinSignedOut(ctx, values, chapter);
-    const waiting: Record<string, string> = joined.awaitingApproval ? { pending: "1" } : {};
-    if (joined.surveyToken) cookies.set(SURVEY_COOKIE, joined.surveyToken, SURVEY_COOKIE_OPTIONS);
-    // An address that already had an account has nothing to answer as until it signs in.
-    const asks = user !== null || joined.surveyToken !== null;
-    return Astro.redirect(here({ step: asks ? "welcome" : "next", ...waiting }), 303);
+    if (!user) {
+      // Whatever the address, the same answer: the link it is mailed, if any, carries on from here.
+      await joinSignedOut(ctx, values, chapter);
+      return Astro.redirect(here({ step: "confirm" }), 303);
+    }
+    const { awaitingApproval } = await joinSignedIn(ctx, user, values, chapter);
+    return Astro.redirect(here({ step: "welcome", ...(awaitingApproval && { pending: "1" }) }), 303);
   }
   Astro.response.status = 400;
-} else if (step === "welcome") {
-  const mayAnswer =
-    member || (surveyToken !== null && (await hasLiveSurveyToken(db, await hashToken(surveyToken))));
-  if (!mayAnswer) return Astro.redirect(here({ step: "next", ...(pending && { pending: "1" }) }));
-} else if (step !== "next" && member && (!chapter || inChapter)) {
+} else if (step === "welcome" || step === "next") {
+  // Only a member, signed in by the link that confirmed their address, goes on past signing up.
+  if (!member) return Astro.redirect(here());
+} else if (step !== "confirm" && member && (!chapter || inChapter)) {
   // Already in everything this page could join them to.
   return Astro.redirect(chapter ? `${chapterOrigin(chapter.slug)}/` : "/members");
 }
 
-const shown = Astro.request.method === "POST" ? null : step === "welcome" || step === "next" ? step : null;
+const shown =
+  Astro.request.method === "POST"
+    ? null
+    : step === "confirm" || step === "welcome" || step === "next"
+      ? step
+      : null;
 const invalid = (field: JoinField) =>
   errors[field] ? { "aria-invalid": "true" as const, "aria-describedby": `${field}-error` } : {};
 const heardFrom = [
@@ -138,19 +129,25 @@ const surveyFields: { name: string; label: string; type?: "text" | "tel"; autoco
   { name: "race_ethnicity", label: "Race or ethnicity (optional)" },
   { name: "phone", label: "Phone (optional, for notifications)", type: "tel", autocomplete: "tel" },
 ];
-const why = [
-  "Connect with sortition supporters across America",
-  "Participate in educational and community events",
-  "Contribute to our forum, wiki, and other social tools",
-  "Find ways to help build the movement",
-  "It’s free!",
-];
-const title = shown === "welcome" ? "Welcome" : shown === "next" ? "Next steps" : "Join";
+const titles = { confirm: "Check your email", welcome: "Welcome", next: "Next steps" };
+const title = shown ? titles[shown] : "Join";
 ---
 
 <Base title={`${title} | Sortition USA`} bands>
   {
-    shown === "welcome" ? (
+    shown === "confirm" ? (
+      <Band>
+        <div class="lotty-intro end">
+          <SignupDot />
+          <div>
+            <Heading level={1}>Check your email</Heading>
+            <p role="status">
+              We’ve sent you a link to confirm your email address. Follow it to continue signing up.
+            </p>
+          </div>
+        </div>
+      </Band>
+    ) : shown === "welcome" ? (
       <Fragment>
         <Band>
           <div class="lotty-intro end">
@@ -277,13 +274,7 @@ const title = shown === "welcome" ? "Welcome" : shown === "next" ? "Next steps" 
             <HandsDots />
             <div>
               <Heading level={2}>Members area</Heading>
-              {member ? (
-                <p>You’re now signed in and have full access to our members area.</p>
-              ) : (
-                <p role="status">
-                  Check your email for a link to log in. Then you’ll have full access to our members area.
-                </p>
-              )}
+              <p>You’re now signed in and have full access to our members area.</p>
               <p>
                 <Button href="/members">Explore!</Button>
               </p>
@@ -297,29 +288,18 @@ const title = shown === "welcome" ? "Welcome" : shown === "next" ? "Next steps" 
           <Band>
             <Heading level={1}>{chapter.display_name} membership</Heading>
             <p class="chapter-membership">{membershipText(chapter)}</p>
-          </Band>
-        )}
-        <Band>
-          <Heading level={chapter ? 2 : 1}>Sortition USA membership</Heading>
-          {chapter && (
             <p>
               <strong>
                 {chapter.display_name} membership automatically includes membership in Sortition USA.
               </strong>
             </p>
-          )}
-          <Heading level={chapter ? 3 : 2}>Why join?</Heading>
-          <ul class="dot-list">
-            {why.map((reason, i) => (
-              <li style={dotColor(i)}>{reason}</li>
-            ))}
-          </ul>
-        </Band>
+          </Band>
+        )}
         <Band ground="surface">
           <div class="lotty-intro end">
             <SignupDot />
             <div>
-              <Heading level={2} id="sign-up">
+              <Heading level={chapter ? 2 : 1} id="sign-up">
                 Sign up
               </Heading>
               <p>It’s easy:</p>

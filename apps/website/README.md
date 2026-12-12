@@ -171,29 +171,35 @@ pages are tested.
 
 ## Joining
 
-`/join` is becoming a member, in three steps on one page, by `?step=`; `/members`
-sends anyone who isn't a member to it, so both of the old site's addresses lead
-there. The logic is `src/lib/join.ts`.
+`/members` is two pages at the old site's address: a member's home for a
+member, and for anyone else what membership is, with "Sign me up" (`/join`) and
+"Keep me posted" (`/subscribe`). The homepage links to it, and hides its
+membership buttons once the header's script learns someone is signed in
+(`data-show="signed-out"`).
 
-1. **Sign up** asks for first and last name, an address, news or not, and
+`/join` is becoming a member, in steps on one page, by `?step=`. The logic is
+`src/lib/join.ts`.
+
+1. **Sign up** is the form: first and last name, an address, news or not, and
    agreement to the mission and the Code of Conduct, under the chapter's own
    membership text when the address names a chapter (`?chapter=`, which a
-   chapter's `/signup` and the accounts host's lead to). Sending it makes a
-   member:
+   chapter's `/signup` and the accounts host's lead to). Sending it:
    - **Signed in**, the account is theirs by their session: it is made a member
-     at once.
+     at once, and goes on to the welcome.
    - **Signed out**, nobody has proven the address, so Turnstile checks a person
      sent it, and then an address with no account becomes a member at once
-     with the names typed, and is mailed a link to sign in. An address that
-     already has an account changes nothing, since whoever typed it may not own
-     it, and is mailed a link to sign in and finish joining. A blocked address
-     is sent nothing.
-2. **Welcome** offers the optional questionnaire the old site's form asked. A
-   member answers as themselves; someone who has just joined signed out, by a
-   one-time token in a cookie (packages/accounts' `db/memberSurveys.ts`). An
-   address that already had an account skips it.
+     with the names typed, and is mailed a link that confirms the address by
+     signing in and returns to the welcome. An address that already has an
+     account changes nothing, since whoever typed it may not own it, and is
+     mailed a link to sign in and finish joining. A blocked address is sent
+     nothing. All three are shown the same **Check your email** (`confirm`).
+2. **Welcome** offers the optional questionnaire the old site's form asked,
+   answered as the member signed in.
 3. **Next steps**: donating, a chapter if they're in none, an intro meeting, and
-   the members' home, which needs them signed in.
+   the members' home.
+
+Welcome and next steps are a member's alone: anyone else is sent back to the
+form, so nobody gets past signing up without confirming their address.
 
 The mailing list and a chapter's admins are told as before (packages/accounts'
 `squarespace/contacts.ts`, `accounts/chapterNotice.ts`). Turnstile's script and

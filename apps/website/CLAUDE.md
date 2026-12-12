@@ -20,7 +20,8 @@ each message in the same database and emails it (README.md, "The contact
 form"); the invite page (`/invite`), which opens the visitor's own email
 to send an invite and keeps nothing of it (README.md, "The invite page"); and
 the account pages, the global admin under `/admin`, becoming a member at
-`/join` (README.md, "Joining") and the members' home at `/members`, which sign
+`/join` (README.md, "Joining") and `/members`, the members' home or, to anyone
+else, what membership is, which sign
 in on chapters' accounts host and hold a session of their
 own here (README.md, "Signing in"; `src/lib/accountRequest.ts`, which
 `src/middleware.ts` loads only for them and for the chapters page, which shows

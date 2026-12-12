@@ -100,17 +100,25 @@ for (const path of ["/admin", "/admin/roles", "/admin/members", "/admin/teams"])
   });
 }
 
-// Joining is for someone signed out too, and the members' home sends anyone who isn't a member to it.
+// Joining is for someone signed out too, and /members shows anyone who isn't a member the way to it.
 test("/join asks someone signed out to sign up", async ({ page }) => {
   await page.goto("/join");
   await expect(page.getByRole("heading", { name: "Sign up" })).toBeVisible();
   await expect(page.getByLabel("Email (required)")).toBeVisible();
 });
 
-test("/members sends someone signed out to /join", async ({ request }) => {
-  const response = await request.get("/members", { headers: { accept: "text/html" }, maxRedirects: 0 });
-  expect(response.status()).toBe(302);
-  expect(new URL(response.headers().location!, "https://x").pathname).toBe("/join");
+test("/join goes past signing up only for a member", async ({ page }) => {
+  for (const step of ["welcome", "next"]) {
+    await page.goto(`/join?step=${step}`);
+    await expect(page).toHaveURL(/\/join\?$/);
+  }
+});
+
+test("/members shows someone signed out what membership is, and the way to join", async ({ page }) => {
+  await page.goto("/members");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sortition USA membership");
+  await expect(page.getByRole("link", { name: "Sign me up" })).toHaveAttribute("href", "/join");
+  await expect(page.getByRole("link", { name: "Keep me posted" })).toHaveAttribute("href", "/subscribe");
 });
 
 test("the actions read as absent to someone signed out", async ({ request }) => {

@@ -7,6 +7,7 @@ import { GET as lastTokenRoute } from "../../src/pages/api/test/last-token";
 import { mockSquarespace } from "@sortitionusa/accounts/squarespace/mock";
 import { squarespaceFor, syncContact } from "@sortitionusa/accounts/squarespace/contacts";
 import { getUserByEmail, setUserProfile } from "@sortitionusa/accounts/db/users";
+import { magicLinkCapture, requestMagicLink } from "@sortitionusa/accounts/auth/magicLink";
 
 /**
  * The mailing list, against the mock Squarespace every deployment but
@@ -29,6 +30,11 @@ async function redeem(fields: Record<string, string>): Promise<void> {
   await requestMagicLinkRoute(
     fakeContext({ request: formRequest("/api/auth/magic-link", fields), tenant: GLOBAL }) as never,
   );
+  await redeemLast(fields);
+}
+
+/** Redeems the last link mailed to `fields.email` for `fields.purpose`. */
+async function redeemLast(fields: Record<string, string>): Promise<void> {
   const tokenRes = await lastTokenRoute(
     fakeContext({
       request: new Request(`${ORIGIN}/api/test/last-token?email=${fields.email}&purpose=${fields.purpose}`),
@@ -95,6 +101,31 @@ describe("the mailing list", () => {
     mockSquarespace.reset();
     await becomeMember("lost@example.com", "Lo", "St");
     expect(mockSquarespace.contacts()).toMatchObject([{ firstName: "Lo", lastName: "St" }]);
+  });
+
+  it("a login link /join mailed with news consents, and no other login does", async () => {
+    await redeem({ email: "joined@example.com", purpose: "signup" });
+    // The sign-in form's own links never carry it, even asked.
+    await redeem({ email: "joined@example.com", purpose: "login", acceptsMarketing: "true" });
+    expect(mockSquarespace.contacts()[0]!.primaryEmail.acceptsMarketing).toBe(false);
+
+    // As /join mails it, for an address nobody has proven, with news ticked.
+    await requestMagicLink(
+      env.DB,
+      env as never,
+      {
+        email: "joined@example.com",
+        purpose: "login",
+        chapterId: null,
+        returnSite: "website",
+        returnPath: "/join?step=welcome",
+        acceptsMarketing: true,
+        verifyUrlBase: `${ORIGIN}/api/auth/verify`,
+      },
+      { debugCapture: magicLinkCapture(env.DB, { ENABLE_DEV_TENANT_HEADER: "true" }, "login") },
+    );
+    await redeemLast({ email: "joined@example.com", purpose: "login" });
+    expect(mockSquarespace.contacts()[0]!.primaryEmail.acceptsMarketing).toBe(true);
   });
 
   it("logging in adds nobody", async () => {

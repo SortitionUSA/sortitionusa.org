@@ -8,8 +8,10 @@ import { GET as lastTokenRoute } from "../../src/pages/api/test/last-token";
 import { SSO_HINT_COOKIE } from "@sortitionusa/accounts/auth/alignment";
 import { SESSION_COOKIE_NAME } from "@sortitionusa/accounts/auth/session";
 import { getUserByEmail } from "@sortitionusa/accounts/db/users";
-import { getUserRoles } from "@sortitionusa/accounts/db/roles";
+import { getUserRoles, revokeRole } from "@sortitionusa/accounts/db/roles";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { createMembershipRequest } from "@sortitionusa/accounts/db/membership";
+import { finishJoin, getUnfinishedJoin, startJoin } from "@sortitionusa/accounts/db/joinProgress";
 
 /**
  * Authentication moved to the accounts host: a chapter's /login and /signup are
@@ -44,6 +46,29 @@ function formRequest(url: string, fields: Record<string, string>): Request {
     body: new URLSearchParams(fields),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
   });
+}
+
+/** Logs `email` in from the form, with `fields`, and confirms the link: where each answered. */
+async function logIn(email: string, fields: Record<string, string>) {
+  const sent = await requestMagicLinkRoute(
+    fakeContext({
+      request: formRequest("https://accounts.sortitionusa.org/api/auth/magic-link", {
+        email,
+        purpose: "login",
+        ...fields,
+      }),
+      tenant: GLOBAL,
+    }) as never,
+  );
+  const token = await lastToken(email, "login");
+  const verified = await verifyConfirmRoute(
+    fakeContext({
+      request: formRequest("https://accounts.sortitionusa.org/api/auth/verify", { token }),
+      tenant: GLOBAL,
+      cookies: createCookieJar(),
+    }) as never,
+  );
+  return { sent: sent.headers.get("location"), verified: verified.headers.get("location") };
 }
 
 describe("magic link auth flow", () => {
@@ -200,27 +225,7 @@ describe("magic link auth flow", () => {
     // Made by naming the address, as a grant does: nobody has shown they hold it yet.
     expect(user.email_verified).toBe(0);
 
-    const login = async (fields: Record<string, string>) => {
-      const sent = await requestMagicLinkRoute(
-        fakeContext({
-          request: formRequest("https://accounts.sortitionusa.org/api/auth/magic-link", {
-            email: user.email,
-            purpose: "login",
-            ...fields,
-          }),
-          tenant: GLOBAL,
-        }) as never,
-      );
-      const token = await lastToken(user.email, "login");
-      const verified = await verifyConfirmRoute(
-        fakeContext({
-          request: formRequest("https://accounts.sortitionusa.org/api/auth/verify", { token }),
-          tenant: GLOBAL,
-          cookies: createCookieJar(),
-        }) as never,
-      );
-      return { sent: sent.headers.get("location"), verified: verified.headers.get("location") };
-    };
+    const login = (fields: Record<string, string>) => logIn(user.email, fields);
 
     const website = await login({ site: "website", return: "/admin/members" });
     expect((await getUserByEmail(env.DB, user.email))!.email_verified).toBe(1);
@@ -244,6 +249,57 @@ describe("magic link auth flow", () => {
     expect((await login({ chapter: "no-such-chapter", return: "/events" })).verified).toBe("/");
     // With no site, it is a page here.
     expect((await login({ return: "/api/oidc/authorize?x=1" })).verified).toBe("/api/oidc/authorize?x=1");
+  });
+
+  it("a login for a chapter or the website while a join is unfinished carries on at /join's welcome", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "sf-resume", displayName: "SF Resume" });
+    const user = await seedUser(env.DB, "resumes@example.com");
+    await seedRole(env.DB, user.id, null, "member");
+    await createMembershipRequest(env.DB, user.id, chapter.id);
+    await startJoin(env.DB, user.id, chapter.id);
+
+    const login = async () =>
+      handoffTo((await logIn(user.email, { chapter: chapter.slug, return: "/events" })).verified);
+
+    const resumed = {
+      origin: "http://localhost:4322",
+      path: "/api/auth/sso",
+      return: "/join?chapter=sf-resume&step=welcome&pending=1",
+    };
+    expect(await login()).toEqual(resumed);
+    expect(handoffTo((await logIn(user.email, { site: "website", return: "/members" })).verified)).toEqual(
+      resumed,
+    );
+    // A sign-in for a page here finishes what it started: the wiki's, say.
+    expect((await logIn(user.email, { return: "/api/oidc/authorize?x=1" })).verified).toBe(
+      "/api/oidc/authorize?x=1",
+    );
+
+    // Answered or skipped, and approved since: back to where each login was for.
+    await finishJoin(env.DB, user.id);
+    await seedRole(env.DB, user.id, chapter.id, "member");
+    expect(await login()).toEqual({
+      origin: "https://sf-resume.sortitionusa.org",
+      path: "/api/auth/sso",
+      return: "/events",
+    });
+  });
+
+  it("an unfinished join outlives a chapter deleted since, as a national one", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "gone", displayName: "Gone" });
+    const user = await seedUser(env.DB, "outlives@example.com");
+    await seedRole(env.DB, user.id, null, "member");
+    await startJoin(env.DB, user.id, chapter.id);
+    await env.DB.prepare("DELETE FROM chapters WHERE id = ?").bind(chapter.id).run();
+    expect(await getUnfinishedJoin(env.DB, user.id)).toEqual({ chapterSlug: null, awaitingApproval: false });
+  });
+
+  it("an unfinished join resumes nothing once the membership is revoked", async () => {
+    const user = await seedUser(env.DB, "revoked-joiner@example.com");
+    await seedRole(env.DB, user.id, null, "member");
+    await startJoin(env.DB, user.id, null);
+    await revokeRole(env.DB, user.id, null, "member");
+    expect(await getUnfinishedJoin(env.DB, user.id)).toBeNull();
   });
 
   it("a signup naming a chapter that doesn't exist is refused, not made national", async () => {

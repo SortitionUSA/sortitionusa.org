@@ -57,7 +57,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       returnChapterId: purpose === "login" ? (activeChapter?.id ?? null) : null,
       returnSite: purpose === "login" && destination?.kind === "website" ? WEBSITE_SITE : null,
       returnPath: purpose === "login" ? returnPath : null,
-      acceptsMarketing: form.get("acceptsMarketing") === "true",
+      acceptsMarketing: purpose === "signup" && form.get("acceptsMarketing") === "true",
       chapterName: activeChapter?.display_name,
       // Built through locals.origins rather than from `url`: the request
       // that reaches this Worker can arrive as http:// even when the browser

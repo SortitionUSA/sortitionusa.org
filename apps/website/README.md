@@ -191,8 +191,8 @@ membership buttons once the header's script learns someone is signed in
      sent it, and then an address with no account becomes a member at once
      with the names typed, and is mailed a link that confirms the address by
      signing in and returns to the welcome. News waits for that link too: the
-     contact is made without consent, and the link carries the choice to the
-     welcome, which gives it. An address that already has an
+     contact is made without consent, the link carries the choice, and
+     following it gives it. An address that already has an
      account changes nothing, since whoever typed it may not own it, and is
      mailed a link to sign in and finish joining. A blocked address is sent
      nothing. All three are shown the same **Check your email** (`confirm`).
@@ -200,6 +200,12 @@ membership buttons once the header's script learns someone is signed in
    answered as the member signed in.
 3. **Next steps**: donating, a chapter if they're in none, an intro meeting, and
    the members' home.
+
+Until the questionnaire is answered or skipped, a first join is unfinished
+(`join_progress`, migration `0036`): a sign-in for a chapter or this site, and
+a visit to `/join` signed in, go on to the welcome (apps/chapters'
+docs/auth.md, "Signing up"), so leaving the page, or a link that expired
+before it was followed, doesn't end it.
 
 Welcome and next steps are a member's alone: anyone else is sent back to the
 form, so nobody gets past signing up without confirming their address.

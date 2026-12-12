@@ -32,7 +32,10 @@ export interface RequestMagicLinkInput {
    * Recorded on the token for the reason above.
    */
   returnPath?: string | null;
-  /** For a signup, whether the form asked to be sent news. */
+  /**
+   * Whether the form asked to be sent news: a sign-up's, or /join's for an address nobody has
+   * proven. Only following the link consents, so it is kept on the token, and the mail says so.
+   */
   acceptsMarketing?: boolean;
   chapterName?: string;
   verifyUrlBase: string; // e.g. https://accounts.sortitionusa.org/api/auth/verify
@@ -87,7 +90,7 @@ export async function requestMagicLink(
     input.returnChapterId ?? null,
     input.returnSite ?? null,
     input.returnPath ?? null,
-    input.purpose === "signup" && input.acceptsMarketing === true,
+    input.acceptsMarketing === true,
   );
 
   const link = `${input.verifyUrlBase}?token=${encodeURIComponent(rawToken)}`;
@@ -101,7 +104,7 @@ export async function requestMagicLink(
       link,
       purpose: input.purpose,
       chapterName: input.chapterName,
-      acceptsMarketing: input.purpose === "signup" && input.acceptsMarketing === true,
+      acceptsMarketing: input.acceptsMarketing === true,
     };
     await sendEmail(env.RESEND_API_KEY, {
       ...senderOf(env),
@@ -140,6 +143,8 @@ export type VerifyMagicLinkResult =
       returnChapterId: string | null;
       returnSite: MagicLinkTokenRow["return_site"];
       returnPath: string | null;
+      /** Whether the form that mailed the link asked to be sent news. */
+      acceptsMarketing: boolean;
     }
   | {
       outcome: "signed_up";
@@ -167,6 +172,7 @@ export async function verifyMagicLink(db: D1Database, rawToken: string): Promise
       returnChapterId: tokenRow.return_chapter_id,
       returnSite: tokenRow.return_site,
       returnPath: tokenRow.return_path,
+      acceptsMarketing: tokenRow.accepts_marketing === 1,
     };
   }
 

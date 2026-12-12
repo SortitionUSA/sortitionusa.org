@@ -6,6 +6,7 @@ import {
   chapterContext,
   cookiesOn,
   followSignInLink,
+  loginAs,
   originFor,
   signupAs,
   submitSignup,
@@ -68,9 +69,7 @@ test("joining Sortition USA alone ends on next steps, and a chapter can be joine
     "We’ve sent you a link to confirm your email address.",
   );
   await followSignInLink(page, "new-national-member@example.com");
-  // The link carried the news choice to the welcome, which consents for it and drops it.
   await expect(page).toHaveURL(/step=welcome/);
-  await expect(page).not.toHaveURL(/news=/);
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByRole("heading", { name: "Join a chapter" })).toBeVisible();
   await expect(page.getByText("You’re now signed in")).toBeVisible();
@@ -145,4 +144,36 @@ test("a new member answers the questionnaire once the address is confirmed", asy
   await expect(page).toHaveURL(/step=next/);
 
   await context.close();
+});
+
+test("a join left at the welcome carries on at each sign-in until the questionnaire is answered or skipped", async ({
+  browser,
+}) => {
+  const email = "leaves-early@example.com";
+  const welcome = `${WEBSITE_ORIGIN}/join?chapter=dc&step=welcome`;
+  const first = await chapterContext(browser, "dc");
+  const page = await first.newPage();
+  await submitSignup(page, email);
+  await followSignInLink(page, email);
+  await expect(page).toHaveURL(/step=welcome/);
+  // Signed in still, /join itself carries on, rather than sending a member on.
+  await page.goto(`${WEBSITE_ORIGIN}/join`);
+  await expect(page).toHaveURL(welcome);
+  await first.close();
+
+  // Signing in from the chapter, somewhere else: back to the welcome, not the chapter.
+  const second = await chapterContext(browser, "dc");
+  const again = await second.newPage();
+  await loginAs(again, email);
+  await expect(again).toHaveURL(welcome);
+  await again.getByRole("button", { name: "Skip" }).click();
+  await expect(again).toHaveURL(/step=next/);
+  await second.close();
+
+  // Skipped: the join is over, and a sign-in goes where it was for.
+  const third = await chapterContext(browser, "dc");
+  const after = await third.newPage();
+  await loginAs(after, email);
+  await expect(after).toHaveURL(`${originFor("dc")}/`);
+  await third.close();
 });

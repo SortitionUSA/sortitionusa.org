@@ -164,8 +164,19 @@ The optional questionnaire on `/join`'s second step, one row per account, each
 answer NULL when left blank, kept by `saveMemberSurvey`
 (`packages/accounts/src/db/memberSurveys.ts`). Only a member signed in answers
 it: someone who joins signed out reaches it through the link that confirms
-their address. `token_hash` and `token_expires_at` are from when they could
+their address, or any sign-in after while their join is unfinished
+(`join_progress`). `token_hash` and `token_expires_at` are from when they could
 answer before signing in; nothing sets them now.
+
+### `join_progress`
+
+A first sign-up on the main website's `/join` whose questionnaire isn't
+answered or skipped yet, one row per account (migration 0036), with the
+chapter it was for. `/join` makes it as it first makes the member
+(`startJoin`) and deletes it on the welcome's Submit or Skip (`finishJoin`);
+meanwhile a login for a chapter or the website carries on there
+([auth.md](auth.md#signing-up)), while the account is a national member. A
+member with no row has no join to resume.
 
 ### `chapter_photos`
 

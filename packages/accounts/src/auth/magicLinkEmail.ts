@@ -8,7 +8,7 @@ export interface MagicLinkEmailOptions {
   link: string;
   purpose: "login" | "signup";
   chapterName?: string;
-  /** A sign-up whose form asked for news: confirming subscribes, so the mail says so. */
+  /** A form that asked for news: confirming subscribes, so the mail says so. */
   acceptsMarketing?: boolean;
 }
 
@@ -18,9 +18,7 @@ export interface MagicLinkEmailOptions {
  * it agrees to.
  */
 function subscribeNote(opts: MagicLinkEmailOptions): string | null {
-  return opts.purpose === "signup" && opts.acceptsMarketing
-    ? "Confirming also signs you up for news from Sortition USA by email."
-    : null;
+  return opts.acceptsMarketing ? "Confirming also signs you up for news from Sortition USA by email." : null;
 }
 
 const EXPIRY_NOTE = "This link expires in 15 minutes and can only be used once.";

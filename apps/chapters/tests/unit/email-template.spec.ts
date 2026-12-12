@@ -67,6 +67,12 @@ describe("the magic-link email", () => {
     expect(text).toContain("15 minutes");
   });
 
+  it("says when following a login link also signs the address up for news, as /join's does", () => {
+    const note = "Confirming also signs you up for news from Sortition USA by email.";
+    expect(magicLinkEmailText({ link: LINK, purpose: "login", acceptsMarketing: true })).toContain(note);
+    expect(magicLinkEmailText({ link: LINK, purpose: "login" })).not.toContain(note);
+  });
+
   it("carries the chapter name into both halves", () => {
     const opts = { link: LINK, purpose: "signup" as const, chapterName: "DC Chapter" };
 

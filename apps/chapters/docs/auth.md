@@ -81,7 +81,9 @@ site, and `return_path` for the page on it.
 5. That POST establishes the session on the accounts host, stamps the hint, and
    mints a handoff to the chapter or website the flow started from, returning
    to its page — one hop, where alignment would have made the same round trip
-   a moment later. A sign-up is handed to the website's `/join` the same way.
+   a moment later. A sign-up is handed to the website's `/join` the same way,
+   and so is a login for a chapter or the website by a member whose join is
+   unfinished (below).
 
 A login can also start on the accounts host itself and need to come back to a
 page there: the wiki's sign-in request, below, sends a visitor who isn't
@@ -141,11 +143,24 @@ one.
 - **Signed out**, nobody has proven the address, so no session is made from
   it. An address with no account (`createUserIfNew`, one `INSERT`, so no read
   can race it) is made a member with the names typed and mailed a `login` link
-  back to the website's `/members`; until they follow it they are a member who
+  back to `/join`'s welcome; until they follow it they are a member who
   isn't signed in anywhere. An address that already has an account changes
   nothing and is mailed a `login` link back to `/join`, to finish joining
   signed in. A blocked address is sent nothing, as the sign-in form treats it.
   Turnstile checks a person sent the form.
+
+A first join is then **unfinished** (`join_progress`,
+`packages/accounts/src/db/joinProgress.ts`) until the welcome's questionnaire
+is answered or skipped. Verifying a login link for a chapter or the website
+checks for one: it sends the browser to that welcome instead of where the
+login was going, so a link that expired before it was followed loses nothing:
+the next sign-in carries on. A login for a page on the accounts host, such as
+the wiki's sign-in request, finishes what it started instead.
+
+News chosen signed out is kept on the link `/join` mails
+(`magic_link_tokens.accepts_marketing`, as a sign-up's is), and the email says
+so: only following that link, which only the inbox's owner can, consents. A
+later sign-in by another link gives no consent of its own.
 
 Becoming a member grants a national `member` (below) and, for the chapter
 carried along if it can still be joined

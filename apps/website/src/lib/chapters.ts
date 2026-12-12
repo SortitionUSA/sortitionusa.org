@@ -55,7 +55,10 @@ export interface Chapter {
   join: string | null;
   /** The chapter's own favicon, on its site, or null for none. */
   favicon: string | null;
-  /** How many Sortition USA members it has, as its page says; null for a members-only chapter. */
+  /**
+   * How many Sortition USA members it has; null for a members-only chapter. The chapters page
+   * also hides it below showsMembers' threshold.
+   */
   members: number | null;
 }
 

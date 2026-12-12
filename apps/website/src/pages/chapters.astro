@@ -4,6 +4,7 @@ import ChapterDirectory from "../components/ChapterDirectory.astro";
 import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { showsMembers } from "@sortitionusa/accounts/chapters/memberVisibility";
 import { listChapters } from "@sortitionusa/accounts/db/chapters";
 import { IMPORT_COLUMNS } from "@sortitionusa/accounts/chapters/csvImport";
 import Dialog from "@sortitionusa/astro/components/Dialog.astro";
@@ -24,7 +25,12 @@ import FlagDot from "../assets/dots/flag.svg";
 // waiting for this site's next deploy.
 export const prerender = false;
 
-const chapters = await getChapters(readLiveDatabase);
+// A chapter's member count shows once it has enough members, as its own page's roster does.
+const chapters = (await getChapters(readLiveDatabase)).map((chapter) =>
+  chapter.members !== null && !showsMembers(chapter.members, env.DEPLOYMENT)
+    ? { ...chapter, members: null }
+    : chapter,
+);
 
 // Whether the visitor is the global admin, from the session src/middleware.ts loads for this page.
 // Adding, importing and reactivating chapters are theirs alone, beside starting one; renaming and

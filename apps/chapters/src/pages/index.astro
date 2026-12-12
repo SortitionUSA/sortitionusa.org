@@ -8,7 +8,9 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Person from "@sortitionusa/astro/components/Person.astro";
 import { TOKENS } from "@sortitionusa/astro/skins/tokens";
 import { getUsersByIds } from "@sortitionusa/accounts/db/users";
-import { countChapterMembers } from "@sortitionusa/accounts/db/roles";
+import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
+import { showsMembers } from "@sortitionusa/accounts/chapters/memberVisibility";
+import { hiddenMembersPhrase, readRoster, rosterSize } from "../lib/chapters/roster";
 import { cochairUserIds, describeCochairs, othersPhrase } from "@sortitionusa/accounts/chapters/cochairs";
 import { DEFAULT_CHAPTER_LEVEL, getChapterLevel } from "@sortitionusa/accounts/chapters/levels";
 import {
@@ -30,9 +32,9 @@ const { tenant, roles, origins } = Astro.locals;
 if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 const { chapter } = tenant;
 
-const [cochairUsers, memberCount] = await Promise.all([
+const [cochairUsers, roster] = await Promise.all([
   getUsersByIds(env.DB, cochairUserIds(chapter)),
-  countChapterMembers(env.DB, chapter.id),
+  readRoster(env.DB, roles, chapter.id),
 ]);
 
 const level = getChapterLevel(chapter.chapter_level);
@@ -48,6 +50,11 @@ const joinable = chapter.accepting_members === 1 && !belongs;
 const sponsor = sponsorHref(origins.website(), chapter);
 // Asked as the header asks it before offering the Members page.
 const seesMembers = can(roles, "chapter.roster.view", { chapterId: chapter.id });
+// The members, as a stack of their portraits (names only for screen readers), ending in one more
+// counting anyone not shown, "+3"; shown once the chapter has enough of them (showsMembers).
+const membersShown = rosterSize(roster) > 0 && showsMembers(rosterSize(roster), env.DEPLOYMENT);
+const hiddenPhrase = hiddenMembersPhrase(roster, "stack");
+const spokenHiddenPhrase = hiddenMembersPhrase(roster, "list");
 
 // Google's frame can't be transparent, so it takes the ground of the band it sits in.
 const agendaUrl = chapter.google_calendar_id
@@ -95,23 +102,36 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
       )
     }
     {
-      cochairCount > 0 && (
-        <p>
-          <strong>{cochairCount === 1 ? "Chair" : "Co-chairs"}:</strong>{" "}
-          {cochairs.named.map(({ name, photo }, index) => (
-            <>
-              {index > 0 && ", "}
-              <Person name={name} photo={photo} label={name} size="small" />
-            </>
-          ))}
-          {cochairs.others > 0 && ` ${othersPhrase(cochairs.others)}`}
-        </p>
+      (cochairCount > 0 || membersShown) && (
+        <dl class="chapter-facts">
+          {cochairCount > 0 && (
+            <Fragment>
+              <dt>{cochairCount === 1 ? "Chair" : "Co-chairs"}:</dt>
+              <dd>
+                {cochairs.named.map(({ name, photo }, index) => (
+                  <>
+                    {index > 0 && ", "}
+                    <Person name={name} photo={photo} label={name} size="small" />
+                  </>
+                ))}
+                {cochairs.others > 0 && ` ${othersPhrase(cochairs.others)}`}
+              </dd>
+            </Fragment>
+          )}
+          {membersShown && (
+            <Fragment>
+              <dt>Sortition USA {seesMembers ? <Link href="/members">members</Link> : "members"}:</dt>
+              <dd>
+                <PortraitStack
+                  people={roster.shown}
+                  more={hiddenPhrase ? { text: hiddenPhrase, label: spokenHiddenPhrase } : null}
+                />
+              </dd>
+            </Fragment>
+          )}
+        </dl>
       )
     }
-    <p>
-      <strong>Sortition USA members:</strong>{" "}
-      {seesMembers ? <Link href="/members">{memberCount}</Link> : memberCount}
-    </p>
     {chapter.description && <p class="chapter-text">{chapter.description}</p>}
   </Band>
 
@@ -178,6 +198,22 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
 </ChapterLayout>
 
 <style>
+  /* The labels end at one edge, whatever their length, and what each names starts after it. */
+  .chapter-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin: 0 0 var(--space-4);
+  }
+  .chapter-facts dt {
+    font-weight: var(--heading-weight);
+    text-align: end;
+  }
+  .chapter-facts dd {
+    margin: 0;
+  }
+
   .chapter-intro {
     display: flex;
     flex-wrap: wrap;

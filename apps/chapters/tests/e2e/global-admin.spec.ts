@@ -443,7 +443,7 @@ test("deleting a chapter from its settings takes its whole address", async ({ br
 
   await page.fill("#address", new URL(originFor("shortlived")).host);
   await page.getByRole("button", { name: "Delete chapter" }).click();
-  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/chapters`);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters`);
 
   await context.close();
 });

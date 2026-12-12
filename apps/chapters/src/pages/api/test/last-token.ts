@@ -3,7 +3,8 @@ import type { APIRoute } from "astro";
 
 /**
  * Test/dev-only. Only responds (never 404s) when ENABLE_TEST_HOOKS is
- * set, which never happens in a real deployment — see src/middleware.ts and
+ * set, which never happens in a real deployment — see docs/auth.md,
+ * "Development and test hooks", tests/unit/dev-flags.spec.ts, and
  * packages/accounts' auth/magicLink.ts's debugCapture hook.
  */
 export const GET: APIRoute = async ({ url }) => {

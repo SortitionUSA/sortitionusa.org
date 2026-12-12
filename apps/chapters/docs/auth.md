@@ -474,8 +474,8 @@ has no nonce support in any case — its built-in CSP emits build-time hashes in
 a `<meta>` tag, which can't cover markup that varies per request.)
 
 The one concession is `style-src-attr 'unsafe-inline'`: pages use `style="..."`
-attributes, and no nonce or hash can cover a style _attribute_. It's scoped to attributes, so `style-src` still refuses
-inline `<style>` elements. Style injection without script injection is a
+attributes, and no nonce or hash can cover a style _attribute_. It's scoped to
+attributes, so `style-src` still refuses inline `<style>` elements. Style injection without script injection is a
 defacement risk, not code execution. `astro dev` alone also admits inline
 `<style>`, because Vite serves stylesheets that way; no build carries it.
 

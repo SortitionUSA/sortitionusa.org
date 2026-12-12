@@ -18,8 +18,8 @@
  * tag, which can't cover a script whose contents vary per request.
  *
  * `style-src-attr 'unsafe-inline'` is the one concession: the pages use
- * `style="..."` attributes, and no nonce or hash can cover a style *attribute*. It's scoped to attributes so
- * `style-src` still refuses inline `<style>` elements, and style injection
+ * `style="..."` attributes, and no nonce or hash can cover a style
+ * *attribute*. It's scoped to attributes so `style-src` still refuses inline `<style>` elements, and style injection
  * without script injection is a defacement/exfil-by-CSS risk, not code
  * execution — the directive that matters for XSS is script-src.
  *

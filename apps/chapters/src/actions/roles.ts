@@ -82,10 +82,6 @@ export const setPositions = defineChapterAction(["chapter.roles.grant", "chapter
       .sort((a, b) => Number(a.position === "chair") - Number(b.position === "chair"));
 
     for (const { userId, position } of changes) {
-      // A coordinator keeps the role they were given before it was retired, but nobody new gets it.
-      if (position === "coordinator") {
-        throw new ActionError({ code: "BAD_REQUEST", message: "Nobody can be made a coordinator now." });
-      }
       if (position === "chair" || cochairUserIds(chapter).includes(userId)) {
         requireChapterCapability(context, "chapter.cochairs.assign");
       }

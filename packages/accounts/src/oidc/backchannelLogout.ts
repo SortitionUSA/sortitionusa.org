@@ -7,7 +7,7 @@ import {
   removeFromChapterStatements,
   revokeRole,
   setPositionStatements,
-  type AssignablePosition,
+  type ChapterPosition,
 } from "../db/roles";
 import { getChapterById } from "../db/chapters";
 import { getUserById } from "../db/users";
@@ -86,7 +86,7 @@ export async function removeFromChapterEndingSessions(
  */
 export async function setPositionEndingSessions(
   scope: LogoutScope,
-  change: { userId: string; chapterId: string; position: AssignablePosition; grantedBy: string },
+  change: { userId: string; chapterId: string; position: ChapterPosition; grantedBy: string },
 ): Promise<{ raised: boolean } | null> {
   const db = scope.env.DB;
   const [user, chapter] = await Promise.all([

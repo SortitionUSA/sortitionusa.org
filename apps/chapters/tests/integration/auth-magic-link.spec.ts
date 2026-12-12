@@ -198,13 +198,13 @@ describe("magic link auth flow", () => {
 
     const login = (fields: Record<string, string>) => logIn(user.email, fields);
 
-    const website = await login({ site: "website", return: "/admin/members" });
+    const website = await login({ site: "website", return: "/admin/people" });
     expect((await getUserByEmail(env.DB, user.email))!.email_verified).toBe(1);
-    expect(website.sent).toBe("/login?sent=1&site=website&return=%2Fadmin%2Fmembers");
+    expect(website.sent).toBe("/login?sent=1&site=website&return=%2Fadmin%2Fpeople");
     expect(handoffTo(website.verified)).toEqual({
       origin: "http://localhost:4322",
       path: "/api/auth/sso",
-      return: "/admin/members",
+      return: "/admin/people",
     });
 
     const onChapter = await login({ chapter: chapter.slug, return: "/events" });

@@ -39,8 +39,6 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `links`                       | JSON list of links to follow it, each public or members-only                             |
 | `status`                      | `active` \| `removed` — removal is soft                                                  |
 
-`goal` and `group_photo_key` are unused: nothing reads or writes them.
-
 `display_name` can be changed after creation, by whoever holds
 `chapter.name.edit` (a chapter's admins, and every global admin); `slug`
 cannot. The slug is where the site lives rather than what it is called: the
@@ -166,8 +164,7 @@ answer NULL when left blank, kept by `saveMemberSurvey`
 (`packages/accounts/src/db/memberSurveys.ts`). Only a member signed in answers
 it: someone who joins signed out reaches it through the link that confirms
 their address, or any sign-in after while their join is unfinished
-(`join_progress`). `token_hash` and `token_expires_at` are unused: nothing sets
-them.
+(`join_progress`).
 
 ### `join_progress`
 
@@ -192,7 +189,7 @@ the chapter's. `addChapterPhoto` refuses one past 200.
 
 SQLite doesn't dedupe NULLs in a plain `UNIQUE` index, so global and
 chapter-scoped grants get **two partial unique indexes** rather than one
-composite. Roles are `admin` / `coordinator` / `editor` / `member`; see
+composite. Roles are `admin` / `editor` / `member`; see
 [rbac.md](rbac.md) for what each can do. A global
 `member` is a national member, which every other grant, in a chapter or global
 admin, brings with it.

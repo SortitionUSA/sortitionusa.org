@@ -266,11 +266,11 @@ test("alignment asks before handing a chapter to a different account", async ({ 
 
   // A different person signs in on the accounts host.
   await page.goto(`${GLOBAL_ORIGIN}/login`);
-  await loginAs(page, "coordinator@example.com");
+  await loginAs(page, "editor@example.com");
 
   await page.goto(`${originFor("dc")}/settings`);
   await expect(page.locator("h1")).toHaveText("Confirm sign-in");
-  await expect(page.locator(".card")).toContainText("coordinator@example.com");
+  await expect(page.locator(".card")).toContainText("editor@example.com");
   // The prompt has no session to name here, and must not fall back to the
   // remembered browser's owner: on a shared machine that hands whoever is
   // holding it the address of the person who used it last. Mirrors the
@@ -283,7 +283,7 @@ test("alignment asks before handing a chapter to a different account", async ({ 
   await page.click('form[action="/api/auth/sso"] button[type="submit"]');
   expect(await cookieNames(context, "dc")).toContain(SESSION_COOKIE);
   await page.goto(`${originFor("dc")}/settings`);
-  await expect(page.locator("body")).toContainText("coordinator@example.com");
+  await expect(page.locator("body")).toContainText("editor@example.com");
 
   await context.close();
 });

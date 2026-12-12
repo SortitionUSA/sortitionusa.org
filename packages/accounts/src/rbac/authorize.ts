@@ -52,10 +52,9 @@ function holds(roles: UserRoleRow[], capability: Capability, scope: Scope): bool
  * who genuinely may proceed on either of two grounds is two separate checks,
  * written out, so the alternative is visible at the call site.
  *
- * A requirement is spread across roles, not matched by one: the capabilities
- * come from every grant the user holds on the chapter, so someone who is an
- * editor and a coordinator here satisfies a requirement neither role covers
- * alone.
+ * A requirement is met by the user's grants together, not by one of them:
+ * the capabilities are those of every grant that applies to the chapter, its
+ * own and any global one.
  *
  * Nobody is exempt, including the global admin: their grant carries every
  * chapter capability (see GLOBAL_ROLE_CAPABILITIES) and is scoped to no

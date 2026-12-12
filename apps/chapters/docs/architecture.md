@@ -81,9 +81,7 @@ edge:
      `src/pages/global/*` counterparts; `/join` and `/admin…` redirect to the
      main website; everything else (API routes, media, actions) passes through
      and branches on `locals.tenant` itself.
-   - `chapter` → old page paths redirect to the three pages
-     (`movedTo` in `src/lib/chapters/publicPages.ts`). Then **session
-     alignment**: if the accounts host has logged in or out since this chapter
+   - `chapter` → **session alignment**: if the accounts host has logged in or out since this chapter
      last checked, the request is bounced there and back (see
      [auth.md](auth.md#crossing-subdomains-session-alignment)). Then a
      members-only chapter redirects anyone with no role there to `/login`.

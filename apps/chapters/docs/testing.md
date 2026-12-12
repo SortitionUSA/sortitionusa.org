@@ -64,7 +64,7 @@ deployment has.
 `tests/e2e/seed.sql` truncates and reseeds a fixed world: chapters `dc`
 (public, open), `nyc` (members-only, closed to sign-ups), `sf` (public,
 approval required), and users `admin@example.com`, `global@example.com`,
-`coordinator@example.com`, `member-nyc@example.com`.
+`editor@example.com`, `member-nyc@example.com`.
 
 ### Every tenant has a real hostname, over https
 

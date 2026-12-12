@@ -158,12 +158,12 @@ describe("what revoking would take away", () => {
     const other = await seedUser(env.DB, "held-other@example.com");
     await seedRole(env.DB, user.id, solo.id, "admin");
     await seedRole(env.DB, user.id, shared.id, "admin");
-    await seedRole(env.DB, user.id, shared.id, "coordinator");
+    await seedRole(env.DB, user.id, shared.id, "editor");
     await seedRole(env.DB, other.id, shared.id, "admin");
 
     expect(await listChapterGrantsHeld(env.DB, user.id)).toEqual([
       { chapter_name: "Shared", role: "admin", sole_admin: 0 },
-      { chapter_name: "Shared", role: "coordinator", sole_admin: 0 },
+      { chapter_name: "Shared", role: "editor", sole_admin: 0 },
       { chapter_name: "Solo", role: "admin", sole_admin: 1 },
     ]);
   });

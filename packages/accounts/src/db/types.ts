@@ -163,7 +163,7 @@ export interface MagicLinkTokenRow {
   created_at: string;
 }
 
-export type Role = "admin" | "coordinator" | "editor" | "member";
+export type Role = "admin" | "editor" | "member";
 
 export interface UserRoleRow {
   id: string;

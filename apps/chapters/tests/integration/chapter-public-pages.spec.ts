@@ -161,22 +161,4 @@ describe("a public chapter", () => {
       expect(reached, path).toBe(true);
     }
   });
-
-  it("sends the pages folded into these three to where they went", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "moved", displayName: "Moved" });
-    const host = `${chapter.slug}.sortitionusa.org`;
-
-    for (const [from, to] of [
-      ["/about", "/"],
-      ["/events/", "/"],
-      ["/admin", "/settings"],
-      ["/admin/design", "/settings"],
-      ["/admin/roles", "/members"],
-    ] as const) {
-      const { status, location, reached } = await get(host, from);
-      expect(status, from).toBe(301);
-      expect(location, from).toBe(to);
-      expect(reached, from).toBe(false);
-    }
-  });
 });

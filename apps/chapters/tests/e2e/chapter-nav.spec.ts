@@ -28,25 +28,6 @@ test("the header says whose site it is, and offers each reader the pages they ca
   await context.close();
 });
 
-test("the pages folded into these three lead to where they went", async ({ browser }) => {
-  const context = await chapterContext(browser, "dc");
-  const page = await context.newPage();
-  await loginAs(page, "admin@example.com");
-
-  for (const [from, to] of [
-    ["/about", "/"],
-    ["/admin", "/settings"],
-    ["/admin/design", "/settings"],
-    ["/admin/roles", "/members"],
-  ] as const) {
-    const response = await page.goto(from);
-    expect(response!.status(), from).toBe(200);
-    expect(new URL(page.url()).pathname, from).toBe(to);
-  }
-
-  await context.close();
-});
-
 /*
  * Both month tests below drive the server-rendered month grid, which no page
  * shows now: a chapter's calendar is an embedded Google Calendar, and

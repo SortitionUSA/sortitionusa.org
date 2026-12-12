@@ -12,6 +12,7 @@ import { revokeRole } from "@sortitionusa/accounts/db/roles";
 import { hashToken } from "@sortitionusa/accounts/auth/tokens";
 import { createMembershipRequest } from "@sortitionusa/accounts/db/membership";
 import { finishJoin, getUnfinishedJoin, startJoin } from "@sortitionusa/accounts/db/joinProgress";
+import { revokeMembership } from "@sortitionusa/accounts/accounts/revoke";
 
 /**
  * Authentication moved to the accounts host: a chapter's /login and /signup are
@@ -270,6 +271,17 @@ describe("magic link auth flow", () => {
     await startJoin(env.DB, user.id, null);
     await revokeRole(env.DB, user.id, null, "member");
     expect(await getUnfinishedJoin(env.DB, user.id)).toBeNull();
+  });
+
+  it("revoking a membership ends its unfinished join, so lifting the block resumes nothing", async () => {
+    const admin = await seedUser(env.DB, "revoking-admin@example.com");
+    const user = await seedUser(env.DB, "revoked-mid-join@example.com");
+    await seedRole(env.DB, user.id, null, "member");
+    await startJoin(env.DB, user.id, null);
+
+    await revokeMembership(env.DB, user.id, admin.id);
+    const left = await env.DB.prepare("SELECT 1 FROM join_progress WHERE user_id = ?").bind(user.id).first();
+    expect(left).toBeNull();
   });
 
   it("a chapter host issues no links of its own", async () => {

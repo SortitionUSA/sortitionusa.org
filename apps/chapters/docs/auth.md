@@ -649,7 +649,8 @@ address with any `+tag` removed and `googlemail.com` read as `gmail.com`
 inbox — are blocked together, and every account already sharing that key is
 revoked with it. For each, in one batch: the national grant and every
 chapter grant, any request still pending (an approval would grant a chapter
-role, and with it the membership), and every session here. Each account's
+role, and with it the membership), any join left unfinished (`join_progress`),
+and every session here. Each account's
 wiki sessions end too, by back-channel logout (above).
 
 The block is enforced where each way in is: `requestMagicLink` mails a blocked

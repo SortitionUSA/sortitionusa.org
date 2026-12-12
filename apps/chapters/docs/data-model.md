@@ -173,7 +173,8 @@ answer before signing in; nothing sets them now.
 A first sign-up on the main website's `/join` whose questionnaire isn't
 answered or skipped yet, one row per account (migration 0036), with the
 chapter it was for. `/join` makes it as it first makes the member
-(`startJoin`) and deletes it on the welcome's Submit or Skip (`finishJoin`);
+(`startJoin`) and deletes it on the welcome's Submit or Skip (`finishJoin`),
+or when the membership is revoked;
 meanwhile a login for a chapter or the website carries on there
 ([auth.md](auth.md#signing-up)), while the account is a national member. A
 member with no row has no join to resume.

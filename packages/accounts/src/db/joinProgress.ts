@@ -45,6 +45,11 @@ export async function getUnfinishedJoin(db: D1Database, userId: string): Promise
   return row && { chapterSlug: row.chapter_slug, awaitingApproval: row.awaiting_approval === 1 };
 }
 
+/** Ends a join: its questionnaire answered or skipped, or the membership revoked (../accounts/revoke.ts). */
+export function finishJoinStatement(db: D1Database, userId: string): D1PreparedStatement {
+  return db.prepare("DELETE FROM join_progress WHERE user_id = ?").bind(userId);
+}
+
 export async function finishJoin(db: D1Database, userId: string): Promise<void> {
-  await db.prepare("DELETE FROM join_progress WHERE user_id = ?").bind(userId).run();
+  await finishJoinStatement(db, userId).run();
 }

@@ -4,30 +4,37 @@ import LecturingDot from "../../assets/dots/lecturing.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
-// The member resources from the Squarespace site's /general-2-2 and /member-welcome, sorted by
-// what they're for; the global admin's /admin/resources lists them too.
-import sections from "../../data/resources.json";
+import { env } from "cloudflare:workers";
+import { listResources, sectionsOf } from "../../lib/resources";
+import { getSocials } from "../../lib/socials";
+
+// On request, so what the global admin saves on /admin/resources shows at once.
+export const prerender = false;
+
+// The footer's channels beside them, rather than after.
+const [resources, socials] = await Promise.all([listResources(env.DB), getSocials(false)]);
+const sections = sectionsOf(resources);
 ---
 
-<Base title="Resources | Sortition USA" bands>
+<Base title="Resources | Sortition USA" bands socials={socials}>
   <Band>
     <Heading level={1}>Resources</Heading>
     <p>Materials for members and volunteers, on Google Drive.</p>
   </Band>
 
   {
-    sections.map(({ title, resources }) => (
+    sections.map(({ title, resources }, index) => (
       <Band class="prose">
-        {title === "Persuasion" && (
+        {index === 0 && (
           <div class="lotty-aside">
             <LecturingDot />
           </div>
         )}
         <Heading level={2}>{title}</Heading>
         <ul>
-          {resources.map(({ title, href }) => (
+          {resources.map(({ title, url }) => (
             <li>
-              <Link href={href}>{title}</Link>
+              <Link href={url}>{title}</Link>
             </li>
           ))}
         </ul>

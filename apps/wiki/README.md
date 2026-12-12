@@ -137,7 +137,12 @@ themselves draw from — the skin in `packages/skins`, and the menu, footer, dot
 colors, HTML escaping and skin rendering in `packages/astro`
 (`src/organization/menu.ts`, `src/organization/footer.ts`,
 `src/components/portrait.ts`, `src/html.ts`, `src/skins/files.ts`,
-`src/skins/default.ts`). The Dockerfile runs it, and
+`src/skins/default.ts`), and the footer's channels from the shared D1
+database, which the global admin edits on the main website's `/admin/socials`:
+`scripts/export-socials.mjs` writes them to `organization-socials.json`
+(gitignored) before every build of the image — the deploy's from its
+environment's database, `npm run dev`'s and the smoke test's from the local
+one — so an edit reaches the wiki at its next deploy. The Dockerfile runs it, and
 `container/LocalSettings.php` puts what it writes in every page, sign-in pages
 included:
 
@@ -182,7 +187,10 @@ the same paths, and `wiki-deploy-production.yml` production on every push to
 the image on the runner, pushes it to Cloudflare's registry and rolls the
 container out. The wiki isn't part of `deploy-staging.yml` or
 `deploy-production.yml`, which order the projects that read the shared D1
-database behind its migrations; the wiki reads none of it.
+database behind its migrations. The wiki reads one table of it,
+`organization_socials`, before it builds the image
+(`scripts/export-socials.mjs`), so a migration that changes that table has to
+reach an environment before the wiki's next deploy there.
 
 ## Backups
 
@@ -217,7 +225,8 @@ Once per environment, staging or production, before its first deploy.
 2. **A token that can deploy containers.** The `CLOUDFLARE_API_TOKEN` the
    workflow uses (on the GitHub Environment `wiki-staging`, or at repository
    level) needs Workers Scripts:Edit, Workers Routes:Edit on the zone,
-   Containers:Edit, and Workers R2 Storage:Edit for the backups, beside the
+   Containers:Edit, Workers R2 Storage:Edit for the backups, and D1:Read for
+   the footer's channels (`scripts/export-socials.mjs`), beside the
    account's `CLOUDFLARE_ACCOUNT_ID` variable.
 3. **DNS.** A proxied record for the wiki's host (`wiki.sortitionusa.dev`,
    `wiki.sortitionusa.org`). The route in `wrangler.jsonc` catches it before

@@ -95,7 +95,7 @@ const readers: Record<string, () => Promise<Latest | undefined>> = {
   Substack: substack,
 };
 
-/** Each channel's latest post, by its label in social.json; a channel that can't be read is missing. */
+/** Each channel's latest post, by its label (organization/socials.ts); a channel that can't be read is missing. */
 export async function latestPosts(): Promise<Map<string, Latest>> {
   const entries = await Promise.all(
     Object.entries(readers).map(async ([label, reader]) => {

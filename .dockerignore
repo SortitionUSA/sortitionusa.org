@@ -4,6 +4,7 @@
 *
 !apps/wiki/container/
 !apps/wiki/scripts/site-skin.mjs
+!apps/wiki/organization-socials.json
 !packages/skins/*/*.json
 !packages/skins/*.json
 !packages/astro/package.json

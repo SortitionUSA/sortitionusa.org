@@ -1,49 +1,115 @@
 ---
+import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
-import Table from "@sortitionusa/astro/components/Table.astro";
-import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
-import social from "@sortitionusa/astro/organization/social.json";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { MAX_LINK_URL_LENGTH } from "@sortitionusa/accounts/chapters/links";
+import { MAX_SOCIAL_ABOUT_LENGTH, MAX_SOCIAL_ACTION_LENGTH, getSocials, socialRows } from "../../lib/socials";
 
 export const prerender = false;
 
-// Sortition USA's channels, as the footer of every site and the subscribe page show them. They are
-// data in packages/astro, shared by the sites' builds, so this page lists them and a change is an
-// edit there.
-const refused = refuseUnless(Astro, isGlobalAdmin);
+// Sortition USA's channels elsewhere: every page's footer lists them, on the main website and
+// the wiki, and the subscribe page with what each one is. Which channels there can be is code
+// (packages/astro's organization/socials.ts, which has each one's icon); where each one is, here.
+const refused = refuseUnless(Astro, (roles) => can(roles, "global.socials.edit"));
 if (refused) return refused;
+
+const result = Astro.getActionResult(actions.globalAdmin.saveSocials);
+// Answered with a fresh load, so what's shown is what was saved (apps/chapters' CLAUDE.md, "A page
+// that handles an action must not render the locals snapshot").
+if (result && !result.error) return Astro.redirect("/admin/socials?saved=1", 303);
+const saved = Astro.url.searchParams.has("saved");
+
+const socials = await getSocials(false);
+const rows = socialRows(socials);
 ---
 
-<Admin title="Socials">
+<Admin title="Socials" socials={socials}>
   <Heading level={1}>Socials</Heading>
   <p>
-    The channels every site's footer and the <Link href="/subscribe">subscribe page</Link> list. To change one,
-    edit <code>packages/astro/src/organization/social.json</code>.
+    Where Sortition USA is elsewhere. The <Link href="/subscribe">subscribe page</Link> shows each one with what
+    it is as soon as it's saved; the footers of this site and the wiki list them from their next deploy. A channel
+    with no address isn't shown.
   </p>
-  <Table>
-    <thead>
-      <tr>
-        <th>Channel</th>
-        <th>Asks people to</th>
-        <th>About</th>
-      </tr>
-    </thead>
-    <tbody>
-      {
-        social.map((channel) => (
-          <tr>
-            <td>
-              <Link href={channel.href} external>
-                {channel.label}
-              </Link>
-            </td>
-            <td>{channel.action}</td>
-            <td>{channel.about}</td>
-          </tr>
-        ))
-      }
-    </tbody>
-  </Table>
+
+  {result?.error && <FormError>{result.error.message}</FormError>}
+  {saved && <p role="status">Saved.</p>}
+
+  <form method="POST" action={actions.globalAdmin.saveSocials} class="socials">
+    {
+      rows.map(({ kind, label, href, action, about }) => (
+        <Card>
+          <fieldset>
+            <legend>
+              <Heading level={2}>{label}</Heading>
+            </legend>
+            <input type="hidden" name="kind" value={kind} />
+            <FieldRow>
+              <Field label="Address" for={`href-${kind}`}>
+                <TextInput
+                  id={`href-${kind}`}
+                  name="href"
+                  type="url"
+                  value={href}
+                  maxlength={MAX_LINK_URL_LENGTH}
+                  placeholder="https://"
+                />
+              </Field>
+              <Field label="Button" for={`action-${kind}`}>
+                <TextInput
+                  id={`action-${kind}`}
+                  name="action"
+                  value={action}
+                  maxlength={MAX_SOCIAL_ACTION_LENGTH}
+                  placeholder="Follow"
+                />
+              </Field>
+            </FieldRow>
+            <Field label="What it is" for={`about-${kind}`}>
+              <TextArea
+                id={`about-${kind}`}
+                name="about"
+                value={about}
+                rows={2}
+                maxlength={MAX_SOCIAL_ABOUT_LENGTH}
+              />
+            </Field>
+          </fieldset>
+        </Card>
+      ))
+    }
+    <div>
+      <Button type="submit">Save socials</Button>
+    </div>
+  </form>
 </Admin>
+
+<style>
+  .socials {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    padding: 0;
+  }
+</style>

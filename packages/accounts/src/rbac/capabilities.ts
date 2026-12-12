@@ -55,6 +55,11 @@ export type Capability =
   // Writing what each team is for, as members see it when offering to help on
   // /account. Which teams there are is the schema's (migration 0032), not this.
   | "global.teams.describe"
+  // -- The organization's channels and resources -------------------------------
+  // Where Sortition USA is elsewhere, as every site's footer and the subscribe
+  // page list it, and the links on the members' resources page (migration 0033).
+  | "global.socials.edit"
+  | "global.resources.edit"
   // -- The wiki (apps/wiki) ---------------------------------------------------
   // Asked when the wiki logs someone in through chapters (../oidc), and
   // carried to it as the groups that person gets there. Editing the wiki's
@@ -316,6 +321,12 @@ const MEMBER_ADMINISTRATION = [
 /** What each volunteer team says it is for, on /account. */
 const TEAM_DESCRIPTIONS = ["global.teams.describe"] as const satisfies readonly Capability[];
 
+/** What the organization says of itself elsewhere, and links its members to. */
+const ORGANIZATION_LINKS = [
+  "global.socials.edit",
+  "global.resources.edit",
+] as const satisfies readonly Capability[];
+
 /** Reading national members' addresses; see ADDRESS_DISCLOSURE for why it stands apart. */
 const MEMBER_ADDRESS_DISCLOSURE = ["global.members.emails.view"] as const satisfies readonly Capability[];
 
@@ -353,6 +364,7 @@ const GLOBAL_ROLES = {
     ...MEMBER_ADMINISTRATION,
     ...MEMBER_ADDRESS_DISCLOSURE,
     ...TEAM_DESCRIPTIONS,
+    ...ORGANIZATION_LINKS,
     ...WIKI_EDITING,
     ...WIKI_ADMINISTRATION,
     ...ALL_CHAPTER_CAPABILITIES,

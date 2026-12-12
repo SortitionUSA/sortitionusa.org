@@ -8,7 +8,9 @@
 //
 // A script outside Vite can't import packages/astro's skins/index.ts, which
 // globs the skins with import.meta.glob, so this reads their JSON itself and
-// imports only the modules that have no imports of their own.
+// imports only the modules that have no imports of their own. The footer's
+// channels are the database's, which scripts/export-socials.mjs writes to
+// organization-socials.json before the image is built.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -24,6 +26,7 @@ import {
 import { dotRef } from "../../../packages/astro/src/components/portrait.ts";
 import { escapeHtml } from "../../../packages/astro/src/html.ts";
 import { organizationFooter } from "../../../packages/astro/src/organization/footer.ts";
+import { readSocials } from "../../../packages/astro/src/organization/socials.ts";
 import { websiteMenu } from "../../../packages/astro/src/organization/menu.ts";
 
 const out = process.argv[2];
@@ -147,7 +150,8 @@ const dot = (index) => refValue(skin, dotRef(index));
 
 // The website's Footer.astro, OrganizationFooter.astro and, for each account
 // elsewhere, Portrait.astro.
-const { about, donate, legal, socialLabel, social } = organizationFooter("");
+const socials = readSocials(JSON.parse(readFileSync(join(here, "../organization-socials.json"), "utf8")));
+const { about, donate, legal, socialLabel, social } = organizationFooter("", socials);
 const footer = h(
   "footer",
   { class: "susa-footer" },

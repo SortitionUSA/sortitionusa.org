@@ -8,7 +8,8 @@
  * can drift.
  *
  * `website` is the main website's origin, for a site that isn't it; on the
- * website itself its own pages are relative. Anything a site adds — a link
+ * website itself its own pages are relative. `socials` are the organization's
+ * channels, as the site read them (readSocials). Anything a site adds — a link
  * back to every chapter, say — goes in the slot, after the organization's.
  */
 import Footer from "./Footer.astro";
@@ -16,13 +17,15 @@ import Button from "../../components/Button.astro";
 import Link from "../../components/Link.astro";
 import Portrait from "../../components/Portrait.astro";
 import { organizationFooter } from "../../organization/footer";
+import type { Social } from "../../organization/socials";
 
 interface Props {
   website?: string;
+  socials: readonly Social[];
 }
 
-const { website = "" } = Astro.props;
-const { about, donate, legal, socialLabel, social } = organizationFooter(website);
+const { website = "", socials } = Astro.props;
+const { about, donate, legal, socialLabel, social } = organizationFooter(website, socials);
 ---
 
 <Footer>

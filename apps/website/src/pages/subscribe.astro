@@ -2,7 +2,6 @@
 import { env } from "cloudflare:workers";
 import Base from "../layouts/Base.astro";
 import Portrait from "@sortitionusa/astro/components/Portrait.astro";
-import social from "@sortitionusa/astro/organization/social.json";
 import SelfieDot from "../assets/dots/selfie.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
@@ -20,6 +19,7 @@ import { EMAIL_ADDRESS } from "../lib/emailAddress.mjs";
 import { formText } from "../lib/form";
 import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 import { ago, latestPosts } from "../lib/socialLatest";
+import { getSocials } from "../lib/socials";
 
 // On request, so each channel's latest post is current (src/lib/socialLatest.ts keeps each
 // channel's feed a day), and to take the newsletter form. Subscribing puts the address on the
@@ -51,10 +51,10 @@ if (Astro.request.method === "POST") {
   Astro.response.status = 400;
 }
 
-const latest = await latestPosts();
+const [latest, socials] = await Promise.all([latestPosts(), getSocials(false)]);
 ---
 
-<Base title="Subscribe | Sortition USA" bands>
+<Base title="Subscribe | Sortition USA" bands socials={socials}>
   <Band>
     <Heading level={1}>Subscribe</Heading>
 
@@ -101,36 +101,33 @@ const latest = await latestPosts();
       </div>
     </div>
     {
-      social
-        .filter((link) => link.href)
-        .map(({ label, href, action, about, icon }, index) => (
-          <article class="profile">
-            <Portrait index={index}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="currentColor" d={icon} />
-              </svg>
-            </Portrait>
-            <div>
-              <Heading level={3}>{label}</Heading>
-              <p>{about}</p>
-              {latest.has(label) && (
-                <p class="social-latest">
-                  Latest:{" "}
-                  <Link href={latest.get(label)!.href} external>
-                    {latest.get(label)!.title}
-                  </Link>
-                  ,{" "}
-                  <time datetime={latest.get(label)!.date.toISOString()}>{ago(latest.get(label)!.date)}</time>
-                </p>
-              )}
-              <p>
-                <Button href={href!} variant="secondary">
-                  {action} on {label.replace(" group", "")}
-                </Button>
+      socials.map(({ label, href, action, about, icon }, index) => (
+        <article class="profile">
+          <Portrait index={index}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d={icon} />
+            </svg>
+          </Portrait>
+          <div>
+            <Heading level={3}>{label}</Heading>
+            <p>{about}</p>
+            {latest.has(label) && (
+              <p class="social-latest">
+                Latest:{" "}
+                <Link href={latest.get(label)!.href} external>
+                  {latest.get(label)!.title}
+                </Link>
+                , <time datetime={latest.get(label)!.date.toISOString()}>{ago(latest.get(label)!.date)}</time>
               </p>
-            </div>
-          </article>
-        ))
+            )}
+            <p>
+              <Button href={href} variant="secondary">
+                {action} on {label.replace(" group", "")}
+              </Button>
+            </p>
+          </div>
+        </article>
+      ))
     }
   </Band>
 </Base>

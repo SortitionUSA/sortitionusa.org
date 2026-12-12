@@ -16,8 +16,9 @@
     "wrangler": "^4.169.1"
   },
   "scripts": {
-    "dev": "docker compose up --build",
-    "test:smoke": "scripts/smoke-test.sh",
+    "dev": "npm run socials && docker compose up --build",
+    "socials": "node scripts/export-socials.mjs",
+    "test:smoke": "npm run socials && scripts/smoke-test.sh",
     "lint": "prettier --check .",
     "lint:fix": "prettier --write .",
     "typecheck": "tsc --noEmit",

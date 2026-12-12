@@ -89,7 +89,15 @@ test("/chapters shows a chapter saved after the build", async ({ page }) => {
 // The account pages sign in on the accounts host, which this suite doesn't run: apps/chapters'
 // e2e suite runs both and signs in through them. Here, only that someone signed out is sent there,
 // and that the action routes behind them read as absent.
-for (const path of ["/admin", "/admin/roles", "/admin/members", "/admin/teams"]) {
+for (const path of [
+  "/admin",
+  "/admin/people",
+  "/admin/roles",
+  "/admin/teams",
+  "/admin/donations",
+  "/admin/socials",
+  "/admin/resources",
+]) {
   test(`${path} sends someone signed out to sign in`, async ({ request }) => {
     const response = await request.get(path, { headers: { accept: "text/html" }, maxRedirects: 0 });
     expect(response.status()).toBe(302);
@@ -99,6 +107,12 @@ for (const path of ["/admin", "/admin/roles", "/admin/members", "/admin/teams"])
     expect(location.searchParams.get("return")).toBe(path);
   });
 }
+
+test("/admin/members leads to the people page, search and all", async ({ request }) => {
+  const response = await request.get("/admin/members?q=ann", { maxRedirects: 0 });
+  expect(response.status()).toBe(301);
+  expect(response.headers().location).toBe("/admin/people?q=ann");
+});
 
 // Joining is for someone signed out too, and the members' home sends anyone who isn't a member to it.
 test("/join asks someone signed out to sign up", async ({ page }) => {

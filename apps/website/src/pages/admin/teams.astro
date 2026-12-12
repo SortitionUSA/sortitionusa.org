@@ -10,7 +10,8 @@ import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import { can } from "@sortitionusa/accounts/rbac/authorize";
-import { MAX_TEAM_DESCRIPTION_LENGTH, listTeams } from "@sortitionusa/accounts/db/teams";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import { MAX_TEAM_DESCRIPTION_LENGTH, countTeamVolunteers, listTeams } from "@sortitionusa/accounts/db/teams";
 
 export const prerender = false;
 
@@ -25,7 +26,13 @@ const result = Astro.getActionResult(actions.globalAdmin.describeTeam);
 if (result && !result.error) return Astro.redirect("/admin/teams?saved=1", 303);
 const saved = Astro.url.searchParams.has("saved");
 
-const teams = await listTeams(env.DB);
+const [teams, volunteers] = await Promise.all([listTeams(env.DB), countTeamVolunteers(env.DB)]);
+// Who they are is the people page's to show, to whoever may see it.
+const canListPeople = can(Astro.locals.roles, "global.members.view");
+const volunteerCount = (teamId: string) => {
+  const count = volunteers.get(teamId) ?? 0;
+  return `${count} ${count === 1 ? "volunteer" : "volunteers"}`;
+};
 ---
 
 <Admin title="Teams">
@@ -49,9 +56,18 @@ const teams = await listTeams(env.DB);
                 maxlength={MAX_TEAM_DESCRIPTION_LENGTH}
               />
             </Field>
-            <Button type="submit" variant="secondary">
-              Save
-            </Button>
+            <div class="team-footer">
+              <Button type="submit" variant="secondary">
+                Save
+              </Button>
+              {canListPeople ? (
+                <Link href={`/admin/people?team=${encodeURIComponent(team.id)}`}>
+                  {volunteerCount(team.id)}
+                </Link>
+              ) : (
+                <span>{volunteerCount(team.id)}</span>
+              )}
+            </div>
           </form>
         </Card>
       ))
@@ -72,6 +88,12 @@ const teams = await listTeams(env.DB);
     align-items: start;
     gap: var(--space-2);
   }
+  .team-footer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
   .team-form :global(.field-group) {
     align-self: stretch;
   }

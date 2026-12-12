@@ -146,6 +146,13 @@
     height: var(--control-icon-size);
   }
 
+  /* A checkbox large enough to see and hit, where browsers draw one about 13px square. */
+  input[type="checkbox"] {
+    flex: none;
+    width: var(--control-check-size);
+    height: var(--control-check-size);
+  }
+
   /* A row of buttons; centered, or at the end of the line for a form's, as a confirmation's
      Cancel and its action. */
   .actions {

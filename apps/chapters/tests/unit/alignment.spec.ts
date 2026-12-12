@@ -106,7 +106,7 @@ describe("return paths can't leave the host we resolved", () => {
   });
 
   it("still allows the paths the app actually redirects to", () => {
-    for (const path of ["/", "/admin", "/admin/design", "/location", "/signup/pending", "/a%20b"]) {
+    for (const path of ["/", "/admin", "/admin/design", "/location", "/members", "/a%20b"]) {
       expect(safeReturnPath(path), path).toBe(path);
     }
   });

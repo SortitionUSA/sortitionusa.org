@@ -6,6 +6,8 @@ import { WEBSITE_DESTINATION } from "@sortitionusa/accounts/auth/sso";
 import { withSecurityHeaders } from "@sortitionusa/accounts/http/securityHeaders";
 import { getUserRoles } from "@sortitionusa/accounts/db/roles";
 import { accountsOrigin, siblingCspSource } from "./accounts";
+import { TURNSTILE_ORIGIN } from "./turnstile";
+import { GOOGLE_CALENDAR_ORIGIN } from "./calendar";
 
 /**
  * Whether a request is one we can send to the accounts host and back without the visitor
@@ -66,8 +68,10 @@ export async function accountRequest(
     // The site's header asks the accounts host whether anyone is signed in, to pick its menu
     // (src/components/Header.astro), on /join as on every other page.
     connect: accountsOrigin(),
-    // The chapters page shows each chapter's favicon, which only its own site serves.
-    images: siblingCspSource(),
+    // Joining is checked by Turnstile (packages/accounts' http/securityHeaders.ts, `script`), and
+    // the members' home embeds the organization's Google calendar.
+    ...(path === "/join" && { script: TURNSTILE_ORIGIN, frame: TURNSTILE_ORIGIN }),
+    ...(path === "/members" && { frame: GOOGLE_CALENDAR_ORIGIN }),
   });
   // What someone signed in is shown is theirs alone.
   if (!response.headers.has("Cache-Control")) response.headers.set("Cache-Control", "private, no-store");

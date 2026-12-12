@@ -67,7 +67,7 @@ test("the accounts host and the global admin are covered too", async ({ browser 
     "/account",
     `${WEBSITE_ORIGIN}/admin`,
     `${WEBSITE_ORIGIN}/admin/roles`,
-    `${WEBSITE_ORIGIN}/admin/members`,
+    `${WEBSITE_ORIGIN}/admin/people`,
   ]) {
     await page.goto(url);
     expect(await cspViolations(page), url).toEqual([]);

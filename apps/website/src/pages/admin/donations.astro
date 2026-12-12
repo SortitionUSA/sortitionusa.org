@@ -1,0 +1,30 @@
+---
+import Admin from "../../layouts/Admin.astro";
+import { refuseUnless } from "../../lib/signedIn";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+
+export const prerender = false;
+
+// No gift passes through this site yet: the donation form (/donate) is a draft for Squarespace, and
+// giving moves to Stripe after that. Until then this page says where gifts are, and no more.
+const refused = refuseUnless(Astro, isGlobalAdmin);
+if (refused) return refused;
+---
+
+<Admin title="Donations">
+  <Heading level={1}>Donations</Heading>
+  <p>
+    Donations aren't recorded on this site yet. Once giving moves to Stripe, pledges and recurring gifts will
+    be listed here.
+  </p>
+  <ul>
+    <li>
+      <Link href="https://dashboard.stripe.com/" external>Stripe dashboard</Link>
+    </li>
+    <li>
+      <Link href="/donate">The donation form</Link>
+    </li>
+  </ul>
+</Admin>

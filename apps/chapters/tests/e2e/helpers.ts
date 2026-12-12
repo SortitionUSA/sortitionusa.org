@@ -152,26 +152,46 @@ export async function loginFromHere(page: Page, email: string): Promise<void> {
 }
 
 /**
- * Signs up and becomes a member: confirms the address, then fills in /join,
- * which is where confirming lands. Ends wherever joining sends the browser.
+ * Fills in the main website's /join from `from` — a chapter's /signup, or the accounts host's,
+ * both of which lead there — and sends it. Someone signed in joins as their account, so the
+ * address is left as it is for them.
  */
-export async function signupAs(page: Page, email: string, from = "/signup"): Promise<void> {
-  await confirmSignup(page, email, from);
-  await page.fill("#firstName", "Sam");
-  await page.fill("#lastName", "Signup");
-  await page.click('button[type="submit"]:not(.site-header *)');
+export async function submitSignup(
+  page: Page,
+  email: string,
+  from = "/signup",
+  { firstName = "Sam", lastName = "Signup", news = false } = {},
+): Promise<void> {
+  await page.goto(from);
+  await page.waitForURL(/\/join/);
+  await page.fill("#firstName", firstName);
+  await page.fill("#lastName", lastName);
+  if (!(await page.locator("#email").getAttribute("readonly"))) await page.fill("#email", email);
+  if (news) await page.check('input[name="news"]');
+  await page.check('input[name="mission"]');
+  await page.check('input[name="conduct"]');
+  await page.getByRole("button", { name: "Sign up" }).click();
 }
 
-/** Signs up as far as confirming the address, which lands on /join. */
-export async function confirmSignup(page: Page, email: string, from = "/signup"): Promise<void> {
-  await page.goto(from);
-  await page.fill("#email", email);
-  await page.click('button[type="submit"]:not(.site-header *)');
-  await page.waitForURL(/sent=1/);
-  const token = await fetchDebugToken(page.request, email, "signup");
+/** Follows the sign-in link /join mailed `email`, and lands wherever it returns to. */
+export async function followSignInLink(page: Page, email: string): Promise<void> {
+  const token = await fetchDebugToken(page.request, email, "login");
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
-  await page.waitForURL(/\/join/);
+}
+
+/**
+ * Joins as a new member, follows the emailed link that confirms the address, and skips the
+ * questionnaire, as a person would: ends on the website's next steps, signed in there, and signed
+ * in on any chapter as soon as it is opened (it aligns).
+ */
+export async function signupAs(page: Page, email: string, from = "/signup"): Promise<void> {
+  await submitSignup(page, email, from);
+  await page.waitForURL(/step=confirm/);
+  await followSignInLink(page, email);
+  await page.waitForURL(/step=welcome/);
+  await page.getByRole("button", { name: "Skip" }).click();
+  await page.waitForURL(/step=next/);
 }
 
 /**

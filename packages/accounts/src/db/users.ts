@@ -42,6 +42,20 @@ export async function findOrCreateUser(db: D1Database, email: string): Promise<U
   return created;
 }
 
+/**
+ * Makes an account for `email` if none has it, answering it, or null if one already did — even one
+ * made a moment ago by another request. For a caller that may act on an account only if it made it
+ * (the main website's /join, for someone signed out): one INSERT, so no read can race it.
+ */
+export async function createUserIfNew(db: D1Database, email: string): Promise<UserRow | null> {
+  const id = newId();
+  const inserted = await db
+    .prepare("INSERT INTO users (id, email) VALUES (?, ?) ON CONFLICT(email) DO NOTHING RETURNING id")
+    .bind(id, email.toLowerCase())
+    .first<{ id: string }>();
+  return inserted ? getUserById(db, id) : null;
+}
+
 export async function markUserLoggedIn(db: D1Database, userId: string): Promise<void> {
   await db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(userId).run();
 }
@@ -76,22 +90,22 @@ export async function setUserDisplayName(db: D1Database, userId: string, name: s
 
 /**
  * Everything /account edits, in one write. Scoped to one user id from the
- * session, as below. `showOnAbout` left out keeps what is stored: /join writes
- * the names too, and has no say on the About roster.
+ * session, as below. `showOnAbout` and `bio` left out keep what is stored:
+ * /join writes the names too, and has no say on either.
  */
 export async function setUserProfile(
   db: D1Database,
   userId: string,
-  profile: PersonName & { displayName: string; showOnAbout?: boolean },
+  profile: PersonName & { displayName: string; showOnAbout?: boolean; bio?: string },
 ): Promise<void> {
   const showOnAbout = profile.showOnAbout === undefined ? null : profile.showOnAbout ? 1 : 0;
   await db
     .prepare(
       `UPDATE users SET first_name = ?, last_name = ?, display_name = ?,
-              show_on_about = COALESCE(?, show_on_about)
+              show_on_about = COALESCE(?, show_on_about), bio = COALESCE(?, bio)
        WHERE id = ?`,
     )
-    .bind(profile.firstName, profile.lastName, profile.displayName, showOnAbout, userId)
+    .bind(profile.firstName, profile.lastName, profile.displayName, showOnAbout, profile.bio ?? null, userId)
     .run();
 }
 

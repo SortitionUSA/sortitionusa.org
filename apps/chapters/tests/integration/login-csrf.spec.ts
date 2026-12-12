@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { fakeContext, createCookieJar, type FakeCookieJar } from "../helpers/fakeContext";
-import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
+import { createMagicLinkToken } from "@sortitionusa/accounts/db/magicLinks";
 import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 import { handoffNonceCookieName } from "@sortitionusa/accounts/auth/handoffNonce";
 import { SESSION_COOKIE_NAME } from "@sortitionusa/accounts/auth/session";

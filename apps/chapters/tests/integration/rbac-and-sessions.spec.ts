@@ -99,6 +99,8 @@ describe("role grants persist to D1 and drive real capability checks", () => {
     expect(can(roles, "chapter.events.create", { chapterId: chapterA.id })).toBe(true);
     expect(can(roles, "chapter.content.edit", { chapterId: chapterA.id })).toBe(false);
     expect(can(roles, "chapter.content.edit", { chapterId: chapterB.id })).toBe(true);
+    // Each chapter answers by its own grant: B's editor role edits B's pages, not A's.
+    expect(can(roles, "chapter.design.view", { chapterId: chapterA.id })).toBe(false);
     expect(can(roles, "chapter.roles.grant", { chapterId: chapterB.id })).toBe(false);
   });
 });

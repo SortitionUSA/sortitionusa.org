@@ -10,17 +10,20 @@ import type { NavItem } from "../components/NavMenu.astro";
  *
  * Given `login` (the sign-in page on the chapters app's accounts host), the menu also offers a
  * Login link to signed-out visitors and a Members menu to signed-in ones, whose `show` the
- * caller swaps once it knows which a visitor is. The wiki doesn't pass it, so its copy of the menu
- * goes without both.
+ * caller swaps once it knows which a visitor is; `volunteer` is where its Volunteer item goes, the
+ * teams on someone's account page. The wiki doesn't pass them, so its copy of the menu goes
+ * without both.
  */
 export function websiteMenu({
   wiki,
   join,
   login,
+  volunteer = "/coming-soon",
 }: {
   wiki: string;
   join: string;
   login?: string;
+  volunteer?: string;
 }): NavItem[] {
   const pages: Record<string, string> = {
     Organization: "/about",
@@ -34,12 +37,10 @@ export function websiteMenu({
     Join: join,
     Invite: "/invite",
     Donate: "/donate",
-    Connect: "/members/connect",
-    Calendar: "/members/calendar",
+    Home: "/members",
     Resources: "/members/resources",
     Governance: "/members/governance",
-    // A placeholder until the volunteer sign-up moves here from Squarespace.
-    Volunteer: "/coming-soon",
+    Volunteer: volunteer,
   };
   const menu = (label: string, href: string, items: string[]): NavItem => ({
     label,
@@ -57,16 +58,8 @@ export function websiteMenu({
   if (!login) return site;
   return [
     ...site,
-    // Home is still to be designed, so it goes to the menu's page for now.
     {
-      ...menu("Members", "/coming-soon", [
-        "Home",
-        "Connect",
-        "Volunteer",
-        "Calendar",
-        "Resources",
-        "Governance",
-      ]),
+      ...menu("Members", "/members", ["Home", "Volunteer", "Resources", "Governance"]),
       show: "signed-in",
     },
     { label: "Login", href: login, show: "signed-out" },

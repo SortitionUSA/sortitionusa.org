@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedUser } from "../helpers/seed";
-import { createMagicLinkToken, consumeMagicLinkToken } from "../../src/lib/db/magicLinks";
+import { createMagicLinkToken, consumeMagicLinkToken } from "@sortitionusa/accounts/db/magicLinks";
 import { createSsoHandoffToken, consumeSsoHandoffToken } from "@sortitionusa/accounts/db/sso";
 import { createSessionRecord, getValidSession } from "@sortitionusa/accounts/db/sessions";
 

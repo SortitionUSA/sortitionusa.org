@@ -5,7 +5,7 @@ import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
 import AccountMenu from "@sortitionusa/astro/components/AccountMenu.astro";
 import { personOf } from "@sortitionusa/accounts/accounts/photos";
 import { DEFAULT_SKIN } from "@sortitionusa/astro/skins/tokens";
-import { can, hasChapterAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { can, hasChapterAdmin, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 import ChapterBrand from "./ChapterBrand.astro";
 
@@ -21,7 +21,7 @@ interface Props {
 }
 
 const { chapter } = Astro.props;
-const { roles, user } = Astro.locals;
+const { roles, user, origins } = Astro.locals;
 
 const pages = [
   ...(can(roles, "chapter.roster.view", { chapterId: chapter.id })
@@ -36,7 +36,11 @@ const pages = [
   {pages.length > 0 && <NavMenu label="Chapter" items={pages} direction="row" />}
   {
     user ? (
-      <AccountMenu account={{ email: user.email, person: personOf(user) }} accountHref="/account" />
+      <AccountMenu
+        account={{ email: user.email, person: personOf(user), globalAdmin: isGlobalAdmin(roles) }}
+        accountHref="/account"
+        adminHref={`${origins.website()}/admin`}
+      />
     ) : (
       <Link href="/login">Log in</Link>
     )

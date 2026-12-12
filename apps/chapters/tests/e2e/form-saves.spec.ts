@@ -185,20 +185,18 @@ test.skip("Events renders the event it just added and the one it just cancelled"
   await context.close();
 });
 
-test("Chapters renders the chapter it just added", async ({ browser }) => {
+test("adding a chapter answers that it was added", async ({ browser }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  await page.goto(`${WEBSITE_ORIGIN}/chapters`);
-  await page.getByRole("button", { name: "Add a chapter" }).click();
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
   await page.fill("#slug", "sacramento");
   await page.fill("#displayName", "Sacramento Chapter");
   await page.click('button[type="submit"]:has-text("Add")');
 
-  await expect(page.locator(".chapter-list").getByRole("link", { name: /Sacramento Chapter/ })).toHaveCount(
-    1,
-  );
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters?added=1`);
+  await expect(page.getByRole("status")).toContainText("Chapter added.");
 
   await context.close();
 });

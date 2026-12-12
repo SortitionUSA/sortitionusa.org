@@ -39,11 +39,15 @@ const SETUP_AND_SERVE = [
 // The main website on the bare test domain, as it is on the real one, so the handoff's nonce
 // cookie (Domain=sortitionusa.test) reaches it and its host-only session stays its own. It reads
 // and writes the same local database as chapters' Worker: the same binding, persisted to the same
-// place. Its build reads its own copy, for the pages it builds ahead.
+// place. Its build reads its own copy, for the pages it builds ahead, and is told where the
+// chapters are as its Worker is, since its pages link to them and its header asks the accounts
+// host who is signed in. The build's adapter copies wrangler.jsonc's vars over the environment
+// before Astro inlines them, unless CLOUDFLARE_INCLUDE_PROCESS_ENV lets the environment win.
+const TEST_CHAPTER_ORIGIN = "https://{slug}.sortitionusa.test:8787";
 const WEBSITE_SETUP_AND_SERVE = [
   "npm run db:migrate:local",
-  "npm run build",
-  "npx wrangler dev --port 8789 --local --local-protocol https --persist-to ../chapters/.wrangler/state --var ROOT_DOMAIN:sortitionusa.test --var CHAPTER_ORIGIN:https://{slug}.sortitionusa.test:8787",
+  `CLOUDFLARE_INCLUDE_PROCESS_ENV=true CHAPTER_ORIGIN=${TEST_CHAPTER_ORIGIN} npm run build`,
+  `npx wrangler dev --port 8789 --local --local-protocol https --persist-to ../chapters/.wrangler/state --var ENABLE_DEV_TENANT_HEADER:true --var ROOT_DOMAIN:sortitionusa.test --var CHAPTER_ORIGIN:${TEST_CHAPTER_ORIGIN}`,
 ].join(" && ");
 
 export default defineConfig({

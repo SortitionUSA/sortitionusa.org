@@ -250,9 +250,10 @@ export const MEMBER_PAGE_SIZE = 100;
  */
 export async function listNationalMembers(
   db: D1Database,
-  opts: { search: string; withEmails: boolean },
+  opts: { search: string; withEmails: boolean } & MemberFilters,
 ): Promise<{ members: NationalMember[]; more: boolean }> {
   const search = memberSearch(opts);
+  const filters = memberFilters(opts);
 
   // Every interpolated fragment is chosen from literals, never from input.
   // One row past the page, to know whether there is more without counting.
@@ -265,13 +266,95 @@ export async function listNationalMembers(
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
        ${LINKED_PERSON}
-       WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'member' ${search.sql}
+       WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'member' ${search.sql} ${filters.sql}
        ORDER BY user_roles.created_at DESC, user_roles.user_id
        LIMIT ?`,
     )
-    .bind(...search.binds, MEMBER_PAGE_SIZE + 1)
+    .bind(...search.binds, ...filters.binds, MEMBER_PAGE_SIZE + 1)
     .all<NationalMember>();
   return pageOf(results, MEMBER_PAGE_SIZE);
+}
+
+/**
+ * Each narrows the list to the members it names, and together they mean _and_: a role in a
+ * chapter is a role in that chapter. A chapter or team id that names nothing matches nobody.
+ */
+export interface MemberFilters {
+  role?: MemberRoleFilter | null;
+  chapterId?: string | null;
+  teamId?: string | null;
+}
+
+/** The `AND ...` narrowing a member list to `filters`, and its binds; the SQL is all literals. */
+function memberFilters(filters: MemberFilters): { sql: string; binds: string[] } {
+  const clauses: string[] = [];
+  const binds: string[] = [];
+  const inChapter = filters.chapterId ? " AND held.chapter_id = ?" : "";
+  if (filters.role === "global-admin") {
+    clauses.push(
+      `EXISTS (SELECT 1 FROM user_roles held
+               WHERE held.user_id = users.id AND held.chapter_id IS NULL AND held.role = 'admin')`,
+    );
+  } else if (filters.role === "chair") {
+    // Uncorrelated, so the chairs are found once rather than once per member.
+    const chaired = filters.chapterId ? "WHERE id = ?" : "";
+    clauses.push(
+      `users.id IN (SELECT cochair_1_user_id FROM chapters ${chaired}
+                    UNION SELECT cochair_2_user_id FROM chapters ${chaired})`,
+    );
+    if (filters.chapterId) binds.push(filters.chapterId, filters.chapterId);
+  } else if (filters.role) {
+    clauses.push(
+      `EXISTS (SELECT 1 FROM user_roles held
+               WHERE held.user_id = users.id AND held.chapter_id IS NOT NULL AND held.role = ?${inChapter})`,
+    );
+    binds.push(filters.role, ...(filters.chapterId ? [filters.chapterId] : []));
+  }
+  // A chapter alone is anyone holding a role there; with a role, the role's clause said where.
+  if (filters.chapterId && (!filters.role || filters.role === "global-admin")) {
+    clauses.push(`EXISTS (SELECT 1 FROM user_roles held WHERE held.user_id = users.id${inChapter})`);
+    binds.push(filters.chapterId);
+  }
+  if (filters.teamId) {
+    clauses.push(
+      `EXISTS (SELECT 1 FROM user_teams volunteered
+               WHERE volunteered.user_id = users.id AND volunteered.team_id = ?)`,
+    );
+    binds.push(filters.teamId);
+  }
+  return { sql: clauses.map((clause) => `AND ${clause}`).join(" "), binds };
+}
+
+/** The global admin's people, counted: the head of its people page. */
+export interface PeopleCounts {
+  /** National members: everyone who has joined Sortition USA. */
+  members: number;
+  /** Members holding a role in at least one chapter. */
+  inChapters: number;
+  /** Members who have offered to help on at least one team. */
+  volunteers: number;
+  globalAdmins: number;
+  /** Addresses blocked by a revoked membership and not yet unblocked. */
+  blocked: number;
+}
+
+export async function countPeople(db: D1Database): Promise<PeopleCounts> {
+  const row = await db
+    .prepare(
+      `SELECT
+         (SELECT COUNT(*) FROM user_roles WHERE chapter_id IS NULL AND role = 'member') AS members,
+         (SELECT COUNT(*) FROM user_roles national
+            WHERE national.chapter_id IS NULL AND national.role = 'member'
+              AND EXISTS (SELECT 1 FROM user_roles held
+                          WHERE held.user_id = national.user_id AND held.chapter_id IS NOT NULL)) AS inChapters,
+         (SELECT COUNT(*) FROM user_roles national
+            WHERE national.chapter_id IS NULL AND national.role = 'member'
+              AND EXISTS (SELECT 1 FROM user_teams WHERE user_teams.user_id = national.user_id)) AS volunteers,
+         (SELECT COUNT(*) FROM user_roles WHERE chapter_id IS NULL AND role = 'admin') AS globalAdmins,
+         (SELECT COUNT(*) FROM membership_revocations WHERE lifted_at IS NULL) AS blocked`,
+    )
+    .first<PeopleCounts>();
+  return row ?? { members: 0, inChapters: 0, volunteers: 0, globalAdmins: 0, blocked: 0 };
 }
 
 /**
@@ -308,6 +391,13 @@ function pageOf<T>(rows: T[], size: number): { members: T[]; more: boolean } {
  */
 export const CHAPTER_POSITIONS = ["chair", "admin", "editor", "coordinator", "member"] as const;
 export type ChapterPosition = (typeof CHAPTER_POSITIONS)[number];
+
+/**
+ * What the global admin's people list can be narrowed to, besides being a member: a global
+ * admin, or a position in a chapter (any chapter, or the one also filtered on).
+ */
+export const MEMBER_ROLE_FILTERS = ["global-admin", ...CHAPTER_POSITIONS] as const;
+export type MemberRoleFilter = (typeof MEMBER_ROLE_FILTERS)[number];
 
 /** The positions an admin can give. */
 export const ASSIGNABLE_POSITIONS = ["chair", "admin", "editor", "member"] as const;

@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
 import { LOCAL_STATE } from "../../src/lib/database";
@@ -19,8 +20,6 @@ const PAGES = [
   "/privacy-policy",
   "/contact",
   "/invite",
-  "/members/connect",
-  "/members/calendar",
   "/members/resources",
   "/members/governance",
   "/skins",
@@ -67,14 +66,16 @@ for (const path of ["/leadership", "/advisors"]) {
   });
 }
 
+/** A statement run against the local database the suite's site reads. */
+const sql = (command: string) =>
+  promisify(execFile)("node_modules/.bin/wrangler", [
+    ...["d1", "execute", "DB", "--local", "--persist-to", LOCAL_STATE],
+    ...["--config", "../../packages/database/wrangler.jsonc", "--command", command],
+  ]);
+
 // The one page read from the database on request rather than at build time, so a chapter saved
 // after the build shows without a deploy: what lets an import on the chapter sites reach the map.
 test("/chapters shows a chapter saved after the build", async ({ page }) => {
-  const sql = (command: string) =>
-    promisify(execFile)("node_modules/.bin/wrangler", [
-      ...["d1", "execute", "DB", "--local", "--persist-to", LOCAL_STATE],
-      ...["--config", "../../packages/database/wrangler.jsonc", "--command", command],
-    ]);
   await sql("DELETE FROM chapters WHERE id = 'e2e-live'");
   await sql(
     "INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, locality, chapter_level) " +
@@ -88,10 +89,39 @@ test("/chapters shows a chapter saved after the build", async ({ page }) => {
   }
 });
 
+// Only the emailed link's owner subscribes an address, and the link does it once, by its button.
+test("a newsletter confirmation link subscribes once", async ({ page }) => {
+  const token = `e2e-${Date.now()}`;
+  const hash = createHash("sha256").update(token).digest("base64url");
+  await sql(
+    "INSERT INTO newsletter_confirmations (token_hash, email, expires_at) " +
+      `VALUES ('${hash}', 'e2e-subscriber@example.com', datetime('now', '+1 day'))`,
+  );
+  try {
+    await page.goto(`/subscribe?confirm=${token}`);
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page).toHaveURL(/\/subscribe\?confirmed$/);
+    await expect(page.getByRole("status")).toContainText("Thank you for subscribing!");
+
+    await page.goto(`/subscribe?confirm=${token}`);
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByRole("alert")).toContainText("That link has expired or was already used.");
+  } finally {
+    await sql(`DELETE FROM newsletter_confirmations WHERE token_hash = '${hash}'`);
+  }
+});
+
 // The account pages sign in on the accounts host, which this suite doesn't run: apps/chapters'
 // e2e suite runs both and signs in through them. Here, only that someone signed out is sent there,
 // and that the action routes behind them read as absent.
-for (const path of ["/admin", "/admin/roles", "/admin/members", "/join"]) {
+for (const path of [
+  "/admin",
+  "/admin/people",
+  "/admin/chapters",
+  "/admin/roles",
+  "/admin/teams",
+  "/admin/donations",
+]) {
   test(`${path} sends someone signed out to sign in`, async ({ request }) => {
     const response = await request.get(path, { headers: { accept: "text/html" }, maxRedirects: 0 });
     expect(response.status()).toBe(302);
@@ -101,6 +131,33 @@ for (const path of ["/admin", "/admin/roles", "/admin/members", "/join"]) {
     expect(location.searchParams.get("return")).toBe(path);
   });
 }
+
+test("/admin/members leads to the people page, search and all", async ({ request }) => {
+  const response = await request.get("/admin/members?q=ann", { maxRedirects: 0 });
+  expect(response.status()).toBe(301);
+  expect(response.headers().location).toBe("/admin/people?q=ann");
+});
+
+// Joining is for someone signed out too, and /members shows anyone who isn't a member the way to it.
+test("/join asks someone signed out to sign up", async ({ page }) => {
+  await page.goto("/join");
+  await expect(page.getByRole("heading", { name: "Sign up" })).toBeVisible();
+  await expect(page.getByLabel("Email (required)")).toBeVisible();
+});
+
+test("/join goes past signing up only for a member", async ({ page }) => {
+  for (const step of ["welcome", "next"]) {
+    await page.goto(`/join?step=${step}`);
+    await expect(page).toHaveURL(/\/join\?$/);
+  }
+});
+
+test("/members shows someone signed out what membership is, and the way to join", async ({ page }) => {
+  await page.goto("/members");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sortition USA membership");
+  await expect(page.getByRole("link", { name: "Sign me up" })).toHaveAttribute("href", "/join");
+  await expect(page.getByRole("link", { name: "Keep me posted" })).toHaveAttribute("href", "/subscribe");
+});
 
 test("the actions read as absent to someone signed out", async ({ request }) => {
   const response = await request.post("/_actions/globalAdmin.reactivateChapter", { maxRedirects: 0 });

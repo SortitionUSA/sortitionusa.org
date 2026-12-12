@@ -1,11 +1,10 @@
 ---
-/** Like /login: the form lives on the accounts host, the chapter is a pointer. */
+/** Like /login: a pointer, here to the main website's /join, which joins this chapter. */
 const tenant = Astro.locals.tenant;
 if (tenant.kind !== "chapter" || !tenant.chapter.accepting_members) {
   return new Response("Not found", { status: 404 });
 }
 
 const params = new URLSearchParams({ chapter: tenant.chapter.slug });
-const origin = Astro.locals.origins.global();
-return Astro.redirect(`${origin}/signup?${params}`, 302);
+return Astro.redirect(`${Astro.locals.origins.website()}/join?${params}`, 302);
 ---

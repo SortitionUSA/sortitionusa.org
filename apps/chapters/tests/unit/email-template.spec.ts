@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatFromHeader } from "@sortitionusa/astro/email/send";
-import { magicLinkEmailHtml, magicLinkEmailText } from "../../src/lib/auth/email";
+import { magicLinkEmailHtml, magicLinkEmailText } from "@sortitionusa/accounts/auth/magicLinkEmail";
 import { skinNamed } from "@sortitionusa/astro/skins/index";
 import { DEFAULT_SKIN, TOKENS } from "@sortitionusa/astro/skins/tokens";
 

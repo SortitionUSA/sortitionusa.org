@@ -182,8 +182,9 @@ file types come from magic bytes, not filenames.
 
 **`ENABLE_DEV_TENANT_HEADER` gates the dev-only hooks** (`X-Dev-Chapter-Slug`,
 `/api/test/last-token`, magic-link token capture). It must never appear in
-`wrangler.jsonc` for any deployed environment. The one hook outside it is
-printing a sign-in link instead of emailing it, gated on `DEPLOYMENT` being
+`wrangler.jsonc` for any deployed environment. The hooks outside it are
+printing a sign-in link instead of emailing it, and the one-click logins of
+`src/pages/api/dev/` (docs/auth.md), gated on `DEPLOYMENT` being
 `local`, which only the top level of `wrangler.jsonc`, the one nothing
 deploys, may say (docs/auth.md, "Development and test hooks").
 

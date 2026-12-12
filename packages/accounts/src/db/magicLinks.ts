@@ -1,4 +1,4 @@
-import type { MagicLinkPurpose, MagicLinkTokenRow } from "@sortitionusa/accounts/db/types";
+import type { MagicLinkPurpose, MagicLinkTokenRow } from "./types";
 
 const TOKEN_TTL_MINUTES = 15;
 const THROTTLE_WINDOW_MINUTES = 15;

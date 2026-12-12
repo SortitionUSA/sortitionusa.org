@@ -135,22 +135,24 @@ deleted first.
 
 ## Signing in
 
-The global admin (`/admin`, `/admin/roles`, `/admin/members`)
-and becoming a member (`/join`) are pages someone is signed in on. They sign in
+The global admin (`/admin` and the pages its sidebar lists: people, roles,
+teams and donations),
+becoming a member (`/join`) and the members' home (`/members`) are pages someone
+is, or may be, signed in on. They sign in
 on chapters' accounts host (`accounts.<root domain>`), which hands the browser
 back here with a single-use handoff, as it does to a chapter; this site then
 holds a session of its own, host-only, in the shared database's `sessions`
 table. apps/chapters' [docs/auth.md](../chapters/docs/auth.md) says how, and
 `src/lib/accountRequest.ts` is this site's half: only these pages, the
-routes behind them (`/api/auth/`, `/_actions/`) and the chapters page load a
-session, under their own security headers, and every other page is as it was.
-The chapters page is public, but reads the session to show the global admin the chapter tools
-beside "Start a new chapter": adding a chapter, importing a CSV of them, and
-reactivating one deactivated on its settings. The code both apps run is
+routes behind them (`/api/auth/`, `/_actions/`) load a session, under their
+own security headers, and every other page is as it was. The global admin's
+Chapters page (`/admin/chapters`) adds a chapter, imports a CSV of them, and
+reactivates one deactivated on its settings. The code both apps run is
 `packages/accounts`.
 
 A deployed site needs two secrets, which the actions here read as chapters'
-do: `SQUARESPACE_API_KEY`, for the mailing-list contact `/join` updates, and
+do: `SQUARESPACE_API_KEY`, for the mailing-list contacts `/join` and Subscribe
+update, and
 `WIKI_OIDC_CLIENT_SECRET`, for ending someone's wiki sessions when a global
 admin revokes them.
 
@@ -166,6 +168,56 @@ site and chapters together under `sortitionusa.localhost`
 preview is at `<alias>--www` on the previews zone ("CI and previews", above).
 apps/chapters' e2e suite runs both sites on one test domain, and is where these
 pages are tested.
+
+## Joining
+
+`/members` is two pages at the old site's address: a member's home for a
+member, and for anyone else what membership is, with "Sign me up" (`/join`) and
+"Keep me posted" (`/subscribe`). The homepage links to it, and hides its
+membership buttons once the header's script learns someone is signed in
+(`data-show="signed-out"`).
+
+`/join` is becoming a member, in steps on one page, by `?step=`. The logic is
+`src/lib/join.ts`.
+
+1. **Sign up** is the form: first and last name, an address, news or not, and
+   agreement to the mission and the Code of Conduct, under the chapter's own
+   membership text when the address names a chapter (`?chapter=`, which a
+   chapter's `/signup` and the accounts host's lead to). Sending it:
+   - **Signed in**, the account is theirs by their session: it is made a member
+     at once, and goes on to the welcome.
+   - **Signed out**, nobody has proven the address, so Turnstile checks a person
+     sent it, and then an address with no account becomes a member at once
+     with the names typed, and is mailed a link that confirms the address by
+     signing in and returns to the welcome. News waits for that link too: the
+     contact is made without consent, and the link carries the choice to the
+     welcome, which gives it. An address that already has an
+     account changes nothing, since whoever typed it may not own it, and is
+     mailed a link to sign in and finish joining. A blocked address is sent
+     nothing. All three are shown the same **Check your email** (`confirm`).
+2. **Welcome** offers the optional questionnaire the old site's form asked,
+   answered as the member signed in.
+3. **Next steps**: donating, a chapter if they're in none, an intro meeting, and
+   the members' home.
+
+Welcome and next steps are a member's alone: anyone else is sent back to the
+form, so nobody gets past signing up without confirming their address.
+
+The mailing list and a chapter's admins are told as before (packages/accounts'
+`squarespace/contacts.ts`, `accounts/chapterNotice.ts`). Turnstile's script and
+frame are the one widening of `script-src` the account pages' security headers
+allow, on `/join` alone. Chapters' e2e suite, which runs this site with
+`ENABLE_DEV_TENANT_HEADER`, joins without Turnstile; no deployed environment
+sets it.
+
+The Subscribe page's newsletter form is not joining: it makes no account. It
+mails the address a link (`src/lib/subscribe.ts`, kept hashed in
+`newsletter_confirmations`, migration `0033`, good for two days), and the link
+opens the page asking to confirm; only its Confirm button, which spends the
+link, adds the address to the mailing list, consenting to news. A button, not
+the link itself, so a mail scanner that opens links can't subscribe anyone.
+Locally, with no `RESEND_API_KEY`, the link is printed to the dev server's
+console instead.
 
 ## The contact form
 
@@ -209,7 +261,7 @@ the device's own email app with the invite written, to send from the visitor's
 own address, and the page says thanks. That way the site never emails a
 stranger's words to a list a stranger typed. Turnstile checks a person sent it,
 with the contact form's keys (above); the envelope dot and its thanks are the
-contact form's too (`src/components/EnvelopeIntro.astro`).
+contact form's too (`src/components/ThanksIntro.astro`).
 
 The site keeps nothing of an invite. Squarespace's page sent each sender's name
 and their friends' addresses to a Google Sheet; this one keeps no one's address.

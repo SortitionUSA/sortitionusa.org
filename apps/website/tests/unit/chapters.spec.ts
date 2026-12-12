@@ -175,8 +175,8 @@ describe("the level a state is shaded with", () => {
 });
 
 describe("joining Sortition USA from the menu", () => {
-  it("goes to the sign-up on chapters' accounts host", () => {
-    expect(nationalSignupUrl()).toBe("http://accounts.sortitionusa.localhost:4321/signup");
+  it("goes to this site's /join", () => {
+    expect(nationalSignupUrl()).toBe("/join");
   });
 
   it("names the subdomain chapters actually serves it on, in every environment", () => {

@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
-import { requestMagicLink } from "../../../lib/auth/magicLink";
+import { magicLinkCapture, requestMagicLink } from "@sortitionusa/accounts/auth/magicLink";
 import { safeReturnPath } from "../../../lib/tenant/urls";
 import { destinationFrom, destinationParams } from "../../../lib/tenant/destination";
 import { WEBSITE_SITE } from "@sortitionusa/accounts/auth/sso";
@@ -65,7 +65,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       // link carrying a login token must not go out over plain http.
       verifyUrlBase: `${locals.origins.global()}/api/auth/verify`,
     },
-    { debugCapture: captureFor(db, purpose) },
+    { debugCapture: magicLinkCapture(db, env, purpose) },
   );
 
   // Kept on the "check your email" page, so asking for another link from it
@@ -77,31 +77,3 @@ export const POST: APIRoute = async ({ request, locals }) => {
     headers: { Location: `/${purpose}?${params}` },
   });
 };
-
-/**
- * Where a link goes in place of an email, away from a deployment: none sends
- * one locally. The e2e and integration suites (ENABLE_DEV_TENANT_HEADER) read
- * it back from the database (src/pages/api/test/last-token.ts); the dev
- * servers (`DEPLOYMENT` "local", wrangler.jsonc's top level, which nothing
- * deploys) print it, for whoever is running them to follow.
- */
-function captureFor(db: D1Database, purpose: string) {
-  if (env.ENABLE_DEV_TENANT_HEADER === "true") {
-    return async (rawToken: string, normalizedEmail: string) => {
-      await db
-        .prepare(
-          `INSERT INTO dev_magic_link_debug (email, purpose, raw_token)
-           VALUES (?, ?, ?)
-           ON CONFLICT(email, purpose) DO UPDATE SET raw_token = excluded.raw_token, created_at = datetime('now')`,
-        )
-        .bind(normalizedEmail, purpose, rawToken)
-        .run();
-    };
-  }
-  if (env.DEPLOYMENT === "local") {
-    return async (_rawToken: string, normalizedEmail: string, link: string) => {
-      console.log(`The ${purpose} link for ${normalizedEmail}: ${link}`);
-    };
-  }
-  return undefined;
-}

@@ -35,7 +35,7 @@ const { chapter } = tenant;
 
 const [cochairUsers, roster] = await Promise.all([
   getUsersByIds(env.DB, cochairUserIds(chapter)),
-  readRoster(env.DB, roles, chapter.id),
+  readRoster(env.DB, chapter.id),
 ]);
 
 const level = getChapterLevel(chapter.chapter_level);

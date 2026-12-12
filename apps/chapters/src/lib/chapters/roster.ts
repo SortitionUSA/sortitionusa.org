@@ -1,13 +1,12 @@
 import { personOf } from "@sortitionusa/accounts/accounts/photos";
-import { countChapterMembers, listChapterMembers } from "@sortitionusa/accounts/db/roles";
-import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { listChapterMembers } from "@sortitionusa/accounts/db/roles";
 import { UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
 import { numberInWords } from "@sortitionusa/accounts/words";
-import type { UserRoleRow, UserRow } from "@sortitionusa/accounts/db/types";
+import type { UserRow } from "@sortitionusa/accounts/db/types";
 
 /**
  * A chapter's members as its page shows them, a stack of portraits, to
- * whoever may see its roster: the portrait and public name of everyone who hasn't opted out on
+ * anyone who may read the page: the portrait and public name of everyone who hasn't opted out on
  * /account (`users.show_on_about`), and how many have. Those are counted,
  * never named — "and three more", "+3" — so the roster stays honest about
  * the chapter's size without saying who chose not to be listed.
@@ -22,15 +21,12 @@ export interface Roster {
 }
 
 /**
- * The roster for a reader with these roles. One who may see it
- * (chapter.roster.view: the chapter's own people) gets the faces; anyone else
- * only how many there are, all of them counted and none shown, without
- * reading a row.
+ * The roster, for anyone who may read the chapter's page: a members-only
+ * chapter's page is its members' alone (src/middleware.ts), so its roster is
+ * too. The full list, with its roles, is the Members page's, for whoever holds
+ * chapter.roster.view.
  */
-export async function readRoster(db: D1Database, roles: UserRoleRow[], chapterId: string): Promise<Roster> {
-  if (!can(roles, "chapter.roster.view", { chapterId })) {
-    return { shown: [], hidden: await countChapterMembers(db, chapterId) };
-  }
+export async function readRoster(db: D1Database, chapterId: string): Promise<Roster> {
   return describeRoster(await listChapterMembers(db, chapterId));
 }
 

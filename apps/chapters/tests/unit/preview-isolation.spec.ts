@@ -102,7 +102,7 @@ describe("the preview machinery cannot reach another environment", () => {
   it("parsed the config it is about to make claims about", () => {
     expect(Object.keys(parsed.env ?? {}).sort()).toEqual(["preview", "production", "staging"]);
     expect(parsed.env?.staging?.vars?.ROOT_DOMAIN).toBe("sortitionusa.dev");
-    expect(parsed.env?.production?.vars?.ROOT_DOMAIN).toBe("sortitionusa.org");
+    expect(parsed.env?.production?.vars?.ROOT_DOMAIN).toBe("sortition.us");
   });
 
   // Without this the exclusion below would pass just as happily against a

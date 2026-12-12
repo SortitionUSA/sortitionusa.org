@@ -154,12 +154,13 @@
     },
     "production": {
       "name": "website",
-      // The bare domain only, as staging's: chapters' `*.sortitionusa.org/*` never matches it.
-      // Needs a proxied DNS record for sortitionusa.org itself, in place of Squarespace's.
+      // On sortition.us for now, as chapters' production is, until the organization settles its
+      // domain. The bare domain only, as staging's: chapters' `*.sortition.us/*` never matches it.
+      // Needs a proxied DNS record for sortition.us itself.
       "routes": [
         {
-          "pattern": "sortitionusa.org/*",
-          "zone_name": "sortitionusa.org",
+          "pattern": "sortition.us/*",
+          "zone_name": "sortition.us",
         },
       ],
       "d1_databases": [
@@ -171,15 +172,16 @@
       ],
       "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
       "vars": {
-        "CHAPTER_ORIGIN": "https://{slug}.sortitionusa.org",
-        "WIKI_ORIGIN": "https://wiki.sortitionusa.org",
-        "ROOT_DOMAIN": "sortitionusa.org",
+        "CHAPTER_ORIGIN": "https://{slug}.sortition.us",
+        // No wiki in production yet, so the menu goes without its link (build-vars.mjs).
+        // "WIKI_ORIGIN": "https://wiki.sortition.us",
+        "ROOT_DOMAIN": "sortition.us",
         "DEPLOYMENT": "production",
         "BOARD_EMAIL": "board@sortitionusa.org",
         "EXECUTIVE_DIRECTOR_EMAIL": "executivedirector@sortitionusa.org",
         "PRIVACY_EMAIL": "privacy@sortitionusa.org",
         "CONTACT_TO_EMAIL": "executivedirector@sortitionusa.org",
-        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
+        "RESEND_FROM_EMAIL": "no-reply@sortition.us",
         "RESEND_FROM_NAME": "Sortition USA",
         "TURNSTILE_SITE_KEY": "0x4AAAAAAGkclzuxW8yynPa1",
       },

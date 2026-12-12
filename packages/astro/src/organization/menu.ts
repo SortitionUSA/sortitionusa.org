@@ -3,7 +3,8 @@ import type { NavItem } from "../components/NavMenu.astro";
 /*
  * The main website's menu, from the "SUSA website" proposal: the website's header draws it,
  * and so does the wiki's (apps/wiki, scripts/site-skin.mjs), linking each item back to the
- * website. Paths are the website's own; `wiki` is where the wiki's home page is, and `join`
+ * website. Paths are the website's own; `wiki` is where the wiki's home page is, left out
+ * where there is no wiki (the website's production, for now) to drop its item, and `join`
  * the national sign-up on the chapters app's accounts host — joining Sortition USA, which a
  * chapter can be joined on top of later — each of which the caller knows for its
  * environment. Items without a page yet go to their menu's page.
@@ -18,11 +19,11 @@ export function websiteMenu({
   join,
   login,
 }: {
-  wiki: string;
+  wiki?: string;
   join: string;
   login?: string;
 }): NavItem[] {
-  const pages: Record<string, string> = {
+  const pages: Record<string, string | undefined> = {
     Organization: "/about",
     Leadership: "/leadership",
     Advisors: "/advisors",
@@ -44,13 +45,14 @@ export function websiteMenu({
   const menu = (label: string, href: string, items: string[]): NavItem => ({
     label,
     href,
-    items: items.map((item) =>
-      pages[item] ? { label: item, href: pages[item] } : { label: item, pending: true },
-    ),
+    items: items.map((item) => {
+      const page = pages[item];
+      return page ? { label: item, href: page } : { label: item, pending: true };
+    }),
   });
   const site = [
     menu("About", "/coming-soon", ["Organization", "Leadership", "Advisors", "Chapters"]),
-    menu("Learn", "/coming-soon", ["Sortition", "Assemblies", "Subscribe", "Wiki"]),
+    menu("Learn", "/coming-soon", ["Sortition", "Assemblies", "Subscribe", ...(wiki ? ["Wiki"] : [])]),
     // The proposal shows Volunteer instead of Join to signed-in members.
     menu("Act", "/act", ["Join", "Invite", "Shop", "Donate"]),
   ];

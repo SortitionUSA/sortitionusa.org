@@ -38,8 +38,8 @@ out of it. The map's state outlines are generated, by
 "CI and previews"), and deployed with the other projects, per environment
 (README.md, "Staging and production").
 
-It serves the bare domain, `sortitionusa.org`. chapters' route
-(`*.sortitionusa.org/*`) never matches the bare domain, but it does match
+It serves the bare domain, `sortition.us` in production for now. chapters' route
+(`*.sortition.us/*`) never matches the bare domain, but it does match
 `www`, which redirects to the bare domain through a Single Redirect rule on the
 zone, added by the Bootstrap workflow (`_website-www-redirect.yml`).
 

@@ -13,7 +13,7 @@ import {
 } from "../lib/chapters";
 
 const items = websiteMenu({
-  wiki: `${import.meta.env.WIKI_ORIGIN}/`,
+  wiki: import.meta.env.WIKI_ORIGIN ? `${import.meta.env.WIKI_ORIGIN}/` : undefined,
   join: nationalSignupUrl(),
   login: nationalLoginUrl(),
 });

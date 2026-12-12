@@ -15,7 +15,7 @@ Three are defined, in the `env` block of `wrangler.jsonc`:
 | ---------- | ------------------ | ------------------ | ------------------------ | --------------------------- |
 | preview    | `chapters-preview` | `database-preview` | `chapters-media-preview` | `sortitionusa-previews.dev` |
 | staging    | `chapters-staging` | `database-staging` | `chapters-media-staging` | `sortitionusa.dev`          |
-| production | `chapters`         | `database`         | `chapters-media`         | `sortitionusa.org`          |
+| production | `chapters`         | `database`         | `chapters-media`         | `sortition.us`              |
 
 The top level of `wrangler.jsonc` is neither — it is the local environment for
 `npm run dev`, `npm run preview` and the test suites, and deploys nothing.
@@ -35,7 +35,7 @@ Each deployed Worker resolves these at runtime:
 | `RESEND_FROM_NAME`        | var        | `wrangler.jsonc`; names the environment                        |
 | `RESEND_REPLY_TO_EMAIL`   | var        | optional; set in staging, unset elsewhere                      |
 | `RESEND_API_KEY`          | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc`    |
-| `WIKI_ORIGIN`             | var        | `wrangler.jsonc`, staging and production only                  |
+| `WIKI_ORIGIN`             | var        | `wrangler.jsonc`, staging only until production has a wiki     |
 | `WIKI_OIDC_CLIENT_SECRET` | secret     | by hand, the same value as the wiki's; see below               |
 | `SQUARESPACE_API_KEY`     | secret     | by hand; required in production, optional elsewhere; see below |
 
@@ -85,7 +85,7 @@ Each deployed Worker resolves these at runtime:
 ## 1. Cloudflare
 
 - The **zone for the root domain must already exist** on the account —
-  `sortitionusa.dev` for staging, `sortitionusa.org` for production. Staging is
+  `sortitionusa.dev` for staging, `sortition.us` for production. Staging is
   a separate zone, not a subdomain of production, so their route patterns cannot
   overlap.
 - Note the **Account ID** from the dashboard sidebar.
@@ -110,7 +110,7 @@ DNS records are step 5 — they cannot be added until the Worker exists.
 ## 2. Resend
 
 Each environment sends from its own domain, so **each one needs verifying
-separately**. Staging deliberately does not send as `sortitionusa.org`, so its
+separately**. Staging deliberately does not send as production's domain, so its
 test traffic cannot affect the production domain's sending reputation.
 
 - Verify the environment's root domain as a sending domain and add the
@@ -137,7 +137,7 @@ test traffic cannot affect the production domain's sending reputation.
   and pointless here: nobody is measuring engagement on a login link.
 - `RESEND_FROM_EMAIL` in that environment's `vars` must be an address **on the
   verified domain** — `no-reply@sortitionusa.dev` for staging,
-  `no-reply@sortitionusa.org` for production. `sendEmail` throws on a non-2xx
+  `no-reply@sortition.us` for production. `sendEmail` throws on a non-2xx
   from Resend, so a mismatch surfaces as an error on the magic-link request
   rather than a silently unsent email. Magic links are the only way to log in,
   so this is worth getting right before the first login attempt.

@@ -1,19 +1,27 @@
 # Deploys the wiki to production, from env/production as every project's
 # production deploy is. Its own workflow rather than a job in
 # deploy-production.yml for the reason wiki-deploy-staging.yml gives.
+#
+# Production has no wiki yet, so a push to env/production doesn't deploy one:
+# restore the push trigger below once production's wiki is set up
+# (apps/wiki/README.md, "Setting up an environment"), and WIKI_ORIGIN in
+# chapters' and the website's production vars with it, taking production out
+# of WITHOUT_WIKI in apps/website/build-vars.mjs. Until then this runs
+# only when run by hand, and a wiki it deploys can't sign anyone in: without
+# WIKI_ORIGIN, chapters' accounts host knows no client for it.
 name: Wiki · Deploy to production
 
 on:
-  push:
-    branches:
-      - env/production
-    paths:
-      - apps/wiki/**
-      - packages/astro/**
-      - packages/skins/**
-      - .dockerignore
-      - .github/workflows/*wiki-*
-      - .github/actions/store-backup/**
+  # push:
+  #   branches:
+  #     - env/production
+  #   paths:
+  #     - apps/wiki/**
+  #     - packages/astro/**
+  #     - packages/skins/**
+  #     - .dockerignore
+  #     - .github/workflows/*wiki-*
+  #     - .github/actions/store-backup/**
   # Lets you redeploy the current env/production without an empty commit.
   workflow_dispatch:
 
@@ -38,5 +46,5 @@ jobs:
     uses: ./.github/workflows/_wiki-deploy.yml
     with:
       environment: production
-      url: https://wiki.sortitionusa.org
+      url: https://wiki.sortition.us
     secrets: inherit

@@ -1,9 +1,8 @@
 # website
 
-The main Sortition USA website: a mostly static Astro 7 site, meant to serve the bare
-domain, `sortitionusa.org`, though production is at
-`website.sortition-usa.workers.dev` until that moves off Squarespace
-([Staging and production](#staging-and-production)). Its leadership and
+The main Sortition USA website: a mostly static Astro 7 site, serving the bare
+domain: `sortition.us` in production for now, until the organization settles its
+domain ([Staging and production](#staging-and-production)). Its leadership and
 chapters pages are built from the shared database that [chapters](../chapters/)
 also uses.
 
@@ -114,10 +113,12 @@ the same way.
 | Environment | Worker            | Served at                  |
 | ----------- | ----------------- | -------------------------- |
 | staging     | `website-staging` | `https://sortitionusa.dev` |
-| production  | `website`         | `https://sortitionusa.org` |
+| production  | `website`         | `https://sortition.us`     |
 
-Production's route takes the bare domain from the Squarespace site: its DNS
-record has to be replaced by a proxied one before the route answers there.
+Production's route needs a proxied DNS record for the bare domain before it
+answers there. Production has no wiki yet, so its menu goes without the Wiki
+item: `WIKI_ORIGIN` is left out of its vars, which `build-vars.mjs` allows for
+the environments it names in `WITHOUT_WIKI` alone.
 
 Each needs a GitHub Environment, `website-staging` and `website-production`,
 holding a `CLOUDFLARE_API_TOKEN` with Account → Workers Scripts:Edit and
@@ -188,7 +189,7 @@ has the key.
 Staging and production each need, once:
 
 1. A Turnstile widget in the Cloudflare dashboard, for `sortitionusa.dev`,
-   `sortitionusa.org` and `website.sortition-usa.workers.dev`, one for both.
+   `sortition.us` and `website.sortition-usa.workers.dev`, one for both.
    Its site key, which is public, is staging's and production's
    `TURNSTILE_SITE_KEY`; a new widget means changing both.
 2. The widget's secret key and the Resend key, as secrets:

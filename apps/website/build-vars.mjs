@@ -23,9 +23,18 @@ export function chapterOrigin(environment) {
   return origin;
 }
 
-// Where the wiki is (apps/wiki), for the menu's link to it.
+// The environments with no wiki deployed, whose menu goes without its link. Named, so leaving
+// WIKI_ORIGIN out of any other environment by mistake still fails the build.
+export const WITHOUT_WIKI = ["production"];
+
+// Where the wiki is (apps/wiki), for the menu's link to it; null where there is none.
 export function wikiOrigin(environment) {
   const origin = buildVar(environment, "WIKI_ORIGIN");
+  if (WITHOUT_WIKI.includes(environment)) {
+    if (origin !== undefined)
+      throw new Error(`wrangler.jsonc gives ${environment} a WIKI_ORIGIN, but no wiki`);
+    return null;
+  }
   if (!origin?.startsWith("http")) {
     throw new Error(`wrangler.jsonc gives ${environment ?? "the local environment"} no WIKI_ORIGIN`);
   }

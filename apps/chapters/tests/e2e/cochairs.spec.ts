@@ -22,11 +22,13 @@ test("a chair is chosen among the chapter's people, and named on its public page
 
   await setRole("chair");
   await page.goto("/");
-  await expect(page.locator("main")).toContainText(/Chair:\s+Sam Signup/);
+  // Named first among the members, as the chapter's chair.
+  const people = page.locator(".chapter-people");
+  await expect(people).toContainText(/Sortition USA members:\s*Sam Signup\s*\(chair\)/);
 
   await setRole("member");
   await page.goto("/");
-  await expect(page.locator("main")).not.toContainText("Chair:");
+  await expect(people).not.toContainText("(chair)");
 
   await context.close();
 });

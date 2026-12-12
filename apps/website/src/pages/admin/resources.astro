@@ -1,0 +1,39 @@
+---
+import Admin from "../../layouts/Admin.astro";
+import { refuseUnless } from "../../lib/signedIn";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import sections from "../../data/resources.json";
+
+export const prerender = false;
+
+// The members' resources page's links. They are this site's data, so this page lists them and a
+// change is an edit there.
+const refused = refuseUnless(Astro, isGlobalAdmin);
+if (refused) return refused;
+---
+
+<Admin title="Resources">
+  <Heading level={1}>Resources</Heading>
+  <p>
+    The links on the members' <Link href="/members/resources">resources page</Link>. To change one, edit
+    <code>apps/website/src/data/resources.json</code>.
+  </p>
+  {
+    sections.map(({ title, resources }) => (
+      <section>
+        <Heading level={2}>{title}</Heading>
+        <ul>
+          {resources.map(({ title, href }) => (
+            <li>
+              <Link href={href} external>
+                {title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</Admin>

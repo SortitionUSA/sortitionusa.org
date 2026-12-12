@@ -136,7 +136,7 @@ deleted first.
 ## Signing in
 
 The global admin (`/admin` and the pages its sidebar lists: people, roles,
-teams and donations),
+teams, donations, socials and resources),
 becoming a member (`/join`) and the members' home (`/members`) are pages someone
 is, or may be, signed in on. They sign in
 on chapters' accounts host (`accounts.<root domain>`), which hands the browser

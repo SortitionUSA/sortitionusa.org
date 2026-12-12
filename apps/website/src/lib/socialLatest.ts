@@ -3,6 +3,8 @@
 // Cloudflare's cache, so the page asks a channel at most about once a day, and a channel
 // that's slow or down is simply left out: its card shows its link as before.
 
+import type { SocialKind } from "@sortitionusa/astro/organization/socials";
+
 export interface Latest {
   title: string;
   href: string;
@@ -89,19 +91,45 @@ async function substack(): Promise<Latest | undefined> {
   return title && href && date ? { title, href, date: new Date(date) } : undefined;
 }
 
-const readers: Record<string, () => Promise<Latest | undefined>> = {
-  Bluesky: bluesky,
-  YouTube: youtube,
-  Substack: substack,
-};
+// Each feed, by the kind of channel it is (organization/socials.ts), with the addresses of the
+// account it reads, as host and path: the global admin can point a channel elsewhere, and a
+// post from this account under someone else's link would be wrong.
+const readers: Partial<Record<SocialKind, { accounts: string[]; read: () => Promise<Latest | undefined> }>> =
+  {
+    bluesky: { accounts: [`bsky.app/profile/${BLUESKY_HANDLE}`], read: bluesky },
+    youtube: {
+      accounts: ["youtube.com/@sortitionusa", `youtube.com/channel/${YOUTUBE_CHANNEL}`],
+      read: youtube,
+    },
+    substack: { accounts: [new URL(SUBSTACK).host], read: substack },
+  };
 
-/** Each channel's latest post, by its label (organization/socials.ts); a channel that can't be read is missing. */
-export async function latestPosts(): Promise<Map<string, Latest>> {
+/** Whether `href` is the account the feed for `kind` reads, however the address is spelled. */
+export function readsAccount(kind: SocialKind, href: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return false;
+  }
+  const address = `${url.host.replace(/^www\./, "")}${url.pathname.replace(/\/+$/, "")}`.toLowerCase();
+  return readers[kind]?.accounts.some((account) => account.toLowerCase() === address) ?? false;
+}
+
+/**
+ * The latest post of each of `socials` whose feed this can read, by kind: one whose address is
+ * not that feed's account, or that can't be read, is missing.
+ */
+export async function latestPosts(
+  socials: readonly { kind: SocialKind; href: string }[],
+): Promise<Map<SocialKind, Latest>> {
   const entries = await Promise.all(
-    Object.entries(readers).map(async ([label, reader]) => {
+    socials.map(async ({ kind, href }) => {
+      const reader = readers[kind];
+      if (!reader || !readsAccount(kind, href)) return undefined;
       try {
-        const latest = await reader();
-        return latest && !Number.isNaN(latest.date.getTime()) ? ([label, latest] as const) : undefined;
+        const latest = await reader.read();
+        return latest && !Number.isNaN(latest.date.getTime()) ? ([kind, latest] as const) : undefined;
       } catch {
         return undefined;
       }

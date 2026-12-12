@@ -51,7 +51,8 @@ if (Astro.request.method === "POST") {
   Astro.response.status = 400;
 }
 
-const [latest, socials] = await Promise.all([latestPosts(), getSocials(false)]);
+const socials = await getSocials(false);
+const latest = await latestPosts(socials);
 ---
 
 <Base title="Subscribe | Sortition USA" bands socials={socials}>
@@ -101,33 +102,36 @@ const [latest, socials] = await Promise.all([latestPosts(), getSocials(false)]);
       </div>
     </div>
     {
-      socials.map(({ label, href, action, about, icon }, index) => (
-        <article class="profile">
-          <Portrait index={index}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="currentColor" d={icon} />
-            </svg>
-          </Portrait>
-          <div>
-            <Heading level={3}>{label}</Heading>
-            <p>{about}</p>
-            {latest.has(label) && (
-              <p class="social-latest">
-                Latest:{" "}
-                <Link href={latest.get(label)!.href} external>
-                  {latest.get(label)!.title}
-                </Link>
-                , <time datetime={latest.get(label)!.date.toISOString()}>{ago(latest.get(label)!.date)}</time>
+      socials.map(({ kind, label, href, action, about, icon }, index) => {
+        const post = latest.get(kind);
+        return (
+          <article class="profile">
+            <Portrait index={index}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d={icon} />
+              </svg>
+            </Portrait>
+            <div>
+              <Heading level={3}>{label}</Heading>
+              <p>{about}</p>
+              {post && (
+                <p class="social-latest">
+                  Latest:{" "}
+                  <Link href={post.href} external>
+                    {post.title}
+                  </Link>
+                  , <time datetime={post.date.toISOString()}>{ago(post.date)}</time>
+                </p>
+              )}
+              <p>
+                <Button href={href} variant="secondary">
+                  {action} on {label.replace(" group", "")}
+                </Button>
               </p>
-            )}
-            <p>
-              <Button href={href} variant="secondary">
-                {action} on {label.replace(" group", "")}
-              </Button>
-            </p>
-          </div>
-        </article>
-      ))
+            </div>
+          </article>
+        );
+      })
     }
   </Band>
 </Base>

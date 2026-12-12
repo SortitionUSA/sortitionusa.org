@@ -97,6 +97,12 @@ jobs:
           content-type: application/gzip
           working-directory: apps/wiki
 
+      # The footer's channels, from the environment's shared database, for
+      # the image's build (scripts/export-socials.mjs). Needs D1 read on the
+      # token.
+      - name: Export the organization's socials
+        run: node scripts/export-socials.mjs --env "$ENVIRONMENT"
+
       # Builds the image with the runner's Docker, pushes it to Cloudflare's
       # registry, and rolls the container out behind the Worker.
       - name: Deploy Worker and container

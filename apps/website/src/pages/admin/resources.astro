@@ -1,39 +1,99 @@
 ---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
-import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
-import sections from "../../data/resources.json";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { MAX_LINK_URL_LENGTH } from "@sortitionusa/accounts/chapters/links";
+import {
+  BLANK_RESOURCE_ROWS,
+  MAX_RESOURCE_ROWS,
+  MAX_RESOURCE_SECTION_LENGTH,
+  MAX_RESOURCE_TITLE_LENGTH,
+  listResources,
+} from "../../lib/resources";
 
 export const prerender = false;
 
-// The members' resources page's links. They are this site's data, so this page lists them and a
-// change is an edit there.
-const refused = refuseUnless(Astro, isGlobalAdmin);
+// The links on the members' resources page, which reads them on request.
+const refused = refuseUnless(Astro, (roles) => can(roles, "global.resources.edit"));
 if (refused) return refused;
+
+const result = Astro.getActionResult(actions.globalAdmin.saveResources);
+// Answered with a fresh load, so what's shown is what was saved (apps/chapters' CLAUDE.md, "A page
+// that handles an action must not render the locals snapshot").
+if (result && !result.error) return Astro.redirect("/admin/resources?saved=1", 303);
+const saved = Astro.url.searchParams.has("saved");
+
+// Those there are, and a few empty rows to add more in.
+const rows = [
+  ...(await listResources(env.DB)),
+  ...Array.from({ length: BLANK_RESOURCE_ROWS }, () => ({ section: "", title: "", url: "" })),
+].slice(0, MAX_RESOURCE_ROWS);
 ---
 
 <Admin title="Resources">
   <Heading level={1}>Resources</Heading>
   <p>
-    The links on the members' <Link href="/members/resources">resources page</Link>. To change one, edit
-    <code>apps/website/src/data/resources.json</code>.
+    The links on the members' <Link href="/members/resources">resources page</Link>, in this order, under each
+    section in the order the sections first appear. Clear a row to remove it.
   </p>
-  {
-    sections.map(({ title, resources }) => (
-      <section>
-        <Heading level={2}>{title}</Heading>
-        <ul>
-          {resources.map(({ title, href }) => (
-            <li>
-              <Link href={href} external>
-                {title}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))
-  }
+
+  {result?.error && <FormError>{result.error.message}</FormError>}
+  {saved && <p role="status">Saved.</p>}
+
+  <form method="POST" action={actions.globalAdmin.saveResources} class="resources">
+    {
+      rows.map(({ section, title, url }, i) => (
+        <FieldRow>
+          <Field label={`Resource ${i + 1} section`} for={`section${i}`} hideLabel={i > 0}>
+            <TextInput
+              id={`section${i}`}
+              name="section"
+              value={section}
+              maxlength={MAX_RESOURCE_SECTION_LENGTH}
+              placeholder="Organizing"
+            />
+          </Field>
+          <Field label={`Resource ${i + 1} title`} for={`title${i}`} hideLabel={i > 0}>
+            <TextInput
+              id={`title${i}`}
+              name="title"
+              value={title}
+              maxlength={MAX_RESOURCE_TITLE_LENGTH}
+              placeholder="Presentations"
+            />
+          </Field>
+          <Field label={`Resource ${i + 1} link`} for={`url${i}`} hideLabel={i > 0}>
+            <TextInput
+              id={`url${i}`}
+              name="url"
+              type="url"
+              value={url}
+              maxlength={MAX_LINK_URL_LENGTH}
+              placeholder="https://drive.google.com/…"
+            />
+          </Field>
+        </FieldRow>
+      ))
+    }
+    <div>
+      <Button type="submit">Save resources</Button>
+    </div>
+  </form>
 </Admin>
+
+<style>
+  .resources {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+</style>

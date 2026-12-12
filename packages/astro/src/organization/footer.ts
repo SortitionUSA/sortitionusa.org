@@ -1,13 +1,14 @@
-import socialLinks from "./social.json" with { type: "json" };
+import type { Social } from "./socials.ts";
 
 /*
  * What every footer says about the organization: layouts/website/OrganizationFooter.astro
  * draws it on the sites, and the wiki (apps/wiki, scripts/site-skin.mjs) draws it too.
  * `website` is the main website's origin, or "" on the website itself, where its own pages
- * are relative. Node runs this outside Vite for the wiki, so its imports carry their
+ * are relative. `socials` are the organization's channels, which each site reads from the
+ * database when it is deployed (readSocials). Node runs this outside Vite for the wiki, so its imports carry their
  * extensions and nothing more.
  */
-export function organizationFooter(website: string) {
+export function organizationFooter(website: string, socials: readonly Social[]) {
   return {
     // What Sortition USA is, its name marked with an asterisk, and the asterisk's note in small
     // type below, which gives its former name in italics.
@@ -23,9 +24,7 @@ export function organizationFooter(website: string) {
       { label: "Privacy Policy", href: `${website}/privacy-policy` },
       { label: "Contact", href: `${website}/contact` },
     ],
-    // Icons are Simple Icons (simpleicons.org, CC0) paths on a 24-unit grid. An account with
-    // no href yet is left out.
     socialLabel: "Sortition USA elsewhere",
-    social: socialLinks.flatMap(({ label, href, icon }) => (href ? [{ label, href, icon }] : [])),
+    social: socials.map(({ label, href, icon }) => ({ label, href, icon })),
   };
 }

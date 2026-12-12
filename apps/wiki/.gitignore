@@ -1,2 +1,4 @@
 node_modules/
 .wrangler/
+# Written from the database before each build (scripts/export-socials.mjs).
+organization-socials.json

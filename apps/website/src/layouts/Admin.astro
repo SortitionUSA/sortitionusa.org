@@ -2,6 +2,7 @@
 import Base from "./Base.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
+import type { Social } from "@sortitionusa/astro/organization/socials";
 
 /**
  * The global admin's pages: the site's own page, header and footer, with the admin's sections in a
@@ -10,9 +11,11 @@ import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
  */
 interface Props {
   title: string;
+  /** Base's: the footer's channels, for a page that has read them already. */
+  socials?: readonly Social[];
 }
 
-const { title } = Astro.props;
+const { title, socials } = Astro.props;
 
 const sections = [
   { href: "/admin/people", label: "People" },
@@ -24,7 +27,7 @@ const sections = [
 ];
 ---
 
-<Base title={`${title} · Admin · Sortition USA`}>
+<Base title={`${title} · Admin · Sortition USA`} socials={socials}>
   <div class="wide admin">
     <aside class="admin-sidebar">
       <Link href="/admin" class="admin-title"><span>Admin</span></Link>

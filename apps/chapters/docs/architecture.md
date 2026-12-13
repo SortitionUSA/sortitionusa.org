@@ -124,7 +124,7 @@ Two details worth knowing before editing it:
 pages/ + actions/     request handling, capability checks, redirects
    ↓
 lib/<area>/, packages/accounts' {auth,rbac,accounts,chapters,oidc}/
-                      domain logic, no D1 access of its own
+                      domain logic
    ↓
 lib/db/*, packages/accounts' db/*
                       one module per table, hand-written SQL, returns typed rows

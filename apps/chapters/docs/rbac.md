@@ -168,7 +168,7 @@ true).
 
 A **national member** is a global `member` grant: someone who belongs to
 Sortition USA, through a chapter or not. Everyone who holds a role is one —
-`grantRole`, the only SQL that writes `user_roles`, adds the national grant in
+`grantStatements`, the only SQL that grants a role, adds the national grant in
 the same batch as any chapter role or global admin. Revoking a role leaves it:
 leaving a chapter, or the global admins, isn't leaving Sortition USA. It holds
 `global.wiki.edit` and nothing else — no chapter capability, since a global

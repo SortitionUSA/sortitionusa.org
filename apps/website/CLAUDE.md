@@ -23,8 +23,8 @@ Most of it is built ahead. These routes are rendered on request
   `scripts/generate-state-paths.mjs` into `src/lib/statePaths.ts`.
 - **People's photos**, from the shared people-media bucket
   (`src/lib/peopleMedia.ts`): `/people/<photo>` for the leadership and
-  advisors pages, and `/photos/users/<photo>` for an account's own photo
-  (`users.photo_key`), which the chapters page shows for a member co-chair.
+  advisors pages, and `/photos/users/<photo>` for one an account uploaded;
+  the chapters page shows a member co-chair's (`users.photo_key`).
 - **The subscribe page**, which shows each channel's latest post
   (`src/lib/socialLatest.ts`) and takes the newsletter form (README.md,
   "Joining").

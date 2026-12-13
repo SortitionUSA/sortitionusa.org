@@ -6,9 +6,9 @@ D1 (SQLite), shared with the other projects. Schema lives in
 `packages/accounts/src/db/` for every table the main website shares, and in
 `src/lib/db/` for the two only chapters reads (`events`, `calendar_feed_tokens`).
 
-`people`, `contact_messages` and `newsletter_confirmations` belong to the main
-website alone ([apps/website](../../website/)); each migration says what it
-holds.
+`people`, `contact_messages` and `newsletter_confirmations` are the main
+website's ([apps/website](../../website/)); each migration says what it holds.
+Chapters only reads a linked `people` row's name (`person_name`, below).
 
 ## Tables
 

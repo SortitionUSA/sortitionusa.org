@@ -2,7 +2,8 @@
 
 Every project's workflows live here, because GitHub reads them from the
 repository root only. Each carries its project's name, acts only on that
-project's paths, and documents itself in the project's own docs.
+project's paths, and documents itself in the project's own docs. Its
+concurrency groups carry the name too, since a group spans the repository.
 
 | Prefix                    | Project                                       | Documented in                                                              |
 | ------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
@@ -41,7 +42,12 @@ project, and carry no prefix:
 
 Each does the shared database's part first, then each project's, in one run
 under one concurrency group, because the schema must be in place before any
-project's code or data that needs it. A project's own `_<project>-*.yml` does
+project's code or data that needs it
+([packages/database/README.md](../../packages/database/README.md#deploying)).
+Deploys to one environment queue rather than cancel: a run killed between the
+migrations and the deploys would leave a migrated database in front of the
+previous Workers. Bootstrap adds only what is missing, so a run that dies
+partway is finished by running it again. A project's own `_<project>-*.yml` does
 only that project's part, and the database's `_database-*.yml` only the
 database's. The wiki reads nothing of the shared database, so it deploys from
 its own `wiki-deploy-staging.yml` and `wiki-deploy-production.yml` instead.
@@ -50,24 +56,6 @@ The database's side of them, and restoring it, is
 
 Promotion is a fast-forward: merge `main` into `env/production` (or open a PR
 between them) and the production deploy runs off that push.
-
-### Ordering inside a deploy
-
-The database deploys first, and the projects after it, in one run holding one
-`deploy-<environment>` group;
-[packages/database/README.md](../../packages/database/README.md#deploying)
-says why, and what it means for writing a migration. Deploys to one
-environment are serialised rather than cancelled: a run killed between the
-migrations and the deploys after them would leave a migrated database in front
-of the previous Workers.
-
-### Bootstrap only ever adds
-
-`bootstrap-environment.yml` adds whatever of an environment is missing and
-modifies nothing that exists; see
-[packages/database/README.md](../../packages/database/README.md#bootstrapping-an-environment).
-Each project's part runs once the database's has, and a run that dies partway
-is finished by running it again.
 
 ## Pull request checks
 

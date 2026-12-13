@@ -133,9 +133,8 @@ one site's data — chapters' map, the website's people — stays in that site.
 ## Form controls
 
 A text field, a combobox and chapters' date field sit next to each other in the same
-forms and have to read as one control. They can't share a class — two are
-elements a vendor script (Tom Select, flatpickr) builds at runtime — so they
-share one rule set instead:
+forms and have to read as one control. They can't share a class — Tom Select
+builds the combobox's control at runtime — so they share one rule set instead:
 [`field.css`](../packages/astro/src/components/field.css), over the
 `--control-*` tokens (`control` in `packages/skins/tokens.json`).
 

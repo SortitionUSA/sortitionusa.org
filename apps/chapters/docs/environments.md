@@ -356,15 +356,12 @@ reason there is no bare `npm run deploy`, only `deploy:staging` and
 
 ### Bootstrap only ever adds
 
-Bootstrap adds whatever of an environment is missing and modifies nothing that
-exists
-([.github/workflows/README.md](../../../.github/workflows/README.md#bootstrap-only-ever-adds)).
-This project's part, `_chapters-bootstrap.yml`, runs once the database's has:
+This project's part, `_chapters-bootstrap.yml`, runs once the database's has
+([packages/database/README.md](../../../packages/database/README.md#bootstrapping-an-environment)):
 it creates the R2 bucket if there is none, deploys the Worker only if it
 doesn't exist, stores `RESEND_API_KEY` only if the Worker has none, and seeds a
 global admin only into an environment with no global admin at all — so a
-re-run never restores one revoked through the UI. A run that dies partway is
-finished by running it again.
+re-run never restores one revoked through the UI.
 
 ## Local development
 

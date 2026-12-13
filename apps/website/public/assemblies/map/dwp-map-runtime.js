@@ -3754,6 +3754,13 @@ if(window.ol&&fullMapGeometry){try{
   const renderBeforeCollapse=render;render=function(){renderBeforeCollapse();collapseCards()};
   collapseCards();
  }
+ {
+  // The note under the map that only repeats the selected event's name ("Selected: …") is for
+  // screen readers; notes that add something, such as a place with no pin, still show.
+  const shell=root.querySelector('.map-shell');
+  const quietNote=()=>{const note=pick('sidebar-location-note');if(note)note.classList.toggle('map-visually-hidden',/^Selected: /.test(note.textContent))};
+  if(shell){observe(MutationObserver,quietNote,shell,{childList:true,characterData:true,subtree:true});quietNote();}
+ }
  if(listHeading){
   // One heading for the list, whatever it's showing; the place or event chosen shows in the list itself.
   // Watched rather than set in render, as some views name the list themselves.

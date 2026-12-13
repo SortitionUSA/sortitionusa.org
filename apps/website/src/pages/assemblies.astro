@@ -120,47 +120,6 @@ import AssemblyDots from "../assets/dots/assembly.svg";
   .assemblies-map :global(#map-return-link) {
     display: none;
   }
-  /* The legend in two columns: the kinds of place, then what covers a wider area. */
-  /* The legend in two columns: the dots on the left, local, standing and venue, and the
-     shaded areas on the right. Its groups give way so their symbols can be placed. */
-  .assemblies-map :global(.map-shell .map-legend) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-1) var(--space-4);
-  }
-  .assemblies-map :global(.map-shell .map-legend .legend-group) {
-    display: contents;
-  }
-  .assemblies-map :global(.map-shell .legend-places > :nth-child(1)) {
-    grid-area: 1 / 1;
-  }
-  .assemblies-map :global(.map-shell .legend-places > :nth-child(2)) {
-    grid-area: 2 / 1;
-  }
-  .assemblies-map :global(.map-shell .legend-scopes > :has(.legend-venue)) {
-    grid-area: 3 / 1;
-  }
-  .assemblies-map :global(.map-shell .legend-scopes > :has(.legend-regional)) {
-    grid-area: 1 / 2;
-  }
-  .assemblies-map :global(.map-shell .legend-scopes > :has(.legend-national)) {
-    grid-area: 2 / 2;
-  }
-  .assemblies-map :global(.map-shell .map-legend > :not(.legend-group)) {
-    grid-column: 1 / -1;
-  }
-
-  /* Share view in the results panel's top corner, beside its heading. */
-  .assemblies-map :global(.case-panel) {
-    position: relative;
-  }
-  .assemblies-map :global(.case-panel .share-view) {
-    position: absolute;
-    inset-block-start: var(--space-3);
-    inset-inline-end: var(--space-3);
-    margin: 0;
-  }
-
   /* The map flush with its section's heading and column: its own header, body and footer
      lose the padding that framed it as a page of its own. */
   .assemblies-map > :global(header) {

@@ -2,7 +2,7 @@
 
 import {writeMapHash} from './dwp-map-host.mjs';
 export function mountRuntime(root, options) {
-const {embed, signal, cleanup, showPhotos, markerOutlines=true, collapsedCards=false, countPills=false, filterChips=false, listHeading=null, whenAll=false, selectedOutline=1}=options;
+const {embed, signal, cleanup, showPhotos, markerOutlines=true, collapsedCards=false, countPills=false, filterChips=false, listHeading=null, selectedOutline=1}=options;
 const pick=id=>root.querySelector('#'+CSS.escape(id));
 function scopedListen(target,type,fn,params={}){
  target.addEventListener(type,fn,{...(typeof params==='boolean'?{capture:params}:params),signal});
@@ -1572,7 +1572,7 @@ function linkSidebarCountryHeading(){
 function appendLocalSiteCard(card,a,site,selected=true){
  card.classList.add('local-site-card');
  const label=document.createElement('div');label.className='kind';label.textContent='Participating location · '+site.date;
- const h=document.createElement('h3'),b=document.createElement('button');b.type='button';b.className='sidebar-event-select';b.dataset.eventId=a.id;b.dataset.siteId=site.id;b.textContent=site.heading;b.setAttribute('aria-pressed',String(selected));b.onclick=e=>{if(selectedEvent!==a.id)choose(a.map_key,a.id);selectSidebarEvent(a,site.key);centerClickedSidebarTitle(b);crumb(e,'event')};h.append(b);
+ const h=document.createElement('h3'),b=document.createElement('button');b.type='button';b.className='sidebar-event-select';b.dataset.eventId=a.id;b.dataset.siteId=site.id;b.textContent=site.heading;b.setAttribute('aria-pressed',String(selected));b.onclick=e=>{if(selectedEvent!==a.id)choose(a.map_key,a.id);selectSidebarEvent(a,site.key);crumb(e,'event')};h.append(b);
  const story=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');
  story.className='event-story';summary.textContent='What happened here';body.textContent=site.summary;story.append(summary,body);
  const remit=recordRegionBoundary(a);
@@ -1742,7 +1742,7 @@ const dateText=String(a.year_label||a.year||'Date not recorded');
 const displayDate=status==='Underway'?dateText.replace(/\s*\((?:under\s*way|ongoing)\)\s*$/i,''):dateText;
 dates.append(document.createTextNode(displayDate));
 if(status){const statusLabel=document.createElement('strong');statusLabel.textContent=status;dates.append(document.createTextNode(' · '),statusLabel)}
-const h=document.createElement('h3');const titleButton=document.createElement('button');titleButton.type='button';titleButton.className='sidebar-event-select';titleButton.dataset.eventId=a.id;if(a===rows[firstRelated])titleButton.id='sidebar-first-related-card';const displayTitle=displayCardTitle(a);titleButton.textContent=status?displayTitle.replace(/\s*\((ongoing|underway|upcoming|completed)\)\s*$/i,''):displayTitle;titleButton.setAttribute('aria-pressed',String(sidebarFocus?.id===a.id));titleButton.title='Show this event on the map';titleButton.onclick=e=>{selectSidebarEvent(a);centerClickedSidebarTitle(titleButton);crumb(e,'event')};h.append(titleButton);card.classList.toggle('sidebar-selected',sidebarFocus?.id===a.id);card.append(h,kind,dates);
+const h=document.createElement('h3');const titleButton=document.createElement('button');titleButton.type='button';titleButton.className='sidebar-event-select';titleButton.dataset.eventId=a.id;if(a===rows[firstRelated])titleButton.id='sidebar-first-related-card';const displayTitle=displayCardTitle(a);titleButton.textContent=status?displayTitle.replace(/\s*\((ongoing|underway|upcoming|completed)\)\s*$/i,''):displayTitle;titleButton.setAttribute('aria-pressed',String(sidebarFocus?.id===a.id));titleButton.title='Show this event on the map';titleButton.onclick=e=>{selectSidebarEvent(a);crumb(e,'event')};h.append(titleButton);card.classList.toggle('sidebar-selected',sidebarFocus?.id===a.id);card.append(h,kind,dates);
 const parts=storyParts(a),brief=parts.brief,leadLabel=proposedRecord(a)?'What is proposed':'What it’s about',useLocationTreatment=sharedLocationTreatment(a,null);
 appendCaseLead(card,brief||(useLocationTreatment?{lead:sharedLocationLead(a)}:null),leadLabel);
 if(a.id==="74183d655524")card.append(makeSpotlightLink("Case spotlight:","Los Angeles asked residents how to remake City Hall",publishedSitePath("spotlights/los-angeles-charter-assembly.html")));
@@ -1859,7 +1859,7 @@ const resetHintButton=pick('reset');
 let resetCameraAway=()=>worldCameraMoved(), resetDetailOpen=()=>false;
 function syncResetHint(){
  // Leave a clean world view alone. Back history and ordinary scrolling do not count.
- const away=hasGeographicScope()||!!programmeFocus||eventTime.value!=='past'||
+ const away=hasGeographicScope()||!!programmeFocus||eventTime.value!=='all'||
   level.value!=='all'||!!topic.value||powerEnabled||showRelated||relatedOnly||comparisonKinds.size||
   !!countryNav.value||limit!==75||resetCameraAway()||resetDetailOpen()||
   !!list.querySelector('.case details[open]');
@@ -1868,7 +1868,7 @@ function syncResetHint(){
 list.addEventListener('toggle',e=>{if(e.target.matches?.('.case details'))syncResetHint()},true);
 function syncWorldReturn(){
  syncResetHint();
- const hide=!!programmeFocus||eventTime.value==='past'||(!hasGeographicScope()&&!worldCameraMoved());
+ const hide=!!programmeFocus||eventTime.value==='all'||(!hasGeographicScope()&&!worldCameraMoved());
  if(worldReturn.hidden!==hide)worldReturn.hidden=hide;
 }
 function returnToFilteredWorld(){
@@ -1884,7 +1884,7 @@ worldReturn.onclick=returnToFilteredWorld;
 let showAllCountry=code=>choose('country:'+code);
 function showOstAssemblies(){
  clearProgramme();clearMapChooser();topicCountryScope=null;
- eventTime.value='past';level.value='all';topic.value='';setPowerFilters();
+ eventTime.value='all';level.value='all';topic.value='';setPowerFilters();
  relatedOnly=false;showRelated=false;comparisonKinds.clear();comparisonOnly=false;comparisonMenu.open=false;
  choose(ostKey,null,{animateRegion:false});
  search.value=ostAssemblyQuery;render();draw();
@@ -1910,7 +1910,7 @@ function makeSpotlightLink(label,headline,href,headingId=''){
  return row;
 }
 function appendIrelandSpotlight(nav){
- if(active!=='country:IRL'||selectedEvent||search.value.trim()||eventTime.value!=='past'||level.value!=='all'||topic.value||powerEnabled||relatedOnly||programmeFocus)return;
+ if(active!=='country:IRL'||selectedEvent||search.value.trim()||eventTime.value!=='all'||level.value!=='all'||topic.value||powerEnabled||relatedOnly||programmeFocus)return;
  const card=document.createElement('section');
  card.className='country-spotlight';card.setAttribute('aria-labelledby','ireland-spotlight-heading');
  card.innerHTML=`
@@ -1928,7 +1928,7 @@ function appendIrelandSpotlight(nav){
  if(showPhotos)card.querySelector('img').after(spotlight);else card.prepend(spotlight);
  nav.append(card);
 }
-function renderAreaNav(){const nav=pick('area-nav');nav.replaceChildren();if(!active)return;appendIrelandSpotlight(nav);if(active==='country:GRC'&&!selectedEvent&&!search.value.trim()&&eventTime.value==='past'&&level.value==='all'&&!topic.value&&!powerEnabled&&!relatedOnly&&!programmeFocus)nav.append(makeSpotlightLink('Country spotlight · Greece',"When Greece gave residents a seat by lottery",publishedSitePath("spotlights/greece-municipal-lotteries.html")));if(active===ostKey&&(!selectedEvent||ostAssemblyIds.has(selectedEvent))){const p=document.createElement('p');p.className='standing-badge';p.textContent='● Permanent citizens’ institution · 2026 council verified';const note=document.createElement('p');note.className='standing-note';note.textContent=released("value64");const a=document.createElement('a');a.href='https://www.buergerdialog.be/buergerrat/';a.target='_blank';a.rel='noopener';a.textContent='Current council: January–December 2026 ↗';const series=document.createElement('a');
+function renderAreaNav(){const nav=pick('area-nav');nav.replaceChildren();if(!active)return;appendIrelandSpotlight(nav);if(active==='country:GRC'&&!selectedEvent&&!search.value.trim()&&eventTime.value==='all'&&level.value==='all'&&!topic.value&&!powerEnabled&&!relatedOnly&&!programmeFocus)nav.append(makeSpotlightLink('Country spotlight · Greece',"When Greece gave residents a seat by lottery",publishedSitePath("spotlights/greece-municipal-lotteries.html")));if(active===ostKey&&(!selectedEvent||ostAssemblyIds.has(selectedEvent))){const p=document.createElement('p');p.className='standing-badge';p.textContent='● Permanent citizens’ institution · 2026 council verified';const note=document.createElement('p');note.className='standing-note';note.textContent=released("value64");const a=document.createElement('a');a.href='https://www.buergerdialog.be/buergerrat/';a.target='_blank';a.rel='noopener';a.textContent='Current council: January–December 2026 ↗';const series=document.createElement('a');
 series.href=localMapLink('#'+new URLSearchParams({dwp:'1',area:ostKey,time:'past',q:ostAssemblyQuery}));
 series.className='ost-assemblies-link';
 series.style.cssText='display:block;margin:.4rem 0;text-decoration:underline;text-underline-offset:.15em';
@@ -2139,7 +2139,7 @@ function closeToolbarMenusOutside(e){
 // Capture before the map widget can handle or stop the pointer event.
 scopedListen(root.ownerDocument,'pointerdown',closeToolbarMenusOutside,true);
 scopedListen(root.ownerDocument,'click',closeToolbarMenusOutside,true);
-search.addEventListener('input',()=>{topicCountryScope=null;clearProgramme();pick('sidebar-location-note')?.remove();sidebarFocus=null;active=null;selectedEvent=null;main.spoke=null;detail.spoke=null;limit=75;render();draw();resetSidebarForFilter()});level.addEventListener('change',e=>{clearProgramme();sidebarFocus=null;limit=75;selectedEvent=null;render();draw();resetSidebarForFilter();crumb(e,'filter')});pick('reset').onclick=()=>{topicCountryScope=null;clearProgramme();showRelated=false;relatedOnly=false;comparisonKinds.clear();comparisonOnly=false;comparisonMenu.open=false;sidebarFocus=null;active=null;selectedEvent=null;limit=75;search.value='';level.value='all';topic.value='';setPowerFilters();powerMenu.open=false;eventTime.value='past';countryNav.value='';history=[];backButton.hidden=true;detailPanel.hidden=true;main.spoke=null;setView(main,initialView);render();draw();root.querySelector('.case-panel').scrollTop=0};
+search.addEventListener('input',()=>{topicCountryScope=null;clearProgramme();pick('sidebar-location-note')?.remove();sidebarFocus=null;active=null;selectedEvent=null;main.spoke=null;detail.spoke=null;limit=75;render();draw();resetSidebarForFilter()});level.addEventListener('change',e=>{clearProgramme();sidebarFocus=null;limit=75;selectedEvent=null;render();draw();resetSidebarForFilter();crumb(e,'filter')});pick('reset').onclick=()=>{topicCountryScope=null;clearProgramme();showRelated=false;relatedOnly=false;comparisonKinds.clear();comparisonOnly=false;comparisonMenu.open=false;sidebarFocus=null;active=null;selectedEvent=null;limit=75;search.value='';level.value='all';topic.value='';setPowerFilters();powerMenu.open=false;eventTime.value='all';countryNav.value='';history=[];backButton.hidden=true;detailPanel.hidden=true;main.spoke=null;setView(main,initialView);render();draw();root.querySelector('.case-panel').scrollTop=0};
 eventTime.addEventListener('change',e=>{if(realReady)return;if(programmeFocus)clearProgramme();sidebarFocus=null;selectedEvent=null;active=null;countryNav.value='';limit=75;render();draw();resetSidebarForFilter();crumb(e,'filter')});
 observe(ResizeObserver,()=>{main.view=fit(main.view,main);world.setAttribute('viewBox',`${main.view.x} ${main.view.y} ${main.view.w} ${main.view.h}`);if(detail.svg&&!detailPanel.hidden){detail.view=fit(detail.view,detail);detail.svg.setAttribute('viewBox',`${detail.view.x} ${detail.view.y} ${detail.view.w} ${detail.view.h}`)}scheduleDraw()},stage);
 // One OpenLayers view and one projection at every zoom.
@@ -3719,6 +3719,22 @@ if(window.ol&&fullMapGeometry){try{
   // opened. The selected event, or a list of one, starts open. Cards keep their structure,
   // which the renderer reads; a class hides all but the title (dwp-map.css).
   const years=text=>{const found=[...new Set(String(text).match(/\b(?:1[6-9]|20)\d\d\b/g)||[])].map(Number).sort((a,b)=>a-b);return !found.length?'':found.length===1?String(found[0]):found[0]+'–'+found[found.length-1]};
+  // Which cards are open, by event, so a redrawn list keeps them as they were.
+  const openCards=new Set();
+  const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // Opens or closes a card by easing its height, so the cards below slide rather than jump.
+  const setOpen=(card,toggle,open,animate)=>{
+   const id=toggle.dataset.eventId,apply=value=>{card.classList.toggle('case-collapsed',!value);toggle.setAttribute('aria-expanded',String(value))};
+   if(open)openCards.add(id);else openCards.delete(id);
+   card.getAnimations().forEach(a=>a.cancel());
+   if(!animate||reduced()){apply(open);return;}
+   const from=card.getBoundingClientRect().height;apply(open);const to=card.getBoundingClientRect().height;
+   // A closing card keeps its contents until it has shrunk.
+   if(!open)apply(true);
+   const motion=card.animate([{height:from+'px'},{height:to+'px'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'});
+   card.style.overflow='hidden';
+   motion.onfinish=motion.oncancel=()=>{card.style.overflow='';if(!open&&!openCards.has(id))apply(false)};
+  };
   const collapseCards=()=>{
    const cards=[...list.querySelectorAll(':scope > section.case')].filter(card=>card.querySelector(':scope > h3 .sidebar-event-select'));
    for(const card of cards){
@@ -3727,12 +3743,12 @@ if(window.ol&&fullMapGeometry){try{
     const dates=card.querySelector(':scope > .event-dates');
     const when=document.createElement('span');when.className='case-when';when.textContent=years(dates?.firstChild?.textContent||'');
     if(dates?.querySelector('strong')?.textContent==='Underway'){const badge=document.createElement('span');badge.className='case-underway';badge.textContent='Underway';when.append(badge)}
-    const toggle=document.createElement('button');toggle.type='button';toggle.className='case-toggle';toggle.setAttribute('aria-label','Details: '+title.textContent);
-    const set=open=>{card.classList.toggle('case-collapsed',!open);toggle.setAttribute('aria-expanded',String(open))};
-    // Anywhere on the title row opens or closes the card; the title also shows the event on the map.
-    h.addEventListener('click',()=>set(card.classList.contains('case-collapsed')));
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='case-toggle';toggle.dataset.eventId=title.dataset.eventId;
+    toggle.setAttribute('aria-label','Details: '+title.textContent);toggle.title='Read about this event';
+    // The title shows the event on the map; the rest of the row opens or closes the card.
+    h.addEventListener('click',e=>{if(e.target.closest('.sidebar-event-select'))return;e.stopPropagation();setOpen(card,toggle,card.classList.contains('case-collapsed'),true)});
     h.append(when);h.prepend(toggle);
-    set(cards.length===1||selectedEvent===title.dataset.eventId||card.classList.contains('sidebar-selected'));
+    setOpen(card,toggle,cards.length===1||openCards.has(title.dataset.eventId),false);
    }
   };
   const renderBeforeCollapse=render;render=function(){renderBeforeCollapse();collapseCards()};
@@ -3753,13 +3769,12 @@ if(window.ol&&fullMapGeometry){try{
   const optionText=select=>select.options[select.selectedIndex]?.textContent||'';
   const updateChips=()=>{
    const on=[];
-   // With an All choice in When, its default is a filter too, and its chip clears it to All.
-   if(whenAll?eventTime.value!=='all':eventTime.value!=='past')on.push([optionText(eventTime),()=>reset(eventTime,whenAll?'all':'past')]);
+   if(eventTime.value!=='all')on.push([optionText(eventTime),()=>reset(eventTime,'all')]);
    if(level.value!=='all')on.push([optionText(level),()=>reset(level,'all')]);
    if(topic.value)on.push([optionText(topic),()=>reset(topic,'')]);
    if(search.value.trim())on.push(['“'+search.value.trim()+'”',()=>reset(search,'','input')]);
-   if(powerEnabled||powerFilter||resultFilter)on.push(['Power & results',()=>pick('power-clear').click()]);
-   if(relatedVisible()||comparisonKinds.size)on.push(['Other deliberations',()=>comparisonSwitch.click()]);
+   if(powerEnabled||powerFilter||resultFilter)on.push(['Impact',()=>pick('power-clear').click()]);
+   if(relatedVisible()||comparisonKinds.size)on.push(['Other',()=>comparisonSwitch.click()]);
    chips.replaceChildren(...on.map(([label,remove])=>{const chip=document.createElement('button');chip.type='button';chip.className='filter-chip';chip.setAttribute('aria-label','Remove filter: '+label);const x=document.createElement('span');x.setAttribute('aria-hidden','true');x.textContent='×';chip.append(label+' ',x);chip.onclick=()=>{remove();root.querySelector('.toolbar #search')?.focus({preventScroll:true})};return chip}));
    chips.hidden=!on.length;
   };
@@ -3900,6 +3915,8 @@ if(window.ol&&fullMapGeometry){try{
   else stopSelectionPulse();
  }
  function onSidebarCardClick(e){
+  // Collapsible cards have their own controls: the title finds the event, the arrow opens it.
+  if(collapsedCards)return;
   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||
    e.target.closest?.('a,button,summary,input,select,textarea,label,[contenteditable],[role="button"],[role="link"]'))return;
   const card=e.target.closest?.('.case');
@@ -3967,7 +3984,7 @@ if(window.ol&&fullMapGeometry){try{
   panel.scrollTop=0;
   resetScrollFrame=requestAnimationFrame(()=>{
    resetScrollFrame=0;
-   if(active===null&&!selectedEvent&&search.value===''&&level.value==='all'&&eventTime.value==='past'){
+   if(active===null&&!selectedEvent&&search.value===''&&level.value==='all'&&eventTime.value==='all'){
     panel.scrollTop=0;cancelAnimationFrame(scrollFrame);scrollFrame=0;scrollRecord=null;selectedLayer.changed();
    }
   });
@@ -4006,9 +4023,13 @@ if(window.ol&&fullMapGeometry){try{
    const input=document.createElement('textarea');input.value=url;input.setAttribute('aria-label','Share link');input.style.cssText='position:fixed;left:-9999px';root.append(input);input.select();try{copied=document.execCommand('copy')}catch{}input.remove();button.focus();
   }
   if(!copied){manualShareLink(url);return;}
+  if(button.classList.contains('map-icon-button')){
+   button.dataset.copied='';shareStatus.textContent='Link copied';
+   setTimeout(()=>{delete button.dataset.copied;shareStatus.textContent='';},1800);return;
+  }
   const label=button.textContent;button.textContent='Link copied ✓';shareStatus.textContent='Link copied';setTimeout(()=>{if(button.isConnected)button.textContent=label;shareStatus.textContent='';},1800);
  }
- const shareView=document.createElement('button');shareView.type='button';shareView.className='share-view';shareView.textContent='Share view ↗';shareView.onclick=()=>copyShareLink(shareView);count.after(shareView);
+ const shareView=document.createElement('button');shareView.type='button';shareView.className='share-view';iconOnly(shareView,'M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6','Share view','Copy a link to this view');shareView.append(mapIcon('M5 12.5l4.5 4.5L19 7','map-icon-done'));shareView.onclick=()=>copyShareLink(shareView);count.after(shareView);
  function syncShareView(){shareView.hidden=!!selectedEvent;}
  observe(MutationObserver,syncShareView,count,{childList:true,characterData:true,subtree:true});syncShareView();
  function addEventShareLinks(){
@@ -4033,7 +4054,7 @@ if(window.ol&&fullMapGeometry){try{
   if(record&&comparisonRecord(record))comparisonKinds.add(record.comparison_selection);
   comparisonOnly=params.get('compareOnly')==='1'&&(comparisonKinds.size>0||showRelated);
   const time=params.get('time'),lev=params.get('level');
-  eventTime.value=[...eventTime.options].some(o=>o.value===time)?time:'past';
+  eventTime.value=[...eventTime.options].some(o=>o.value===time)?time:'all';
   level.value=[...level.options].some(o=>o.value===lev)?lev:'all';
   topicCountryScope=null;
   setPowerFilters(record?'':params.get('power'),record?'':params.get('result'),!record&&params.get('checked')==='1');
@@ -4109,6 +4130,17 @@ if(window.ol&&fullMapGeometry){try{
  trailControls.className='ol-unselectable ol-control map-trail';
  trailControls.setAttribute('role','group');
  trailControls.setAttribute('aria-label','Map view controls');
+ // A stroked 24px icon, for the map's icon buttons.
+ function mapIcon(d,className=''){
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+  if(className)svg.setAttribute('class',className);path.setAttribute('d',d);svg.append(path);return svg;
+ }
+ // An icon in place of a button's words, which become its name and its hover text.
+ function iconOnly(button,d,label,hint=label){
+  button.replaceChildren(mapIcon(d));button.classList.add('map-icon-button');
+  button.setAttribute('aria-label',label);button.title=hint;
+ }
  function trailButton(dir,label){
   const b=document.createElement('button');b.type='button';
   const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg'), hook=document.createElementNS(ns,'path');
@@ -4123,6 +4155,7 @@ if(window.ol&&fullMapGeometry){try{
  const trailForward=trailButton(1,'Next map view');
  const resetGroup=document.createElement('span');
  resetGroup.className='map-trail-reset-group';
+ iconOnly(resetHintButton,'M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5','Reset map','Reset map: back to the starting view');
  resetGroup.append(resetHintButton);trailControls.append(resetGroup);
  const trailStatus=document.createElement('span');
  trailStatus.setAttribute('role','status');
@@ -4226,10 +4259,10 @@ if(window.ol&&fullMapGeometry){try{
  surpriseControl.className='ol-control ol-unselectable map-surprise-control';
  const surpriseButton=document.createElement('button');
  surpriseButton.id='map-surprise';surpriseButton.type='button';surpriseButton.hidden=true;
- surpriseButton.title='Open one case from a curated shortlist';surpriseButton.textContent='Surprise me';
+ iconOnly(surpriseButton,'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01','Surprise me','Surprise me: open a case from a shortlist');
  const surpriseStatus=document.createElement('span');
  surpriseStatus.className='surprise-status';surpriseStatus.setAttribute('role','status');
- surpriseControl.append(surpriseButton,surpriseStatus);
+ surpriseControl.append(surpriseStatus);resetGroup.prepend(surpriseButton);
  realMap.addControl(new ol.control.Control({element:surpriseControl}));
 
  const surprisePicks=Object.freeze(["md-3bf28954325d", "93ec79569ae6", "a0596c6cb9b0", "9dd49f54f3d7", "sfb-210", "ac5239682388", "new51-bf8f4a10017f", "sfb-737"]);

@@ -637,7 +637,8 @@
     fill: var(--color-heading);
   }
   .lotty-dot .line,
-  .lotty-dot .prop {
+  .lotty-dot .prop,
+  .lotty-dot .furniture {
     stroke: var(--color-heading);
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -647,6 +648,11 @@
   }
   .lotty-dot .prop {
     fill: var(--color-surface);
+    stroke-width: 2.4;
+  }
+  /* A table or chair the dots sit at, gray so the white props on it stand out. */
+  .lotty-dot .furniture {
+    fill: var(--color-border-strong);
     stroke-width: 2.4;
   }
   /* A white mark drawn over ink, like the lines of text on a book's cover. */

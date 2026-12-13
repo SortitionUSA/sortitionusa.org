@@ -4259,7 +4259,7 @@ if(window.ol&&fullMapGeometry){try{
  surpriseControl.className='ol-control ol-unselectable map-surprise-control';
  const surpriseButton=document.createElement('button');
  surpriseButton.id='map-surprise';surpriseButton.type='button';surpriseButton.hidden=true;
- iconOnly(surpriseButton,'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01','Surprise me','Surprise me: open a case from a shortlist');
+ iconOnly(surpriseButton,'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01','Surprise me','Surprise me: choose a random event');
  const surpriseStatus=document.createElement('span');
  surpriseStatus.className='surprise-status';surpriseStatus.setAttribute('role','status');
  surpriseControl.append(surpriseStatus);resetGroup.prepend(surpriseButton);

@@ -514,3 +514,8 @@
 /* Share view in the list's top corner, beside its heading. */
 :where([data-dwp-map]) .case-panel{position:relative}
 :where([data-dwp-map]) .case-panel .share-view.map-icon-button{position:absolute;top:12px;right:12px}
+/* The map's buttons in one row on white, with no divider. One that doesn't apply yet (back or
+   forward with nowhere to go, Reset at the starting view) keeps its place, its icon faint. */
+:where([data-dwp-map]) .map-trail-reset-group{margin-left:0;padding-left:0;border-left:0}
+:where([data-dwp-map]) .map-trail button,:where([data-dwp-map]) .map-trail button:disabled,:where([data-dwp-map]) .map-trail #reset[data-away],:where([data-dwp-map]) .map-trail #reset[data-away]:hover{background:#fff;color:var(--dwp-map-ink, #24392f);opacity:1;border-radius:var(--map-action-corner);box-shadow:inset 0 0 0 1px #646865}
+:where([data-dwp-map]) .map-trail :is(button:disabled,#reset:not([data-away])) svg{opacity:.3}

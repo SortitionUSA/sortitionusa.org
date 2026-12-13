@@ -192,10 +192,10 @@ what happened there (`packages/accounts/src/auth/alignment.ts`).
 
 ### The two stamps
 
-| Cookie               | Scope                        | Written when                                     |
-| -------------------- | ---------------------------- | ------------------------------------------------ |
-| `__Secure-sso_hint`  | `Domain=<root>`, all tenants | a login or logout completes on the accounts host |
-| `__Host-sso_aligned` | host-only, per site          | that site aligns — including a failed attempt    |
+| Cookie               | Scope                        | Written when                                                                         |
+| -------------------- | ---------------------------- | ------------------------------------------------------------------------------------ |
+| `__Secure-sso_hint`  | `Domain=<root>`, all tenants | a login or logout completes on the accounts host, or `/join` gives a role, signed in |
+| `__Host-sso_aligned` | host-only, per site          | that site aligns — including a failed attempt                                        |
 
 Both hold a Unix timestamp. A site needs to align exactly when the accounts host
 has had an auth event it hasn't reacted to, which is "the hint is newer than my

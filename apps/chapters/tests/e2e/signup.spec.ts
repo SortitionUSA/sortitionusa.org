@@ -92,6 +92,29 @@ test("joining Sortition USA alone ends on next steps, and a chapter can be joine
   await context.close();
 });
 
+test("joining a chapter signed in, after it was opened, signs them in there", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  const session = async () => (await cookiesOn(context, "dc")).filter((c) => c.name === SESSION_COOKIE);
+
+  await signupAs(page, "opened-dc-first@example.com", `${WEBSITE_ORIGIN}/join`);
+  // Opened before joining it: the chapter looks, finds no role there, and remembers it looked.
+  await page.goto("/");
+  await expect(page).toHaveURL(`${originFor("dc")}/`);
+  expect(await session()).toHaveLength(0);
+
+  // The stamps count whole seconds, and a chapter looks again only for news newer than its own.
+  await page.waitForTimeout(1100);
+  await submitSignup(page, "opened-dc-first@example.com", `${WEBSITE_ORIGIN}/join?chapter=dc`);
+  await expect(page).toHaveURL(/step=welcome/);
+
+  await page.goto("/");
+  await expect(page).toHaveURL(`${originFor("dc")}/`);
+  expect(await session()).toHaveLength(1);
+
+  await context.close();
+});
+
 test("an address that already has an account changes nothing, and is mailed a link to log in", async ({
   browser,
 }) => {

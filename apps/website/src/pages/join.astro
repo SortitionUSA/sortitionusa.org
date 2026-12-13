@@ -15,6 +15,7 @@ import { joinPath, joinableChapter, resumeJoinPath } from "@sortitionusa/account
 import { finishJoin, getUnfinishedJoin } from "@sortitionusa/accounts/db/joinProgress";
 import { membershipText } from "@sortitionusa/accounts/chapters/membershipText";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { stampAlignment, stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
 import {
   HEARD_FROM_OPTIONS,
   MAX_SURVEY_ANSWER_LENGTH,
@@ -99,7 +100,14 @@ if (Astro.request.method === "POST") {
       await joinSignedOut(ctx, values, chapter);
       return Astro.redirect(here({ step: "confirm" }), 303);
     }
-    const { awaitingApproval } = await joinSignedIn(ctx, user, values, chapter, member);
+    const { awaitingApproval, joinedChapter } = await joinSignedIn(ctx, user, values, chapter, member);
+    // A role in the chapter is news to it: a chapter that already looked, and found none, waits
+    // for the next sign-in to look again, so it would show them signed out. Signed out, the link
+    // that confirms the address is that sign-in. This site already knows, so it doesn't look again.
+    if (joinedChapter) {
+      stampGlobalAuthEvent(Astro.cookies, Astro.request.headers.get("host") ?? "", env.ROOT_DOMAIN);
+      stampAlignment(Astro.cookies);
+    }
     return Astro.redirect(here({ step: "welcome", ...(awaitingApproval && { pending: "1" }) }), 303);
   }
   Astro.response.status = 400;

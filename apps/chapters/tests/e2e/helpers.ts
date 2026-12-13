@@ -165,7 +165,8 @@ export async function submitSignup(
   await page.waitForURL(/\/join/);
   await page.fill("#firstName", firstName);
   await page.fill("#lastName", lastName);
-  if (!(await page.locator("#email").getAttribute("readonly"))) await page.fill("#email", email);
+  // A bare `readonly` reads as "", so test for the attribute, not its value.
+  if ((await page.locator("#email").getAttribute("readonly")) === null) await page.fill("#email", email);
   if (news) await page.check('input[name="news"]');
   await page.check('input[name="mission"]');
   await page.check('input[name="conduct"]');

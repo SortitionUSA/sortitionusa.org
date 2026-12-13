@@ -68,6 +68,8 @@ export function readJoin(
 interface Joined {
   /** Whether the chapter, which approves its members, has yet to. */
   awaitingApproval: boolean;
+  /** Whether this made them a member of the chapter, which they weren't before. */
+  joinedChapter: boolean;
 }
 
 type Waiter = { waitUntil: (promise: Promise<unknown>) => void };
@@ -101,7 +103,7 @@ async function makeMember(
       { chapterId: chapter.id, memberId: user.id, change: news },
     );
   }
-  return { awaitingApproval };
+  return { awaitingApproval, joinedChapter: news?.kind === "signed-up" };
 }
 
 /**

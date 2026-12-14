@@ -20,6 +20,7 @@ import {
   stateTimezone,
 } from "@sortitionusa/accounts/chapters/states";
 import { CHAPTER_LEVEL_KEYS } from "@sortitionusa/accounts/chapters/levels";
+import { relocationProblem } from "@sortitionusa/accounts/chapters/reservedSlugs";
 import { designChanges } from "../lib/chapters/designChanges";
 import { isChapterAddress } from "../lib/chapters/address";
 import { storeChapterFavicon, storeChapterLogo } from "../lib/r2/upload";
@@ -97,6 +98,11 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
     if (location?.scope === "state" && !location.stateCode) {
       throw new ActionError({ code: "BAD_REQUEST", message: "A state chapter needs a state." });
     }
+    // The subdomain can't change, so it decides what the chapter can become.
+    const relocating =
+      location && (location.scope !== chapter.scope || location.stateCode !== chapter.state_code);
+    const relocation = relocating ? relocationProblem(chapter.slug, location) : null;
+    if (relocation) throw new ActionError({ code: "BAD_REQUEST", message: relocation });
     // A chapter still on its old state's clock takes its new one's; one whose
     // admins chose a clock keeps it.
     const moved = location && location.stateCode !== chapter.state_code;

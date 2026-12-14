@@ -35,6 +35,7 @@ import {
   readChapterResources,
 } from "@sortitionusa/accounts/chapters/resources";
 import { US_STATES } from "@sortitionusa/accounts/chapters/states";
+import { slugLocationRule } from "@sortitionusa/accounts/chapters/reservedSlugs";
 import { chapterAddress } from "../lib/chapters/address";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
 import { FAVICON_EDGE, LOGO_EDGE, MAX_FAVICON_BYTES, MAX_LOGO_BYTES } from "../lib/r2/upload";
@@ -49,6 +50,7 @@ const chapter = locals.tenant.chapter;
 if (!hasChapterAdmin(locals.roles, chapter.id)) return requireCapability(locals, "chapter.design.view");
 
 const address = chapterAddress(locals.origins.chapter(chapter.slug));
+const locationRule = slugLocationRule(chapter.slug);
 const website = locals.origins.website();
 
 // Deleted, the chapter has no site to come back to.
@@ -223,7 +225,9 @@ const resources = [
                     { value: "local", label: "Local" },
                   ]}
                 />
-                <Fragment slot="hint">A state has one state chapter, and any number of local ones.</Fragment>
+                <Fragment slot="hint">
+                  A state has one state chapter, and any number of local ones. {locationRule}
+                </Fragment>
               </Field>
               <Field label="State" for="stateCode">
                 <Combobox

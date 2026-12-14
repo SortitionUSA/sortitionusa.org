@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isReservedSlug, locationSlugProblem } from "@sortitionusa/accounts/chapters/reservedSlugs";
+import {
+  isReservedSlug,
+  locationSlugProblem,
+  relocationProblem,
+  slugLocationRule,
+} from "@sortitionusa/accounts/chapters/reservedSlugs";
 import { USPS_CODES } from "@sortitionusa/accounts/chapters/states";
 
 describe("subdomains no chapter may take", () => {
@@ -76,5 +81,40 @@ describe("USPS codes as subdomains", () => {
     for (const slug of ["lax", "nyc", "chicago", "new-york"]) {
       expect(locationSlugProblem(slug, local("NY")), slug).toBeNull();
     }
+  });
+});
+
+describe("moving a chapter, whose subdomain can't change", () => {
+  const state = (stateCode: string) => ({ scope: "state" as const, stateCode });
+  const local = (stateCode = "") => ({ scope: "local" as const, stateCode });
+
+  it("lets a chapter at its state's code be that state's chapter, and a longer one local anywhere", () => {
+    expect(relocationProblem("ca", state("CA"))).toBeNull();
+    expect(relocationProblem("chicago", local("IL"))).toBeNull();
+    expect(relocationProblem("chicago", local())).toBeNull();
+  });
+
+  it("refuses to make any other chapter a state's chapter, naming the one that could be", () => {
+    expect(relocationProblem("chicago", state("IL"))).toBe(
+      'Only the chapter at "il" can be Illinois\'s state chapter. This one\'s subdomain is "chicago", which can\'t change.',
+    );
+    expect(relocationProblem("ny", state("CA"))).toContain('Only the chapter at "ca"');
+  });
+
+  it("refuses to make a chapter at a USPS code local, saying what it can be", () => {
+    expect(relocationProblem("ca", local("CA"))).toBe(
+      "This chapter's subdomain, \"ca\", is a USPS code, and those are kept for state chapters, so it can only be California's state chapter.",
+    );
+    expect(relocationProblem("pr", local())).toBe(
+      'This chapter\'s subdomain, "pr", is a USPS code, and those are kept for state chapters.',
+    );
+  });
+
+  it("tells the settings form what the subdomain allows", () => {
+    expect(slugLocationRule("ca")).toBe(
+      "Its subdomain, ca, is California's USPS code, so it can only be California's state chapter.",
+    );
+    expect(slugLocationRule("gu")).toBe("Its subdomain, gu, is a USPS code kept for state chapters.");
+    expect(slugLocationRule("chicago")).toContain("so it's a local chapter");
   });
 });

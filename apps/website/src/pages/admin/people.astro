@@ -36,6 +36,8 @@ import {
   type PublicNames,
 } from "@sortitionusa/accounts/accounts/profile";
 import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
+import { numberInWords } from "@sortitionusa/accounts/words";
+import { rowsPhrase } from "@sortitionusa/accounts/accounts/contactCsv";
 import Person from "@sortitionusa/astro/components/Person.astro";
 import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import RemovePersonIcon from "@sortitionusa/astro/icons/remove-person.svg";
@@ -56,6 +58,7 @@ if (refused) return refused;
 const withEmails = can(locals.roles, "global.members.emails.view");
 const canRevoke = can(locals.roles, "global.members.revoke");
 const canUnblock = can(locals.roles, "global.members.unblock");
+const canImport = can(locals.roles, "global.members.import");
 // Each column of roles has its own pencil, shown to whoever may save what its dialog sets.
 const canEdit = {
   chapters: can(locals.roles, [
@@ -101,6 +104,40 @@ if (result && !result.error) return Astro.redirect(here({ revoked: "1" }));
 const unblockResult = Astro.getActionResult(actions.globalAdmin.unblockAddress);
 if (unblockResult && !unblockResult.error) return Astro.redirect(here({ unblocked: "1" }));
 const actionError = result?.error ?? unblockResult?.error;
+
+// Importing contacts is two posts: the upload answers with a preview, rendered here from the
+// action's result, whose confirmation sends the contacts back to be written. What was written
+// comes back by a redirect saying how much, so reloading doesn't post it twice.
+const previewed = Astro.getActionResult(actions.globalAdmin.previewContacts);
+const importResult = Astro.getActionResult(actions.globalAdmin.importContacts);
+if (importResult?.data) {
+  const { membersMade, accountsMade, datesMoved, blockedLines } = importResult.data;
+  return Astro.redirect(
+    here({
+      imported: String(membersMade),
+      accounts: String(accountsMade),
+      dated: String(datesMoved),
+      skipped: String(blockedLines.length),
+    }),
+  );
+}
+const importError = previewed?.error ?? importResult?.error;
+/** "one new member", "12 new members", "1,204 new members". */
+function counted(n: number, one: string, many: string): string {
+  return `${n < 100 ? numberInWords(n) : n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+}
+const importedCount = (key: string) => Math.max(0, Number(Astro.url.searchParams.get(key)) || 0);
+const imported = Astro.url.searchParams.has("imported")
+  ? [
+      `Contacts imported: ${counted(importedCount("imported"), "new member", "new members")}, ${counted(importedCount("accounts"), "of them a new account", "of them new accounts")}.`,
+      importedCount("dated") > 0 &&
+        `${counted(importedCount("dated"), "member's", "members'")} joining date moved earlier.`,
+      importedCount("skipped") > 0 &&
+        `${counted(importedCount("skipped"), "contact", "contacts")} skipped, their address blocked.`,
+    ]
+      .filter(Boolean)
+      .join(" ")
+  : null;
 const revoked = Astro.url.searchParams.get("revoked") === "1";
 const unblocked = Astro.url.searchParams.get("unblocked") === "1";
 
@@ -240,6 +277,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
   {actionError && <FormError>{actionError.message}</FormError>}
   {revoked && <p role="status">Membership revoked, and the address blocked.</p>}
   {unblocked && <p role="status">Address unblocked.</p>}
+  {imported && <p role="status">{imported}</p>}
 
   {
     plan && (
@@ -546,6 +584,83 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
       <p>
         <Link href="/admin/people">Show everyone</Link>
       </p>
+    )
+  }
+
+  {
+    canImport && (
+      <section style="margin-top: var(--space-5);" aria-labelledby="import-contacts">
+        <Heading level={2} id="import-contacts">
+          Import contacts
+        </Heading>
+        {importError && <FormError>{importError.message}</FormError>}
+        {previewed?.data ? (
+          <>
+            <div role="status">
+              <p>Importing this file will:</p>
+              <ul>
+                <li>
+                  make {counted(previewed.data.plan.newAccounts, "new account", "new accounts")}, each a
+                  member
+                </li>
+                <li>
+                  make {counted(previewed.data.plan.newMembers, "existing account", "existing accounts")} a
+                  member
+                </li>
+                <li>
+                  give {counted(previewed.data.plan.alreadyMembers, "member", "members")} only the names and
+                  earlier joining date they lack
+                </li>
+                {previewed.data.plan.blockedLines.length > 0 && (
+                  <li>
+                    skip {counted(previewed.data.plan.blockedLines.length, "contact", "contacts")} whose
+                    address is blocked: {rowsPhrase(previewed.data.plan.blockedLines)}
+                  </li>
+                )}
+              </ul>
+              {previewed.data.warnings.length > 0 && (
+                <ul>
+                  {previewed.data.warnings.map((warning) => (
+                    <li>{warning}</li>
+                  ))}
+                </ul>
+              )}
+              <p>Nobody is emailed. Each new account signs in by the address it was imported with.</p>
+            </div>
+            <form
+              method="POST"
+              action={`${actions.globalAdmin.importContacts}${kept.size ? `&${kept}` : ""}`}
+              class="admin-form"
+            >
+              <input type="hidden" name="contacts" value={previewed.data.contacts} />
+              <div class="actions end">
+                <Button href={here()} variant="secondary">
+                  Cancel
+                </Button>
+                <Button type="submit">Import</Button>
+              </div>
+            </form>
+          </>
+        ) : (
+          <form
+            method="POST"
+            action={`${actions.globalAdmin.previewContacts}${kept.size ? `&${kept}` : ""}`}
+            enctype="multipart/form-data"
+            class="admin-form"
+          >
+            <Field label="Squarespace contacts export" for="contacts-file">
+              <input id="contacts-file" name="file" type="file" accept=".csv,text/csv" required />
+              <Fragment slot="hint">
+                Every contact with an email address becomes a member. You'll see what the file will do before
+                anything changes.
+              </Fragment>
+            </Field>
+            <p>
+              <Button type="submit">Preview</Button>
+            </p>
+          </form>
+        )}
+      </section>
     )
   }
 

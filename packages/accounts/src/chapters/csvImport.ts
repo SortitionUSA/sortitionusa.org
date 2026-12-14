@@ -158,7 +158,8 @@ export function parseLevel(cell: string): string | null {
   return named?.key ?? null;
 }
 
-const EMAIL = /^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/;
+/** An address as the imports accept one: something@somewhere.tld, with nothing a list or a name could leave in it. */
+export const EMAIL = /^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/;
 
 /** "Dana Ruiz" as a first and a last name: the last word is the last name. */
 function splitName(name: string): PersonName {

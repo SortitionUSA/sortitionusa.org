@@ -15,6 +15,13 @@ import {
 } from "@sortitionusa/accounts/db/chapters";
 import { applyChapterImport } from "@sortitionusa/accounts/chapters/chapterImport";
 import { MAX_IMPORT_BYTES, parseChapterCsv } from "@sortitionusa/accounts/chapters/csvImport";
+import {
+  contactsAsCsv,
+  MAX_CONTACT_IMPORT_BYTES,
+  parseContactCsv,
+  type ImportedContact,
+} from "@sortitionusa/accounts/accounts/contactCsv";
+import { applyContactImport, planContactImport } from "@sortitionusa/accounts/accounts/contactImport";
 import { CHAPTER_POSITIONS, grantRole, listRolesOf } from "@sortitionusa/accounts/db/roles";
 import { revokeMembership as revokeNationalMembership } from "@sortitionusa/accounts/accounts/revoke";
 import { liftBlock } from "@sortitionusa/accounts/db/revocations";
@@ -139,6 +146,52 @@ export const importChapters = defineGlobalAction("global.chapters.import", {
       chairs: applied.chairs,
       warnings: [...parsed.warnings, ...applied.warnings],
     };
+  },
+});
+
+/** The contacts a file or a confirmation holds, read by parseContactCsv's rules, or why not. */
+function readContacts(text: string): { contacts: ImportedContact[]; warnings: string[] } {
+  if (text.length > MAX_CONTACT_IMPORT_BYTES) {
+    throw new ActionError({
+      code: "BAD_REQUEST",
+      message: "That file is too large to be a contacts export.",
+    });
+  }
+  const parsed = parseContactCsv(text);
+  if (!parsed.ok) throw new ActionError({ code: "BAD_REQUEST", message: parsed.errors.join(" ") });
+  return parsed;
+}
+
+/**
+ * What importing Squarespace's contacts export would do, writing nothing. It
+ * answers with the contacts too, as the smallest file that reads back into
+ * them, for the confirmation to send to importContacts: so what is applied is
+ * what was previewed, without uploading the export again.
+ */
+export const previewContacts = defineGlobalAction("global.members.import", {
+  input: z.object({ file: z.instanceof(File) }),
+  handler: async (input, context) => {
+    if (input.file.size === 0) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "Choose a CSV file to upload." });
+    }
+    if (input.file.size > MAX_CONTACT_IMPORT_BYTES) {
+      throw new ActionError({
+        code: "BAD_REQUEST",
+        message: "That file is too large to be a contacts export.",
+      });
+    }
+    const { contacts, warnings } = readContacts(await input.file.text());
+    const plan = await planContactImport(db(context), contacts);
+    return { success: true as const, plan, warnings, contacts: contactsAsCsv(contacts) };
+  },
+});
+
+export const importContacts = defineGlobalAction("global.members.import", {
+  input: z.object({ contacts: z.string() }),
+  handler: async (input, context) => {
+    const { contacts } = readContacts(input.contacts);
+    const applied = await applyContactImport(db(context), contacts, context.locals.user!.id);
+    return { success: true as const, ...applied };
   },
 });
 

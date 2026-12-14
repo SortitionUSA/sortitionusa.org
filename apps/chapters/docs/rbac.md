@@ -27,7 +27,7 @@ Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.import`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
 `global.members.view`, `global.members.emails.view`, `global.members.revoke`,
-`global.members.unblock`, `global.teams.edit`, `global.teams.roles.assign`, `global.wiki.edit`,
+`global.members.unblock`, `global.members.import`, `global.teams.edit`, `global.teams.roles.assign`, `global.wiki.edit`,
 `global.wiki.administer` — **and every chapter capability**, written out in
 `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant is
 scoped to no chapter, which is what makes it global: `can` answers a
@@ -165,8 +165,10 @@ true).
 
 A **national member** is a global `member` grant: someone who belongs to
 Sortition USA, through a chapter or not. Everyone who holds a role is one —
-`grantStatements`, the only SQL that grants a role, adds the national grant in
-the same batch as any chapter role or global admin. Revoking a role leaves it:
+`grantStatements`, the SQL that grants a role, adds the national grant in
+the same batch as any chapter role or global admin. The one other is the
+contact import's, below, which grants only national membership, under the
+same block. Revoking a role leaves it:
 leaving a chapter, or the global admins, isn't leaving Sortition USA. It holds
 `global.wiki.edit` and nothing else — no chapter capability, since a global
 grant answers chapter questions for every chapter; a national member is in no
@@ -178,6 +180,16 @@ and by address only for a reader holding `global.members.emails.view`, since
 matching on an address they can't see would disclose it. The page is gated on
 `global.members.view`, and the address column and the revoke and unblock
 controls on their own capabilities.
+
+Importing (`global.members.import`, on the same page) makes every contact in
+Squarespace's export a national member: an account for each address without
+one, with the contact's names, and the national grant dated by the contact's
+earliest date. It is previewed before it writes, sends no email, skips a
+revoked address, and only ever adds
+(`packages/accounts/src/accounts/contactImport.ts`). Its accounts are keyed by
+address, as the chapter import's chairs are, so the two run in either order:
+a chair the chapter import made gets their contact's names and date, and a
+contact imported first is made chair by the chapter import.
 
 Revoking (`global.members.revoke`, `packages/accounts/src/accounts/revoke.ts`)
 is also a block, recorded in `membership_revocations`: while it stands, its

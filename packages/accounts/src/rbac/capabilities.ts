@@ -47,10 +47,14 @@ export type Capability =
   // and lifting that block are each named apart for the reason the
   // chapter roster's are: an address is the one piece of identity a member
   // never chose to publish, and taking someone out is not letting them back.
+  // Importing makes members in bulk, from the mailing list's export: an
+  // account and a membership for every address on it, which no other write
+  // does for more than one person at a time.
   | "global.members.view"
   | "global.members.emails.view"
   | "global.members.revoke"
   | "global.members.unblock"
+  | "global.members.import"
   // -- National volunteer teams ----------------------------------------------
   // Which teams there are, what each is called and is for, and the roles each
   // has, is one capability; who holds those roles is another, as a chapter's
@@ -306,8 +310,8 @@ const AUTHORITY_GRANTING = [
 ] as const satisfies readonly Capability[];
 
 /**
- * The national member list, ending a membership on it, and lifting the block
- * that leaves. Revoking takes someone out of every chapter too, since every
+ * The national member list, ending a membership on it, lifting the block
+ * that leaves, and importing members from the mailing list. Revoking takes someone out of every chapter too, since every
  * chapter member is a national member — so it is a global capability, held
  * where every chapter's roles are.
  */
@@ -315,6 +319,7 @@ const MEMBER_ADMINISTRATION = [
   "global.members.view",
   "global.members.revoke",
   "global.members.unblock",
+  "global.members.import",
 ] as const satisfies readonly Capability[];
 
 /** The volunteer teams, their roles, and who holds them. */

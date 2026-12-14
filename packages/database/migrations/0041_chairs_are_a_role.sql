@@ -5,10 +5,8 @@
 --
 -- A chair can do all an admin can (packages/accounts' rbac/capabilities.ts),
 -- and holds `chair` instead of `admin`: someone is one position in a chapter,
--- one role. A chapter has two chairs at most, held by the statement that
--- makes one (packages/accounts' db/roles.ts, setPositionStatements), as a
--- condition of its insert. Only a chapter has chairs, so the CHECK refuses a
--- global one.
+-- one role. A chapter may have as many chairs as it names. Only a chapter has
+-- chairs, so the CHECK refuses a global one.
 --
 -- user_roles is rebuilt for its CHECK. Each slot's holder becomes a chair if
 -- they hold a role in the chapter, as the slot's writer required; their

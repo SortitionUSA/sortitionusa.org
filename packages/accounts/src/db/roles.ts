@@ -118,6 +118,7 @@ export async function grantRole(
   if (key && batch.grants(results).every((r) => r.meta.changes === 0) && (await isEmailBlocked(db, key))) {
     throw new BlockedEmailError();
   }
+  if (role === "chair" && chapterId) await chairPublicNameStatement(db, userId, chapterId).run();
   return { chapterGrant: batch.chapterGrant(results) };
 }
 
@@ -383,7 +384,7 @@ function pageOf<T>(rows: T[], size: number): { members: T[]; more: boolean } {
 /**
  * What someone is in a chapter: the one role shown and set on its members'
  * page, and held in user_roles. A chair is an admin the chapter names as one
- * of its two at most, and each role can do what the next can: every chair is
+ * of its chairs, and each role can do what the next can: every chair is
  * an admin, every admin an editor, every editor a member.
  */
 export const CHAPTER_POSITIONS = ["chair", "admin", "editor", "member"] as const;
@@ -532,16 +533,12 @@ export async function listRolesOf(
   };
 }
 
-/** How many chairs a chapter may have. */
-export const MAX_CHAIRS = 2;
-
 /**
  * The batch that makes one of a chapter's people `position`, and nothing else
  * there: the role it is, in place of any others they hold. Led by a read of
- * their roles before it, and one of whether it may happen at all, which every
- * write repeats as its own condition, so none can land without the others:
- * they must hold a role here already, and a new chair needs the chapter to
- * have fewer than MAX_CHAIRS others.
+ * their roles before it, and one of whether it may happen at all — they must
+ * hold a role here already — which every write repeats as its own condition,
+ * so none can land without the others.
  */
 export function setPositionStatements(
   db: D1Database,
@@ -550,13 +547,8 @@ export function setPositionStatements(
 ): D1PreparedStatement[] {
   const { userId, chapterId, position: role, grantedBy } = change;
   const allowed = {
-    sql: `EXISTS (SELECT 1 FROM user_roles WHERE user_id = ? AND chapter_id = ?)${
-      role === "chair"
-        ? ` AND (SELECT COUNT(*) FROM user_roles
-                 WHERE chapter_id = ? AND role = 'chair' AND user_id <> ?) < ${MAX_CHAIRS}`
-        : ""
-    }`,
-    binds: role === "chair" ? [userId, chapterId, chapterId, userId] : [userId, chapterId],
+    sql: "EXISTS (SELECT 1 FROM user_roles WHERE user_id = ? AND chapter_id = ?)",
+    binds: [userId, chapterId],
   };
   return [
     db.prepare("SELECT * FROM user_roles WHERE user_id = ?").bind(userId),

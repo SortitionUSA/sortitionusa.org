@@ -4,7 +4,7 @@ import { numberInWords } from "../words";
 import type { UserRow } from "../db/types";
 
 /**
- * A chapter names up to two co-chairs, each one of its people holding the
+ * A chapter names its co-chairs, each one of its people holding the
  * `chair` role (db/roles.ts' CHAPTER_POSITIONS, listChapterChairs). A chair
  * is shown by the public name on their account.
  */

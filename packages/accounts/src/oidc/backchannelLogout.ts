@@ -79,7 +79,7 @@ export async function removeFromChapterEndingSessions(
 /**
  * Makes one of a chapter's people `position` (setPositionStatements), ending
  * their wiki sessions as revoking a role would. Null, with nothing written,
- * when they hold no role there or a new chair finds the chapter has MAX_CHAIRS already; otherwise
+ * when they hold no role there; otherwise
  * whether it raised them, which is news to the chapter's admins.
  */
 export async function setPositionEndingSessions(

@@ -173,17 +173,16 @@ describe("parseChapterCsv", () => {
     ]);
   });
 
-  it("keeps two chairs, and says who it left out", () => {
+  it("keeps every chair it names", () => {
     const parsed = parseChapterCsv(
       `${HEADER}\nIL,Illinois,,,,"a@example.org, b@example.org, c@example.org",,,,`,
     );
     expect(parsed.ok && parsed.chapters[0]!.chairs.map((chair) => chair.email)).toEqual([
       "a@example.org",
       "b@example.org",
+      "c@example.org",
     ]);
-    expect(parsed.ok && parsed.warnings).toEqual([
-      "il: a chapter has two chairs, so c@example.org was left out.",
-    ]);
+    expect(parsed.ok && parsed.warnings).toEqual([]);
   });
 
   it("finds columns by name, in any order, and needs only state_code", () => {

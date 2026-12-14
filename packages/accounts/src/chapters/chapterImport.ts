@@ -26,8 +26,7 @@ export type AppliedImport =
  * Members page makes one: an account for the address if there is none, a
  * place in the chapter, then the chair's position, which gives someone with
  * no public name one from their account's names. Chairs are added, never
- * taken away: someone already chair stays chair, and a chapter with two
- * chairs already says so rather than unseating anyone.
+ * taken away: someone already chair stays chair.
  *
  * Every row is checked before any is written, so a file with one bad row
  * changes nothing rather than leaving half the sheet imported.
@@ -105,13 +104,8 @@ export async function applyChapterImport(
         position: "chair",
         grantedBy: opts.grantedBy,
       });
-      if (set) {
-        chairs.push(`${chair.email} (${chapter.slug})`);
-      } else {
-        warnings.push(
-          `${chapter.slug}: ${chair.email} wasn't made a chair, as the chapter has two. They're a member of it.`,
-        );
-      }
+      // Null only for an address whose membership was revoked, which the grant above refuses.
+      if (set) chairs.push(`${chair.email} (${chapter.slug})`);
     }
   }
   return { ok: true, created, updated, chairs, warnings };

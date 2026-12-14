@@ -149,15 +149,25 @@ describe("giving one of a chapter's people a role", () => {
     expect(await chairs()).toEqual([ben.id]);
   });
 
-  it("writes nothing for a third chair", async () => {
-    const { users, set, rolesOf, chairs } = await chapterWith("position-full", "ann", "ben", "cy");
+  it("makes as many chairs as asked, in the order they became chairs", async () => {
+    const { users, set, rolesOf, chairs } = await chapterWith("position-many", "ann", "ben", "cy");
     const [ann, ben, cy] = [users[0]!, users[1]!, users[2]!];
-    await set(ann.id, "chair");
-    await set(cy.id, "chair");
+    for (const user of [ann, cy, ben]) expect(await set(user.id, "chair")).toEqual({ raised: true });
 
-    expect(await set(ben.id, "chair")).toBeNull();
-    expect(await rolesOf(ben.id)).toEqual(["member"]);
-    expect(await chairs()).toEqual([ann.id, cy.id]);
+    expect(await rolesOf(ben.id)).toEqual(["chair"]);
+    expect(await chairs()).toEqual([ann.id, cy.id, ben.id]);
+  });
+
+  it("names a chair granted directly, as the global admin's people page adds one", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "position-grant", displayName: "Grant" });
+    const user = await seedUser(env.DB, "position-grant-ann@example.com");
+    await setUserProfile(env.DB, user.id, { firstName: "Ann", lastName: "Arbor", displayName: "" });
+
+    const { chapterGrant } = await grantRole(env.DB, user.id, chapter.id, "chair", null);
+
+    expect(chapterGrant).toBe("new-member");
+    expect(await chairIdsOf(env.DB, chapter.id)).toEqual([user.id]);
+    expect((await getUsersByIds(env.DB, [user.id])).get(user.id)!.display_name).toBe("Ann A.");
   });
 
   it("gives a new chair with no public name one from their account's names", async () => {
@@ -178,9 +188,9 @@ describe("giving one of a chapter's people a role", () => {
     expect(await nameOf(ann.id)).toBe("Ann A.");
     expect(await nameOf(ben.id)).toBe("Benny");
     expect(await nameOf(cy.id)).toBe("");
-    // A chapter with both slots taken makes no chair, so names no one.
-    expect(await set(dee.id, "chair")).toBeNull();
-    expect(await nameOf(dee.id)).toBe("");
+    // With no last name, the first alone.
+    await set(dee.id, "chair");
+    expect(await nameOf(dee.id)).toBe("Dee");
   });
 
   it("writes nothing for someone who isn't one of the chapter's people", async () => {

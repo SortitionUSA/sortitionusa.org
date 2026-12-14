@@ -154,7 +154,7 @@ export interface MagicLinkTokenRow {
 }
 
 /**
- * `chair` is a chapter's only: an admin it names as one of its (at most two)
+ * `chair` is a chapter's only: an admin it names as one of its
  * chairs. See db/roles.ts' CHAPTER_POSITIONS.
  */
 export type Role = "chair" | "admin" | "editor" | "member";

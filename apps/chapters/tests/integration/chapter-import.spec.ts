@@ -142,7 +142,7 @@ describe("importing chapters from the sheet", () => {
     ]);
   });
 
-  it("unseats nobody for a chair it has no slot for, and says so", async () => {
+  it("adds a chair to a chapter that has two already, unseating nobody", async () => {
     const existing = await seedChapter(env.DB, { slug: "nv", displayName: "Nevada" }, { stateCode: "NV" });
     const [one, two] = await Promise.all([
       seedUser(env.DB, "nv-one@example.com"),
@@ -153,15 +153,10 @@ describe("importing chapters from the sheet", () => {
 
     const result = await importing(rows("NV,Nevada,,,,nv-three@example.com,,,"));
 
-    expect(result).toMatchObject({
-      ok: true,
-      chairs: [],
-      warnings: [
-        "nv: nv-three@example.com wasn't made a chair, as the chapter has two. They're a member of it.",
-      ],
-    });
-    expect(await chairIdsOf(env.DB, (await chapter("nv")).id)).toEqual([one.id, two.id]);
-    expect(await chapterRolesOf("nv-three@example.com", existing.id)).toEqual(["member"]);
+    expect(result).toMatchObject({ ok: true, chairs: ["nv-three@example.com (nv)"], warnings: [] });
+    const three = (await getUserByEmail(env.DB, "nv-three@example.com"))!;
+    expect(await chairIdsOf(env.DB, (await chapter("nv")).id)).toEqual([one.id, two.id, three.id]);
+    expect(await chapterRolesOf("nv-three@example.com", existing.id)).toEqual(["chair"]);
   });
 
   it("can be run again with the same file", async () => {

@@ -387,7 +387,6 @@ const CHAPTER_CHOICE = z.enum([...CHAPTER_POSITIONS, "none"]);
 /**
  * Saves one member's chapters from the people page: their position in each chapter they're in,
  * as chapters' own members page sets it, or none to take them out; and a chapter to add them to.
- * Chairs given up go before any taken, so swapping chapters' seats in one save finds them free.
  */
 export const setMemberChapters = defineGlobalAction(
   ["global.chapters.roles.grant", "global.chapters.roles.revoke", "chapter.cochairs.assign"],
@@ -413,8 +412,7 @@ export const setMemberChapters = defineGlobalAction(
       const now = new Map(positions.map((held) => [held.chapter_id, held]));
       const changes = input.chapterId
         .map((chapterId, i) => ({ chapterId, choice: input.position[i]!, was: now.get(chapterId) }))
-        .filter((change) => change.was && change.was.position !== change.choice)
-        .sort((a, b) => Number(a.choice === "chair") - Number(b.choice === "chair"));
+        .filter((change) => change.was && change.was.position !== change.choice);
 
       for (const { chapterId, choice, was } of changes) {
         if (choice === "none") {
@@ -427,7 +425,9 @@ export const setMemberChapters = defineGlobalAction(
           position: choice,
           grantedBy: by.id,
         });
-        if (!set) throw new ActionError({ code: "CONFLICT", message: chairsFull(was!.chapter_name) });
+        if (!set) {
+          throw new ActionError({ code: "CONFLICT", message: `They're no longer in ${was!.chapter_name}.` });
+        }
         if (set.raised && choice !== "member") {
           tellChapterAdminsLater(noticeScope(context), {
             chapterId,
@@ -441,7 +441,8 @@ export const setMemberChapters = defineGlobalAction(
         if (now.has(input.addChapterId)) {
           throw new ActionError({ code: "CONFLICT", message: "They're in that chapter already." });
         }
-        const role = input.addPosition === "chair" ? "admin" : input.addPosition;
+        // One grant, of the position itself, so the chapter's admins hear what they were made.
+        const role = input.addPosition;
         const { chapterGrant } = await grantRole(database, input.userId, input.addChapterId, role, by.id);
         tellOfGrantLater(noticeScope(context), {
           chapterId: input.addChapterId,
@@ -450,29 +451,11 @@ export const setMemberChapters = defineGlobalAction(
           role,
           written: chapterGrant,
         });
-        if (input.addPosition === "chair") {
-          const set = await setPositionEndingSessions(scope, {
-            userId: input.userId,
-            chapterId: input.addChapterId,
-            position: "chair",
-            grantedBy: by.id,
-          });
-          if (!set) {
-            throw new ActionError({
-              code: "CONFLICT",
-              message: "That chapter has two chairs already, so they were added as an admin.",
-            });
-          }
-        }
       }
       return { success: true as const };
     },
   },
 );
-
-function chairsFull(chapterName: string): string {
-  return `${chapterName} has two chairs already. Change one's role first.`;
-}
 
 /** Makes a member a global admin, or stops them being one, from the people page. */
 export const setGlobalAdmin = defineGlobalAction(["global.admins.grant", "global.admins.revoke"], {

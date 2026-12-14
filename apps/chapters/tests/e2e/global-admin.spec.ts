@@ -72,8 +72,9 @@ test("a refused chapter says why under the form it came from", async ({ browser 
   await loginAs(page, "global@example.com");
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  await page.fill("#slug", "dc");
-  await page.fill("#displayName", "Another DC");
+  // nyc is taken and isn't a USPS code, so it's the subdomain check that answers.
+  await page.fill("#slug", "nyc");
+  await page.fill("#displayName", "Another NYC");
   await page.click('button[type="submit"]:has-text("Add")');
 
   const section = page.locator("section", { has: page.getByRole("heading", { name: "Add a chapter" }) });

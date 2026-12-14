@@ -102,6 +102,20 @@ test("the sidebar's Admin leads to its people, and the account menu leads to the
   await context.close();
 });
 
+test("a local chapter can't take a USPS code as its subdomain", async ({ browser }) => {
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.fill("#slug", "la");
+  await page.fill("#displayName", "Los Angeles Chapter");
+  await page.click('button[type="submit"]:has-text("Add")');
+  await expect(page.locator(".form-error")).toContainText("kept for state chapters");
+
+  await context.close();
+});
+
 test("a global admin can import chapters from a spreadsheet", async ({ browser }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();

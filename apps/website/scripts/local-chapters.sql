@@ -41,7 +41,7 @@ INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, loc
   ('sheet-wi', 'wi', 'Wisconsin Chapter', 'public', 'WI', 'state', '', 'starting'),
   ('sheet-az', 'az', 'Arizona Chapter', 'public', 'AZ', 'state', '', 'starting'),
   ('sheet-co', 'co', 'Colorado Chapter', 'public', 'CO', 'state', '', 'local_partner'),
-  ('sample-local-la', 'la', 'Los Angeles Chapter', 'public', 'CA', 'local', 'Los Angeles', 'starting'),
+  ('sample-local-la', 'losangeles', 'Los Angeles Chapter', 'public', 'CA', 'local', 'Los Angeles', 'starting'),
   ('sample-local-nyc', 'nyc', 'All Sorts NYC', 'public', 'NY', 'local', 'New York City', 'starting');
 
 UPDATE chapters SET cochair_2_user_id = 'sample-user-ethan' WHERE id = 'sheet-ny';

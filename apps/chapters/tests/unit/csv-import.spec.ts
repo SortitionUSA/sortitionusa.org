@@ -126,8 +126,9 @@ describe("parseChapterCsv", () => {
     });
   });
 
-  it("puts a state chapter at a subdomain of its own, if the sheet gives one", () => {
-    expect(only(`${HEADER}\nWA,Washington State,,wash,,,,,,`).slug).toBe("wash");
+  it("takes a state chapter's subdomain to be its state's code, given or not", () => {
+    expect(only(`${HEADER}\nWA,Washington State,,,,,,,,`).slug).toBe("wa");
+    expect(only(`${HEADER}\nWA,Washington State,,WA,,,,,,`).slug).toBe("wa");
   });
 
   it("keeps every link members-only, and names a known service's by its kind", () => {
@@ -202,9 +203,10 @@ describe("parseChapterCsv", () => {
         HEADER,
         "XX,Nowhere,,,,,,,,",
         "CA,California,,,,,,,9 - Huge,",
+        "CA,California,,,,,,,,",
         "CA,California,,cal,,,,,,",
         "CA,California,Los Angeles,,,,,,,",
-        "CA,California,Los Angeles,ca,,,,,,",
+        "CA,California,Los Angeles,la,,,,,,",
         "CA,California,Culver City,Culver_City,,,,,,",
         'MI,Michigan,,,,"Dave T, dave@example.org",,,,',
       ].join("\n"),
@@ -214,11 +216,12 @@ describe("parseChapterCsv", () => {
       errors: [
         'Row 2: "XX" isn\'t a state code.',
         'Row 3: "9 - Huge" isn\'t a chapter level.',
-        "Row 4: CA's state chapter is already on row 3. A state has one.",
-        "Row 5: a local chapter needs a subdomain.",
-        'Row 6: the subdomain "ca" is already on row 3.',
-        'Row 7: "culver_city" isn\'t a subdomain. Use lowercase letters, numbers and hyphens, starting with a letter.',
-        'Row 8: "Dave T" isn\'t an email address. Name a chair by the address of their account.',
+        'Row 4: the subdomain "ca" is already on row 3.',
+        "Row 5: A state chapter's subdomain is its state's two-letter USPS code: \"ca\".",
+        "Row 6: a local chapter needs a subdomain.",
+        'Row 7: "la" is a USPS state code, and those are kept for state chapters. Give a local chapter a longer subdomain, like its city\'s name.',
+        'Row 8: "culver_city" isn\'t a subdomain. Use lowercase letters, numbers and hyphens, starting with a letter.',
+        'Row 9: "Dave T" isn\'t an email address. Name a chair by the address of their account.',
       ],
     });
   });

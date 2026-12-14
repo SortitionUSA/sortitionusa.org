@@ -7,7 +7,7 @@ import {
   type ChapterLink,
   type ChapterLinkKind,
 } from "./links";
-import { CHAPTER_SLUG_PATTERN } from "./reservedSlugs";
+import { CHAPTER_SLUG_PATTERN, locationSlugProblem } from "./reservedSlugs";
 import { MAX_LOCALITY_LENGTH, stateName, stateTimezone, US_STATE_CODES } from "./states";
 
 /**
@@ -24,8 +24,9 @@ import { MAX_LOCALITY_LENGTH, stateName, stateTimezone, US_STATE_CODES } from ".
  * CHAPTER_LINK_KINDS but `custom`), each holding that link's address.
  *
  * Only `state_code` is required. A row with a `locality` is a local chapter
- * covering that place, and needs a `subdomain`; a row without one is its
- * state's chapter, at its own subdomain or else at the state code. `cochairs`
+ * covering that place, and needs a `subdomain` that isn't a USPS code; a row
+ * without one is its state's chapter, whose subdomain is the state's code
+ * (./reservedSlugs.ts, locationSlugProblem). `cochairs`
  * names the chairs by the email address of their account, as `dana@example.org`
  * or `Dana Ruiz <dana@example.org>`: a chair is a person with an account, and
  * a name given beside an address goes on that account, not on the chapter.
@@ -47,7 +48,7 @@ export interface ImportedChair extends PersonName {
 export interface ImportedChapter {
   /** 1-based, counting the header, so it matches the row a spreadsheet shows. */
   line: number;
-  /** The subdomain: the sheet's, or a state chapter's state code, lowercased. */
+  /** The subdomain: a state chapter's state code, a local chapter's own, lowercased. */
   slug: string;
   /** What a new chapter is called: a local chapter's locality, a state chapter's state. */
   displayName: string;
@@ -225,7 +226,6 @@ export function parseChapterCsv(text: string): CsvImport {
   const warnings: string[] = [];
   const chapters: ImportedChapter[] = [];
   const slugs = new Map<string, number>();
-  const stateChapters = new Map<string, number>();
 
   rows.forEach((cells, index) => {
     const line = index + 2;
@@ -252,22 +252,19 @@ export function parseChapterCsv(text: string): CsvImport {
       );
       return;
     }
+    const problem = locationSlugProblem(slug, { scope, stateCode });
+    if (problem) {
+      errors.push(`Row ${line}: ${problem}`);
+      return;
+    }
+    // A state chapter's subdomain is its state's code, so this is also what
+    // keeps a state to one state chapter.
     const earlier = slugs.get(slug);
     if (earlier !== undefined) {
       errors.push(`Row ${line}: the subdomain "${slug}" is already on row ${earlier}.`);
       return;
     }
     slugs.set(slug, line);
-    if (scope === "state") {
-      const stateRow = stateChapters.get(stateCode);
-      if (stateRow !== undefined) {
-        errors.push(
-          `Row ${line}: ${stateCode}'s state chapter is already on row ${stateRow}. A state has one.`,
-        );
-        return;
-      }
-      stateChapters.set(stateCode, line);
-    }
 
     const level = parseLevel(cell(cells, "chapter_level"));
     if (level === null) {

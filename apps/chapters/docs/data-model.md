@@ -40,7 +40,11 @@ One row per chapter site. `slug` is the subdomain and is unique.
 
 `display_name` can be changed after creation, by whoever holds
 `chapter.name.edit` (a chapter's admins, and every global admin); `slug`
-cannot. The slug is where the site lives rather than what it is called: the
+cannot. The two-letter USPS codes are kept for state chapters: a state
+chapter's slug is its own state's code, and a local chapter's is never any
+code USPS Publication 28 gives a place (`locationSlugProblem` in
+`packages/accounts/src/chapters/reservedSlugs.ts`), so `ca.` is always
+California's chapter. Adding a chapter and the import hold to it. The slug is where the site lives rather than what it is called: the
 `Host` header resolves to it and every R2 key carries it, so changing it would
 relocate a live site and orphan its uploads.
 

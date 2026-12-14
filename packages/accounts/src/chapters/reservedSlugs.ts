@@ -1,3 +1,5 @@
+import { US_STATE_CODES, USPS_CODES } from "./states";
+
 /**
  * What a chapter's subdomain may be: a lowercase letter, then letters,
  * numbers and hyphens, 2 to 31 in all. Adding a chapter and importing one
@@ -5,6 +7,32 @@
  * prefix is configuration (apps/chapters' src/lib/tenant/resolve.ts).
  */
 export const CHAPTER_SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
+
+/**
+ * Why a chapter of this scope can't have this subdomain, or null if it can.
+ *
+ * The USPS codes (USPS_CODES) are kept for state chapters: a state chapter's
+ * subdomain is its own state's code, `ca` for California, and a local
+ * chapter's is never any of them — so `ca.` is always California's chapter,
+ * and a local one is told apart by a name of its own. Said in words the form
+ * that refuses it can show as they are.
+ */
+export function locationSlugProblem(
+  slug: string,
+  location: { scope: "state" | "local"; stateCode: string },
+): string | null {
+  const normalized = slug.toLowerCase();
+  if (location.scope === "state") {
+    if (!US_STATE_CODES.includes(location.stateCode)) return "A state chapter needs a state.";
+    const code = location.stateCode.toLowerCase();
+    return normalized === code
+      ? null
+      : `A state chapter's subdomain is its state's two-letter USPS code: "${code}".`;
+  }
+  return USPS_CODES.includes(normalized.toUpperCase())
+    ? `"${normalized}" is a USPS state code, and those are kept for state chapters. Give a local chapter a longer subdomain, like its city's name.`
+    : null;
+}
 
 /**
  * Subdomains no chapter may take.

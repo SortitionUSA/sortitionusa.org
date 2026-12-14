@@ -2,14 +2,30 @@ import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineGlobalAction, logoutScope, noticeScope } from "./_shared";
 import { endSessionsLater, revokeRoleEndingSessions } from "@sortitionusa/accounts/oidc/backchannelLogout";
-import { createChapter, getChapterBySlug, setChapterStatus } from "@sortitionusa/accounts/db/chapters";
+import {
+  createChapter,
+  getChapterBySlug,
+  getStateChapter,
+  setChapterStatus,
+  updateChapterDesign,
+} from "@sortitionusa/accounts/db/chapters";
 import { applyChapterImport } from "@sortitionusa/accounts/chapters/chapterImport";
 import { MAX_IMPORT_BYTES, parseChapterCsv } from "@sortitionusa/accounts/chapters/csvImport";
 import { grantRole } from "@sortitionusa/accounts/db/roles";
 import { revokeMembership as revokeNationalMembership } from "@sortitionusa/accounts/accounts/revoke";
 import { liftBlock } from "@sortitionusa/accounts/db/revocations";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
-import { CHAPTER_SLUG_PATTERN, isReservedSlug } from "@sortitionusa/accounts/chapters/reservedSlugs";
+import {
+  CHAPTER_SLUG_PATTERN,
+  isReservedSlug,
+  locationSlugProblem,
+} from "@sortitionusa/accounts/chapters/reservedSlugs";
+import {
+  CHAPTER_STATE_CODES,
+  MAX_LOCALITY_LENGTH,
+  stateName,
+  stateTimezone,
+} from "@sortitionusa/accounts/chapters/states";
 import { tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
 import { ACCOUNTS_SUBDOMAIN } from "../lib/chapters";
 import { MAX_TEAM_DESCRIPTION_LENGTH, setTeamDescription } from "@sortitionusa/accounts/db/teams";
@@ -27,17 +43,47 @@ export const addChapter = defineGlobalAction("global.chapters.create", {
   input: z.object({
     slug: z.string().regex(CHAPTER_SLUG_PATTERN, "Lowercase letters, numbers, hyphens only."),
     displayName: DISPLAY_NAME,
+    // Where it is, as its settings' Location asks: a state chapter, or a local
+    // one covering a place, which may not be on the map yet.
+    scope: z.enum(["state", "local"]),
+    stateCode: z
+      .enum(CHAPTER_STATE_CODES)
+      .nullish()
+      .transform((v) => v ?? ""),
+    locality: z
+      .string()
+      .trim()
+      .max(MAX_LOCALITY_LENGTH)
+      .nullish()
+      .transform((v) => v ?? ""),
   }),
   handler: async (input, context) => {
     if (isReservedSlug(input.slug, ACCOUNTS_SUBDOMAIN)) {
       throw new ActionError({ code: "BAD_REQUEST", message: "That subdomain is reserved." });
     }
+    const location = { scope: input.scope, stateCode: input.stateCode };
+    const problem = locationSlugProblem(input.slug, location);
+    if (problem) throw new ActionError({ code: "BAD_REQUEST", message: problem });
     const database = db(context);
     const existing = await getChapterBySlug(database, input.slug);
     if (existing) {
       throw new ActionError({ code: "CONFLICT", message: "That subdomain is already in use." });
     }
+    if (input.scope === "state") {
+      const holder = await getStateChapter(database, input.stateCode);
+      if (holder) {
+        throw new ActionError({
+          code: "CONFLICT",
+          message: `${holder.display_name} is already the state chapter for ${stateName(input.stateCode)}.`,
+        });
+      }
+    }
     const chapter = await createChapter(database, { slug: input.slug, displayName: input.displayName });
+    await updateChapterDesign(database, chapter.id, {
+      ...location,
+      locality: input.scope === "local" ? input.locality : "",
+      ...(input.stateCode ? { timezone: stateTimezone(input.stateCode) } : {}),
+    });
     return { success: true as const, chapterId: chapter.id };
   },
 });

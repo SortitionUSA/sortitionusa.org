@@ -2,7 +2,7 @@
 # INTERNAL — reusable workflow, never triggered on its own.
 #
 # Seeds chapters' fixtures into the shared preview database, once
-# _database-reset-preview.yml has emptied and migrated it.
+# _database-reset.yml has emptied and migrated it.
 #
 # Callers: reset-preview-data.yml
 #

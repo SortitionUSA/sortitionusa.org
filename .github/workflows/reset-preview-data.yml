@@ -67,7 +67,9 @@ jobs:
   database:
     name: Database
     needs: validate
-    uses: ./.github/workflows/_database-reset-preview.yml
+    uses: ./.github/workflows/_database-reset.yml
+    with:
+      environment: preview
     secrets: inherit
 
   # The website seeds nothing: the people it reads are rows the migrations

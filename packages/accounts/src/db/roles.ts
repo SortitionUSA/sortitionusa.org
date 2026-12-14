@@ -1,5 +1,5 @@
 import { newId } from "../ids";
-import { getUserById, LINKED_PERSON } from "./users";
+import { getUserById, LINKED_PERSON, shortPublicName } from "./users";
 import { isEmailBlocked, standingBlockOn } from "./revocations";
 import { BlockedEmailError, emailBlockKey } from "../accounts/blocks";
 import { CHAPTER_ADMIN_ROLES } from "../rbac/authorize";
@@ -620,8 +620,7 @@ export function setPositionStatements(
 function chairPublicNameStatement(db: D1Database, userId: string, chapterId: string): D1PreparedStatement {
   return db
     .prepare(
-      `UPDATE users SET display_name = trim(first_name) || CASE WHEN trim(last_name) = '' THEN ''
-         ELSE ' ' || substr(trim(last_name), 1, 1) || '.' END
+      `UPDATE users SET display_name = ${shortPublicName("first_name", "last_name")}
        WHERE id = ?1 AND trim(display_name) = '' AND trim(first_name) <> ''
          AND NOT EXISTS (SELECT 1 FROM people WHERE people.user_id = ?1)
          AND EXISTS (SELECT 1 FROM user_roles WHERE user_id = ?1 AND chapter_id = ?2 AND role = 'chair')`,

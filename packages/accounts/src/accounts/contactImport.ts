@@ -1,14 +1,15 @@
 import { newId } from "../ids";
 import { blockedKeysAmong } from "../db/revocations";
 import { nationalGrantStatements } from "../db/roles";
-import { createUsersStatement, fillUserNamesStatement, nationalMembershipOf } from "../db/users";
+import { createUsersStatement, fillMissingNamesStatement, nationalMembershipOf } from "../db/users";
 import { emailBlockKey } from "./blocks";
 import type { ImportedContact } from "./contactCsv";
 
 /**
  * Making the contacts read from Squarespace's export (./contactCsv.ts)
  * national members, as /join makes someone one who is signed out: an account
- * for each address with none, holding the names the contact gives it, and a
+ * for each address with none, holding the names the contact gives it and a
+ * public name made of them ("Dana R.", ../db/users.ts shortPublicName), and a
  * national `member` grant. Previewed first (planContactImport), applied once
  * the global admin has seen what it will do (applyContactImport).
  *
@@ -16,10 +17,7 @@ import type { ImportedContact } from "./contactCsv";
  * isn't news to a chapter's admins and the contacts didn't ask; nothing goes
  * to Squarespace, which they came from. An account made here is unverified
  * (users.email_verified 0) and signed in nowhere until its owner follows a
- * magic link, and its Squarespace contact id is found by the next sync. It
- * has no public name (users.display_name): /join fills one from the names
- * the person typed, but a contact typed nothing here, so it is unnamed to
- * other members until its owner sets one on /account, or becomes a chair.
+ * magic link, and its Squarespace contact id is found by the next sync.
  *
  * Accounts are keyed by address, as the chapter import's chairs are
  * (../chapters/chapterImport.ts): whichever import runs first makes the
@@ -27,9 +25,11 @@ import type { ImportedContact } from "./contactCsv";
  * already, and is only given the names and date their contact has; a contact
  * imported first is made chair by the chapter import.
  *
- * Only ever adding: a name the person wrote is never replaced (a name is
- * filled only on an account with neither), a role is never taken away, and a
- * membership's date only ever moves earlier. Running it twice changes
+ * Only ever adding. An account that already has the address keeps all it
+ * has: a first or last name it lacks is filled, but one it has is never
+ * replaced, and its public name is never set, since its owner may have
+ * cleared it. A role is never taken away, and a membership's date only ever
+ * moves earlier. Running it twice changes
  * nothing the second time. A revoked address is skipped, and given no account.
  *
  * Each write is set-based (../db/users.ts, ../db/roles.ts), a chunk of
@@ -154,7 +154,7 @@ export async function applyContactImport(
       ),
     ),
     parts.map((chunk) =>
-      fillUserNamesStatement(
+      fillMissingNamesStatement(
         db,
         chunk.map(({ email, firstName, lastName }) => ({ email, firstName, lastName })),
       ),

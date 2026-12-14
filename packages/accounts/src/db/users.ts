@@ -100,15 +100,30 @@ export async function setUserDisplayName(db: D1Database, userId: string, name: s
  */
 export async function fillUserNames(db: D1Database, userId: string, names: PersonName): Promise<void> {
   await db
-    .prepare(`UPDATE users SET first_name = ?, last_name = ? WHERE id = ? AND ${NAMELESS}`)
+    .prepare(
+      `UPDATE users SET first_name = ?, last_name = ?
+       WHERE id = ? AND trim(first_name) = '' AND trim(last_name) = ''`,
+    )
     .bind(names.firstName, names.lastName, userId)
     .run();
 }
 
-/** An account with neither name, which is all fillUserNames and fillUserNamesStatement fill. */
-const NAMELESS = "trim(users.first_name) = '' AND trim(users.last_name) = ''";
+/**
+ * SQL for the public name an account is given from its names when it needs
+ * one it hasn't chosen — a chair named on their chapter's pages, a member
+ * imported from the mailing list: "Dana R.", the first name and the first
+ * letter of the last; "Dana" with no last name. Empty with no first name, so
+ * nobody is named by an initial alone.
+ */
+export function shortPublicName(firstSql: string, lastSql: string): string {
+  return `CASE WHEN trim(${firstSql}) = '' THEN '' ELSE trim(${firstSql}) || CASE WHEN trim(${lastSql}) = '' THEN ''
+            ELSE ' ' || substr(trim(${lastSql}), 1, 1) || '.' END END`;
+}
 
-/** An account to make in bulk if its address has none, with the names another record has for it. */
+/**
+ * An account to make in bulk if its address has none, with the names another
+ * record has for it, and the public name shortPublicName makes of them.
+ */
 export interface NewUser extends PersonName {
   id: string;
   email: string;
@@ -116,32 +131,47 @@ export interface NewUser extends PersonName {
   emailKey: string;
 }
 
-/** Makes an account for each of `users` whose address has none and isn't blocked, in one statement. */
+/**
+ * Makes an account for each of `users` whose address has none and isn't
+ * blocked, in one statement. An address that has one is left exactly as it
+ * is: its owner may have cleared the public name this would give it.
+ */
 export function createUsersStatement(db: D1Database, users: readonly NewUser[]): D1PreparedStatement {
   return db
     .prepare(
-      `INSERT INTO users (id, email, first_name, last_name)
-       SELECT json_extract(value, '$.id'), json_extract(value, '$.email'),
-              json_extract(value, '$.firstName'), json_extract(value, '$.lastName')
-       FROM json_each(?)
-       WHERE NOT ${standingBlockOn("json_extract(value, '$.emailKey')")}
+      `INSERT INTO users (id, email, first_name, last_name, display_name)
+       SELECT id, email, first_name, last_name, ${shortPublicName("first_name", "last_name")}
+       FROM (SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.email') AS email,
+                    json_extract(value, '$.emailKey') AS block_key,
+                    json_extract(value, '$.firstName') AS first_name, json_extract(value, '$.lastName') AS last_name
+             FROM json_each(?)) AS new_user
+       WHERE NOT ${standingBlockOn("new_user.block_key")}
        ON CONFLICT(email) DO NOTHING`,
     )
     .bind(JSON.stringify(users));
 }
 
-/** fillUserNames for many accounts, named by address, in one statement. */
-export function fillUserNamesStatement(
+/**
+ * The first and last names another record has for many accounts, named by
+ * address, in one statement: each only where the account has none, so a name
+ * the person wrote is never replaced, while one they lack is filled. The
+ * public name is never touched.
+ */
+export function fillMissingNamesStatement(
   db: D1Database,
   names: readonly (PersonName & { email: string })[],
 ): D1PreparedStatement {
   return db
     .prepare(
-      `UPDATE users SET first_name = named.first_name, last_name = named.last_name
+      `UPDATE users
+       SET first_name = CASE WHEN trim(users.first_name) = '' THEN named.first_name ELSE users.first_name END,
+           last_name = CASE WHEN trim(users.last_name) = '' THEN named.last_name ELSE users.last_name END
        FROM (SELECT json_extract(value, '$.email') AS email, json_extract(value, '$.firstName') AS first_name,
                     json_extract(value, '$.lastName') AS last_name
              FROM json_each(?)) AS named
-       WHERE users.email = named.email AND (named.first_name <> '' OR named.last_name <> '') AND ${NAMELESS}`,
+       WHERE users.email = named.email
+         AND ((trim(users.first_name) = '' AND named.first_name <> '')
+              OR (trim(users.last_name) = '' AND named.last_name <> ''))`,
     )
     .bind(JSON.stringify(names));
 }

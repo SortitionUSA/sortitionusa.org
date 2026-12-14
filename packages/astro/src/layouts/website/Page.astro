@@ -13,6 +13,7 @@
  */
 import Document from "../Document.astro";
 import type { DocumentProps } from "../document";
+import { WAVE_HEIGHT, WAVE_SHAPES_SVG } from "./waves";
 
 interface Props extends DocumentProps {
   bands?: boolean;
@@ -25,15 +26,8 @@ const { bands = false, full = false, ...document } = Astro.props;
 <Document {...document}>
   <slot name="head" slot="head" />
   <slot name="dev" slot="dev" />
-  <div class:list={["page", { bands, full }]}>
-    <svg class="wave-shapes" aria-hidden="true" focusable="false">
-      <clipPath id="wave-above" clipPathUnits="objectBoundingBox">
-        <path d="M0,0 H1 V0.24 C0.6667,1 0.3333,0.04 0,0.72 Z"></path>
-      </clipPath>
-      <clipPath id="wave-below" clipPathUnits="objectBoundingBox">
-        <path d="M0,0.72 C0.3333,0.04 0.6667,1 1,0.24 V1 H0 Z"></path>
-      </clipPath>
-    </svg>
+  <div class:list={["page", { bands, full }]} style={`--wave-height: ${WAVE_HEIGHT}`}>
+    <Fragment set:html={WAVE_SHAPES_SVG} />
     <slot name="header" />
     <div class="page-body">
       <main class="page-main">
@@ -46,16 +40,15 @@ const { bands = false, full = false, ...document } = Astro.props;
 
 <style>
   .page {
-    --wave-height: clamp(2rem, 6vw, 5rem);
     display: flex;
     flex-direction: column;
     min-height: 100vh;
   }
 
   /*
-    Every wave on a page is one curve, so they run parallel: #wave-above clips a layer
-    to the side above it, #wave-below to the side below, both in the layer's own
-    proportions, so a wide window flattens the curve rather than repeating it.
+    Every wave on a page is one curve (./waves.ts), so they run parallel: #wave-above
+    clips a layer to the side above it, #wave-below to the side below, both in the
+    layer's own proportions, so a wide window flattens the curve rather than repeating it.
     Band.astro clips to these too. They're in the page rather than a data: URL, which
     chapters' CSP (`img-src 'self'`) would refuse.
   */

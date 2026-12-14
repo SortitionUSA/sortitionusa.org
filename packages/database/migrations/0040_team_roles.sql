@@ -3,7 +3,7 @@
 --
 -- Every team has two roles that aren't data. Volunteering is what `user_teams`
 -- already records: anyone may hold it, and members take it themselves, from
--- /account or the main website's /members/volunteer. Leading is a row here,
+-- the main website's /members/volunteer. Leading is a row here,
 -- `is_lead`, which the trigger below gives every team as it is made, so no
 -- team is ever without one; it can't be renamed or removed, only its limit
 -- changed. Every other role is a team's own, named by the global admin.

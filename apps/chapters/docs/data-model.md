@@ -156,9 +156,9 @@ until it is known.
 
 The national volunteer teams, which the global admin adds, names and describes
 on the main website's `/admin/teams`. `user_teams` is who volunteers for which,
-the role every team has and anyone may take: from "Volunteer" on `/account`,
-replaced as a whole on each save (`setUserTeams`), or a team at a time from the
-website's `/members/volunteer` and `/admin/people`.
+the role every team has and anyone may take, from the website's
+`/members/volunteer` a team at a time, or set as a whole by a global admin on
+`/admin/people` (`setUserTeams`).
 
 `team_roles` are each team's other roles: its lead, which migration 0040's
 trigger gives every team, and any the global admin adds, each with how many may

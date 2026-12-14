@@ -252,7 +252,7 @@ export const addTeam = defineGlobalAction("global.teams.edit", {
 
 /**
  * Saves a team from /admin/teams, all of it in one form: its name and what it is for, as members
- * read it on /members/volunteer and /account; each role's name and limit, and the roles ticked to
+ * read it on /members/volunteer; each role's name and limit, and the roles ticked to
  * remove; and a new role, if one is named. Only what changed is written. A refused change, such as
  * a limit below who holds the role, stops the save there and says why.
  */

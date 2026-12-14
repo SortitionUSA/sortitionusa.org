@@ -1,6 +1,6 @@
 import { newId } from "../ids";
-import { getUserById, LINKED_PERSON } from "./users";
-import { isEmailBlocked } from "./revocations";
+import { getUserById, LINKED_PERSON, shortPublicName } from "./users";
+import { isEmailBlocked, standingBlockOn } from "./revocations";
 import { BlockedEmailError, emailBlockKey } from "../accounts/blocks";
 import { CHAPTER_ADMIN_ROLES } from "../rbac/authorize";
 import type { PersonColumns, Role, UserRoleRow, UserRow } from "./types";
@@ -93,8 +93,9 @@ export async function listGlobalAdmins(db: D1Database): Promise<(UserRoleRow & P
  * Every other grant — any chapter role, or global admin — also makes its
  * holder a national member, a global `member` grant, in the same batch:
  * everyone who holds a role is a national member, always. grantStatements
- * below is the app's only SQL that writes user_roles, so there is no way to
- * grant a role that skips it. Revoking a role leaves the national grant:
+ * below is the app's only SQL that grants a role, with nationalGrantStatements,
+ * which grants national membership alone, in bulk, under the same block — so
+ * there is no way to grant a role that skips either. Revoking a role leaves the national grant:
  * leaving a chapter, or the global admins, isn't leaving Sortition USA.
  */
 export async function grantRole(
@@ -198,7 +199,7 @@ export function grantStatements(
       .prepare(
         `INSERT INTO user_roles (id, user_id, chapter_id, role, granted_by)
          SELECT ?, ?, ?, ?, ?
-         WHERE NOT EXISTS (SELECT 1 FROM membership_revocations WHERE email_key = ? AND lifted_at IS NULL)
+         WHERE NOT ${standingBlockOn("?")}
            AND (${onlyIf.sql})
          ON CONFLICT DO NOTHING`,
       )
@@ -206,6 +207,51 @@ export function grantStatements(
   const own = insert(grant.chapterId, grant.role);
   // grantBatch reads a chapter grant's result as the first of these.
   return grant.chapterId || grant.role !== "member" ? [own, insert(null, "member")] : [own];
+}
+
+/** A national grant to make in bulk: whose, with what id if it is new, and dated when, or now for null. */
+export interface NationalGrant {
+  email: string;
+  emailKey: string;
+  grantId: string;
+  since: string | null;
+}
+
+/**
+ * National membership for each account `grants` names by address, in two
+ * statements for one batch: the grant, made under the block as
+ * grantStatements makes one, and dated `since`; then the date of a grant
+ * already held moved back to `since` if that is earlier, as migration 0020
+ * dated chapter members by their first grant. Only ever earlier.
+ */
+export function nationalGrantStatements(
+  db: D1Database,
+  grants: readonly NationalGrant[],
+  grantedBy: string,
+): [grant: D1PreparedStatement, backdate: D1PreparedStatement] {
+  const json = JSON.stringify(grants);
+  const granted = `SELECT users.id AS user_id, json_extract(value, '$.grantId') AS grant_id,
+                          json_extract(value, '$.emailKey') AS block_key, json_extract(value, '$.since') AS since
+                   FROM json_each(?1) JOIN users ON users.email = json_extract(value, '$.email')`;
+  return [
+    db
+      .prepare(
+        `INSERT INTO user_roles (id, user_id, chapter_id, role, granted_by, created_at)
+         SELECT grant_id, user_id, NULL, 'member', ?2, COALESCE(since, datetime('now'))
+         FROM (${granted}) AS granted
+         WHERE NOT ${standingBlockOn("granted.block_key")}
+         ON CONFLICT DO NOTHING`,
+      )
+      .bind(json, grantedBy),
+    db
+      .prepare(
+        `UPDATE user_roles SET created_at = granted.since
+         FROM (${granted}) AS granted
+         WHERE user_roles.user_id = granted.user_id AND user_roles.chapter_id IS NULL
+           AND user_roles.role = 'member' AND granted.since < user_roles.created_at`,
+      )
+      .bind(json),
+  ];
 }
 
 export async function revokeRole(
@@ -574,8 +620,7 @@ export function setPositionStatements(
 function chairPublicNameStatement(db: D1Database, userId: string, chapterId: string): D1PreparedStatement {
   return db
     .prepare(
-      `UPDATE users SET display_name = trim(first_name) || CASE WHEN trim(last_name) = '' THEN ''
-         ELSE ' ' || substr(trim(last_name), 1, 1) || '.' END
+      `UPDATE users SET display_name = ${shortPublicName("first_name", "last_name")}
        WHERE id = ?1 AND trim(display_name) = '' AND trim(first_name) <> ''
          AND NOT EXISTS (SELECT 1 FROM people WHERE people.user_id = ?1)
          AND EXISTS (SELECT 1 FROM user_roles WHERE user_id = ?1 AND chapter_id = ?2 AND role = 'chair')`,

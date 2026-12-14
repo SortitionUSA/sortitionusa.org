@@ -153,6 +153,43 @@ test("a global admin can import chapters from a spreadsheet", async ({ browser }
   await chapterCtx.close();
 });
 
+test("a global admin previews a Squarespace contacts export, then imports it", async ({ browser }) => {
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto(`${WEBSITE_ORIGIN}/admin/people`);
+  await page.setInputFiles("#contacts-file", {
+    name: "contacts.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      [
+        '"Email","First Name","Last Name","Created On","Phone Number","Tags"',
+        '"contact-one@example.org","Una","One","March 15, 2024 at 4:42:20 PM PDT","555-0100",""',
+        // Larger than Astro's default 1 MiB for an action's body, as a real export is, in a
+        // column the import doesn't read.
+        `"contact-two@example.org","Tad","Two","January 2, 2023 at 9:00:00 AM PST","","${"tag ".repeat(400_000)}"`,
+        '"","Sms","Only","2024-01-01","555-0101",""',
+      ].join("\n"),
+    ),
+  });
+  await page.click('button[type="submit"]:has-text("Preview")');
+
+  const section = page.locator("section", { has: page.getByRole("heading", { name: "Import contacts" }) });
+  await expect(section).toContainText("make two new accounts, each a member");
+  await expect(section).toContainText("Skipped, with no email address: row 4.");
+  await section.getByRole("button", { name: "Import" }).click();
+
+  await expect(page.getByRole("status").first()).toContainText(
+    "Contacts imported: two new members, two of them new accounts.",
+  );
+  // It came back by a redirect, so reloading imports nothing twice.
+  await page.reload();
+  await expect(page.locator(".form-error")).toHaveCount(0);
+
+  await context.close();
+});
+
 test("a global admin renames a chapter on its settings, and the map and its site follow", async ({
   browser,
 }) => {

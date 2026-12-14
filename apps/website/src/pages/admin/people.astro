@@ -36,6 +36,8 @@ import {
   type PublicNames,
 } from "@sortitionusa/accounts/accounts/profile";
 import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
+import { counted } from "@sortitionusa/accounts/words";
+import { rowsPhrase } from "@sortitionusa/accounts/csv";
 import Person from "@sortitionusa/astro/components/Person.astro";
 import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import RemovePersonIcon from "@sortitionusa/astro/icons/remove-person.svg";
@@ -56,6 +58,7 @@ if (refused) return refused;
 const withEmails = can(locals.roles, "global.members.emails.view");
 const canRevoke = can(locals.roles, "global.members.revoke");
 const canUnblock = can(locals.roles, "global.members.unblock");
+const canImport = can(locals.roles, "global.members.import");
 // Each column of roles has its own pencil, shown to whoever may save what its dialog sets.
 const canEdit = {
   chapters: can(locals.roles, [
@@ -95,12 +98,51 @@ function here(extra: Record<string, string> = {}): string {
   const params = new URLSearchParams([...kept, ...Object.entries(extra)]);
   return params.size ? `/admin/people?${params}` : "/admin/people";
 }
+/** An action's address, posting back to this page with its search and filters kept. */
+function withKept(action: string): string {
+  return kept.size ? `${action}&${kept}` : action;
+}
 
 const result = Astro.getActionResult(actions.globalAdmin.revokeMembership);
 if (result && !result.error) return Astro.redirect(here({ revoked: "1" }));
 const unblockResult = Astro.getActionResult(actions.globalAdmin.unblockAddress);
 if (unblockResult && !unblockResult.error) return Astro.redirect(here({ unblocked: "1" }));
 const actionError = result?.error ?? unblockResult?.error;
+
+// Importing contacts is two posts: the upload answers with a preview, rendered here from the
+// action's result, whose confirmation sends the contacts back to be written. What was written
+// comes back by a redirect saying how much, so reloading doesn't post it twice.
+const previewed = Astro.getActionResult(actions.globalAdmin.previewContacts);
+const importResult = Astro.getActionResult(actions.globalAdmin.importContacts);
+if (importResult?.data) {
+  const { membersMade, accountsMade, datesMoved, blocked } = importResult.data;
+  return Astro.redirect(
+    here({
+      imported: String(membersMade),
+      accounts: String(accountsMade),
+      dated: String(datesMoved),
+      skipped: String(blocked),
+    }),
+  );
+}
+const importError = previewed?.error ?? importResult?.error;
+const [membersImported, accountsImported, datesMoved, contactsSkipped] = [
+  "imported",
+  "accounts",
+  "dated",
+  "skipped",
+].map((key) => Math.max(0, Number(Astro.url.searchParams.get(key)) || 0)) as [number, number, number, number];
+const imported = Astro.url.searchParams.has("imported")
+  ? [
+      `Contacts imported: ${counted(membersImported, "new member", "new members")}, ${counted(accountsImported, "of them a new account", "of them new accounts")}.`,
+      datesMoved > 0 && `${counted(datesMoved, "member's", "members'")} joining date moved earlier.`,
+      contactsSkipped > 0 &&
+        `${counted(contactsSkipped, "contact", "contacts")} skipped, their address blocked.`,
+    ]
+      .filter(Boolean)
+      .join(" ")
+  : null;
+const preview = previewed?.data;
 const revoked = Astro.url.searchParams.get("revoked") === "1";
 const unblocked = Astro.url.searchParams.get("unblocked") === "1";
 
@@ -240,6 +282,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
   {actionError && <FormError>{actionError.message}</FormError>}
   {revoked && <p role="status">Membership revoked, and the address blocked.</p>}
   {unblocked && <p role="status">Address unblocked.</p>}
+  {imported && <p role="status">{imported}</p>}
 
   {
     plan && (
@@ -295,10 +338,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
             </div>
           </>
         ) : (
-          <form
-            method="POST"
-            action={`${actions.globalAdmin.revokeMembership}${kept.size ? `&${kept}` : ""}`}
-          >
+          <form method="POST" action={withKept(actions.globalAdmin.revokeMembership)}>
             <input type="hidden" name="userId" value={plan.target.id} />
             <div class="actions end">
               <Button variant="secondary" commandfor="revoke" command="close">
@@ -549,6 +589,77 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
     )
   }
 
+  {
+    canImport && (
+      <section style="margin-top: var(--space-5);" aria-labelledby="import-contacts">
+        <Heading level={2} id="import-contacts">
+          Import contacts
+        </Heading>
+        {importError && <FormError>{importError.message}</FormError>}
+        {preview ? (
+          <>
+            <div role="status">
+              <p>Importing this file will:</p>
+              <ul>
+                <li>
+                  make {counted(preview.plan.newAccounts, "new account", "new accounts")}, each a member
+                </li>
+                <li>
+                  make {counted(preview.plan.newMembers, "existing account", "existing accounts")} a member
+                </li>
+                <li>
+                  give {counted(preview.plan.alreadyMembers, "member", "members")} only the names and earlier
+                  joining date they lack
+                </li>
+                {preview.plan.blockedLines.length > 0 && (
+                  <li>
+                    skip {counted(preview.plan.blockedLines.length, "contact", "contacts")} whose address is
+                    blocked: {rowsPhrase(preview.plan.blockedLines)}
+                  </li>
+                )}
+              </ul>
+              {preview.warnings.length > 0 && (
+                <ul>
+                  {preview.warnings.map((warning) => (
+                    <li>{warning}</li>
+                  ))}
+                </ul>
+              )}
+              <p>Nobody is emailed. Each new account signs in by the address it was imported with.</p>
+            </div>
+            <form method="POST" action={withKept(actions.globalAdmin.importContacts)} class="admin-form">
+              <input type="hidden" name="contacts" value={preview.contacts} />
+              <div class="actions end">
+                <Button href={here()} variant="secondary">
+                  Cancel
+                </Button>
+                <Button type="submit">Import</Button>
+              </div>
+            </form>
+          </>
+        ) : (
+          <form
+            method="POST"
+            action={withKept(actions.globalAdmin.previewContacts)}
+            enctype="multipart/form-data"
+            class="admin-form"
+          >
+            <Field label="Squarespace contacts export" for="contacts-file">
+              <input id="contacts-file" name="file" type="file" accept=".csv,text/csv" required />
+              <Fragment slot="hint">
+                Every contact with an email address becomes a member. You'll see what the file will do before
+                anything changes.
+              </Fragment>
+            </Field>
+            <p>
+              <Button type="submit">Preview</Button>
+            </p>
+          </form>
+        )}
+      </section>
+    )
+  }
+
   <section style="margin-top: var(--space-5);">
     <Heading level={2}>Blocked addresses</Heading>
     {
@@ -584,10 +695,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
                 </td>
                 {canUnblock && (
                   <td class="row-action">
-                    <form
-                      method="POST"
-                      action={`${actions.globalAdmin.unblockAddress}${kept.size ? `&${kept}` : ""}`}
-                    >
+                    <form method="POST" action={withKept(actions.globalAdmin.unblockAddress)}>
                       <input type="hidden" name="revocationId" value={block.id} />
                       <Button type="submit" variant="secondary">
                         Unblock

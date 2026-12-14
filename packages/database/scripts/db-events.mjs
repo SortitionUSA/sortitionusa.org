@@ -30,8 +30,9 @@ export const RESTORE_WORKFLOW = "database-restore.yml";
 
 /**
  * The workflows that change a database, and the step in each where the
- * change begins. Bootstrap isn't here: it only ever runs against a database
- * it has just created, so there is no before to return to.
+ * change begins. Bootstrap isn't here: it changes only a database it has just
+ * created, which has no before to return to, or one reset-staging.yml has
+ * just emptied, whose drop is the event.
  */
 export const SOURCES = [
   {

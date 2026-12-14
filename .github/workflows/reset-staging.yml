@@ -45,9 +45,16 @@ jobs:
       GH_ENVIRONMENT: chapters-staging
       ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
       CONFIRM: ${{ inputs.confirm }}
+      REF: ${{ github.ref }}
     steps:
       - run: |
           set -euo pipefail
+          # Staging runs main: a reset from another branch would migrate its
+          # unmerged schema into staging and deploy its unvalidated build.
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Run this from main, not $REF."
+            exit 1
+          fi
           if [ "$CONFIRM" != "staging" ]; then
             echo "::error::Confirmation '$CONFIRM' does not match 'staging'."
             exit 1
@@ -61,23 +68,24 @@ jobs:
             exit 1
           fi
 
+  # Media first, the database's own included: a token that can't reach R2
+  # then fails the run before any table is dropped, rather than after, with
+  # no admin to sign in as.
+  chapters-media:
+    name: Chapters media
+    needs: validate
+    uses: ./.github/workflows/_chapters-empty-media.yml
+    with:
+      environment: staging
+    secrets: inherit
+
   database:
     name: Database
-    needs: validate
+    needs: chapters-media
     uses: ./.github/workflows/_database-reset.yml
     with:
       environment: staging
       empty_media: true
-    secrets: inherit
-
-  # After the database, so a drop that fails leaves the media alone. The
-  # rest need only the database reset, and run side by side.
-  chapters-media:
-    name: Chapters media
-    needs: database
-    uses: ./.github/workflows/_chapters-empty-media.yml
-    with:
-      environment: staging
     secrets: inherit
 
   # Bootstrap's own parts, which find everything there but empty: the
@@ -100,10 +108,10 @@ jobs:
       seed_admin: true
     secrets: inherit
 
-  # The people its prerendered pages list are rows the migrations insert.
+  # Once the photos are back, so its pages never link to missing ones.
   website:
     name: Website
-    needs: database
+    needs: refill-database
     uses: ./.github/workflows/_website-deploy.yml
     with:
       environment: staging

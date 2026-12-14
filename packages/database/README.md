@@ -203,7 +203,8 @@ list a bucket. It then refills them as bootstrap would — the photos in
 `media/`, and chapters' first global admin, the `ADMIN_EMAIL` secret on
 `chapters-staging` — and redeploys the website, whose prerendered pages read
 the database. Staging is left as bootstrap would leave it, with no fixtures.
-It holds the `deploy-staging` group. The wiki's database isn't part of it.
+It runs only from `main`, as staging's deploys do, and holds the
+`deploy-staging` group. The wiki's database isn't part of it.
 
 Neither can reach production. The drop is an event like a migration
 ([below](#undoing-a-change)), so Time Travel can undo it for 30 days; nothing

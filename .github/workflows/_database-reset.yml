@@ -3,7 +3,7 @@
 #
 # Empties preview's or staging's database and replays every migration into
 # it, as a newly created database would see them, and with `empty_media`
-# empties its people-media bucket too. Seeding is each caller's next step.
+# first empties its people-media bucket too. Seeding is each caller's next step.
 #
 # Callers: reset-preview-data.yml, which holds the `preview-data` group, and
 # reset-staging.yml, which holds `deploy-staging`.
@@ -67,6 +67,16 @@ jobs:
 
       - run: npm ci
 
+      # Before the drop, so a token that can't reach R2 fails the run while
+      # the database is still whole.
+      - name: Empty the people-media bucket
+        if: inputs.empty_media
+        uses: ./.github/actions/empty-r2-bucket
+        with:
+          config: packages/database/wrangler.jsonc
+          environment: ${{ inputs.environment }}
+          binding: PEOPLE_MEDIA
+
       # Read back rather than listed from migrations/, so that a table some
       # abandoned branch created is dropped too — those are exactly what this
       # workflow exists to clear. The step db-events.mjs lists as the reset.
@@ -89,11 +99,3 @@ jobs:
       # nothing, exactly as a newly created database would see it.
       - name: Apply migrations from scratch
         run: npx wrangler d1 migrations apply DB --remote --env "$ENVIRONMENT"
-
-      - name: Empty the people-media bucket
-        if: inputs.empty_media
-        uses: ./.github/actions/empty-r2-bucket
-        with:
-          config: packages/database/wrangler.jsonc
-          environment: ${{ inputs.environment }}
-          binding: PEOPLE_MEDIA

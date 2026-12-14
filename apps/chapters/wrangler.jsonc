@@ -236,7 +236,7 @@
         {
           "binding": "DB",
           "database_name": "database",
-          "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
+          "database_id": "1c96753c-fff2-4040-b404-89165e6423d7",
         },
       ],
       "r2_buckets": [

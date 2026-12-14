@@ -1,0 +1,109 @@
+# Puts staging back to a newly bootstrapped state: every table dropped and the
+# migrations replayed, both media buckets emptied, then refilled as bootstrap
+# would — the people's photos, and the first global admin — and the website
+# rebuilt, since its prerendered pages read the database.
+#
+# Destructive, on purpose. The database can still be rewound with Time Travel
+# for 30 days (`npm run db:events -- --env staging` lists this run's drop);
+# the media cannot be brought back. It only ever touches staging: the
+# environment is hard-coded rather than an input, so this can never be a
+# production reset someone selected from a dropdown. The wiki, with its own
+# database, is left as it is. Workers, secrets and DNS stay too.
+name: Reset staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type "staging" to confirm its database and media will be deleted.
+        type: string
+        required: true
+
+# Shared with deploy-staging.yml, bootstrap-environment.yml and
+# database-restore.yml, so nothing else writes staging between the drop and
+# the refill.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  # Under chapters' Environment, so the admin email the refill will seed is
+  # checked before anything is deleted. A secret rather than an input: inputs,
+  # and everything a step prints, are public on a public repository's runs,
+  # and a secret is masked in both.
+  validate:
+    name: Validate inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: chapters-staging
+    env:
+      GH_ENVIRONMENT: chapters-staging
+      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - run: |
+          set -euo pipefail
+          if [ "$CONFIRM" != "staging" ]; then
+            echo "::error::Confirmation '$CONFIRM' does not match 'staging'."
+            exit 1
+          fi
+          if [ -z "$ADMIN_EMAIL" ]; then
+            echo "::error::No ADMIN_EMAIL secret on the GitHub Environment '$GH_ENVIRONMENT'. Add one holding the address to seed as chapters' global admin."
+            exit 1
+          fi
+          if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
+            echo "::error::The ADMIN_EMAIL secret on '$GH_ENVIRONMENT' is not a plain email address."
+            exit 1
+          fi
+
+  database:
+    name: Database
+    needs: validate
+    uses: ./.github/workflows/_database-reset.yml
+    with:
+      environment: staging
+      empty_media: true
+    secrets: inherit
+
+  # After the database, so a drop that fails leaves the media alone.
+  chapters-media:
+    name: Chapters media
+    needs: database
+    uses: ./.github/workflows/_chapters-empty-media.yml
+    with:
+      environment: staging
+    secrets: inherit
+
+  # Bootstrap's own parts, which find everything there but empty: the
+  # database's adds the people's photos back, chapters' the first admin.
+  refill-database:
+    name: Refill database
+    needs: [database, chapters-media]
+    uses: ./.github/workflows/_database-bootstrap.yml
+    with:
+      environment: staging
+    secrets: inherit
+
+  refill-chapters:
+    name: Refill chapters
+    needs: refill-database
+    uses: ./.github/workflows/_chapters-bootstrap.yml
+    with:
+      environment: staging
+      database_id: ${{ needs.refill-database.outputs.database_id }}
+      seed_admin: true
+    secrets: inherit
+
+  website:
+    name: Website
+    needs: refill-database
+    uses: ./.github/workflows/_website-deploy.yml
+    with:
+      environment: staging
+      url: https://sortitionusa.dev
+    secrets: inherit

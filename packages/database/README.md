@@ -187,14 +187,29 @@ a person's photo at `people/<photo>` for an account linked to that person
 to change. The website shows accounts' photos too, serving an upload at
 `/photos/users/<name>`.
 
-## Resetting the preview data
+## Resetting preview or staging
 
 Actions → **Reset preview data** (`reset-preview-data.yml`) is the way back to a
 clean preview: it drops every table, replays the migrations as they stand on
-the ref you run it from (`_database-reset-preview.yml`), then has each project
+the ref you run it from (`_database-reset.yml`), then has each project
 seed its own fixtures — chapters' are the ones its browser suite uses, plus one
 real global admin. It only ever touches `preview`, and holds the `preview-data`
 group.
+
+Actions → **Reset staging** (`reset-staging.yml`) does the same to staging, and
+empties its media as well: the people-media bucket and chapters' media bucket,
+through R2's S3 API (`.github/actions/empty-r2-bucket`), since wrangler can't
+list a bucket. It then refills them as bootstrap would — the photos in
+`media/`, and chapters' first global admin, the `ADMIN_EMAIL` secret on
+`chapters-staging` — and redeploys the website, whose prerendered pages read
+the database. Staging is left as bootstrap would leave it, with no fixtures.
+It holds the `deploy-staging` group. The wiki's database isn't part of it.
+
+Each workflow names its environment rather than taking it as an input, and
+`_database-reset.yml` refuses production whatever it is passed, as the bucket
+action refuses any bucket not named for staging or preview. The drop is a
+database event like a migration (below), so Time Travel can still undo one
+for 30 days; nothing brings back a deleted object.
 
 ## Scheduled backups
 

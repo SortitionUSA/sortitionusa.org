@@ -322,7 +322,7 @@ To undo one change — a branch's migration, a reset run by mistake — see
 [packages/database/README.md](../../../packages/database/README.md#undoing-a-change).
 **Reset preview data** (Actions → Run workflow) goes back to a clean slate
 instead, reseeding the fixtures the browser suite uses and one global admin
-([packages/database/README.md](../../../packages/database/README.md#resetting-the-preview-data)).
+([packages/database/README.md](../../../packages/database/README.md#resetting-preview-or-staging)).
 
 ## Adding an environment
 
@@ -355,8 +355,9 @@ from `wrangler.jsonc`, so a new environment is mostly config:
 | `_chapters-deploy.yml`          | called          | Shared build → deploy.                                                     |
 | `_chapters-bootstrap.yml`       | called          | This project's part of bootstrapping an environment.                       |
 | `_chapters-seed-preview.yml`    | called          | This project's part of resetting the preview data.                         |
+| `_chapters-empty-media.yml`     | called          | Empties this project's media bucket, for the staging reset.                |
 
-The deploys, bootstrap and the preview data reset act on a whole environment,
+The deploys, bootstrap and the resets act on a whole environment,
 so they are the repository's rather than this project's
 ([.github/workflows/README.md](../../../.github/workflows/README.md#per-environment)):
 the database does its part first, then each project its own.

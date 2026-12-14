@@ -1,0 +1,82 @@
+# Deletes every object in one R2 bucket, leaving the bucket itself. Used by
+# the staging reset (reset-staging.yml), once per media bucket.
+#
+# Through R2's S3 API, because wrangler can get, put and delete one object but
+# cannot list a bucket. The S3 credentials are derived from the API token the
+# job already holds, as Cloudflare documents: the access key is the token's
+# id, the secret the SHA-256 of its value. So no second secret is stored, and
+# the token's own R2 permission is what decides whether this may run.
+#
+# Refuses any bucket not named for staging or preview. Production's buckets
+# carry no suffix, so a production name reaching here by a typo in a caller is
+# stopped rather than emptied.
+#
+# Needs CLOUDFLARE_API_TOKEN (with Workers R2 Storage:Edit) and
+# CLOUDFLARE_ACCOUNT_ID in the job's env, and the AWS CLI, which GitHub's
+# Ubuntu runners have.
+name: Empty an R2 bucket
+description: Deletes every object in an R2 bucket.
+
+inputs:
+  bucket:
+    description: The bucket to empty. Must end in -staging or -preview.
+    required: true
+
+outputs:
+  deleted:
+    description: How many objects were deleted.
+    value: ${{ steps.empty.outputs.deleted }}
+
+runs:
+  using: composite
+  steps:
+    - id: empty
+      shell: bash
+      env:
+        BUCKET: ${{ inputs.bucket }}
+        # The CLI's default checksums are newer than R2's S3 API reliably
+        # accepts; send one only where the operation requires it.
+        AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+        AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        AWS_DEFAULT_REGION: auto
+        AWS_EC2_METADATA_DISABLED: "true"
+      run: |
+        set -euo pipefail
+        case "$BUCKET" in
+          *-staging | *-preview) ;;
+          *)
+            echo "::error::Refusing to empty '$BUCKET': only a bucket ending in -staging or -preview may be emptied."
+            exit 1
+            ;;
+        esac
+
+        # An account-owned token verifies under the account, a user's under
+        # the user; each answers the other with an error.
+        api=https://api.cloudflare.com/client/v4
+        token_id=""
+        for path in "accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" "user/tokens/verify"; do
+          token_id=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/$path" \
+            | jq -r 'if .success then .result.id else "" end')
+          [ -n "$token_id" ] && break
+        done
+        if [ -z "$token_id" ]; then
+          echo "::error::Cloudflare did not verify CLOUDFLARE_API_TOKEN, so no S3 credentials can be made from it."
+          exit 1
+        fi
+        secret=$(printf '%s' "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+        echo "::add-mask::$secret"
+        export AWS_ACCESS_KEY_ID="$token_id" AWS_SECRET_ACCESS_KEY="$secret"
+        endpoint="https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
+
+        # Fails on a bucket that doesn't exist, rather than reporting it empty.
+        aws s3api head-bucket --bucket "$BUCKET" --endpoint-url "$endpoint" >/dev/null
+        count=$(aws s3 ls "s3://$BUCKET" --recursive --endpoint-url "$endpoint" | wc -l)
+        aws s3 rm "s3://$BUCKET" --recursive --only-show-errors --endpoint-url "$endpoint"
+        left=$(aws s3api list-objects-v2 --bucket "$BUCKET" --max-keys 1 \
+          --endpoint-url "$endpoint" --query 'KeyCount' --output text)
+        if [ "$left" != "0" ]; then
+          echo "::error::'$BUCKET' still holds objects after emptying it."
+          exit 1
+        fi
+        echo "deleted=$count" >> "$GITHUB_OUTPUT"
+        echo "Emptied \`$BUCKET\`: $count objects deleted." | tee -a "$GITHUB_STEP_SUMMARY"

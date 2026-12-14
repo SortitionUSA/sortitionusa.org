@@ -34,7 +34,6 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `state_code`                  | USPS code, or `''` for "not on the chapter map"                                          |
 | `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map                          |
 | `scope`, `locality`           | `state` or `local`, and for a local one the place it covers                              |
-| `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`                                    |
 | `links`                       | JSON list of links to follow it, each public or members-only                             |
 | `status`                      | `active` \| `removed` — removal is soft                                                  |
 
@@ -48,14 +47,16 @@ California's chapter. Adding a chapter and the import hold to it. The slug is wh
 `Host` header resolves to it and every R2 key carries it, so changing it would
 relocate a live site and orphan its uploads.
 
-Each co-chair slot holds an **account, never a name**: a real foreign key to
-one of the chapter's people, taken and given up only with a chair's position
-(`setPositionStatements` in `packages/accounts/src/db/roles.ts`). A copied-in
-name would keep naming someone after their account is gone, and would be a
-second copy of a person nothing keeps true, so migration 0039 dropped the
-plain-text form. A slot renders from the account's public name alone (below) —
-never from the address. Becoming a chair gives someone with no public name one,
-"First L.", from the names on their account (also `setPositionStatements`).
+A chapter's co-chairs are **accounts, never names**: each is one of its
+people holding the `chair` role in `user_roles`, made and unmade only with a
+chair's position (`setPositionStatements` in
+`packages/accounts/src/db/roles.ts`). A copied-in name would keep naming
+someone after their account is gone, and would be a second copy of a person
+nothing keeps true, so migration 0039 dropped the plain-text form, and 0041
+the slot columns that named them on the chapter. A chair renders from the
+account's public name alone (below), never from the address. Becoming a chair
+gives someone with no public name one, "First L.", from the names on their
+account (also `setPositionStatements`).
 
 `accepting_members` and `visibility` have no control on the admin page: a new
 chapter is created public and taking members, and the save leaves both
@@ -199,8 +200,10 @@ the chapter's. `addChapterPhoto` refuses one past 200.
 
 SQLite doesn't dedupe NULLs in a plain `UNIQUE` index, so global and
 chapter-scoped grants get **two partial unique indexes** rather than one
-composite. Roles are `admin` / `editor` / `member`; see
-[rbac.md](rbac.md) for what each can do. A global
+composite. Roles are `chair` / `admin` / `editor` / `member`; see
+[rbac.md](rbac.md) for what each can do. `chair` is a chapter's only, and is
+how a chapter's co-chairs are recorded: at most two a chapter, held by the
+statement that makes one (`setPositionStatements`). A global
 `member` is a national member, which every other grant, in a chapter or global
 admin, brings with it.
 

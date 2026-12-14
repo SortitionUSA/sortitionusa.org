@@ -43,8 +43,6 @@ export function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     locality: "",
     chapter_level: "established",
     google_calendar_id: null,
-    cochair_1_user_id: null,
-    cochair_2_user_id: null,
     links: "[]",
     status: "active",
     created_at: "2026-01-01 00:00:00",

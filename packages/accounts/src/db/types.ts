@@ -49,13 +49,6 @@ export interface ChapterRow {
    */
   google_calendar_id: string | null;
   /**
-   * Two co-chair slots, each empty or one of this chapter's people, shown by
-   * that user's public name. Taken and given up only with a chair's position
-   * (db/roles.ts' setPositionStatements). See ../chapters/cochairs.ts.
-   */
-  cochair_1_user_id: string | null;
-  cochair_2_user_id: string | null;
-  /**
    * JSON list of the chapter's links elsewhere. Read it through
    * ../chapters/links.ts, which re-validates every URL — never render
    * it directly.
@@ -160,7 +153,11 @@ export interface MagicLinkTokenRow {
   created_at: string;
 }
 
-export type Role = "admin" | "editor" | "member";
+/**
+ * `chair` is a chapter's only: an admin it names as one of its (at most two)
+ * chairs. See db/roles.ts' CHAPTER_POSITIONS.
+ */
+export type Role = "chair" | "admin" | "editor" | "member";
 
 export interface UserRoleRow {
   id: string;

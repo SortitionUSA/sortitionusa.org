@@ -31,9 +31,19 @@ const items = websiteMenu({
   // The page is static, so it can't know who is signed in: it ships the signed-out menu and asks
   // the chapters app, which alone can see the session, whether to swap in the member menu and the
   // account menu, naming who. Any failure leaves the signed-out menu, which is always safe to show.
-  // Anything else on the page marked `data-show="signed-out"` goes with the signed-out menu.
+  // Anything else on the page marked `data-show="signed-out"` goes with the signed-out menu, and
+  // the chapters they're in are marked on it: what's `data-unless-member-of` one of them is hidden,
+  // and what's `data-primary-if-member-of` one is drawn as the primary button in its place.
   const account = document.querySelector<HTMLElement>(".account-menu[data-pending]");
   const nav = document.querySelector<HTMLElement>("[data-sign-in-status]");
+  const markChapters = (chapters: Set<string>) => {
+    for (const item of document.querySelectorAll<HTMLElement>("[data-unless-member-of]")) {
+      if (chapters.has(item.dataset.unlessMemberOf!)) item.hidden = true;
+    }
+    for (const item of document.querySelectorAll<HTMLElement>("[data-primary-if-member-of]")) {
+      if (chapters.has(item.dataset.primaryIfMemberOf!)) item.classList.remove("secondary");
+    }
+  };
   const showMembers = () => {
     for (const item of document.querySelectorAll<HTMLElement>(
       '[data-show="signed-in"], [data-show="signed-out"]',
@@ -44,11 +54,18 @@ const items = websiteMenu({
   if (nav?.dataset.signInStatus) {
     fetch(nav.dataset.signInStatus, { credentials: "include" })
       .then((response) =>
-        response.ok ? (response.json() as Promise<{ signedIn?: boolean; account?: SignedInAccount }>) : null,
+        response.ok
+          ? (response.json() as Promise<{
+              signedIn?: boolean;
+              account?: SignedInAccount;
+              chapters?: string[];
+            }>)
+          : null,
       )
       .then((status) => {
         if (!status?.signedIn) return;
         showMembers();
+        if (Array.isArray(status.chapters)) markChapters(new Set(status.chapters));
         if (account && status.account) fillAccountMenu(account, status.account);
       })
       .catch(() => {});

@@ -18,6 +18,7 @@ import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
 import { MAX_USER_PHOTO_BYTES, USER_PHOTO_EDGE, photoUrlOf } from "@sortitionusa/accounts/accounts/photos";
+import { isChapterAdminRole } from "@sortitionusa/accounts/rbac/authorize";
 
 // Deliberately not gated on a capability or a tenant kind: this page edits
 // only the signed-in user's own account, and they may reach it from whichever
@@ -54,7 +55,7 @@ const photoError =
     : photoResult?.error;
 // Offered to whoever is told of chapter changes: a chapter's admin or a global admin. The emails
 // go by role, so the setting waits, kept, for someone who isn't one yet.
-const isAdmin = locals.roles.some((role) => role.role === "admin");
+const isAdmin = locals.roles.some((role) => isChapterAdminRole(role.role));
 const notifyResult = Astro.getActionResult(actions.account.updateNotifications);
 const notifyChapterChanges =
   notifyResult?.data?.notifyChapterChanges ?? locals.user.notify_chapter_changes === 1;

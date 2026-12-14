@@ -269,8 +269,12 @@ const ALL_CHAPTER_CAPABILITIES = [
 // NoUngrantedCapability below read back what has actually been granted. The
 // exports are widened again, because a list of specific literals won't accept
 // `.includes(capability)` for an arbitrary Capability.
+const CHAPTER_ADMINISTRATION = [...ALL_CHAPTER_CAPABILITIES, ...BELONGING] as const;
+
 const CHAPTER_ROLES = {
-  admin: [...ALL_CHAPTER_CAPABILITIES, ...BELONGING],
+  // A chair is an admin the chapter names as one; the name is all it adds.
+  chair: CHAPTER_ADMINISTRATION,
+  admin: CHAPTER_ADMINISTRATION,
   editor: [
     ...PUBLIC_PAGE_EDITING,
     ...CHAPTER_SETTINGS,

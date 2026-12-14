@@ -12,7 +12,6 @@ import {
   removeFromChapterEndingSessions,
   setPositionEndingSessions,
 } from "@sortitionusa/accounts/oidc/backchannelLogout";
-import { cochairUserIds } from "@sortitionusa/accounts/chapters/cochairs";
 import {
   CHAPTER_MEMBER_PAGE_SIZE,
   CHAPTER_POSITIONS,
@@ -20,7 +19,7 @@ import {
   grantRole,
   isChapterMember,
 } from "@sortitionusa/accounts/db/roles";
-import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { isChapterAdminRole, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
 import { approveMembershipRequest, denyMembershipRequest } from "@sortitionusa/accounts/db/membership";
 import { tellChapterAdminsLater, tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
@@ -80,11 +79,11 @@ export const setPositions = defineChapterAction(["chapter.roles.grant", "chapter
       .filter((change) => change.was && change.was !== change.position)
       .sort((a, b) => Number(a.position === "chair") - Number(b.position === "chair"));
 
-    for (const { userId, position } of changes) {
-      if (position === "chair" || cochairUserIds(chapter).includes(userId)) {
+    for (const { userId, position, was } of changes) {
+      if (position === "chair" || was === "chair") {
         requireChapterCapability(context, "chapter.cochairs.assign");
       }
-      const staysAdmin = position === "chair" || position === "admin";
+      const staysAdmin = isChapterAdminRole(position);
       if (userId === by.id && !staysAdmin && !isGlobalAdmin(context.locals.roles)) {
         throw new ActionError({
           code: "FORBIDDEN",

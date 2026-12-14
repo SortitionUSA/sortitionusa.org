@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { seedRole, seedUser } from "../helpers/seed";
+import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { getUserRoles } from "@sortitionusa/accounts/db/roles";
 import { fakeContext } from "../helpers/fakeContext";
 import { GET as statusRoute } from "../../src/pages/api/auth/status";
@@ -14,6 +14,7 @@ function statusRequest(origin?: string): Request {
 interface Answer {
   signedIn: boolean;
   account?: { email: string; name: string | null; photo: string | null; globalAdmin: boolean };
+  chapters?: string[];
 }
 
 async function answer(res: Response): Promise<Answer> {
@@ -40,7 +41,26 @@ describe("the accounts host tells the website whether a browser is signed in", (
     expect(await answer(res)).toEqual({
       signedIn: true,
       account: { email: "status-member@example.com", name: null, photo: null, globalAdmin: false },
+      chapters: [],
     });
+  });
+
+  it("names the chapters they're in, so the chapter map offers no Join for one of them", async () => {
+    const user = await seedUser(env.DB, "status-chapters@example.com");
+    const chapter = await seedChapter(env.DB, { slug: "status-in", displayName: "In" });
+    await seedRole(env.DB, user.id, chapter.id, "chair");
+    await seedRole(env.DB, user.id, null, "admin");
+
+    const res = await statusRoute(
+      fakeContext({
+        request: statusRequest(env.WEBSITE_ORIGIN),
+        tenant: { kind: "global" },
+        user,
+        roles: await getUserRoles(env.DB, user.id),
+      }) as never,
+    );
+
+    expect((await answer(res)).chapters).toEqual([chapter.id]);
   });
 
   it("says whether they are a global admin, for the menu's link to the admin area", async () => {

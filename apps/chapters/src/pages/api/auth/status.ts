@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { personOf, photoUrlOf } from "@sortitionusa/accounts/accounts/photos";
-import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { chapterIdsOf, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { websiteCors } from "../../../lib/auth/websiteCors";
 
 /**
@@ -15,7 +15,9 @@ import { websiteCors } from "../../../lib/auth/websiteCors";
  * with credentials, and no other page can read the answer. It says no more
  * than the website's own admin pages show the same person about themselves,
  * and whether they are a global admin, for the menu's link to the admin area,
- * which is only a link: every admin page asks the roles again.
+ * which is only a link: every admin page asks the roles again. `chapters` are
+ * the ids of the chapters they hold a role in, so the chapter map offers them
+ * no Join for one they're in already.
  *
  * The cookie reaches this request because the website and the accounts host are
  * the same site (sortitionusa.org); a branch preview's website, on another
@@ -44,6 +46,7 @@ export const GET: APIRoute = ({ locals, request }) => {
           photo: photoUrlOf(user)?.replace(/^\/photos\/people\//, "/people/") ?? null,
           globalAdmin: isGlobalAdmin(locals.roles),
         },
+        chapters: chapterIdsOf(locals.roles),
       }
     : { signedIn: false };
   return new Response(JSON.stringify(body), { headers });

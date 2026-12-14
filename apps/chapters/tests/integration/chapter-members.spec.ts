@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
+import { chairIdsOf, seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
 import {
   CHAPTER_MEMBER_PAGE_SIZE,
   countChapterMembers,
@@ -15,13 +15,11 @@ import {
   setUserNotifyChapterChanges,
   setUserProfile,
 } from "@sortitionusa/accounts/db/users";
-import { getChapterById } from "@sortitionusa/accounts/db/chapters";
 import { chapterNotices, grantNews } from "@sortitionusa/accounts/accounts/chapterNotice";
 import {
   removeFromChapterEndingSessions,
   setPositionEndingSessions,
 } from "@sortitionusa/accounts/oidc/backchannelLogout";
-import { cochairUserIds } from "@sortitionusa/accounts/chapters/cochairs";
 
 /** What ending someone's wiki sessions needs: these have none to end. */
 const SCOPE = { env: env as never, issuer: "https://accounts.example", waitUntil: () => {} };
@@ -79,7 +77,7 @@ describe("a chapter's member list", () => {
       const user = await seedUser(env.DB, `roster-pages-${i}@example.com`);
       await seedRole(env.DB, user.id, chapter.id, i === 0 ? "editor" : "member");
     }
-    await seedChairs(env.DB, chapter.id, { 1: chair.id });
+    await seedChairs(env.DB, chapter.id, [chair.id]);
 
     const list = (page: number) =>
       listChapterMemberPage(env.DB, chapter.id, { search: "", withEmails: false, everyone: true, page });
@@ -117,7 +115,7 @@ describe("giving one of a chapter's people a role", () => {
       setPositionEndingSessions(SCOPE, { userId, chapterId: chapter.id, position, grantedBy: actor.id });
     const rolesOf = async (userId: string) =>
       (await getUserRoles(env.DB, userId)).filter((r) => r.chapter_id === chapter.id).map((r) => r.role);
-    const chairs = async () => cochairUserIds((await getChapterById(env.DB, chapter.id))!);
+    const chairs = () => chairIdsOf(env.DB, chapter.id);
     return { chapter, users, set, rolesOf, chairs };
   }
 
@@ -134,15 +132,15 @@ describe("giving one of a chapter's people a role", () => {
     expect(await rolesOf(ann.id)).toEqual(["member"]);
   });
 
-  it("makes a chair an admin in a co-chair slot, and any other role gives the slot up", async () => {
+  it("makes a chair by its own role, and any other role in its place stops them being one", async () => {
     const { users, set, rolesOf, chairs } = await chapterWith("position-chair", "ann", "ben");
     const [ann, ben] = [users[0]!, users[1]!];
 
     expect(await set(ann.id, "chair")).toEqual({ raised: true });
     expect(await set(ben.id, "chair")).toEqual({ raised: true });
-    expect(await rolesOf(ann.id)).toEqual(["admin"]);
+    expect(await rolesOf(ann.id)).toEqual(["chair"]);
     expect(await chairs()).toEqual([ann.id, ben.id]);
-    // Asked again, they keep the one slot.
+    // Asked again, nothing changes.
     expect(await set(ann.id, "chair")).toEqual({ raised: false });
     expect(await chairs()).toEqual([ann.id, ben.id]);
 
@@ -200,18 +198,16 @@ describe("giving one of a chapter's people a role", () => {
 });
 
 describe("removing someone from a chapter", () => {
-  it("unlinks them as its co-chair, and no one else", async () => {
+  it("takes them out as its co-chair, and no one else", async () => {
     const chapter = await seedChapter(env.DB, { slug: "roster-cochair", displayName: "Cochair" });
     const removed = await seedUser(env.DB, "roster-cochair-removed@example.com");
     const kept = await seedUser(env.DB, "roster-cochair-kept@example.com");
     for (const user of [removed, kept]) await grantRole(env.DB, user.id, chapter.id, "member", null);
-    await seedChairs(env.DB, chapter.id, { 1: kept.id, 2: removed.id });
+    await seedChairs(env.DB, chapter.id, [kept.id, removed.id]);
 
     await removeFromChapterEndingSessions(SCOPE, removed.id, chapter.id);
 
-    const row = await getChapterById(env.DB, chapter.id);
-    expect(row?.cochair_1_user_id).toBe(kept.id);
-    expect(row?.cochair_2_user_id).toBeNull();
+    expect(await chairIdsOf(env.DB, chapter.id)).toEqual([kept.id]);
   });
 });
 

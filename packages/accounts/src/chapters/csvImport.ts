@@ -58,7 +58,7 @@ export interface ImportedChapter {
   locality: string;
   /** A level key from CHAPTER_LEVELS. */
   level: string;
-  /** At most two, the chapter's two co-chair slots. */
+  /** At most two, made the chapter's chairs (MAX_CHAIRS). */
   chairs: ImportedChair[];
   /**
    * How to join and follow the chapter, at most one of each kind. Always

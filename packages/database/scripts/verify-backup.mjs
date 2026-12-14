@@ -14,7 +14,8 @@
 import { execFile } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
@@ -74,8 +75,8 @@ async function wrangler(persistTo, ...args) {
 /** Each statement's rows, in order. */
 async function query(persistTo, sql) {
   const out = await wrangler(persistTo, "execute", "--json", "--command", sql);
-  // Past any banner wrangler prints ahead of the JSON.
-  return JSON.parse(out.slice(out.indexOf("["))).map((statement) => statement.results);
+  // From the line the JSON starts on, past any banner wrangler prints first.
+  return JSON.parse(out.slice(out.search(/^\[/m))).map((statement) => statement.results);
 }
 
 // Miniflare's own bookkeeping, and SQLite's, are no part of the schema.
@@ -143,8 +144,10 @@ async function main(file) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const [file] = process.argv.slice(2);
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // npm runs scripts from the package; a relative path was typed elsewhere.
+  const [arg] = process.argv.slice(2);
+  const file = arg && resolve(process.env.INIT_CWD ?? process.cwd(), arg);
   if (!file) {
     console.error("Usage: npm run backup:verify -- <backup.sql>");
     process.exit(2);

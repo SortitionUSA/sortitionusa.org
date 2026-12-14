@@ -9,11 +9,11 @@ on:
     - cron: "0 8 * * 1,4"
   workflow_dispatch:
 
-# The production deploy's group, so an export can't catch the database
-# between a deploy's migrations. A run queued here replaces a deploy already
-# waiting behind another, as a second push would.
+# Not the production deploy's group: a run queued there would cancel a
+# deploy already waiting in it. An export only reads, and one taken between
+# a deploy's migrations is still a database the verify step can migrate.
 concurrency:
-  group: deploy-production
+  group: database-backup-production
   cancel-in-progress: false
 
 permissions:
@@ -55,11 +55,11 @@ jobs:
       # check below covers the object a restore would start from.
       - name: Fetch the backup from R2
         env:
-          KEY: ${{ steps.backup.outputs.key }}
+          OBJECT: ${{ steps.backup.outputs.object }}
           EXPORTED: ${{ steps.backup.outputs.file }}
         run: |
           set -euo pipefail
-          npx wrangler r2 object get "database-backups/$KEY" --remote --file fetched.sql
+          npx wrangler r2 object get "$OBJECT" --remote --file fetched.sql
           cmp "$EXPORTED" fetched.sql
 
       - name: Verify the backup restores

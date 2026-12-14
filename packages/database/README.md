@@ -206,7 +206,10 @@ fetches the object back out of R2 the way a restore would, and
 holds the rows the export wrote, runs SQLite's `quick_check` and
 `foreign_key_check`, applies this checkout's pending migrations on top, and
 holds the result to the schema those migrations build from nothing. A failed
-run is GitHub's usual email to whoever last changed the schedule.
+run is GitHub's usual email to whoever last changed the schedule. A schedule
+that stops is not a failure: GitHub disables a public repository's schedules
+after 60 days without a commit, and says so only on the Actions tab, so after
+a quiet spell check the workflow is still enabled.
 
 The same check runs on any export, from the bucket or not:
 
@@ -218,9 +221,7 @@ It runs under the GitHub Environment `database-production-backup`, not
 `database-production`: production's is meant to require a reviewer, and a
 schedule has nobody to approve it. Give it its own `CLOUDFLARE_API_TOKEN`
 (D1:Edit, which `wrangler d1 export` needs, and Workers R2 Storage:Edit), no
-reviewers, and deployment branches limited to `main`. It holds
-`deploy-production`'s group, so an export never lands between a deploy's
-migrations.
+reviewers, and deployment branches limited to `main`.
 
 An export is for what Time Travel can't reach — anything older than its 30
 days, or a database that is gone. Restoring one means a new database:

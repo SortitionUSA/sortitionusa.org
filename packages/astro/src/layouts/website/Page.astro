@@ -50,9 +50,11 @@ const { bands = false, full = false, ...document } = Astro.props;
     clips a layer to the side above it, #wave-below to the side below, both in the
     layer's own proportions, so a wide window flattens the curve rather than repeating it.
     Band.astro clips to these too. They're in the page rather than a data: URL, which
-    chapters' CSP (`img-src 'self'`) would refuse.
+    chapters' CSP (`img-src 'self'`) would refuse. :global, since set:html content
+    doesn't carry the scope attribute: unmatched, the <svg> takes its default 300×150 and
+    pushes the header down.
   */
-  .wave-shapes {
+  .page > :global(.wave-shapes) {
     position: absolute;
     width: 0;
     height: 0;

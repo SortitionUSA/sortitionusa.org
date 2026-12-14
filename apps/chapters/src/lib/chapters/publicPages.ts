@@ -14,29 +14,6 @@
 import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 
 /**
- * Where the pages folded into a chapter's three were, for bookmarks and the
- * links in emails already sent. Answered by the middleware, on a chapter only:
- * Astro's own `redirects` become static rules on every host, and the accounts
- * host sends some of these same paths to the website.
- */
-const MOVED_PAGES: ReadonlyMap<string, string> = new Map([
-  ["/about", "/"],
-  ["/events", "/"],
-  ["/location", "/"],
-  ["/signup/pending", "/"],
-  ["/admin", "/settings"],
-  ["/admin/design", "/settings"],
-  ["/admin/events", "/settings"],
-  ["/admin/members", "/members"],
-  ["/admin/roles", "/members"],
-]);
-
-/** Where the page at this path is now, or null for one that hasn't moved. */
-export function movedTo(pathname: string): string | null {
-  return MOVED_PAGES.get(canonicalPath(pathname)) ?? null;
-}
-
-/**
  * Requests that aren't pages, and that answer for themselves.
  *
  * Each of these already decides who may have it, and the decision is not the

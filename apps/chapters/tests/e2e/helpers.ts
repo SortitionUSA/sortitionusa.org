@@ -5,9 +5,8 @@ export const ROOT_DOMAIN = "sortitionusa.test";
 
 /**
  * Cookie names as the browser sees them, spelled out rather than imported:
- * src/lib/auth/* pulls in `cloudflare:workers`, which plain Node can't load.
- * The `__Host-` / `__Secure-` prefixes are load-bearing — a browser enforces
- * them — so pinning them at this tier is the point, not an inconvenience.
+ * the `__Host-` / `__Secure-` prefixes are load-bearing — a browser enforces
+ * them — so pinning them at this tier is the point.
  */
 export const SESSION_COOKIE = "__Host-session";
 export const ALIGNMENT_STAMP_COOKIE = "__Host-sso_aligned";
@@ -106,14 +105,13 @@ export async function cookieHeader(context: BrowserContext, origin?: string): Pr
   return cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 
-async function fetchDebugToken(request: APIRequestContext, email: string, purpose: "login" | "signup") {
+async function fetchDebugToken(request: APIRequestContext, email: string) {
   // Links are issued on the accounts host, and the caller may be pinned to a
   // chapter — so this is addressed there explicitly.
-  const res = await request.get(
-    `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=${purpose}`,
-    { headers: hostHeaderFor("accounts") },
-  );
-  if (!res.ok()) throw new Error(`No debug token found for ${email}/${purpose}`);
+  const res = await request.get(`${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}`, {
+    headers: hostHeaderFor("accounts"),
+  });
+  if (!res.ok()) throw new Error(`No debug token found for ${email}`);
   const body = (await res.json()) as { token: string };
   return body.token;
 }
@@ -146,7 +144,7 @@ export async function loginFromHere(page: Page, email: string): Promise<void> {
   await page.fill("#email", email);
   await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
-  const token = await fetchDebugToken(page.request, email, "login");
+  const token = await fetchDebugToken(page.request, email);
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
 }
@@ -166,7 +164,8 @@ export async function submitSignup(
   await page.waitForURL(/\/join/);
   await page.fill("#firstName", firstName);
   await page.fill("#lastName", lastName);
-  if (!(await page.locator("#email").getAttribute("readonly"))) await page.fill("#email", email);
+  // A bare `readonly` reads as "", so test for the attribute, not its value.
+  if ((await page.locator("#email").getAttribute("readonly")) === null) await page.fill("#email", email);
   if (news) await page.check('input[name="news"]');
   await page.check('input[name="mission"]');
   await page.check('input[name="conduct"]');
@@ -175,7 +174,7 @@ export async function submitSignup(
 
 /** Follows the sign-in link /join mailed `email`, and lands wherever it returns to. */
 export async function followSignInLink(page: Page, email: string): Promise<void> {
-  const token = await fetchDebugToken(page.request, email, "login");
+  const token = await fetchDebugToken(page.request, email);
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
 }

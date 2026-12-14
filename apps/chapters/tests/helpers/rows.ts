@@ -37,7 +37,6 @@ export function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     accepting_members: 1,
     requires_approval: 0,
     visibility: "public",
-    meeting_location_doc: "",
     theme_accent_key: "default",
     state_code: "DC",
     scope: "local",

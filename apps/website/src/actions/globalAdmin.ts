@@ -14,7 +14,7 @@ import { tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice"
 import { ACCOUNTS_SUBDOMAIN } from "../lib/chapters";
 import { MAX_TEAM_DESCRIPTION_LENGTH, setTeamDescription } from "@sortitionusa/accounts/db/teams";
 
-const ROLE_ENUM = z.enum(["admin", "coordinator", "editor", "member"]);
+const ROLE_ENUM = z.enum(["admin", "editor", "member"]);
 const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
 
 // What a chapter may be called, shared by the two actions that set it so that

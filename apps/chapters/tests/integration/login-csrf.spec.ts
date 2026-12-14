@@ -11,7 +11,7 @@ import {
   rememberBrowser,
 } from "@sortitionusa/accounts/auth/rememberedBrowser";
 import type { ChapterRow, UserRow } from "@sortitionusa/accounts/db/types";
-import { GET as handoffRoute } from "../../src/pages/api/handoff/[chapterId]";
+import { GET as alignRoute } from "../../src/pages/api/auth/align";
 import { GET as ssoGet, POST as ssoPost } from "../../src/pages/api/auth/sso";
 import { GET as verifyGet, POST as verifyPost } from "../../src/pages/api/auth/verify";
 
@@ -38,7 +38,7 @@ function sessionWrites(cookies: FakeCookieJar) {
 
 async function seedLoginToken(email: string): Promise<string> {
   const raw = generateToken();
-  await createMagicLinkToken(env.DB, await hashToken(raw), email, "login", null, null, null, null);
+  await createMagicLinkToken(env.DB, await hashToken(raw), email, null, null, null);
   return raw;
 }
 
@@ -56,19 +56,19 @@ async function handoffConsumed(rawToken: string): Promise<boolean> {
   return row?.consumed_at !== null;
 }
 
-/** Runs the mint half of the SSO flow as `user` and returns what the two
- * halves of the browser's state would be: the token in the redirect URL, and
- * the nonce cookie left on the minting browser. */
+/** Runs the mint half of the SSO flow as `user`, signed in on the accounts
+ * host and opening `chapter` (src/pages/api/auth/align.ts), and returns what
+ * the two halves of the browser's state would be: the token in the redirect
+ * URL, and the nonce cookie left on the minting browser. */
 async function mintHandoff(user: UserRow, chapter: ChapterRow): Promise<{ token: string; nonce: string }> {
   const cookies = createCookieJar();
-  const res = await handoffRoute(
+  const res = await alignRoute(
     fakeContext({
-      request: new Request(`https://accounts.sortitionusa.org/api/handoff/${chapter.id}`),
+      request: new Request(`https://accounts.sortitionusa.org/api/auth/align?chapter=${chapter.slug}`),
       tenant: { kind: "global" },
       // No `roles` needed: the route authorizes via issueSsoHandoff(), which
       // reads the user's roles from the database itself.
       user,
-      params: { chapterId: chapter.id },
       cookies,
     }) as never,
   );

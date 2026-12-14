@@ -4,17 +4,10 @@ import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
 import AccountMenu from "@sortitionusa/astro/components/AccountMenu.astro";
 import { websiteMenu } from "@sortitionusa/astro/organization/menu";
 import { defaultSkin } from "../lib/skins";
-import {
-  nationalAccountUrl,
-  nationalLoginUrl,
-  nationalLogoutUrl,
-  nationalSignupUrl,
-  signInStatusUrl,
-} from "../lib/chapters";
+import { nationalAccountUrl, nationalLoginUrl, nationalLogoutUrl, signInStatusUrl } from "../lib/chapters";
 
 const items = websiteMenu({
   wiki: import.meta.env.WIKI_ORIGIN ? `${import.meta.env.WIKI_ORIGIN}/` : undefined,
-  join: nationalSignupUrl(),
   login: nationalLoginUrl(),
   volunteer: `${nationalAccountUrl()}#volunteer`,
 });

@@ -12,8 +12,8 @@
 // would only widen that away.
 interface Env {
   RESEND_API_KEY: string;
-  /** Test/dev-only: enables the X-Dev-Chapter-Slug tenant override header (see src/middleware.ts). */
-  ENABLE_DEV_TENANT_HEADER?: string;
+  /** Test-only: turns on the test hooks (docs/auth.md, "Development and test hooks"). */
+  ENABLE_TEST_HOOKS?: string;
   /**
    * The label every hostname of a branch preview carries ahead of its tenant,
    * separator included — `pr42--` serves `pr42--dc.<ROOT_DOMAIN>`. Written per
@@ -25,17 +25,17 @@ interface Env {
   /**
    * The secret the wiki authenticates with at the OpenID Connect token
    * endpoint, and that signs its ID tokens. A Worker secret on both sides,
-   * and absent where there is no wiki — see src/lib/oidc/clients.ts.
+   * and absent where there is no wiki — see packages/accounts' oidc/clients.ts.
    */
   WIKI_OIDC_CLIENT_SECRET?: string;
-  /** Squarespace's API key — see src/lib/squarespace/contacts.ts. */
+  /** Squarespace's API key — see packages/accounts' squarespace/contacts.ts. */
   SQUARESPACE_API_KEY?: string;
 }
 
 declare namespace Cloudflare {
   interface Env {
     RESEND_API_KEY: string;
-    ENABLE_DEV_TENANT_HEADER?: string;
+    ENABLE_TEST_HOOKS?: string;
     PREVIEW_HOST_PREFIX?: string;
     WIKI_OIDC_CLIENT_SECRET?: string;
     SQUARESPACE_API_KEY?: string;

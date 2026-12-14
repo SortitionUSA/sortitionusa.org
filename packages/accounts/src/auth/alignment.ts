@@ -79,9 +79,10 @@ export function readAlignmentStamp(cookies: Cookies): number | null {
 
 /**
  * Records an auth event on the accounts host. Call after *every* login and
- * logout there and nowhere else: a chapter that never learns of an event stays
- * out of step until its max-age backstop fires, and one that learns of a
- * non-event bounces for nothing.
+ * logout there, and when a signed-in browser's own account is given a role in
+ * a chapter (the website's /join), and nowhere else: a chapter that never
+ * learns of an event stays out of step until its max-age backstop fires, and
+ * one that learns of a non-event bounces for nothing.
  *
  * Note this is a stamp on logout too, never a delete. An absent hint means
  * "this browser has never authenticated", which is the one state that tells a

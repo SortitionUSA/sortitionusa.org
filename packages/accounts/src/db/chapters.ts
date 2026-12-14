@@ -121,7 +121,6 @@ export interface ChapterDesignUpdate {
   membership?: string;
   /** The whole list, replacing what is stored. See ../chapters/resources.ts. */
   resources?: ChapterResource[];
-  meetingLocationDoc?: string;
   logoKey?: string | null;
   faviconKey?: string | null;
   acceptingMembers?: boolean;
@@ -162,10 +161,6 @@ export async function updateChapterDesign(
   if (update.description !== undefined) {
     fields.push("description = ?");
     values.push(update.description);
-  }
-  if (update.meetingLocationDoc !== undefined) {
-    fields.push("meeting_location_doc = ?");
-    values.push(update.meetingLocationDoc);
   }
   if (update.logoKey !== undefined) {
     fields.push("logo_key = ?");

@@ -385,10 +385,9 @@ function pageOf<T>(rows: T[], size: number): { members: T[]; more: boolean } {
  * What someone is in a chapter: the one role shown and set on its members'
  * page. A chair is an admin holding one of its two co-chair slots, and each
  * role can do what the next can: every chair is an admin, every admin an
- * editor, every editor a member. `coordinator` is a grant older chapters may
- * still have; it is shown, and no longer given.
+ * editor, every editor a member.
  */
-export const CHAPTER_POSITIONS = ["chair", "admin", "editor", "coordinator", "member"] as const;
+export const CHAPTER_POSITIONS = ["chair", "admin", "editor", "member"] as const;
 export type ChapterPosition = (typeof CHAPTER_POSITIONS)[number];
 
 /**
@@ -397,10 +396,6 @@ export type ChapterPosition = (typeof CHAPTER_POSITIONS)[number];
  */
 export const MEMBER_ROLE_FILTERS = ["global-admin", ...CHAPTER_POSITIONS] as const;
 export type MemberRoleFilter = (typeof MEMBER_ROLE_FILTERS)[number];
-
-/** The positions an admin can give. */
-export const ASSIGNABLE_POSITIONS = ["chair", "admin", "editor", "member"] as const;
-export type AssignablePosition = (typeof ASSIGNABLE_POSITIONS)[number];
 
 /** How many people the members' page lists at once. */
 export const CHAPTER_MEMBER_PAGE_SIZE = 20;
@@ -414,8 +409,7 @@ const POSITION = `MIN(CASE
   WHEN users.id IN (chapters.cochair_1_user_id, chapters.cochair_2_user_id) THEN 0
   WHEN user_roles.role = 'admin' THEN 1
   WHEN user_roles.role = 'editor' THEN 2
-  WHEN user_roles.role = 'coordinator' THEN 3
-  ELSE 4 END)`;
+  ELSE 3 END)`;
 
 /**
  * A page of a chapter's people — everyone holding any role in it, one row
@@ -503,7 +497,7 @@ export async function getChapterPositions(
  */
 export function setPositionStatements(
   db: D1Database,
-  change: { userId: string; chapterId: string; position: AssignablePosition; grantedBy: string },
+  change: { userId: string; chapterId: string; position: ChapterPosition; grantedBy: string },
   blockKey: string | null,
 ): D1PreparedStatement[] {
   const { userId, chapterId, position, grantedBy } = change;

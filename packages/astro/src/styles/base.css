@@ -47,7 +47,7 @@
   }
 
   /* A link that leaves Sortition USA's own sites carries an arrow. Matched here rather than in
-     Link.astro so plain links the rich-text renderer emits get it too. Our sites are
+     Link.astro so a link in markup built as a string gets it too. Our sites are
      sortitionusa.org, production's sortition.us for now, staging's sortitionusa.dev, previews'
      sortitionusa-previews.dev and local dev's localhost, each with its subdomains, so only a link
      to another apex is marked. A button, or a link marked .no-external-mark (an icon-only one,

@@ -199,7 +199,7 @@ jobs:
 
       # Only into an environment with no global admin at all, so a re-run
       # never grants a second one, nor restores one revoked through the UI.
-      # Emails are stored lower-cased everywhere in the app (src/lib/db/users.ts).
+      # Emails are stored lower-cased everywhere in the app (packages/accounts' db/users.ts).
       # A global admin is a national member too, as grantRole makes one.
       - name: Seed the first global admin, unless there is one
         if: inputs.seed_admin

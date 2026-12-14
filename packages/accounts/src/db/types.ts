@@ -20,8 +20,6 @@ export interface ChapterRow {
   accepting_members: 0 | 1;
   requires_approval: 0 | 1;
   visibility: ChapterVisibility;
-  /** Serialized rich-text document JSON — see apps/chapters' src/lib/richtext/. Never HTML. */
-  meeting_location_doc: string;
   theme_accent_key: string;
   /**
    * USPS two-letter code, or "" for a chapter that isn't on the chapter map
@@ -131,8 +129,6 @@ export interface SessionRow {
   expires_at: string;
 }
 
-export type MagicLinkPurpose = "login" | "signup";
-
 /** See migration 0018 and ../oidc. */
 export interface OidcAuthorizationCodeRow {
   id: string;
@@ -150,8 +146,9 @@ export interface OidcAuthorizationCodeRow {
 export interface MagicLinkTokenRow {
   id: string;
   email: string;
-  purpose: MagicLinkPurpose;
-  /** For a signup, the chapter being joined. */
+  /** Only `login` is made or redeemed; the column's CHECK still allows `signup`. */
+  purpose: "login" | "signup";
+  /** Unused: made only by `signup` links. */
   chapter_id: string | null;
   /** Where to hand the browser back to after verifying — see migration 0005. */
   return_chapter_id: string | null;
@@ -159,14 +156,14 @@ export interface MagicLinkTokenRow {
   return_site: typeof WEBSITE_SITE | null;
   /** The page to come back to, on whichever site the two above name, else the accounts host's — see migrations 0017 and 0029. */
   return_path: string | null;
-  /** For a signup, whether its form asked to be sent news — see migration 0024. */
+  /** Whether /join asked for news, which following the link consents to — see migration 0024. */
   accepts_marketing: 0 | 1;
   consumed_at: string | null;
   expires_at: string;
   created_at: string;
 }
 
-export type Role = "admin" | "coordinator" | "editor" | "member";
+export type Role = "admin" | "editor" | "member";
 
 export interface UserRoleRow {
   id: string;

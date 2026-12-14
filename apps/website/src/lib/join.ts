@@ -4,13 +4,14 @@
 import { env } from "cloudflare:workers";
 import { WEBSITE_SITE } from "@sortitionusa/accounts/auth/sso";
 import { magicLinkCapture, requestMagicLink } from "@sortitionusa/accounts/auth/magicLink";
-import { joinAsMember } from "@sortitionusa/accounts/accounts/join";
+import { joinAsMember, joinPath, resumeJoinPath } from "@sortitionusa/accounts/accounts/join";
 import { tellChapterAdminsLater } from "@sortitionusa/accounts/accounts/chapterNotice";
 import {
   MAX_DISPLAY_NAME_LENGTH,
   MAX_NAME_PART_LENGTH,
   fullName,
 } from "@sortitionusa/accounts/accounts/profile";
+import { startJoin } from "@sortitionusa/accounts/db/joinProgress";
 import { isEmailBlocked } from "@sortitionusa/accounts/db/revocations";
 import { createUserIfNew, setUserProfile } from "@sortitionusa/accounts/db/users";
 import type { ChapterRow, UserRow } from "@sortitionusa/accounts/db/types";
@@ -67,12 +68,25 @@ export function readJoin(
 interface Joined {
   /** Whether the chapter, which approves its members, has yet to. */
   awaitingApproval: boolean;
+  /** Whether this made them a member of the chapter, which they weren't before. */
+  joinedChapter: boolean;
 }
 
 type Waiter = { waitUntil: (promise: Promise<unknown>) => void };
 
-/** Names, membership, the mailing list and the chapter's admins: what joining does to an account. */
-async function makeMember(ctx: Waiter, user: UserRow, values: JoinValues, chapter: ChapterRow | null) {
+/**
+ * Names, membership, the mailing list and the chapter's admins: what joining does to an account.
+ * A first join is started, so it resumes until its questionnaire is answered or skipped; a member
+ * joining a chapter is only offered it. News waits for an address nobody has `confirmed`: the
+ * link mailed to it carries the choice.
+ */
+async function makeMember(
+  ctx: Waiter,
+  user: UserRow,
+  values: JoinValues,
+  chapter: ChapterRow | null,
+  { confirmed, first }: { confirmed: boolean; first: boolean },
+) {
   const db = env.DB;
   // A public name they already chose stays; otherwise it starts as their name, as /join always made it.
   const displayName = (user.display_name || fullName(values.firstName, values.lastName)).slice(
@@ -81,39 +95,36 @@ async function makeMember(ctx: Waiter, user: UserRow, values: JoinValues, chapte
   );
   await setUserProfile(db, user.id, { firstName: values.firstName, lastName: values.lastName, displayName });
   const { awaitingApproval, news } = await joinAsMember(db, user.id, chapter);
-  syncContactLater(ctx, env, user.id, { acceptsMarketing: values.news });
+  if (first) await startJoin(db, user.id, chapter?.id ?? null);
+  syncContactLater(ctx, env, user.id, { acceptsMarketing: confirmed && values.news });
   if (chapter && news) {
     tellChapterAdminsLater(
       { env, waitUntil: (promise) => ctx.waitUntil(promise), chapterOrigin },
       { chapterId: chapter.id, memberId: user.id, change: news },
     );
   }
-  return { awaitingApproval };
+  return { awaitingApproval, joinedChapter: news?.kind === "signed-up" };
 }
 
 /**
- * Puts a member who chose news on the mailing list, consenting: once the link that confirmed their
- * address has signed them in, so nobody can sign up an address for news that isn't theirs.
+ * Joining signed in: the account is theirs by their session, so it is simply made a member.
+ * `member` is whether it was one already.
  */
-export function consentToNewsLater(ctx: Waiter, userId: string): void {
-  syncContactLater(ctx, env, userId, { acceptsMarketing: true });
-}
-
-/** Joining signed in: the account is theirs by their session, so it is simply made a member. */
 export function joinSignedIn(
   ctx: Waiter,
   user: UserRow,
   values: JoinValues,
   chapter: ChapterRow | null,
+  member: boolean,
 ): Promise<Joined> {
-  return makeMember(ctx, user, values, chapter);
+  return makeMember(ctx, user, values, chapter, { confirmed: true, first: !member });
 }
 
 /**
  * Joining signed out, by an address nobody has proven. An address with no account becomes a
  * member at once, with the names typed, and is mailed a link that confirms the address by signing
  * in, and carries on to the welcome; nothing after signing up is open to it until then, news
- * included: the link carries the choice, and the welcome consents for it. An address
+ * included: the link carries the choice, and following it consents. An address
  * that already has an account changes nothing — whoever typed it may not be its owner — and is
  * mailed a link to sign in and finish joining there, signed in. A blocked address is sent nothing,
  * as the sign-in form treats it. The page tells all three the same thing: check your email.
@@ -126,39 +137,32 @@ export async function joinSignedOut(
   const db = env.DB;
   if (await isEmailBlocked(db, values.email)) return;
 
-  const mail = (returnPath: string) =>
+  const mail = (returnPath: string, acceptsMarketing = false) =>
     requestMagicLink(
       db,
       // A secret, which the generated types can't see (src/env.d.ts).
       env as typeof env & { RESEND_API_KEY: string },
       {
         email: values.email,
-        purpose: "login",
-        chapterId: null,
         returnSite: WEBSITE_SITE,
         returnPath,
+        acceptsMarketing,
         verifyUrlBase: `${accountsOrigin()}/api/auth/verify`,
       },
       {
-        debugCapture: magicLinkCapture(
-          db,
-          env as { ENABLE_DEV_TENANT_HEADER?: string; DEPLOYMENT: string },
-          "login",
-        ),
+        debugCapture: magicLinkCapture(db, env as { ENABLE_TEST_HOOKS?: string; DEPLOYMENT: string }),
       },
     );
 
-  const join = (params: Record<string, string> = {}) =>
-    `/join?${new URLSearchParams({ ...(chapter && { chapter: chapter.slug }), ...params })}`;
-
   const user = await createUserIfNew(db, values.email);
   if (!user) {
-    await mail(join());
+    await mail(joinPath(chapter?.slug));
     return;
   }
 
-  const { awaitingApproval } = await makeMember(ctx, user, { ...values, news: false }, chapter);
-  await mail(
-    join({ step: "welcome", ...(awaitingApproval && { pending: "1" }), ...(values.news && { news: "1" }) }),
-  );
+  const { awaitingApproval } = await makeMember(ctx, user, values, chapter, {
+    confirmed: false,
+    first: true,
+  });
+  await mail(resumeJoinPath({ chapterSlug: chapter?.slug ?? null, awaitingApproval }), values.news);
 }

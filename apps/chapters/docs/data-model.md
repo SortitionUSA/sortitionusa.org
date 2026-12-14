@@ -2,7 +2,13 @@
 
 D1 (SQLite), shared with the other projects. Schema lives in
 [packages/database/migrations](../../../packages/database/migrations/); typed row shapes in
-`packages/accounts/src/db/types.ts`; all SQL in `src/lib/db/*.ts`, one module per table.
+`packages/accounts/src/db/types.ts`. SQL is one module per table: in
+`packages/accounts/src/db/` for every table the main website shares, and in
+`src/lib/db/` for the two only chapters reads (`events`, `calendar_feed_tokens`).
+
+`people`, `contact_messages` and `newsletter_confirmations` are the main
+website's ([apps/website](../../website/)); each migration says what it holds.
+Chapters only reads a linked `people` row's name (`person_name`, below).
 
 ## Tables
 
@@ -10,146 +16,139 @@ D1 (SQLite), shared with the other projects. Schema lives in
 
 One row per chapter site. `slug` is the subdomain and is unique.
 
-| Column                        | Notes                                                              |
-| ----------------------------- | ------------------------------------------------------------------ |
-| `slug`                        | Subdomain label; also the R2 key prefix. Set once, at creation     |
-| `display_name`, `description` | Shown on the public page                                           |
-| `logo_key`                    | R2 key under `chapters/<slug>/public/`, or NULL to show the name   |
-| `favicon_key`                 | The same for its favicon, or NULL to show the skin's               |
-| `website`                     | Another site of the chapter's own, https only, or `''`             |
-| `membership`                  | Why to join; `''` shows the default (`chapters/membershipText.ts`) |
-| `resources`                   | JSON list of links and what they are, for the members' page        |
-| `timezone`                    | IANA zone; events are wall-clock in it (see below)                 |
-| `accepting_members`           | Gates `/signup` entirely (404s when off)                           |
-| `requires_approval`           | Sign-ups become `membership_requests` instead of members           |
-| `visibility`                  | `public` \| `members_only` — gates every page and `content/` media |
-| `theme_accent_key`            | Key into `src/theme/palette.ts`                                    |
-| `state_code`                  | USPS code, or `''` for "not on the chapter map"                    |
-| `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map    |
-| `scope`, `locality`           | `state` or `local`, and for a local one the place it covers        |
-| `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`              |
-| `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                     |
-| `links`                       | JSON list of links to follow it, each public or members-only       |
-| `status`                      | `active` \| `removed` — removal is soft                            |
+| Column                        | Notes                                                                                    |
+| ----------------------------- | ---------------------------------------------------------------------------------------- |
+| `slug`                        | Subdomain label; also the R2 key prefix. Set once, at creation                           |
+| `display_name`, `description` | Shown on the public page                                                                 |
+| `logo_key`                    | R2 key under `chapters/<slug>/public/`, or NULL to show the name                         |
+| `favicon_key`                 | The same for its favicon, or NULL to show the skin's                                     |
+| `website`                     | Another site of the chapter's own, https only, or `''`                                   |
+| `membership`                  | Why to join; `''` shows the default (`packages/accounts/src/chapters/membershipText.ts`) |
+| `resources`                   | JSON list of links and what they are, for the members' page                              |
+| `google_calendar_id`          | The Google Calendar the public page shows, or NULL                                       |
+| `timezone`                    | IANA zone; events are wall-clock in it (see below)                                       |
+| `accepting_members`           | Gates `/signup` entirely (404s when off)                                                 |
+| `requires_approval`           | Sign-ups become `membership_requests` instead of members                                 |
+| `visibility`                  | `public` \| `members_only` — gates every page and `content/` media                       |
+| `theme_accent_key`            | Key into `src/theme/palette.ts`                                                          |
+| `state_code`                  | USPS code, or `''` for "not on the chapter map"                                          |
+| `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map                          |
+| `scope`, `locality`           | `state` or `local`, and for a local one the place it covers                              |
+| `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`                                    |
+| `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                                           |
+| `links`                       | JSON list of links to follow it, each public or members-only                             |
+| `status`                      | `active` \| `removed` — removal is soft                                                  |
 
-`goal`, `group_photo_key` and `meeting_location_doc` are columns no page reads
-or writes any more, kept for what chapters had put in them.
-
-`display_name` and `slug` are both set when a chapter is created, and only the
-first can be changed afterwards — by the chapter's admins on its admin page
-(`chapter.name.edit`), which a global admin holds on every chapter. The slug is where the
-site lives rather than what it is called: it is what the `Host` header resolves
-to and the prefix every R2 key already carries, so changing it would relocate a
-live site and orphan its uploads.
+`display_name` can be changed after creation, by whoever holds
+`chapter.name.edit` (a chapter's admins, and every global admin); `slug`
+cannot. The slug is where the site lives rather than what it is called: the
+`Host` header resolves to it and every R2 key carries it, so changing it would
+relocate a live site and orphan its uploads.
 
 Each co-chair slot is a **pair of columns with a `CHECK` that keeps only one
 populated**: a member link or a plain name, never both. A single polymorphic
-column would have forced every reader to invent a precedence rule; a copied-in
-name would keep naming someone after their account is gone, which is why the
-member form is a real foreign key. `packages/accounts/src/chapters/cochairs.ts` is the only
-place that reads the pair back into one value, and a member-linked slot renders
-from the account's public name alone (below) — never from the address, which no
-visitor ever sees. The plain name is from before a chair had to be one of the
-chapter's people: it is shown, and can be taken away, but not typed any more.
+column would force every reader to invent a precedence rule; a copied-in name
+would keep naming someone after their account is gone, which is why the member
+form is a real foreign key. `packages/accounts/src/chapters/cochairs.ts` is the
+only place that reads the pair back into one value, and a member-linked slot
+renders from the account's public name alone (below) — never from the address.
+A plain name comes from the global admin's chapter import; a chapter's own
+pages can remove one but not type one.
 
-`accepting_members` and `visibility` have no control on the admin page: every
-chapter takes members and is public. A new chapter is created that way, and
-the save leaves both columns alone, so a chapter that closed itself before the
-controls went keeps what it set. `requires_approval` is still on the page, off
-by default.
-
-That leaves `chapter.visibility.edit` granted but never exercised: the check
-in `designChanges` is still there, and no request reaches it. If the controls
-aren't coming back, remove the capability along with the code that only serves
-it — the `visibility` and `acceptingMembers` branches in `designChanges` and
-`ChapterDesignUpdate` (`acceptingMembers` shares
-`chapter.membership.settings.edit` with `requires_approval`, so only its
-branch goes). The columns, and everything that reads them, stay.
+`accepting_members` and `visibility` have no control on the admin page: a new
+chapter is created public and taking members, and the save leaves both
+columns alone. `requires_approval` is on the page, off by default. So
+`chapter.visibility.edit` is granted but never exercised — `designChanges`
+still checks it, and no request reaches it.
 
 `links` is one JSON column rather than a table because the admin page saves
 it, and that page's per-field authorization diffs the submission against the
-chapter row alone. `packages/accounts/src/chapters/links.ts` is the only reader: it
-re-validates every entry on read (https only, a known kind, at most one of
-each) and keeps an entry members-only unless it is plainly marked public, since
-an invite link to a private group can't be unpublished. The public page and the
-footer show members-only links to whoever `hasChapterAccess` admits — the same
-people a closed chapter lets in. `resources` is stored the same way, for the
-same reason, and read only by `chapters/resources.ts`.
+chapter row alone. `packages/accounts/src/chapters/links.ts` is the only
+reader: it re-validates every entry on read (https only, a known kind, at most
+one of each) and keeps an entry members-only unless it is plainly marked
+public, since an invite link to a private group can't be unpublished. The
+public page and the footer show members-only links to whoever
+`hasChapterAccess` admits. `resources` is stored the same way, for the same
+reason, and read only by `packages/accounts/src/chapters/resources.ts`.
 
 `state_code` places the chapter on the chapter map, which the main website
-draws on its chapters page ([apps/website](../../website/)). `''` means
-"not on the map" — a chapter exists from the moment a global admin creates it,
-before anyone has said where it is, and it can be taken back off the map
-without being removed; a nullable column would spell that same absence twice.
-Its `CHECK` freezes the 50 states plus D.C., which is the opposite of the call
-taken for `timezone` immediately below, and for the opposite reason: the states
-do not move, and a code stored here that the map has no outline for would be
-a chapter that silently isn't drawn anywhere.
-`tests/unit/states.spec.ts` reads the migration back to keep the two copies of
-that list in step.
+draws. `''` means "not on the map" — a chapter exists from the moment a global
+admin creates it, before anyone has said where it is, and can be taken back
+off the map without being removed; a nullable column would spell that same
+absence twice. Its `CHECK` freezes the 50 states plus D.C., the opposite of
+`timezone`'s choice below, for the opposite reason: the states don't move,
+and a code the map has no outline for would be a chapter silently drawn
+nowhere. `tests/unit/states.spec.ts` keeps the migration's list and the code's
+in step. A partial unique index allows one active `state`-scope chapter per
+state.
 
-`chapter_level`, like `state_code`, `scope` and `locality`, is a column on the
-admin page a chapter does not set about itself: `chapter.level.edit` (and
-`chapter.location.edit`) is granted to the global-admin row and to no
-chapter role, so a chapter admin is shown their level as a badge with no
-control beside it. Note it stores `'unassessed'` rather than the `''` its
-neighbour `state_code` uses for an absent value — a state is a fact that may
-not be known yet, while a level is a standing every chapter has from the moment
-it exists. That is also what keeps the write path honest: every option the form
-can submit has a non-empty value, so a `NULL` arriving at the action means the
-control was never rendered, which is exactly what happens for a reader who may
-not edit it. See `packages/accounts/src/chapters/levels.ts`.
+`chapter_level` (`unassessed`, `starting`, `established`, `leading`,
+`local_partner`), like `state_code`, `scope` and `locality`, is something a
+chapter doesn't set about itself: `chapter.level.edit` and
+`chapter.location.edit` are held by global admins and no chapter role, so a
+chapter admin sees their level as a badge with no control. It stores
+`'unassessed'` rather than `''` because a level is a standing every chapter
+has from the start. That keeps the write path honest: every option the form
+can submit is non-empty, so a `NULL` reaching the action means the control was
+never rendered — exactly what happens for a reader who may not edit it. See
+`packages/accounts/src/chapters/levels.ts`.
 
-`timezone` carries no `CHECK`, unlike its neighbours. The valid ids are ICU's
-and they move with every tzdata release, so a frozen `IN (...)` list in a
-migration would go stale unnoticed. `src/lib/time/timezones.ts` holds the
-allow-list instead: the admin page renders it, the action validates against
-it, and the read path resolves a stored id through ICU before use so a row
-that somehow fell outside it degrades to the default rather than throwing
-mid-render.
+`timezone` carries no `CHECK`. The valid ids are ICU's and move with every
+tzdata release, so a frozen `IN (...)` list would go stale unnoticed.
+`src/lib/time/timezones.ts` holds the allow-list instead: the admin page
+renders it, the action validates against it, and the read path resolves a
+stored id through ICU so a row outside it degrades to the default rather than
+throwing mid-render.
 
 ### `users`
 
 `id`, unique `email`, `display_name`, `first_name`, `last_name`, `photo_key`,
-`show_on_about`, `bio`, `created_at`, `last_login_at`, `email_verified`. No password. Rows are created on demand:
-when someone joins on the main website's `/join` (`createUserIfNew`, for an address nobody has),
-confirms a sign-up, or is granted a role by email (`findOrCreateUser`).
+`show_on_about`, `notify_chapter_changes`, `bio`, `squarespace_contact_id`,
+`created_at`, `last_login_at`, `email_verified`. No password. Rows are created
+on demand: when someone joins on the main website's `/join` (`createUserIfNew`,
+for an address nobody has), confirms a sign-up, or is granted a role by email
+(`findOrCreateUser`).
 
 `display_name` — the "public name" in the interface — is the only part of a
-user that may be shown publicly, and only the user themselves sets it, on
-`/join` or `/account` (`defineUserAction` — see
-[architecture.md](architecture.md#mutations-astro-actions)). It starts empty:
-somewhere that would otherwise print an email address prints nothing instead —
-unless a `people` row is linked to the account, whose name is public already
+user that may be shown publicly, and only the user sets it, on `/join` or
+`/account` (`defineUserAction` — see
+[architecture.md](architecture.md#mutations-astro-actions)). It starts empty,
+so somewhere that would otherwise print an email address prints nothing —
+unless a `people` row is linked to the account, whose name is already public
 on the leadership page. `displayNameOf` names the account by it while
 `display_name` is blank, and every query reading accounts joins it in as
 `person_name` (`packages/accounts/src/db/users.ts`), which is not a column.
 
+`first_name` and `last_name` are required on `/join` and never shown publicly.
+`/join` fills the public name from them unless the account already has one.
+
 `email_verified` is 1 once the person has followed a magic link mailed to the
-address, and set with `last_login_at` (`markUserLoggedIn`): every sign-in is
-one, so the two agree. An account made by a grant, or by `/join` for someone
-signed out, is 0 until its owner follows a link.
+address, and is set with `last_login_at` (`markUserLoggedIn`): every sign-in
+is one, so the two agree. An account made by a grant, or by `/join` for
+someone signed out, is 0 until its owner follows a link.
 
-`first_name` and `last_name` are required on `/join`, where the person becomes
-a member, and never shown publicly. `/join` fills the public name from them
-unless the account already has one.
+`bio` is plain text the person writes on `/account`. Where a `people` row
+links to the account, the website's leadership page shows it in place of the
+row's own once it is set (read when the site is built).
 
-`bio` is a short bio the person writes on `/account`, plain text, for a page
-that introduces them; empty until they do. Where a `people` row links to the
-account, the website's leadership page shows this bio in place of the row's
-own, once it is set (read when the site is built).
-
-`photo_key` is the account's photo in the people-media bucket, or null: an
-upload from `/account` (`users/…`), or the leadership page's photo of a person
-linked to the account (`people/…`), which migration 0025 gave every account
-linked when it ran. Linking a person later (`people.user_id`, by hand) should
-set it too. See [architecture.md](architecture.md#account-photos).
+`photo_key` is the account's photo in the people-media bucket, or NULL: an
+upload from `/account` (`users/…`), or the leadership photo of the `people`
+row linked to the account (`people/…`). See
+[architecture.md](architecture.md#account-photos).
 
 `show_on_about` is whether the person is listed to their chapters' other
-members, on each chapter's `/members`, so it is "Show me in my chapter's list
-of members" on `/account`. One who isn't is counted beneath the list instead.
-It is 1 until they untick it: opt-out. It governs that list alone: whoever
-holds `chapter.members.view` sees everyone, and a chair is still named.
+members on each chapter's `/members` ("Show me in my chapter's list of
+members" on `/account`); one who isn't is counted beneath the list. Opt-out,
+1 by default. It governs that list alone: whoever holds `chapter.members.view`
+sees everyone, and a chair is still named.
+
+`notify_chapter_changes` is whether an admin is emailed when a chapter they
+administer gains a member, a request or a role
+(`packages/accounts/src/accounts/chapterNotice.ts`); opt-out, on `/account`.
+
+`squarespace_contact_id` is the person's contact on the Squarespace site,
+the mailing list (`packages/accounts/src/squarespace/contacts.ts`), or NULL
+until it is known.
 
 ### `teams` and `user_teams`
 
@@ -164,14 +163,24 @@ The optional questionnaire on `/join`'s second step, one row per account, each
 answer NULL when left blank, kept by `saveMemberSurvey`
 (`packages/accounts/src/db/memberSurveys.ts`). Only a member signed in answers
 it: someone who joins signed out reaches it through the link that confirms
-their address. `token_hash` and `token_expires_at` are from when they could
-answer before signing in; nothing sets them now.
+their address, or any sign-in after while their join is unfinished
+(`join_progress`).
+
+### `join_progress`
+
+A first sign-up on the main website's `/join` whose questionnaire isn't
+answered or skipped yet, one row per account, with the chapter it was for.
+`/join` makes it as it first makes the member (`startJoin`) and deletes it on
+the welcome's Submit or Skip (`finishJoin`), or when the membership is revoked;
+meanwhile a login for a chapter or the website carries on there
+([auth.md](auth.md#signing-up)), while the account is a national member. A
+member with no row has no join to resume.
 
 ### `chapter_photos`
 
 A chapter's gallery, one row per photo, each naming its object in the
 chapter-media bucket. `uploaded_by` is who may remove it without
-`chapter.gallery.manage`, and is set null with their account: the photo stays
+`chapter.gallery.manage`, and is set NULL with their account: the photo stays
 the chapter's. `addChapterPhoto` refuses one past 200.
 
 ### `user_roles`
@@ -180,10 +189,10 @@ the chapter's. `addChapterPhoto` refuses one past 200.
 
 SQLite doesn't dedupe NULLs in a plain `UNIQUE` index, so global and
 chapter-scoped grants get **two partial unique indexes** rather than one
-composite. Roles are `admin` / `coordinator` / `editor` / `member`; see
-[auth.md](auth.md) for what each can do. A global `member` is a national
-member, which every other grant, in a chapter or global admin, brings with it
-([auth.md](auth.md#roles-and-capabilities)).
+composite. Roles are `admin` / `editor` / `member`; see
+[rbac.md](rbac.md) for what each can do. A global
+`member` is a national member, which every other grant, in a chapter or global
+admin, brings with it.
 
 ### `membership_revocations`
 
@@ -191,27 +200,25 @@ One row per national membership a global admin revoked, which is also the
 block on its address: while a row for its `email_key` has no `lifted_at`, the
 address can't sign up, log in, or be granted a role. `email_key` is the
 address lowercased with any `+tag` removed and `googlemail.com` read as
-`gmail.com`, computed by `emailBlockKey` in
-`packages/accounts/src/accounts/blocks.ts` and matched exactly; a unique partial index keeps
-one unlifted row per key, so an inbox is blocked once. `user_id` is `ON DELETE SET
-NULL`, so deleting the account doesn't lift the block; lifting sets
-`lifted_at`/`lifted_by` and keeps the row. See
-[auth.md](auth.md#roles-and-capabilities).
+`gmail.com` (`emailBlockKey`, `packages/accounts/src/accounts/blocks.ts`),
+matched exactly; a partial unique index keeps one unlifted row per key.
+`user_id` is `ON DELETE SET NULL`, so deleting the account doesn't lift the
+block; lifting sets `lifted_at`/`lifted_by` and keeps the row. See
+[rbac.md](rbac.md#national-members).
 
 ### `oidc_client_sign_ins`
 
 One row per person per OpenID Connect client they have signed in to — the
 wiki, today — written when the token endpoint answers. Back-channel logout
-(`packages/accounts/src/oidc/backchannelLogout.ts`) is sent only to someone here, because
-the wiki answers a logout for a person it has never seen with an error. The
-migration backfilled it from redeemed authorization codes. See
-[auth.md](auth.md#what-the-wiki-is-told).
+(`packages/accounts/src/oidc/backchannelLogout.ts`) is sent only to someone
+here, because the wiki answers a logout for a person it has never seen with an
+error. See [auth.md](auth.md#what-the-wiki-is-told).
 
 ### `membership_requests`
 
-Pending join requests for chapters with `requires_approval`. A partial unique
-index allows only one _open_ request per user per chapter, while keeping the
-history of decided ones.
+Join requests for chapters with `requires_approval`: `pending`, `approved` or
+`denied`. A partial unique index allows only one pending request per user per
+chapter, while keeping the decided ones.
 
 ### `events`
 
@@ -220,47 +227,47 @@ Wall-clock `start_date` + `start_time` in the chapter's timezone, plus
 are expanded at read time by `src/lib/events/occurrences.ts`:
 
 - `recurrence_type`: `none` | `monthly` | `quarterly`
-- `recurrence_anchor`: `date` (same day-of-month, clamped at month end) or
-  `weekday` (the Nth or last weekday, per `recurrence_weekday` 0–6 and
-  `recurrence_ordinal` 1–4 or −1)
+- `recurrence_anchor`: `date` (the start date's day of the month, held to
+  1–28), `weekday` (the Nth or last weekday, per `recurrence_weekday` 0–6 and
+  `recurrence_ordinal` 1–4 or −1), or `month_end`
 - `recurrence_end_date`: optional stop
-- `location_type`: `custom` (uses `location_text`) or `meeting_location`
-  (points at the chapter's location page)
+- `location_type`: `custom` (uses `location_text`) or `meeting_location` (the
+  chapter's meeting location, pointing at its public page)
 - `status`: `active` | `canceled` — cancellation is soft
 
 ### Credential tables
 
-All five store `sha256(raw token)` as the primary key; the raw value only ever
+All six store `sha256(raw token)` as the primary key; the raw value only ever
 exists in a cookie, an email, or a URL.
 
-| Table                      | Purpose                                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `sessions`                 | Host-scoped login sessions. `host` is compared on every load                                                  |
-| `magic_link_tokens`        | Login/signup links. `purpose`, `chapter_id`, `return_chapter_id`, `return_site`, `return_path`, `consumed_at` |
-| `sso_handoff_tokens`       | 60s cross-subdomain handoffs, bound to a browser via `browser_nonce`                                          |
-| `remembered_browsers`      | Marks a browser as having completed a login as a user; waives a confirmation                                  |
-| `oidc_authorization_codes` | 60s codes the wiki trades for an ID token, bound to its client, redirect URI and PKCE challenge               |
+| Table                      | Purpose                                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `sessions`                 | Host-scoped login sessions. `host` is compared on every load                                                                   |
+| `magic_link_tokens`        | Sign-in links: `purpose` (always `login`), the `return_*` destination, `accepts_marketing`, `consumed_at`; `chapter_id` unused |
+| `sso_handoff_tokens`       | 60s cross-subdomain handoffs to a chapter or the website, bound to a browser via `browser_nonce`                               |
+| `remembered_browsers`      | Marks a browser as having completed a login as a user; waives a confirmation                                                   |
+| `oidc_authorization_codes` | 60s codes the wiki trades for an ID token, bound to its client, redirect URI and PKCE challenge                                |
+| `calendar_feed_tokens`     | One person's calendar feed URL for one chapter; re-checked against their roles on every fetch (`last_used_at`)                 |
 
 ### `dev_magic_link_debug`
 
-Test-only. Written only when `ENABLE_DEV_TENANT_HEADER=true`, which no deployed
+Test-only. Written only when `ENABLE_TEST_HOOKS=true`, which no deployed
 environment sets. Holds the raw magic-link token so e2e tests can complete a
-login without an email provider. Its read route 404s unconditionally when the
-flag is unset.
+login without an email provider; its read route 404s when the flag is unset.
 
 ## Conventions
 
-- **Ids are UUIDs** (`crypto.randomUUID()` via `packages/accounts/src/ids.ts`), generated in
-  application code rather than by the database.
+- **Ids are UUIDs** (`crypto.randomUUID()` via `packages/accounts/src/ids.ts`),
+  generated in application code rather than by the database.
 - **Timestamps are SQLite `datetime('now')` strings** (`YYYY-MM-DD HH:MM:SS`),
   computed SQL-side. Don't bind a JS `toISOString()` value into a timestamp
   comparison: its `T` separator sorts above the space in stored values, so an
   expired token would compare as still valid.
 - **Enumerations are `CHECK` constraints**, mirrored as TypeScript unions in
   `types.ts`. Change both.
-- **Deletions cascade** from `users` and `chapters` to everything that
-  references them. User-facing removal is soft (`status = 'removed'` /
-  `'canceled'`) — the cascades are for real deletions only.
+- **Removal is soft** (`status = 'removed'` / `'canceled'`). Nothing in the
+  app deletes a user or chapter row; the foreign keys' `ON DELETE` actions are
+  for a deletion by hand.
 - **Consumption is a conditional `UPDATE`**, not a read-then-write: tokens are
   consumed with `WHERE id = ? AND consumed_at IS NULL AND expires_at >
 datetime('now')` so a double redemption can't slip between the two.
@@ -270,5 +277,5 @@ datetime('now')` so a double redemption can't slip between the two.
 Numbered files in `packages/database/migrations`, shared with every project
 that reads the database; [its README](../../../packages/database/README.md)
 holds the rules for writing one. Here, `npm run db:migrate:local` applies them
-to the local D1, and the integration suite applies them to a fresh in-memory D1
-per run, so a migration that doesn't apply cleanly fails CI.
+to the local D1, and the integration suite applies them to a fresh D1 per run,
+so a migration that doesn't apply cleanly fails CI.

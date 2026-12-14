@@ -62,14 +62,11 @@ const resolve = (items, parent) =>
 // Stands in for the wiki's own origin in the menu's link to it: the page drops
 // it, leaving a path on the wiki.
 const WIKI = "{wiki}";
-// Chapters' accounts host, for the menu's Join. container/LocalSettings.php puts
-// each environment's in its place, as it does the website's origin for
-// {website}.
-const CHAPTERS = "{chapters}";
 
-// Where a link goes: a path on the website gets the website's origin; the
-// menu's link to the wiki becomes a path on the wiki; and anything else, Join
-// included, stays as it is.
+// Where a link goes: a path on the website gets the website's origin
+// (container/LocalSettings.php puts each environment's in place of
+// {website}); the menu's link to the wiki becomes a path on the wiki; and
+// anything else stays as it is.
 const address = (href) => {
   if (href.startsWith(WIKI)) return href.slice(WIKI.length);
   return href.startsWith("/") ? `{website}${href}` : href;
@@ -135,7 +132,7 @@ const header = h(
     h(
       "nav",
       { class: "susa-nav", "aria-label": "Main" },
-      h("ul", {}, ...resolve(websiteMenu({ wiki: `${WIKI}/`, join: `${CHAPTERS}/signup` })).map(navItem)),
+      h("ul", {}, ...resolve(websiteMenu({ wiki: `${WIKI}/` })).map(navItem)),
     ),
   ),
 );

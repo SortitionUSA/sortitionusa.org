@@ -137,9 +137,9 @@ describe("the preview machinery cannot reach another environment", () => {
     expect(importers, "the preview entry is copied in by the build, never imported").toEqual([]);
   });
 
-  // The dev-only tenant header is a separate hook with a separate rule — it
-  // belongs to no deployed environment at all. See tests/unit/dev-flags.spec.ts.
-  it("does not turn the dev tenant header on for a preview either", () => {
-    expect(config).not.toContain("ENABLE_DEV_TENANT_HEADER");
+  // The test hooks have a separate rule — they belong to no deployed
+  // environment at all. See tests/unit/dev-flags.spec.ts.
+  it("does not turn the test hooks on for a preview either", () => {
+    expect(config).not.toContain("ENABLE_TEST_HOOKS");
   });
 });

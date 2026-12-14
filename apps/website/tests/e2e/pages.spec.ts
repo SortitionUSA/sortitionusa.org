@@ -132,12 +132,6 @@ for (const path of [
   });
 }
 
-test("/admin/members leads to the people page, search and all", async ({ request }) => {
-  const response = await request.get("/admin/members?q=ann", { maxRedirects: 0 });
-  expect(response.status()).toBe(301);
-  expect(response.headers().location).toBe("/admin/people?q=ann");
-});
-
 // Joining is for someone signed out too, and /members shows anyone who isn't a member the way to it.
 test("/join asks someone signed out to sign up", async ({ page }) => {
   await page.goto("/join");

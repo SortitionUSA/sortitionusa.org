@@ -37,9 +37,10 @@ npx wrangler d1 execute DB --remote --env staging --config ../../packages/databa
 Every project that reads the database lists `packages/database/**` in its
 workflows' paths, so a migration runs the checks of everything it could break.
 
-This package's own checks are `npm ci && npm run ci` here: Prettier, that the
-migrations apply in order to an empty database, and `db-events`' tests. `database-pull-request.yml`
-runs them on every pull request touching it.
+This package's own checks are `npm ci && npm run ci` here: Prettier, and the
+tests in `tests/` — that the migrations apply in order to an empty database,
+and the scripts' own. `database-pull-request.yml` runs them on every pull
+request touching it.
 
 ## Locally
 
@@ -124,9 +125,7 @@ changed, and the header comment in each file explains why.
   migration must leave working everything the deployed code of every project
   reads and writes. Change a schema in steps: add the new column or table,
   move each project onto it and deploy them, and only then, in a later
-  migration, drop what nothing reads any more. `0002`, which replaced a column
-  in one step, predates the database being shared and would break this rule
-  now.
+  migration, drop what nothing reads any more.
 - **Write the reason in the file.** Existing migrations explain what they
   protect against; keep that up.
 - **A migration is a change to every project at once.** Run every reading
@@ -157,15 +156,15 @@ that is already set up — and how a run that died partway is finished. The one
 thing it refuses is a database that exists under the configured name while
 `wrangler.jsonc` commits some other id.
 
-Terraform was the other way to do this, and isn't used: it converges on its
-configuration, modifying or replacing whatever has drifted — the opposite of
-adding only — and needs a state backend and an import of everything that
-already exists, while the Workers, migrations and admin it would manage beside
-wrangler are wrangler's and the app's anyway.
+Terraform isn't used for this: it converges on its configuration, modifying or
+replacing whatever has drifted — the opposite of adding only — and needs a
+state backend, while the Workers, migrations and admin it would manage are
+wrangler's and the app's anyway.
 
 **Then commit the `database_id` it prints** into that environment's entry here
-and in each project that binds the database. The run patches only its own
-checkouts, and every deploy refuses to run while a placeholder is left.
+and in each project that binds the database (chapters' and the website's
+`wrangler.jsonc`). The run patches only its own checkouts, and every deploy
+refuses to run while a placeholder is left.
 
 ## People media
 
@@ -185,8 +184,8 @@ Chapters binds the bucket too, for account photos: `users.photo_key` names
 either a photo uploaded on chapters' `/account`, at `users/<random>.<ext>`, or
 a person's photo at `people/<photo>` for an account linked to that person
 (`0025`). Chapters deletes only under `users/`; `people/` stays the website's
-to change. The website's chapters page shows a co-chair's `photo_key` too,
-serving an upload at `/photos/users/<name>`.
+to change. The website shows accounts' photos too, serving an upload at
+`/photos/users/<name>`.
 
 ## Resetting the preview data
 

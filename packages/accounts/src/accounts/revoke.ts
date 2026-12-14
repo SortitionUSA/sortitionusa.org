@@ -10,6 +10,7 @@ import {
 } from "../db/roles";
 import { denyPendingRequestsStatement } from "../db/membership";
 import { deleteAllSessionsForUserStatement } from "../db/sessions";
+import { finishJoinStatement } from "../db/joinProgress";
 import { recordRevocationStatement } from "../db/revocations";
 import type { UserRow } from "../db/types";
 
@@ -53,7 +54,7 @@ export async function planRevocation(db: D1Database, userId: string): Promise<Re
 
 /**
  * Ends someone's membership of Sortition USA and blocks their address, in one
- * batch across every account sharing its block key: apps/chapters' docs/auth.md says what
+ * batch across every account sharing its block key: apps/chapters' docs/rbac.md says what
  * goes and what the block refuses. Pending requests are denied because an
  * approval would grant a chapter role, and with it the membership just ended.
  * Returns the ids of the accounts revoked, whose wiki sessions are the
@@ -69,6 +70,8 @@ export async function revokeMembership(db: D1Database, userId: string, revokedBy
       revokeMembershipStatement(db, user.id),
       denyPendingRequestsStatement(db, user.id, revokedBy),
       deleteAllSessionsForUserStatement(db, user.id),
+      // A join left unfinished ends with the membership, so lifting the block resumes nothing.
+      finishJoinStatement(db, user.id),
     ]),
     recordRevocationStatement(db, { userId: plan.target.id, email: plan.target.email }, revokedBy),
   ]);

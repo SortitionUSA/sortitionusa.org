@@ -232,11 +232,10 @@ has the key.
 
 Staging and production each need, once:
 
-1. A Turnstile widget in the Cloudflare dashboard for `sortitionusa.dev` and
-   `sortition.us`, one for both. Its site key, which is public, is
-   staging's and production's `TURNSTILE_SITE_KEY`; a new widget means
-   changing both.
-2. The widget's secret key and the Resend key, as secrets:
+1. A Turnstile widget of its own in the Cloudflare dashboard, for its root
+   domain: `sortitionusa.dev` for staging, `sortition.us` for production.
+   Its site key, which is public, is that environment's `TURNSTILE_SITE_KEY`.
+2. Its widget's secret key and the Resend key, as secrets:
 
    ```sh
    npx wrangler secret put TURNSTILE_SECRET_KEY --env staging

@@ -1,6 +1,4 @@
 import { newId } from "../ids";
-import type { ChapterCochair, CochairSlot } from "../chapters/cochairs";
-import { COCHAIR_SLOTS } from "../chapters/cochairs";
 import { serializeChapterLinks, type ChapterLink } from "../chapters/links";
 import { serializeChapterResources, type ChapterResource } from "../chapters/resources";
 import type { ChapterRow, ChapterVisibility } from "./types";
@@ -138,14 +136,6 @@ export interface ChapterDesignUpdate {
   level?: string;
   /** See ChapterRow.google_calendar_id. `null` clears it. */
   googleCalendarId?: string | null;
-  /**
-   * Co-chair slots, keyed by slot number. A slot is written whole: its member
-   * id and its plain-text name always move together, so switching a slot from
-   * one form to the other can't strand the half being abandoned. The caller
-   * is responsible for having checked that a `member` slot names someone who
-   * actually holds a role in this chapter — see db/roles.ts' setPositionStatements.
-   */
-  cochairs?: Partial<Record<CochairSlot, ChapterCochair>>;
   /** The whole list, replacing what is stored. See ../chapters/links.ts. */
   links?: ChapterLink[];
 }
@@ -230,19 +220,6 @@ export async function updateChapterDesign(
     fields.push("links = ?");
     values.push(serializeChapterLinks(update.links));
   }
-  for (const slot of COCHAIR_SLOTS) {
-    const cochair = update.cochairs?.[slot];
-    if (cochair === undefined) continue;
-    // Both columns, every time. The CHECK constraint rejects a row with both
-    // halves populated, so a partial write here would fail the save outright
-    // rather than quietly leaving a stale co-chair on the home page.
-    fields.push(`cochair_${slot}_user_id = ?`, `cochair_${slot}_name = ?`);
-    values.push(
-      cochair.kind === "member" ? cochair.userId : null,
-      cochair.kind === "text" ? cochair.name : "",
-    );
-  }
-
   if (fields.length === 0) return;
 
   fields.push("updated_at = datetime('now')");

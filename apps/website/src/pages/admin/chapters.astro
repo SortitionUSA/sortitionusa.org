@@ -49,7 +49,8 @@ const rootDomain = env.ROOT_DOMAIN;
       <div role="status" class="import-result">
         <p>
           {imported.data.created.length > 0 && `Added ${imported.data.created.join(", ")}. `}
-          {imported.data.updated.length > 0 && `Updated ${imported.data.updated.join(", ")}.`}
+          {imported.data.updated.length > 0 && `Updated ${imported.data.updated.join(", ")}. `}
+          {imported.data.chairs.length > 0 && `Made chairs: ${imported.data.chairs.join(", ")}.`}
         </p>
         {imported.data.warnings.length > 0 && (
           <ul>

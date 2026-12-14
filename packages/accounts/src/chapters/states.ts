@@ -88,6 +88,9 @@ export const US_STATE_CODES: readonly string[] = US_STATES.map((state) => state.
 export const CHAPTER_STATE_CODES = ["", ...US_STATE_CODES] as [string, ...string[]];
 
 /** The state's name, or null for "" and for a code that isn't a state. */
+/** The longest place a local chapter may name as its locality ("Los Angeles"). */
+export const MAX_LOCALITY_LENGTH = 120;
+
 export function stateName(code: string): string | null {
   return US_STATES.find((state) => state.code === code)?.name ?? null;
 }

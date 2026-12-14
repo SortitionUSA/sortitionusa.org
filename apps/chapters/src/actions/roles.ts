@@ -12,8 +12,7 @@ import {
   removeFromChapterEndingSessions,
   setPositionEndingSessions,
 } from "@sortitionusa/accounts/oidc/backchannelLogout";
-import { cochairUserIds, readCochair } from "@sortitionusa/accounts/chapters/cochairs";
-import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
+import { cochairUserIds } from "@sortitionusa/accounts/chapters/cochairs";
 import {
   CHAPTER_MEMBER_PAGE_SIZE,
   CHAPTER_POSITIONS,
@@ -116,17 +115,6 @@ export const setPositions = defineChapterAction(["chapter.roles.grant", "chapter
       }
     }
     return { success: true as const, changed: changes.length };
-  },
-});
-
-/** Stops naming a chair who was typed in by name, with no account here to change the role of. */
-export const removeNamedChair = defineChapterAction("chapter.cochairs.assign", {
-  input: z.object({ slot: z.coerce.number().pipe(z.union([z.literal(1), z.literal(2)])) }),
-  handler: async (input, context, chapter) => {
-    if (readCochair(chapter, input.slot).kind === "text") {
-      await updateChapterDesign(db(context), chapter.id, { cochairs: { [input.slot]: { kind: "none" } } });
-    }
-    return { success: true as const };
   },
 });
 

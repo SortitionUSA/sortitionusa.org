@@ -49,15 +49,12 @@ export interface ChapterRow {
    */
   google_calendar_id: string | null;
   /**
-   * Two co-chair slots. Each is *either* a member of this chapter
-   * (`_user_id`, rendered from that user's display_name) or a plain name for
-   * someone with no account (`_name`) — a CHECK constraint keeps both halves
-   * from being set at once. See ../chapters/cochairs.ts.
+   * Two co-chair slots, each empty or one of this chapter's people, shown by
+   * that user's public name. Taken and given up only with a chair's position
+   * (db/roles.ts' setPositionStatements). See ../chapters/cochairs.ts.
    */
   cochair_1_user_id: string | null;
-  cochair_1_name: string;
   cochair_2_user_id: string | null;
-  cochair_2_name: string;
   /**
    * JSON list of the chapter's links elsewhere. Read it through
    * ../chapters/links.ts, which re-validates every URL — never render

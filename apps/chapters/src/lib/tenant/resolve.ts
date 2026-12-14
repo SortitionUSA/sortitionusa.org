@@ -46,8 +46,8 @@ export function isServableHost(host: string, rootDomain: string): boolean {
  * `pr42--dc.<ROOT_DOMAIN>` where `PREVIEW_HOST_PREFIX` is `pr42--`.
  *
  * The prefix is configuration, never something found by searching the label
- * for a separator. A slug may itself contain `--` (SLUG_PATTERN in
- * apps/website's src/actions/globalAdmin.ts is `/^[a-z][a-z0-9-]{1,30}$/`), so a search has
+ * for a separator. A slug may itself contain `--` (CHAPTER_SLUG_PATTERN in
+ * packages/accounts' src/chapters/reservedSlugs.ts is `/^[a-z][a-z0-9-]{1,30}$/`), so a search has
  * two readings of `new--york` and picks the wrong one: the chapter `york`
  * behind a prefix of `new--`. Stripping a prefix the deployment already knows
  * has one reading, which is what keeps a hostname from naming a tenant other

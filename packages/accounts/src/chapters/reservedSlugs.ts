@@ -1,4 +1,12 @@
 /**
+ * What a chapter's subdomain may be: a lowercase letter, then letters,
+ * numbers and hyphens, 2 to 31 in all. Adding a chapter and importing one
+ * both hold a slug to it. It permits `new--york`, which is why a preview's
+ * prefix is configuration (apps/chapters' src/lib/tenant/resolve.ts).
+ */
+export const CHAPTER_SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
+
+/**
  * Subdomains no chapter may take.
  *
  * A chapter's slug is a hostname under the organization's domain, so a slug

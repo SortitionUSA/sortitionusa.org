@@ -1,45 +1,16 @@
 import { describe, expect, it } from "vitest";
-import {
-  describeCochairs,
-  othersPhrase,
-  cochairUserIds,
-  readCochair,
-  readCochairs,
-} from "@sortitionusa/accounts/chapters/cochairs";
+import { describeCochairs, othersPhrase, cochairUserIds } from "@sortitionusa/accounts/chapters/cochairs";
 import { adminLabelFor, displayNameOf } from "@sortitionusa/accounts/accounts/profile";
 import { chapterRow, userRow } from "../helpers/rows";
 
-describe("reading a co-chair slot", () => {
-  it("reads an empty slot as unset", () => {
-    expect(readCochair(chapterRow(), 1)).toEqual({ kind: "none" });
-  });
-
-  it("reads each of the two forms out of its own slot", () => {
-    const chapter = chapterRow({ cochair_1_user_id: "user-7", cochair_2_name: "Sam Patel" });
-
-    expect(readCochairs(chapter)).toEqual({
-      1: { kind: "member", userId: "user-7" },
-      2: { kind: "text", name: "Sam Patel" },
-    });
-  });
-
-  it("prefers the member link if a row somehow holds both halves", () => {
-    // The CHECK constraint in migration 0006 makes this unwritable through the
-    // app; it stands in for a hand-edited row. The member link wins because it
-    // is the half that stays accurate as the person's name changes.
-    const chapter = chapterRow({ cochair_1_user_id: "user-7", cochair_1_name: "Stale Name" });
-
-    expect(readCochair(chapter, 1)).toEqual({ kind: "member", userId: "user-7" });
-  });
-
-  it("treats a whitespace-only name as unset", () => {
-    expect(readCochair(chapterRow({ cochair_1_name: "   " }), 1)).toEqual({ kind: "none" });
-  });
-
-  it("collects the member ids for a single batched lookup", () => {
-    const chapter = chapterRow({ cochair_1_user_id: "user-7", cochair_2_name: "Sam Patel" });
-
-    expect(cochairUserIds(chapter)).toEqual(["user-7"]);
+describe("a chapter's co-chair slots", () => {
+  it("collect the accounts they hold, in slot order, for a single batched lookup", () => {
+    expect(cochairUserIds(chapterRow())).toEqual([]);
+    expect(cochairUserIds(chapterRow({ cochair_2_user_id: "user-8" }))).toEqual(["user-8"]);
+    expect(cochairUserIds(chapterRow({ cochair_1_user_id: "user-7", cochair_2_user_id: "user-8" }))).toEqual([
+      "user-7",
+      "user-8",
+    ]);
   });
 });
 
@@ -68,8 +39,11 @@ describe("the names a chapter shows for its co-chairs", () => {
   });
 
   it("keeps slot order and skips the gaps", () => {
-    const chapter = chapterRow({ cochair_1_user_id: "user-7", cochair_2_name: "Sam Patel" });
-    const users = new Map([["user-7", userRow({ id: "user-7", display_name: "Dana Ruiz" })]]);
+    const chapter = chapterRow({ cochair_1_user_id: "user-7", cochair_2_user_id: "user-8" });
+    const users = new Map([
+      ["user-7", userRow({ id: "user-7", display_name: "Dana Ruiz" })],
+      ["user-8", userRow({ id: "user-8", display_name: "Sam Patel" })],
+    ]);
 
     expect(describeCochairs(chapter, users).named.map(({ name }) => name)).toEqual([
       "Dana Ruiz",
@@ -78,8 +52,13 @@ describe("the names a chapter shows for its co-chairs", () => {
   });
 
   it("shows the second slot alone when the first is empty", () => {
+    const chapter = chapterRow({ cochair_2_user_id: "user-8" });
+
     expect(
-      describeCochairs(chapterRow({ cochair_2_name: "Sam Patel" }), new Map()).named.map(({ name }) => name),
+      describeCochairs(
+        chapter,
+        new Map([["user-8", userRow({ id: "user-8", display_name: "Sam Patel" })]]),
+      ).named.map(({ name }) => name),
     ).toEqual(["Sam Patel"]);
   });
 });
@@ -101,9 +80,15 @@ describe("co-chairs who can be counted but not named", () => {
   const unnamed = userRow({ id: "user-7", display_name: "" });
 
   it("are counted beside a co-chair who can be named", () => {
-    const chapter = chapterRow({ cochair_1_user_id: "user-7", cochair_2_name: "Sam Patel" });
+    const chapter = chapterRow({ cochair_1_user_id: "user-7", cochair_2_user_id: "user-8" });
 
-    const listing = describeCochairs(chapter, new Map([["user-7", unnamed]]));
+    const listing = describeCochairs(
+      chapter,
+      new Map([
+        ["user-7", unnamed],
+        ["user-8", userRow({ id: "user-8", display_name: "Sam Patel" })],
+      ]),
+    );
     expect(listing).toEqual({ named: [{ name: "Sam Patel", photo: null }], others: 1 });
     expect(othersPhrase(listing.others)).toBe("and one other");
   });
@@ -115,9 +100,11 @@ describe("co-chairs who can be counted but not named", () => {
   });
 
   it("don't include a slot whose account has gone", () => {
-    const chapter = chapterRow({ cochair_1_user_id: "deleted-user", cochair_2_name: "Sam Patel" });
+    const chapter = chapterRow({ cochair_1_user_id: "deleted-user", cochair_2_user_id: "user-8" });
 
-    expect(describeCochairs(chapter, new Map())).toEqual({
+    expect(
+      describeCochairs(chapter, new Map([["user-8", userRow({ id: "user-8", display_name: "Sam Patel" })]])),
+    ).toEqual({
       named: [{ name: "Sam Patel", photo: null }],
       others: 0,
     });
@@ -129,10 +116,18 @@ describe("co-chairs who can be counted but not named", () => {
 });
 
 describe("a co-chair's photo", () => {
-  it("is a linked member's, and a typed-in co-chair has none", () => {
-    const chapter = chapterRow({ cochair_1_user_id: "user-1", cochair_2_name: "Sam Patel" });
+  it("is their account's, if it has one", () => {
+    const chapter = chapterRow({ cochair_1_user_id: "user-1", cochair_2_user_id: "user-8" });
     const dana = userRow({ display_name: "Dana Ruiz", photo_key: "users/dana.png" });
-    expect(describeCochairs(chapter, new Map([["user-1", dana]])).named).toEqual([
+    expect(
+      describeCochairs(
+        chapter,
+        new Map([
+          ["user-1", dana],
+          ["user-8", userRow({ id: "user-8", display_name: "Sam Patel" })],
+        ]),
+      ).named,
+    ).toEqual([
       { name: "Dana Ruiz", photo: "/photos/users/dana.png" },
       { name: "Sam Patel", photo: null },
     ]);

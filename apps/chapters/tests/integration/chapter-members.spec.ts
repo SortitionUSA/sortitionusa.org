@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { seedChapter, seedRole, seedUser } from "../helpers/seed";
+import { seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
 import {
   CHAPTER_MEMBER_PAGE_SIZE,
   countChapterMembers,
@@ -9,8 +9,13 @@ import {
   listChapterMemberPage,
   type ChapterPosition,
 } from "@sortitionusa/accounts/db/roles";
-import { setUserDisplayName, setUserNotifyChapterChanges } from "@sortitionusa/accounts/db/users";
-import { getChapterById, updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
+import {
+  getUsersByIds,
+  setUserDisplayName,
+  setUserNotifyChapterChanges,
+  setUserProfile,
+} from "@sortitionusa/accounts/db/users";
+import { getChapterById } from "@sortitionusa/accounts/db/chapters";
 import { chapterNotices, grantNews } from "@sortitionusa/accounts/accounts/chapterNotice";
 import {
   removeFromChapterEndingSessions,
@@ -74,9 +79,7 @@ describe("a chapter's member list", () => {
       const user = await seedUser(env.DB, `roster-pages-${i}@example.com`);
       await seedRole(env.DB, user.id, chapter.id, i === 0 ? "editor" : "member");
     }
-    await updateChapterDesign(env.DB, chapter.id, {
-      cochairs: { 1: { kind: "member", userId: chair.id } },
-    });
+    await seedChairs(env.DB, chapter.id, { 1: chair.id });
 
     const list = (page: number) =>
       listChapterMemberPage(env.DB, chapter.id, { search: "", withEmails: false, everyone: true, page });
@@ -148,15 +151,38 @@ describe("giving one of a chapter's people a role", () => {
     expect(await chairs()).toEqual([ben.id]);
   });
 
-  it("writes nothing for a third chair, counting one named without an account", async () => {
-    const { chapter, users, set, rolesOf, chairs } = await chapterWith("position-full", "ann", "ben");
-    const [ann, ben] = [users[0]!, users[1]!];
-    await updateChapterDesign(env.DB, chapter.id, { cochairs: { 2: { kind: "text", name: "Sam Patel" } } });
+  it("writes nothing for a third chair", async () => {
+    const { users, set, rolesOf, chairs } = await chapterWith("position-full", "ann", "ben", "cy");
+    const [ann, ben, cy] = [users[0]!, users[1]!, users[2]!];
     await set(ann.id, "chair");
+    await set(cy.id, "chair");
 
     expect(await set(ben.id, "chair")).toBeNull();
     expect(await rolesOf(ben.id)).toEqual(["member"]);
-    expect(await chairs()).toEqual([ann.id]);
+    expect(await chairs()).toEqual([ann.id, cy.id]);
+  });
+
+  it("gives a new chair with no public name one from their account's names", async () => {
+    const { users, set } = await chapterWith("position-name", "ann", "ben", "cy", "dee");
+    const [ann, ben, cy, dee] = [users[0]!, users[1]!, users[2]!, users[3]!];
+    await setUserProfile(env.DB, ann.id, { firstName: "Ann", lastName: "Arbor", displayName: "" });
+    await setUserProfile(env.DB, ben.id, { firstName: "Ben", lastName: "Bell", displayName: "Benny" });
+    await setUserProfile(env.DB, cy.id, { firstName: "Cy", lastName: "Cole", displayName: "" });
+    await setUserProfile(env.DB, dee.id, { firstName: "Dee", lastName: "", displayName: "" });
+    const nameOf = async (userId: string) =>
+      (await getUsersByIds(env.DB, [userId])).get(userId)!.display_name;
+
+    await set(ann.id, "chair");
+    await set(ben.id, "chair");
+    // Not for someone who is only made an admin: an admin isn't named publicly.
+    await set(cy.id, "admin");
+
+    expect(await nameOf(ann.id)).toBe("Ann A.");
+    expect(await nameOf(ben.id)).toBe("Benny");
+    expect(await nameOf(cy.id)).toBe("");
+    // A chapter with both slots taken makes no chair, so names no one.
+    expect(await set(dee.id, "chair")).toBeNull();
+    expect(await nameOf(dee.id)).toBe("");
   });
 
   it("writes nothing for someone who isn't one of the chapter's people", async () => {
@@ -179,9 +205,7 @@ describe("removing someone from a chapter", () => {
     const removed = await seedUser(env.DB, "roster-cochair-removed@example.com");
     const kept = await seedUser(env.DB, "roster-cochair-kept@example.com");
     for (const user of [removed, kept]) await grantRole(env.DB, user.id, chapter.id, "member", null);
-    await updateChapterDesign(env.DB, chapter.id, {
-      cochairs: { 1: { kind: "member", userId: kept.id }, 2: { kind: "member", userId: removed.id } },
-    });
+    await seedChairs(env.DB, chapter.id, { 1: kept.id, 2: removed.id });
 
     await removeFromChapterEndingSessions(SCOPE, removed.id, chapter.id);
 

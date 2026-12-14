@@ -9,13 +9,12 @@ import { grantRole } from "@sortitionusa/accounts/db/roles";
 import { revokeMembership as revokeNationalMembership } from "@sortitionusa/accounts/accounts/revoke";
 import { liftBlock } from "@sortitionusa/accounts/db/revocations";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
-import { isReservedSlug } from "@sortitionusa/accounts/chapters/reservedSlugs";
+import { CHAPTER_SLUG_PATTERN, isReservedSlug } from "@sortitionusa/accounts/chapters/reservedSlugs";
 import { tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
 import { ACCOUNTS_SUBDOMAIN } from "../lib/chapters";
 import { MAX_TEAM_DESCRIPTION_LENGTH, setTeamDescription } from "@sortitionusa/accounts/db/teams";
 
 const ROLE_ENUM = z.enum(["admin", "editor", "member"]);
-const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
 
 // What a chapter may be called, shared by the two actions that set it so that
 // adding a chapter and renaming one can't drift into different answers.
@@ -26,7 +25,7 @@ const DISPLAY_NAME = z.string().trim().min(1, "A chapter needs a name.").max(200
 
 export const addChapter = defineGlobalAction("global.chapters.create", {
   input: z.object({
-    slug: z.string().regex(SLUG_PATTERN, "Lowercase letters, numbers, hyphens only."),
+    slug: z.string().regex(CHAPTER_SLUG_PATTERN, "Lowercase letters, numbers, hyphens only."),
     displayName: DISPLAY_NAME,
   }),
   handler: async (input, context) => {
@@ -59,7 +58,10 @@ export const importChapters = defineGlobalAction("global.chapters.import", {
     if (!parsed.ok) {
       throw new ActionError({ code: "BAD_REQUEST", message: parsed.errors.join(" ") });
     }
-    const applied = await applyChapterImport(db(context), parsed.chapters, ACCOUNTS_SUBDOMAIN);
+    const applied = await applyChapterImport(logoutScope(context), parsed.chapters, {
+      globalSubdomain: ACCOUNTS_SUBDOMAIN,
+      grantedBy: context.locals.user!.id,
+    });
     if (!applied.ok) {
       throw new ActionError({ code: "CONFLICT", message: applied.problems.join(" ") });
     }
@@ -67,7 +69,8 @@ export const importChapters = defineGlobalAction("global.chapters.import", {
       success: true as const,
       created: applied.created,
       updated: applied.updated,
-      warnings: parsed.warnings,
+      chairs: applied.chairs,
+      warnings: [...parsed.warnings, ...applied.warnings],
     };
   },
 });

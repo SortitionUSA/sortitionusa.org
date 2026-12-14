@@ -76,12 +76,10 @@ export interface ChapterRow {
   favicon_key: string | null;
   member_count: number;
   cochair_1_user_id: string | null;
-  cochair_1_name: string;
   cochair_1_member: string | null;
   cochair_1_person: string | null;
   cochair_1_photo: string | null;
   cochair_2_user_id: string | null;
-  cochair_2_name: string;
   cochair_2_member: string | null;
   cochair_2_person: string | null;
   cochair_2_photo: string | null;
@@ -92,9 +90,9 @@ export interface ChapterRow {
 // reads no email; one with neither name isn't listed.
 const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.links, c.accepting_members, c.favicon_key,
   (SELECT COUNT(DISTINCT r.user_id) FROM user_roles r WHERE r.chapter_id = c.id) AS member_count,
-  c.cochair_1_user_id, c.cochair_1_name, u1.display_name AS cochair_1_member,
+  c.cochair_1_user_id, u1.display_name AS cochair_1_member,
   p1.name AS cochair_1_person, u1.photo_key AS cochair_1_photo,
-  c.cochair_2_user_id, c.cochair_2_name, u2.display_name AS cochair_2_member,
+  c.cochair_2_user_id, u2.display_name AS cochair_2_member,
   p2.name AS cochair_2_person, u2.photo_key AS cochair_2_photo
 FROM chapters c
 LEFT JOIN users u1 ON u1.id = c.cochair_1_user_id
@@ -144,11 +142,10 @@ export function nationalLogoutUrl(): string {
 function cochair(row: ChapterRow, slot: 1 | 2): Chapter["cochairs"][number] | null {
   const userId = row[`cochair_${slot}_user_id`];
   const photo = row[`cochair_${slot}_photo`];
-  const name = userId
-    ? row[`cochair_${slot}_member`]?.trim() || row[`cochair_${slot}_person`]?.trim()
-    : row[`cochair_${slot}_name`].trim();
+  if (!userId) return null;
+  const name = row[`cochair_${slot}_member`]?.trim() || row[`cochair_${slot}_person`]?.trim();
   if (!name) return null;
-  return { name, photo: userId ? accountPhotoUrl(photo) : null };
+  return { name, photo: accountPhotoUrl(photo) };
 }
 
 // Only links a chapter has marked public, and only https ones: anything unclear stays private,

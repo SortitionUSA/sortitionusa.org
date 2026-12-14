@@ -20,7 +20,7 @@ const SEPARATOR = "--";
  * A branch's alias, as passed to `wrangler versions upload --preview-alias`.
  * Hyphens are allowed but never doubled, which is what makes the split below
  * unambiguous from the left while leaving a slug free to contain `--` itself
- * (SLUG_PATTERN in src/actions/globalAdmin.ts permits `new--york`).
+ * (packages/accounts' CHAPTER_SLUG_PATTERN permits `new--york`).
  */
 const ALIAS = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

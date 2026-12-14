@@ -13,7 +13,12 @@ import {
 } from "@sortitionusa/accounts/chapters/links";
 import { MAX_MEMBERSHIP_LENGTH } from "@sortitionusa/accounts/chapters/membershipText";
 import { parseResourceSubmission } from "@sortitionusa/accounts/chapters/resources";
-import { CHAPTER_STATE_CODES, stateName, stateTimezone } from "@sortitionusa/accounts/chapters/states";
+import {
+  CHAPTER_STATE_CODES,
+  MAX_LOCALITY_LENGTH,
+  stateName,
+  stateTimezone,
+} from "@sortitionusa/accounts/chapters/states";
 import { CHAPTER_LEVEL_KEYS } from "@sortitionusa/accounts/chapters/levels";
 import { designChanges } from "../lib/chapters/designChanges";
 import { isChapterAddress } from "../lib/chapters/address";
@@ -72,7 +77,7 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
       .enum(CHAPTER_STATE_CODES)
       .nullish()
       .transform((v) => v ?? ""),
-    locality: text(120),
+    locality: text(MAX_LOCALITY_LENGTH),
   }),
   changes: (input, chapter) => {
     const website = input.website === "" ? "" : normalizeLinkUrl(input.website);

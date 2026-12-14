@@ -80,16 +80,42 @@ jobs:
       # Read back rather than listed from migrations/, so that a table some
       # abandoned branch created is dropped too — those are exactly what this
       # workflow exists to clear. The step db-events.mjs lists as the reset.
+      # D1 always enforces foreign keys, and dropping a table with rows whose
+      # parent is already gone fails ("no such table: main.chapters"), so each
+      # table is dropped only once nothing left references it, read from its
+      # REFERENCES clauses. A cycle, which no migration makes, falls back to
+      # the order read.
       - name: Drop every table
         run: |
           set -euo pipefail
           npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --json \
-            --command "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'" \
+            --command "SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'" \
             > tables.json
           node -e '
             const out = JSON.parse(require("node:fs").readFileSync("tables.json", "utf8"));
             const rows = (Array.isArray(out) ? out : [out]).flatMap((r) => r.results ?? []);
-            const sql = rows.map((row) => `DROP TABLE IF EXISTS "${row.name}";`).join("\n");
+            const parents = new Map(
+              rows.map((row) => [
+                row.name,
+                new Set(
+                  [...(row.sql ?? "").matchAll(/REFERENCES\s+["`[]?(\w+)/gi)]
+                    .map((m) => m[1])
+                    .filter((name) => name !== row.name),
+                ),
+              ]),
+            );
+            const order = [];
+            const left = new Set(parents.keys());
+            while (left.size) {
+              const unreferenced = [...left].filter(
+                (table) => ![...left].some((other) => parents.get(other).has(table)),
+              );
+              for (const table of unreferenced.length ? unreferenced : [...left]) {
+                order.push(table);
+                left.delete(table);
+              }
+            }
+            const sql = order.map((name) => `DROP TABLE IF EXISTS "${name}";`).join("\n");
             require("node:fs").writeFileSync("drop.sql", sql ? sql + "\n" : "SELECT 1;\n");
             console.log(sql || "(nothing to drop)");
           '

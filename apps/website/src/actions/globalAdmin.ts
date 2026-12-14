@@ -4,10 +4,9 @@ import { db, defineGlobalAction, logoutScope, noticeScope } from "./_shared";
 import { endSessionsLater, revokeRoleEndingSessions } from "@sortitionusa/accounts/oidc/backchannelLogout";
 import {
   createChapter,
-  getChapterBySlug,
-  getStateChapter,
+  getChapterBySlugAnyStatus,
+  stateChapterTaken,
   setChapterStatus,
-  updateChapterDesign,
 } from "@sortitionusa/accounts/db/chapters";
 import { applyChapterImport } from "@sortitionusa/accounts/chapters/chapterImport";
 import { MAX_IMPORT_BYTES, parseChapterCsv } from "@sortitionusa/accounts/chapters/csvImport";
@@ -23,7 +22,6 @@ import {
 import {
   CHAPTER_STATE_CODES,
   MAX_LOCALITY_LENGTH,
-  stateName,
   stateTimezone,
 } from "@sortitionusa/accounts/chapters/states";
 import { tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
@@ -52,10 +50,9 @@ export const addChapter = defineGlobalAction("global.chapters.create", {
       .transform((v) => v ?? ""),
     locality: z
       .string()
-      .trim()
       .max(MAX_LOCALITY_LENGTH)
       .nullish()
-      .transform((v) => v ?? ""),
+      .transform((v) => (v ?? "").trim()),
   }),
   handler: async (input, context) => {
     if (isReservedSlug(input.slug, ACCOUNTS_SUBDOMAIN)) {
@@ -65,24 +62,27 @@ export const addChapter = defineGlobalAction("global.chapters.create", {
     const problem = locationSlugProblem(input.slug, location);
     if (problem) throw new ActionError({ code: "BAD_REQUEST", message: problem });
     const database = db(context);
-    const existing = await getChapterBySlug(database, input.slug);
+    // Removed chapters too: their subdomain is still theirs, to reactivate.
+    const existing = await getChapterBySlugAnyStatus(database, input.slug);
     if (existing) {
-      throw new ActionError({ code: "CONFLICT", message: "That subdomain is already in use." });
+      throw new ActionError({
+        code: "CONFLICT",
+        message:
+          existing.status === "removed"
+            ? `That subdomain is ${existing.display_name}'s, which was removed. Reactivate it instead.`
+            : "That subdomain is already in use.",
+      });
     }
-    if (input.scope === "state") {
-      const holder = await getStateChapter(database, input.stateCode);
-      if (holder) {
-        throw new ActionError({
-          code: "CONFLICT",
-          message: `${holder.display_name} is already the state chapter for ${stateName(input.stateCode)}.`,
-        });
-      }
-    }
-    const chapter = await createChapter(database, { slug: input.slug, displayName: input.displayName });
-    await updateChapterDesign(database, chapter.id, {
-      ...location,
-      locality: input.scope === "local" ? input.locality : "",
-      ...(input.stateCode ? { timezone: stateTimezone(input.stateCode) } : {}),
+    const taken = input.scope === "state" ? await stateChapterTaken(database, input.stateCode) : null;
+    if (taken) throw new ActionError({ code: "CONFLICT", message: taken });
+    const chapter = await createChapter(database, {
+      slug: input.slug,
+      displayName: input.displayName,
+      location: {
+        ...location,
+        locality: input.scope === "local" ? input.locality : "",
+        timezone: input.stateCode ? stateTimezone(input.stateCode) : undefined,
+      },
     });
     return { success: true as const, chapterId: chapter.id };
   },

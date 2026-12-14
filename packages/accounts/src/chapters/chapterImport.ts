@@ -1,7 +1,7 @@
 import {
   createChapter,
   getChapterBySlugAnyStatus,
-  getStateChapter,
+  stateChapterTaken,
   updateChapterDesign,
 } from "../db/chapters";
 import { grantRole } from "../db/roles";
@@ -56,11 +56,9 @@ export async function applyChapterImport(
       continue;
     }
     if (chapter.scope === "state") {
-      const holder = await getStateChapter(db, chapter.stateCode);
-      if (holder && holder.id !== row?.id) {
-        problems.push(
-          `${chapter.slug}: ${holder.display_name} is already ${chapter.stateCode}'s state chapter.`,
-        );
+      const taken = await stateChapterTaken(db, chapter.stateCode, row?.id);
+      if (taken) {
+        problems.push(`${chapter.slug}: ${taken}`);
         continue;
       }
     }

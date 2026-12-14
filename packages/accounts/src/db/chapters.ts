@@ -1,6 +1,7 @@
 import { newId } from "../ids";
 import { serializeChapterLinks, type ChapterLink } from "../chapters/links";
 import { serializeChapterResources, type ChapterResource } from "../chapters/resources";
+import { stateName } from "../chapters/states";
 import type { ChapterRow, ChapterVisibility } from "./types";
 
 export async function getChapterBySlug(db: D1Database, slug: string): Promise<ChapterRow | null> {
@@ -58,9 +59,25 @@ export async function getStateChapter(db: D1Database, stateCode: string): Promis
   return row ?? null;
 }
 
+/**
+ * Why `stateCode`'s state chapter can't be another one, or null if it can: a
+ * state has one. `exceptId` is the chapter asking, which may already be it.
+ */
+export async function stateChapterTaken(
+  db: D1Database,
+  stateCode: string,
+  exceptId?: string,
+): Promise<string | null> {
+  const holder = await getStateChapter(db, stateCode);
+  if (!holder || holder.id === exceptId) return null;
+  return `${holder.display_name} is already the state chapter for ${stateName(stateCode) ?? stateCode}.`;
+}
+
 export interface CreateChapterInput {
   slug: string;
   displayName: string;
+  /** Where it is, written with the row so no chapter exists unplaced. */
+  location?: { scope: ChapterRow["scope"]; stateCode: string; locality: string; timezone?: string };
 }
 
 export async function createChapter(db: D1Database, input: CreateChapterInput): Promise<ChapterRow> {
@@ -68,12 +85,19 @@ export async function createChapter(db: D1Database, input: CreateChapterInput): 
   // Accepting members from the start, against the column's 0 default: every
   // chapter takes members, and the admin page no longer has a control that
   // could open one up later.
+  const columns: Record<string, string> = { id, slug: input.slug, display_name: input.displayName };
+  if (input.location) {
+    const { scope, stateCode, locality, timezone } = input.location;
+    Object.assign(columns, { scope, state_code: stateCode, locality });
+    if (timezone) columns.timezone = timezone;
+  }
+  const names = Object.keys(columns);
   await db
     .prepare(
-      `INSERT INTO chapters (id, slug, display_name, accepting_members)
-       VALUES (?, ?, ?, 1)`,
+      `INSERT INTO chapters (${names.join(", ")}, accepting_members)
+       VALUES (${names.map(() => "?").join(", ")}, 1)`,
     )
-    .bind(id, input.slug, input.displayName)
+    .bind(...Object.values(columns))
     .run();
   const chapter = await getChapterById(db, id);
   if (!chapter) throw new Error("failed to create chapter");

@@ -34,7 +34,7 @@ import {
   MAX_RESOURCES,
   readChapterResources,
 } from "@sortitionusa/accounts/chapters/resources";
-import { US_STATES } from "@sortitionusa/accounts/chapters/states";
+import { MAX_LOCALITY_LENGTH, US_STATES } from "@sortitionusa/accounts/chapters/states";
 import { slugLocationRule } from "@sortitionusa/accounts/chapters/reservedSlugs";
 import { chapterAddress } from "../lib/chapters/address";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
@@ -242,7 +242,12 @@ const resources = [
               </Field>
               <Reveal when="scope" equals={["local"]}>
                 <Field label="Locality" for="locality">
-                  <TextInput id="locality" name="locality" value={chapter.locality} maxlength={120} />
+                  <TextInput
+                    id="locality"
+                    name="locality"
+                    value={chapter.locality}
+                    maxlength={MAX_LOCALITY_LENGTH}
+                  />
                   <Fragment slot="hint">The city, county or region it covers.</Fragment>
                 </Field>
               </Reveal>

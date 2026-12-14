@@ -202,7 +202,7 @@ describe("importing chapters from the sheet", () => {
     expect(result).toEqual({
       ok: false,
       problems: [
-        "sd: South Dakota Statewide is already SD's state chapter.",
+        "sd: South Dakota Statewide is already the state chapter for South Dakota.",
         "ne: Nebraska Chapter was removed. Reactivate it first.",
         "me: the subdomain is Somewhere Else, in NH.",
         "fsd: blocked@example.com's membership was revoked, so they can't be a chair.",

@@ -13,6 +13,7 @@ import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { listChapters } from "@sortitionusa/accounts/db/chapters";
 import { IMPORT_COLUMNS } from "@sortitionusa/accounts/chapters/csvImport";
+import { CHAPTER_SLUG_PATTERN } from "@sortitionusa/accounts/chapters/reservedSlugs";
 import { MAX_LOCALITY_LENGTH, US_STATES } from "@sortitionusa/accounts/chapters/states";
 
 export const prerender = false;
@@ -101,7 +102,13 @@ const rootDomain = env.ROOT_DOMAIN;
       </Reveal>
       <Field label="Subdomain" for="slug">
         <div class="subdomain">
-          <TextInput id="slug" name="slug" placeholder="chicago" required pattern="[a-z][a-z0-9-]{1,30}" />
+          <TextInput
+            id="slug"
+            name="slug"
+            placeholder="chicago"
+            required
+            pattern={CHAPTER_SLUG_PATTERN.source.slice(1, -1)}
+          />
           <span class="subdomain-suffix">.{rootDomain}</span>
         </div>
         <Fragment slot="hint">

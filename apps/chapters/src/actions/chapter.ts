@@ -1,7 +1,7 @@
 import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { bucket, db, defineChapterAction, defineChapterUpdateAction } from "./_shared";
-import { getStateChapter, setChapterStatus, updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
+import { setChapterStatus, stateChapterTaken, updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
 import {
   CHAPTER_LINK_KINDS,
   MAX_LINK_LABEL_LENGTH,
@@ -16,7 +16,6 @@ import { parseResourceSubmission } from "@sortitionusa/accounts/chapters/resourc
 import {
   CHAPTER_STATE_CODES,
   MAX_LOCALITY_LENGTH,
-  stateName,
   stateTimezone,
 } from "@sortitionusa/accounts/chapters/states";
 import { CHAPTER_LEVEL_KEYS } from "@sortitionusa/accounts/chapters/levels";
@@ -124,13 +123,8 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
     const database = db(context);
     const stateCode = update.stateCode ?? chapter.state_code;
     if ((update.scope ?? chapter.scope) === "state" && (update.scope || update.stateCode)) {
-      const holder = await getStateChapter(database, stateCode);
-      if (holder && holder.id !== chapter.id) {
-        throw new ActionError({
-          code: "CONFLICT",
-          message: `${holder.display_name} is already the state chapter for ${stateName(stateCode)}.`,
-        });
-      }
+      const taken = await stateChapterTaken(database, stateCode, chapter.id);
+      if (taken) throw new ActionError({ code: "CONFLICT", message: taken });
     }
 
     // After the check, never before: an upload is a write to the bucket. The

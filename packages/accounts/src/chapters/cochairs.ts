@@ -8,8 +8,6 @@ import type { ChapterRow, UserRow } from "../db/types";
  * holding a slot (db/roles.ts' CHAPTER_POSITIONS). A slot holds an account,
  * never a name, so a chair is shown by the public name on their account.
  */
-export const COCHAIR_SLOTS = [1, 2] as const;
-export type CochairSlot = (typeof COCHAIR_SLOTS)[number];
 
 /** The user ids a chapter's slots point at, in slot order, for a single batched lookup. */
 export function cochairUserIds(chapter: ChapterRow): string[] {

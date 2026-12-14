@@ -56,46 +56,108 @@ export const CONTACT_DATE_COLUMNS = [
 /** Before this, a date is a typo rather than a member. */
 const EARLIEST_YEAR = 2000;
 
+/** The months as Squarespace writes them, and their three-letter abbreviations. */
+const MONTHS = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+];
+
+/**
+ * The zones a US site's export names its times in, by the abbreviation it
+ * writes, as minutes ahead of UTC. A zone not here is no date: its offset
+ * would be a guess.
+ */
+const ZONE_OFFSETS: Record<string, number> = {
+  utc: 0,
+  gmt: 0,
+  est: -300,
+  edt: -240,
+  cst: -360,
+  cdt: -300,
+  mst: -420,
+  mdt: -360,
+  pst: -480,
+  pdt: -420,
+  akst: -540,
+  akdt: -480,
+  hst: -600,
+};
+
+/**
+ * The instant a wall clock names in a zone `offset` minutes ahead of UTC, or
+ * null for a clock no day has: Date.UTC rolls "February 30" into March, and
+ * 25:00 into tomorrow, rather than refusing them.
+ */
+function wallClock(
+  parts: { year: number; month: number; day: number; hour: number; minute: number; second: number },
+  meridiem: string | undefined,
+  offset: number,
+): Date | null {
+  const { year, month, day, minute, second } = parts;
+  let hour = parts.hour;
+  if (minute > 59 || second > 59 || hour > (meridiem ? 12 : 23) || (meridiem && hour === 0)) return null;
+  if (meridiem?.toLowerCase() === "pm" && hour < 12) hour += 12;
+  if (meridiem?.toLowerCase() === "am" && hour === 12) hour = 0;
+  const asWritten = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  if (asWritten.getUTCMonth() !== month - 1 || asWritten.getUTCDate() !== day) return null;
+  return new Date(asWritten.getTime() - offset * 60_000);
+}
+
 /**
  * The instant a cell's date names, as SQLite stores one, or null for a cell
- * that names none this can trust. "2024-03-15", "2024-03-15 10:22:00",
- * "2024-03-15T10:22:00Z" and "3/15/2024" are read as UTC unless they say
- * otherwise; anything else is left to Date, which on a Worker is UTC too. A
- * date in the future or before 2000 is no date.
+ * that names none this can trust. Read are what Squarespace's export writes,
+ * "December 12, 2026 at 4:42:20 PM PST", at its zone's offset; and what a
+ * spreadsheet saving it again may write, "2024-03-15", "2024-03-15 10:22:00",
+ * "2024-03-15T10:22:00-05:00" and "3/15/2024 4:42 PM", in UTC unless they say
+ * otherwise. A date in the future or before 2000 is no date.
  */
 export function parseContactDate(cell: string, now: Date = new Date()): string | null {
-  const text = cell.trim();
+  const text = cell.trim().replace(/\s+/g, " ");
   if (text === "") return null;
-  let date: Date;
+  const time = String.raw`(?:,? (?:at )?(\d{1,2}):(\d{2})(?::(\d{2}))? ?([ap]\.?m\.?)?)?`;
+  const written = text.match(
+    new RegExp(String.raw`^([a-z]+)\.? (\d{1,2}),? (\d{4})${time}(?: ([a-z]+))?$`, "i"),
+  );
+  const us = text.match(new RegExp(String.raw`^(\d{1,2})/(\d{1,2})/(\d{4})${time}$`, "i"));
   const iso = text.match(
-    /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?))?\s*(Z|[+-]\d{2}:?\d{2})?$/i,
+    /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i,
   );
-  const us = text.match(
-    /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]m)?)?$/i,
-  );
-  if (iso) {
-    date = new Date(`${iso[1]}T${iso[2] ?? "00:00"}${iso[3] ?? "Z"}`);
-    // Date rolls "2024-02-30" into March rather than refusing it; read in UTC, a day past the
-    // month's end comes back as another month's.
-    const [year, month, day] = iso[1]!.split("-").map(Number);
-    const asWritten = new Date(Date.UTC(year!, month! - 1, day!));
-    if (asWritten.getUTCMonth() !== month! - 1 || asWritten.getUTCDate() !== day) return null;
+  const clock = (m: RegExpMatchArray, hour: number) => ({
+    hour: Number(m[hour] ?? 0),
+    minute: Number(m[hour + 1] ?? 0),
+    second: Number(m[hour + 2] ?? 0),
+  });
+  const meridiem = (m: RegExpMatchArray, at: number) => m[at]?.replace(/\./g, "");
+
+  let date: Date | null = null;
+  if (written) {
+    const name = written[1]!.toLowerCase();
+    const month = MONTHS.findIndex((m) => m === name || (name.length === 3 && m.startsWith(name))) + 1;
+    const offset = written[8] === undefined ? 0 : ZONE_OFFSETS[written[8].toLowerCase()];
+    if (month === 0 || offset === undefined) return null;
+    const parts = { year: Number(written[3]), month, day: Number(written[2]), ...clock(written, 4) };
+    date = wallClock(parts, meridiem(written, 7), offset);
   } else if (us) {
-    let hour = Number(us[4] ?? 0);
-    if (hour > (us[7] ? 12 : 23) || Number(us[5] ?? 0) > 59 || Number(us[6] ?? 0) > 59) return null;
-    const meridiem = us[7]?.toLowerCase();
-    if (meridiem === "pm" && hour < 12) hour += 12;
-    if (meridiem === "am" && hour === 12) hour = 0;
-    date = new Date(
-      Date.UTC(Number(us[3]), Number(us[1]) - 1, Number(us[2]), hour, Number(us[5] ?? 0), Number(us[6] ?? 0)),
-    );
-    // Date.UTC rolls "2/30" into March rather than refusing it.
-    if (date.getUTCMonth() !== Number(us[1]) - 1) return null;
-  } else {
-    date = new Date(text);
+    const parts = { year: Number(us[3]), month: Number(us[1]), day: Number(us[2]), ...clock(us, 4) };
+    date = wallClock(parts, meridiem(us, 7), 0);
+  } else if (iso) {
+    const zone = iso[7]?.toUpperCase() ?? "Z";
+    const sign = zone.startsWith("-") ? -1 : 1;
+    const offset = zone === "Z" ? 0 : sign * (Number(zone.slice(1, 3)) * 60 + Number(zone.slice(-2)));
+    const parts = { year: Number(iso[1]), month: Number(iso[2]), day: Number(iso[3]), ...clock(iso, 4) };
+    date = wallClock(parts, undefined, offset);
   }
-  if (Number.isNaN(date.getTime())) return null;
-  if (date.getUTCFullYear() < EARLIEST_YEAR || date > now) return null;
+  if (!date || date.getUTCFullYear() < EARLIEST_YEAR || date > now) return null;
   return formatStoredUtc(date);
 }
 

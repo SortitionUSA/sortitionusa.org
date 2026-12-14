@@ -25,6 +25,22 @@ function parsed(...rows: string[]): Extract<ContactCsv, { ok: true }> {
 }
 
 describe("parseContactDate", () => {
+  it("reads Squarespace's own dates at the offset of the zone they name", () => {
+    expect(parseContactDate("December 12, 2026 at 4:42:20 PM PST", NOW)).toBe("2026-12-13 00:42:20");
+    expect(parseContactDate("July 4, 2025 at 9:05:00 AM PDT", NOW)).toBe("2025-07-04 16:05:00");
+    expect(parseContactDate("March 3, 2024 at 12:30 AM EST", NOW)).toBe("2024-03-03 05:30:00");
+    expect(parseContactDate("Dec 1, 2024", NOW)).toBe("2024-12-01 00:00:00");
+    expect(parseContactDate("  May 9,  2023 at 12:00:00 pm   UTC ", NOW)).toBe("2023-05-09 12:00:00");
+  });
+
+  it("trusts no Squarespace date whose zone, month or clock it can't place", () => {
+    expect(parseContactDate("December 12, 2026 at 4:42:20 PM XST", NOW)).toBeNull();
+    expect(parseContactDate("Decembre 12, 2026", NOW)).toBeNull();
+    expect(parseContactDate("February 30, 2024 at 1:00:00 PM PST", NOW)).toBeNull();
+    expect(parseContactDate("December 12, 2026 at 13:00:00 PM PST", NOW)).toBeNull();
+    expect(parseContactDate("December 14, 2026 at 11:00:00 PM PST", NOW)).toBeNull();
+  });
+
   it("reads the spellings an export or a spreadsheet writes, as UTC", () => {
     expect(parseContactDate("2024-03-15", NOW)).toBe("2024-03-15 00:00:00");
     expect(parseContactDate("2024-03-15 10:22:00", NOW)).toBe("2024-03-15 10:22:00");
@@ -54,7 +70,7 @@ describe("parseContactCsv", () => {
         Email: " Dana@Example.org ",
         "First Name": "Dana",
         "Last Name": "Ruiz",
-        "Created On": "2024-03-15",
+        "Created On": "March 15, 2024 at 4:42:20 PM PDT",
         "Shipping Address 1": "1 Main St",
         "Phone Number": "555-0100",
       }),
@@ -65,7 +81,7 @@ describe("parseContactCsv", () => {
         email: "dana@example.org",
         firstName: "Dana",
         lastName: "Ruiz",
-        since: "2024-03-15 00:00:00",
+        since: "2024-03-15 23:42:20",
       },
     ]);
     expect(warnings).toEqual([]);

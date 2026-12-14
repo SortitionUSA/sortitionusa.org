@@ -165,10 +165,10 @@ test("a global admin previews a Squarespace contacts export, then imports it", a
     buffer: Buffer.from(
       [
         '"Email","First Name","Last Name","Created On","Phone Number","Tags"',
-        '"contact-one@example.org","Una","One","2024-03-15","555-0100",""',
+        '"contact-one@example.org","Una","One","March 15, 2024 at 4:42:20 PM PDT","555-0100",""',
         // Larger than Astro's default 1 MiB for an action's body, as a real export is, in a
         // column the import doesn't read.
-        `"contact-two@example.org","Tad","Two","2023-01-02","","${"tag ".repeat(400_000)}"`,
+        `"contact-two@example.org","Tad","Two","January 2, 2023 at 9:00:00 AM PST","","${"tag ".repeat(400_000)}"`,
         '"","Sms","Only","2024-01-01","555-0101",""',
       ].join("\n"),
     ),

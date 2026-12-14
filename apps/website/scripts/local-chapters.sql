@@ -10,7 +10,7 @@
 -- Sheet gives them, with their people rows' photos, so the chapters page shows them. Rerunnable: it
 -- replaces only its own rows. All Sorts NYC also has a logo and favicon, from local-media/,
 -- and Ethan's sample account as its chair: log in as sample-ethan@example.org to see its
--- members' and admin pages.
+-- members' and admin pages. That account is a global admin too, for the website's /admin.
 
 UPDATE people SET user_id = NULL WHERE user_id LIKE 'sample-user-%';
 DELETE FROM chapters WHERE id LIKE 'sheet-%' OR id LIKE 'sample-%';
@@ -57,6 +57,7 @@ WHERE id = 'sample-local-nyc';
 INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES
   ('sample-role-member', 'sample-user-ethan', NULL, 'member'),
   ('sample-role-nyc', 'sample-user-ethan', 'sample-local-nyc', 'admin'),
+  ('sample-role-global-admin', 'sample-user-ethan', NULL, 'admin'),
   ('sample-role-nyc-member', 'sample-user-ian', 'sample-local-nyc', 'member');
 UPDATE chapters SET cochair_1_user_id = 'sample-user-ethan' WHERE id = 'sheet-pa';
 UPDATE chapters SET cochair_1_user_id = 'sample-user-ian' WHERE id = 'sheet-id';

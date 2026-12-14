@@ -94,8 +94,10 @@ describe("which steps are database events", () => {
       conclusion: "success",
       started_at: "2026-10-09T01:00:00Z",
     };
-    for (const environment of ["preview", "staging"]) {
-      const workflow = environment === "preview" ? "reset-preview-data.yml" : "reset-staging.yml";
+    for (const [environment, workflow] of [
+      ["preview", "reset-preview-data.yml"],
+      ["staging", "reset-staging.yml"],
+    ]) {
       const [event] = eventsFromRun(source(workflow), { id: 9, head_branch: "main" }, [job([drop])]);
       assert.partialDeepStrictEqual(event, {
         environment,

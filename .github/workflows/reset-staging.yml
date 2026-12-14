@@ -70,7 +70,8 @@ jobs:
       empty_media: true
     secrets: inherit
 
-  # After the database, so a drop that fails leaves the media alone.
+  # After the database, so a drop that fails leaves the media alone. The
+  # rest need only the database reset, and run side by side.
   chapters-media:
     name: Chapters media
     needs: database
@@ -83,7 +84,7 @@ jobs:
   # database's adds the people's photos back, chapters' the first admin.
   refill-database:
     name: Refill database
-    needs: [database, chapters-media]
+    needs: database
     uses: ./.github/workflows/_database-bootstrap.yml
     with:
       environment: staging
@@ -99,9 +100,10 @@ jobs:
       seed_admin: true
     secrets: inherit
 
+  # The people its prerendered pages list are rows the migrations insert.
   website:
     name: Website
-    needs: refill-database
+    needs: database
     uses: ./.github/workflows/_website-deploy.yml
     with:
       environment: staging

@@ -15,7 +15,7 @@ on:
   workflow_call:
     inputs:
       environment:
-        description: preview or staging; the bucket must be named for one.
+        description: staging or preview.
         type: string
         required: true
 
@@ -36,7 +36,6 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      ENVIRONMENT: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -46,21 +45,12 @@ jobs:
           cache: npm
           cache-dependency-path: apps/chapters/package-lock.json
 
+      # For jsonc-parser, which the action reads wrangler.jsonc with.
       - run: npm ci
 
-      - name: Read the media bucket from wrangler.jsonc
-        id: config
-        run: |
-          set -euo pipefail
-          node -e '
-            const { parse } = require("jsonc-parser");
-            const config = parse(require("node:fs").readFileSync("wrangler.jsonc", "utf8"));
-            const media = config.env[process.env.ENVIRONMENT].r2_buckets.find((b) => b.binding === "CHAPTER_MEDIA");
-            console.log("bucket=" + media.bucket_name);
-          ' | tee -a "$GITHUB_OUTPUT"
-
-      # Refuses a production bucket itself, whatever environment was passed.
       - name: Empty the media bucket
         uses: ./.github/actions/empty-r2-bucket
         with:
-          bucket: ${{ steps.config.outputs.bucket }}
+          config: apps/chapters/wrangler.jsonc
+          environment: ${{ inputs.environment }}
+          binding: CHAPTER_MEDIA

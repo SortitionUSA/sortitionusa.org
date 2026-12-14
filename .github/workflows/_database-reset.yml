@@ -90,20 +90,10 @@ jobs:
       - name: Apply migrations from scratch
         run: npx wrangler d1 migrations apply DB --remote --env "$ENVIRONMENT"
 
-      - name: Read the people-media bucket from wrangler.jsonc
-        id: config
-        if: inputs.empty_media
-        run: |
-          set -euo pipefail
-          node -e '
-            const { parse } = require("jsonc-parser");
-            const config = parse(require("node:fs").readFileSync("wrangler.jsonc", "utf8"));
-            const media = config.env[process.env.ENVIRONMENT].r2_buckets.find((b) => b.binding === "PEOPLE_MEDIA");
-            console.log("media_bucket=" + media.bucket_name);
-          ' | tee -a "$GITHUB_OUTPUT"
-
       - name: Empty the people-media bucket
         if: inputs.empty_media
         uses: ./.github/actions/empty-r2-bucket
         with:
-          bucket: ${{ steps.config.outputs.media_bucket }}
+          config: packages/database/wrangler.jsonc
+          environment: ${{ inputs.environment }}
+          binding: PEOPLE_MEDIA

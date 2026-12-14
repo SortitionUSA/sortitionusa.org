@@ -205,11 +205,9 @@ list a bucket. It then refills them as bootstrap would — the photos in
 the database. Staging is left as bootstrap would leave it, with no fixtures.
 It holds the `deploy-staging` group. The wiki's database isn't part of it.
 
-Each workflow names its environment rather than taking it as an input, and
-`_database-reset.yml` refuses production whatever it is passed, as the bucket
-action refuses any bucket not named for staging or preview. The drop is a
-database event like a migration (below), so Time Travel can still undo one
-for 30 days; nothing brings back a deleted object.
+Neither can reach production. The drop is an event like a migration
+([below](#undoing-a-change)), so Time Travel can undo it for 30 days; nothing
+brings back a deleted object.
 
 ## Scheduled backups
 

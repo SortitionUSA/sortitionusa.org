@@ -1,5 +1,6 @@
-# Deletes every object in one R2 bucket, leaving the bucket itself. Used by
-# the staging reset (reset-staging.yml), once per media bucket.
+# Deletes every object in one environment's R2 bucket, named by its binding in
+# a wrangler.jsonc, leaving the bucket itself. Used by the staging reset
+# (reset-staging.yml), once per media bucket.
 #
 # Through R2's S3 API, because wrangler can get, put and delete one object but
 # cannot list a bucket. The S3 credentials are derived from the API token the
@@ -7,33 +8,57 @@
 # id, the secret the SHA-256 of its value. So no second secret is stored, and
 # the token's own R2 permission is what decides whether this may run.
 #
-# Refuses any bucket not named for staging or preview. Production's buckets
-# carry no suffix, so a production name reaching here by a typo in a caller is
-# stopped rather than emptied.
+# Refuses production twice over: by the environment asked for, and by the
+# bucket's name, which must end in -staging or -preview — production's carry
+# no suffix — so a config that points staging at a production bucket is
+# stopped too.
 #
-# Needs CLOUDFLARE_API_TOKEN (with Workers R2 Storage:Edit) and
+# Needs jsonc-parser installed beside `config` (`npm ci` there),
+# CLOUDFLARE_API_TOKEN (with Workers R2 Storage:Edit) and
 # CLOUDFLARE_ACCOUNT_ID in the job's env, and the AWS CLI, which GitHub's
 # Ubuntu runners have.
 name: Empty an R2 bucket
-description: Deletes every object in an R2 bucket.
+description: Deletes every object in an environment's R2 bucket.
 
 inputs:
-  bucket:
-    description: The bucket to empty. Must end in -staging or -preview.
+  config:
+    description: The wrangler.jsonc that binds the bucket.
     required: true
-
-outputs:
-  deleted:
-    description: How many objects were deleted.
-    value: ${{ steps.empty.outputs.deleted }}
+  environment:
+    description: staging or preview.
+    required: true
+  binding:
+    description: The bucket's binding in that environment, such as PEOPLE_MEDIA.
+    required: true
 
 runs:
   using: composite
   steps:
-    - id: empty
+    - id: bucket
       shell: bash
+      working-directory: ${{ github.workspace }}
       env:
-        BUCKET: ${{ inputs.bucket }}
+        CONFIG: ${{ inputs.config }}
+        ENVIRONMENT: ${{ inputs.environment }}
+        BINDING: ${{ inputs.binding }}
+      run: |
+        set -euo pipefail
+        case "$ENVIRONMENT" in
+          staging | preview) ;;
+          *) echo "::error::Refusing to empty a bucket of '$ENVIRONMENT': only staging's or preview's may be emptied."; exit 1 ;;
+        esac
+        cd "$(dirname "$CONFIG")"
+        node -e '
+          const { parse } = require("jsonc-parser");
+          const config = parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+          const bucket = config.env[process.env.ENVIRONMENT].r2_buckets.find((b) => b.binding === process.env.BINDING);
+          if (!bucket) throw new Error(`No ${process.env.BINDING} bucket in env.${process.env.ENVIRONMENT}.`);
+          console.log("name=" + bucket.bucket_name);
+        ' "$(basename "$CONFIG")" | tee -a "$GITHUB_OUTPUT"
+
+    - shell: bash
+      env:
+        BUCKET: ${{ steps.bucket.outputs.name }}
         # The CLI's default checksums are newer than R2's S3 API reliably
         # accepts; send one only where the operation requires it.
         AWS_REQUEST_CHECKSUM_CALCULATION: when_required
@@ -66,17 +91,7 @@ runs:
         secret=$(printf '%s' "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
         echo "::add-mask::$secret"
         export AWS_ACCESS_KEY_ID="$token_id" AWS_SECRET_ACCESS_KEY="$secret"
-        endpoint="https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
 
-        # Fails on a bucket that doesn't exist, rather than reporting it empty.
-        aws s3api head-bucket --bucket "$BUCKET" --endpoint-url "$endpoint" >/dev/null
-        count=$(aws s3 ls "s3://$BUCKET" --recursive --endpoint-url "$endpoint" | wc -l)
-        aws s3 rm "s3://$BUCKET" --recursive --only-show-errors --endpoint-url "$endpoint"
-        left=$(aws s3api list-objects-v2 --bucket "$BUCKET" --max-keys 1 \
-          --endpoint-url "$endpoint" --query 'KeyCount' --output text)
-        if [ "$left" != "0" ]; then
-          echo "::error::'$BUCKET' still holds objects after emptying it."
-          exit 1
-        fi
-        echo "deleted=$count" >> "$GITHUB_OUTPUT"
+        aws s3 rm "s3://$BUCKET" --recursive --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" > "$RUNNER_TEMP/rm.log"
+        count=$(grep -c '^delete: ' "$RUNNER_TEMP/rm.log" || true)
         echo "Emptied \`$BUCKET\`: $count objects deleted." | tee -a "$GITHUB_STEP_SUMMARY"

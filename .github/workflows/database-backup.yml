@@ -35,7 +35,17 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: "false"
     steps:
+      # Production's code, not main's: a schedule always runs from main, but a
+      # restore is followed by deploying env/production, so its migrations are
+      # the ones the backup has to take.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: env/production
+
+      # TEMPORARY: until env/production has this workflow's backup code, back
+      # up with main's. Remove once main is promoted with it.
+      - if: hashFiles('packages/database/scripts/verify-backup.mjs') == ''
+        run: git fetch -q --depth 1 origin main && git checkout -q --detach FETCH_HEAD
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

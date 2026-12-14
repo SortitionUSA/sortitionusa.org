@@ -204,8 +204,10 @@ has been since a deploy took one. Each run then proves its backup restores: it
 fetches the object back out of R2 the way a restore would, and
 `npm run backup:verify` loads it into an empty local D1, checks every table
 holds the rows the export wrote, runs SQLite's `quick_check` and
-`foreign_key_check`, applies this checkout's pending migrations on top, and
-holds the result to the schema those migrations build from nothing. A failed
+`foreign_key_check`, applies production's pending migrations on top, and
+holds the result to the schema those migrations build from nothing. Production's
+means `env/production`'s: the schedule runs from `main`, as every schedule
+does, but checks out the code a restored database would be deployed with. A failed
 run is GitHub's usual email to whoever last changed the schedule. A schedule
 that stops is not a failure: GitHub disables a public repository's schedules
 after 60 days without a commit, and says so only on the Actions tab, so after

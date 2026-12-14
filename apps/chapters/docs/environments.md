@@ -32,7 +32,7 @@ Each deployed Worker resolves these at runtime:
 | `RESEND_FROM_EMAIL`       | var        | `wrangler.jsonc`                                               |
 | `RESEND_FROM_NAME`        | var        | `wrangler.jsonc`; names the environment                        |
 | `RESEND_REPLY_TO_EMAIL`   | var        | optional; set in staging only                                  |
-| `RESEND_API_KEY`          | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc`    |
+| `RESEND_API_KEY`          | secret     | by hand, once bootstrap has made the Worker; see step 4        |
 | `WIKI_ORIGIN`             | var        | `wrangler.jsonc`, staging only until production has a wiki     |
 | `WIKI_OIDC_CLIENT_SECRET` | secret     | by hand, the same value as the wiki's; see below               |
 | `SQUARESPACE_API_KEY`     | secret     | by hand; required in production, optional elsewhere; see below |
@@ -130,7 +130,7 @@ domain, so their test traffic cannot affect its sending reputation.
   a reply-to that bounces is worse than none.
 - Give the From domain an apex `A`/`AAAA` and an `MX`: a sending domain that
   resolves to nothing and accepts no mail is a cheap negative signal.
-- Create an API key for the next step.
+- Create an API key, for step 4.
 
 ## 3. GitHub
 
@@ -156,7 +156,6 @@ domain, so their test traffic cannot affect its sending reputation.
   | Secret                 | Value                                                 |
   | ---------------------- | ----------------------------------------------------- |
   | `CLOUDFLARE_API_TOKEN` | from step 1                                           |
-  | `RESEND_API_KEY`       | from step 2                                           |
   | `ADMIN_EMAIL`          | the address bootstrap seeds as the first global admin |
 
   `ADMIN_EMAIL` is a secret rather than a workflow input because a public
@@ -175,16 +174,28 @@ domain, so their test traffic cannot affect its sending reputation.
 
 Actions → **Bootstrap environment** → Run workflow. Pick the environment and
 retype its name to confirm. It creates and migrates the shared database, then
-this project's R2 bucket and Worker, stores `RESEND_API_KEY`, and seeds the
-`ADMIN_EMAIL` secret as the first global admin — nothing in the UI can create
-one from an empty database. It only ever adds, so running it again is safe;
-see [Bootstrap only ever adds](#bootstrap-only-ever-adds).
+this project's R2 bucket and Worker, and seeds the `ADMIN_EMAIL` secret as the
+first global admin — nothing in the UI can create one from an empty database.
+It only ever adds, so running it again is safe; see
+[Bootstrap only ever adds](#bootstrap-only-ever-adds).
 
 **Then commit the `database_id` it prints** into that environment's
 `d1_databases` entry in `packages/database/wrangler.jsonc` and in each project
 that binds the database — this one's `wrangler.jsonc` and the website's. The
 run patches only its own checkout, and every deploy refuses to run while the
 placeholder is still there.
+
+**Then give the Worker its Resend key**, the one from step 2. It goes on the
+Worker alone, never into GitHub, and can only go on once the run above has
+created the Worker. From `apps/chapters`:
+
+```sh
+npx wrangler secret put RESEND_API_KEY --env staging
+```
+
+Until it is there, every magic link fails to send — the error is logged and
+the person sees the usual "check your email" — so nobody can sign in. Rotating
+it is the same command.
 
 ## 5. DNS
 
@@ -223,9 +234,9 @@ Setting it up, once, in this order:
    preview environment alone turns `preview_urls` on.
 
 3. **A GitHub Environment named `chapters-preview`**, holding its own
-   `CLOUDFLARE_API_TOKEN`, `RESEND_API_KEY` and `ADMIN_EMAIL` (the global
-   admin "Reset preview data" seeds), and the `CLOUDFLARE_ACCOUNT_ID`
-   variable unless it is at repository level. The token needs only the three
+   `CLOUDFLARE_API_TOKEN` and `ADMIN_EMAIL` (the global admin "Reset preview
+   data" seeds), and the `CLOUDFLARE_ACCOUNT_ID` variable unless it is at
+   repository level. The token needs only the three
    account permissions of step 1: this environment declares no `routes`, so
    nothing it runs touches the zone. `database-preview` needs its own token
    too, as for any environment.
@@ -236,7 +247,12 @@ Setting it up, once, in this order:
 
 4. **Bootstrap the environment**, and commit the `database_id` it prints. Its
    one deploy is what creates the Worker, which both `wrangler secret put` and
-   `versions upload` need to aim at.
+   `versions upload` need to aim at. Then give it the Resend key, as for any
+   environment, but with `versions secret put` for the reason step 6 gives:
+
+   ```bash
+   npx wrangler versions secret put RESEND_API_KEY --env preview
+   ```
 
 5. **Deploy the router** and give it a shared secret, after setting
    `PREVIEW_WORKERS_SUBDOMAIN` in its config to the subdomain from step 2:
@@ -359,9 +375,10 @@ reason there is no bare `npm run deploy`, only `deploy:staging` and
 This project's part, `_chapters-bootstrap.yml`, runs once the database's has
 ([packages/database/README.md](../../../packages/database/README.md#bootstrapping-an-environment)):
 it creates the R2 bucket if there is none, deploys the Worker only if it
-doesn't exist, stores `RESEND_API_KEY` only if the Worker has none, and seeds a
-global admin only into an environment with no global admin at all — so a
-re-run never restores one revoked through the UI.
+doesn't exist, and seeds a global admin only into an environment with no
+global admin at all — so a re-run never restores one revoked through the UI. It
+doesn't store `RESEND_API_KEY`: that key lives on the Worker alone, put there by
+hand ([step 4](#4-run-the-bootstrap-workflow)).
 
 ## Local development
 

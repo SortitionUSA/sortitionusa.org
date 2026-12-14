@@ -222,8 +222,9 @@ npm run backup:verify -- backup.sql
 It runs under the GitHub Environment `database-production-backup`, not
 `database-production`: production's is meant to require a reviewer, and a
 schedule has nobody to approve it. Give it its own `CLOUDFLARE_API_TOKEN`
-(D1:Edit, which `wrangler d1 export` needs, and Workers R2 Storage:Edit), no
-reviewers, and deployment branches limited to `main`.
+secret (D1:Edit, which `wrangler d1 export` needs, and Workers R2
+Storage:Edit), the `CLOUDFLARE_ACCOUNT_ID` variable holding production's
+account, no reviewers, and deployment branches limited to `main`.
 
 An export is for what Time Travel can't reach — anything older than its 30
 days, or a database that is gone. Restoring one means a new database:

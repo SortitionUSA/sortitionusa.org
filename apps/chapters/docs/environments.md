@@ -165,8 +165,10 @@ domain, so their test traffic cannot affect its sending reputation.
   a secret in both.
 
 - **Variable** `CLOUDFLARE_ACCOUNT_ID` (Settings → Secrets and variables →
-  Actions → _Variables_), at repository level if every environment shares one
-  Cloudflare account. A variable rather than a secret deliberately: it grants
+  Actions → _Variables_). At repository level it serves every Environment
+  that doesn't set its own; production is in a Cloudflare account of its own,
+  so each production Environment — `database-production-backup` included —
+  sets production's. A variable rather than a secret deliberately: it grants
   nothing on its own, and as a secret GitHub masks it as `***` in exactly the
   wrangler output you need when a deploy fails.
 

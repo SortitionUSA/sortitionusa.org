@@ -23,12 +23,10 @@ const row: ChapterRow = {
   member_count: 3,
   links: "[]",
   cochair_1_user_id: null,
-  cochair_1_name: "",
   cochair_1_member: null,
   cochair_1_person: null,
   cochair_1_photo: null,
   cochair_2_user_id: null,
-  cochair_2_name: "",
   cochair_2_member: null,
   cochair_2_person: null,
   cochair_2_photo: null,
@@ -62,18 +60,13 @@ describe("a chapter read from the database", () => {
     expect(chapterFromRow({ ...row, chapter_level: "something-new" }).level).toBe("Not assessed");
   });
 
-  it("shows a member co-chair by the name they set, and a typed one as typed", () => {
+  it("shows a co-chair by the name they set", () => {
     const chapter = chapterFromRow({
       ...row,
-      cochair_1_user_id: "user-1",
-      cochair_1_name: "ignored, since the slot names a member",
-      cochair_1_member: "Ada Example",
-      cochair_2_name: " Grace H ",
+      cochair_2_user_id: "user-2",
+      cochair_2_member: " Grace H ",
     });
-    expect(chapter.cochairs).toEqual([
-      { name: "Ada Example", photo: null },
-      { name: "Grace H", photo: null },
-    ]);
+    expect(chapter.cochairs).toEqual([{ name: "Grace H", photo: null }]);
   });
 
   it("gives a member co-chair their account's photo, and their linked person's name if the account has none", () => {
@@ -102,15 +95,6 @@ describe("a chapter read from the database", () => {
       cochair_1_photo: "users/0a1b-2c.webp",
     });
     expect(chapter.cochairs).toEqual([{ name: "Ada Example", photo: "/photos/users/0a1b-2c.webp" }]);
-  });
-
-  it("never gives a typed co-chair a photo", () => {
-    const chapter = chapterFromRow({
-      ...row,
-      cochair_1_name: "Grace H",
-      cochair_1_photo: "people/stray.jpg",
-    });
-    expect(chapter.cochairs).toEqual([{ name: "Grace H", photo: null }]);
   });
 
   it("leaves out a member co-chair with no name set and no linked person", () => {
@@ -145,7 +129,8 @@ describe("a chapter read from the database", () => {
     const chapter = chapterFromRow({
       ...row,
       visibility: "members_only",
-      cochair_2_name: "Grace H",
+      cochair_2_user_id: "user-2",
+      cochair_2_member: "Grace H",
       links: JSON.stringify([{ kind: "signal", url: "https://signal.group/#x", membersOnly: false }]),
     });
     expect(chapter).toMatchObject({ membersOnly: true, cochairs: [], links: [], members: null });

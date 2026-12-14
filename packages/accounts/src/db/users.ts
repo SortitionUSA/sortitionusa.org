@@ -93,6 +93,21 @@ export async function setUserDisplayName(db: D1Database, userId: string, name: s
 }
 
 /**
+ * Gives an account the first and last name another record has for them —
+ * the chapter import's — only while it has neither: a name the person wrote
+ * themselves, on /join or /account, is theirs and is never replaced.
+ */
+export async function fillUserNames(db: D1Database, userId: string, names: PersonName): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE users SET first_name = ?, last_name = ?
+       WHERE id = ? AND trim(first_name) = '' AND trim(last_name) = ''`,
+    )
+    .bind(names.firstName, names.lastName, userId)
+    .run();
+}
+
+/**
  * Everything /account edits, in one write. Scoped to one user id from the
  * session, as below. `showOnAbout` and `bio` left out keep what is stored:
  * /join writes the names too, and has no say on either.

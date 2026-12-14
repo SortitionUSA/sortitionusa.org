@@ -502,7 +502,7 @@ export function setPositionStatements(
 ): D1PreparedStatement[] {
   const { userId, chapterId, position, grantedBy } = change;
   const role: Role = position === "chair" ? "admin" : position;
-  const free = (slot: 1 | 2) => `(cochair_${slot}_user_id IS NULL AND trim(cochair_${slot}_name) = '')`;
+  const free = (slot: 1 | 2) => `cochair_${slot}_user_id IS NULL`;
   const allowed = {
     sql: `EXISTS (SELECT 1 FROM user_roles WHERE user_id = ? AND chapter_id = ?)${
       position === "chair"
@@ -534,7 +534,27 @@ export function setPositionStatements(
           )
           .bind(userId, chapterId)
       : leaveChairStatement(db, userId, chapterId),
+    ...(position === "chair" ? [chairPublicNameStatement(db, userId, chapterId)] : []),
   ];
+}
+
+/**
+ * A chair is named on the chapter's pages, so becoming one gives someone with
+ * no public name (displayNameOf: neither their own nor a leadership page's) one
+ * from the names on their account: "Dana R.", their first name and the first
+ * letter of their last. Only once the slot is theirs, and never over a name
+ * they chose, which /account lets them change.
+ */
+function chairPublicNameStatement(db: D1Database, userId: string, chapterId: string): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE users SET display_name = trim(first_name) || CASE WHEN trim(last_name) = '' THEN ''
+         ELSE ' ' || substr(trim(last_name), 1, 1) || '.' END
+       WHERE id = ?1 AND trim(display_name) = '' AND trim(first_name) <> ''
+         AND NOT EXISTS (SELECT 1 FROM people WHERE people.user_id = ?1)
+         AND EXISTS (SELECT 1 FROM chapters WHERE id = ?2 AND ?1 IN (cochair_1_user_id, cochair_2_user_id))`,
+    )
+    .bind(userId, chapterId);
 }
 
 /** Empties either co-chair slot linked to someone. A slot left empty shows no one. */

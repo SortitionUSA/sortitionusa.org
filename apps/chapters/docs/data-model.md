@@ -35,25 +35,27 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map                          |
 | `scope`, `locality`           | `state` or `local`, and for a local one the place it covers                              |
 | `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`                                    |
-| `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                                           |
 | `links`                       | JSON list of links to follow it, each public or members-only                             |
 | `status`                      | `active` \| `removed` — removal is soft                                                  |
 
 `display_name` can be changed after creation, by whoever holds
 `chapter.name.edit` (a chapter's admins, and every global admin); `slug`
-cannot. The slug is where the site lives rather than what it is called: the
+cannot. The two-letter USPS codes are kept for state chapters: a state
+chapter's slug is its own state's code, and a local chapter's is never any
+code USPS Publication 28 gives a place (`locationSlugProblem` in
+`packages/accounts/src/chapters/reservedSlugs.ts`), so `ca.` is always
+California's chapter. Adding a chapter and the import hold to it. The slug is where the site lives rather than what it is called: the
 `Host` header resolves to it and every R2 key carries it, so changing it would
 relocate a live site and orphan its uploads.
 
-Each co-chair slot is a **pair of columns with a `CHECK` that keeps only one
-populated**: a member link or a plain name, never both. A single polymorphic
-column would force every reader to invent a precedence rule; a copied-in name
-would keep naming someone after their account is gone, which is why the member
-form is a real foreign key. `packages/accounts/src/chapters/cochairs.ts` is the
-only place that reads the pair back into one value, and a member-linked slot
-renders from the account's public name alone (below) — never from the address.
-A plain name comes from the global admin's chapter import; a chapter's own
-pages can remove one but not type one.
+Each co-chair slot holds an **account, never a name**: a real foreign key to
+one of the chapter's people, taken and given up only with a chair's position
+(`setPositionStatements` in `packages/accounts/src/db/roles.ts`). A copied-in
+name would keep naming someone after their account is gone, and would be a
+second copy of a person nothing keeps true, so migration 0039 dropped the
+plain-text form. A slot renders from the account's public name alone (below) —
+never from the address. Becoming a chair gives someone with no public name one,
+"First L.", from the names on their account (also `setPositionStatements`).
 
 `accepting_members` and `visibility` have no control on the admin page: a new
 chapter is created public and taking members, and the save leaves both

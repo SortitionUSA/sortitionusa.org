@@ -72,8 +72,9 @@ test("a refused chapter says why under the form it came from", async ({ browser 
   await loginAs(page, "global@example.com");
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
-  await page.fill("#slug", "dc");
-  await page.fill("#displayName", "Another DC");
+  // nyc is taken and isn't a USPS code, so it's the subdomain check that answers.
+  await page.fill("#slug", "nyc");
+  await page.fill("#displayName", "Another NYC");
   await page.click('button[type="submit"]:has-text("Add")');
 
   const section = page.locator("section", { has: page.getByRole("heading", { name: "Add a chapter" }) });
@@ -102,6 +103,20 @@ test("the sidebar's Admin leads to its people, and the account menu leads to the
   await context.close();
 });
 
+test("a local chapter can't take a USPS code as its subdomain", async ({ browser }) => {
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.fill("#slug", "la");
+  await page.fill("#displayName", "Los Angeles Chapter");
+  await page.click('button[type="submit"]:has-text("Add")');
+  await expect(page.locator(".form-error")).toContainText("kept for state chapters");
+
+  await context.close();
+});
+
 test("a global admin can import chapters from a spreadsheet", async ({ browser }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
@@ -113,21 +128,26 @@ test("a global admin can import chapters from a spreadsheet", async ({ browser }
     mimeType: "text/csv",
     buffer: Buffer.from(
       [
-        "state_code,state_name,goal,cochairs,platform,platform_url,chapter_level,Sponsored",
-        'WY,Wyoming,Local Meet Ups,"Ann A, Ben B, Cat C",Sign Up Form,https://forms.gle/abc,1 - Starting Chapter,',
-        "MT,Montana,,,,,3 - Leading Chapter,",
+        "state_code,state_name,locality,subdomain,goal,cochairs,platform,platform_url,chapter_level,Sponsored",
+        'WY,Wyoming,,,Local Meet Ups,"Ann Arbor <wy-ann@example.org>, wy-ben@example.org, wy-cat@example.org",Sign Up Form,https://forms.gle/abc,1 - Starting Chapter,',
+        "MT,Montana,Missoula,mso,,,,,3 - Leading Chapter,",
       ].join("\n"),
     ),
   });
   await page.click('button[type="submit"]:has-text("Import")');
 
-  await expect(page.getByRole("status")).toContainText("Added Wyoming, Montana.");
-  await expect(page.getByRole("status")).toContainText("Cat C was left out");
+  await expect(page.getByRole("status")).toContainText("Added Wyoming, Missoula.");
+  await expect(page.getByRole("status")).toContainText(
+    "Made chairs: wy-ann@example.org (wy), wy-ben@example.org (wy).",
+  );
+  await expect(page.getByRole("status")).toContainText("wy-cat@example.org was left out");
 
   const chapterCtx = await chapterContext(browser, "wy");
   const chapterPage = await chapterCtx.newPage();
   await chapterPage.goto("/");
   await expect(chapterPage.locator("h1")).toContainText("Wyoming");
+  // Named by the public name becoming a chair gave them, from the sheet's names.
+  await expect(chapterPage.getByText("Ann A.").first()).toBeVisible();
 
   await context.close();
   await chapterCtx.close();

@@ -30,3 +30,21 @@ export async function seedRole(
 ): Promise<void> {
   await grantRole(db, userId, chapterId, role, null);
 }
+
+/**
+ * Puts accounts in a chapter's co-chair slots directly, for a test about what
+ * a chair is shown as rather than how one is made (setPositionStatements).
+ */
+export async function seedChairs(
+  db: D1Database,
+  chapterId: string,
+  slots: { 1?: string; 2?: string },
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE chapters SET cochair_1_user_id = COALESCE(?, cochair_1_user_id),
+              cochair_2_user_id = COALESCE(?, cochair_2_user_id) WHERE id = ?`,
+    )
+    .bind(slots[1] ?? null, slots[2] ?? null, chapterId)
+    .run();
+}

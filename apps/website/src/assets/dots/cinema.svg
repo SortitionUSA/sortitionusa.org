@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot wide" viewBox="0 -2 320 238" aria-hidden="true">
+  <!-- The screen, and the cowboy on it. -->
+  <rect class="prop" x="24" y="6" width="272" height="148" rx="3"></rect>
+  <path
+    class="line"
+    stroke-width="3"
+    d="M150 118 C 148 128, 146 136, 143 144 M170 118 C 172 128, 174 136, 177 144"></path>
+  <path class="ink" d="M136 141 H148 L149 149 H131 C 131 145, 133 142, 136 141 Z"></path>
+  <path class="ink" d="M184 141 H172 L171 149 H189 C 189 145, 187 142, 184 141 Z"></path>
+  <circle class="body" style="--lotty-color: var(--color-4)" cx="160" cy="88" r="32"></circle>
+  <circle class="ink" cx="150" cy="82" r="3"></circle>
+  <circle class="ink" cx="168" cy="82" r="3"></circle>
+  <path class="ink" d="M141 62 C 138 42, 144 34, 151 38 C 156 41, 164 41, 169 38 C 176 34, 182 42, 179 62 Z"></path>
+  <path class="mark" stroke-width="2.6" d="M142 55 H178"></path>
+  <path class="ink" d="M118 56 C 130 68, 190 68, 202 56 C 196 66, 186 70, 160 70 C 134 70, 124 66, 118 56 Z"></path>
+  <!-- One hand up, twirling a lasso; the other on its hip. -->
+  <path class="line" stroke-width="3" d="M130 94 C 118 88, 112 74, 112 60"></path>
+  <path class="line" stroke-width="2.4" d="M112 60 C 104 44, 88 30, 70 28 C 50 26, 42 38, 56 46 C 72 54, 100 48, 112 60"></path>
+  <circle class="ink" cx="112" cy="60" r="4.4"></circle>
+  <path class="line" stroke-width="3" d="M190 92 C 204 98, 204 112, 190 114"></path>
+  <circle class="ink" cx="190" cy="114" r="4.4"></circle>
+  <!-- Curtains drawn back to either side. -->
+  <path class="prop" d="M4 2 H44 C 36 40, 30 90, 42 140 C 44 150, 36 158, 26 156 C 14 154, 8 150, 4 150 Z"></path>
+  <path class="prop" d="M316 2 H276 C 284 40, 290 90, 278 140 C 276 150, 284 158, 294 156 C 306 154, 312 150, 316 150 Z"></path>
+  <path class="line" stroke-width="2" d="M16 4 C 14 50, 16 110, 22 152 M30 4 C 26 50, 26 100, 32 146"></path>
+  <path class="line" stroke-width="2" d="M304 4 C 306 50, 304 110, 298 152 M290 4 C 294 50, 294 100, 288 146"></path>
+  <path class="line" stroke-width="2.4" d="M2 2 H318"></path>
+  <!-- The audience, from behind, in silhouette. -->
+  <circle class="ink" cx="62" cy="214" r="30"></circle>
+  <path class="line" stroke-width="3.4" d="M40 196 C 30 184, 30 168, 38 156"></path>
+  <circle class="ink" cx="38" cy="156" r="5"></circle>
+  <circle class="ink" cx="128" cy="222" r="34"></circle>
+  <circle class="ink" cx="196" cy="216" r="26"></circle>
+  <path class="line" stroke-width="3.4" d="M218 204 C 228 196, 232 186, 232 176"></path>
+  <circle class="ink" cx="232" cy="176" r="5"></circle>
+  <path class="prop" d="M220 160 H244 L240 182 H224 Z"></path>
+  <path class="prop" d="M221 160 C 219 152, 227 150, 229 154 C 231 148, 239 148, 239 154 C 243 150, 249 156, 243 160 Z"></path>
+  <circle class="ink" cx="264" cy="220" r="32"></circle>
+  <!-- The backs of the seats they sit in, in front of them. -->
+  <path class="furniture" d="M-34 240 V214 C -34 207, -30 204, -22 204 H14 C 22 204, 26 207, 26 214 V240 Z"></path>
+  <path class="furniture" d="M32 240 V214 C 32 207, 36 204, 44 204 H80 C 88 204, 92 207, 92 214 V240 Z"></path>
+  <path class="furniture" d="M98 240 V214 C 98 207, 102 204, 110 204 H146 C 154 204, 158 207, 158 214 V240 Z"></path>
+  <path class="furniture" d="M166 240 V214 C 166 207, 170 204, 178 204 H214 C 222 204, 226 207, 226 214 V240 Z"></path>
+  <path class="furniture" d="M232 240 V214 C 232 207, 236 204, 244 204 H280 C 288 204, 292 207, 292 214 V240 Z"></path>
+  <path class="furniture" d="M298 240 V214 C 298 207, 302 204, 310 204 H346 C 354 204, 358 207, 358 214 V240 Z"></path>
+</svg>

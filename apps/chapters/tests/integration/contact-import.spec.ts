@@ -47,7 +47,7 @@ describe("importing Squarespace's contacts", () => {
     expect(user).toMatchObject({
       first_name: "Nia",
       last_name: "Okafor",
-      display_name: "Nia O.",
+      display_name: "",
       email_verified: 0,
       last_login_at: null,
       squarespace_contact_id: null,
@@ -104,7 +104,7 @@ describe("importing Squarespace's contacts", () => {
     });
   });
 
-  it("names a new account by first name and last initial, but never an existing one", async () => {
+  it("gives an account no public name, new or existing", async () => {
     // An existing account's owner may have cleared its public name: it stays clear.
     const cleared = await seedUser(env.DB, "cleared@example.com");
     await setUserProfile(env.DB, cleared.id, { firstName: "Kim", lastName: "", displayName: "" });
@@ -123,8 +123,8 @@ describe("importing Squarespace's contacts", () => {
       last_name: "Park",
       display_name: "",
     });
-    expect(await getUserByEmail(env.DB, "first-only@example.com")).toMatchObject({ display_name: "Cher" });
-    // Nobody is named by an initial alone.
+    // New accounts get none either, for now (db/users.ts createUsersStatement).
+    expect(await getUserByEmail(env.DB, "first-only@example.com")).toMatchObject({ display_name: "" });
     expect(await getUserByEmail(env.DB, "last-only@example.com")).toMatchObject({ display_name: "" });
   });
 

@@ -8,9 +8,10 @@ import type { ImportedContact } from "./contactCsv";
 /**
  * Making the contacts read from Squarespace's export (./contactCsv.ts)
  * national members, as /join makes someone one who is signed out: an account
- * for each address with none, holding the names the contact gives it and a
- * public name made of them ("Dana R.", ../db/users.ts shortPublicName), and a
- * national `member` grant. Previewed first (planContactImport), applied once
+ * for each address with none, holding the names the contact gives it but no
+ * public name (users.display_name, unnamed to other members until its owner
+ * sets one on /account, or becomes a chair; naming them "Dana R." is off for
+ * now, ../db/users.ts createUsersStatement), and a national `member` grant. Previewed first (planContactImport), applied once
  * the global admin has seen what it will do (applyContactImport).
  *
  * Nothing is sent. Nobody is emailed, because a list imported in one go

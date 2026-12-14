@@ -110,8 +110,8 @@ export async function fillUserNames(db: D1Database, userId: string, names: Perso
 
 /**
  * SQL for the public name an account is given from its names when it needs
- * one it hasn't chosen — a chair named on their chapter's pages, a member
- * imported from the mailing list: "Dana R.", the first name and the first
+ * one it hasn't chosen — a chair named on their chapter's pages: "Dana R.",
+ * the first name and the first
  * letter of the last; "Dana" with no last name. Empty with no first name, so
  * nobody is named by an initial alone.
  */
@@ -122,7 +122,7 @@ export function shortPublicName(firstSql: string, lastSql: string): string {
 
 /**
  * An account to make in bulk if its address has none, with the names another
- * record has for it, and the public name shortPublicName makes of them.
+ * record has for it, and no public name.
  */
 export interface NewUser extends PersonName {
   id: string;
@@ -134,13 +134,17 @@ export interface NewUser extends PersonName {
 /**
  * Makes an account for each of `users` whose address has none and isn't
  * blocked, in one statement. An address that has one is left exactly as it
- * is: its owner may have cleared the public name this would give it.
+ * is.
  */
 export function createUsersStatement(db: D1Database, users: readonly NewUser[]): D1PreparedStatement {
+  // Off for now: the accounts are made with no public name. To name them
+  // "Dana R." again, select this in place of the empty display_name:
+  //   ${shortPublicName("first_name", "last_name")}
+  // and give an existing account none still (its owner may have cleared it).
   return db
     .prepare(
       `INSERT INTO users (id, email, first_name, last_name, display_name)
-       SELECT id, email, first_name, last_name, ${shortPublicName("first_name", "last_name")}
+       SELECT id, email, first_name, last_name, ''
        FROM (SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.email') AS email,
                     json_extract(value, '$.emailKey') AS block_key,
                     json_extract(value, '$.firstName') AS first_name, json_extract(value, '$.lastName') AS last_name

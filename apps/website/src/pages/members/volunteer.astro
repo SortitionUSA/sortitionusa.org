@@ -1,0 +1,158 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import Base from "../../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { displayNameOf } from "@sortitionusa/accounts/accounts/profile";
+import { listTeamPeople, listTeamRoles, listTeams } from "@sortitionusa/accounts/db/teams";
+import { refuseUnless } from "../../lib/signedIn";
+
+export const prerender = false;
+
+// Members' teams: what each is for, its roles and who holds them, and a way to volunteer for each.
+// Someone signed in who isn't a member yet is sent to /members, which says how to join.
+const refused = refuseUnless(Astro, () => true);
+if (refused) return refused;
+if (!isNationalMember(Astro.locals.roles)) return Astro.redirect("/members");
+const me = Astro.locals.user!.id;
+
+const results = [
+  Astro.getActionResult(actions.members.volunteer),
+  Astro.getActionResult(actions.members.offerRole),
+];
+const backTo = Astro.url.searchParams.get("team");
+if (results.some((result) => result && !result.error)) {
+  return Astro.redirect(
+    backTo ? `/members/volunteer#team-${encodeURIComponent(backTo)}` : "/members/volunteer",
+    303,
+  );
+}
+const actionError = results.find((result) => result?.error)?.error;
+
+const [teams, roles, { holdings, volunteers }] = await Promise.all([
+  listTeams(env.DB),
+  listTeamRoles(env.DB),
+  listTeamPeople(env.DB),
+]);
+
+/**
+ * The names of the people holding a role, as members may see them: each named member who lets
+ * themselves be shown (users.show_on_about, as a chapter's roster does), and how many others.
+ */
+function namesOf(
+  people: { user_id: string; display_name: string; person_name: string | null; show_on_about: 0 | 1 }[],
+) {
+  const shown = people
+    .filter((person) => person.user_id === me || person.show_on_about === 1)
+    .map((person) => (person.user_id === me ? "you" : displayNameOf(person)))
+    .filter((name): name is string => Boolean(name));
+  const others = people.length - shown.length;
+  return [...shown, ...(others ? [`${others} ${others === 1 ? "other" : "others"}`] : [])].join(", ");
+}
+
+const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIComponent(teamId)}`;
+---
+
+<Base title="Volunteer | Sortition USA" bands>
+  <Band>
+    <Heading level={1}>Volunteer</Heading>
+    <p>
+      Sortition USA's teams are where members do the work of the movement. Volunteer for a team to join it, or
+      offer to take one of its roles, and the team's organizers will be in touch.
+    </p>
+    {actionError && <FormError>{actionError.message}</FormError>}
+  </Band>
+
+  {
+    teams.map((team) => {
+      const teamRoles = roles.filter((role) => role.team_id === team.id);
+      const teamVolunteers = volunteers.filter((v) => v.team_id === team.id);
+      const volunteering = teamVolunteers.some((v) => v.user_id === me);
+      return (
+        <Band id={`team-${team.id}`}>
+          <Heading level={2}>{team.name}</Heading>
+          {team.description && <p>{team.description}</p>}
+          <ul class="roles">
+            {teamRoles.map((role) => {
+              const all = holdings.filter((h) => h.role_id === role.id);
+              const holders = all.filter((h) => h.assigned_at);
+              const mine = all.find((h) => h.user_id === me);
+              const open = role.max_holders === null || holders.length < role.max_holders;
+              return (
+                <li>
+                  <span class="role-name">{role.name}</span>
+                  <span class="holders">{holders.length ? namesOf(holders) : open ? "Open" : ""}</span>
+                  <form method="POST" action={forTeam(actions.members.offerRole, team.id)}>
+                    <input type="hidden" name="roleId" value={role.id} />
+                    {mine ? (
+                      <>
+                        {!mine.assigned_at && <span class="pending">You offered.</span>}
+                        <Button type="submit" variant="link">
+                          {mine.assigned_at ? "Step down" : "Withdraw"}
+                        </Button>
+                      </>
+                    ) : (
+                      open && (
+                        <>
+                          <input type="hidden" name="offering" value="true" />
+                          <Button type="submit" variant="link">
+                            Volunteer
+                          </Button>
+                        </>
+                      )
+                    )}
+                  </form>
+                </li>
+              );
+            })}
+            <li>
+              <span class="role-name">Volunteers</span>
+              <span class="holders">{teamVolunteers.length ? namesOf(teamVolunteers) : "None yet"}</span>
+              <form method="POST" action={forTeam(actions.members.volunteer, team.id)}>
+                <input type="hidden" name="team" value={team.id} />
+                {!volunteering && <input type="hidden" name="volunteering" value="true" />}
+                <Button type="submit" variant={volunteering ? "link" : "secondary"}>
+                  {volunteering ? "Stop volunteering" : "Join as a volunteer"}
+                </Button>
+              </form>
+            </li>
+          </ul>
+        </Band>
+      );
+    })
+  }
+</Base>
+
+<style>
+  .roles {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    gap: var(--space-2) var(--space-4);
+    align-items: baseline;
+    padding: 0;
+    list-style: none;
+  }
+  .roles li {
+    display: contents;
+  }
+
+  .role-name {
+    font-weight: var(--heading-weight);
+  }
+
+  .holders,
+  .pending {
+    color: var(--color-text-muted);
+  }
+
+  .roles form {
+    display: flex;
+    align-items: baseline;
+    justify-content: end;
+    gap: var(--space-2);
+  }
+</style>

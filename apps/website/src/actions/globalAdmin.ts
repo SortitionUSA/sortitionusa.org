@@ -1,7 +1,12 @@
 import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineGlobalAction, logoutScope, noticeScope } from "./_shared";
-import { endSessionsLater, revokeRoleEndingSessions } from "@sortitionusa/accounts/oidc/backchannelLogout";
+import {
+  endSessionsLater,
+  removeFromChapterEndingSessions,
+  revokeRoleEndingSessions,
+  setPositionEndingSessions,
+} from "@sortitionusa/accounts/oidc/backchannelLogout";
 import {
   createChapter,
   getChapterBySlugAnyStatus,
@@ -10,7 +15,7 @@ import {
 } from "@sortitionusa/accounts/db/chapters";
 import { applyChapterImport } from "@sortitionusa/accounts/chapters/chapterImport";
 import { MAX_IMPORT_BYTES, parseChapterCsv } from "@sortitionusa/accounts/chapters/csvImport";
-import { grantRole } from "@sortitionusa/accounts/db/roles";
+import { CHAPTER_POSITIONS, grantRole, listRolesOf } from "@sortitionusa/accounts/db/roles";
 import { revokeMembership as revokeNationalMembership } from "@sortitionusa/accounts/accounts/revoke";
 import { liftBlock } from "@sortitionusa/accounts/db/revocations";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
@@ -24,9 +29,25 @@ import {
   MAX_LOCALITY_LENGTH,
   stateTimezone,
 } from "@sortitionusa/accounts/chapters/states";
-import { tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
+import { tellChapterAdminsLater, tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
 import { ACCOUNTS_SUBDOMAIN } from "../lib/chapters";
-import { MAX_TEAM_DESCRIPTION_LENGTH, setTeamDescription } from "@sortitionusa/accounts/db/teams";
+import {
+  addTeamRole as createTeamRole,
+  assignTeamRole,
+  createTeam,
+  listTeamPeople,
+  listTeamRoles,
+  MAX_TEAM_DESCRIPTION_LENGTH,
+  MAX_TEAM_NAME_LENGTH,
+  MAX_TEAM_ROLE_HOLDERS,
+  MAX_TEAM_ROLE_NAME_LENGTH,
+  removeTeamRole as deleteTeamRole,
+  removeTeamRoleHolding,
+  setUserTeams,
+  teamRoleTag,
+  updateTeam,
+  updateTeamRole,
+} from "@sortitionusa/accounts/db/teams";
 
 const ROLE_ENUM = z.enum(["admin", "editor", "member"]);
 
@@ -205,20 +226,258 @@ export const unblockAddress = defineGlobalAction("global.members.unblock", {
   },
 });
 
-/** What a volunteer team is for, as members see it on /account, from /admin/teams. */
-export const describeTeam = defineGlobalAction("global.teams.describe", {
+// -- Teams, from /admin/teams ------------------------------------------------
+
+const TEAM_NAME = z.string().trim().min(1, "A team needs a name.").max(MAX_TEAM_NAME_LENGTH);
+// Blank arrives as null, and clearing a description has to be allowed.
+const TEAM_DESCRIPTION = z
+  .string()
+  .max(MAX_TEAM_DESCRIPTION_LENGTH)
+  .nullish()
+  .transform((v) => (v ?? "").trim());
+const ROLE_NAME = z.string().trim().min(1, "A role needs a name.").max(MAX_TEAM_ROLE_NAME_LENGTH);
+// Blank is no limit.
+const MAX_HOLDERS = z
+  .union([z.literal(""), z.coerce.number().int().min(1).max(MAX_TEAM_ROLE_HOLDERS)])
+  .nullish()
+  .transform((v) => (typeof v === "number" ? v : null));
+
+export const addTeam = defineGlobalAction("global.teams.edit", {
+  input: z.object({ name: TEAM_NAME, description: TEAM_DESCRIPTION }),
+  handler: async (input, context) => {
+    const teamId = await createTeam(db(context), input);
+    return { success: true as const, teamId };
+  },
+});
+
+/** A team's name and what it is for, as members read it on /members/volunteer and /account. */
+export const editTeam = defineGlobalAction("global.teams.edit", {
+  input: z.object({ team: z.string(), name: TEAM_NAME, description: TEAM_DESCRIPTION }),
+  handler: async (input, context) => {
+    if (!(await updateTeam(db(context), input.team, input))) {
+      throw new ActionError({ code: "NOT_FOUND", message: "That team no longer exists." });
+    }
+    return { success: true as const, teamId: input.team };
+  },
+});
+
+export const addTeamRole = defineGlobalAction("global.teams.edit", {
+  input: z.object({ team: z.string(), name: ROLE_NAME, maxHolders: MAX_HOLDERS }),
+  handler: async (input, context) => {
+    await createTeamRole(db(context), input.team, input);
+    return { success: true as const, teamId: input.team };
+  },
+});
+
+export const editTeamRole = defineGlobalAction("global.teams.edit", {
+  // A lead's name isn't sent, and isn't changed.
   input: z.object({
     team: z.string(),
-    // Blank arrives as null, and clearing a description has to be allowed.
-    description: z
-      .string()
-      .max(MAX_TEAM_DESCRIPTION_LENGTH)
-      .nullish()
-      .transform((v) => (v ?? "").trim()),
+    roleId: z.string(),
+    name: ROLE_NAME.nullish(),
+    maxHolders: MAX_HOLDERS,
   }),
   handler: async (input, context) => {
-    if (!(await setTeamDescription(db(context), input.team, input.description))) {
-      throw new ActionError({ code: "NOT_FOUND", message: "That team no longer exists." });
+    await updateTeamRole(db(context), input.roleId, { name: input.name ?? "", maxHolders: input.maxHolders });
+    return { success: true as const, teamId: input.team };
+  },
+});
+
+export const removeTeamRole = defineGlobalAction("global.teams.edit", {
+  input: z.object({ team: z.string(), roleId: z.string() }),
+  handler: async (input, context) => {
+    if (!(await deleteTeamRole(db(context), input.roleId))) {
+      throw new ActionError({ code: "NOT_FOUND", message: "That role no longer exists." });
+    }
+    return { success: true as const, teamId: input.team };
+  },
+});
+
+/** Gives someone a team role they offered to take, or takes it away or declines the offer. */
+export const decideTeamRole = defineGlobalAction("global.teams.roles.assign", {
+  input: z.object({
+    team: z.string(),
+    userId: z.string(),
+    roleId: z.string(),
+    decision: z.enum(["assign", "remove"]),
+  }),
+  handler: async (input, context) => {
+    const database = db(context);
+    if (input.decision === "remove") {
+      await removeTeamRoleHolding(database, input.userId, input.roleId);
+    } else if (
+      !(await assignTeamRole(database, {
+        userId: input.userId,
+        roleId: input.roleId,
+        assignedBy: context.locals.user!.id,
+      }))
+    ) {
+      throw new ActionError({
+        code: "CONFLICT",
+        message: "As many people hold that role as it allows. Unassign someone, or raise its limit.",
+      });
+    }
+    return { success: true as const, teamId: input.team };
+  },
+});
+
+// -- One person's roles, from /admin/people ------------------------------------
+
+/**
+ * Saves one member's teams from the people page: the teams they volunteer for, and the team roles
+ * they hold, each ticked one given them and each unticked one taken away. An offer left unticked
+ * stays an offer, for the teams page to decide. A role already as full as its limit allows is
+ * skipped and named, and the rest is saved.
+ */
+export const setMemberTeams = defineGlobalAction("global.teams.roles.assign", {
+  input: z.object({
+    userId: z.string(),
+    volunteer: z.array(z.string()).optional().default([]),
+    role: z.array(z.string()).optional().default([]),
+  }),
+  handler: async (input, context) => {
+    const database = db(context);
+    const [{ holdings }, roles] = await Promise.all([
+      listTeamPeople(database, { userIds: [input.userId] }),
+      listTeamRoles(database),
+    ]);
+    const held = new Set(holdings.filter((h) => h.assigned_at).map((h) => h.role_id));
+    const wanted = new Set(input.role);
+    await setUserTeams(database, input.userId, input.volunteer);
+    await Promise.all(
+      [...held]
+        .filter((roleId) => !wanted.has(roleId))
+        .map((roleId) => removeTeamRoleHolding(database, input.userId, roleId)),
+    );
+    const full: string[] = [];
+    for (const roleId of wanted) {
+      if (held.has(roleId)) continue;
+      const given = await assignTeamRole(database, {
+        userId: input.userId,
+        roleId,
+        assignedBy: context.locals.user!.id,
+      });
+      const role = roles.find((r) => r.id === roleId);
+      if (!given && role) full.push(teamRoleTag(role.team_id, role.name));
+    }
+    if (full.length) {
+      throw new ActionError({
+        code: "CONFLICT",
+        message: `Saved, except ${full.join(", ")}: as many people hold ${full.length === 1 ? "it" : "each"} as it allows.`,
+      });
+    }
+    return { success: true as const };
+  },
+});
+
+/** Where a member stands in a chapter, or `none` to take them out of it. */
+const CHAPTER_CHOICE = z.enum([...CHAPTER_POSITIONS, "none"]);
+
+/**
+ * Saves one member's chapters from the people page: their position in each chapter they're in,
+ * as chapters' own members page sets it, or none to take them out; and a chapter to add them to.
+ * Chairs given up go before any taken, so swapping chapters' seats in one save finds them free.
+ */
+export const setMemberChapters = defineGlobalAction(
+  ["global.chapters.roles.grant", "global.chapters.roles.revoke", "chapter.cochairs.assign"],
+  {
+    input: z.object({
+      userId: z.string(),
+      chapterId: z.array(z.string()).optional().default([]),
+      position: z.array(CHAPTER_CHOICE).optional().default([]),
+      addChapterId: z
+        .string()
+        .nullish()
+        .transform((v) => v || null),
+      addPosition: z.enum(CHAPTER_POSITIONS).nullish(),
+    }),
+    handler: async (input, context) => {
+      if (input.chapterId.length !== input.position.length) {
+        throw new ActionError({ code: "BAD_REQUEST", message: "Reload the page and try again." });
+      }
+      const database = db(context);
+      const by = context.locals.user!;
+      const scope = logoutScope(context);
+      const { positions } = await listRolesOf(database, [input.userId]);
+      const now = new Map(positions.map((held) => [held.chapter_id, held]));
+      const changes = input.chapterId
+        .map((chapterId, i) => ({ chapterId, choice: input.position[i]!, was: now.get(chapterId) }))
+        .filter((change) => change.was && change.was.position !== change.choice)
+        .sort((a, b) => Number(a.choice === "chair") - Number(b.choice === "chair"));
+
+      for (const { chapterId, choice, was } of changes) {
+        if (choice === "none") {
+          await removeFromChapterEndingSessions(scope, input.userId, chapterId);
+          continue;
+        }
+        const set = await setPositionEndingSessions(scope, {
+          userId: input.userId,
+          chapterId,
+          position: choice,
+          grantedBy: by.id,
+        });
+        if (!set) throw new ActionError({ code: "CONFLICT", message: chairsFull(was!.chapter_name) });
+        if (set.raised && choice !== "member") {
+          tellChapterAdminsLater(noticeScope(context), {
+            chapterId,
+            memberId: input.userId,
+            change: { kind: "promoted", by, role: choice },
+          });
+        }
+      }
+
+      if (input.addChapterId && input.addPosition) {
+        if (now.has(input.addChapterId)) {
+          throw new ActionError({ code: "CONFLICT", message: "They're in that chapter already." });
+        }
+        const role = input.addPosition === "chair" ? "admin" : input.addPosition;
+        const { chapterGrant } = await grantRole(database, input.userId, input.addChapterId, role, by.id);
+        tellOfGrantLater(noticeScope(context), {
+          chapterId: input.addChapterId,
+          memberId: input.userId,
+          by,
+          role,
+          written: chapterGrant,
+        });
+        if (input.addPosition === "chair") {
+          const set = await setPositionEndingSessions(scope, {
+            userId: input.userId,
+            chapterId: input.addChapterId,
+            position: "chair",
+            grantedBy: by.id,
+          });
+          if (!set) {
+            throw new ActionError({
+              code: "CONFLICT",
+              message: "That chapter has two chairs already, so they were added as an admin.",
+            });
+          }
+        }
+      }
+      return { success: true as const };
+    },
+  },
+);
+
+function chairsFull(chapterName: string): string {
+  return `${chapterName} has two chairs already. Change one's role first.`;
+}
+
+/** Makes a member a global admin, or stops them being one, from the people page. */
+export const setGlobalAdmin = defineGlobalAction(["global.admins.grant", "global.admins.revoke"], {
+  input: z.object({ userId: z.string(), admin: z.coerce.boolean().optional().default(false) }),
+  handler: async (input, context) => {
+    const by = context.locals.user!;
+    if (input.admin) {
+      await grantRole(db(context), input.userId, null, "admin", by.id);
+    } else {
+      if (input.userId === by.id) {
+        throw new ActionError({
+          code: "FORBIDDEN",
+          message: "You can't revoke your own global admin. Another global admin can.",
+        });
+      }
+      await revokeRoleEndingSessions(logoutScope(context), input.userId, null, "admin");
     }
     return { success: true as const };
   },

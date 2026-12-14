@@ -6,13 +6,14 @@ import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
 /**
  * The global admin's pages: the site's own page, header and footer, with the admin's sections in a
  * sidebar beside the page that stays in view as it scrolls. Someone reaches it from their account
- * menu, which lists it for a global admin.
+ * menu, which lists it for a global admin. A page of many columns takes the window's width, `full`.
  */
 interface Props {
   title: string;
+  full?: boolean;
 }
 
-const { title } = Astro.props;
+const { title, full } = Astro.props;
 
 const sections = [
   { href: "/admin/people", label: "People" },
@@ -23,7 +24,7 @@ const sections = [
 ];
 ---
 
-<Base title={`${title} · Admin · Sortition USA`}>
+<Base title={`${title} · Admin · Sortition USA`} full={full}>
   <div class="wide admin">
     <aside class="admin-sidebar">
       <Link href="/admin" class="admin-title"><span>Admin</span></Link>

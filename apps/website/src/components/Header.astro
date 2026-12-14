@@ -9,7 +9,7 @@ import { nationalAccountUrl, nationalLoginUrl, nationalLogoutUrl, signInStatusUr
 const items = websiteMenu({
   wiki: import.meta.env.WIKI_ORIGIN ? `${import.meta.env.WIKI_ORIGIN}/` : undefined,
   login: nationalLoginUrl(),
-  volunteer: `${nationalAccountUrl()}#volunteer`,
+  volunteer: "/members/volunteer",
 });
 ---
 

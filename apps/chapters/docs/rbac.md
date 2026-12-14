@@ -26,7 +26,7 @@ Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.import`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
 `global.members.view`, `global.members.emails.view`, `global.members.revoke`,
-`global.members.unblock`, `global.teams.describe`, `global.wiki.edit`,
+`global.members.unblock`, `global.teams.edit`, `global.teams.roles.assign`, `global.wiki.edit`,
 `global.wiki.administer` — **and every chapter capability**, written out in
 `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant is
 scoped to no chapter, which is what makes it global: `can` answers a

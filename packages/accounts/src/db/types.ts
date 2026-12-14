@@ -239,9 +239,19 @@ export interface SsoHandoffTokenRow {
   browser_nonce: string | null;
 }
 
-/** A national volunteer team (migration 0032): its name is fixed, its description the global admin's. */
+/** A national volunteer team (migration 0032), the global admin's to add, name and describe. */
 export interface TeamRow {
   id: string;
   name: string;
   description: string;
+}
+
+/** A role on a team (migration 0040): its lead, or one of its own. Volunteering isn't one. */
+export interface TeamRoleRow {
+  id: string;
+  team_id: string;
+  name: string;
+  /** How many may hold it at once; null is no limit. */
+  max_holders: number | null;
+  is_lead: 0 | 1;
 }

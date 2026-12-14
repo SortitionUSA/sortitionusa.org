@@ -152,12 +152,20 @@ administer gains a member, a request or a role
 the mailing list (`packages/accounts/src/squarespace/contacts.ts`), or NULL
 until it is known.
 
-### `teams` and `user_teams`
+### `teams`, `user_teams`, `team_roles` and `user_team_roles`
 
-The national volunteer teams (migration 0032 names them; the global admin
-writes each `description` on the main website's `/admin/teams`), and who has
-offered to help on which, from "Volunteer" on `/account`, replaced as a whole
-on each save (`setUserTeams`).
+The national volunteer teams, which the global admin adds, names and describes
+on the main website's `/admin/teams`. `user_teams` is who volunteers for which,
+the role every team has and anyone may take: from "Volunteer" on `/account`,
+replaced as a whole on each save (`setUserTeams`), or a team at a time from the
+website's `/members/volunteer` and `/admin/people`.
+
+`team_roles` are each team's other roles: its lead, which migration 0040's
+trigger gives every team, and any the global admin adds, each with how many may
+hold it (`max_holders`, NULL for no limit). `user_team_roles` is who holds
+which: a member's offer from `/members/volunteer` until a global admin assigns
+it (`assigned_at`), and only assignments count toward the limit, which the
+assigning statement holds (`assignTeamRole`).
 
 ### `member_surveys`
 

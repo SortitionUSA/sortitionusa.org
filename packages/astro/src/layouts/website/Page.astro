@@ -5,7 +5,8 @@
  * the `header` and `footer` slots, each meeting the page on a wave. A direct
  * child with class="wide" takes the full page width instead of the text column.
  * With `bands`, the page is ./Band.astro sections instead, running edge to edge
- * from wave to wave.
+ * from wave to wave. With `full`, the page's content runs the window's width rather than the
+ * page's, for a table with many columns, like the global admin's people.
  *
  * The footer sits at the bottom of the window on a short page rather than
  * halfway up it.
@@ -15,15 +16,16 @@ import type { DocumentProps } from "../document";
 
 interface Props extends DocumentProps {
   bands?: boolean;
+  full?: boolean;
 }
 
-const { bands = false, ...document } = Astro.props;
+const { bands = false, full = false, ...document } = Astro.props;
 ---
 
 <Document {...document}>
   <slot name="head" slot="head" />
   <slot name="dev" slot="dev" />
-  <div class:list={["page", { bands }]}>
+  <div class:list={["page", { bands, full }]}>
     <svg class="wave-shapes" aria-hidden="true" focusable="false">
       <clipPath id="wave-above" clipPathUnits="objectBoundingBox">
         <path d="M0,0 H1 V0.24 C0.6667,1 0.3333,0.04 0,0.72 Z"></path>
@@ -107,6 +109,10 @@ const { bands = false, ...document } = Astro.props;
   }
   .page-main :global(p) {
     max-width: var(--width-text);
+  }
+
+  .full .page-main {
+    max-width: none;
   }
 
   .bands .page-main {

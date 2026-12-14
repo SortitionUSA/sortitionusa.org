@@ -314,12 +314,15 @@ function memberFilters(filters: MemberFilters): { sql: string; binds: string[] }
     clauses.push(`EXISTS (SELECT 1 FROM user_roles held WHERE held.user_id = users.id${inChapter})`);
     binds.push(filters.chapterId);
   }
+  // On a team is volunteering for it or holding one of its roles; an offer isn't either yet.
   if (filters.teamId) {
     clauses.push(
-      `EXISTS (SELECT 1 FROM user_teams volunteered
-               WHERE volunteered.user_id = users.id AND volunteered.team_id = ?)`,
+      `(EXISTS (SELECT 1 FROM user_teams volunteered
+                WHERE volunteered.user_id = users.id AND volunteered.team_id = ?)
+        OR EXISTS (SELECT 1 FROM user_team_roles held JOIN team_roles ON team_roles.id = held.role_id
+                   WHERE held.user_id = users.id AND team_roles.team_id = ? AND held.assigned_at IS NOT NULL))`,
     );
-    binds.push(filters.teamId);
+    binds.push(filters.teamId, filters.teamId);
   }
   return { sql: clauses.map((clause) => `AND ${clause}`).join(" "), binds };
 }
@@ -485,6 +488,53 @@ export async function getChapterPositions(
     .bind(chapterId, ...userIds)
     .all<{ user_id: string; position: number }>();
   return new Map(results.map((row) => [row.user_id, CHAPTER_POSITIONS[row.position]!]));
+}
+
+/** Where someone stands in one chapter, for the global admin's people page. */
+export interface HeldPosition {
+  user_id: string;
+  chapter_id: string;
+  chapter_slug: string;
+  chapter_name: string;
+  position: ChapterPosition;
+}
+
+/**
+ * The roles each of `userIds` holds, as the global admin's people page lists them: their position
+ * in each chapter they're in, by chapter subdomain, and which of them are global admins.
+ */
+export async function listRolesOf(
+  db: D1Database,
+  userIds: readonly string[],
+): Promise<{ positions: HeldPosition[]; globalAdmins: Set<string> }> {
+  if (userIds.length === 0) return { positions: [], globalAdmins: new Set() };
+  const ids = userIds.map(() => "?").join(", ");
+  const [positions, admins] = await db.batch([
+    db
+      .prepare(
+        `SELECT users.id AS user_id, chapters.id AS chapter_id, chapters.slug AS chapter_slug,
+                chapters.display_name AS chapter_name, ${POSITION} AS position
+         FROM user_roles
+         JOIN users ON users.id = user_roles.user_id
+         JOIN chapters ON chapters.id = user_roles.chapter_id
+         WHERE users.id IN (${ids})
+         GROUP BY users.id, chapters.id
+         ORDER BY chapters.slug`,
+      )
+      .bind(...userIds),
+    db
+      .prepare(
+        `SELECT user_id FROM user_roles
+         WHERE chapter_id IS NULL AND role = 'admin' AND user_id IN (${ids})`,
+      )
+      .bind(...userIds),
+  ]);
+  return {
+    positions: (positions!.results as (Omit<HeldPosition, "position"> & { position: number })[]).map(
+      (row) => ({ ...row, position: CHAPTER_POSITIONS[row.position]! }),
+    ),
+    globalAdmins: new Set((admins!.results as { user_id: string }[]).map((row) => row.user_id)),
+  };
 }
 
 /**

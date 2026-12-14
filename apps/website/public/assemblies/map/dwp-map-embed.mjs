@@ -47,13 +47,21 @@ function getJSON(url, cache = 'default', signal = AbortSignal.timeout(30000)) {
 }
 // The legend's labels, and an account of each symbol at the top of About, from the host:
 // {local, standing, venue, regional, national}, each {label, about}, and an optional heading.
-function applyLegend(root, legend) {
+// What each of the legend's symbols means.
+const LEGEND = {
+  local: 'An assembly for a city, town or other municipality. The dot marks where it met.',
+  standing: 'A permanent or regularly recurring body chosen by lottery that has been active recently. Its dot takes the place of a local or venue dot, and its card says what it is doing now.',
+  venue: 'Where an assembly with a wider remit met, when that is known: a regional, national or international assembly, or one held by a university or other institution. It marks the meeting place, not the area the assembly covered.',
+  regional: 'The state, province, county or other region an assembly covered.',
+  national: 'The country a national assembly covered.',
+};
+function applyLegend(root, legend = {}) {
   const about = root.querySelector('.map-about-copy');
   const items = [];
   for (const key of ['local', 'standing', 'venue', 'regional', 'national']) {
-    const entry = legend[key];
+    const entry = {about: LEGEND[key], ...legend[key]};
     const label = root.querySelector(`[data-legend-label="${key}"]`);
-    if (!entry || !label) continue;
+    if (!label) continue;
     if (entry.label) label.textContent = entry.label;
     if (!entry.about) continue;
     const item = document.createElement('li'), symbol = label.previousElementSibling.cloneNode(true);
@@ -68,6 +76,7 @@ function applyLegend(root, legend) {
   const heading = document.createElement('h3'), list = document.createElement('ul');
   heading.textContent = legend.heading || 'The map’s symbols';
   list.className = 'legend-about map-legend';
+  heading.toggleAttribute('data-map-howto', true); list.toggleAttribute('data-map-howto', true);
   list.append(...items);
   about.prepend(heading, list);
 }
@@ -82,12 +91,15 @@ function installInfoTabs(root, labels) {
   // Suggest leaves the page, so it's a link in the tab row rather than a tab.
   suggest.classList.remove('map-utility-control');
   if (labels.suggest) suggest.firstChild.textContent = labels.suggest + ' ';
+  const usage = document.createElement('div');
+  usage.append(howTo, ...aboutBody.querySelectorAll('[data-map-howto]'));
   const entries = [
-    ['howto', labels.howTo || 'How to use', howTo],
+    ['howto', labels.howTo || 'How to use', usage],
     ['about', labels.about || 'About', aboutBody],
   ];
-  const wrap = document.createElement('div'), list = document.createElement('div');
-  wrap.className = 'info-tabs';
+  // The tabs sit in the strip under the map; what they open spans the map and the list below.
+  const wrap = document.createElement('div'), list = document.createElement('div'), panels = document.createElement('div');
+  wrap.className = 'info-tabs'; panels.className = 'info-tabpanels';
   list.setAttribute('role', 'tablist');
   list.setAttribute('aria-label', 'About this map');
   wrap.append(list);
@@ -97,7 +109,7 @@ function installInfoTabs(root, labels) {
     panel.role = 'tabpanel'; panel.id = 'map-tabpanel-' + key; panel.hidden = true;
     panel.setAttribute('aria-labelledby', tab.id); tab.setAttribute('aria-controls', panel.id);
     panel.append(body);
-    list.append(tab); wrap.append(panel);
+    list.append(tab); panels.append(panel);
     return {tab, panel};
   });
   const select = chosen => {
@@ -123,6 +135,7 @@ function installInfoTabs(root, labels) {
   list.append(suggest);
   about.remove();
   actions.replaceChildren(wrap);
+  (root.querySelector('.atlas-layout') || actions).after(panels);
 }
 
 let mounted = false;
@@ -198,14 +211,6 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
       directHistory:!standalone&&!framed,
       parentOrigin:framed && parent && parent.pathname==='/' && !parent.search && !parent.hash ? parent.origin : null,
     }) : null;
-    // An "All" choice in When, ahead of the runtime, which keeps a When the address names only
-    // if it's one of the choices.
-    if (config.whenAll) {
-      const option = document.createElement('option');
-      option.value = 'all';
-      option.textContent = typeof config.whenAll === 'string' ? config.whenAll : 'All';
-      root.querySelector('#event-time option[value="past"]')?.before(option);
-    }
     const {mountRuntime} = await import('./dwp-map-runtime.js');
     const {mountLayout} = await import('./dwp-map-layout.js');
     mountRuntime(root,{
@@ -217,7 +222,6 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
       countPills:config.countPills||false,
       filterChips:config.filterChips===true,
       listHeading:typeof config.listHeading==='string'?config.listHeading:null,
-      whenAll:!!config.whenAll,
       selectedOutline:Number(config.selectedOutline)>0?Number(config.selectedOutline):1,
       snapshot:{records:records.parts,context:boundaries.context,features:boundaries.parts},
       topicOverrides:editorial.topicOverrides,
@@ -228,12 +232,7 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
     });
     mountLayout(root, abort.signal, cleanup);
     root.classList.toggle('dwp-white-rims', config.markerOutlines === 'white');
-    if (config.legend) applyLegend(root, config.legend);
-    // Shorter names for the toolbar's two menus: {power, comparison}.
-    for (const [key, id] of [['power', 'power-label'], ['comparison', 'comparison-label']]) {
-      const label = root.querySelector('#' + id);
-      if (label && typeof config.menuLabels?.[key] === 'string') label.textContent = config.menuLabels[key];
-    }
+    if (config.legend !== false) applyLegend(root, config.legend);
     if (config.infoTabs) installInfoTabs(root, config.infoTabs === true ? {} : config.infoTabs);
     return dispose;
   } catch (error) {

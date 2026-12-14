@@ -1,4 +1,5 @@
-import { EMAIL, parseDelimited } from "../chapters/csvImport";
+import { columnsOf, EMAIL, parseDelimited, rowsPhrase } from "../csv";
+import { formatStoredUtc } from "../time/stored";
 import { cleanNamePart, type PersonName } from "./profile";
 
 /**
@@ -36,11 +37,13 @@ export interface ImportedContact extends PersonName {
 export type ContactCsv =
   { ok: true; contacts: ImportedContact[]; warnings: string[] } | { ok: false; errors: string[] };
 
-/** Squarespace's export of a few thousand contacts is a few megabytes; anything far larger isn't one. */
-export const MAX_CONTACT_IMPORT_BYTES = 10_000_000;
-
-/** The columns read, as Squarespace's header names them. */
-export const CONTACT_COLUMNS = ["Email", "First Name", "Last Name"] as const;
+/**
+ * Squarespace's export runs to about 250 bytes a contact, so this is some
+ * 24,000 of them. The website's actions take bodies twice this
+ * (apps/website's astro.config.mjs), room for the upload and for its
+ * confirmation, which posts the contacts back URL-encoded.
+ */
+export const MAX_CONTACT_IMPORT_BYTES = 6_000_000;
 
 /** The columns whose earliest date dates the membership. */
 export const CONTACT_DATE_COLUMNS = [
@@ -52,10 +55,6 @@ export const CONTACT_DATE_COLUMNS = [
 
 /** Before this, a date is a typo rather than a member. */
 const EARLIEST_YEAR = 2000;
-
-function stored(date: Date): string {
-  return date.toISOString().slice(0, 19).replace("T", " ");
-}
 
 /**
  * The instant a cell's date names, as SQLite stores one, or null for a cell
@@ -76,8 +75,14 @@ export function parseContactDate(cell: string, now: Date = new Date()): string |
   );
   if (iso) {
     date = new Date(`${iso[1]}T${iso[2] ?? "00:00"}${iso[3] ?? "Z"}`);
+    // Date rolls "2024-02-30" into March rather than refusing it; read in UTC, a day past the
+    // month's end comes back as another month's.
+    const [year, month, day] = iso[1]!.split("-").map(Number);
+    const asWritten = new Date(Date.UTC(year!, month! - 1, day!));
+    if (asWritten.getUTCMonth() !== month! - 1 || asWritten.getUTCDate() !== day) return null;
   } else if (us) {
     let hour = Number(us[4] ?? 0);
+    if (hour > (us[7] ? 12 : 23) || Number(us[5] ?? 0) > 59 || Number(us[6] ?? 0) > 59) return null;
     const meridiem = us[7]?.toLowerCase();
     if (meridiem === "pm" && hour < 12) hour += 12;
     if (meridiem === "am" && hour === 12) hour = 0;
@@ -91,31 +96,17 @@ export function parseContactDate(cell: string, now: Date = new Date()): string |
   }
   if (Number.isNaN(date.getTime())) return null;
   if (date.getUTCFullYear() < EARLIEST_YEAR || date > now) return null;
-  return stored(date);
-}
-
-/** "rows 3, 9 and 12", for a list of lines that may run to thousands. */
-export function rowsPhrase(lines: readonly number[]): string {
-  const SHOWN = 10;
-  const shown = lines.slice(0, SHOWN).map(String);
-  const more = lines.length - shown.length;
-  if (lines.length === 1) return `row ${lines[0]}`;
-  if (more > 0) return `rows ${shown.join(", ")} and ${more} more`;
-  return `rows ${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}`;
+  return formatStoredUtc(date);
 }
 
 export function parseContactCsv(text: string, now: Date = new Date()): ContactCsv {
   const [header, ...rows] = parseDelimited(text);
   if (!header) return { ok: false, errors: ["The file is empty."] };
 
-  const columns = new Map(header.map((name, i) => [name.trim().toLowerCase(), i]));
-  if (!columns.has("email")) {
+  const { has, cell } = columnsOf(header);
+  if (!has("Email")) {
     return { ok: false, errors: ["The file needs an Email column, named in its first row."] };
   }
-  const cell = (cells: string[], name: string) => {
-    const i = columns.get(name.toLowerCase());
-    return i === undefined ? "" : (cells[i] ?? "").trim();
-  };
 
   const noAddress: number[] = [];
   const notAnAddress: number[] = [];
@@ -171,9 +162,9 @@ export function parseContactCsv(text: string, now: Date = new Date()): ContactCs
   return { ok: true, contacts, warnings };
 }
 
-/** A field as a CSV writes it: always quoted, its quotes doubled. */
+/** A field as a CSV writes it: quoted, its quotes doubled, only if it holds what a quote protects. */
 function quoted(value: string): string {
-  return `"${value.replace(/"/g, '""')}"`;
+  return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
 /**

@@ -42,7 +42,7 @@ describe("importing Squarespace's contacts", () => {
   it("makes each a member, with an unverified account holding their names, dated by the contact", async () => {
     const result = await importing(contacts("new@example.com,Nia,Okafor,2024-03-15,2023-05-01,555-0100"));
 
-    expect(result).toEqual({ accountsMade: 1, membersMade: 1, datesMoved: 0, blockedLines: [] });
+    expect(result).toEqual({ accountsMade: 1, membersMade: 1, datesMoved: 0, blocked: 0 });
     const user = await getUserByEmail(env.DB, "new@example.com");
     expect(user).toMatchObject({
       first_name: "Nia",
@@ -83,7 +83,7 @@ describe("importing Squarespace's contacts", () => {
     await block("gone@example.com");
     const result = await importing(contacts("gone+news@example.com,,,,,", "kept@example.com,,,,,"));
 
-    expect(result).toEqual({ accountsMade: 1, membersMade: 1, datesMoved: 0, blockedLines: [2] });
+    expect(result).toEqual({ accountsMade: 1, membersMade: 1, datesMoved: 0, blocked: 1 });
     expect(await getUserByEmail(env.DB, "gone+news@example.com")).toBeNull();
   });
 
@@ -125,7 +125,7 @@ describe("importing Squarespace's contacts", () => {
       accountsMade: 0,
       membersMade: 0,
       datesMoved: 0,
-      blockedLines: [],
+      blocked: 0,
     });
   });
 

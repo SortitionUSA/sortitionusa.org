@@ -1,3 +1,4 @@
+import { columnsOf, EMAIL, parseDelimited } from "../csv";
 import { CHAPTER_LEVELS } from "./levels";
 import { cleanNamePart, type PersonName } from "../accounts/profile";
 import {
@@ -93,50 +94,6 @@ export const IMPORT_COLUMNS = [
 ] as const;
 
 /**
- * Rows of fields. Quoted fields may hold the delimiter, newlines and doubled
- * quotes, as spreadsheets write them. Blank lines are dropped.
- */
-export function parseDelimited(text: string): string[][] {
-  const body = text.replace(/^\uFEFF/, "");
-  const firstLine = body.split(/\r?\n/, 1)[0] ?? "";
-  const delimiter = firstLine.includes("\t") ? "\t" : ",";
-
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let quoted = false;
-  for (let i = 0; i < body.length; i++) {
-    const char = body[i]!;
-    if (quoted) {
-      if (char === '"' && body[i + 1] === '"') {
-        field += '"';
-        i++;
-      } else if (char === '"') {
-        quoted = false;
-      } else {
-        field += char;
-      }
-    } else if (char === '"' && field === "") {
-      quoted = true;
-    } else if (char === delimiter) {
-      row.push(field);
-      field = "";
-    } else if (char === "\n" || char === "\r") {
-      if (char === "\r" && body[i + 1] === "\n") i++;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-    } else {
-      field += char;
-    }
-  }
-  row.push(field);
-  rows.push(row);
-  return rows.filter((cells) => cells.some((cell) => cell.trim() !== ""));
-}
-
-/**
  * The level a cell names: by the sheet's leading number ("3 - Leading
  * Chapter"), or by a level's own name. Blank is not assessed.
  */
@@ -157,9 +114,6 @@ export function parseLevel(cell: string): string | null {
   );
   return named?.key ?? null;
 }
-
-/** An address as the imports accept one: something@somewhere.tld, with nothing a list or a name could leave in it. */
-export const EMAIL = /^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/;
 
 /** "Dana Ruiz" as a first and a last name: the last word is the last name. */
 function splitName(name: string): PersonName {
@@ -214,14 +168,10 @@ export function parseChapterCsv(text: string): CsvImport {
   const [header, ...rows] = parseDelimited(text);
   if (!header) return { ok: false, errors: ["The file is empty."] };
 
-  const columns = new Map(header.map((name, i) => [name.trim().toLowerCase(), i]));
-  if (!columns.has("state_code")) {
+  const { has, cell } = columnsOf(header);
+  if (!has("state_code")) {
     return { ok: false, errors: ["The file needs a state_code column, named in its first row."] };
   }
-  const cell = (cells: string[], name: string) => {
-    const i = columns.get(name);
-    return i === undefined ? "" : (cells[i] ?? "").trim();
-  };
 
   const errors: string[] = [];
   const warnings: string[] = [];

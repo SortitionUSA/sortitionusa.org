@@ -2,6 +2,7 @@ import { newId } from "../ids";
 import type { UserRow } from "./types";
 import { emailBlockAddresses, emailBlockKey } from "../accounts/blocks";
 import type { PersonName } from "../accounts/profile";
+import { standingBlockOn } from "./revocations";
 
 /**
  * How every query reading whole accounts reads them: with the linked
@@ -99,12 +100,67 @@ export async function setUserDisplayName(db: D1Database, userId: string, name: s
  */
 export async function fillUserNames(db: D1Database, userId: string, names: PersonName): Promise<void> {
   await db
-    .prepare(
-      `UPDATE users SET first_name = ?, last_name = ?
-       WHERE id = ? AND trim(first_name) = '' AND trim(last_name) = ''`,
-    )
+    .prepare(`UPDATE users SET first_name = ?, last_name = ? WHERE id = ? AND ${NAMELESS}`)
     .bind(names.firstName, names.lastName, userId)
     .run();
+}
+
+/** An account with neither name, which is all fillUserNames and fillUserNamesStatement fill. */
+const NAMELESS = "trim(users.first_name) = '' AND trim(users.last_name) = ''";
+
+/** An account to make in bulk if its address has none, with the names another record has for it. */
+export interface NewUser extends PersonName {
+  id: string;
+  email: string;
+  /** emailBlockKey's: a blocked address is given no account. */
+  emailKey: string;
+}
+
+/** Makes an account for each of `users` whose address has none and isn't blocked, in one statement. */
+export function createUsersStatement(db: D1Database, users: readonly NewUser[]): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO users (id, email, first_name, last_name)
+       SELECT json_extract(value, '$.id'), json_extract(value, '$.email'),
+              json_extract(value, '$.firstName'), json_extract(value, '$.lastName')
+       FROM json_each(?)
+       WHERE NOT ${standingBlockOn("json_extract(value, '$.emailKey')")}
+       ON CONFLICT(email) DO NOTHING`,
+    )
+    .bind(JSON.stringify(users));
+}
+
+/** fillUserNames for many accounts, named by address, in one statement. */
+export function fillUserNamesStatement(
+  db: D1Database,
+  names: readonly (PersonName & { email: string })[],
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE users SET first_name = named.first_name, last_name = named.last_name
+       FROM (SELECT json_extract(value, '$.email') AS email, json_extract(value, '$.firstName') AS first_name,
+                    json_extract(value, '$.lastName') AS last_name
+             FROM json_each(?)) AS named
+       WHERE users.email = named.email AND (named.first_name <> '' OR named.last_name <> '') AND ${NAMELESS}`,
+    )
+    .bind(JSON.stringify(names));
+}
+
+/** Which of `emails` have an account, each with whether it is a national member, read in one query. */
+export async function nationalMembershipOf(
+  db: D1Database,
+  emails: readonly string[],
+): Promise<Map<string, boolean>> {
+  const { results } = await db
+    .prepare(
+      `SELECT users.email AS email,
+              EXISTS (SELECT 1 FROM user_roles
+                      WHERE user_id = users.id AND chapter_id IS NULL AND role = 'member') AS member
+       FROM users WHERE email IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(JSON.stringify(emails))
+    .all<{ email: string; member: number }>();
+  return new Map(results.map((row) => [row.email, row.member === 1]));
 }
 
 /**

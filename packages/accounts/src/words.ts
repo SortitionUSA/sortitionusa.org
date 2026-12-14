@@ -34,3 +34,8 @@ export function numberInWords(n: number): string {
   const tens = TENS[Math.floor(n / 10)]!;
   return n % 10 === 0 ? tens : `${tens}-${ONES[n % 10]}`;
 }
+
+/** "one new member", "12 new members", "1,204 new members": a count and its noun, as copy says them. */
+export function counted(n: number, one: string, many: string): string {
+  return `${n < 100 ? numberInWords(n) : n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+}

@@ -116,19 +116,20 @@ export const addChapter = defineGlobalAction("global.chapters.create", {
   },
 });
 
+/** An uploaded file's text, refused for no file, or for one larger than `max` with `tooLarge`. */
+async function uploadedText(file: File, max: number, tooLarge: string): Promise<string> {
+  if (file.size === 0)
+    throw new ActionError({ code: "BAD_REQUEST", message: "Choose a CSV file to upload." });
+  if (file.size > max) throw new ActionError({ code: "BAD_REQUEST", message: tooLarge });
+  return file.text();
+}
+
 export const importChapters = defineGlobalAction("global.chapters.import", {
   input: z.object({ file: z.instanceof(File) }),
   handler: async (input, context) => {
-    if (input.file.size === 0) {
-      throw new ActionError({ code: "BAD_REQUEST", message: "Choose a CSV file to upload." });
-    }
-    if (input.file.size > MAX_IMPORT_BYTES) {
-      throw new ActionError({
-        code: "BAD_REQUEST",
-        message: "That file is too large to be the chapter sheet.",
-      });
-    }
-    const parsed = parseChapterCsv(await input.file.text());
+    const parsed = parseChapterCsv(
+      await uploadedText(input.file, MAX_IMPORT_BYTES, "That file is too large to be the chapter sheet."),
+    );
     if (!parsed.ok) {
       throw new ActionError({ code: "BAD_REQUEST", message: parsed.errors.join(" ") });
     }
@@ -149,13 +150,12 @@ export const importChapters = defineGlobalAction("global.chapters.import", {
   },
 });
 
+const CONTACTS_TOO_LARGE = "That file is too large to be a contacts export.";
+
 /** The contacts a file or a confirmation holds, read by parseContactCsv's rules, or why not. */
 function readContacts(text: string): { contacts: ImportedContact[]; warnings: string[] } {
   if (text.length > MAX_CONTACT_IMPORT_BYTES) {
-    throw new ActionError({
-      code: "BAD_REQUEST",
-      message: "That file is too large to be a contacts export.",
-    });
+    throw new ActionError({ code: "BAD_REQUEST", message: CONTACTS_TOO_LARGE });
   }
   const parsed = parseContactCsv(text);
   if (!parsed.ok) throw new ActionError({ code: "BAD_REQUEST", message: parsed.errors.join(" ") });
@@ -171,16 +171,9 @@ function readContacts(text: string): { contacts: ImportedContact[]; warnings: st
 export const previewContacts = defineGlobalAction("global.members.import", {
   input: z.object({ file: z.instanceof(File) }),
   handler: async (input, context) => {
-    if (input.file.size === 0) {
-      throw new ActionError({ code: "BAD_REQUEST", message: "Choose a CSV file to upload." });
-    }
-    if (input.file.size > MAX_CONTACT_IMPORT_BYTES) {
-      throw new ActionError({
-        code: "BAD_REQUEST",
-        message: "That file is too large to be a contacts export.",
-      });
-    }
-    const { contacts, warnings } = readContacts(await input.file.text());
+    const { contacts, warnings } = readContacts(
+      await uploadedText(input.file, MAX_CONTACT_IMPORT_BYTES, CONTACTS_TOO_LARGE),
+    );
     const plan = await planContactImport(db(context), contacts);
     return { success: true as const, plan, warnings, contacts: contactsAsCsv(contacts) };
   },

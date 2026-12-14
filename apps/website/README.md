@@ -216,8 +216,8 @@ link is printed to the dev server's console instead.
 
 A global admin can make the whole mailing list members at once: `/admin/people`
 takes Squarespace's contacts export, previews what it will do, and on
-confirming makes each contact a national member as a signed-out sign-up is,
-without mailing anyone (packages/accounts' `accounts/contactImport.ts`;
+confirming makes each contact a national member, as a signed-out sign-up is,
+but without mailing anyone and with no public name, which they never chose (packages/accounts' `accounts/contactImport.ts`;
 apps/chapters' docs/rbac.md, "National members").
 
 ## The contact form

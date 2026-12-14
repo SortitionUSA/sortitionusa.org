@@ -183,8 +183,9 @@ controls on their own capabilities.
 
 Importing (`global.members.import`, on the same page) makes every contact in
 Squarespace's export a national member: an account for each address without
-one, with the contact's names, and the national grant dated by the contact's
-earliest date. It is previewed before it writes, sends no email, skips a
+one, with the contact's names but no public name (`display_name`, which they
+never chose, so they are unnamed to other members until they set one on
+`/account`), and the national grant dated by the contact's earliest date. It is previewed before it writes, sends no email, skips a
 revoked address, and only ever adds
 (`packages/accounts/src/accounts/contactImport.ts`). Its accounts are keyed by
 address, as the chapter import's chairs are, so the two run in either order:

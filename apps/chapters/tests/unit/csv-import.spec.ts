@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   parseChapterCsv,
   parseChairs,
-  parseDelimited,
   parseLevel,
   type ImportedChapter,
 } from "@sortitionusa/accounts/chapters/csvImport";
+import { parseDelimited } from "@sortitionusa/accounts/csv";
 
 const HEADER =
   "state_code,state_name,locality,subdomain,goal,cochairs,platform,platform_url,chapter_level,Sponsored";

@@ -38,6 +38,10 @@ describe("parseContactDate", () => {
     expect(parseContactDate("", NOW)).toBeNull();
     expect(parseContactDate("soon", NOW)).toBeNull();
     expect(parseContactDate("2/30/2024", NOW)).toBeNull();
+    expect(parseContactDate("2024-02-30", NOW)).toBeNull();
+    expect(parseContactDate("2023-02-29", NOW)).toBeNull();
+    expect(parseContactDate("2024-02-29", NOW)).toBe("2024-02-29 00:00:00");
+    expect(parseContactDate("3/15/2024 25:00", NOW)).toBeNull();
     expect(parseContactDate("1999-12-31", NOW)).toBeNull();
     expect(parseContactDate("2027-01-01", NOW)).toBeNull();
   });

@@ -31,7 +31,11 @@ export function personFromRow(row: PersonRow): Person {
   };
 }
 
-const QUERY = "SELECT name, role, section, photo, photo_position, bio FROM people ORDER BY section, position";
+// A linked account's own bio, written on /account, takes the place of the one stored here.
+const QUERY = `SELECT people.name, people.role, people.section, people.photo, people.photo_position,
+  COALESCE(NULLIF(TRIM(users.bio), ''), people.bio) AS bio
+  FROM people LEFT JOIN users ON users.id = people.user_id
+  ORDER BY people.section, people.position`;
 
 function query(): Promise<PersonRow[]> {
   return readDatabase<PersonRow>(QUERY, "people");

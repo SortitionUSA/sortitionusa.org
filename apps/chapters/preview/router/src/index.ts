@@ -1,8 +1,11 @@
-import { parsePreviewHost, previewHostname, previewOrigin } from "./routing";
+import { parsePreviewHost, previewHostname, previewOrigin, WEBSITE_TENANT } from "./routing";
 
 /**
  * The previews zone's Worker: it answers for `*.<PREVIEWS_ROOT_DOMAIN>` and
- * hands each request to the branch version the hostname names.
+ * hands each request to the branch version the hostname names — chapters', or
+ * for `<alias>--www`, the main website's, so that every site of a branch's
+ * preview shares the zone's cookie domain, as they share the root domain
+ * deployed.
  *
  * It exists because a zone route binds to a Worker's *deployed* version, and a
  * branch preview is an uploaded version that was deliberately not deployed. The
@@ -13,18 +16,20 @@ import { parsePreviewHost, previewHostname, previewOrigin } from "./routing";
  * response, and the only thing it adds to the request is the hostname the
  * browser actually asked for, which the app cannot otherwise learn: by the time
  * the request arrives at an alias URL, its Host says workers.dev. The app
- * restores it (preview/entry/restore.mjs) before Astro sees the request, so
+ * restores it (packages/astro/preview/entry/restore.mjs) before Astro sees the request, so
  * `Origin` still matches the app's own origin and the CSRF check behaves
  * exactly as it does in production.
  */
 interface RouterEnv {
   /** The previews zone, e.g. `sortitionusa-previews.dev`. */
   PREVIEWS_ROOT_DOMAIN: string;
-  /** The preview environment's Worker name, which its alias URLs are built from. */
+  /** chapters' preview Worker's name, which its alias URLs are built from. */
   PREVIEW_WORKER_NAME: string;
+  /** The website's preview Worker's name, which serves `<alias>--www`. */
+  PREVIEW_WEBSITE_WORKER_NAME: string;
   /** The account's workers.dev subdomain. */
   PREVIEW_WORKERS_SUBDOMAIN: string;
-  /** Shared with the preview Worker; without it the forwarded hostname is ignored. */
+  /** Shared with both preview Workers; without it the forwarded hostname is ignored. */
   PREVIEW_SHARED_SECRET: string;
 }
 
@@ -39,7 +44,12 @@ export default {
     const parsed = parsePreviewHost(request.headers.get("host") ?? url.host, env.PREVIEWS_ROOT_DOMAIN);
     if (!parsed) return notFound();
 
-    const origin = previewOrigin(parsed.alias, env.PREVIEW_WORKER_NAME, env.PREVIEW_WORKERS_SUBDOMAIN);
+    // Both Workers are uploaded under the branch's one alias
+    // (packages/astro/preview/alias.mjs), so the hostname's alias reaches either.
+    const worker =
+      parsed.tenant === WEBSITE_TENANT ? env.PREVIEW_WEBSITE_WORKER_NAME : env.PREVIEW_WORKER_NAME;
+    // A router deployed from an older config has no website Worker to name.
+    const origin = worker && previewOrigin(parsed.alias, worker, env.PREVIEW_WORKERS_SUBDOMAIN);
     if (!origin) return notFound();
 
     const headers = new Headers(request.headers);

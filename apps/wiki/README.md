@@ -3,7 +3,7 @@
 Sortition USA's wiki: MediaWiki 1.43 (the long-term-support release), in a
 [Cloudflare Container](https://developers.cloudflare.com/containers/) behind a
 small Worker, with its database on MariaDB Cloud. Staging is at
-`wiki.sortitionusa.dev` and production at `wiki.sortitionusa.org`.
+`wiki.sortitionusa.dev`. Production, at `wiki.sortition.us`, isn't deployed yet.
 
 Needs Docker, and Node 26.8.1 (see `.nvmrc`) for the Worker. Run commands from
 this directory.
@@ -60,19 +60,35 @@ which a container reads instead.
 Reads by visitors who aren't signed in come from Cloudflare's cache, which
 the Worker fills (`src/index.ts`): page views, `load.php`'s styles and
 scripts, and the image's static files. Each is fresh for as long as MediaWiki
-says (`s-maxage`; five minutes for a page, `$wgCdnMaxAge` in
-`LocalSettings.php`) or an hour for a static file, and for a day after that a
-stale copy is still served at once while the Worker fetches a fresh one. So
-a reader rarely waits for the container, its database, or a cold start. A
-response carries `X-Wiki-Cache: HIT`, `STALE` or `MISS`; one without it
-didn't go through the cache.
+says (`s-maxage`; an hour for a page, `$wgCdnMaxAge` in `LocalSettings.php`)
+or an hour for a static file, and for a day after that a stale copy is still
+served at once while the Worker fetches a fresh one. So a reader rarely waits
+for the container, its database, or a cold start. A response carries
+`X-Wiki-Cache: HIT`, `STALE` or `MISS`; one without it didn't go through the
+cache.
 
 Anyone with one of MediaWiki's session cookies — signed in, or in the middle
 of signing in — skips the cache both ways, and so sees every page as it is.
-Nothing purges a cached page when it's edited, so an edit takes up to about
-five minutes, and one more read, to reach everyone else. The cache is
-Cloudflare's per data center, so a reader far from the last one may still
-start a miss.
+Everyone else sees an edit at once: when a page changes (an edit, a deletion,
+a template it uses), MediaWiki purges its URLs from every data center through
+Cloudflare's purge-by-URL API (`container/CdnPurge.php`), and the next reader
+gets a miss.
+
+A page can still be up to an hour old, and one read more, where a purge
+misses: one that fails (logged in the container's output as
+`wiki-cdn-purge:`); an anonymous read of the page from before the edit that
+finishes just after its purge; a page whose purge waits in MediaWiki's job
+queue, such as one using a template that changed, which runs at the end of
+requests that reach the container (an editor's, say); and the same page at
+another URL, such as `/index.php?title=Title`, which isn't purged. Only
+`/wiki/Title` and its history are.
+
+Purging needs `WIKI_CDN_ZONE_ID` and `WIKI_CDN_PURGE_TOKEN` (step 6 of setting
+up an environment). Without both — locally, or a deploy ahead of its secrets —
+nothing purges, and a page is fresh for five minutes instead, so an edit takes
+up to that, and one more read, to reach everyone (an hour at another URL). The
+cache is Cloudflare's per data center, so a reader far from the last one may
+still start a miss.
 
 ## Signing in
 
@@ -94,8 +110,8 @@ login's groups are made exactly what chapters says:
 
 Both of those belong to chapters' global admins today. A login also says which
 chapters' sections someone may edit (`wiki_chapters`, from
-`chapter.wiki.edit`, which chapter admins hold), for when the wiki has chapter
-sections; until then a chapter admin can sign in and edit nothing.
+`chapter.wiki.edit`, which chapter admins and editors hold), for when the wiki
+has chapter sections; until then they can sign in and edit nothing.
 
 A login's groups are synced as it signs in. When chapters takes something
 away, it ends the person's wiki sessions through back-channel logout: it POSTs
@@ -136,7 +152,7 @@ included:
 Both bands' links to the website go to the environment's `WEBSITE_ORIGIN`,
 which `LocalSettings.php` puts in place of `{website}` as it serves a page,
 but for the menu's Wiki item, which stays on the wiki, and Join, which goes to
-sign-up on chapters' global host (the environment's `WIKI_OIDC_ISSUER`, in
+sign-up on chapters' accounts host (the environment's `WIKI_OIDC_ISSUER`, in
 place of `{chapters}`). So one image serves both environments.
 
 A change to the skin, the default skin, the menu or the footer reaches the
@@ -147,9 +163,8 @@ the script imports goes there.
 
 The bands copy the website's own header and footer, which MediaWiki can't
 render, so a change to how those look is made in `bands.ts` too (its comment
-says which). Two things are the wiki's own, on purpose, in the script: space
-under the header, between it and Vector's, and the header unfolding from its
-top edge as the page appears, unless the reader asks for reduced motion.
+says which). One thing is the wiki's own, on purpose, in the script: space
+under the header, between it and Vector's.
 
 ## CI and deploys
 
@@ -159,8 +174,12 @@ root's `.dockerignore` or a `wiki-` workflow. There is no
 preview: it would need a database of its own.
 
 `wiki-deploy-staging.yml` deploys staging on every push to `main` that touches
-the same paths, and `wiki-deploy-production.yml` production on every push to
-`env/production`, each after the same checks. Both run
+the same paths, after the same checks. `wiki-deploy-production.yml` deploys
+production only when run by hand for now, while production has no wiki: its
+push trigger on `env/production` is commented out, as is `WIKI_ORIGIN` in
+chapters' and the website's production vars, and production is named in the
+website's `WITHOUT_WIKI` (`build-vars.mjs`). All four come back together once
+production's wiki is set up. Both run
 `_wiki-deploy.yml`: it backs the database up, then `wrangler deploy` builds
 the image on the runner, pushes it to Cloudflare's registry and rolls the
 container out. The wiki isn't part of `deploy-staging.yml` or
@@ -203,7 +222,7 @@ Once per environment, staging or production, before its first deploy.
    Containers:Edit, and Workers R2 Storage:Edit for the backups, beside the
    account's `CLOUDFLARE_ACCOUNT_ID` variable.
 3. **DNS.** A proxied record for the wiki's host (`wiki.sortitionusa.dev`,
-   `wiki.sortitionusa.org`). The route in `wrangler.jsonc` catches it before
+   `wiki.sortition.us`). The route in `wrangler.jsonc` catches it before
    chapters' wildcard does.
 4. **The database.** A MariaDB Cloud server comes with an admin login and no
    database, so the wiki's is made by hand: a database, and a user with
@@ -285,6 +304,9 @@ Once per environment, staging or production, before its first deploy.
      npx wrangler secret put "$name" --env staging
    done
    npx wrangler secret put RESEND_API_KEY --env staging  # optional; no email without it
+   # Optional, both or neither; edits take five minutes to show without them.
+   npx wrangler secret put WIKI_CDN_ZONE_ID --env staging
+   npx wrangler secret put WIKI_CDN_PURGE_TOKEN --env staging
    ```
 
    `WIKI_DB_SERVER` is `host:port`, and `WIKI_DB_NAME`, `WIKI_DB_USER` and
@@ -297,6 +319,10 @@ Once per environment, staging or production, before its first deploy.
    `WIKI_OIDC_CLIENT_SECRET` is shared with chapters, which needs the same
    value as its own Worker secret of that name; chapters' `docs/environments.md`
    says how to put both at once.
+   `WIKI_CDN_ZONE_ID` is the ID of the zone the wiki's host is in
+   (`sortitionusa.dev` for staging), from its overview page in the Cloudflare
+   dashboard. `WIKI_CDN_PURGE_TOKEN` is an API token whose only permission is
+   Zone → Cache Purge → Purge, for that zone alone.
 
 Deploy, put the secrets, then visit: the first visit starts the container,
 which installs the wiki in the background. Give it a minute, then log in

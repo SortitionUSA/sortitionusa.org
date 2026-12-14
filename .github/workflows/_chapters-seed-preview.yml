@@ -49,7 +49,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: apps/chapters/.nvmrc
           cache: npm
@@ -72,7 +72,8 @@ jobs:
         run: |
           set -euo pipefail
           # Stored lower-cased, as everywhere in the app (src/lib/db/users.ts),
-          # and masked, since GitHub masks the secret only as written.
+          # and masked, since GitHub masks the secret only as written. A global
+          # admin is a national member too, as grantRole makes one.
           email="$(printf '%s' "$ADMIN_EMAIL" | tr '[:upper:]' '[:lower:]')"
           echo "::add-mask::$email"
           npx wrangler d1 execute DB --remote --env preview --yes --command "
@@ -80,6 +81,8 @@ jobs:
               ON CONFLICT(email) DO NOTHING;
             INSERT INTO user_roles (id, user_id, chapter_id, role)
               SELECT 'preview-admin-role', id, NULL, 'admin' FROM users WHERE email = '$email';
+            INSERT INTO user_roles (id, user_id, chapter_id, role)
+              SELECT 'preview-admin-member', id, NULL, 'member' FROM users WHERE email = '$email';
           "
 
       - name: Summarise
@@ -89,5 +92,5 @@ jobs:
             echo "### Preview data reset"
             echo
             echo "Schema replayed from migrations on \`${{ github.ref_name }}\`, chapters' fixtures reseeded."
-            echo "Global admin: the \`ADMIN_EMAIL\` secret's address — sign in at https://<branch>--chapters.sortitionusa-previews.dev"
+            echo "Global admin: the \`ADMIN_EMAIL\` secret's address — sign in at https://<branch>--accounts.sortitionusa-previews.dev"
           } >> "$GITHUB_STEP_SUMMARY"

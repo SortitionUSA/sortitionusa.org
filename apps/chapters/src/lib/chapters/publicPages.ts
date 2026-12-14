@@ -8,34 +8,33 @@
  * list of pages to close — is how this went wrong twice. It reads as the same
  * rule and behaves as the opposite one, because everything nobody thought
  * about lands on the open side of it: a new `src/pages/team.astro` would be
- * public on a closed chapter until someone remembered to go and add it, and
- * /about/ was public because a trailing slash is a spelling nobody enumerated.
+ * public on a closed chapter until someone remembered to go and add it, and a
+ * trailing slash is a spelling nobody enumerates.
  */
-import { canonicalPath } from "../tenant/paths";
-
-export interface ChapterNavItem {
-  href: string;
-  label: string;
-}
-
-export const CHAPTER_NAV: readonly ChapterNavItem[] = [
-  { href: "/about", label: "About" },
-  { href: "/events", label: "Events" },
-  { href: "/location", label: "Location" },
-];
+import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 
 /**
- * The pages the chapter header offers.
- *
- * Nav, not authorization — the gate does not read this. It is still worth
- * naming, because "every page the nav advertises is closed on a closed
- * chapter" is the property the tests hold the gate to, and that sentence
- * needs both halves written down somewhere.
+ * Where the pages folded into a chapter's three were, for bookmarks and the
+ * links in emails already sent. Answered by the middleware, on a chapter only:
+ * Astro's own `redirects` become static rules on every host, and the accounts
+ * host sends some of these same paths to the website.
  */
-export const CHAPTER_PUBLIC_PATHS: ReadonlySet<string> = new Set([
-  "/",
-  ...CHAPTER_NAV.map((item) => item.href),
+const MOVED_PAGES: ReadonlyMap<string, string> = new Map([
+  ["/about", "/"],
+  ["/events", "/"],
+  ["/location", "/"],
+  ["/signup/pending", "/"],
+  ["/admin", "/settings"],
+  ["/admin/design", "/settings"],
+  ["/admin/events", "/settings"],
+  ["/admin/members", "/members"],
+  ["/admin/roles", "/members"],
 ]);
+
+/** Where the page at this path is now, or null for one that hasn't moved. */
+export function movedTo(pathname: string): string | null {
+  return MOVED_PAGES.get(canonicalPath(pathname)) ?? null;
+}
 
 /**
  * Requests that aren't pages, and that answer for themselves.
@@ -75,24 +74,20 @@ export function isNonPageRequest(path: string): boolean {
 /**
  * The pages a members-only chapter answers for anyone, session or not.
  *
- * All four are ways a visitor stops being anonymous, which is why the list can
+ * All three are ways a visitor stops being anonymous, which is why the list can
  * be this short and why nothing else belongs on it. Gating any of them doesn't
  * merely inconvenience someone — it removes the only route to the access that
  * would ungate it:
  *
- *  - `/login` and `/signup` redirect to the global host, which owns every
+ *  - `/login` and `/signup` redirect to the accounts host, which owns every
  *    login (docs/auth.md). Closing /login in particular is self-defeating,
  *    since /login is where this gate sends people.
- *  - `/signup/pending` is where someone waits for approval. They are signed in
- *    and hold no role yet, so the gate would refuse them at exactly the moment
- *    they are being told to be patient.
  *  - `/tenant-unavailable` is a dead end that names no chapter and reads no
  *    row. There is nothing on it to close.
  */
 export const ANONYMOUS_CHAPTER_PAGES: ReadonlySet<string> = new Set([
   "/login",
   "/signup",
-  "/signup/pending",
   "/tenant-unavailable",
 ]);
 

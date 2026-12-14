@@ -23,6 +23,7 @@ const { bands = false, ...document } = Astro.props;
 
 <Document {...document}>
   <slot name="head" slot="head" />
+  <slot name="dev" slot="dev" />
   <div class:list={["page", { bands }]} style={`--wave-height: ${WAVE_HEIGHT}`}>
     <svg class="wave-shapes" aria-hidden="true" focusable="false">
       <clipPath id="wave-above" clipPathUnits="objectBoundingBox">

@@ -4,7 +4,7 @@ import {
   skinNamed,
   tokens,
 } from "@sortitionusa/astro/skins/index";
-import { DEFAULT_SKIN } from "./tokens";
+import { DEFAULT_SKIN } from "@sortitionusa/astro/skins/tokens";
 
 /**
  * The accents a chapter can choose between. Admins/Editors pick one key per

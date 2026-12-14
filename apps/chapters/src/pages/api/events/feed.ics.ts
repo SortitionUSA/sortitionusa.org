@@ -37,7 +37,7 @@ export const GET: APIRoute = async ({ locals }) => {
     deployment: env.DEPLOYMENT,
     // Not `url.origin`: the request reaches the Worker as http:// after the
     // static-assets hop, and these links are read inside a calendar entry
-    // long after the fetch that produced them. See CROSS_HOST_SCHEME.
+    // long after the fetch that produced them. See crossHostScheme.
     origin: locals.origins.chapter(chapter.slug),
   });
 

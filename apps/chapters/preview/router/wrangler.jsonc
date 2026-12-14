@@ -28,6 +28,10 @@
     // one 63-character DNS label, and a branch name is the half nobody is
     // going to shorten on request.
     "PREVIEW_WORKER_NAME": "chapters-preview",
+    // The main website's preview Worker (apps/website's wrangler.jsonc), which
+    // answers `<alias>--www`: uploaded under the same alias, and holding the
+    // same PREVIEW_SHARED_SECRET.
+    "PREVIEW_WEBSITE_WORKER_NAME": "website-preview",
     // The account's workers.dev subdomain — Workers & Pages → Subdomain in
     // the dashboard.
     "PREVIEW_WORKERS_SUBDOMAIN": "sortition-usa",

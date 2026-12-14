@@ -1,10 +1,11 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
-import { getChapterBySlug } from "../../../lib/db/chapters";
-import { stampGlobalAuthEvent } from "../../../lib/auth/alignment";
+import { destinationFrom, destinationOrigin } from "../../../lib/tenant/destination";
+import { stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
 
 /**
- * The global host's half of a logout that started on a chapter.
+ * The accounts host's half of a logout that started on a chapter or the main
+ * website.
  *
  * Deliberately does nothing but stamp: the sessions are already gone (the
  * chapter's POST deleted every row for the user), and this host's own cookie
@@ -20,9 +21,8 @@ export const GET: APIRoute = async ({ locals, url, cookies, request }) => {
 
   stampGlobalAuthEvent(cookies, request.headers.get("host") ?? "", env.ROOT_DOMAIN);
 
-  const slug = url.searchParams.get("chapter");
-  const chapter = slug ? await getChapterBySlug(env.DB, slug) : null;
-  const target = chapter && chapter.status === "active" ? `${locals.origins.chapter(chapter.slug)}/` : "/";
+  const destination = await destinationFrom(env.DB, url.searchParams);
+  const target = destination ? `${destinationOrigin(destination, locals.origins)}/` : "/";
 
   return new Response(null, { status: 302, headers: { Location: target } });
 };

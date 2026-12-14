@@ -49,8 +49,8 @@ declare namespace Cloudflare {
 // through locals, as of this adapter version.
 declare namespace App {
   interface Locals {
-    user: import("./lib/db/types").UserRow | null;
-    roles: import("./lib/db/types").UserRoleRow[];
+    user: import("@sortitionusa/accounts/db/types").UserRow | null;
+    roles: import("@sortitionusa/accounts/db/types").UserRoleRow[];
     tenant: import("./lib/tenant/resolve").Tenant;
     origins: import("./lib/tenant/urls").TenantOrigins;
   }

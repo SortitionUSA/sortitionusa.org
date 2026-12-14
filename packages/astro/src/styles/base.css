@@ -48,15 +48,20 @@
 
   /* A link that leaves Sortition USA's own sites carries an arrow. Matched here rather than in
      Link.astro so plain links the rich-text renderer emits get it too. Our sites are
-     sortitionusa.org, staging's sortitionusa.dev and local dev's localhost, each with its
-     subdomains. A button, or a link marked .no-external-mark (an icon-only one, say), goes
-     without: the arrow belongs after words. Inline-block keeps the link's underline off it, and
-     the empty alternative text keeps screen readers from reading it out. */
+     sortitionusa.org, production's sortition.us for now, staging's sortitionusa.dev, previews'
+     sortitionusa-previews.dev and local dev's localhost, each with its subdomains, so only a link
+     to another apex is marked. A button, or a link marked .no-external-mark (an icon-only one,
+     say), goes without: the arrow belongs after words. Inline-block keeps the link's underline
+     off it, and the empty alternative text keeps screen readers from reading it out. */
   a[href^="http"]:not(
       [href^="https://sortitionusa.org"],
       [href*=".sortitionusa.org"],
+      [href^="https://sortition.us"],
+      [href*=".sortition.us"],
       [href^="https://sortitionusa.dev"],
       [href*=".sortitionusa.dev"],
+      [href^="https://sortitionusa-previews.dev"],
+      [href*=".sortitionusa-previews.dev"],
       [href^="http://localhost"],
       [href*=".localhost"],
       .button,
@@ -102,6 +107,65 @@
   .button.secondary:hover {
     border-color: var(--color-accent);
     background: var(--color-accent-soft);
+  }
+
+  /* A button that reads as the link beside it: no box, the link's color and underline. */
+  .link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* A button that is an icon alone (IconButton), in any variant: square at a button's height,
+     its corners the skin's button's, and its icon at --control-icon-size in the button's text
+     color. */
+  .icon-button {
+    flex: none;
+    width: var(--control-button-height);
+    min-width: var(--control-button-height);
+    height: var(--control-button-height);
+    padding: 0;
+  }
+  /* The link variant's is quiet, as beside a row: the muted text color until it's pointed at. */
+  .link-button.icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-muted);
+  }
+  .link-button.icon-button:hover,
+  .link-button.icon-button:focus-visible {
+    color: var(--color-accent);
+  }
+  .icon-button svg {
+    width: var(--control-icon-size);
+    height: var(--control-icon-size);
+  }
+
+  /* A checkbox large enough to see and hit, where browsers draw one about 13px square. */
+  input[type="checkbox"] {
+    flex: none;
+    width: var(--control-check-size);
+    height: var(--control-check-size);
+  }
+
+  /* A row of buttons; centered, or at the end of the line for a form's, as a confirmation's
+     Cancel and its action. */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .actions.centered {
+    justify-content: center;
+  }
+  .actions.end {
+    justify-content: flex-end;
   }
 
   /* Off the screen, still read by assistive technology: for a label or heading

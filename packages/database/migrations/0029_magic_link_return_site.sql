@@ -1,0 +1,11 @@
+-- A login link can return to the main website (apps/website) as well as to a
+-- chapter (migration 0005) or a page of the accounts host (0017). The website
+-- serves the global admin pages and /join, and signs in by redeeming a
+-- handoff, like a chapter (migration 0028). Recorded on the token for 0005's
+-- reason: the link may be opened on another device.
+--
+-- `return_site` names a destination that isn't a chapter, as
+-- `sso_handoff_tokens.target_site` does, and admits only `website`. A token
+-- names at most one: a chapter, the website, or neither, which is the
+-- accounts host itself. `return_path` is a path on whichever it names.
+ALTER TABLE magic_link_tokens ADD COLUMN return_site TEXT CHECK (return_site = 'website');

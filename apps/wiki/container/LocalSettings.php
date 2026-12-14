@@ -67,12 +67,28 @@ $wgMainCacheType = CACHE_ACCEL;
 $wgParserCacheType = CACHE_DB;
 $wgSessionCacheType = CACHE_DB;
 // Anonymous page views say they may be cached for this long, and the Worker
-// in front (src/index.ts) caches them. Nothing purges a copy when its page
-// changes: MediaWiki purges through $wgCdnServers, which a Worker can't be.
-// So an edit reaches readers who aren't signed in within about this long;
-// editors, who are, always see the page as it is.
+// in front (src/index.ts) caches them. A copy can last an hour when a changed
+// page's copies are purged (container/CdnPurge.php); without the zone and the
+// token for that, nothing purges them, so five minutes. An hour rather than
+// longer, because it is also how stale a page can get when a purge misses: one
+// that fails, or a page whose purge waits on the job queue (a template's
+// change reaching the pages that use it). The same page at any other URL gets
+// an hour from MediaWiki regardless. Editors, who are signed in, always see
+// the page as it is.
 $wgUseCdn = true;
-$wgCdnMaxAge = 300;
+$cdnZoneId = wikiEnv( 'WIKI_CDN_ZONE_ID', '' );
+$cdnPurgeToken = wikiEnv( 'WIKI_CDN_PURGE_TOKEN', '' );
+if ( $cdnZoneId !== '' && $cdnPurgeToken !== '' ) {
+	$wgAutoloadClasses['WikiCdnPurge'] = '/usr/local/lib/wiki/CdnPurge.php';
+	$wgEventRelayerConfig['cdn-url-purges'] = [
+		'class' => WikiCdnPurge::class,
+		'url' => "https://api.cloudflare.com/client/v4/zones/$cdnZoneId/purge_cache",
+		'token' => $cdnPurgeToken,
+	];
+	$wgCdnMaxAge = 60 * 60;
+} else {
+	$wgCdnMaxAge = 300;
+}
 // MediaWiki's own interface text, built into the image by the Dockerfile, so
 // a page doesn't read it from the remote database.
 $wgCacheDirectory = "$IP/cache";
@@ -113,7 +129,7 @@ $wgResourceModules['sortitionusa.styles'] = [
 	'styles' => [ 'site.css' ],
 ];
 // A band's links to the website go to this environment's, and the menu's Join
-// to chapters' global host, the one the wiki signs in at (below): unset
+// to chapters' accounts host, the one the wiki signs in at (below): unset
 // locally, where it signs nobody in. Read as a page is drawn, so a request
 // that draws none doesn't. Escaped for HTML, and in header.js, where the HTML
 // is a JavaScript string, for that string too.

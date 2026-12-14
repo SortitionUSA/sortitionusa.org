@@ -14,12 +14,21 @@ from the shared people-media bucket (`src/lib/peopleMedia.ts`): `/people/`
 for the people's, and `/photos/users/` for one a co-chair uploaded on chapters,
 whose account's `photo_key` the chapters page reads; the subscribe page,
 which shows each channel's latest post from its public feed
-(`src/lib/socialLatest.ts`); the contact form (`/contact`), which keeps
+(`src/lib/socialLatest.ts`), and takes its newsletter form (README.md,
+"Joining"); the contact form (`/contact`), which keeps
 each message in the same database and emails it (README.md, "The contact
-form"); `/shop` and `/store/…`, which redirect to the same paths on the
-Squarespace site. `/embed/squarespace.css` and `.js` are this site's bands and
-default skin for the Squarespace pages it lists (README.md, "The Squarespace
-pages"). Pages are in
+form"); the invite page (`/invite`), which opens the visitor's own email
+to send an invite and keeps nothing of it (README.md, "The invite page");
+`/shop` and `/store/…`, which redirect to the store (README.md, "The
+Squarespace pages"); and
+the account pages, the global admin under `/admin`, becoming a member at
+`/join` (README.md, "Joining") and `/members`, the members' home or, to anyone
+else, what membership is, which sign
+in on chapters' accounts host and hold a session of their
+own here (README.md, "Signing in"; `src/lib/accountRequest.ts`, which
+`src/middleware.ts` loads only for them). `/embed/squarespace.css` and `.js`
+draw this site's bands and default skin on the Squarespace pages that load
+them. Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON — except the leadership and advisors pages' people, which the build
 reads from the same database through the wrangler CLI (`src/lib/people.ts`,
@@ -28,18 +37,17 @@ change to the database, not an edit here. Chapters are what the chapter sites
 themselves edit, and this site's chapters page is the organization's one
 chapter map: chapters has none of its own. It reads them on request, so a
 chapter's change — an import included — shows the moment it's saved. The page
-shows only what a chapter makes public, so a members-only chapter's goal,
+shows only what a chapter makes public, so a members-only chapter's
 co-chairs and links, any link not marked public, and every email address stay
 out of it. The map's state outlines are generated, by
 `scripts/generate-state-paths.mjs` into `src/lib/statePaths.ts`. It is checked and previewed per pull request (README.md,
 "CI and previews"), and deployed with the other projects, per environment
 (README.md, "Staging and production").
 
-It is meant to serve the bare domain, `sortitionusa.org`. chapters' route
-(`*.sortitionusa.org/*`) never matches the bare domain, but it does match
+It serves the bare domain, `sortition.us` in production for now. chapters' route
+(`*.sortition.us/*`) never matches the bare domain, but it does match
 `www`, which redirects to the bare domain through a Single Redirect rule on the
-zone, added by the Bootstrap workflow on staging
-(`_website-www-redirect.yml`; production waits for its website to move).
+zone, added by the Bootstrap workflow (`_website-www-redirect.yml`).
 
 ## Things that are temporary
 
@@ -50,11 +58,10 @@ zone, added by the Bootstrap workflow on staging
   and the unused skins and their guides go, from every site that tests them.
 - **Placeholder pages.** `/act` and `/coming-soon` stand in for pages not built
   yet; menu items point at them from `packages/astro/src/organization/menu.ts`,
-  the menu the wiki's header shares. Join is the national sign-up on the
-  chapters app's global host (`nationalSignupUrl` in `src/lib/chapters.ts`);
-  Shop and donations live on Squarespace, at `store.sortitionusa.org` once this
-  site takes the bare domain, so they become links there rather than pages
-  here, as Shop already has.
+  the menu the wiki's header shares. Join is this site's `/join`
+  (`nationalSignupUrl` in `src/lib/chapters.ts`); Shop is the store on
+  Squarespace (README.md, "The Squarespace pages"), so it is a link there
+  rather than a page here.
 
 ## Styling rules
 
@@ -73,6 +80,9 @@ The site is mostly static, so its content is checked by reading it, not by
 tests.
 `tests/e2e` only asks whether each page renders, with a skin and with nothing it
 loads missing; add a page to its list rather than asserting what a page says.
+The account pages need the accounts host to sign in, so they are tested in
+apps/chapters' e2e suite, which runs this site beside it; here, only that they
+send someone signed out to sign in.
 Logic that turns data into output gets a unit test in `tests/unit`. `npm run
 ci` and `npm run test:e2e` are this project's checks
 ([docs/dev-workflow.md](../../docs/dev-workflow.md)).

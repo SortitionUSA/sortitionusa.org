@@ -6,8 +6,8 @@ import {
   getChapterBySlug,
   setChapterDisplayName,
   setChapterStatus,
-} from "../../src/lib/db/chapters";
-import type { ChapterRow } from "../../src/lib/db/types";
+} from "@sortitionusa/accounts/db/chapters";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 
 async function reload(chapterId: string): Promise<ChapterRow> {
   const row = await env.DB.prepare("SELECT * FROM chapters WHERE id = ?").bind(chapterId).first<ChapterRow>();

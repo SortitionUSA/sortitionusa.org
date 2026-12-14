@@ -32,11 +32,12 @@ Run each command from the directory it belongs to.
 | What changed                    | Run                                                                                                                     |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `apps/chapters`                 | `npm run ci`; `npm run test:e2e` unless the change can't reach a page or a response                                     |
-| `apps/website`                  | `npm run ci`; `npm run test:e2e` unless the change can't reach a page                                                   |
+| `apps/website`                  | `npm run ci`; `npm run test:e2e` unless the change can't reach a page; chapters' e2e too for `/admin`, `/join`, sign-in |
 | `apps/wiki`                     | `npm run ci`; `npm run test:smoke`, which needs Docker, unless the change can't reach the container                     |
 | `packages/database`             | its `npm run ci`, then both apps' `npm run ci` and e2e — both read the database                                         |
 | `packages/skins`                | its `npm run ci`, then the `ci` and e2e of every app that draws skins                                                   |
 | `packages/astro`                | the `ci` and e2e of every app that imports it                                                                           |
+| `packages/accounts`             | its `npm run ci`, then both apps' `npm run ci` and chapters' e2e, which runs the website too                            |
 | `.github/workflows`             | the commands the changed workflow runs, locally, where they can run outside CI                                          |
 | Markdown only (docs, CLAUDE.md) | `npx prettier --check` on the files; in `apps/chapters`, also `npm run test:unit`, whose brand-name test reads the docs |
 

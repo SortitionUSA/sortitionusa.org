@@ -1,5 +1,5 @@
 ---
-import { parseStoredUtc } from "../../lib/time/stored";
+import { parseStoredUtc } from "@sortitionusa/accounts/time/stored";
 import { actions } from "astro:actions";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
@@ -129,11 +129,8 @@ function when(value: string | null): string {
     color: var(--color-text-muted);
   }
 
+  /* The shared .actions row (packages/astro's base.css), spaced from what follows. */
   .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
     margin: 0 0 var(--space-3);
   }
 

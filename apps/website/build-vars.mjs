@@ -2,6 +2,7 @@
 // here and baked into the bundle as import.meta.env.<NAME>, because the environment is
 // chosen at build time (CLOUDFLARE_ENV) and the pages reading them are built ahead.
 import { readFileSync } from "node:fs";
+import process from "node:process";
 import { URL } from "node:url";
 import { parse } from "jsonc-parser";
 import { EMAIL_ADDRESS } from "./src/lib/emailAddress.mjs";
@@ -12,9 +13,11 @@ function buildVar(environment, name) {
   return vars?.[name];
 }
 
-// Where a chapter's own site is: a URL with `{slug}` in place of the chapter's.
+// Where a chapter's own site is: a URL with `{slug}` in place of the chapter's. A CHAPTER_ORIGIN
+// in the build's own environment wins, for a build served where wrangler.jsonc doesn't say:
+// apps/chapters' end-to-end suite, whose chapters are on its test domain.
 export function chapterOrigin(environment) {
-  const origin = buildVar(environment, "CHAPTER_ORIGIN");
+  const origin = process.env.CHAPTER_ORIGIN ?? buildVar(environment, "CHAPTER_ORIGIN");
   if (!origin?.includes("{slug}")) {
     throw new Error(
       `wrangler.jsonc gives ${environment ?? "the local environment"} no CHAPTER_ORIGIN with {slug} in it`,
@@ -23,9 +26,18 @@ export function chapterOrigin(environment) {
   return origin;
 }
 
-// Where the wiki is (apps/wiki), for the menu's link to it.
+// The environments with no wiki deployed, whose menu goes without its link. Named, so leaving
+// WIKI_ORIGIN out of any other environment by mistake still fails the build.
+export const WITHOUT_WIKI = ["production"];
+
+// Where the wiki is (apps/wiki), for the menu's link to it; null where there is none.
 export function wikiOrigin(environment) {
   const origin = buildVar(environment, "WIKI_ORIGIN");
+  if (WITHOUT_WIKI.includes(environment)) {
+    if (origin !== undefined)
+      throw new Error(`wrangler.jsonc gives ${environment} a WIKI_ORIGIN, but no wiki`);
+    return null;
+  }
   if (!origin?.startsWith("http")) {
     throw new Error(`wrangler.jsonc gives ${environment ?? "the local environment"} no WIKI_ORIGIN`);
   }

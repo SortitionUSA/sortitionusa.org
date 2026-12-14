@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import type { UserRow, UserRoleRow } from "../../src/lib/db/types";
+import type { UserRow, UserRoleRow } from "@sortitionusa/accounts/db/types";
 import type { Tenant } from "../../src/lib/tenant/resolve";
 import { tenantOrigins } from "../../src/lib/tenant/urls";
 

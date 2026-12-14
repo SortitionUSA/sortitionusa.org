@@ -2,7 +2,7 @@
 
 D1 (SQLite), shared with the other projects. Schema lives in
 [packages/database/migrations](../../../packages/database/migrations/); typed row shapes in
-`src/lib/db/types.ts`; all SQL in `src/lib/db/*.ts`, one module per table.
+`packages/accounts/src/db/types.ts`; all SQL in `src/lib/db/*.ts`, one module per table.
 
 ## Tables
 
@@ -10,47 +10,52 @@ D1 (SQLite), shared with the other projects. Schema lives in
 
 One row per chapter site. `slug` is the subdomain and is unique.
 
-| Column                        | Notes                                                                 |
-| ----------------------------- | --------------------------------------------------------------------- |
-| `slug`                        | Subdomain label; also the R2 key prefix. Set once, at creation        |
-| `display_name`, `description` | Shown on the home page                                                |
-| `group_photo_key`             | R2 key under `chapters/<slug>/content/`, or NULL                      |
-| `timezone`                    | IANA zone; events are wall-clock in it (see below)                    |
-| `accepting_members`           | Gates `/signup` entirely (404s when off)                              |
-| `requires_approval`           | Sign-ups become `membership_requests` instead of members              |
-| `visibility`                  | `public` \| `members_only` — gates `/`, `/location`, `content/` media |
-| `meeting_location_doc`        | Validated rich-text JSON document (never HTML)                        |
-| `theme_accent_key`            | Key into `src/theme/palette.ts`                                       |
-| `state_code`                  | USPS code, or `''` for "not on the chapter map"                       |
-| `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map       |
-| `goal`                        | Short free-text aim, e.g. "Local Meet Ups"; shown on the home page    |
-| `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`                 |
-| `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                        |
-| `links`                       | JSON list of links shown on About, each public or members-only        |
-| `status`                      | `active` \| `removed` — removal is soft                               |
+| Column                        | Notes                                                              |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `slug`                        | Subdomain label; also the R2 key prefix. Set once, at creation     |
+| `display_name`, `description` | Shown on the public page                                           |
+| `logo_key`                    | R2 key under `chapters/<slug>/public/`, or NULL to show the name   |
+| `favicon_key`                 | The same for its favicon, or NULL to show the skin's               |
+| `website`                     | Another site of the chapter's own, https only, or `''`             |
+| `membership`                  | Why to join; `''` shows the default (`chapters/membershipText.ts`) |
+| `resources`                   | JSON list of links and what they are, for the members' page        |
+| `timezone`                    | IANA zone; events are wall-clock in it (see below)                 |
+| `accepting_members`           | Gates `/signup` entirely (404s when off)                           |
+| `requires_approval`           | Sign-ups become `membership_requests` instead of members           |
+| `visibility`                  | `public` \| `members_only` — gates every page and `content/` media |
+| `theme_accent_key`            | Key into `src/theme/palette.ts`                                    |
+| `state_code`                  | USPS code, or `''` for "not on the chapter map"                    |
+| `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map    |
+| `scope`, `locality`           | `state` or `local`, and for a local one the place it covers        |
+| `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`              |
+| `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                     |
+| `links`                       | JSON list of links to follow it, each public or members-only       |
+| `status`                      | `active` \| `removed` — removal is soft                            |
+
+`goal`, `group_photo_key` and `meeting_location_doc` are columns no page reads
+or writes any more, kept for what chapters had put in them.
 
 `display_name` and `slug` are both set when a chapter is created, and only the
-first can be changed afterwards — by a global admin, from the chapter list at
-`chapters.<root>/admin/chapters`, under `global.chapters.rename`. The slug is where the
+first can be changed afterwards — by the chapter's admins on its admin page
+(`chapter.name.edit`), which a global admin holds on every chapter. The slug is where the
 site lives rather than what it is called: it is what the `Host` header resolves
 to and the prefix every R2 key already carries, so changing it would relocate a
-live site and orphan its uploads. Renaming is a registry capability, held by no
-chapter role, for the same reason `chapter_level` is — the list of chapters is
-the organization's.
+live site and orphan its uploads.
 
 Each co-chair slot is a **pair of columns with a `CHECK` that keeps only one
 populated**: a member link or a plain name, never both. A single polymorphic
 column would have forced every reader to invent a precedence rule; a copied-in
 name would keep naming someone after their account is gone, which is why the
-member form is a real foreign key. `src/lib/chapters/cochairs.ts` is the only
+member form is a real foreign key. `packages/accounts/src/chapters/cochairs.ts` is the only
 place that reads the pair back into one value, and a member-linked slot renders
 from the account's public name alone (below) — never from the address, which no
-visitor ever sees.
+visitor ever sees. The plain name is from before a chair had to be one of the
+chapter's people: it is shown, and can be taken away, but not typed any more.
 
-`accepting_members` and `visibility` have no control on the Design form: every
+`accepting_members` and `visibility` have no control on the admin page: every
 chapter takes members and is public. A new chapter is created that way, and
 the save leaves both columns alone, so a chapter that closed itself before the
-controls went keeps what it set. `requires_approval` is still on the form, off
+controls went keeps what it set. `requires_approval` is still on the page, off
 by default.
 
 That leaves `chapter.visibility.edit` granted but never exercised: the check
@@ -61,14 +66,15 @@ it — the `visibility` and `acceptingMembers` branches in `designChanges` and
 `chapter.membership.settings.edit` with `requires_approval`, so only its
 branch goes). The columns, and everything that reads them, stay.
 
-`links` is one JSON column rather than a table because the Design form saves
-it, and that form's per-field authorization diffs the submission against the
-chapter row alone. `src/lib/chapters/links.ts` is the only reader: it
+`links` is one JSON column rather than a table because the admin page saves
+it, and that page's per-field authorization diffs the submission against the
+chapter row alone. `packages/accounts/src/chapters/links.ts` is the only reader: it
 re-validates every entry on read (https only, a known kind, at most one of
 each) and keeps an entry members-only unless it is plainly marked public, since
-an invite link to a private group can't be unpublished. The About page shows
-members-only links to whoever `hasChapterAccess` admits — the same people a
-closed chapter lets in.
+an invite link to a private group can't be unpublished. The public page and the
+footer show members-only links to whoever `hasChapterAccess` admits — the same
+people a closed chapter lets in. `resources` is stored the same way, for the
+same reason, and read only by `chapters/resources.ts`.
 
 `state_code` places the chapter on the chapter map, which the main website
 draws on its chapters page ([apps/website](../../website/)). `''` means
@@ -82,8 +88,9 @@ a chapter that silently isn't drawn anywhere.
 `tests/unit/states.spec.ts` reads the migration back to keep the two copies of
 that list in step.
 
-`chapter_level` is the one column on the Design form a chapter does not set
-about itself: `chapter.level.edit` is granted to the global-admin row and to no
+`chapter_level`, like `state_code`, `scope` and `locality`, is a column on the
+admin page a chapter does not set about itself: `chapter.level.edit` (and
+`chapter.location.edit`) is granted to the global-admin row and to no
 chapter role, so a chapter admin is shown their level as a badge with no
 control beside it. Note it stores `'unassessed'` rather than the `''` its
 neighbour `state_code` uses for an absent value — a state is a fact that may
@@ -91,12 +98,12 @@ not be known yet, while a level is a standing every chapter has from the moment
 it exists. That is also what keeps the write path honest: every option the form
 can submit has a non-empty value, so a `NULL` arriving at the action means the
 control was never rendered, which is exactly what happens for a reader who may
-not edit it. See `src/lib/chapters/levels.ts`.
+not edit it. See `packages/accounts/src/chapters/levels.ts`.
 
 `timezone` carries no `CHECK`, unlike its neighbours. The valid ids are ICU's
 and they move with every tzdata release, so a frozen `IN (...)` list in a
 migration would go stale unnoticed. `src/lib/time/timezones.ts` holds the
-allow-list instead: the Design form renders it, the action validates against
+allow-list instead: the admin page renders it, the action validates against
 it, and the read path resolves a stored id through ICU before use so a row
 that somehow fell outside it degrades to the default rather than throwing
 mid-render.
@@ -104,8 +111,9 @@ mid-render.
 ### `users`
 
 `id`, unique `email`, `display_name`, `first_name`, `last_name`, `photo_key`,
-`show_on_about`, `created_at`, `last_login_at`. No password. Rows are created on demand (`findOrCreateUser`)
-when someone confirms a sign-up or is granted a role by email.
+`show_on_about`, `bio`, `created_at`, `last_login_at`, `email_verified`. No password. Rows are created on demand:
+when someone joins on the main website's `/join` (`createUserIfNew`, for an address nobody has),
+confirms a sign-up, or is granted a role by email (`findOrCreateUser`).
 
 `display_name` — the "public name" in the interface — is the only part of a
 user that may be shown publicly, and only the user themselves sets it, on
@@ -115,11 +123,21 @@ somewhere that would otherwise print an email address prints nothing instead —
 unless a `people` row is linked to the account, whose name is public already
 on the leadership page. `displayNameOf` names the account by it while
 `display_name` is blank, and every query reading accounts joins it in as
-`person_name` (`lib/db/users.ts`), which is not a column.
+`person_name` (`packages/accounts/src/db/users.ts`), which is not a column.
+
+`email_verified` is 1 once the person has followed a magic link mailed to the
+address, and set with `last_login_at` (`markUserLoggedIn`): every sign-in is
+one, so the two agree. An account made by a grant, or by `/join` for someone
+signed out, is 0 until its owner follows a link.
 
 `first_name` and `last_name` are required on `/join`, where the person becomes
 a member, and never shown publicly. `/join` fills the public name from them
-unless the person writes another.
+unless the account already has one.
+
+`bio` is a short bio the person writes on `/account`, plain text, for a page
+that introduces them; empty until they do. Where a `people` row links to the
+account, the website's leadership page shows this bio in place of the row's
+own, once it is set (read when the site is built).
 
 `photo_key` is the account's photo in the people-media bucket, or null: an
 upload from `/account` (`users/…`), or the leadership page's photo of a person
@@ -127,13 +145,34 @@ linked to the account (`people/…`), which migration 0025 gave every account
 linked when it ran. Linking a person later (`people.user_id`, by hand) should
 set it too. See [architecture.md](architecture.md#account-photos).
 
-`show_on_about` is whether the person is shown among their chapters' members
-— the list on About and the stack of portraits on the home page, both public
-on a public chapter, so it is "Show my chapter membership publicly" on
-`/account`. One who isn't shown is counted after them ("and three more",
-"+3", `lib/chapters/roster.ts`). It is 1 until they untick it: opt-out. It
-governs those alone; the co-chair picker still offers everyone, and a
-co-chair is still named.
+`show_on_about` is whether the person is listed to their chapters' other
+members, on each chapter's `/members`, so it is "Show me in my chapter's list
+of members" on `/account`. One who isn't is counted beneath the list instead.
+It is 1 until they untick it: opt-out. It governs that list alone: whoever
+holds `chapter.members.view` sees everyone, and a chair is still named.
+
+### `teams` and `user_teams`
+
+The national volunteer teams (migration 0032 names them; the global admin
+writes each `description` on the main website's `/admin/teams`), and who has
+offered to help on which, from "Volunteer" on `/account`, replaced as a whole
+on each save (`setUserTeams`).
+
+### `member_surveys`
+
+The optional questionnaire on `/join`'s second step, one row per account, each
+answer NULL when left blank, kept by `saveMemberSurvey`
+(`packages/accounts/src/db/memberSurveys.ts`). Only a member signed in answers
+it: someone who joins signed out reaches it through the link that confirms
+their address. `token_hash` and `token_expires_at` are from when they could
+answer before signing in; nothing sets them now.
+
+### `chapter_photos`
+
+A chapter's gallery, one row per photo, each naming its object in the
+chapter-media bucket. `uploaded_by` is who may remove it without
+`chapter.gallery.manage`, and is set null with their account: the photo stays
+the chapter's. `addChapterPhoto` refuses one past 200.
 
 ### `user_roles`
 
@@ -143,7 +182,7 @@ SQLite doesn't dedupe NULLs in a plain `UNIQUE` index, so global and
 chapter-scoped grants get **two partial unique indexes** rather than one
 composite. Roles are `admin` / `coordinator` / `editor` / `member`; see
 [auth.md](auth.md) for what each can do. A global `member` is a national
-member, which every chapter grant brings with it
+member, which every other grant, in a chapter or global admin, brings with it
 ([auth.md](auth.md#roles-and-capabilities)).
 
 ### `membership_revocations`
@@ -153,7 +192,7 @@ block on its address: while a row for its `email_key` has no `lifted_at`, the
 address can't sign up, log in, or be granted a role. `email_key` is the
 address lowercased with any `+tag` removed and `googlemail.com` read as
 `gmail.com`, computed by `emailBlockKey` in
-`src/lib/accounts/blocks.ts` and matched exactly; a unique partial index keeps
+`packages/accounts/src/accounts/blocks.ts` and matched exactly; a unique partial index keeps
 one unlifted row per key, so an inbox is blocked once. `user_id` is `ON DELETE SET
 NULL`, so deleting the account doesn't lift the block; lifting sets
 `lifted_at`/`lifted_by` and keeps the row. See
@@ -163,7 +202,7 @@ NULL`, so deleting the account doesn't lift the block; lifting sets
 
 One row per person per OpenID Connect client they have signed in to — the
 wiki, today — written when the token endpoint answers. Back-channel logout
-(`src/lib/oidc/backchannelLogout.ts`) is sent only to someone here, because
+(`packages/accounts/src/oidc/backchannelLogout.ts`) is sent only to someone here, because
 the wiki answers a logout for a person it has never seen with an error. The
 migration backfilled it from redeemed authorization codes. See
 [auth.md](auth.md#what-the-wiki-is-told).
@@ -194,13 +233,13 @@ are expanded at read time by `src/lib/events/occurrences.ts`:
 All five store `sha256(raw token)` as the primary key; the raw value only ever
 exists in a cookie, an email, or a URL.
 
-| Table                      | Purpose                                                                                         |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| `sessions`                 | Host-scoped login sessions. `host` is compared on every load                                    |
-| `magic_link_tokens`        | Login/signup links. `purpose`, `chapter_id`, `return_chapter_id`, `return_path`, `consumed_at`  |
-| `sso_handoff_tokens`       | 60s cross-subdomain handoffs, bound to a browser via `browser_nonce`                            |
-| `remembered_browsers`      | Marks a browser as having completed a login as a user; waives a confirmation                    |
-| `oidc_authorization_codes` | 60s codes the wiki trades for an ID token, bound to its client, redirect URI and PKCE challenge |
+| Table                      | Purpose                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `sessions`                 | Host-scoped login sessions. `host` is compared on every load                                                  |
+| `magic_link_tokens`        | Login/signup links. `purpose`, `chapter_id`, `return_chapter_id`, `return_site`, `return_path`, `consumed_at` |
+| `sso_handoff_tokens`       | 60s cross-subdomain handoffs, bound to a browser via `browser_nonce`                                          |
+| `remembered_browsers`      | Marks a browser as having completed a login as a user; waives a confirmation                                  |
+| `oidc_authorization_codes` | 60s codes the wiki trades for an ID token, bound to its client, redirect URI and PKCE challenge               |
 
 ### `dev_magic_link_debug`
 
@@ -211,7 +250,7 @@ flag is unset.
 
 ## Conventions
 
-- **Ids are UUIDs** (`crypto.randomUUID()` via `src/lib/ids.ts`), generated in
+- **Ids are UUIDs** (`crypto.randomUUID()` via `packages/accounts/src/ids.ts`), generated in
   application code rather than by the database.
 - **Timestamps are SQLite `datetime('now')` strings** (`YYYY-MM-DD HH:MM:SS`),
   computed SQL-side. Don't bind a JS `toISOString()` value into a timestamp

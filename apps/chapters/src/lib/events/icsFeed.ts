@@ -1,4 +1,4 @@
-import type { ChapterRow, EventRow } from "../db/types";
+import type { ChapterRow, EventRow } from "@sortitionusa/accounts/db/types";
 import { escapeIcsCalendarText, foldIcsLine, formatIcsUtc, icsEventLines } from "./ics";
 import { vtimezoneLines } from "../time/vtimezone";
 
@@ -39,7 +39,7 @@ const REFRESH_INTERVAL = "PT6H";
  */
 export function feedLocation(event: EventRow, chapter: ChapterRow, origin: string): string {
   return event.location_type === "meeting_location"
-    ? `${chapter.display_name} meeting location — see ${origin}/location`
+    ? `${chapter.display_name} meeting location — see ${origin}/`
     : (event.location_text ?? "");
 }
 

@@ -12,7 +12,7 @@ in `src/lib/tenant/resolve.ts`:
 
 | Tenant      | Host                                  | Meaning                             |
 | ----------- | ------------------------------------- | ----------------------------------- |
-| `global`    | `chapters.<root domain>`              | The global admin site               |
+| `global`    | `accounts.<root domain>`              | The accounts host: sign-in for all  |
 | `chapter`   | `<slug>.<root domain>`                | One chapter, loaded from `chapters` |
 | `not_found` | an unknown slug under the root domain | Renders `/tenant-unavailable`       |
 
@@ -27,20 +27,28 @@ visitor isn't on. The resolver used to read the leftmost label of any hostname
 as a slug, which meant `dc.<anything>` served the DC chapter.
 
 `ROOT_DOMAIN` and `GLOBAL_ADMIN_SUBDOMAIN` are wrangler vars, so the same code
-serves `sortitionusa.org`, `sortitionusa.dev` and `localhost`. `localhost` is
-the one carve-out from the rule above — the leftmost label still stands in for
-a subdomain there, which is what makes `dc.localhost:4321` work in development,
-and no deployed hostname can end in `.localhost`.
+serves `sortitionusa.org`, `sortitionusa.dev` and, in development,
+`sortitionusa.localhost`. `localhost` is the one carve-out from the rule above —
+off the root domain, the leftmost label still stands in for a subdomain there,
+which is what makes `dc.localhost:4321` work too, and no deployed hostname can
+end in `.localhost`.
 
 The apex (`sortitionusa.org`) is deliberately **not** routed to this Worker —
 it is the main website ([apps/website](../../website/)). See the route patterns in
 `wrangler.jsonc`. Where the website is differs by environment — a preview's is
-its branch's own website preview, not its root domain — so every link to it
-reads `WEBSITE_ORIGIN`, set per environment in `wrangler.jsonc`, through
-`locals.origins.website()`.
+its branch's own website preview, `<prefix>www` on the previews zone, not its
+root domain — so every link to it reads `WEBSITE_ORIGIN`, set per environment
+in `wrangler.jsonc`, through `locals.origins.website()`.
 
-Adding a chapter is two steps and no deploy: create it in the global admin UI,
-then add a proxied DNS record for its subdomain.
+Adding a chapter is two steps and no deploy: create it as the global admin (Add a
+chapter, on the main website's `/chapters`), then add a proxied DNS record for its
+subdomain.
+
+The website signs in through this Worker too. It holds a session of its own,
+host-only, in the same `sessions` table, made by the same handoff a chapter
+redeems and kept in step by the same alignment ([auth.md](auth.md)); the code
+both run is `packages/accounts`. So the global admin and `/join` are the
+website's pages, and the accounts host is left only signing people in.
 
 ### Isolation
 
@@ -75,12 +83,12 @@ edge:
 3. **Load the user's role grants** → `locals.roles`.
 4. **Route by tenant kind:**
    - `not_found` → `next("/tenant-unavailable")`
-   - `global` → the global page paths (`/`, `/login`, `/signup`, `/admin`,
-     `/admin/chapters`, `/admin/roles`) are rewritten to their
-     `src/pages/global/*` counterparts;
+   - `global` → the global page paths (`/`, `/login`, `/signup`) are
+     rewritten to their `src/pages/global/*` counterparts; `/join`, `/admin`
+     and everything under it, the main website's now, redirect there; and
      everything else (API routes, media, actions) passes through and branches
      on `locals.tenant` itself.
-   - `chapter` → first, **session alignment**: if the global host has logged
+   - `chapter` → first, **session alignment**: if the accounts host has logged
      in or out since this chapter last checked, the request is bounced there
      and back (see [auth.md](auth.md#crossing-subdomains-session-alignment)).
      Then a members-only chapter redirects visitors with no role there to
@@ -88,7 +96,7 @@ edge:
      handful in `ANONYMOUS_CHAPTER_PAGES`
      ([`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts)),
      which are the ways a visitor stops being anonymous — `/login`,
-     `/signup`, `/signup/pending`, `/tenant-unavailable`. Requests that
+     `/signup`, `/tenant-unavailable`. Requests that
      aren't pages (`/api/`, `/media/`, `/_actions/`, `/_astro/`, `/_image`)
      answer for themselves and are left alone.
 
@@ -124,20 +132,25 @@ Two details worth knowing before editing it:
 ```
 pages/ + actions/     request handling, capability checks, redirects
    ↓
-lib/{auth,rbac,events,richtext,r2,tenant}/    domain logic, no D1 access of its own
+lib/{auth,events,richtext,r2,tenant}/, packages/accounts' {auth,rbac,accounts}/
+                      domain logic, no D1 access of its own
    ↓
-lib/db/*              one module per table, hand-written SQL, returns typed rows
+lib/db/*, packages/accounts' db/*
+                      one module per table, hand-written SQL, returns typed rows
    ↓
 D1
 ```
 
 Rules that hold throughout:
 
-- `lib/db/*` is the only place SQL lives. Row types are in `lib/db/types.ts`.
+- `db/*` is the only place SQL lives: packages/accounts' for every table the
+  main website shares, `lib/db/*` for the few only chapters reads (events,
+  calendar feeds, magic links). Row types are in
+  `packages/accounts/src/db/types.ts`.
 - Bindings are read via `import { env } from "cloudflare:workers"`, not from
   `locals` — that's what this adapter version supports. Actions go through the
   `db()` / `bucket()` helpers in `src/actions/_shared.ts`.
-- Ids are `crypto.randomUUID()` (`lib/ids.ts`). Timestamps are SQLite
+- Ids are `crypto.randomUUID()` (`packages/accounts/src/ids.ts`). Timestamps are SQLite
   `datetime('now')` strings, computed SQL-side so they compare correctly
   against each other — a JS `toISOString()` value sorts _above_ every stored
   timestamp, which would quietly make expired tokens look valid.
@@ -177,7 +190,8 @@ export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
 See [auth.md](auth.md#change-scoped-checks).
 
 `defineUserAction` is the one wrapper without a capability, used by
-`account.updateProfile`. There is no permission that would describe "may edit
+`/account`'s actions (`account.updateProfile`, `account.updateTeams` and the
+rest). There is no permission that would describe "may edit
 your own name" — every signed-in user has it, on every host, role or no role —
 so the guard is structural instead: the authenticated user arrives as a handler
 argument the same way the authorized chapter does, and nothing in the input can
@@ -233,22 +247,29 @@ slug is its **placement** — the thing that decides who may read it
 | -------------------------- | ---------------------------------- | ------------------------------------- |
 | `chapters/<slug>/public/`  | anyone, always                     | `public, max-age=3600`                |
 | `chapters/<slug>/content/` | follows the chapter's `visibility` | `private, no-store` when members-only |
+| `chapters/<slug>/members/` | anyone with a role in the chapter  | `private, no-store`                   |
 
 The split exists because a `members_only` chapter still has to render its own
 login page to someone who isn't a member yet. Gating a logo, favicon or
 link-preview image on membership makes the chapter unrenderable to exactly the
 person it is asking to sign in — so identity assets go under `public/` and
 everything that reveals what the chapter does or who is in it goes under
-`content/`. A key under the chapter prefix but outside both placements is
+`content/`, or under `members/` when it is its members' alone even on a public
+chapter. A key under the chapter prefix but outside these placements is
 refused: an object whose access rules we can't name is one we don't serve.
 
-Group photos are content, and land at
-`chapters/<slug>/content/photos/<uuid>.<ext>`. Nothing writes to `public/`
-yet — the first chapter logo or favicon will.
+The logo is at `chapters/<slug>/public/logos/<uuid>.<ext>`, the favicon
+beside it under `favicons/`, and the gallery's
+photos at `chapters/<slug>/members/gallery/<uuid>.<ext>`, listed in
+`chapter_photos`. A chapter's old group photo is in its gallery, at the
+`content/photos/` key it already had.
 
 - The extension comes from **server-side magic-byte detection**
   (`lib/r2/imageType.ts`), never the uploaded filename. PNG, JPEG, WebP and GIF
-  only, 5 MB cap.
+  only. The browser shrinks what it can before sending (below), and the server
+  refuses a logo over 512 KB, a favicon over 128 KB or a gallery photo over
+  960 KB
+  (`lib/r2/upload.ts`).
 - Reads go through `src/pages/media/[...key].ts`, which enforces the chapter
   prefix and the placement, hides members-only content from non-members (404,
   not 403), serves only the validated content types inline and forces anything
@@ -263,7 +284,7 @@ A person's photo is not a chapter's: it lives in the shared people-media
 bucket (`PEOPLE_MEDIA`), named by `users.photo_key`, and is served at
 `/photos/<key>` on every host, since the same avatar shows everywhere. The
 two key shapes, which of them chapters may delete, and why serving them on
-every host is safe are in `lib/accounts/photos.ts` and
+every host is safe are in `packages/accounts/src/accounts/photos.ts` and
 `src/pages/photos/[...key].ts`. Both routes build their response with
 `lib/r2/serve.ts`, so an image is served one way whoever may read it.
 
@@ -298,7 +319,7 @@ supporting:
 
 Conversion to UTC uses `Intl.DateTimeFormat` to find the zone offset _at that
 instant_, so occurrences either side of a DST boundary keep their wall-clock
-time. The zone is the chapter's, set on the Design form from the allow-list in
+time. The zone is the chapter's, set on the admin page from the allow-list in
 `lib/time/timezones.ts` — which is also what the pages format occurrences
 with, since a `Date` rendered without an explicit zone comes out in the
 Worker's, i.e. UTC.
@@ -314,7 +335,7 @@ Every visual value is a token from a skin in `packages/skins`, rendered into
 [design system](../../../docs/design-system.md) says how.
 `src/theme/components/` holds the primitives. Chapters choose one accent from
 `src/theme/palette.ts` (`chapters.theme_accent_key`) — one of the skin's color
-groups — which `BaseLayout` applies by repointing `--color-accent` and its
+groups — which `layouts/document.ts` applies by repointing `--color-accent` and its
 companions on `<html>`. See [design-system.md](design-system.md).
 
 ## Environments

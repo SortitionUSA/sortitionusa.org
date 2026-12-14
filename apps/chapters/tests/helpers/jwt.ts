@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { toBase64Url } from "../../src/lib/auth/tokens";
+import { toBase64Url } from "@sortitionusa/accounts/auth/tokens";
 
 /** Checks an HS256 token as the wiki does — signature, algorithm and type — and returns its claims. */
 export async function verifiedClaims(

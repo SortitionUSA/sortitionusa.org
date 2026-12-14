@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { expandOccurrences, zonedTimeToUtc } from "../../src/lib/events/occurrences";
-import type { EventRow } from "../../src/lib/db/types";
+import type { EventRow } from "@sortitionusa/accounts/db/types";
 
 function event(overrides: Partial<EventRow>): EventRow {
   return {

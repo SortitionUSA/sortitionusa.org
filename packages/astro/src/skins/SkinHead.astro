@@ -1,5 +1,5 @@
 ---
-// The skin's stylesheet and favicon, for a page's <head>. Html's data-skin names the skin the
+// The skin's stylesheet and favicon, or the page's own `icon`, for a page's <head>. Html's data-skin names the skin the
 // page was rendered with; the script below may swap in another before first paint, unless `picker`
 // is false.
 import pickSkin from "./pick-skin.js?url&no-inline";
@@ -7,16 +7,23 @@ import { CUSTOM_SKINS_STORAGE, skins } from "./index";
 
 interface Props {
   skin: string;
+  icon?: string;
   picker?: boolean;
 }
 
-const { skin, picker = true } = Astro.props;
+const { skin, icon, picker = true } = Astro.props;
 ---
 
 <!-- Every skin's stylesheet imports its fonts from Google, so open both hosts while it loads. -->
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link id="skin-icon" rel="icon" type="image/svg+xml" href={`/skins/${skin}/favicon.svg`} />
+{
+  icon ? (
+    <link rel="icon" href={icon} />
+  ) : (
+    <link id="skin-icon" rel="icon" type="image/svg+xml" href={`/skins/${skin}/favicon.svg`} />
+  )
+}
 <link id="skin-css" rel="stylesheet" href={`/skins/${skin}/skin.css`} />
 {
   picker && (

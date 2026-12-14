@@ -1,11 +1,11 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedUser } from "../helpers/seed";
-import { applyChapterImport } from "../../src/lib/chapters/chapterImport";
-import { parseChapterCsv, type ImportedChapter } from "../../src/lib/chapters/csvImport";
-import { readChapterLinks } from "../../src/lib/chapters/links";
-import { getChapterBySlugAnyStatus, setChapterStatus } from "../../src/lib/db/chapters";
-import type { ChapterRow } from "../../src/lib/db/types";
+import { applyChapterImport } from "@sortitionusa/accounts/chapters/chapterImport";
+import { parseChapterCsv, type ImportedChapter } from "@sortitionusa/accounts/chapters/csvImport";
+import { readChapterLinks } from "@sortitionusa/accounts/chapters/links";
+import { getChapterBySlugAnyStatus, setChapterStatus } from "@sortitionusa/accounts/db/chapters";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 
 const HEADER = "state_code,state_name,goal,cochairs,platform,platform_url,chapter_level";
 
@@ -36,7 +36,6 @@ describe("importing chapters from the sheet", () => {
       state_code: "WY",
       scope: "state",
       chapter_level: "starting",
-      goal: "Local Meet Ups",
       cochair_1_name: "Ann A",
       cochair_2_name: "Ben B",
       timezone: "America/Denver",
@@ -46,7 +45,7 @@ describe("importing chapters from the sheet", () => {
     expect(readChapterLinks(await chapter("wy"))).toEqual([
       { kind: "custom", url: "https://discord.com/invite/x", label: "SUSA Discord", membersOnly: true },
     ]);
-    expect(await chapter("mt")).toMatchObject({ chapter_level: "leading", cochair_1_name: "", goal: "" });
+    expect(await chapter("mt")).toMatchObject({ chapter_level: "leading", cochair_1_name: "" });
   });
 
   it("updates a chapter already there, keeping its name, clock, member co-chairs and links", async () => {
@@ -78,7 +77,6 @@ describe("importing chapters from the sheet", () => {
       state_code: "ND",
       scope: "state",
       chapter_level: "established",
-      goal: "New goal",
       cochair_1_user_id: member.id,
       cochair_2_name: "Sheet Two",
     });

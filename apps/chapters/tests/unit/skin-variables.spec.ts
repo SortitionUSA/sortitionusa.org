@@ -24,6 +24,7 @@ describe("every skin defines every variable the chapter sites read", () => {
   const code = [
     ...sources(new URL("../../src/", import.meta.url)),
     ...sources(new URL("../../../../packages/astro/src/", import.meta.url)),
+    ...sources(new URL("../../../../packages/accounts/src/", import.meta.url)),
   ].join("\n");
   // A read with a fallback, var(--x, …), is an optional hook and needs no definition.
   const read = names(code, /var\((--[a-z0-9-]+)\)/g);

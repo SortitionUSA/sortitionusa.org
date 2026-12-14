@@ -2,60 +2,47 @@
 import Header from "@sortitionusa/astro/layouts/website/Header.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
-import Person from "./Person.astro";
-import { personOf } from "../../lib/accounts/photos";
-import { DEFAULT_SKIN } from "../tokens";
-import { accessibleAdminNav } from "../../lib/rbac/authorize";
-import { CHAPTER_NAV } from "../../lib/chapters/publicPages";
+import AccountMenu from "@sortitionusa/astro/components/AccountMenu.astro";
+import { personOf } from "@sortitionusa/accounts/accounts/photos";
+import { DEFAULT_SKIN } from "@sortitionusa/astro/skins/tokens";
+import { can, hasChapterAdmin, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import ChapterBrand from "./ChapterBrand.astro";
 
 /**
- * The bar above a chapter's public page, in the website's style: the
- * Sortition USA mark, leading to the main website, the chapter's own name — the way home, and on the home
- * page the only place it shows — its navigation, and the way back to the admin
- * side for anyone who has one.
+ * The bar above a chapter's pages: whose site it is, and the pages this
+ * reader may open, or Log in.
  *
- * The admin link is offered only to someone an admin page would actually let
- * in — asked the same way each of those pages asks it, so the header can't
- * advertise a 403.
- *
- * Someone signed in also gets their avatar, the way to their account. It
- * shows alone, so the link carries the name the avatar can't.
- *
- * The global host has no public page to put it on — its root is the admin
- * dashboard — so on anything but a chapter it renders as nothing rather than
- * as an empty strip.
+ * Each link is offered only to someone its page would let in, asked the same
+ * way the page asks it, so the header can't advertise a 403.
  */
-const { tenant, roles, user, origins } = Astro.locals;
-
-const chapter = tenant.kind === "chapter" ? tenant.chapter : null;
-
-/** Where this viewer's admin area is, or null if they haven't got one. */
-const adminHref = user && chapter && accessibleAdminNav(roles, chapter.id).length > 0 ? "/admin" : null;
----
-
-{
-  chapter && (
-    <Header
-      skin={DEFAULT_SKIN}
-      home={`${origins.website()}/`}
-      homeLabel="Sortition USA"
-      title={chapter.display_name}
-    >
-      <NavMenu label="Chapter" items={CHAPTER_NAV} direction="row" />
-      {adminHref && <Link href={adminHref}>Admin</Link>}
-      {user && (
-        <Link href="/account" class="account" aria-label="Your account" title="Your account">
-          <Person {...personOf(user)} />
-        </Link>
-      )}
-    </Header>
-  )
+interface Props {
+  chapter: ChapterRow;
 }
 
-<style>
-  /* The avatar is the link's whole content, so the link is sized to it. */
-  .account {
-    display: inline-flex;
-    border-radius: 50%;
+const { chapter } = Astro.props;
+const { roles, user, origins } = Astro.locals;
+
+const pages = [
+  ...(can(roles, "chapter.roster.view", { chapterId: chapter.id })
+    ? [{ href: "/members", label: "Members" }]
+    : []),
+  ...(hasChapterAdmin(roles, chapter.id) ? [{ href: "/settings", label: "Settings" }] : []),
+];
+---
+
+<Header skin={DEFAULT_SKIN}>
+  <ChapterBrand slot="brand" chapter={chapter} />
+  {pages.length > 0 && <NavMenu label="Chapter" items={pages} direction="row" />}
+  {
+    user ? (
+      <AccountMenu
+        account={{ email: user.email, person: personOf(user), globalAdmin: isGlobalAdmin(roles) }}
+        accountHref="/account"
+        adminHref={`${origins.website()}/admin`}
+      />
+    ) : (
+      <Link href="/login">Log in</Link>
+    )
   }
-</style>
+</Header>

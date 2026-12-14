@@ -1,5 +1,10 @@
-import { newId } from "../ids";
-import type { EventLocationType, EventRow, RecurrenceAnchor, RecurrenceType } from "./types";
+import { newId } from "@sortitionusa/accounts/ids";
+import type {
+  EventLocationType,
+  EventRow,
+  RecurrenceAnchor,
+  RecurrenceType,
+} from "@sortitionusa/accounts/db/types";
 
 export async function listActiveEvents(db: D1Database, chapterId: string): Promise<EventRow[]> {
   const { results } = await db

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BRAND_PALETTE } from "../../src/theme/palette";
 import { literalTheme, skinNamed, skins, tokens } from "@sortitionusa/astro/skins/index";
-import { DEFAULT_SKIN, TOKENS, type TokenName } from "../../src/theme/tokens";
+import { DEFAULT_SKIN, TOKENS, type TokenName } from "@sortitionusa/astro/skins/tokens";
 
 /** WCAG 2.1 relative luminance of a `#rrggbb` colour. */
 function luminance(hex: string): number {
@@ -96,5 +96,14 @@ describe.each(skins)("$slug's page text reads on the alternate background", ({ s
 
   it.each(["--color-text", "--color-text-muted", "--color-heading", "--color-accent"])("%s", (role) => {
     expect(contrast(theme[role]!, theme["--color-background-alt"]!)).toBeGreaterThanOrEqual(AA);
+  });
+});
+
+/** ChapterLayout draws a chapter's header and footer on iron, a step lighter than the chrome they stand in for. */
+describe.each(skins)("$slug's chrome text reads on a chapter's header", ({ skin }) => {
+  const theme = literalTheme(skin, tokens);
+
+  it("in white", () => {
+    expect(contrast(theme["--color-chrome-text"]!, skin.grays.iron)).toBeGreaterThanOrEqual(AA);
   });
 });

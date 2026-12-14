@@ -5,9 +5,9 @@ import {
   endClientSessions,
   revokeRoleEndingSessions,
   type LogoutScope,
-} from "../../src/lib/oidc/backchannelLogout";
-import type { DeliveryDeps } from "../../src/lib/http/retry";
-import { recordOidcSignIn } from "../../src/lib/db/oidc";
+} from "@sortitionusa/accounts/oidc/backchannelLogout";
+import type { DeliveryDeps } from "@sortitionusa/accounts/http/retry";
+import { recordOidcSignIn } from "@sortitionusa/accounts/db/oidc";
 import { verifiedClaims } from "../helpers/jwt";
 
 /**

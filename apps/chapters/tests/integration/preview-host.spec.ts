@@ -47,7 +47,7 @@ describe("a deployment with no preview prefix", () => {
   });
 
   it("builds sibling origins without one", async () => {
-    const { locals } = await through("https://chapters.sortitionusa.org/");
+    const { locals } = await through("https://accounts.sortitionusa.org/");
     expect(locals.origins.chapter("ph1")).toBe("https://ph1.sortitionusa.org");
   });
 });
@@ -66,7 +66,7 @@ describe("a branch preview", () => {
   it("resolves the global admin host behind the prefix", async () => {
     withPreviewPrefix("pr42--");
 
-    const { locals } = await through("https://pr42--chapters.sortitionusa.org/");
+    const { locals } = await through("https://pr42--accounts.sortitionusa.org/");
 
     expect(locals.tenant.kind).toBe("global");
   });
@@ -74,10 +74,10 @@ describe("a branch preview", () => {
   it("keeps every sibling origin inside the preview", async () => {
     withPreviewPrefix("pr42--");
 
-    const { locals } = await through("https://pr42--chapters.sortitionusa.org/");
+    const { locals } = await through("https://pr42--accounts.sortitionusa.org/");
 
     expect(locals.origins.chapter("ph2")).toBe("https://pr42--ph2.sortitionusa.org");
-    expect(locals.origins.global()).toBe("https://pr42--chapters.sortitionusa.org");
+    expect(locals.origins.global()).toBe("https://pr42--accounts.sortitionusa.org");
   });
 
   // The un-prefixed spelling reaches no preview — the router refuses it — so

@@ -9,7 +9,7 @@ import {
   type ChapterLink,
   type ChapterLinkKind,
   type ChapterLinkSubmission,
-} from "../../src/lib/chapters/links";
+} from "@sortitionusa/accounts/chapters/links";
 
 function submission(
   filled: Partial<Record<ChapterLinkKind, Partial<ChapterLinkSubmission>>>,

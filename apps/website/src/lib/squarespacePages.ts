@@ -38,7 +38,10 @@ const bands = websiteBands({
   // Fetched apart from the script, which waits on nothing but the header's markup.
   logoSrc: `${WEBSITE}/skins/${DEFAULT_SKIN}/logo-horizontal-dark.svg`,
   // No Login or Members: whether a reader is signed in is told to this site's origin alone.
-  menu: websiteMenu({ wiki: `${import.meta.env.WIKI_ORIGIN}/`, join: nationalSignupUrl() }),
+  menu: websiteMenu({
+    wiki: import.meta.env.WIKI_ORIGIN ? `${import.meta.env.WIKI_ORIGIN}/` : undefined,
+    join: nationalSignupUrl(),
+  }),
   address: (href) => (href.startsWith("/") ? `${WEBSITE}${href}` : href),
   // Squarespace's own header carries the cart, and it's hidden: this is its way there.
   links: [{ label: "Cart", href: "/cart" }],

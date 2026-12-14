@@ -1,6 +1,6 @@
 import { z } from "astro:schema";
 import { db, defineChapterAction, requireUser } from "./_shared";
-import { generateToken, hashToken } from "../lib/auth/tokens";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 import { deleteCalendarFeedToken, upsertCalendarFeedToken } from "../lib/db/calendarFeeds";
 import { personalFeedPath } from "../lib/events/subscribe";
 

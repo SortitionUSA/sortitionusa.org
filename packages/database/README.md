@@ -41,6 +41,45 @@ This package's own checks are `npm ci && npm run ci` here: Prettier, that the
 migrations apply in order to an empty database, and `db-events`' tests. `database-pull-request.yml`
 runs them on every pull request touching it.
 
+## Locally
+
+Every project's local commands share one copy of the database, and of the
+people-media bucket: `.wrangler/state` here, which Miniflare keeps and git
+ignores. chapters' and the website's dev servers and `npm run preview`, and
+their `db:migrate:local`, `media:seed:local` and seed commands, all name it,
+so an account made signing in on chapters is the one the website sees. The
+test suites keep their own.
+
+`scripts/dev-all.mjs` runs chapters' and the website's dev servers together, as
+either project's `npm run dev:all`: it migrates the local copy, adds the
+people's photos, and starts both, on hostnames under one local root domain so
+that signing in works across them as it does deployed:
+
+| Where                                         | What                                 |
+| --------------------------------------------- | ------------------------------------ |
+| `http://sortitionusa.localhost:4322`          | the website                          |
+| `http://accounts.sortitionusa.localhost:4321` | the accounts host, where you sign in |
+| `http://<slug>.sortitionusa.localhost:4321`   | a chapter                            |
+
+Browsers resolve every `*.localhost` name to this machine and count it as a
+secure context, so the sites' `Secure` cookies work over http there, and the
+one cookie they share, scoped to `sortitionusa.localhost`, reaches each of
+them. Chrome and Firefox do; Safari doesn't, so use one of those. No email is
+sent locally: chapters' dev server prints each sign-in link instead.
+
+Run `npm install` in both projects first. Ctrl-C stops both servers, and either
+one stopping stops the other; on a first run, Vite can stop chapters' while it
+optimizes its dependencies, and running it again is the fix. Both write the one
+SQLite file, so now and then a write answers `SQLITE_BUSY`, which deployed D1
+never does; try again. For accounts and chapters to look at, apps/chapters'
+e2e seed:
+
+```sh
+cd apps/chapters
+npx wrangler d1 execute DB --local --persist-to ../../packages/database/.wrangler/state \
+  --file=./tests/e2e/seed.sql
+```
+
 ## Deploying
 
 The database deploys like a project of its own, and first: applying pending

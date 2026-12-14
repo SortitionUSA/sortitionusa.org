@@ -33,6 +33,8 @@ const LINK_LABELS: Record<string, string> = {
 };
 
 export interface Chapter {
+  /** chapters.id: what the accounts host's handoff to a chapter's admin names it by. */
+  id: string;
   slug: string;
   name: string;
   // Two-letter code, or "" for a chapter with no state set. A state can have several chapters.
@@ -42,16 +44,26 @@ export interface Chapter {
   locality: string;
   level: Level;
   // A members-only chapter shows only its name, level and site here, as on chapters' own
-  // public map; its goal, co-chairs and links are for members.
+  // public map; its co-chairs and links are for members.
   membersOnly: boolean;
-  goal: string;
   // A member co-chair carries their account's photo (users.photo_key), as chapters shows it.
   cochairs: { name: string; photo: string | null }[];
-  links: { label: string; url: string }[];
+  // `kind` is chapters' (packages/accounts' chapters/links.ts), which picks the link's icon.
+  links: { kind: string; label: string; url: string }[];
   site: string;
+  /** Where to join it, its own sign-up, or null for a chapter not taking members. */
+  join: string | null;
+  /** The chapter's own favicon, on its site, or null for none. */
+  favicon: string | null;
+  /**
+   * How many Sortition USA members it has; null for a members-only chapter. The chapters page
+   * also hides it below showsMembers' threshold.
+   */
+  members: number | null;
 }
 
 export interface ChapterRow {
+  id: string;
   slug: string;
   display_name: string;
   state_code: string;
@@ -59,8 +71,10 @@ export interface ChapterRow {
   locality: string;
   chapter_level: string;
   visibility: "public" | "members_only";
-  goal: string;
   links: string;
+  accepting_members: number;
+  favicon_key: string | null;
+  member_count: number;
   cochair_1_user_id: string | null;
   cochair_1_name: string;
   cochair_1_member: string | null;
@@ -76,7 +90,8 @@ export interface ChapterRow {
 // A member co-chair is shown by the name they set on their account, or else the name of the
 // person their account is linked to (people.user_id), and never by their email, so the query
 // reads no email; one with neither name isn't listed.
-const QUERY = `SELECT c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.goal, c.links,
+const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.links, c.accepting_members, c.favicon_key,
+  (SELECT COUNT(DISTINCT r.user_id) FROM user_roles r WHERE r.chapter_id = c.id) AS member_count,
   c.cochair_1_user_id, c.cochair_1_name, u1.display_name AS cochair_1_member,
   p1.name AS cochair_1_person, u1.photo_key AS cochair_1_photo,
   c.cochair_2_user_id, c.cochair_2_name, u2.display_name AS cochair_2_member,
@@ -95,25 +110,35 @@ function chapterSite(slug: string): string {
 }
 
 /**
- * The subdomain chapters serves its global host on — GLOBAL_ADMIN_SUBDOMAIN
- * in apps/chapters/wrangler.jsonc, the same in every environment, which
- * tests/unit/chapters.spec.ts holds this to.
+ * The subdomain the accounts host is on: chapters' global tenant, GLOBAL_ADMIN_SUBDOMAIN in
+ * apps/chapters/wrangler.jsonc, the same in every environment, which tests/unit/chapters.spec.ts
+ * holds this to.
  */
-export const CHAPTERS_GLOBAL_SUBDOMAIN = "chapters";
+export const ACCOUNTS_SUBDOMAIN = "accounts";
 
-/** Joining Sortition USA, without a chapter: the sign-up on chapters' global host. */
+/** Joining Sortition USA, without a chapter: this site's /join. */
 export function nationalSignupUrl(): string {
-  return `${chapterSite(CHAPTERS_GLOBAL_SUBDOMAIN)}/signup`;
+  return "/join";
 }
 
-/** Signing in, on the chapters app's global host, where all authentication happens. */
+/** Signing in, on the accounts host, where all authentication happens. */
 export function nationalLoginUrl(): string {
-  return `${chapterSite(CHAPTERS_GLOBAL_SUBDOMAIN)}/login`;
+  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/login`;
 }
 
-/** Whether this browser is signed in, as the global host tells this site's origin alone. */
+/** Whether this browser is signed in, as the accounts host tells this site's origin alone. */
 export function signInStatusUrl(): string {
-  return `${chapterSite(CHAPTERS_GLOBAL_SUBDOMAIN)}/api/auth/status`;
+  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/api/auth/status`;
+}
+
+/** Someone's account, on the accounts host, as every site links to it. */
+export function nationalAccountUrl(): string {
+  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/account`;
+}
+
+/** Logging out where the session this site's static pages can't hold is: the accounts host. */
+export function nationalLogoutUrl(): string {
+  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/api/auth/logout`;
 }
 
 function cochair(row: ChapterRow, slot: 1 | 2): Chapter["cochairs"][number] | null {
@@ -141,13 +166,14 @@ function publicLinks(json: string): Chapter["links"] {
     if (membersOnly !== false || typeof url !== "string" || !url.startsWith("https://")) return [];
     const name =
       kind === "custom" ? (typeof label === "string" ? label.trim() : "") : LINK_LABELS[String(kind)];
-    return name ? [{ label: name, url }] : [];
+    return name ? [{ kind: String(kind), label: name, url }] : [];
   });
 }
 
 export function chapterFromRow(row: ChapterRow): Chapter {
   const membersOnly = row.visibility !== "public";
   return {
+    id: row.id,
     slug: row.slug,
     name: row.display_name,
     state: row.state_code.toUpperCase(),
@@ -155,23 +181,45 @@ export function chapterFromRow(row: ChapterRow): Chapter {
     locality: row.locality.trim(),
     level: LEVEL_NAMES[row.chapter_level] ?? "Not assessed",
     membersOnly,
-    goal: membersOnly ? "" : row.goal.trim(),
     cochairs: membersOnly ? [] : [cochair(row, 1), cochair(row, 2)].filter((person) => person !== null),
     links: membersOnly ? [] : publicLinks(row.links),
     site: chapterSite(row.slug),
+    join: row.accepting_members === 1 ? `${chapterSite(row.slug)}/signup` : null,
+    // Under the chapter's public/ prefix, which its site serves to anyone (chapters' media route).
+    favicon: row.favicon_key ? `${chapterSite(row.slug)}/media/${row.favicon_key}` : null,
+    members: membersOnly ? null : row.member_count,
   };
 }
 
+// The color groups a series takes — the levels, the sponsorship levels and their split — in
+// order: never group 1, the primary, which is for what a visitor presses. A longer series wraps.
+export const SERIES_GROUPS = [2, 3, 4, 5] as const;
+export const seriesGroup = (index: number): number => SERIES_GROUPS[index % SERIES_GROUPS.length]!;
+
+// The gray a chapter not yet assessed is drawn in, the one level with no group, here and on the
+// homepage's map (src/pages/chapters-map.svg.ts), and the lighter one it goes to when hovered.
+export const UNGROUPED_GRAY = "graphite";
+const UNGROUPED_HOVER = "stone";
+
+// A level's color group, in the legend's order (SERIES_GROUPS); none for a chapter not yet
+// assessed.
+export function levelGroup(level: Level): number | null {
+  const index = levels.indexOf(level);
+  return index < SERIES_GROUPS.length ? seriesGroup(index) : null;
+}
+
 // A level's colors, from the skin, as a style attribute: its color group's dark shade as --dot,
-// its faded version as --dot-faded, and the base shade as --dot-hover.
+// its faded version as --dot-faded, and the base shade as --dot-hover. A level with no group
+// takes UNGROUPED_GRAY the same way, faded as a group's dark shade is.
 export function levelDot(level: Level): string {
-  const group = levels.indexOf(level) + 1;
+  const group = levelGroup(level);
+  if (group === null) {
+    const gray = `var(--${UNGROUPED_GRAY})`;
+    return `--dot: ${gray}; --dot-faded: color-mix(in srgb, ${gray} var(--opacity-faded), transparent); --dot-hover: var(--${UNGROUPED_HOVER})`;
+  }
   return `--dot: var(--color-${group}-dark); --dot-faded: var(--color-${group}-dark-faded); --dot-hover: var(--color-${group})`;
 }
 
-// The level a state's chapters shade it with on the map. Its state chapter's, if it has one.
-// Otherwise, its most developed local chapter's; a local partner counts only if there is no
-// chapter, and a chapter not assessed yet only if there is nothing else.
 export function stateLevel(list: Chapter[]): Level {
   const rank = (chapter: Chapter) =>
     chapter.level === "Not assessed"

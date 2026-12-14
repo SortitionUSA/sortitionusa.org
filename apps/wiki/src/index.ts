@@ -18,6 +18,8 @@ const PASSED = [
   "WIKI_DB_SSL",
   "WIKI_OIDC_ISSUER",
   "WIKI_OIDC_CLIENT_SECRET",
+  "WIKI_CDN_ZONE_ID",
+  "WIKI_CDN_PURGE_TOKEN",
   // Read only by the install, so they can be deleted once it has run.
   "WIKI_ADMIN_USER",
   "WIKI_ADMIN_PASSWORD",
@@ -170,6 +172,8 @@ export default {
 
     // Keyed by the URL alone: what a cacheable request carries besides it
     // (cookies of other sites on the domain, say) doesn't change the page.
+    // Exactly the URL, as MediaWiki purges it (container/CdnPurge.php): a
+    // copy kept under any other key would outlive its page's edits.
     const cached = await caches.default.match(url.toString());
     if (cached) {
       const stale = Date.now() >= Number(cached.headers.get(FRESH_UNTIL));

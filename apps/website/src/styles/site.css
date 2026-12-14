@@ -11,46 +11,32 @@
     --logo-height: 16.6rem;
   }
 
-  .cochairs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3) var(--space-4);
-    padding: 0;
-    list-style: none;
-  }
-
-  .cochairs li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .person {
+  .profile {
     display: flex;
     gap: var(--space-5);
     margin-block: var(--space-5);
   }
-  .person h3 {
+  .profile h3 {
     margin: 0;
   }
-  .person h3 + p {
+  .profile h3 + p {
     margin-top: var(--space-2);
   }
-  .person .role {
+  .profile .role {
     margin: var(--space-1) 0 0;
     font-weight: 700;
   }
 
   /* The chapter map. States with chapters are active and set --dot-faded and --dot-hover. Every
-     state is edged by the same white hairline. */
+     state is edged alike, in a line that reads against the white of a state with none. */
   .map svg {
     display: block;
     width: 100%;
     height: auto;
   }
   .map .state {
-    fill: var(--mist);
-    stroke: var(--white);
+    fill: var(--color-surface);
+    stroke: var(--color-border-strong);
     stroke-width: 1.2;
   }
   .map .state.active {
@@ -112,15 +98,17 @@
   .legend i {
     width: 1rem;
     height: 1rem;
+    border: 1px solid var(--color-border-strong);
     border-radius: 50%;
-    background: var(--mist);
+    background: var(--color-surface);
   }
   .legend i.active {
     background: var(--dot-faded);
   }
 
-  /* Under the map: the list of chapters, and each state's section, which covers the list in the
-     same grid cell while it's targeted. The list keeps its space, so the map above never moves. */
+  /* Beside the map, or under it on a narrow screen: the list of chapters, and each state's
+     section, which covers the list in the same grid cell while it's targeted. The list keeps its
+     space, so the map never moves. */
   .chapter-panel {
     display: grid;
     margin-block: var(--space-5);
@@ -129,7 +117,7 @@
     grid-area: 1 / 1;
   }
   .chapter-panel:has(.chapter:target) .chapter-list {
-    visibility: hidden;
+    display: none;
   }
 
   /* Every chapter. Each links to its state's section. */
@@ -185,54 +173,273 @@
     background: var(--dot);
   }
 
-  .chapter {
+  .chapter-card {
     position: relative;
+  }
+  .chapter {
     outline: none;
     scroll-margin-top: var(--space-3);
   }
   .chapter:not(:target) {
     display: none;
   }
+  .chapter-entry + .chapter-entry {
+    margin-block-start: var(--space-3);
+  }
+  .chapter-entry > :first-child {
+    margin-block-start: 0;
+  }
+  .chapter-entry > :last-child {
+    margin-block-end: 0;
+  }
+  /* As its own page leads: its favicon, its name and level, then where it is, its chairs, and
+     how to get involved, its count of members in a pill beside it. */
   .chapter-heading {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-1) var(--space-3);
     /* Clear of the close button. */
     padding-right: var(--space-5);
   }
   .chapter-heading h2 {
-    margin-block-end: 0;
+    margin: 0;
   }
-  .chapter-heading + p {
-    margin-block-start: var(--space-1);
+  .chapter-favicon {
+    width: var(--space-5);
+    height: var(--space-5);
+    object-fit: contain;
+  }
+  .chapter-location {
+    margin-block: var(--space-2) 0;
+    font-family: var(--font-head);
+    font-weight: var(--heading-weight);
+  }
+  .chapter-subheading {
+    margin-block: var(--space-4) var(--space-2);
+  }
+  .chapter-cochairs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chapter-cochairs li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .get-involved {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-4);
+  }
+  .get-involved h3 {
+    margin: 0;
+  }
+  .member-count {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-background-alt);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--heading-weight);
+    cursor: default;
+  }
+  /* Each of its own links by the service's mark, named on hover and to a screen reader. */
+  .chapter-socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chapter-socials a {
+    display: flex;
+    color: var(--color-text);
+  }
+  /* Paging through a state's chapters (ChapterDirectory): a dot for each, the one shown filled,
+     between its arrows. */
+  .chapter-pager:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+  .chapter-pager ul {
+    display: flex;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Each in its chapter's level color (levelDot), faded but for the one shown. */
+  .chapter-pager-dot {
+    display: block;
+    width: 0.75rem;
+    height: 0.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--dot-faded);
+    cursor: pointer;
+  }
+  .chapter-pager-dot[aria-current="true"] {
+    background: var(--dot);
   }
   .chapter-close {
     position: absolute;
     top: var(--space-2);
     right: var(--space-2);
+  }
+
+  /* The map with the list of chapters beside it, given the room (ChapterDirectory). The list is
+     never taller than the map, and scrolls; a state's section may run longer, a state with
+     several chapters showing one at a time. */
+  @media (width > 60rem) {
+    .chapter-directory {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      column-gap: var(--space-5);
+    }
+    .chapter-directory .chapter-map {
+      align-self: start;
+    }
+    .chapter-directory .chapter-panel {
+      margin-block: 0;
+    }
+    /* Sized by nothing in it, so the row is the map's height, and the list scrolls inside. */
+    .chapter-directory .chapter-panel:not(:has(.chapter:target)) {
+      contain: size;
+      overflow-y: auto;
+    }
+  }
+
+  /* The sponsorship section's levels, each a link to the donate form on a color group's dark
+     shade (--dot), in white: its name, its amount large, and what it does. A hovered one goes to
+     ink, as a hovered accent does. */
+  .sponsorship {
+    display: block;
+    padding: var(--space-4);
+    border: 1px solid var(--dot);
+    border-radius: var(--radius-lg);
+    background: var(--dot);
+    box-shadow: var(--shadow-card);
+    text-decoration: none;
+    transition:
+      background var(--transition),
+      border-color var(--transition);
+  }
+  .sponsorship:hover,
+  .sponsorship:focus-visible {
+    border-color: var(--color-accent-hover);
+    background: var(--color-accent-hover);
+  }
+  .sponsorship p {
+    margin-block: 0;
+    color: var(--color-accent-contrast);
+  }
+  .sponsorship .sponsorship-amount {
+    font-family: var(--font-head);
+    font-size: var(--font-size-h3);
+  }
+
+  /* Where a sponsorship goes: each share's percentage in a dot of a group's color. */
+  .sponsorship-split {
     display: grid;
+    gap: var(--space-3);
+    padding: 0 0 0 var(--space-4);
+    list-style: none;
+  }
+  .sponsorship-split li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .sponsorship-split .share {
+    display: grid;
+    flex: none;
     place-items: center;
-    width: var(--control-height);
-    height: var(--control-height);
+    width: calc(var(--space-5) + var(--space-3));
+    height: calc(var(--space-5) + var(--space-3));
     border-radius: 50%;
+    background: var(--dot);
+    color: var(--color-accent-contrast);
+    font-weight: bold;
   }
-  .chapter-close:hover,
-  .chapter-close:focus-visible {
-    background: var(--color-accent-soft);
+
+  /* A footnote's number, in the body's font at its weight even in a heading, whose display font
+     reads heavy at any weight. */
+  .footnote-ref {
+    font-family: var(--font-body);
+    font-weight: normal;
   }
-  /* On the icon because the skin's link color would override it on the link. */
-  .chapter-close svg {
-    width: 1.25rem;
-    height: 1.25rem;
-    fill: none;
-    stroke: var(--color-text);
-    stroke-width: 2.5;
-    stroke-linecap: round;
+
+  /* The global admin's chapter tools (admin/chapters.astro). */
+  .import-result {
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+  .import-result p,
+  .import-result ul {
+    margin: 0;
+  }
+  .deactivated {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+  .deactivated li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .deactivated small,
+  .hint {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+  .admin-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  /* The domain is part of the answer, so it stays on the field's line, unbroken; the field is
+     sized for a word, and gives way before the hostname does. */
+  .subdomain {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .subdomain-suffix {
+    white-space: nowrap;
+    color: var(--color-text-muted);
+  }
+  .subdomain > .field {
+    flex: 0 1 7rem;
+  }
+
+  .sponsorship-footnotes,
+  .sponsorship-fine {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+  .sponsorship-footnotes {
+    padding-inline-start: var(--space-4);
   }
 
   @media (max-width: 40rem) {
-    .person {
+    .profile {
       flex-direction: column;
       gap: var(--space-3);
     }
@@ -284,6 +491,83 @@
     margin: 0;
   }
 
+  /* A form a visitor sends, as on Contact and Invite: its fields one under another. */
+  .site-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .site-form p {
+    margin: 0;
+  }
+  /* Under the field it's about, closer to it than the next field is. */
+  .site-form .field-error {
+    color: var(--color-error-text);
+    font-size: var(--font-size-sm);
+    margin-top: calc(-1 * var(--space-3));
+  }
+
+  /* A form's parts as numbered steps, each number in a dot of the next theme color, as the
+     donation form has them (src/components/DonateForm.astro). Each step is a fieldset, its
+     legend the step's heading. */
+  .form-steps {
+    display: grid;
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: form-step;
+  }
+  .form-steps > li {
+    --step-dot: calc(2 * var(--space-3));
+    position: relative;
+    padding-inline-start: calc(var(--step-dot) + var(--space-3));
+    counter-increment: form-step;
+  }
+  .form-steps > li::before {
+    content: counter(form-step);
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    display: grid;
+    place-items: center;
+    width: var(--step-dot);
+    height: var(--step-dot);
+    border-radius: var(--radius-pill);
+    background: var(--step-color);
+    color: var(--white);
+    font-weight: var(--heading-weight);
+  }
+  .form-steps > li:nth-child(4n + 1) {
+    --step-color: var(--color-1-dark);
+  }
+  .form-steps > li:nth-child(4n + 2) {
+    --step-color: var(--color-2-dark);
+  }
+  .form-steps > li:nth-child(4n + 3) {
+    --step-color: var(--color-3-dark);
+  }
+  .form-steps > li:nth-child(4n + 4) {
+    --step-color: var(--color-4-dark);
+  }
+  .form-steps fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .form-steps legend {
+    margin-block-end: var(--space-3);
+    padding: 0;
+    color: var(--color-heading);
+    font-size: var(--font-size-lg);
+    font-weight: var(--heading-weight);
+    line-height: var(--step-dot);
+  }
+
   /* A Lotty Dot beside a page's opening heading and text, as on Donate and Subscribe. */
   .lotty-intro {
     display: flex;
@@ -322,13 +606,13 @@
      once past it, so the entry is a block with its photo set in the space at its start, not a
      row (which would stay narrow its whole height). 10rem is a large portrait's size. */
   @media (width > 40rem) {
-    .lotty-aside ~ .person:first-of-type {
+    .lotty-aside ~ .profile:first-of-type {
       display: block;
       position: relative;
       min-height: 10rem;
       padding-inline-start: calc(10rem + var(--space-5));
     }
-    .lotty-aside ~ .person:first-of-type > .portrait {
+    .lotty-aside ~ .profile:first-of-type > .portrait {
       position: absolute;
       inset-block-start: 0;
       inset-inline-start: 0;
@@ -378,12 +662,34 @@
       align-items: flex-start;
     }
     /* Only the heading beside it: a narrow screen has no room for more. */
-    .lotty-aside ~ .person {
+    .lotty-aside ~ .profile {
       clear: both;
     }
   }
 
-  /* The member steps on /members/connect: each numbered in a dot of its color (--dot). */
+  /* A list whose bullets are dots, each of its own color (--dot), as on /join. */
+  .dot-list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+  .dot-list > li {
+    display: grid;
+    grid-template-columns: var(--space-3) 1fr;
+    gap: var(--space-3);
+    align-items: center;
+  }
+  .dot-list > li::before {
+    content: "";
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: 50%;
+    background: var(--dot);
+  }
+
+  /* The member steps on the members' home: each numbered in a dot of its color (--dot). */
   .member-steps {
     display: grid;
     gap: var(--space-4);
@@ -580,8 +886,6 @@
   .slideshow-arrow {
     position: absolute;
     top: calc(100cqw / 3);
-    width: var(--control-button-height);
-    padding: 0;
     font-size: var(--font-size-lg);
     translate: 0 -50%;
   }

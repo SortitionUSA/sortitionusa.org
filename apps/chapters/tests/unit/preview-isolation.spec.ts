@@ -27,7 +27,7 @@ function walk(dir: string): string[] {
  *  2. Nothing under src/ imports the entry, so no ordinary build can pull it
  *     into a bundle. It reaches one only by being copied in afterwards, by a
  *     script that refuses any build that isn't a preview
- *     (scripts/build-preview-entry.mjs).
+ *     (packages/astro/preview/wrap-entry.mjs).
  *  3. The app's own hostname parsing ignores a prefix it wasn't given
  *     (tests/unit/tenant-host.spec.ts).
  */
@@ -102,7 +102,7 @@ describe("the preview machinery cannot reach another environment", () => {
   it("parsed the config it is about to make claims about", () => {
     expect(Object.keys(parsed.env ?? {}).sort()).toEqual(["preview", "production", "staging"]);
     expect(parsed.env?.staging?.vars?.ROOT_DOMAIN).toBe("sortitionusa.dev");
-    expect(parsed.env?.production?.vars?.ROOT_DOMAIN).toBe("sortitionusa.org");
+    expect(parsed.env?.production?.vars?.ROOT_DOMAIN).toBe("sortition.us");
   });
 
   // Without this the exclusion below would pass just as happily against a

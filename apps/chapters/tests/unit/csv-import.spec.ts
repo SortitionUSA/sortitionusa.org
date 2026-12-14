@@ -5,7 +5,7 @@ import {
   parseDelimited,
   parseLevel,
   type ImportedChapter,
-} from "../../src/lib/chapters/csvImport";
+} from "@sortitionusa/accounts/chapters/csvImport";
 
 const HEADER = "state_code,state_name,goal,cochairs,platform,platform_url,chapter_level,Sponsored";
 
@@ -72,7 +72,6 @@ describe("parseChapterCsv", () => {
       slug: "ca",
       displayName: "California",
       stateCode: "CA",
-      goal: "Culver City Assembly",
       level: "leading",
       cochairs: ["Wayne L", "Alex L"],
       link: {

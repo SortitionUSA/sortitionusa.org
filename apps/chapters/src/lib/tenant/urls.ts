@@ -1,6 +1,6 @@
-import { CROSS_HOST_SCHEME } from "./returnPath";
+import { crossHostScheme } from "@sortitionusa/accounts/tenant/returnPath";
 
-export { safeReturnPath } from "./returnPath";
+export { safeReturnPath } from "@sortitionusa/accounts/tenant/returnPath";
 
 /**
  * Builds URLs pointing at a sibling tenant, and sanitizes the paths that
@@ -16,15 +16,15 @@ export { safeReturnPath } from "./returnPath";
 /**
  * The origin of `targetHostname`, as reached from the request being handled.
  *
- * The scheme comes from CROSS_HOST_SCHEME rather than the request — see there
+ * The scheme comes from crossHostScheme rather than the request — see there
  * for why the request is not to be believed. The port does come from the
  * request: deployments serve every tenant on the default port, but the dev
  * server puts them all on one non-default one, and dropping it would send the
  * browser to a server that isn't there.
  */
-function siblingOrigin(currentUrl: URL, targetHostname: string): string {
+function siblingOrigin(currentUrl: URL, rootDomain: string, targetHostname: string): string {
   const port = currentUrl.port ? `:${currentUrl.port}` : "";
-  return `${CROSS_HOST_SCHEME}//${targetHostname}${port}`;
+  return `${crossHostScheme(rootDomain)}//${targetHostname}${port}`;
 }
 
 /**
@@ -57,7 +57,8 @@ export function tenantOrigins(
   config: { rootDomain: string; globalSubdomain: string; previewPrefix?: string; website: string },
 ): TenantOrigins {
   const prefix = config.previewPrefix?.toLowerCase() ?? "";
-  const host = (label: string) => siblingOrigin(currentUrl, `${prefix}${label}.${config.rootDomain}`);
+  const host = (label: string) =>
+    siblingOrigin(currentUrl, config.rootDomain, `${prefix}${label}.${config.rootDomain}`);
   return {
     chapter: (slug) => host(slug),
     global: () => host(config.globalSubdomain),
@@ -84,9 +85,10 @@ export function originsFor(
 }
 
 /**
- * A CSP source covering every tenant this deployment serves, e.g.
- * `https://*.sortitionusa.org` (or `http://*.localhost:8787` under
- * `wrangler dev`).
+ * CSP sources covering every tenant this deployment serves, e.g.
+ * `https://*.sortitionusa.org` (or `http://*.sortitionusa.localhost:4321` under
+ * the dev server), and the main website, which the wildcard misses on the bare
+ * domain and which signing up, and signing in for its account pages, end on.
  *
  * `form-action 'self'` is not enough once authentication lives on one host and
  * the chapters live on others: the browser applies form-action to the *whole*
@@ -96,7 +98,7 @@ export function originsFor(
  * own tenants keeps the directive doing its real job — a form injected into a
  * page still can't ship what the visitor types to an origin we don't serve.
  */
-export function tenantCspSource(currentUrl: URL, rootDomain: string): string {
+export function tenantCspSource(currentUrl: URL, rootDomain: string, websiteOrigin: string): string {
   const port = currentUrl.port ? `:${currentUrl.port}` : "";
-  return `${CROSS_HOST_SCHEME}//*.${rootDomain}${port}`;
+  return `${crossHostScheme(rootDomain)}//*.${rootDomain}${port} ${websiteOrigin}`;
 }

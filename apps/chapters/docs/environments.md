@@ -15,7 +15,7 @@ Three are defined, in the `env` block of `wrangler.jsonc`:
 | ---------- | ------------------ | ------------------ | ------------------------ | --------------------------- |
 | preview    | `chapters-preview` | `database-preview` | `chapters-media-preview` | `sortitionusa-previews.dev` |
 | staging    | `chapters-staging` | `database-staging` | `chapters-media-staging` | `sortitionusa.dev`          |
-| production | `chapters`         | `database`         | `chapters-media`         | `sortitionusa.org`          |
+| production | `chapters`         | `database`         | `chapters-media`         | `sortition.us`              |
 
 The top level of `wrangler.jsonc` is neither — it is the local environment for
 `npm run dev`, `npm run preview` and the test suites, and deploys nothing.
@@ -30,12 +30,12 @@ Each deployed Worker resolves these at runtime:
 | `ASSETS`                  | Assets     | `wrangler.jsonc`, served from `dist/client`                    |
 | `SESSION`                 | KV binding | injected by `@astrojs/cloudflare`; see the note below          |
 | `ROOT_DOMAIN`             | var        | `wrangler.jsonc`                                               |
-| `GLOBAL_ADMIN_SUBDOMAIN`  | var        | `wrangler.jsonc` (`chapters`)                                  |
+| `GLOBAL_ADMIN_SUBDOMAIN`  | var        | `wrangler.jsonc` (`accounts`)                                  |
 | `RESEND_FROM_EMAIL`       | var        | `wrangler.jsonc`                                               |
 | `RESEND_FROM_NAME`        | var        | `wrangler.jsonc`; names the environment                        |
 | `RESEND_REPLY_TO_EMAIL`   | var        | optional; set in staging, unset elsewhere                      |
 | `RESEND_API_KEY`          | secret     | pushed by the bootstrap workflow; never in `wrangler.jsonc`    |
-| `WIKI_ORIGIN`             | var        | `wrangler.jsonc`, staging and production only                  |
+| `WIKI_ORIGIN`             | var        | `wrangler.jsonc`, staging only until production has a wiki     |
 | `WIKI_OIDC_CLIENT_SECRET` | secret     | by hand, the same value as the wiki's; see below               |
 | `SQUARESPACE_API_KEY`     | secret     | by hand; required in production, optional elsewhere; see below |
 
@@ -79,13 +79,13 @@ Each deployed Worker resolves these at runtime:
 > **The `SESSION` KV binding is not ours.** `@astrojs/cloudflare` enables Astro
 > sessions and injects a `SESSION` KV binding at build time — you will see it in
 > every deploy's binding list. This app does not use Astro's session API; logins
-> are D1-backed (`src/lib/auth/session.ts`). Wrangler provisions the namespace
+> are D1-backed (`packages/accounts/src/auth/session.ts`). Wrangler provisions the namespace
 > during the first deploy, which is why the API token below needs KV access.
 
 ## 1. Cloudflare
 
 - The **zone for the root domain must already exist** on the account —
-  `sortitionusa.dev` for staging, `sortitionusa.org` for production. Staging is
+  `sortitionusa.dev` for staging, `sortition.us` for production. Staging is
   a separate zone, not a subdomain of production, so their route patterns cannot
   overlap.
 - Note the **Account ID** from the dashboard sidebar.
@@ -110,7 +110,7 @@ DNS records are step 5 — they cannot be added until the Worker exists.
 ## 2. Resend
 
 Each environment sends from its own domain, so **each one needs verifying
-separately**. Staging deliberately does not send as `sortitionusa.org`, so its
+separately**. Staging deliberately does not send as production's domain, so its
 test traffic cannot affect the production domain's sending reputation.
 
 - Verify the environment's root domain as a sending domain and add the
@@ -137,7 +137,7 @@ test traffic cannot affect the production domain's sending reputation.
   and pointless here: nobody is measuring engagement on a login link.
 - `RESEND_FROM_EMAIL` in that environment's `vars` must be an address **on the
   verified domain** — `no-reply@sortitionusa.dev` for staging,
-  `no-reply@sortitionusa.org` for production. `sendEmail` throws on a non-2xx
+  `no-reply@sortition.us` for production. `sendEmail` throws on a non-2xx
   from Resend, so a mismatch surfaces as an error on the magic-link request
   rather than a silently unsent email. Magic links are the only way to log in,
   so this is worth getting right before the first login attempt.
@@ -237,11 +237,12 @@ The Worker route covers the whole wildcard, but a hostname with no DNS record
 does not resolve. Add a **proxied** record (CNAME or AAAA) in the environment's
 zone for:
 
-- `chapters.<root domain>` — the global admin site
+- `accounts.<root domain>` — the accounts host, where everyone signs in
 - one per chapter subdomain, e.g. `dc.<root domain>`
 
-Then log in at `https://chapters.<root domain>` as the admin you seeded, and add
-chapters through the Chapters page. Adding a chapter is always two steps: create
+Then log in at `https://accounts.<root domain>` as the admin you seeded, and add
+chapters on the global admin's Chapters page (`/admin/chapters` on the main
+website). Adding a chapter is always two steps: create
 it in the UI, then add its DNS record. No redeploy is needed for a new chapter.
 
 ## Branch previews
@@ -253,8 +254,9 @@ its own set of hostnames. How that works — and why it needs a second Worker �
 is [preview/README.md](../preview/README.md).
 
 A preview's links to the main website go to the same branch's website preview,
-`https://<alias>-website-preview.<workers.dev subdomain>`: the pull request
-workflow writes the website's alias for the branch into `WEBSITE_ORIGIN`.
+`https://<alias>--www.sortitionusa-previews.dev`, which the same router serves
+(preview/README.md, "The main website"): the pull request workflow writes the
+branch's prefix into `WEBSITE_ORIGIN` with the rest.
 `website-pull-request.yml` uploads that preview only for a branch that changes
 something the website builds from, so on any other branch those links 404.
 
@@ -311,10 +313,13 @@ ones create:
 
 6. **The same secret on the app's preview Worker**, which is what makes it
    believe a forwarded hostname. After step 4, because that is when there is a
-   Worker to put it on:
+   Worker to put it on. `versions secret put`, because once a branch has
+   uploaded, the latest version is that preview rather than the deployed one,
+   and `secret put` refuses; previews uploaded later take their secrets from
+   the latest version:
 
    ```bash
-   printf '%s' "$SECRET" | npx wrangler secret put PREVIEW_SHARED_SECRET --env preview
+   printf '%s' "$SECRET" | npx wrangler versions secret put PREVIEW_SHARED_SECRET --env preview
    ```
 
 A pull request from a fork gets no preview: it needs the Cloudflare token,
@@ -327,8 +332,8 @@ annotation on that version — so deleting the version is what takes the hostnam
 away. There is no wrangler command for it (as of 4.132 `wrangler versions`
 offers deploy, list, upload, view and the secret subcommands, and
 `versions secret delete` deletes a secret, not a version), so
-`scripts/preview-cleanup.mjs` calls the REST API, whose shape is taken from the
-client wrangler itself bundles.
+`packages/astro/preview/cleanup.mjs` calls the REST API, whose shape is taken
+from the client wrangler itself bundles.
 
 Two things drive it:
 
@@ -403,9 +408,10 @@ No Cloudflare account needed — D1 and R2 are emulated by Miniflare.
 ```bash
 nvm use                            # Node from .nvmrc
 npm install
-npm run db:migrate:local           # applies migrations to .wrangler/state
+npm run db:migrate:local           # applies migrations to the local database (packages/database)
 npm run media:seed:local           # the leadership photos 0025 gives linked accounts
 npm run dev                        # astro dev with real bindings via Miniflare
+npm run dev:all                    # and the website's beside it, signing in across both
 ```
 
 `npm run preview` builds and serves through `wrangler dev`, which is closer to
@@ -416,8 +422,11 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Chapter routing in local dev falls back to the leftmost hostname label, so
-`dc.localhost:4321` resolves to the `dc` chapter. The e2e suite instead sends an
+Locally the root domain is `sortitionusa.localhost`, so
+`dc.sortitionusa.localhost:4321` is the `dc` chapter, and every site shares a
+cookie domain, as deployed (packages/database's README, "Locally"). Off it,
+routing falls back to the leftmost hostname label: `dc.localhost:4321` is the
+`dc` chapter too, but can't sign in across hosts. The e2e suite instead sends an
 `X-Dev-Chapter-Slug` header, gated behind `ENABLE_DEV_TENANT_HEADER`, which is
 not set in `wrangler.jsonc` and so is inert in every deployed environment.
 

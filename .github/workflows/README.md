@@ -11,6 +11,7 @@ project's paths, and documents itself in the project's own docs.
 | `wiki-`, `_wiki-`         | [apps/wiki](../../apps/wiki/)                 | [README.md](../../apps/wiki/README.md#ci-and-deploys)      |
 | `skins-`                  | [packages/skins](../../packages/skins/)       | [README.md](../../packages/skins/README.md)                |
 | `astro-`                  | [packages/astro](../../packages/astro/)       | [README.md](../../packages/astro/README.md)                |
+| `accounts-`               | [packages/accounts](../../packages/accounts/) | [README.md](../../packages/accounts/README.md)             |
 | `database-`, `_database-` | [packages/database](../../packages/database/) | [README.md](../../packages/database/README.md)             |
 | `workflows-`              | [.github](../)                                | [below](#pull-request-checks)                              |
 | none                      | every project, per environment                | below                                                      |
@@ -50,6 +51,7 @@ the only checks main's branch protection requires:
 
 | Check              | Workflow                     |
 | ------------------ | ---------------------------- |
+| `Accounts checks`  | `accounts-pull-request.yml`  |
 | `Astro checks`     | `astro-pull-request.yml`     |
 | `Chapters checks`  | `chapters-pull-request.yml`  |
 | `Database checks`  | `database-pull-request.yml`  |

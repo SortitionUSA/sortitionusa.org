@@ -1,0 +1,118 @@
+import type { UserRoleRow } from "../db/types";
+import {
+  CHAPTER_ADMIN_CAPABILITIES,
+  CHAPTER_ROLE_CAPABILITIES,
+  GLOBAL_ROLE_CAPABILITIES,
+  type Capability,
+  type CapabilityRequirement,
+} from "./capabilities";
+
+export function isGlobalAdmin(roles: UserRoleRow[]): boolean {
+  return roles.some((r) => r.chapter_id === null && r.role === "admin");
+}
+
+/** Whether they belong to Sortition USA — which every chapter member does (grantRole). */
+export function isNationalMember(roles: UserRoleRow[]): boolean {
+  return roles.some((r) => r.chapter_id === null && r.role === "member");
+}
+
+/**
+ * Which chapter-scoped grants a check is allowed to read.
+ *
+ * Only grants on `chapterId` count. Leaving it out is *not* a wildcard — it
+ * drops every chapter-scoped grant, which is the safe reading for a question
+ * about a particular chapter that forgot to name it, and several callers rely
+ * on it.
+ */
+interface Scope {
+  chapterId?: string;
+}
+
+function holds(roles: UserRoleRow[], capability: Capability, scope: Scope): boolean {
+  for (const r of roles) {
+    if (r.chapter_id === null) {
+      const globalCaps = GLOBAL_ROLE_CAPABILITIES[r.role] ?? [];
+      if (globalCaps.includes(capability)) return true;
+      continue;
+    }
+    if (scope.chapterId && r.chapter_id === scope.chapterId) {
+      const chapterCaps = CHAPTER_ROLE_CAPABILITIES[r.role];
+      if (chapterCaps.includes(capability)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether these roles satisfy a requirement — every capability in it, not any.
+ *
+ * "All" is the only safe reading: a request that does several things needs
+ * permission for each of them, and a caller who may edit the description but
+ * not the visibility must not be able to save a form that sets both. A caller
+ * who genuinely may proceed on either of two grounds is two separate checks,
+ * written out, so the alternative is visible at the call site.
+ *
+ * A requirement is spread across roles, not matched by one: the capabilities
+ * come from every grant the user holds on the chapter, so someone who is an
+ * editor and a coordinator here satisfies a requirement neither role covers
+ * alone.
+ *
+ * Nobody is exempt, including the global admin: their grant carries every
+ * chapter capability (see GLOBAL_ROLE_CAPABILITIES) and is scoped to no
+ * chapter, so it answers here the way any other grant does.
+ */
+export function can(
+  roles: UserRoleRow[],
+  requirement: CapabilityRequirement,
+  opts: { chapterId?: string } = {},
+): boolean {
+  if (typeof requirement === "string") return holds(roles, requirement, opts);
+  return requirement.every((capability) => holds(roles, capability, opts));
+}
+
+export function hasChapterAccess(roles: UserRoleRow[], chapterId: string): boolean {
+  return isGlobalAdmin(roles) || roles.some((r) => r.chapter_id === chapterId);
+}
+
+export interface AuthLocals {
+  user: { id: string; email: string } | null;
+  roles: UserRoleRow[];
+  /** Set by apps/chapters' src/middleware.ts on every request. */
+  tenant: { kind: "chapter"; chapter: { id: string } } | { kind: "global" } | { kind: "not_found" };
+}
+
+/**
+ * Call at the top of a page/action's frontmatter. Returns a Response to
+ * return immediately when the caller isn't authorized, or null when the
+ * request may proceed.
+ *
+ * The chapter is resolved from `locals.tenant` by default, so chapter-scoped
+ * pages don't have to thread the id through by hand — forgetting to would
+ * silently drop every chapter-scoped role and 403 the chapter's own admins.
+ */
+export function requireCapability(
+  locals: AuthLocals,
+  requirement: CapabilityRequirement,
+  opts: { chapterId?: string; loginPath?: string } = {},
+): Response | null {
+  if (!locals.user) {
+    return new Response(null, { status: 302, headers: { Location: opts.loginPath ?? "/login" } });
+  }
+  const chapterId =
+    opts.chapterId ?? (locals.tenant.kind === "chapter" ? locals.tenant.chapter.id : undefined);
+  if (!can(locals.roles, requirement, { chapterId })) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  return null;
+}
+
+/**
+ * Whether the caller has an admin page on this chapter.
+ *
+ * The one definition of it, so the page, the link in the chapter's header and
+ * the website's Manage button can't disagree about who gets one — a header
+ * offering a page that answers 403 is worse than no header.
+ */
+export function hasChapterAdmin(roles: UserRoleRow[], chapterId: string): boolean {
+  return CHAPTER_ADMIN_CAPABILITIES.some((capability) => can(roles, capability, { chapterId }));
+}

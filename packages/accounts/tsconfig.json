@@ -1,0 +1,20 @@
+{
+  // Written out rather than extending a preset, as packages/astro's is: an app's build compiles
+  // this package's TypeScript where this package's own node_modules was never installed.
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ESNext", "DOM"],
+    "types": ["@cloudflare/workers-types"],
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "paths": { "@sortitionusa/astro/*": ["../astro/src/*"] }
+  },
+  "include": ["src", "*.d.ts"]
+}

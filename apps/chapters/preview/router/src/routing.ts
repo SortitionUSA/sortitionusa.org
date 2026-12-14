@@ -76,6 +76,13 @@ export function previewOrigin(alias: string, workerName: string, workersSubdomai
   return `https://${label}.${workersSubdomain}.workers.dev`;
 }
 
+/**
+ * The tenant label the main website's preview answers as: `<alias>--www`. A
+ * label no chapter can have (packages/accounts' chapters/reservedSlugs.ts),
+ * as `www` is deployed, where it redirects to the website on the bare domain.
+ */
+export const WEBSITE_TENANT = "www";
+
 /** The hostname the preview is being asked for, as the app should see it. */
 export function previewHostname(parsed: PreviewHost, rootDomain: string): string {
   return `${parsed.alias}${SEPARATOR}${parsed.tenant}.${rootDomain.toLowerCase()}`;

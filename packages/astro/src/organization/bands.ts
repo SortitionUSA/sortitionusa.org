@@ -309,7 +309,11 @@ export function websiteBands({
 }
 
 .susa-header summary {
+  list-style: none;
   cursor: pointer;
+}
+.susa-header summary::-webkit-details-marker {
+  display: none;
 }
 
 .susa-title,
@@ -321,6 +325,10 @@ export function websiteBands({
 .susa-header-content > a:visited,
 .susa-nav summary {
   color: ${value("--color-chrome-text")};
+}
+/* A menu is bold and a link isn't, which tells what opens from what goes somewhere. */
+.susa-title,
+.susa-nav summary {
   font-weight: 700;
 }
 .susa-title:hover,

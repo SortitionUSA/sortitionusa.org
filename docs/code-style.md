@@ -27,6 +27,6 @@ one project belongs in this folder, not repeated in each project's CLAUDE.md.
 ## Shared data is data
 
 A package under `packages/` holds JSON with a schema beside it — or, for
-`packages/astro`, source every Astro project imports as-is — and never a build
-of its own. Each project turns it into what it needs, and checks only what it
+`packages/astro` and `packages/accounts`, source the projects import as-is —
+and never a build of its own. Each project turns it into what it needs, and checks only what it
 makes of it; the package checks itself.

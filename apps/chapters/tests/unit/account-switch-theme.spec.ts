@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { accountSwitchPrompt } from "../../src/lib/auth/accountSwitch";
+import { accountSwitchPrompt } from "@sortitionusa/accounts/auth/accountSwitch";
 import { BRAND_PALETTE, getBrandColor } from "../../src/theme/palette";
-import { TOKENS } from "../../src/theme/tokens";
+import { TOKENS } from "@sortitionusa/astro/skins/tokens";
 
 const base = {
   tenantCspSource: "https://*.sortitionusa.org",
@@ -12,7 +12,9 @@ const base = {
   cancelPath: "/",
 };
 
-const body = (accentKey?: string) => accountSwitchPrompt({ ...base, accentKey }).text();
+// As api/auth/sso.ts resolves a chapter's key.
+const body = (accentKey?: string) =>
+  accountSwitchPrompt({ ...base, accent: accentKey ? getBrandColor(accentKey).hex : undefined }).text();
 
 /**
  * This page is built outside Astro's pipeline, so it never passes through
@@ -31,7 +33,7 @@ describe("the sign-in confirmation page follows the chapter's theme", () => {
     expect(html).not.toContain(TOKENS["--color-accent"]);
   });
 
-  it("falls back to the default accent on the global host", async () => {
+  it("falls back to the default accent on the accounts host", async () => {
     // verify.ts renders this with no chapter to speak for.
     const html = await body();
 

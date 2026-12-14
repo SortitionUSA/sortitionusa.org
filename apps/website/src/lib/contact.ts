@@ -5,6 +5,7 @@
 import type { Email } from "@sortitionusa/astro/email/send";
 import { escapeHtml } from "@sortitionusa/astro/html";
 import { EMAIL_ADDRESS } from "./emailAddress.mjs";
+import { formText } from "./form";
 
 export interface ContactMessage {
   firstName: string;
@@ -33,11 +34,7 @@ export function readContact(form: FormData): {
   values: ContactMessage;
   errors: Partial<Record<ContactField, string>>;
 } {
-  const text = (name: ContactField) => {
-    const value = form.get(name);
-    // A browser sends a textarea's line breaks as \r\n, though its maxlength counted each as one.
-    return typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : "";
-  };
+  const text = (name: ContactField) => formText(form, name);
   const values: ContactMessage = {
     firstName: text("firstName"),
     lastName: text("lastName"),
@@ -56,23 +53,6 @@ export function readContact(form: FormData): {
     errors.email = "Enter an email address, like name@example.com.";
   }
   return { values, errors };
-}
-
-/** Whether Cloudflare Turnstile says the form was sent by a person. */
-export async function passedTurnstile(secret: string, token: string, ip: string | null): Promise<boolean> {
-  if (!token) return false;
-  const body = new FormData();
-  body.set("secret", secret);
-  body.set("response", token);
-  if (ip) body.set("remoteip", ip);
-  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body,
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) return false;
-  const { success } = (await response.json()) as { success?: boolean };
-  return success === true;
 }
 
 /** Keeps a message, returning its id, so it survives an email that fails. */

@@ -1,9 +1,8 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
-import { getChapterBySlug } from "../../../lib/db/chapters";
-import { issueSsoHandoff } from "../../../lib/auth/sso";
-import { setHandoffNonce } from "../../../lib/auth/handoffNonce";
+import { handoffUrl, ssoUrl } from "@sortitionusa/accounts/auth/chapterHandoff";
 import { safeReturnPath } from "../../../lib/tenant/urls";
+import { destinationFrom, destinationOrigin, handoffTargetOf } from "../../../lib/tenant/destination";
 
 function redirectTo(url: string): Response {
   return new Response(null, { status: 302, headers: { Location: url } });
@@ -12,8 +11,8 @@ function redirectTo(url: string): Response {
 /**
  * The global half of session alignment (src/lib/auth/alignment.ts).
  *
- * A chapter sends a browser here when the hint says the global host has
- * authenticated since that chapter last looked. This endpoint answers with one
+ * A chapter, or the main website, sends a browser here when the hint says the
+ * accounts host has authenticated since it last looked. This endpoint answers with one
  * of three redirects back, and the chapter acts on whichever it gets:
  *
  *   token=…            → a handoff to redeem, exactly as a deliberate jump
@@ -27,36 +26,35 @@ function redirectTo(url: string): Response {
  * the browser here proves nothing, and a forged one lands on the signed_out
  * answer. Nothing in the query string is trusted either — the chapter is
  * resolved from the chapters table and the origin rebuilt from its own slug,
- * so `?chapter=` can't point the browser anywhere we didn't choose.
+ * so `?chapter=` can't point the browser anywhere we didn't choose; nor can
+ * `?site=website`, which names the one origin the environment gives the website
+ * (lib/tenant/destination.ts).
  */
 export const GET: APIRoute = async ({ locals, url, cookies, request }) => {
   if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
 
-  const slug = url.searchParams.get("chapter");
-  const chapter = slug ? await getChapterBySlug(env.DB, slug) : null;
-  if (!chapter || chapter.status !== "active") return new Response("Not found", { status: 404 });
+  const destination = await destinationFrom(env.DB, url.searchParams);
+  if (!destination) return new Response("Not found", { status: 404 });
 
   const returnPath = safeReturnPath(url.searchParams.get("return"));
   const ticket = url.searchParams.get("ticket") ?? "";
-  const origin = locals.origins.chapter(chapter.slug);
+  const origin = destinationOrigin(destination, locals.origins);
   const back = (params: Record<string, string>) =>
-    redirectTo(`${origin}/api/auth/sso?${new URLSearchParams({ ...params, return: returnPath, ticket })}`);
+    redirectTo(ssoUrl(origin, { ...params, return: returnPath, ticket }));
 
   if (!locals.user) return back({ state: "signed_out" });
 
-  // Refuses unless the user is a global admin or holds a role on this chapter.
+  // Refuses a chapter unless the user is a global admin or holds a role on it.
   // Alignment made this the whole cross-tenant boundary: before, a handoff
   // began with a deliberate click on a chapter the dashboard had already
   // filtered; now any visit to any chapter's URL asks for one.
-  const issued = await issueSsoHandoff(env.DB, locals.user.id, chapter.id);
-  if (!issued) return back({ state: "denied" });
-
-  setHandoffNonce(
-    cookies,
-    issued.nonce,
-    request.headers.get("host") ?? "",
-    env.ROOT_DOMAIN,
-    issued.hashedToken,
+  const handoff = await handoffUrl(
+    { db: env.DB, cookies, host: request.headers.get("host") ?? "", rootDomain: env.ROOT_DOMAIN },
+    locals.user.id,
+    handoffTargetOf(destination),
+    origin,
+    returnPath,
+    { ticket },
   );
-  return back({ token: issued.token });
+  return handoff ? redirectTo(handoff) : back({ state: "denied" });
 };

@@ -47,6 +47,10 @@ export const PRIMITIVES = [
     message: use("TextInput", "a raw text input"),
   },
   {
+    selector: 'JSXOpeningElement > JSXIdentifier[name="select"]',
+    message: use("Combobox", "a raw <select>"),
+  },
+  {
     selector: 'JSXOpeningElement > JSXIdentifier[name="textarea"]',
     message: use("TextArea", "a raw <textarea>"),
   },

@@ -1,9 +1,16 @@
 ---
 import { actions } from "astro:actions";
-import BaseLayout from "../layouts/BaseLayout.astro";
+import AccountLayout from "../layouts/AccountLayout.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
-import { MAX_DISPLAY_NAME_LENGTH, MAX_NAME_PART_LENGTH, displayNameOf } from "../lib/accounts/profile";
+import {
+  MAX_BIO_LENGTH,
+  MAX_DISPLAY_NAME_LENGTH,
+  MAX_NAME_PART_LENGTH,
+  displayNameOf,
+} from "@sortitionusa/accounts/accounts/profile";
+import { listTeams, listUserTeamIds } from "@sortitionusa/accounts/db/teams";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
@@ -11,7 +18,8 @@ import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
-import { MAX_USER_PHOTO_BYTES, USER_PHOTO_EDGE, photoUrlOf } from "../lib/accounts/photos";
+import { MAX_USER_PHOTO_BYTES, USER_PHOTO_EDGE, photoUrlOf } from "@sortitionusa/accounts/accounts/photos";
+import { env } from "cloudflare:workers";
 
 // Deliberately not gated on a capability or a tenant kind: this page edits
 // only the signed-in user's own account, and they may reach it from whichever
@@ -31,6 +39,7 @@ const firstName = saved?.firstName ?? locals.user.first_name;
 const lastName = saved?.lastName ?? locals.user.last_name;
 const displayName = saved?.displayName ?? locals.user.display_name;
 const showOnAbout = saved?.showOnAbout ?? locals.user.show_on_about === 1;
+const bio = saved?.bio ?? locals.user.bio;
 // What a blank public name leaves them named by: their leadership-page name, if they have one.
 const personName = locals.user.person_name;
 const shownName = displayNameOf({ display_name: displayName, person_name: personName });
@@ -45,117 +54,174 @@ const photoError =
   photoResult?.error?.code === "CONTENT_TOO_LARGE"
     ? { message: tooLargeMessage(MAX_USER_PHOTO_BYTES) }
     : photoResult?.error;
-const error = result?.error ?? photoError;
+// Offered to whoever is told of chapter changes: a chapter's admin or a global admin. The emails
+// go by role, so the setting waits, kept, for someone who isn't one yet.
+const isAdmin = locals.roles.some((role) => role.role === "admin");
+const notifyResult = Astro.getActionResult(actions.account.updateNotifications);
+const notifyChapterChanges =
+  notifyResult?.data?.notifyChapterChanges ?? locals.user.notify_chapter_changes === 1;
+const teamsResult = Astro.getActionResult(actions.account.updateTeams);
+const [teams, storedTeamIds] = await Promise.all([
+  listTeams(env.DB),
+  listUserTeamIds(env.DB, locals.user.id),
+]);
+const myTeams = new Set(teamsResult?.data?.teams ?? storedTeamIds);
+const error = result?.error ?? photoError ?? notifyResult?.error ?? teamsResult?.error;
 ---
 
-<BaseLayout title="Your account" accentKey={chapter?.theme_accent_key}>
-  <main class="container-narrow" style="padding-block: var(--space-5);">
-    <Heading level={1}>Your account</Heading>
+<AccountLayout title="Your account" chapter={chapter}>
+  <Heading level={1}>Your account</Heading>
 
-    {error && <FormError>{error.message}</FormError>}
-    {(result?.data?.success || photoResult?.data?.success) && <p role="status">Saved.</p>}
+  {error && <FormError>{error.message}</FormError>}
+  {
+    (result?.data?.success ||
+      photoResult?.data?.success ||
+      notifyResult?.data?.success ||
+      teamsResult?.data?.success) && <p role="status">Saved.</p>
+  }
 
-    <Card>
-      <p style="margin-top: 0;">
-        Signed in as <strong>{locals.user.email}</strong>.
-      </p>
+  <Card>
+    <p style="margin-top: 0;">
+      Signed in as <strong>{locals.user.email}</strong>.
+    </p>
 
-      <form
-        method="POST"
-        action={actions.account.updateProfile}
-        style="display: flex; flex-direction: column; align-items: start; gap: var(--space-3);"
-      >
-        <Field label="First name" for="firstName" class="name-field">
-          <TextInput
-            id="firstName"
-            name="firstName"
-            value={firstName}
-            maxlength={MAX_NAME_PART_LENGTH}
-            autocomplete="given-name"
-          />
-        </Field>
-        <Field label="Last name" for="lastName" class="name-field">
-          <TextInput
-            id="lastName"
-            name="lastName"
-            value={lastName}
-            maxlength={MAX_NAME_PART_LENGTH}
-            autocomplete="family-name"
-          />
-          <Fragment slot="hint">Never shown publicly.</Fragment>
-        </Field>
-        <Field label="Public name" for="displayName" class="name-field">
-          <TextInput
-            id="displayName"
-            name="displayName"
-            value={displayName}
-            maxlength={MAX_DISPLAY_NAME_LENGTH}
-            placeholder={personName ?? "Dana Ruiz"}
-          />
-          <Fragment slot="hint">
-            Shown wherever you're named publicly — as a co-chair, for example — and your username on the
-            Sortition USA wiki, which keeps the name it was first given. Your email address is never shown to
-            visitors.{" "}
-            {
-              personName
-                ? `Leave this blank and you're named as on the leadership page: ${personName}.`
-                : "Leave this blank and you simply aren't named."
-            }
-          </Fragment>
-        </Field>
-        <input type="hidden" name="showOnAboutAsked" value="true" />
-        <label>
-          <input type="checkbox" name="showOnAbout" value="true" checked={showOnAbout} />
-          Show my chapter membership publicly
-        </label>
-        <Button type="submit">Save</Button>
-      </form>
-    </Card>
-
-    <Card class="photo-card">
-      <Heading level={2}>Photo</Heading>
-      <div class="photo">
-        <Portrait name={shownName} photo={photoUrl} />
-        <div class="photo-forms">
-          <form
-            method="POST"
-            action={actions.account.updatePhoto}
-            enctype="multipart/form-data"
-            class="photo-upload"
-          >
-            <Field label={photoUrl ? "Replace your photo" : "Add a photo"} for="photo">
-              <input
-                id="photo"
-                name="photo"
-                type="file"
-                accept={ALLOWED_IMAGE_TYPES.join(",")}
-                data-photo-edge={USER_PHOTO_EDGE}
-                data-max-bytes={MAX_USER_PHOTO_BYTES}
-                required
-              />
-              <Fragment slot="hint">
-                PNG, JPEG, WebP, or GIF. Shown beside your name wherever you're named, and visible to anyone
-                with its link. Without one, your public name's initials show instead.
-              </Fragment>
-            </Field>
-            <Button type="submit">Upload</Button>
-          </form>
+    <form
+      method="POST"
+      action={actions.account.updateProfile}
+      style="display: flex; flex-direction: column; align-items: start; gap: var(--space-3);"
+    >
+      <Field label="First name" for="firstName" class="name-field">
+        <TextInput
+          id="firstName"
+          name="firstName"
+          value={firstName}
+          maxlength={MAX_NAME_PART_LENGTH}
+          autocomplete="given-name"
+        />
+      </Field>
+      <Field label="Last name" for="lastName" class="name-field">
+        <TextInput
+          id="lastName"
+          name="lastName"
+          value={lastName}
+          maxlength={MAX_NAME_PART_LENGTH}
+          autocomplete="family-name"
+        />
+        <Fragment slot="hint">Never shown publicly.</Fragment>
+      </Field>
+      <Field label="Public name" for="displayName" class="name-field">
+        <TextInput
+          id="displayName"
+          name="displayName"
+          value={displayName}
+          maxlength={MAX_DISPLAY_NAME_LENGTH}
+          placeholder={personName ?? "Dana Ruiz"}
+        />
+        <Fragment slot="hint">
+          Shown wherever you're named publicly — as a co-chair, for example — and your username on the
+          Sortition USA wiki, which keeps the name it was first given. Your email address is never shown to
+          visitors.{" "}
           {
-            photoUrl && (
-              <form method="POST" action={actions.account.removePhoto}>
-                <Button type="submit" variant="secondary">
-                  Remove photo
-                </Button>
-              </form>
-            )
+            personName
+              ? `Leave this blank and you're named as on the leadership page: ${personName}.`
+              : "Leave this blank and you simply aren't named."
           }
-        </div>
-      </div>
-    </Card>
+        </Fragment>
+      </Field>
+      <Field label="Short bio" for="bio" class="name-field">
+        <TextArea id="bio" name="bio" value={bio} rows={4} maxlength={MAX_BIO_LENGTH} />
+        <Fragment slot="hint">
+          A few sentences about you, shown with your public name where people are introduced, such as the
+          leadership page.
+        </Fragment>
+      </Field>
+      <input type="hidden" name="showOnAboutAsked" value="true" />
+      <label>
+        <input type="checkbox" name="showOnAbout" value="true" checked={showOnAbout} />
+        Show me in my chapter's list of members
+      </label>
+      <Button type="submit">Save</Button>
+    </form>
+  </Card>
 
-    <p style="margin-top: var(--space-4);"><Link href="/">Back to the site</Link></p>
-  </main>
-</BaseLayout>
+  <Card class="photo-card">
+    <Heading level={2}>Photo</Heading>
+    <div class="photo">
+      <Portrait name={shownName} photo={photoUrl} silhouette />
+      <div class="photo-forms">
+        <form
+          method="POST"
+          action={actions.account.updatePhoto}
+          enctype="multipart/form-data"
+          class="photo-upload"
+        >
+          <Field label={photoUrl ? "Replace your photo" : "Add a photo"} for="photo">
+            <input
+              id="photo"
+              name="photo"
+              type="file"
+              accept={ALLOWED_IMAGE_TYPES.join(",")}
+              data-photo-edge={USER_PHOTO_EDGE}
+              data-max-bytes={MAX_USER_PHOTO_BYTES}
+              required
+            />
+            <Fragment slot="hint">
+              PNG, JPEG, WebP, or GIF. Shown beside your name wherever you're named, and visible to anyone
+              with its link. Without one, your public name's initials show where you're named.
+            </Fragment>
+          </Field>
+          <Button type="submit">Upload</Button>
+        </form>
+        {
+          photoUrl && (
+            <form method="POST" action={actions.account.removePhoto}>
+              <Button type="submit" variant="secondary">
+                Remove photo
+              </Button>
+            </form>
+          )
+        }
+      </div>
+    </div>
+  </Card>
+
+  <Card class="teams-card">
+    <Heading level={2} id="volunteer">Volunteer</Heading>
+    <form method="POST" action={actions.account.updateTeams} class="teams-form">
+      <ul class="teams">
+        {
+          teams.map((team) => (
+            <li>
+              <label>
+                <input type="checkbox" name="team" value={team.id} checked={myTeams.has(team.id)} />
+                <strong>{team.name}</strong>
+              </label>
+              {team.description && <p class="team-description">{team.description}</p>}
+            </li>
+          ))
+        }
+      </ul>
+      <Button type="submit">Save teams</Button>
+    </form>
+  </Card>
+
+  {
+    isAdmin && (
+      <Card class="notify-card">
+        <Heading level={2}>Email notifications</Heading>
+        <form method="POST" action={actions.account.updateNotifications} class="notify-form">
+          <label>
+            <input type="checkbox" name="notifyChapterChanges" value="true" checked={notifyChapterChanges} />
+            Email me when someone joins, asks to join, or is given a role in a chapter I administer
+          </label>
+          <Button type="submit">Save</Button>
+        </form>
+      </Card>
+    )
+  }
+
+  <p style="margin-top: var(--space-4);"><Link href="/">Back to the site</Link></p>
+</AccountLayout>
 
 <script>
   import { shrinkPhotoOnChoose } from "../lib/accounts/photoResize.client";
@@ -170,8 +236,36 @@ const error = result?.error ?? photoError;
     align-self: stretch;
   }
 
-  .photo-card {
+  .photo-card,
+  .teams-card,
+  .notify-card {
     margin-top: var(--space-4);
+  }
+
+  .teams {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  /* As the global admin typed it, line breaks included: it is plain text. */
+  .team-description {
+    margin: 0;
+    padding-left: var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    white-space: pre-line;
+  }
+
+  .teams-form,
+  .notify-form {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-3);
   }
 
   .photo {

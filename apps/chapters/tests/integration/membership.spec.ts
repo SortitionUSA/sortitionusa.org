@@ -6,12 +6,12 @@ import {
   createMembershipRequest,
   denyMembershipRequest,
   listPendingMembershipRequests,
-} from "../../src/lib/db/membership";
-import { getUserRoles } from "../../src/lib/db/roles";
-import { recordRevocationStatement } from "../../src/lib/db/revocations";
-import { BlockedEmailError } from "../../src/lib/accounts/blocks";
-import { setUserDisplayName } from "../../src/lib/db/users";
-import { memberLabel } from "../../src/lib/accounts/profile";
+} from "@sortitionusa/accounts/db/membership";
+import { getUserRoles } from "@sortitionusa/accounts/db/roles";
+import { recordRevocationStatement } from "@sortitionusa/accounts/db/revocations";
+import { BlockedEmailError } from "@sortitionusa/accounts/accounts/blocks";
+import { setUserDisplayName } from "@sortitionusa/accounts/db/users";
+import { memberLabel } from "@sortitionusa/accounts/accounts/profile";
 
 describe("membership request decisions are chapter-scoped", () => {
   it("approves a request belonging to the deciding chapter", async () => {
@@ -23,8 +23,9 @@ describe("membership request decisions are chapter-scoped", () => {
     const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
     const decided = await approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id);
 
-    expect(decided?.user_id).toBe(applicant.id);
-    expect(decided?.status).toBe("approved");
+    expect(decided?.request.user_id).toBe(applicant.id);
+    expect(decided?.request.status).toBe("approved");
+    expect(decided?.chapterGrant).toBe("new-member");
     expect(await listPendingMembershipRequests(env.DB, chapter.id)).toHaveLength(0);
     // Approved with the role behind it, national membership included.
     const roles = (await getUserRoles(env.DB, applicant.id)).map((r) => [r.chapter_id, r.role]);
@@ -62,7 +63,7 @@ describe("membership request decisions are chapter-scoped", () => {
     const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
 
     const results = await Promise.all([
-      approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id),
+      approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id).then((r) => r?.request ?? null),
       denyMembershipRequest(env.DB, pending!.id, chapter.id, admin.id),
     ]);
 
@@ -124,7 +125,7 @@ describe("asking to join", () => {
 
 describe("what a pending request discloses", () => {
   it("carries the display name, so the list has a label without the address", async () => {
-    // The Roles page renders pending requests through memberLabel, which only
+    // The emails telling admins of a request name its applicant through memberLabel, which only
     // reaches for the address when the reader holds chapter.emails.view. That
     // needs a name to fall back to, so the join has to carry one.
     const chapter = await seedChapter(env.DB, { slug: "pending-label", displayName: "Pending" });

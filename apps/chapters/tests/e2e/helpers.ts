@@ -19,8 +19,14 @@ export function originFor(slug: string): string {
   return `https://${slug}.${ROOT_DOMAIN}:${PORT}`;
 }
 
-/** The global admin host, which now owns every login, signup and logout. */
-export const GLOBAL_ORIGIN = originFor("chapters");
+/** The accounts host, which owns every login, signup and logout. */
+export const GLOBAL_ORIGIN = originFor("accounts");
+
+/**
+ * The main website, where /join and the global admin are: on the bare test domain, a port of its
+ * own (playwright.config.ts).
+ */
+export const WEBSITE_ORIGIN = `https://${ROOT_DOMAIN}:8789`;
 
 /**
  * Playwright's request contexts run in Node, which has no equivalent of the
@@ -52,7 +58,7 @@ export async function fetchAsTenant(
   const target = new URL(url, originFor(slug));
   return context.request.get(`${LOOPBACK_ORIGIN}${target.pathname}${target.search}`, {
     ...init,
-    headers: { Host: target.host, Cookie: await cookieHeader(context), ...init.headers },
+    headers: { Host: target.host, Cookie: await cookieHeader(context, target.origin), ...init.headers },
   });
 }
 
@@ -72,22 +78,40 @@ export function chapterContext(browser: Browser, slug: string): Promise<BrowserC
 }
 
 /**
+ * The cookies a tenant's host holds. Playwright's `context.cookies(url)` also
+ * returns the main website's host-only cookies, set on the bare test domain,
+ * for any subdomain of it, though a browser would never send them there.
+ */
+export async function cookiesOn(context: BrowserContext, slug: string) {
+  const host = `${slug}.${ROOT_DOMAIN}`;
+  return (await context.cookies(originFor(slug))).filter(
+    (c) => c.domain === host || c.domain === `.${ROOT_DOMAIN}`,
+  );
+}
+
+/**
  * `context.request`/`page.request` don't automatically attach the browser
  * context's cookie jar (at least for Secure cookies over this http://
  * baseURL) — build a Cookie header explicitly from the context's stored
  * cookies for API-style requests that need the session.
  */
-export async function cookieHeader(context: BrowserContext): Promise<string> {
-  const cookies = await context.cookies();
+export async function cookieHeader(context: BrowserContext, origin?: string): Promise<string> {
+  // Given an origin, only the cookies a browser would send there: every host's session cookie
+  // has the same name, and the server reads the first. Playwright's own lookup by URL also
+  // returns the bare domain's host-only cookies for a subdomain, so the host is matched here.
+  const host = origin && new URL(origin).hostname;
+  const cookies = (await context.cookies()).filter(
+    (c) => !host || c.domain === host || (c.domain.startsWith(".") && host.endsWith(c.domain)),
+  );
   return cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 
 async function fetchDebugToken(request: APIRequestContext, email: string, purpose: "login" | "signup") {
-  // Links are issued on the global host, and the caller may be pinned to a
+  // Links are issued on the accounts host, and the caller may be pinned to a
   // chapter — so this is addressed there explicitly.
   const res = await request.get(
     `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=${purpose}`,
-    { headers: hostHeaderFor("chapters") },
+    { headers: hostHeaderFor("accounts") },
   );
   if (!res.ok()) throw new Error(`No debug token found for ${email}/${purpose}`);
   const body = (await res.json()) as { token: string };
@@ -108,14 +132,19 @@ export async function confirmSignInIfPrompted(page: Page): Promise<void> {
 
 /**
  * Signs in from wherever the page currently is. A chapter's /login redirects
- * to the global host, the form posts there, and verifying hands the browser
+ * to the accounts host, the form posts there, and verifying hands the browser
  * back to the chapter — so this walks the same path a person would and ends up
  * wherever that lands.
  */
 export async function loginAs(page: Page, email: string): Promise<void> {
   await page.goto("/login");
+  await loginFromHere(page, email);
+}
+
+/** Completes the login form the page is on, as loginAs does from /login. */
+export async function loginFromHere(page: Page, email: string): Promise<void> {
   await page.fill("#email", email);
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
   const token = await fetchDebugToken(page.request, email, "login");
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
@@ -123,26 +152,46 @@ export async function loginAs(page: Page, email: string): Promise<void> {
 }
 
 /**
- * Signs up and becomes a member: confirms the address, then fills in /join,
- * which is where confirming lands. Ends wherever joining sends the browser.
+ * Fills in the main website's /join from `from` — a chapter's /signup, or the accounts host's,
+ * both of which lead there — and sends it. Someone signed in joins as their account, so the
+ * address is left as it is for them.
  */
-export async function signupAs(page: Page, email: string, from = "/signup"): Promise<void> {
-  await confirmSignup(page, email, from);
-  await page.fill("#firstName", "Sam");
-  await page.fill("#lastName", "Signup");
-  await page.click('button[type="submit"]');
+export async function submitSignup(
+  page: Page,
+  email: string,
+  from = "/signup",
+  { firstName = "Sam", lastName = "Signup", news = false } = {},
+): Promise<void> {
+  await page.goto(from);
+  await page.waitForURL(/\/join/);
+  await page.fill("#firstName", firstName);
+  await page.fill("#lastName", lastName);
+  if (!(await page.locator("#email").getAttribute("readonly"))) await page.fill("#email", email);
+  if (news) await page.check('input[name="news"]');
+  await page.check('input[name="mission"]');
+  await page.check('input[name="conduct"]');
+  await page.getByRole("button", { name: "Sign up" }).click();
 }
 
-/** Signs up as far as confirming the address, which lands on /join. */
-export async function confirmSignup(page: Page, email: string, from = "/signup"): Promise<void> {
-  await page.goto(from);
-  await page.fill("#email", email);
-  await page.click('button[type="submit"]');
-  await page.waitForURL(/sent=1/);
-  const token = await fetchDebugToken(page.request, email, "signup");
+/** Follows the sign-in link /join mailed `email`, and lands wherever it returns to. */
+export async function followSignInLink(page: Page, email: string): Promise<void> {
+  const token = await fetchDebugToken(page.request, email, "login");
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
-  await page.waitForURL(/\/join/);
+}
+
+/**
+ * Joins as a new member, follows the emailed link that confirms the address, and skips the
+ * questionnaire, as a person would: ends on the website's next steps, signed in there, and signed
+ * in on any chapter as soon as it is opened (it aligns).
+ */
+export async function signupAs(page: Page, email: string, from = "/signup"): Promise<void> {
+  await submitSignup(page, email, from);
+  await page.waitForURL(/step=confirm/);
+  await followSignInLink(page, email);
+  await page.waitForURL(/step=welcome/);
+  await page.getByRole("button", { name: "Skip" }).click();
+  await page.waitForURL(/step=next/);
 }
 
 /**
@@ -158,4 +207,15 @@ export async function chooseInCombobox(page: Page, selectId: string, label: stri
   const wrapper = page.locator(`#${selectId} + .ts-wrapper`);
   await wrapper.locator(".ts-control").click();
   await wrapper.locator(".ts-dropdown .option", { hasText: label }).first().click();
+}
+
+/** The header's account menu: who is signed in, by name or address, and Log out. */
+export function accountMenu(page: Page) {
+  return page.locator(".account-menu");
+}
+
+/** Logs out from the header's account menu, as someone would. */
+export async function logOut(page: Page): Promise<void> {
+  await accountMenu(page).locator("summary").click();
+  await accountMenu(page).getByRole("button", { name: "Log out" }).click();
 }

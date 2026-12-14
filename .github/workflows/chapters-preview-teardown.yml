@@ -21,8 +21,13 @@ on:
     # have been uploaded for it. Anything that slips past is the sweep's.
     paths:
       - apps/chapters/**
+      - apps/website/**
+      - packages/accounts/**
+      - packages/astro/**
+      - packages/skins/**
       - packages/database/**
       - .github/workflows/*chapters-*
+      - .github/workflows/*database-*
 
 permissions:
   contents: read
@@ -60,12 +65,12 @@ jobs:
       # No `npm ci`: the cleanup talks to the REST API with nothing but node's
       # own fetch, and installing the tree to delete one version is a minute
       # spent for nothing.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: apps/chapters/.nvmrc
 
       - name: Delete the versions wearing this branch's alias
         run: |
           set -euo pipefail
-          alias=$(node scripts/preview-alias.mjs "$HEAD_REF" "$PREVIEW_WORKER_NAME")
-          node scripts/preview-cleanup.mjs --worker "$PREVIEW_WORKER_NAME" --alias "$alias"
+          alias=$(node ../../packages/astro/preview/alias.mjs "$HEAD_REF")
+          node ../../packages/astro/preview/cleanup.mjs --worker "$PREVIEW_WORKER_NAME" --alias "$alias"

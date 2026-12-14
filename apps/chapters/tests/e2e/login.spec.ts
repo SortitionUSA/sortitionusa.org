@@ -7,11 +7,14 @@ import {
   hostHeaderFor,
   loginAs,
   originFor,
+  cookiesOn,
+  accountMenu,
+  logOut,
 } from "./helpers";
 
 /**
  * Logging in starts on a chapter and finishes there, but every step in
- * between happens on the global host: the chapter's /login is a redirect, the
+ * between happens on the accounts host: the chapter's /login is a redirect, the
  * form and the link both belong to local.*, and verifying hands the browser
  * back with a handoff (docs/auth.md).
  */
@@ -23,17 +26,17 @@ function verifyUrl(token: string): string {
 async function debugToken(page: import("@playwright/test").Page, email: string): Promise<string> {
   const res = await page.request.get(
     `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=login`,
-    { headers: hostHeaderFor("chapters") },
+    { headers: hostHeaderFor("accounts") },
   );
   return ((await res.json()) as { token: string }).token;
 }
 
-test("logging in from a chapter goes through the global host and comes back", async ({ browser }) => {
+test("logging in from a chapter goes through the accounts host and comes back", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
   await page.goto("/login");
-  // The form is on the global host, and it knows which chapter asked.
+  // The form is on the accounts host, and it knows which chapter asked.
   await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/login?chapter=dc&return=%2F`);
   await expect(page.locator("h1")).toContainText("DC Chapter");
 
@@ -41,10 +44,10 @@ test("logging in from a chapter goes through the global host and comes back", as
 
   // Back on the chapter, signed in there.
   await expect(page).toHaveURL(`${originFor("dc")}/`);
-  await page.goto("/admin");
-  await expect(page.locator("text=admin@example.com")).toBeVisible();
+  await page.goto("/settings");
+  await expect(accountMenu(page)).toContainText("admin@example.com");
 
-  const cookies = await context.cookies(originFor("dc"));
+  const cookies = await cookiesOn(context, "dc");
   expect(cookies.filter((c) => c.name === SESSION_COOKIE)).toHaveLength(1);
 
   await context.close();
@@ -56,12 +59,12 @@ test("unknown email does not create a session (no debug token issued)", async ({
 
   await page.goto("/login");
   await page.fill("#email", "nobody@example.com");
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
 
   const res = await page.request.get(
     `${LOOPBACK_ORIGIN}/api/test/last-token?email=nobody@example.com&purpose=login`,
-    { headers: hostHeaderFor("chapters") },
+    { headers: hostHeaderFor("accounts") },
   );
   expect(res.status()).toBe(404);
 
@@ -77,7 +80,7 @@ test("a login link opened by an already-signed-in visitor asks before switching 
   const attackerPage = await attackerContext.newPage();
   await attackerPage.goto("/login");
   await attackerPage.fill("#email", "coordinator@example.com");
-  await attackerPage.click('button[type="submit"]');
+  await attackerPage.click('button[type="submit"]:not(.site-header *)');
   await attackerPage.waitForURL(/sent=1/);
   const token = await debugToken(attackerPage, "coordinator@example.com");
 
@@ -91,24 +94,24 @@ test("a login link opened by an already-signed-in visitor asks before switching 
   await expect(victimPage.locator(".card")).toContainText("coordinator@example.com");
 
   // Nothing was swapped, and the token wasn't spent.
-  await victimPage.goto(`${originFor("dc")}/admin`);
-  await expect(victimPage.locator("text=admin@example.com")).toBeVisible();
+  await victimPage.goto(`${originFor("dc")}/settings`);
+  await expect(accountMenu(victimPage)).toContainText("admin@example.com");
 
   // Confirming does go through — the POST it submits is same-origin, so
   // Astro's checkOrigin lets it past, and the redirect it answers with is one
   // form-action allows (our own tenants).
   await victimPage.goto(verifyUrl(token));
-  await victimPage.click('button[type="submit"]');
+  await victimPage.click('button[type="submit"]:not(.site-header *)');
 
   // And the chapter asks a second time, on its own account: the visitor
-  // consented to becoming coordinator on the global host, which says nothing
+  // consented to becoming coordinator on the accounts host, which says nothing
   // about replacing the admin session this chapter is still holding.
   await expect(victimPage).toHaveURL(new RegExp(`^${originFor("dc")}/api/auth/sso`));
   await expect(victimPage.locator("h1")).toHaveText("Confirm sign-in");
   await expect(victimPage.locator(".card")).toContainText("admin@example.com");
   await victimPage.click('form[action="/api/auth/sso"] button[type="submit"]');
 
-  await victimPage.goto(`${originFor("dc")}/admin`);
+  await victimPage.goto(`${originFor("dc")}/settings`);
   await expect(victimPage.locator("body")).toContainText("coordinator@example.com");
 
   await attackerContext.close();
@@ -123,7 +126,7 @@ test("a first login confirms, and a later one on the same browser doesn't", asyn
   // nothing to show it belongs to admin@example.com, so it has to be asked.
   await page.goto("/login");
   await page.fill("#email", "admin@example.com");
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
   await page.goto(verifyUrl(await debugToken(page, "admin@example.com")));
   await expect(page.locator("h1")).toHaveText("Confirm sign-in");
@@ -132,16 +135,16 @@ test("a first login confirms, and a later one on the same browser doesn't", asyn
 
   // Log out, then log back in on the same browser. The remembered marker
   // survives logout by design, so this one goes straight through.
-  await page.goto("/admin");
-  await page.click('form[action="/api/auth/logout"] button[type="submit"]');
+  await page.goto("/settings");
+  await logOut(page);
   await page.goto(`${originFor("dc")}/login`);
   await page.fill("#email", "admin@example.com");
-  await page.click('button[type="submit"]');
+  await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
   await page.goto(verifyUrl(await debugToken(page, "admin@example.com")));
   await expect(page).toHaveURL(`${originFor("dc")}/`);
-  await page.goto("/admin");
-  await expect(page.locator("text=admin@example.com")).toBeVisible();
+  await page.goto("/settings");
+  await expect(accountMenu(page)).toContainText("admin@example.com");
 
   await context.close();
 });

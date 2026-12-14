@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailBlockAddresses, emailBlockKey } from "../../src/lib/accounts/blocks";
+import { emailBlockAddresses, emailBlockKey } from "@sortitionusa/accounts/accounts/blocks";
 
 describe("what a block on an address matches", () => {
   it.each([

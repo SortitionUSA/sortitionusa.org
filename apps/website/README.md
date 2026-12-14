@@ -1,9 +1,8 @@
 # website
 
-The main Sortition USA website: a mostly static Astro 7 site, meant to serve the bare
-domain, `sortitionusa.org`, though production is at
-`website.sortition-usa.workers.dev` until that moves off Squarespace
-([Staging and production](#staging-and-production)). Its leadership and
+The main Sortition USA website: a mostly static Astro 7 site, serving the bare
+domain: `sortition.us` in production for now, until the organization settles its
+domain ([Staging and production](#staging-and-production)). Its leadership and
 chapters pages are built from the shared database that [chapters](../chapters/)
 also uses.
 
@@ -12,9 +11,10 @@ Needs Node 26.8.1 (see `.nvmrc`), the same as chapters. Run commands from this d
 ```sh
 nvm use
 npm install
-npm run db:migrate:local  # the local D1 the site reads people and chapters from; again after a migration
-npm run db:seed:local     # optional: sample chapters, from the Google Sheet the site used to read
-npm run dev      # localhost:4322, beside chapters on 4321
+npm run db:migrate:local  # the local D1 the site reads people and chapters from, shared with chapters; again after a migration
+npm run db:seed:local     # optional: sample chapters, All Sorts NYC among them (scripts/local-chapters.sql)
+npm run dev      # sortitionusa.localhost:4322
+npm run dev:all  # this and chapters together, signing in across both (below)
 npm run build    # outputs to dist/
 npm run preview  # build, then serve dist/ through wrangler, as a preview does
 npm run ci       # lint, typecheck, unit tests and build, as CI does
@@ -45,30 +45,35 @@ page renders with its skin and that nothing it loads is missing. Once those
 pass, the shared database deploys to the preview database — the one every
 preview of every project shares (`packages/database/README.md#deploying`) — and
 the preview job builds against it and uploads a version of the Worker in `wrangler.jsonc`'s `preview`
-environment (`website-preview`) under an alias named for the branch, linked from
-the pull request as its `website-preview` deployment:
+environment (`website-preview`) under the branch's alias, linked from the pull
+request as its `website-preview` deployment:
 
 ```
-https://<branch>-website-preview.sortition-usa.workers.dev
+https://<alias>--www.sortitionusa-previews.dev
 ```
 
-A preview links each chapter to the same branch's chapters preview (its
-`CHAPTER_ORIGIN` in `wrangler.jsonc`, which the workflow points at chapters'
-alias for the branch); on a branch that doesn't change chapters there is none,
-and those links don't resolve. The wiki has no previews, so a preview's menu
-links to staging's (`WIKI_ORIGIN`).
-
-The Worker renders `/chapters` from the shared database and serves `/people/`
-from the shared people-media bucket; everything else is the static build.
-Nothing reads the Host header,
-so the workers.dev alias URL is the whole preview, which is why the website has
-nothing like chapters' preview router.
+That is on the previews zone, beside the same branch's chapters preview
+(`<alias>--accounts…`, `<alias>--<slug>…`), so the handoff's cookie reaches it
+and its account pages sign in as they do deployed. chapters' previews router
+(apps/chapters/preview/router) answers the zone and fetches this upload's alias
+URL for `<alias>--www`, which is why the alias is the branch's one alias, the
+same chapters' preview has (`packages/astro/preview/alias.mjs`). The workflow
+wraps the build's entry, as chapters' does, so the Worker answers as the
+hostname the router forwards rather than as workers.dev
+(`packages/astro/preview/wrap-entry.mjs`); opened at its workers.dev alias URL
+directly, a page it renders on request redirects to the zone, while a
+prerendered one is served there as is, off the shared cookie domain. Links to
+chapters go to the same branch's chapters preview (`CHAPTER_ORIGIN`), and
+signing in happens there: each project previews a branch that changes the
+other too, so a branch with one preview has both. The wiki has no
+previews, so a preview's menu links to staging's (`WIKI_ORIGIN`).
 
 `website-preview-teardown.yml` deletes a branch's versions when its pull request
 closes, and `website-preview-sweep.yml` deletes, weekly, every preview with no
-open pull request behind it. Both use `scripts/preview-cleanup.mjs`, a copy of
-chapters' (`apps/chapters/docs/environments.md#when-a-preview-goes-away`
-explains why it calls the REST API and why the newest version survives).
+open pull request behind it. Both use the shared cleanup,
+`packages/astro/preview/cleanup.mjs`
+(`apps/chapters/docs/environments.md#when-a-preview-goes-away` explains why it
+calls the REST API and why the newest version survives).
 
 ### Setting previews up, once
 
@@ -81,8 +86,16 @@ explains why it calls the REST API and why the newest version survives).
    `database-preview`, which needs its own token
    ([packages/database/README.md](../../packages/database/README.md#deploying)).
 2. Run the "Bootstrap environment" workflow for `preview`, which creates the
-   Worker that `versions upload` needs to exist. Having no routes, what it
-   deploys is reached only at `website-preview.sortition-usa.workers.dev`.
+   Worker that `versions upload` needs to exist.
+3. Give the Worker the previews router's shared secret, the one chapters'
+   preview Worker and the router hold (apps/chapters/preview/README.md): without
+   it the entry believes no forwarded hostname, so the preview answers as
+   workers.dev and its forms fail Astro's origin check. `versions secret put`,
+   as chapters' does (`apps/chapters/docs/environments.md`, step 6).
+
+   ```sh
+   printf '%s' "$SECRET" | npx wrangler versions secret put PREVIEW_SHARED_SECRET --env preview
+   ```
 
 A pull request from a fork gets no preview, because GitHub withholds the token
 from a fork's run.
@@ -97,27 +110,115 @@ is why a change to the people is a deploy and not an edit here, and runs
 `wrangler deploy`. The "Bootstrap environment" workflow makes the first deploy
 the same way.
 
-| Environment | Worker            | Served at                                   |
-| ----------- | ----------------- | ------------------------------------------- |
-| staging     | `website-staging` | `https://sortitionusa.dev`                  |
-| production  | `website`         | `https://website.sortition-usa.workers.dev` |
+| Environment | Worker            | Served at                  |
+| ----------- | ----------------- | -------------------------- |
+| staging     | `website-staging` | `https://sortitionusa.dev` |
+| production  | `website`         | `https://sortition.us`     |
 
-Production is on workers.dev on purpose. The bare domain is the Squarespace
-site, and a route in `wrangler.jsonc` would take it over on the next deploy;
-the comment on `env.production` there says what moving it takes.
+Production's route needs a proxied DNS record for the bare domain before it
+answers there. Production has no wiki yet, so its menu goes without the Wiki
+item: `WIKI_ORIGIN` is left out of its vars, which `build-vars.mjs` allows for
+the environments it names in `WITHOUT_WIKI` alone.
 
 Each needs a GitHub Environment, `website-staging` and `website-production`,
 holding a `CLOUDFLARE_API_TOKEN` with Account → Workers Scripts:Edit and
-Account → D1:Edit, and a `CLOUDFLARE_ACCOUNT_ID` variable. Staging's token also
-needs Zone → Zone:Read and Zone → Workers Routes:Edit on `sortitionusa.dev`, for
-its route, and staging needs a proxied DNS record for `sortitionusa.dev` itself.
+Account → D1:Edit, and a `CLOUDFLARE_ACCOUNT_ID` variable. Each token also
+needs Zone → Zone:Read and Zone → Workers Routes:Edit on its zone, for its
+route, and each environment a proxied DNS record for the bare domain itself.
 
-`www.sortitionusa.dev` redirects to the bare domain. chapters' `*.sortitionusa.dev/*`
+`www` redirects to the bare domain. chapters' `*.sortitionusa.dev/*`
 route matches `www`, so the redirect is a Single Redirect rule on the zone, which
 runs before either Worker. The Bootstrap workflow adds it, with a proxied `www`
 DNS record, if either is missing (`_website-www-redirect.yml`), which needs
-Zone → DNS:Edit and Zone → Single Redirect:Edit on staging's token as well.
-Production is skipped: its `www` is Squarespace's until the website moves.
+Zone → DNS:Edit and Zone → Dynamic URL Redirects:Edit on the token as well. An
+existing `www` record is left alone, so production's, Squarespace's, has to be
+deleted first.
+
+## Signing in
+
+The global admin (`/admin` and the pages its sidebar lists: people, roles,
+teams and donations),
+becoming a member (`/join`) and the members' home (`/members`) are pages someone
+is, or may be, signed in on. They sign in
+on chapters' accounts host (`accounts.<root domain>`), which hands the browser
+back here with a single-use handoff, as it does to a chapter; this site then
+holds a session of its own, host-only, in the shared database's `sessions`
+table. apps/chapters' [docs/auth.md](../chapters/docs/auth.md) says how, and
+`src/lib/accountRequest.ts` is this site's half: only these pages, the
+routes behind them (`/api/auth/`, `/_actions/`) load a session, under their
+own security headers, and every other page is as it was. The global admin's
+Chapters page (`/admin/chapters`) adds a chapter, imports a CSV of them, and
+reactivates one deactivated on its settings. The code both apps run is
+`packages/accounts`.
+
+A deployed site needs two secrets, which the actions here read as chapters'
+do: `SQUARESPACE_API_KEY`, for the mailing-list contacts `/join` and Subscribe
+update, and
+`WIKI_OIDC_CLIENT_SECRET`, for ending someone's wiki sessions when a global
+admin revokes them.
+
+```sh
+npx wrangler secret put SQUARESPACE_API_KEY --env staging
+npx wrangler secret put WIKI_OIDC_CLIENT_SECRET --env staging
+```
+
+The handoff's one shared cookie is scoped to the root domain, so signing in
+needs this site on it. It is everywhere: locally, `npm run dev:all` runs this
+site and chapters together under `sortitionusa.localhost`
+([packages/database's README](../../packages/database/README.md#locally)), and a
+preview is at `<alias>--www` on the previews zone ("CI and previews", above).
+apps/chapters' e2e suite runs both sites on one test domain, and is where these
+pages are tested.
+
+## Joining
+
+`/members` is two pages at the old site's address: a member's home for a
+member, and for anyone else what membership is, with "Sign me up" (`/join`) and
+"Keep me posted" (`/subscribe`). The homepage links to it, and hides its
+membership buttons once the header's script learns someone is signed in
+(`data-show="signed-out"`).
+
+`/join` is becoming a member, in steps on one page, by `?step=`. The logic is
+`src/lib/join.ts`.
+
+1. **Sign up** is the form: first and last name, an address, news or not, and
+   agreement to the mission and the Code of Conduct, under the chapter's own
+   membership text when the address names a chapter (`?chapter=`, which a
+   chapter's `/signup` and the accounts host's lead to). Sending it:
+   - **Signed in**, the account is theirs by their session: it is made a member
+     at once, and goes on to the welcome.
+   - **Signed out**, nobody has proven the address, so Turnstile checks a person
+     sent it, and then an address with no account becomes a member at once
+     with the names typed, and is mailed a link that confirms the address by
+     signing in and returns to the welcome. News waits for that link too: the
+     contact is made without consent, and the link carries the choice to the
+     welcome, which gives it. An address that already has an
+     account changes nothing, since whoever typed it may not own it, and is
+     mailed a link to sign in and finish joining. A blocked address is sent
+     nothing. All three are shown the same **Check your email** (`confirm`).
+2. **Welcome** offers the optional questionnaire the old site's form asked,
+   answered as the member signed in.
+3. **Next steps**: donating, a chapter if they're in none, an intro meeting, and
+   the members' home.
+
+Welcome and next steps are a member's alone: anyone else is sent back to the
+form, so nobody gets past signing up without confirming their address.
+
+The mailing list and a chapter's admins are told as before (packages/accounts'
+`squarespace/contacts.ts`, `accounts/chapterNotice.ts`). Turnstile's script and
+frame are the one widening of `script-src` the account pages' security headers
+allow, on `/join` alone. Chapters' e2e suite, which runs this site with
+`ENABLE_DEV_TENANT_HEADER`, joins without Turnstile; no deployed environment
+sets it.
+
+The Subscribe page's newsletter form is not joining: it makes no account. It
+mails the address a link (`src/lib/subscribe.ts`, kept hashed in
+`newsletter_confirmations`, migration `0033`, good for two days), and the link
+opens the page asking to confirm; only its Confirm button, which spends the
+link, adds the address to the mailing list, consenting to news. A button, not
+the link itself, so a mail scanner that opens links can't subscribe anyone.
+Locally, with no `RESEND_API_KEY`, the link is printed to the dev server's
+console instead.
 
 ## The Squarespace pages
 
@@ -194,7 +295,7 @@ has the key.
 Staging and production each need, once:
 
 1. A Turnstile widget in the Cloudflare dashboard, for `sortitionusa.dev`,
-   `sortitionusa.org` and `website.sortition-usa.workers.dev`, one for both.
+   `sortition.us` and `website.sortition-usa.workers.dev`, one for both.
    Its site key, which is public, is staging's and production's
    `TURNSTILE_SITE_KEY`; a new widget means changing both.
 2. The widget's secret key and the Resend key, as secrets:
@@ -208,3 +309,34 @@ Staging and production each need, once:
    message is refused; without the Resend key messages are kept but not sent.
 
 Messages are read from the table for now; nothing shows them yet.
+
+## The invite page
+
+`/invite` is the invite from Squarespace's "Spread the Word" page. The site
+sends no invite: each of the form's send buttons opens Gmail, Outlook, Yahoo or
+the device's own email app with the invite written, to send from the visitor's
+own address, and the page says thanks. That way the site never emails a
+stranger's words to a list a stranger typed. Turnstile checks a person sent it,
+with the contact form's keys (above); the envelope dot and its thanks are the
+contact form's too (`src/components/ThanksIntro.astro`).
+
+The site keeps nothing of an invite. Squarespace's page sent each sender's name
+and their friends' addresses to a Google Sheet; this one keeps no one's address.
+A count of each signed-in member's invites is planned for once the chapters app
+and this site are one, when the invite can see who is signed in.
+
+## The assemblies map
+
+`/assemblies` mounts Democracy Without Politicians' world map of assemblies, served from
+`public/assemblies/map/`. The renderer is DWP's, from their private
+`smash1gordon/sortition-map-code` repository, and DWP permits Sortition USA to use, modify
+and publish it, including later updates, under GPL-3.0 here. That covers the renderer only:
+not their repository's history, their data, or the feed's photos, which aren't cleared for
+reuse and stay off (`showPhotos` in `dwp-map-config.mjs`, the one file there that is this
+site's own). The page sets the map's colors and fonts from the skin through its
+`--dwp-map-*` variables. The data is DWP's live feed, so it updates without a deploy here.
+
+To take a later renderer, bump `COMMIT` in `scripts/fetch-dwp-map.mjs`, run it (it reads
+through the gh CLI, or from a checkout given as its argument), and commit what changed.
+Links to one assembly are `/assemblies#dwp=1&event=<id>` (`src/lib/assembliesMap.ts`); DWP
+keeps published event IDs stable.

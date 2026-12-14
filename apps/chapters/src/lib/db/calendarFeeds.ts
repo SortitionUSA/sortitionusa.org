@@ -1,4 +1,4 @@
-import type { CalendarFeedTokenRow } from "./types";
+import type { CalendarFeedTokenRow } from "@sortitionusa/accounts/db/types";
 
 /**
  * The personal calendar-feed URLs a chapter has handed out.

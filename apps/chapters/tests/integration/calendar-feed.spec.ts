@@ -5,14 +5,14 @@ import { fakeContext } from "../helpers/fakeContext";
 import { GET as publicFeed } from "../../src/pages/api/events/feed.ics";
 import { GET as personalFeed } from "../../src/pages/api/events/feed/[token].ics";
 import { createEvent } from "../../src/lib/db/events";
-import { generateToken, hashToken } from "../../src/lib/auth/tokens";
+import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 import {
   findCalendarFeedTokenFor,
   upsertCalendarFeedToken,
   deleteCalendarFeedToken,
 } from "../../src/lib/db/calendarFeeds";
-import { revokeRole } from "../../src/lib/db/roles";
-import type { ChapterRow, UserRow } from "../../src/lib/db/types";
+import { revokeRole } from "@sortitionusa/accounts/db/roles";
+import type { ChapterRow, UserRow } from "@sortitionusa/accounts/db/types";
 
 /**
  * A subscribable calendar feed is fetched by Google, from Google's servers,

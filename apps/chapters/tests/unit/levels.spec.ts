@@ -7,7 +7,7 @@ import {
   DEFAULT_CHAPTER_LEVEL,
   getChapterLevel,
   levelStyle,
-} from "../../src/lib/chapters/levels";
+} from "@sortitionusa/accounts/chapters/levels";
 
 const migrationPath = fileURLToPath(
   new URL("../../../../packages/database/migrations/0008_chapter_level.sql", import.meta.url),

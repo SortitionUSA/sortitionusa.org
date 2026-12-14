@@ -1,0 +1,278 @@
+---
+import Portrait from "@sortitionusa/astro/components/Portrait.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import CloseIcon from "@sortitionusa/astro/icons/close.svg";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
+import ChapterMap from "./ChapterMap.astro";
+import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astro";
+import PreviousIcon from "../assets/icons/previous.svg";
+import NextIcon from "../assets/icons/next.svg";
+import { chaptersByState, levelDot, onMap, type Chapter } from "../lib/chapters";
+import { STATE_OUTLINES } from "../lib/statePaths";
+
+/**
+ * The chapter map, the list of chapters beside it (under it on a narrow screen), and each state's
+ * section, which opens over the list from either.
+ */
+interface Props {
+  chapters: Chapter[];
+  /** Where a chapter's Sponsor button goes, given its name: the donate form, with it chosen. */
+  sponsor?: (name: string) => string;
+}
+
+const { chapters, sponsor = (name) => `/donate?${new URLSearchParams({ chapter: name })}` } = Astro.props;
+const stateName = (code: string) => STATE_OUTLINES.find((state) => state.code === code)?.name;
+// Where a chapter is, as its own page says it: its state, or its locality and state.
+const location = ({ scope, locality, state }: Chapter) =>
+  [scope === "local" ? locality : "", stateName(state) ?? ""].filter(Boolean).join(", ");
+const byState = chaptersByState(chapters);
+// A chapter with no state set, or one the map can't draw, has a section of its own.
+const unplaced = chapters.filter((chapter) => !onMap(chapter));
+
+const chapterId = (chapter: Chapter) => `chapter-${chapter.slug}`;
+
+// Every chapter, under the map: by state, as the map reads, then those with no state. A state
+// chapter is known by its state; a local one by its state and its own name.
+const listed = [
+  ...STATE_OUTLINES.flatMap((state) =>
+    (byState.get(state.code) ?? []).map((chapter) => ({
+      chapter,
+      href: `#${state.code}`,
+      label: chapter.scope === "state" ? state.name : null,
+      above: chapter.scope === "state" ? null : state.name,
+    })),
+  ),
+  ...unplaced.map((chapter) => ({ chapter, href: `#${chapterId(chapter)}`, label: null, above: null })),
+];
+
+// Each state's section, and one for each chapter the map can't place.
+const sections = [
+  ...[...byState].map(([state, list]) => ({ id: state, list })),
+  ...unplaced.map((chapter) => ({ id: chapterId(chapter), list: [chapter] })),
+];
+---
+
+<!-- Sections show when targeted, from the map or from the list of chapters beside or under it,
+     and cover the list until closed. -->
+<div class="chapter-directory">
+  <div class="chapter-map">
+    <ChapterMap byState={byState} />
+  </div>
+
+  <div class="chapter-panel" id="chapters">
+    <ul class="chapter-list">
+      {
+        listed.map(({ chapter, href, label, above }) => (
+          <li>
+            <Link href={href}>
+              {above && <small>{above}</small>}
+              <span>{label ?? chapter.name}</span>
+              <span class="level" style={levelDot(chapter.level)}>
+                {chapter.level}
+                <i />
+              </span>
+            </Link>
+          </li>
+        ))
+      }
+    </ul>
+
+    {
+      sections.map(({ id: section, list }) => (
+        <div class="chapter" id={section} tabindex="-1">
+          <Card class="chapter-card">
+            {/* Back to the list: targeting the panel untargets every section. */}
+            <IconButton href="#chapters" label="Close" class="chapter-close">
+              <CloseIcon />
+            </IconButton>
+            {list.map((chapter) => {
+              const { name, level, membersOnly, cochairs, links, site, join, favicon, members } = chapter;
+              return (
+                <div class="chapter-entry" data-page>
+                  <div class="chapter-heading">
+                    {favicon && <img class="chapter-favicon" src={favicon} alt="" />}
+                    <Heading level={2}>{name}</Heading>
+                    <span class="level" style={levelDot(level)}>
+                      {level}
+                      <i />
+                    </span>
+                  </div>
+                  {location(chapter) && <p class="chapter-location">{location(chapter)}</p>}
+                  {cochairs.length > 0 && (
+                    <Fragment>
+                      <Heading level={3} class="chapter-subheading">
+                        {cochairs.length === 1 ? "Chair" : "Co-chairs"}
+                      </Heading>
+                      <ul class="chapter-cochairs">
+                        {cochairs.map(({ name, photo }) => (
+                          <li>
+                            <Portrait name={name} photo={photo} size="small" />
+                            {name}
+                          </li>
+                        ))}
+                      </ul>
+                    </Fragment>
+                  )}
+                  <div class="get-involved">
+                    <Heading level={3}>Get involved</Heading>
+                    {members !== null && (
+                      <span class="member-count" title="Sortition USA members">
+                        {members}
+                        <span class="visually-hidden"> Sortition USA members</span>
+                      </span>
+                    )}
+                  </div>
+                  {membersOnly && <p>This chapter shares its details with members only.</p>}
+                  <p class="actions">
+                    {/* Each says which chapter, unseen, since a section can hold several. */}
+                    {join && (
+                      <Button href={join}>
+                        Join<span class="visually-hidden">{` ${name}`}</span>
+                      </Button>
+                    )}
+                    <Button href={site} variant={join ? "secondary" : "primary"}>
+                      Learn<span class="visually-hidden">{` about ${name}`}</span>
+                    </Button>
+                    {/* Not for a local partner, which is its own organization. */}
+                    {level !== "Local Partner" && (
+                      <Button href={sponsor(name)} variant="secondary">
+                        Sponsor<span class="visually-hidden">{` ${name}`}</span>
+                      </Button>
+                    )}
+                  </p>
+                  {links.length > 0 && (
+                    <ul class="chapter-socials" aria-label={`${name} elsewhere`}>
+                      {links.map(({ kind, label, url }) => (
+                        <li>
+                          <Link href={url} external class="no-external-mark" aria-label={label} title={label}>
+                            <ChapterLinkIcon kind={kind} size={24} />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
+          </Card>
+          {/* A state with several chapters shows one at a time (the script below), a dot in each
+                one's level color under the card, and arrows either side to page through them. */}
+          {list.length > 1 && (
+            <div
+              class="chapter-pager"
+              role="group"
+              aria-label={`${stateName(section) ?? "These"} chapters`}
+              hidden
+            >
+              <IconButton type="button" variant="link" label="Previous chapter" data-step="-1">
+                <PreviousIcon />
+              </IconButton>
+              <ul>
+                {list.map(({ name, level }, i) => (
+                  <li>
+                    <Button
+                      variant="link"
+                      class="chapter-pager-dot"
+                      data-to={i}
+                      aria-label={name}
+                      style={levelDot(level)}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <IconButton type="button" variant="link" label="Next chapter" data-step="1">
+                <NextIcon />
+              </IconButton>
+            </div>
+          )}
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  // Without this, opening a chapter jumps to it and closing one jumps to the list. With it,
+  // opening scrolls there slowly and closing stays put, and the hash still drives :target, so the
+  // page reads the same with or without script and a shared #XX link opens its chapter.
+  const panel = document.getElementById("chapters")!;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const userScrolls = ["wheel", "touchstart", "keydown"];
+  let opener: HTMLElement | null = null;
+  let frame = 0;
+
+  // One scroll at a time, and the reader's own scrolling stops it.
+  function stopScrolling() {
+    cancelAnimationFrame(frame);
+    userScrolls.forEach((type) => removeEventListener(type, stopScrolling));
+  }
+
+  function scrollSlowly(to: number) {
+    stopScrolling();
+    if (reduceMotion.matches) {
+      window.scrollTo(window.scrollX, to);
+      return;
+    }
+    const from = window.scrollY;
+    const start = performance.now();
+    function step(now: number) {
+      const t = Math.min(1, (now - start) / 900);
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      window.scrollTo(window.scrollX, from + (to - from) * eased);
+      if (t < 1) frame = requestAnimationFrame(step);
+      else stopScrolling();
+    }
+    userScrolls.forEach((type) => addEventListener(type, stopScrolling, { passive: true }));
+    frame = requestAnimationFrame(step);
+  }
+
+  document.addEventListener("click", (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href^='#']");
+    const hash = link?.getAttribute("href");
+    const target = hash && document.getElementById(hash.slice(1));
+    if (!target || !panel.contains(target)) return;
+    event.preventDefault();
+    const x = window.scrollX;
+    const y = window.scrollY;
+    location.hash = hash;
+    window.scrollTo(x, y);
+    if (target === panel) {
+      stopScrolling();
+      opener?.focus({ preventScroll: true });
+      return;
+    }
+    opener = link ?? null;
+    target.focus({ preventScroll: true });
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    scrollSlowly(target.getBoundingClientRect().top + y - margin);
+  });
+</script>
+
+<script>
+  // A state's section with several chapters pages through them one at a time, from its dots or
+  // its arrows, which wrap around. Without this script, each shows under the last.
+  for (const pager of document.querySelectorAll<HTMLElement>(".chapter-pager")) {
+    const section = pager.parentElement!;
+    const pages = [...section.querySelectorAll<HTMLElement>("[data-page]")];
+    const dots = [...pager.querySelectorAll<HTMLButtonElement>("[data-to]")];
+    let current = 0;
+    const show = (index: number) => {
+      current = (index + pages.length) % pages.length;
+      pages.forEach((page, i) => (page.hidden = i !== current));
+      dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === current)));
+    };
+    pager.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest<HTMLElement>("[data-step], [data-to]");
+      if (!button) return;
+      show(
+        button.dataset.to !== undefined ? Number(button.dataset.to) : current + Number(button.dataset.step),
+      );
+    });
+    pager.hidden = false;
+    show(0);
+  }
+</script>

@@ -18,15 +18,17 @@ export function wranglerFailure(error: unknown): string {
   }
 }
 
+// The local copy of the shared database, which every project's dev server reads and writes:
+// packages/database's (its README, "Locally").
+export const LOCAL_STATE = "../../packages/database/.wrangler/state";
+
 // Through wrangler rather than a binding: a page built ahead is built by Node, not a Worker.
 // `what` names the rows in an error. LOCAL_DATABASE=true reads the local one whatever
 // CLOUDFLARE_ENV says, for a build that only checks an environment's config and has no
 // credentials to read its database with.
 export async function readDatabase<Row>(sql: string, what: string): Promise<Row[]> {
   const environment = process.env.LOCAL_DATABASE === "true" ? undefined : process.env.CLOUDFLARE_ENV;
-  const where = environment
-    ? ["--remote", "--env", environment]
-    : ["--local", "--persist-to", ".wrangler/state"];
+  const where = environment ? ["--remote", "--env", environment] : ["--local", "--persist-to", LOCAL_STATE];
   const args = ["d1", "execute", "DB", "--json", "--command", sql];
   args.push("--config", "../../packages/database/wrangler.jsonc", ...where);
 

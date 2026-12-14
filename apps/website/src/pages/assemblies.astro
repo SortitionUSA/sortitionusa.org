@@ -1,0 +1,250 @@
+---
+import Base from "../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import AssemblyDots from "../assets/dots/assembly.svg";
+---
+
+<Base title="Civic assemblies | Sortition USA" bands>
+  <Fragment slot="head">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.11.0/ol.css" />
+    <link rel="stylesheet" href="/assemblies/map/dwp-map.css" />
+    <script is:inline src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js"></script>
+  </Fragment>
+
+  <Band>
+    <div class="lotty-aside"><AssemblyDots /></div>
+    <Heading level={1}>Civic assemblies</Heading>
+    <!-- Civic assemblies' slide on the Sortition page (sortition.astro), word for word. -->
+    <p>
+      Civic assemblies (also known as <em>citizens’ assemblies</em> or <em>policy juries</em>) bring a
+      sortition-selected, representative group of people together to study issues deeply, deliberate, and
+      propose policies. Civic assemblies all around the world have found supermajority agreement around policy
+      proposals addressing highly politicized issues.
+    </p>
+  </Band>
+
+  <Band width="page">
+    <Heading level={2}>Assemblies map</Heading>
+    <!-- Democracy Without Politicians' map (public/assemblies/map/, README.md "The assemblies
+       map"), mounted here. It opens the assembly a `#dwp=1&event=…` hash names, which is how
+       lib/assembliesMap.ts links to one. -->
+    <div class="assemblies-map" data-dwp-map data-dwp-embedded aria-label="Assemblies map"></div>
+  </Band>
+</Base>
+
+<script>
+  import { distinctMapGroups, type Rgb } from "../lib/assembliesMap";
+
+  // The renderer is served from public/ rather than bundled, so it's imported by its full
+  // address, which the dev server leaves alone.
+  const EMBED = new URL("/assemblies/map/dwp-map-embed.mjs", location.origin).href;
+  const { mountDwpMap } = await import(/* @vite-ignore */ EMBED);
+  const root = document.querySelector<HTMLElement>("[data-dwp-map]")!;
+
+  // A token's color as sRGB, whatever form the skin writes it in.
+  const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  function tokenRgb(name: string): Rgb {
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#000";
+    probe.fillRect(0, 0, 1, 1);
+    const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+    return [r, g, b];
+  }
+
+  // The dots' palette groups for the skin at hand, as the map's color variables.
+  function setDotColors() {
+    const groups = Object.fromEntries(
+      [2, 3, 4, 5].map((g) => [g, { dark: tokenRgb(`--color-${g}-dark`), base: tokenRgb(`--color-${g}`) }]),
+    );
+    const { local, standing, wider } = distinctMapGroups(groups);
+    for (const [name, value] of [
+      ["--dwp-map-local", `var(--color-${local}-dark)`],
+      ["--dwp-map-standing", `var(--color-${standing})`],
+      ["--dwp-map-venue", `var(--color-${wider}-dark)`],
+      ["--dwp-map-regional", `var(--color-${wider}-dark)`],
+      ["--dwp-map-national", `var(--color-${wider})`],
+    ])
+      root.style.setProperty(name, value);
+  }
+
+  // The map reads its colors once, as it mounts, so a change of skin mounts it again; the view
+  // it was showing is in the address, which it reopens. TEMPORARY, with the skin tester, which
+  // swaps the skin's stylesheet and, for a skin being edited, sets values on the page's root.
+  let dispose: (() => void) | null = null;
+  let mounting = Promise.resolve();
+  const mount = () =>
+    (mounting = mounting.then(async () => {
+      dispose?.();
+      setDotColors();
+      dispose = await mountDwpMap(root).catch((error: unknown) => {
+        console.error("Could not start the assemblies map:", error);
+        return null;
+      });
+    }));
+  let skinChange: ReturnType<typeof setTimeout> | undefined;
+  const remount = () => {
+    clearTimeout(skinChange);
+    skinChange = setTimeout(mount, 300);
+  };
+  document.getElementById("skin-css")?.addEventListener("load", remount);
+  new MutationObserver(remount).observe(document.documentElement, { attributeFilter: ["style"] });
+  mount();
+</script>
+
+<style>
+  /* The map's own colors and fonts, from the skin, on a gray base map. Its dots' colors are a
+     chart's series, so they take palette groups, which the script above picks for the skin. The
+     selection is in ink. */
+  .assemblies-map {
+    --dwp-map-font: var(--font-body);
+    --dwp-map-heading-font: var(--font-head);
+    /* The map on its section's ground (Band.astro's second, alt). */
+    --dwp-map-paper: var(--color-background-alt);
+    --dwp-map-panel: var(--color-background-alt);
+    --dwp-map-ink: var(--color-text);
+    --dwp-map-muted: var(--color-text-muted);
+    --dwp-map-accent: var(--color-accent);
+    --dwp-map-border: var(--color-border);
+    --dwp-map-focus: var(--color-accent);
+    --dwp-map-land: var(--mist);
+    --dwp-map-water: var(--fog);
+    --dwp-map-lines: var(--silver);
+    --dwp-map-labels: var(--graphite);
+    --dwp-map-selection: var(--color-text);
+  }
+  /* The map's link home, which the site's header has already. (Its title is left out in
+     dwp-map-config.mjs.) The site marks a link that opens a new tab itself, so the
+     renderer's own arrow goes. */
+  .assemblies-map :global(.info-tabs .map-suggest > [aria-hidden]),
+  .assemblies-map :global(#map-return-link) {
+    display: none;
+  }
+  /* The legend in two columns: the kinds of place, then what covers a wider area. */
+  /* The legend in two columns: the dots on the left, local, standing and venue, and the
+     shaded areas on the right. Its groups give way so their symbols can be placed. */
+  .assemblies-map :global(.map-shell .map-legend) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-4);
+  }
+  .assemblies-map :global(.map-shell .map-legend .legend-group) {
+    display: contents;
+  }
+  .assemblies-map :global(.map-shell .legend-places > :nth-child(1)) {
+    grid-area: 1 / 1;
+  }
+  .assemblies-map :global(.map-shell .legend-places > :nth-child(2)) {
+    grid-area: 2 / 1;
+  }
+  .assemblies-map :global(.map-shell .legend-scopes > :has(.legend-venue)) {
+    grid-area: 3 / 1;
+  }
+  .assemblies-map :global(.map-shell .legend-scopes > :has(.legend-regional)) {
+    grid-area: 1 / 2;
+  }
+  .assemblies-map :global(.map-shell .legend-scopes > :has(.legend-national)) {
+    grid-area: 2 / 2;
+  }
+  .assemblies-map :global(.map-shell .map-legend > :not(.legend-group)) {
+    grid-column: 1 / -1;
+  }
+
+  /* Share view in the results panel's top corner, beside its heading. */
+  .assemblies-map :global(.case-panel) {
+    position: relative;
+  }
+  .assemblies-map :global(.case-panel .share-view) {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-3);
+    margin: 0;
+  }
+
+  /* The map flush with its section's heading and column: its own header, body and footer
+     lose the padding that framed it as a page of its own. */
+  .assemblies-map > :global(header) {
+    padding: 0 0 var(--space-3);
+  }
+  .assemblies-map > :global(main),
+  .assemblies-map > :global(footer) {
+    padding-inline: 0;
+  }
+
+  /* The results panel on a ground of its own, apart from the section's; the scroll strip
+     on the section's, its label faint. */
+  .assemblies-map :global(.case-panel) {
+    background: var(--color-surface);
+  }
+  .assemblies-map :global(.page-scroll-gutter) {
+    color: var(--color-text-muted);
+    opacity: 0.35;
+  }
+
+  /* Its fields and buttons rounded as the site's buttons are, and its two menus on the
+     fields' white. A menu and its on-off switch join as one control, so each keeps its
+     square inner side. Pills, chips and round markers keep their own shapes. */
+  .assemblies-map
+    :global(
+      :is(input, select, button, summary, .map-suggest):not(
+        .count-pill,
+        .filter-chip,
+        .map-city-keyboard,
+        .case-toggle,
+        .ol-zoom button
+      )
+    ) {
+    border-radius: var(--button-radius);
+  }
+  .assemblies-map :global(.ol-zoom) {
+    border-radius: var(--button-radius);
+    overflow: hidden;
+  }
+  /* The map's own corner for its on-map buttons (Surprise me, Reset map). */
+  .assemblies-map {
+    --map-action-corner: var(--button-radius);
+  }
+  /* The two menus name themselves by id, so these do too to reach them. */
+  .assemblies-map :global(:is(#power-menu, #comparison-menu) > summary),
+  .assemblies-map :global(:is(#power-switch, #comparison-switch)) {
+    background: var(--color-surface);
+  }
+  .assemblies-map
+    :global(.toolbar :is(#power-control #power-menu, #comparison-control #comparison-menu) > summary) {
+    border-radius: var(--button-radius);
+  }
+  .assemblies-map
+    :global(
+      .toolbar
+        :is(
+          #power-control[data-active] #power-menu,
+          #comparison-control:has(#comparison-menu[data-active]) #comparison-menu
+        )
+        > summary
+    ) {
+    border-radius: var(--button-radius) 0 0 var(--button-radius);
+  }
+  .assemblies-map :global(:is(#power-switch, #comparison-switch)) {
+    border-radius: 0 var(--button-radius) var(--button-radius) 0;
+  }
+
+  /* The map's way back to the world view, which this page leaves to Reset map. */
+  .assemblies-map :global(#return-to-filter-world) {
+    display: none !important;
+  }
+
+  /* The assembly scene is wide and short, so it's drawn larger than a scene's usual width. */
+  .lotty-aside :global(.lotty-dot) {
+    width: min(15rem, 40vw);
+  }
+
+  /* On a phone, the two-word heading has no room beside the drawing, so the drawing sits
+     above it. */
+  @media (width <= 30rem) {
+    .lotty-aside {
+      float: none;
+      width: fit-content;
+      margin-inline: auto;
+    }
+  }
+</style>

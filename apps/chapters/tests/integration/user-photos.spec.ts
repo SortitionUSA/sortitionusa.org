@@ -2,14 +2,14 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { fakeContext } from "../helpers/fakeContext";
 import { seedChapter, seedUser } from "../helpers/seed";
-import { getUserById, setUserPhotoKey } from "../../src/lib/db/users";
+import { getUserById, setUserPhotoKey } from "@sortitionusa/accounts/db/users";
 import { GET as photoRoute } from "../../src/pages/photos/[...key]";
 import { discardUserPhoto, storeUserPhoto } from "../../src/lib/r2/upload";
 
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
 
-async function fetchPhoto(key: string, host = "chapters.sortitionusa.org") {
-  const chapter = host.startsWith("chapters.")
+async function fetchPhoto(key: string, host = "accounts.sortitionusa.org") {
+  const chapter = host.startsWith("accounts.")
     ? null
     : await seedChapter(env.DB, { slug: host.split(".")[0]!, displayName: "Photos" });
   return photoRoute(
@@ -22,11 +22,11 @@ async function fetchPhoto(key: string, host = "chapters.sortitionusa.org") {
 }
 
 describe("the account photo route", () => {
-  it("serves an uploaded photo on the global host and on a chapter's", async () => {
+  it("serves an uploaded photo on the accounts host and on a chapter's", async () => {
     const key = `users/${crypto.randomUUID()}.png`;
     await env.PEOPLE_MEDIA.put(key, PNG_BYTES, { httpMetadata: { contentType: "image/png" } });
 
-    for (const host of ["chapters.sortitionusa.org", "photos-dc.sortitionusa.org"]) {
+    for (const host of ["accounts.sortitionusa.org", "photos-dc.sortitionusa.org"]) {
       const res = await fetchPhoto(key, host);
       expect(res.status, host).toBe(200);
       expect(res.headers.get("content-type")).toBe("image/png");

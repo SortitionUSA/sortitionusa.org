@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { fakeContext, type FakeContextOptions } from "../helpers/fakeContext";
 import { GET as mediaRoute } from "../../src/pages/media/[...key]";
-import type { ChapterRow } from "../../src/lib/db/types";
+import { getUserRoles } from "@sortitionusa/accounts/db/roles";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
 
@@ -54,7 +55,7 @@ describe("media route scopes objects to the requesting tenant", () => {
 
     const res = await mediaRoute(
       fakeContext({
-        request: new Request(`https://chapters.sortitionusa.org/media/${key}`),
+        request: new Request(`https://accounts.sortitionusa.org/media/${key}`),
         tenant: { kind: "global" },
         params: { key },
       }) as never,
@@ -161,6 +162,32 @@ describe("media route splits public identity assets from chapter content", () =>
     expect(res.headers.get("content-type")).toBe("application/octet-stream");
     expect(res.headers.get("content-disposition")).toBe("attachment");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+});
+
+describe("media route keeps a chapter's gallery for its members", () => {
+  it("serves it on a public chapter to someone with a role there, and to no one else", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "gallery1", displayName: "Gallery" });
+    const other = await seedChapter(env.DB, { slug: "gallery2", displayName: "Other" });
+    const key = `chapters/gallery1/members/gallery/${crypto.randomUUID()}.png`;
+    await putObject(key, "image/png");
+    const member = await seedUser(env.DB, "gallery-member@example.com");
+    const stranger = await seedUser(env.DB, "gallery-stranger@example.com");
+    await seedRole(env.DB, member.id, chapter.id, "member");
+    await seedRole(env.DB, stranger.id, other.id, "admin");
+
+    expect((await request(chapter, key)).status).toBe(404);
+    expect(
+      (await request(chapter, key, { user: stranger, roles: await getUserRoles(env.DB, stranger.id) }))
+        .status,
+    ).toBe(404);
+
+    const served = await request(chapter, key, {
+      user: member,
+      roles: await getUserRoles(env.DB, member.id),
+    });
+    expect(served.status).toBe(200);
+    expect(served.headers.get("cache-control")).toBe("private, no-store");
   });
 });
 

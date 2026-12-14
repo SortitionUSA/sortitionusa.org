@@ -48,6 +48,8 @@ const tokens = [
         <label class="donate-field" data-show="fund=chapter" hidden>
           Chapter
           <select name="chapter">
+            {/* None until the donor chooses, so a gift is never a chapter's by default. */}
+            <option value="" selected disabled>Choose a chapter</option>
             {chapters.map((name) => <option>{name}</option>)}
           </select>
         </label>
@@ -349,8 +351,13 @@ const tokens = [
         el.hidden = value(rule[0]) !== rule[1];
       });
     }
-    // A link can choose the chapter: ?chapter=Michigan, as the chapters page's Sponsor buttons do.
-    const chapter = new URLSearchParams(location.search).get("chapter");
+    // A link can choose the gift: what it funds (?fund=chapter), the chapter (?chapter=Michigan),
+    // the amount (?amount=5000, added as a chip if it isn't one) and how often (?frequency=once),
+    // as the chapters page's sponsorship levels do.
+    const params = new URLSearchParams(location.search);
+    const fund = params.get("fund");
+    if (fund === "general" || fund === "chapter") form.elements.fund.value = fund;
+    const chapter = params.get("chapter");
     const option = [...form.elements.chapter.options].find(function (o) {
       return o.value === chapter;
     });
@@ -358,6 +365,22 @@ const tokens = [
       form.elements.fund.value = "chapter";
       form.elements.chapter.value = option.value;
     }
+    // No more than the largest gift the form is linked with, so a link can't choose a mistyped or
+    // mischievous one; a gift bigger than that is one to arrange with the organization.
+    const amount = Number(params.get("amount"));
+    if (Number.isInteger(amount) && amount > 0 && amount <= 25000) {
+      const chips = [...form.elements.amount];
+      if (!chips.some((input) => Number(input.value) === amount)) {
+        const last = chips[chips.length - 1].closest("label");
+        const chip = last.cloneNode(true);
+        chip.querySelector("input").value = String(amount);
+        chip.querySelector("span").textContent = "$" + amount.toLocaleString("en-US");
+        last.after(chip);
+      }
+      form.elements.amount.value = String(amount);
+    }
+    const frequency = params.get("frequency");
+    if (frequency === "monthly" || frequency === "once") form.elements.frequency.value = frequency;
 
     form.addEventListener("change", sync);
     sync();
@@ -380,6 +403,7 @@ const tokens = [
     }
 
     function problem() {
+      if (value("fund") === "chapter" && !value("chapter")) return "Choose a chapter.";
       if (value("listing") === "tribute" && !value("tributeName")) return "Add the name you're giving in.";
       return "";
     }

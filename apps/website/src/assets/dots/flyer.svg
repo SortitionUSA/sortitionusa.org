@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot wide" viewBox="36 76 184 138" aria-hidden="true">
+  <path
+    class="line"
+    stroke-width="2.6"
+    d="M70 150 C 68 174, 66 192, 64 206 M86 150 C 88 174, 90 192, 92 206 M174 152 C 172 176, 171 192, 170 206 M190 152 C 192 176, 193 192, 194 206"
+  ></path>
+  <circle class="ink" cx="64" cy="206" r="5"></circle>
+  <circle class="ink" cx="92" cy="206" r="5"></circle>
+  <circle class="ink" cx="170" cy="206" r="5"></circle>
+  <circle class="ink" cx="194" cy="206" r="5"></circle>
+  <circle class="body" style="--lotty-color: var(--color-4)" cx="78" cy="124" r="28"></circle>
+  <circle class="body" style="--lotty-color: var(--color-2)" cx="182" cy="128" r="26"></circle>
+  <circle class="ink" cx="83" cy="113" r="3.4"></circle>
+  <circle class="ink" cx="95" cy="112" r="3.4"></circle>
+  <circle class="ink" cx="167" cy="118" r="3.4"></circle>
+  <circle class="ink" cx="178" cy="117" r="3.4"></circle>
+  <path
+    class="line"
+    stroke-width="2.6"
+    d="M52 134 C 44 144, 44 154, 48 160 M104 132 C 108 137, 111 137, 115 133 M157 136 C 154 140, 151 139, 148 133 M207 136 C 214 146, 213 156, 207 162"
+  ></path>
+  <path class="prop" d="M114 104 L142 100 L146 142 L118 146 Z"></path>
+  <circle class="ink" cx="130.0" cy="115.0" r="2.2"></circle>
+  <circle class="ink" cx="134.7" cy="116.5" r="2.2"></circle>
+  <circle class="ink" cx="137.6" cy="120.5" r="2.2"></circle>
+  <circle class="ink" cx="137.6" cy="125.5" r="2.2"></circle>
+  <circle class="ink" cx="134.7" cy="129.5" r="2.2"></circle>
+  <circle class="ink" cx="130.0" cy="131.0" r="2.2"></circle>
+  <circle class="ink" cx="125.3" cy="129.5" r="2.2"></circle>
+  <circle class="ink" cx="122.4" cy="125.5" r="2.2"></circle>
+  <circle class="ink" cx="122.4" cy="120.5" r="2.2"></circle>
+  <circle class="ink" cx="125.3" cy="116.5" r="2.2"></circle>
+  <circle class="ink" cx="48" cy="160" r="4.2"></circle>
+  <circle class="ink" cx="115" cy="133" r="4.2"></circle>
+  <circle class="ink" cx="148" cy="133" r="4.2"></circle>
+  <circle class="ink" cx="207" cy="162" r="4.2"></circle>
+</svg>

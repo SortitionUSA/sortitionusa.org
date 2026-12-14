@@ -27,6 +27,7 @@ on:
       - .github/workflows/*website-*
       - .github/workflows/deploy-production.yml
       - .github/actions/store-backup/**
+      - .github/actions/back-up-d1/**
   # Lets you redeploy the current env/production without an empty commit.
   workflow_dispatch:
 

@@ -141,7 +141,9 @@ domain, so their test traffic cannot affect its sending reputation.
   - `database-<environment>`, for the shared database's deploy, bootstrap,
     reset and restore
     ([packages/database/README.md](../../../packages/database/README.md#deploying)
-    says what its token needs);
+    says what its token needs), and `database-production-backup` for
+    production's scheduled backups
+    ([the same README](../../../packages/database/README.md#scheduled-backups));
   - `website-<environment>`, for the website (apps/website/README.md).
 
   A production deploy waits on the protection rules of all three, so required

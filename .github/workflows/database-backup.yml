@@ -1,13 +1,6 @@
-# Backs production's D1 database up to R2 twice a week, so there is a recent
-# export however long it has been since the last production deploy took one,
-# and proves each one restores: fetches it back out of the bucket, loads it
-# into an empty local D1 and holds the copy to the export and to this
-# checkout's migrations (scripts/verify-backup.mjs).
-#
-# Runs under a GitHub Environment of its own, database-production-backup,
-# rather than database-production: that one is meant to require a reviewer,
-# and a schedule has nobody to approve it. Limit the Environment to `main`,
-# where scheduled runs come from.
+# Backs production's D1 database up to R2 twice a week and proves each backup
+# restores; packages/database/README.md#scheduled-backups says how, and what
+# its GitHub Environment needs.
 name: Database · Backup
 
 on:
@@ -17,8 +10,8 @@ on:
   workflow_dispatch:
 
 # The production deploy's group, so an export can't catch the database
-# between a deploy's migrations. A run queued here does replace a deploy
-# already waiting behind another, as a second push would.
+# between a deploy's migrations. A run queued here replaces a deploy already
+# waiting behind another, as a second push would.
 concurrency:
   group: deploy-production
   cancel-in-progress: false

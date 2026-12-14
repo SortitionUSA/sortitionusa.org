@@ -71,17 +71,21 @@ async function wrangler(persistTo, ...args) {
   return stdout;
 }
 
+/** Each statement's rows, in order. */
 async function query(persistTo, sql) {
   const out = await wrangler(persistTo, "execute", "--json", "--command", sql);
-  return JSON.parse(out)[0].results;
+  // Past any banner wrangler prints ahead of the JSON.
+  return JSON.parse(out.slice(out.indexOf("["))).map((statement) => statement.results);
 }
 
 // Miniflare's own bookkeeping, and SQLite's, are no part of the schema.
-const schema = (persistTo) =>
-  query(
-    persistTo,
-    "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'",
-  );
+const schema = async (persistTo) =>
+  (
+    await query(
+      persistTo,
+      "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'",
+    )
+  )[0];
 
 async function main(file) {
   const sql = await readFile(file, "utf8");
@@ -91,29 +95,34 @@ async function main(file) {
     throw new Error(`${file} has no d1_migrations table; it is not a whole-database export.`);
   }
 
-  const persistTo = await mkdtemp(join(tmpdir(), "verify-backup-"));
-  const fresh = await mkdtemp(join(tmpdir(), "verify-backup-fresh-"));
+  const dir = await mkdtemp(join(tmpdir(), "verify-backup-"));
+  const restored = join(dir, "restored");
+  const fresh = join(dir, "fresh");
+  // What the migrations build from nothing, for the restore to match at the end.
+  // Handled here so a failure isn't unhandled before it is awaited.
+  const freshSchema = wrangler(fresh, "migrations", "apply").then(() => schema(fresh));
+  freshSchema.catch(() => {});
   try {
-    await wrangler(persistTo, "execute", "--file", file);
+    await wrangler(restored, "execute", "--file", file);
     console.log(`Restored ${file}: ${tables.length} tables.`);
 
     // sqlite_sequence is in the export as rows, not as a CREATE TABLE. One
     // row of subqueries rather than a UNION, which D1 caps at a few terms.
     const counted = [...new Set([...tables, ...expected.keys()])];
-    const [row] = await query(
-      persistTo,
-      `SELECT ${counted.map((t, i) => `(SELECT count(*) FROM ${quote(t)}) AS c${i}`).join(", ")}`,
+    const [[row], integrity, orphans] = await query(
+      restored,
+      [
+        `SELECT ${counted.map((t, i) => `(SELECT count(*) FROM ${quote(t)}) AS c${i}`).join(", ")}`,
+        "PRAGMA quick_check",
+        "PRAGMA foreign_key_check",
+      ].join("; "),
     );
-    const actual = new Map(counted.map((t, i) => [t, row[`c${i}`]]).filter(([, n]) => n > 0));
+    const actual = new Map(counted.map((t, i) => [t, row[`c${i}`]]));
     const problems = rowCountMismatches(expected, actual);
-
-    const integrity = await query(persistTo, "PRAGMA quick_check");
     if (integrity.length !== 1 || integrity[0].quick_check !== "ok") {
       problems.push(`quick_check: ${JSON.stringify(integrity)}`);
     }
-    const orphans = await query(persistTo, "PRAGMA foreign_key_check");
     if (orphans.length) problems.push(`foreign_key_check: ${JSON.stringify(orphans)}`);
-
     if (problems.length)
       throw new Error(`The restore does not match the export:\n  ${problems.join("\n  ")}`);
     for (const [t, n] of [...expected].sort()) console.log(`  ${t}: ${n}`);
@@ -122,16 +131,15 @@ async function main(file) {
     // front of it can migrate it, so this checkout's migrations must apply —
     // and leave the schema they build from nothing. That also catches an
     // export cut short between statements, which every check above passes.
-    process.stdout.write(await wrangler(persistTo, "migrations", "apply"));
-    await wrangler(fresh, "migrations", "apply");
-    const [restoredSchema, freshSchema] = await Promise.all([schema(persistTo), schema(fresh)]);
-    const differences = schemaDifferences(freshSchema, restoredSchema);
+    process.stdout.write(await wrangler(restored, "migrations", "apply"));
+    const differences = schemaDifferences(await freshSchema, await schema(restored));
     if (differences.length) {
       throw new Error(`The restored schema differs from the migrations':\n  ${differences.join("\n  ")}`);
     }
     console.log("The backup restores.");
   } finally {
-    await Promise.all([persistTo, fresh].map((dir) => rm(dir, { recursive: true, force: true })));
+    await freshSchema.catch(() => {});
+    await rm(dir, { recursive: true, force: true });
   }
 }
 

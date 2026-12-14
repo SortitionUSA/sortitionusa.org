@@ -141,7 +141,9 @@ domain, so their test traffic cannot affect its sending reputation.
   - `database-<environment>`, for the shared database's deploy, bootstrap,
     reset and restore
     ([packages/database/README.md](../../../packages/database/README.md#deploying)
-    says what its token needs);
+    says what its token needs), and `database-production-backup` for
+    production's scheduled backups
+    ([the same README](../../../packages/database/README.md#scheduled-backups));
   - `website-<environment>`, for the website (apps/website/README.md).
 
   A production deploy waits on the protection rules of all three, so required
@@ -163,8 +165,10 @@ domain, so their test traffic cannot affect its sending reputation.
   a secret in both.
 
 - **Variable** `CLOUDFLARE_ACCOUNT_ID` (Settings → Secrets and variables →
-  Actions → _Variables_), at repository level if every environment shares one
-  Cloudflare account. A variable rather than a secret deliberately: it grants
+  Actions → _Variables_). At repository level it serves every Environment
+  that doesn't set its own; production is in a Cloudflare account of its own,
+  so each production Environment — `database-production-backup` included —
+  sets production's. A variable rather than a secret deliberately: it grants
   nothing on its own, and as a secret GitHub masks it as `***` in exactly the
   wrangler output you need when a deploy fails.
 

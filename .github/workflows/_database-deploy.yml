@@ -80,19 +80,9 @@ jobs:
       # data.
       - name: Back up D1 before migrating
         if: inputs.backup
-        run: |
-          set -euo pipefail
-          npx wrangler d1 export DB --remote --env "$ENVIRONMENT" \
-            --skip-confirmation --output "d1-backup-$ENVIRONMENT.sql"
-
-      - name: Store the D1 backup in R2
-        if: inputs.backup
-        uses: ./.github/actions/store-backup
+        uses: ./.github/actions/back-up-d1
         with:
-          file: d1-backup-${{ inputs.environment }}.sql
-          key: ${{ inputs.environment }}/${{ github.run_id }}-${{ github.run_attempt }}.sql
-          content-type: application/sql
-          working-directory: packages/database
+          environment: ${{ inputs.environment }}
 
       # The step db-events.mjs lists as a moment the database changed.
       # Wrangler no-ops when nothing is pending.

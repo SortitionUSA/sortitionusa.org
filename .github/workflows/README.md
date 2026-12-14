@@ -20,9 +20,11 @@ concurrency groups carry the name too, since a group spans the repository.
 A leading underscore marks a reusable workflow, called with `uses:` and never
 triggered on its own.
 
-A step more than one project's workflows take is a composite action in
+A step more than one workflow takes is a composite action in
 `.github/actions/`: `store-backup` puts a database backup in the private
-`database-backups` bucket, for the D1 deploys and the wiki's alike.
+`database-backups` bucket, for the D1 deploys and the wiki's alike, and
+`back-up-d1` exports D1 into it, for the production deploy and
+`database-backup.yml`'s schedule.
 
 Push-triggered deploys have no required checks to block, so they filter their
 trigger by path directly; pull request workflows can't

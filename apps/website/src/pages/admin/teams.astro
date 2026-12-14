@@ -8,7 +8,6 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
-import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
@@ -45,10 +44,7 @@ const withEmails = can(Astro.locals.roles, "global.members.emails.view");
 
 const teamActions = [
   actions.globalAdmin.addTeam,
-  actions.globalAdmin.editTeam,
-  actions.globalAdmin.addTeamRole,
-  actions.globalAdmin.editTeamRole,
-  actions.globalAdmin.removeTeamRole,
+  actions.globalAdmin.saveTeam,
   actions.globalAdmin.decideTeamRole,
 ];
 const results = teamActions.map((action) => Astro.getActionResult(action));
@@ -165,7 +161,7 @@ const limitOf = (max: number | null) => (max === null ? "No limit" : String(max)
                 {canEditTeams ? (
                   <form
                     method="POST"
-                    action={forTeam(actions.globalAdmin.editTeam, team.id)}
+                    action={forTeam(actions.globalAdmin.saveTeam, team.id)}
                     class="site-form"
                   >
                     <input type="hidden" name="team" value={team.id} />
@@ -187,135 +183,135 @@ const limitOf = (max: number | null) => (max === null ? "No limit" : String(max)
                         maxlength={MAX_TEAM_DESCRIPTION_LENGTH}
                       />
                     </Field>
-                    <div>
-                      <Button type="submit" variant="secondary">
-                        Save
-                      </Button>
-                    </div>
-                  </form>
-                ) : (
-                  team.description && <p>{team.description}</p>
-                )}
 
-                <Heading level={3}>Roles</Heading>
-                <Table align="middle">
-                  <thead>
-                    <tr>
-                      <th>Role</th>
-                      <th>Limit</th>
-                      <th>Held by</th>
-                      {canEditTeams && <th />}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {teamRoles.map((role) => (
-                      <tr>
-                        <td>
-                          {canEditTeams && !role.is_lead ? (
+                    <Heading level={3}>Roles</Heading>
+                    <Table align="middle">
+                      <thead>
+                        <tr>
+                          <th>Role</th>
+                          <th>Limit</th>
+                          <th>Held by</th>
+                          <th>Remove</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {teamRoles.map((role) => (
+                          <tr>
+                            <td>
+                              <input type="hidden" name="roleId" value={role.id} />
+                              {role.is_lead ? (
+                                <>
+                                  <input type="hidden" name="roleName" value={role.name} />
+                                  {role.name}
+                                </>
+                              ) : (
+                                <TextInput
+                                  name="roleName"
+                                  value={role.name}
+                                  required
+                                  maxlength={MAX_TEAM_ROLE_NAME_LENGTH}
+                                  aria-label="Role name"
+                                />
+                              )}
+                            </td>
+                            <td>
+                              <TextInput
+                                name="roleMax"
+                                type="number"
+                                value={role.max_holders ?? ""}
+                                min={1}
+                                max={MAX_TEAM_ROLE_HOLDERS}
+                                placeholder="No limit"
+                                aria-label={`How many may be ${role.name}`}
+                                class="limit"
+                              />
+                            </td>
+                            <td>{holdersOf(role.id)}</td>
+                            <td>
+                              {!role.is_lead && (
+                                <input
+                                  type="checkbox"
+                                  name="removeRole"
+                                  value={role.id}
+                                  aria-label={`Remove ${role.name}`}
+                                />
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                        <tr>
+                          <td>Volunteer</td>
+                          <td>No limit</td>
+                          <td>{volunteerCount}</td>
+                          <td />
+                        </tr>
+                        <tr>
+                          <td>
                             <TextInput
-                              name="name"
-                              value={role.name}
-                              required
+                              name="newRoleName"
                               maxlength={MAX_TEAM_ROLE_NAME_LENGTH}
-                              form={`role-${role.id}`}
-                              aria-label="Role name"
+                              placeholder="Add a role"
+                              aria-label="New role's name"
                             />
-                          ) : (
-                            role.name
-                          )}
-                        </td>
-                        <td>
-                          {canEditTeams ? (
+                          </td>
+                          <td>
                             <TextInput
-                              name="maxHolders"
+                              name="newRoleMax"
                               type="number"
-                              value={role.max_holders ?? ""}
+                              value={1}
                               min={1}
                               max={MAX_TEAM_ROLE_HOLDERS}
                               placeholder="No limit"
-                              form={`role-${role.id}`}
-                              aria-label={`How many may be ${role.name}`}
+                              aria-label="How many may hold the new role"
                               class="limit"
                             />
-                          ) : (
-                            limitOf(role.max_holders)
-                          )}
-                        </td>
-                        <td>{holdersOf(role.id)}</td>
-                        {canEditTeams && (
-                          <td class="row-action">
-                            <form
-                              method="POST"
-                              id={`role-${role.id}`}
-                              action={forTeam(actions.globalAdmin.editTeamRole, team.id)}
-                            >
-                              <input type="hidden" name="team" value={team.id} />
-                              <input type="hidden" name="roleId" value={role.id} />
-                              <Button type="submit" variant="secondary">
-                                Save
-                              </Button>
-                            </form>
-                            {!role.is_lead && (
-                              <form
-                                method="POST"
-                                action={forTeam(actions.globalAdmin.removeTeamRole, team.id)}
-                              >
-                                <input type="hidden" name="team" value={team.id} />
-                                <input type="hidden" name="roleId" value={role.id} />
-                                <Button type="submit" variant="link">
-                                  Remove
-                                </Button>
-                              </form>
-                            )}
                           </td>
-                        )}
-                      </tr>
-                    ))}
-                    <tr>
-                      <td>Volunteer</td>
-                      <td>No limit</td>
-                      <td>{volunteerCount}</td>
-                      {canEditTeams && <td />}
-                    </tr>
-                  </tbody>
-                </Table>
-
-                {canEditTeams && (
-                  <form
-                    method="POST"
-                    action={forTeam(actions.globalAdmin.addTeamRole, team.id)}
-                    class="add-role"
-                  >
-                    <input type="hidden" name="team" value={team.id} />
-                    <FieldRow>
-                      <Field label="New role" for={`new-role-${team.id}`}>
-                        <TextInput
-                          id={`new-role-${team.id}`}
-                          name="name"
-                          required
-                          maxlength={MAX_TEAM_ROLE_NAME_LENGTH}
-                        />
-                      </Field>
-                      <Field label="Limit" for={`new-limit-${team.id}`}>
-                        <TextInput
-                          id={`new-limit-${team.id}`}
-                          name="maxHolders"
-                          type="number"
-                          value={1}
-                          min={1}
-                          max={MAX_TEAM_ROLE_HOLDERS}
-                          placeholder="No limit"
-                          class="limit"
-                        />
-                      </Field>
-                      <Button type="submit" variant="secondary">
-                        Add role
-                      </Button>
-                    </FieldRow>
+                          <td />
+                          <td />
+                        </tr>
+                      </tbody>
+                    </Table>
+                    <div>
+                      <Button type="submit">Save changes</Button>
+                    </div>
                   </form>
+                ) : (
+                  <>
+                    {team.description && <p>{team.description}</p>}
+                    <Heading level={3}>Roles</Heading>
+                    <Table align="middle">
+                      <thead>
+                        <tr>
+                          <th>Role</th>
+                          <th>Limit</th>
+                          <th>Held by</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {teamRoles.map((role) => (
+                          <tr>
+                            <td>{role.name}</td>
+                            <td>{limitOf(role.max_holders)}</td>
+                            <td>{holdersOf(role.id)}</td>
+                          </tr>
+                        ))}
+                        <tr>
+                          <td>Volunteer</td>
+                          <td>No limit</td>
+                          <td>{volunteerCount}</td>
+                        </tr>
+                      </tbody>
+                    </Table>
+                  </>
                 )}
 
-                <Heading level={3}>People</Heading>
+                <Heading level={3}>
+                  {canListPeople ? (
+                    <Link href={`/admin/people?team=${encodeURIComponent(team.id)}`}>People</Link>
+                  ) : (
+                    "People"
+                  )}
+                </Heading>
                 {members.length === 0 ? (
                   <p>Nobody yet.</p>
                 ) : (
@@ -370,13 +366,6 @@ const limitOf = (max: number | null) => (max === null ? "No limit" : String(max)
                     </tbody>
                   </Table>
                 )}
-                {canListPeople && (
-                  <p>
-                    <Link href={`/admin/people?team=${encodeURIComponent(team.id)}`}>
-                      See {team.name} on the people page
-                    </Link>
-                  </p>
-                )}
               </div>
             </details>
           </Card>
@@ -421,16 +410,6 @@ const limitOf = (max: number | null) => (max === null ? "No limit" : String(max)
 
   .team-body :global(.limit) {
     width: 7em;
-  }
-
-  .row-action {
-    white-space: nowrap;
-  }
-  .row-action form {
-    display: inline;
-  }
-  .row-action form + form {
-    margin-left: var(--space-2);
   }
 
   .member-roles {

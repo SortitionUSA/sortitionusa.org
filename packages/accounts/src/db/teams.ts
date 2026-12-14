@@ -46,18 +46,30 @@ export async function setUserTeams(db: D1Database, userId: string, teamIds: stri
   ]);
 }
 
-/** Volunteers someone for one team, or stops: the team's volunteer role, which anyone may hold. */
+/**
+ * Volunteers someone for one team, or stops: the team's volunteer role, which anyone may hold.
+ * Every other role on a team is a volunteer's, so stopping gives up the team's roles too, held or
+ * offered.
+ */
 export async function setVolunteering(
   db: D1Database,
   userId: string,
   teamId: string,
   volunteering: boolean,
 ): Promise<void> {
-  await (
-    volunteering
-      ? volunteerStatement(db, userId, teamId)
-      : db.prepare("DELETE FROM user_teams WHERE user_id = ? AND team_id = ?").bind(userId, teamId)
-  ).run();
+  if (volunteering) {
+    await volunteerStatement(db, userId, teamId).run();
+    return;
+  }
+  await db.batch([
+    db.prepare("DELETE FROM user_teams WHERE user_id = ? AND team_id = ?").bind(userId, teamId),
+    db
+      .prepare(
+        `DELETE FROM user_team_roles WHERE user_id = ?
+           AND role_id IN (SELECT id FROM team_roles WHERE team_id = ?)`,
+      )
+      .bind(userId, teamId),
+  ]);
 }
 
 function volunteerStatement(db: D1Database, userId: string, teamId: string): D1PreparedStatement {
@@ -295,16 +307,24 @@ function NATIONAL_MEMBER(column: string): string {
 
 /**
  * A member offers to take a team role, from /members/volunteer: an offer a global admin assigns or
- * declines on /admin/teams. Offering again, or for a role already held, changes nothing.
+ * declines on /admin/teams. Only a team's volunteer may, and for one of its roles at a time, held
+ * or offered: false when that refuses it. Both are conditions of the insert, so two offers at once
+ * can't both land.
  */
-export async function offerTeamRole(db: D1Database, userId: string, roleId: string): Promise<void> {
-  await db
+export async function offerTeamRole(db: D1Database, userId: string, roleId: string): Promise<boolean> {
+  const result = await db
     .prepare(
-      `INSERT INTO user_team_roles (user_id, role_id) SELECT ?, id FROM team_roles WHERE id = ?
+      `INSERT INTO user_team_roles (user_id, role_id)
+       SELECT ?1, role.id FROM team_roles role
+       WHERE role.id = ?2
+         AND EXISTS (SELECT 1 FROM user_teams WHERE user_id = ?1 AND team_id = role.team_id)
+         AND NOT EXISTS (SELECT 1 FROM user_team_roles mine JOIN team_roles other ON other.id = mine.role_id
+                         WHERE mine.user_id = ?1 AND other.team_id = role.team_id)
        ON CONFLICT DO NOTHING`,
     )
     .bind(userId, roleId)
     .run();
+  return result.meta.changes > 0;
 }
 
 /**

@@ -250,44 +250,55 @@ export const addTeam = defineGlobalAction("global.teams.edit", {
   },
 });
 
-/** A team's name and what it is for, as members read it on /members/volunteer and /account. */
-export const editTeam = defineGlobalAction("global.teams.edit", {
-  input: z.object({ team: z.string(), name: TEAM_NAME, description: TEAM_DESCRIPTION }),
-  handler: async (input, context) => {
-    if (!(await updateTeam(db(context), input.team, input))) {
-      throw new ActionError({ code: "NOT_FOUND", message: "That team no longer exists." });
-    }
-    return { success: true as const, teamId: input.team };
-  },
-});
-
-export const addTeamRole = defineGlobalAction("global.teams.edit", {
-  input: z.object({ team: z.string(), name: ROLE_NAME, maxHolders: MAX_HOLDERS }),
-  handler: async (input, context) => {
-    await createTeamRole(db(context), input.team, input);
-    return { success: true as const, teamId: input.team };
-  },
-});
-
-export const editTeamRole = defineGlobalAction("global.teams.edit", {
-  // A lead's name isn't sent, and isn't changed.
+/**
+ * Saves a team from /admin/teams, all of it in one form: its name and what it is for, as members
+ * read it on /members/volunteer and /account; each role's name and limit, and the roles ticked to
+ * remove; and a new role, if one is named. Only what changed is written. A refused change, such as
+ * a limit below who holds the role, stops the save there and says why.
+ */
+export const saveTeam = defineGlobalAction("global.teams.edit", {
   input: z.object({
     team: z.string(),
-    roleId: z.string(),
-    name: ROLE_NAME.nullish(),
-    maxHolders: MAX_HOLDERS,
+    name: TEAM_NAME,
+    description: TEAM_DESCRIPTION,
+    roleId: z.array(z.string()).optional().default([]),
+    // A lead's name is sent as it stands, and isn't changed.
+    roleName: z.array(ROLE_NAME).optional().default([]),
+    roleMax: z.array(MAX_HOLDERS).optional().default([]),
+    removeRole: z.array(z.string()).optional().default([]),
+    newRoleName: z
+      .string()
+      .max(MAX_TEAM_ROLE_NAME_LENGTH)
+      .nullish()
+      .transform((v) => (v ?? "").trim()),
+    newRoleMax: MAX_HOLDERS,
   }),
   handler: async (input, context) => {
-    await updateTeamRole(db(context), input.roleId, { name: input.name ?? "", maxHolders: input.maxHolders });
-    return { success: true as const, teamId: input.team };
-  },
-});
-
-export const removeTeamRole = defineGlobalAction("global.teams.edit", {
-  input: z.object({ team: z.string(), roleId: z.string() }),
-  handler: async (input, context) => {
-    if (!(await deleteTeamRole(db(context), input.roleId))) {
-      throw new ActionError({ code: "NOT_FOUND", message: "That role no longer exists." });
+    if (input.roleId.length !== input.roleName.length || input.roleId.length !== input.roleMax.length) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "Reload the page and try again." });
+    }
+    const database = db(context);
+    if (!(await updateTeam(database, input.team, input))) {
+      throw new ActionError({ code: "NOT_FOUND", message: "That team no longer exists." });
+    }
+    const current = new Map(
+      (await listTeamRoles(database))
+        .filter((role) => role.team_id === input.team)
+        .map((role) => [role.id, role]),
+    );
+    const removing = new Set(input.removeRole);
+    for (const roleId of removing) {
+      if (current.has(roleId)) await deleteTeamRole(database, roleId);
+    }
+    for (const [i, roleId] of input.roleId.entries()) {
+      const role = current.get(roleId);
+      const name = input.roleName[i]!;
+      const maxHolders = input.roleMax[i]!;
+      if (!role || removing.has(roleId) || (role.name === name && role.max_holders === maxHolders)) continue;
+      await updateTeamRole(database, roleId, { name, maxHolders });
+    }
+    if (input.newRoleName) {
+      await createTeamRole(database, input.team, { name: input.newRoleName, maxHolders: input.newRoleMax });
     }
     return { success: true as const, teamId: input.team };
   },

@@ -1,11 +1,12 @@
+import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineMemberAction } from "./_shared";
 import { offerTeamRole, removeTeamRoleHolding, setVolunteering } from "@sortitionusa/accounts/db/teams";
 
 /**
- * A member's own teams, from /members/volunteer: volunteering for a team, which anyone may do at
- * once, and offering to take one of its roles, which a global admin assigns or declines on
- * /admin/teams. Each writes only the signed-in member's own rows.
+ * A member's own teams, from /members/volunteer's checkboxes: volunteering for a team, which anyone
+ * may do at once, and then offering to take one of its roles, which a global admin assigns or
+ * declines on /admin/teams. Each writes only the signed-in member's own rows.
  */
 
 export const volunteer = defineMemberAction({
@@ -21,8 +22,14 @@ export const offerRole = defineMemberAction({
   input: z.object({ roleId: z.string(), offering: z.coerce.boolean().optional().default(false) }),
   handler: async (input, context, user) => {
     const database = db(context);
-    if (input.offering) await offerTeamRole(database, user.id, input.roleId);
-    else await removeTeamRoleHolding(database, user.id, input.roleId);
+    if (!input.offering) {
+      await removeTeamRoleHolding(database, user.id, input.roleId);
+    } else if (!(await offerTeamRole(database, user.id, input.roleId))) {
+      throw new ActionError({
+        code: "CONFLICT",
+        message: "Volunteer for the team first, and take one of its roles at a time.",
+      });
+    }
     return { success: true as const };
   },
 });

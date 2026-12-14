@@ -12,6 +12,7 @@ import {
   listUserTeamIds,
   offerTeamRole,
   setUserTeams,
+  setVolunteering,
   teamRoleTag,
   updateTeam,
   updateTeamRole,
@@ -92,8 +93,10 @@ describe("team roles", () => {
     const cat = await member("cat-roles@example.com");
     await addTeamRole(env.DB, "fundraising", { name: "Grant Writer", maxHolders: 1 });
     const writer = await roleNamed("fundraising", "Grant Writer");
-    await offerTeamRole(env.DB, ann.id, writer.id);
-    await offerTeamRole(env.DB, ben.id, writer.id);
+    await setVolunteering(env.DB, ann.id, "fundraising", true);
+    await setVolunteering(env.DB, ben.id, "fundraising", true);
+    expect(await offerTeamRole(env.DB, ann.id, writer.id)).toBe(true);
+    expect(await offerTeamRole(env.DB, ben.id, writer.id)).toBe(true);
     expect(await assignTeamRole(env.DB, { userId: ann.id, roleId: writer.id, assignedBy: cat.id })).toBe(
       true,
     );
@@ -133,11 +136,26 @@ describe("team roles", () => {
   it("list, and go to, only national members", async () => {
     const outsider = await seedUser(env.DB, "outsider-roles@example.com");
     const lead = await roleNamed("chapters", "Lead");
+    await setVolunteering(env.DB, outsider.id, "chapters", true);
     await offerTeamRole(env.DB, outsider.id, lead.id);
     expect((await listTeamPeople(env.DB, { userIds: [outsider.id] })).holdings).toEqual([]);
     expect(
       await assignTeamRole(env.DB, { userId: outsider.id, roleId: lead.id, assignedBy: outsider.id }),
     ).toBe(false);
+  });
+
+  it("are offered by a team's volunteers, one role per team, and given up with the team", async () => {
+    const dee = await member("dee-roles@example.com");
+    const lead = await roleNamed("event-planning", "Lead");
+    await addTeamRole(env.DB, "event-planning", { name: "Venue Scout", maxHolders: null });
+    const scout = await roleNamed("event-planning", "Venue Scout");
+    expect(await offerTeamRole(env.DB, dee.id, lead.id)).toBe(false);
+    await setVolunteering(env.DB, dee.id, "event-planning", true);
+    expect(await offerTeamRole(env.DB, dee.id, lead.id)).toBe(true);
+    expect(await offerTeamRole(env.DB, dee.id, scout.id)).toBe(false);
+    await setVolunteering(env.DB, dee.id, "event-planning", false);
+    const { holdings, volunteers } = await listTeamPeople(env.DB, { userIds: [dee.id] });
+    expect([holdings, volunteers]).toEqual([[], []]);
   });
 
   it("are tagged by team and role", () => {

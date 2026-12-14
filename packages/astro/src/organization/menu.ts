@@ -11,7 +11,7 @@ import type { NavItem } from "../components/NavMenu.astro";
  * Given `login` (the sign-in page on the chapters app's accounts host), the menu also offers a
  * Login link to signed-out visitors and a Members menu to signed-in ones, whose `show` the
  * caller swaps once it knows which a visitor is; `volunteer` is where its Volunteer item goes, the
- * teams on someone's account page. The wiki doesn't pass them, so its copy of the menu goes
+ * website's /members/volunteer. The wiki doesn't pass them, so its copy of the menu goes
  * without both.
  */
 export function websiteMenu({

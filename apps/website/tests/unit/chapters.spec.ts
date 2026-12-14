@@ -22,14 +22,7 @@ const row: ChapterRow = {
   favicon_key: null,
   member_count: 3,
   links: "[]",
-  cochair_1_user_id: null,
-  cochair_1_member: null,
-  cochair_1_person: null,
-  cochair_1_photo: null,
-  cochair_2_user_id: null,
-  cochair_2_member: null,
-  cochair_2_person: null,
-  cochair_2_photo: null,
+  chairs: "[]",
 };
 
 describe("a chapter read from the database", () => {
@@ -60,26 +53,14 @@ describe("a chapter read from the database", () => {
     expect(chapterFromRow({ ...row, chapter_level: "something-new" }).level).toBe("Not assessed");
   });
 
-  it("shows a co-chair by the name they set", () => {
+  // Which name a chair is shown by, and leaving out one with none, is the query's (QUERY).
+  it("shows its chairs in the order the query gives, each with their photo", () => {
     const chapter = chapterFromRow({
       ...row,
-      cochair_2_user_id: "user-2",
-      cochair_2_member: " Grace H ",
-    });
-    expect(chapter.cochairs).toEqual([{ name: "Grace H", photo: null }]);
-  });
-
-  it("gives a member co-chair their account's photo, and their linked person's name if the account has none", () => {
-    const chapter = chapterFromRow({
-      ...row,
-      cochair_1_user_id: "user-1",
-      cochair_1_member: "Ada Example",
-      cochair_1_person: "Ada Lovelace Example",
-      cochair_1_photo: "people/ada-example.jpg",
-      cochair_2_user_id: "user-2",
-      cochair_2_member: "",
-      cochair_2_person: "Grace Hopper Example",
-      cochair_2_photo: null,
+      chairs: JSON.stringify([
+        { name: "Ada Example", photo: "people/ada-example.jpg" },
+        { name: "Grace Hopper Example", photo: null },
+      ]),
     });
     expect(chapter.cochairs).toEqual([
       { name: "Ada Example", photo: "/people/ada-example.jpg" },
@@ -90,16 +71,9 @@ describe("a chapter read from the database", () => {
   it("shows a photo a co-chair uploaded on chapters where chapters does", () => {
     const chapter = chapterFromRow({
       ...row,
-      cochair_1_user_id: "user-1",
-      cochair_1_member: "Ada Example",
-      cochair_1_photo: "users/0a1b-2c.webp",
+      chairs: JSON.stringify([{ name: "Ada Example", photo: "users/0a1b-2c.webp" }]),
     });
     expect(chapter.cochairs).toEqual([{ name: "Ada Example", photo: "/photos/users/0a1b-2c.webp" }]);
-  });
-
-  it("leaves out a member co-chair with no name set and no linked person", () => {
-    const chapter = chapterFromRow({ ...row, cochair_1_user_id: "user-1", cochair_1_member: "  " });
-    expect(chapter.cochairs).toEqual([]);
   });
 
   it("shows only links marked public, and only https ones", () => {
@@ -129,8 +103,7 @@ describe("a chapter read from the database", () => {
     const chapter = chapterFromRow({
       ...row,
       visibility: "members_only",
-      cochair_2_user_id: "user-2",
-      cochair_2_member: "Grace H",
+      chairs: JSON.stringify([{ name: "Grace H", photo: null }]),
       links: JSON.stringify([{ kind: "signal", url: "https://signal.group/#x", membersOnly: false }]),
     });
     expect(chapter).toMatchObject({ membersOnly: true, cochairs: [], links: [], members: null });

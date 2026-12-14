@@ -18,7 +18,7 @@ import Table from "@sortitionusa/astro/components/Table.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import CloseIcon from "@sortitionusa/astro/icons/close.svg";
 import RemovePersonIcon from "@sortitionusa/astro/icons/remove-person.svg";
-import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { can, isChapterAdminRole } from "@sortitionusa/accounts/rbac/authorize";
 import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabilities";
 import { CHAPTER_POSITIONS, listChapterAdmins, listChapterMemberPage } from "@sortitionusa/accounts/db/roles";
 import { listPendingMembershipRequests } from "@sortitionusa/accounts/db/membership";
@@ -122,7 +122,8 @@ const removing = canRemove
 // Removing the chapter's last admin is allowed — a global admin may be doing it on purpose — but
 // it leaves nobody to run the chapter or be told of its new members, so the dialog says so.
 const lastAdmin =
-  (removing?.position === "admin" || removing?.position === "chair") &&
+  removing !== undefined &&
+  isChapterAdminRole(removing.position) &&
   (await listChapterAdmins(env.DB, chapter.id)).length === 1;
 const mayRemovePhoto = (photo: (typeof photos)[number]) =>
   managesGallery || (canUpload && photo.uploaded_by === user.id);

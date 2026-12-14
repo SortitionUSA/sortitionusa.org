@@ -111,13 +111,10 @@ describe("narrowing the national member list", () => {
     expect(await names({ ...base, chapterId: "no-such-chapter" })).toEqual([]);
   });
 
-  it("finds a chapter's chairs by their co-chair slots", async () => {
+  it("finds a chapter's chairs by their role", async () => {
     const chaired = await nationalMember("filter-chair@example.com", "Filter Chair");
     const chapter = await seedChapter(env.DB, { slug: "filter-chaired", displayName: "Filter Chaired" });
-    await seedRole(env.DB, chaired.id, chapter.id, "admin");
-    await env.DB.prepare("UPDATE chapters SET cochair_1_user_id = ? WHERE id = ?")
-      .bind(chaired.id, chapter.id)
-      .run();
+    await seedRole(env.DB, chaired.id, chapter.id, "chair");
 
     const { members } = await listNationalMembers(env.DB, {
       search: "Filter Chair",

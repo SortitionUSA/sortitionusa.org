@@ -4,12 +4,11 @@ import {
   stateChapterTaken,
   updateChapterDesign,
 } from "../db/chapters";
-import { grantRole } from "../db/roles";
+import { grantRole, listChapterChairs } from "../db/roles";
 import { isEmailBlocked } from "../db/revocations";
 import type { ChapterRow } from "../db/types";
 import { fillUserNames, findOrCreateUser } from "../db/users";
 import { setPositionEndingSessions, type LogoutScope } from "../oidc/backchannelLogout";
-import { cochairUserIds } from "./cochairs";
 import type { ImportedChapter } from "./csvImport";
 import { readChapterLinks } from "./links";
 import { isReservedSlug } from "./reservedSlugs";
@@ -27,8 +26,7 @@ export type AppliedImport =
  * Members page makes one: an account for the address if there is none, a
  * place in the chapter, then the chair's position, which gives someone with
  * no public name one from their account's names. Chairs are added, never
- * taken away: someone already chair stays chair, and a chapter whose two
- * slots are taken says so rather than unseating anyone.
+ * taken away: someone already chair stays chair.
  *
  * Every row is checked before any is written, so a file with one bad row
  * changes nothing rather than leaving half the sheet imported.
@@ -93,11 +91,12 @@ export async function applyChapterImport(
     if (row) updated.push(row.display_name);
     else created.push(chapter.displayName);
 
-    const seated = cochairUserIds(target);
+    // A chapter just made has no chairs to read.
+    const seated = new Set(row ? (await listChapterChairs(db, target.id)).map((user) => user.id) : []);
     for (const chair of chapter.chairs) {
       const user = await findOrCreateUser(db, chair.email);
       if (chair.firstName || chair.lastName) await fillUserNames(db, user.id, chair);
-      if (seated.includes(user.id)) continue;
+      if (seated.has(user.id)) continue;
       await grantRole(db, user.id, target.id, "member", opts.grantedBy);
       const set = await setPositionEndingSessions(scope, {
         userId: user.id,
@@ -105,13 +104,8 @@ export async function applyChapterImport(
         position: "chair",
         grantedBy: opts.grantedBy,
       });
-      if (set) {
-        chairs.push(`${chair.email} (${chapter.slug})`);
-      } else {
-        warnings.push(
-          `${chapter.slug}: ${chair.email} wasn't made a chair, as the chapter has two. They're a member of it.`,
-        );
-      }
+      // Null only for an address whose membership was revoked, which the grant above refuses.
+      if (set) chairs.push(`${chair.email} (${chapter.slug})`);
     }
   }
   return { ok: true, created, updated, chairs, warnings };

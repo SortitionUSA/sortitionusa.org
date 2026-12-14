@@ -1,7 +1,12 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
-import { getUserRoles, isChapterMember, listChapterMemberPage } from "@sortitionusa/accounts/db/roles";
+import { chairIdsOf, seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
+import {
+  getUserRoles,
+  isChapterMember,
+  listChapterChairs,
+  listChapterMemberPage,
+} from "@sortitionusa/accounts/db/roles";
 import { can } from "@sortitionusa/accounts/rbac/authorize";
 import {
   getUsersByIds,
@@ -9,41 +14,31 @@ import {
   setUserProfile,
   setUserShowOnAbout,
 } from "@sortitionusa/accounts/db/users";
-import { cochairUserIds, describeCochairs } from "@sortitionusa/accounts/chapters/cochairs";
-import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import { describeCochairs } from "@sortitionusa/accounts/chapters/cochairs";
 
-async function reload(chapterId: string): Promise<ChapterRow> {
-  const row = await env.DB.prepare("SELECT * FROM chapters WHERE id = ?").bind(chapterId).first<ChapterRow>();
-  return row!;
-}
+const chairsOf = (chapterId: string) => listChapterChairs(env.DB, chapterId);
 
-describe("co-chair slots", () => {
-  it("retires a slot with the account it names", async () => {
-    // ON DELETE SET NULL rather than a copied name: an account that is gone
-    // must stop being published, not linger as text nobody can now edit away
-    // from the person it names.
+describe("a chapter's chairs", () => {
+  it("go with their accounts", async () => {
+    // A role, not a copied name: an account that is gone must stop being
+    // published, not linger as text nobody can now edit away from the person.
     const chapter = await seedChapter(env.DB, { slug: "cc-deleted", displayName: "Deleted" });
     const dana = await seedUser(env.DB, "deleted-dana@example.com");
     await seedRole(env.DB, dana.id, chapter.id, "member");
-    await seedChairs(env.DB, chapter.id, { 1: dana.id });
+    await seedChairs(env.DB, chapter.id, [dana.id]);
 
     await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(dana.id).run();
 
-    const row = await reload(chapter.id);
-    expect(row.cochair_1_user_id).toBeNull();
-    expect(cochairUserIds(row)).toEqual([]);
+    expect(await chairIdsOf(env.DB, chapter.id)).toEqual([]);
   });
 
-  it("holds no name of its own", async () => {
-    // A chair is shown by their account's public name; migration 0039 took
-    // away the columns a typed-in name was kept in.
+  it("are recorded only as roles", async () => {
+    // A chair is a role in user_roles; migration 0041 took away the slots on
+    // the chapter that once named them as well.
     const { results } = await env.DB.prepare("SELECT name FROM pragma_table_info('chapters')").all<{
       name: string;
     }>();
-    expect(results.map((column) => column.name).filter((name) => name.startsWith("cochair_"))).toEqual([
-      "cochair_1_user_id",
-      "cochair_2_user_id",
-    ]);
+    expect(results.map((column) => column.name).filter((name) => name.startsWith("cochair_"))).toEqual([]);
   });
 });
 
@@ -61,19 +56,16 @@ describe("an account with no public name, on the leadership page", () => {
     )
       .bind(ethan.id)
       .run();
-    await seedChairs(env.DB, chapter.id, { 1: ethan.id, 2: nameless.id });
+    await seedChairs(env.DB, chapter.id, [ethan.id, nameless.id]);
 
-    const row = await reload(chapter.id);
-    const users = await getUsersByIds(env.DB, cochairUserIds(row));
-    expect(describeCochairs(row, users)).toEqual({
+    expect(describeCochairs(await chairsOf(chapter.id))).toEqual({
       named: [{ name: "Ethan Example", photo: null }],
       others: 1,
     });
 
     // Their own public name, once they set one, wins.
     await setUserDisplayName(env.DB, ethan.id, "Ethan E");
-    const renamed = await getUsersByIds(env.DB, [ethan.id]);
-    expect(describeCochairs(row, renamed).named[0]?.name).toBe("Ethan E");
+    expect(describeCochairs(await chairsOf(chapter.id)).named[0]?.name).toBe("Ethan E");
   });
 });
 
@@ -101,20 +93,18 @@ describe("what the home page renders", () => {
     const chapter = await seedChapter(env.DB, { slug: "cc-render", displayName: "Render" });
     const dana = await seedUser(env.DB, "render-dana@example.com");
     await seedRole(env.DB, dana.id, chapter.id, "admin");
-    await seedChairs(env.DB, chapter.id, { 1: dana.id });
+    await seedChairs(env.DB, chapter.id, [dana.id]);
 
-    const before = await reload(chapter.id);
     // Not named, nor counted beside nobody: an unnamed member is never
     // rendered as their email address.
-    expect(describeCochairs(before, await getUsersByIds(env.DB, cochairUserIds(before)))).toEqual({
+    expect(describeCochairs(await chairsOf(chapter.id))).toEqual({
       named: [],
       others: 0,
     });
 
     await setUserDisplayName(env.DB, dana.id, "Dana Ruiz");
 
-    const after = await reload(chapter.id);
-    expect(describeCochairs(after, await getUsersByIds(env.DB, cochairUserIds(after)))).toEqual({
+    expect(describeCochairs(await chairsOf(chapter.id))).toEqual({
       named: [{ name: "Dana Ruiz", photo: null }],
       others: 0,
     });
@@ -124,11 +114,10 @@ describe("what the home page renders", () => {
     const chapter = await seedChapter(env.DB, { slug: "cc-no-email", displayName: "No email" });
     const dana = await seedUser(env.DB, "secret@example.com");
     await seedRole(env.DB, dana.id, chapter.id, "member");
-    await seedChairs(env.DB, chapter.id, { 1: dana.id });
+    await seedChairs(env.DB, chapter.id, [dana.id]);
     await setUserDisplayName(env.DB, dana.id, "Dana Ruiz");
 
-    const row = await reload(chapter.id);
-    const rendered = describeCochairs(row, await getUsersByIds(env.DB, cochairUserIds(row)))
+    const rendered = describeCochairs(await chairsOf(chapter.id))
       .named.map(({ name }) => name)
       .join(" ");
 

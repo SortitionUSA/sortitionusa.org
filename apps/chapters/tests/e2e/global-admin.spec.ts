@@ -137,10 +137,10 @@ test("a global admin can import chapters from a spreadsheet", async ({ browser }
   await page.click('button[type="submit"]:has-text("Import")');
 
   await expect(page.getByRole("status")).toContainText("Added Wyoming, Missoula.");
+  // Every chair the sheet names, however many.
   await expect(page.getByRole("status")).toContainText(
-    "Made chairs: wy-ann@example.org (wy), wy-ben@example.org (wy).",
+    "Made chairs: wy-ann@example.org (wy), wy-ben@example.org (wy), wy-cat@example.org (wy).",
   );
-  await expect(page.getByRole("status")).toContainText("wy-cat@example.org was left out");
 
   const chapterCtx = await chapterContext(browser, "wy");
   const chapterPage = await chapterCtx.newPage();

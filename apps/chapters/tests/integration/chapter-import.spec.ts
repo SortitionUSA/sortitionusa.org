@@ -1,9 +1,8 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
+import { chairIdsOf, seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { emailBlockKey } from "@sortitionusa/accounts/accounts/blocks";
 import { applyChapterImport } from "@sortitionusa/accounts/chapters/chapterImport";
-import { cochairUserIds } from "@sortitionusa/accounts/chapters/cochairs";
 import { parseChapterCsv, type ImportedChapter } from "@sortitionusa/accounts/chapters/csvImport";
 import { readChapterLinks } from "@sortitionusa/accounts/chapters/links";
 import { getChapterBySlugAnyStatus, setChapterStatus } from "@sortitionusa/accounts/db/chapters";
@@ -88,8 +87,8 @@ describe("importing chapters from the sheet", () => {
     });
     const row = await chapter("ut");
     const ann = await getUserByEmail(env.DB, "ann.new@example.org");
-    expect(cochairUserIds(row)).toEqual([ann!.id, known.id]);
-    expect(await chapterRolesOf("ann.new@example.org", row.id)).toEqual(["admin"]);
+    expect(await chairIdsOf(env.DB, row.id)).toEqual([ann!.id, known.id]);
+    expect(await chapterRolesOf("ann.new@example.org", row.id)).toEqual(["chair"]);
     // A new account takes the sheet's names, and its public name from them;
     // one that already had names keeps its own.
     expect(ann).toMatchObject({ first_name: "Ann", last_name: "Arbor", display_name: "Ann A." });
@@ -110,7 +109,7 @@ describe("importing chapters from the sheet", () => {
       },
     );
     await seedRole(env.DB, chair.id, existing.id, "admin");
-    await seedChairs(env.DB, existing.id, { 1: chair.id });
+    await seedChairs(env.DB, existing.id, [chair.id]);
 
     const result = await importing(
       rows(
@@ -134,32 +133,30 @@ describe("importing chapters from the sheet", () => {
       scope: "state",
       chapter_level: "established",
     });
-    expect(cochairUserIds(row)).toEqual([chair.id, (await getUserByEmail(env.DB, "nd-new@example.com"))!.id]);
+    expect(await chairIdsOf(env.DB, row.id)).toEqual([
+      chair.id,
+      (await getUserByEmail(env.DB, "nd-new@example.com"))!.id,
+    ]);
     expect(readChapterLinks(row)).toEqual([
       { kind: "custom", url: "https://example.org/ours", label: "Ours", membersOnly: false },
     ]);
   });
 
-  it("unseats nobody for a chair it has no slot for, and says so", async () => {
+  it("adds a chair to a chapter that has two already, unseating nobody", async () => {
     const existing = await seedChapter(env.DB, { slug: "nv", displayName: "Nevada" }, { stateCode: "NV" });
     const [one, two] = await Promise.all([
       seedUser(env.DB, "nv-one@example.com"),
       seedUser(env.DB, "nv-two@example.com"),
     ]);
     for (const user of [one, two]) await seedRole(env.DB, user.id, existing.id, "admin");
-    await seedChairs(env.DB, existing.id, { 1: one.id, 2: two.id });
+    await seedChairs(env.DB, existing.id, [one.id, two.id]);
 
     const result = await importing(rows("NV,Nevada,,,,nv-three@example.com,,,"));
 
-    expect(result).toMatchObject({
-      ok: true,
-      chairs: [],
-      warnings: [
-        "nv: nv-three@example.com wasn't made a chair, as the chapter has two. They're a member of it.",
-      ],
-    });
-    expect(cochairUserIds(await chapter("nv"))).toEqual([one.id, two.id]);
-    expect(await chapterRolesOf("nv-three@example.com", existing.id)).toEqual(["member"]);
+    expect(result).toMatchObject({ ok: true, chairs: ["nv-three@example.com (nv)"], warnings: [] });
+    const three = (await getUserByEmail(env.DB, "nv-three@example.com"))!;
+    expect(await chairIdsOf(env.DB, (await chapter("nv")).id)).toEqual([one.id, two.id, three.id]);
+    expect(await chapterRolesOf("nv-three@example.com", existing.id)).toEqual(["chair"]);
   });
 
   it("can be run again with the same file", async () => {

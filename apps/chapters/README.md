@@ -18,7 +18,7 @@ per-chapter build, branch, or deploy.
 - A members' page (`/members`): who belongs, its resources, and a gallery any
   member can add to. Its admins change roles, add and remove people, and
   decide requests to join in the same list. Someone has one role in a chapter:
-  member, editor, admin or chair, of whom there are two at most.
+  member, editor, admin or chair.
 - A settings page (`/settings`): a section each for what the chapter shows and
   how it works, each control offered to whoever holds its capability.
 - Per-event `.ics` downloads, generated per occurrence, and calendar feeds to

@@ -58,7 +58,7 @@ export interface ImportedChapter {
   locality: string;
   /** A level key from CHAPTER_LEVELS. */
   level: string;
-  /** At most two, the chapter's two co-chair slots. */
+  /** Made the chapter's chairs. */
   chairs: ImportedChair[];
   /**
    * How to join and follow the chapter, at most one of each kind. Always
@@ -279,14 +279,6 @@ export function parseChapterCsv(text: string): CsvImport {
       );
       return;
     }
-    if (chairs.length > 2) {
-      warnings.push(
-        `${slug}: a chapter has two chairs, so ${chairs
-          .slice(2)
-          .map((chair) => chair.email)
-          .join(", ")} ${chairs.length > 3 ? "were" : "was"} left out.`,
-      );
-    }
 
     const links: ChapterLink[] = [];
     const addLink = (kind: ChapterLinkKind, raw: string, label: string) => {
@@ -322,7 +314,7 @@ export function parseChapterCsv(text: string): CsvImport {
       scope,
       locality,
       level,
-      chairs: chairs.slice(0, 2),
+      chairs,
       links,
       timezone: stateTimezone(stateCode),
     });

@@ -12,6 +12,7 @@ import { denyPendingRequestsStatement } from "../db/membership";
 import { deleteAllSessionsForUserStatement } from "../db/sessions";
 import { finishJoinStatement } from "../db/joinProgress";
 import { recordRevocationStatement } from "../db/revocations";
+import { leaveTeamsStatements } from "../db/teams";
 import type { UserRow } from "../db/types";
 
 /**
@@ -68,6 +69,7 @@ export async function revokeMembership(db: D1Database, userId: string, revokedBy
   await db.batch([
     ...plan.accounts.flatMap(({ user }) => [
       revokeMembershipStatement(db, user.id),
+      ...leaveTeamsStatements(db, user.id),
       denyPendingRequestsStatement(db, user.id, revokedBy),
       deleteAllSessionsForUserStatement(db, user.id),
       // A join left unfinished ends with the membership, so lifting the block resumes nothing.

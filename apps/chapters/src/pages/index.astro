@@ -7,12 +7,12 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Person from "@sortitionusa/astro/components/Person.astro";
 import { TOKENS } from "@sortitionusa/astro/skins/tokens";
-import { getUsersByIds } from "@sortitionusa/accounts/db/users";
+import { listChapterChairs } from "@sortitionusa/accounts/db/roles";
 import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
 import { showsMembers } from "@sortitionusa/accounts/chapters/memberVisibility";
 import { hiddenMembersPhrase, readRoster, rosterBeyond, rosterSize } from "../lib/chapters/roster";
 import { displayNameOf } from "@sortitionusa/accounts/accounts/profile";
-import { cochairUserIds, describeCochairs, othersPhrase } from "@sortitionusa/accounts/chapters/cochairs";
+import { describeCochairs, othersPhrase } from "@sortitionusa/accounts/chapters/cochairs";
 import { DEFAULT_CHAPTER_LEVEL, getChapterLevel } from "@sortitionusa/accounts/chapters/levels";
 import {
   CHAPTER_LINK_KIND_INFO,
@@ -33,8 +33,8 @@ const { tenant, roles, origins } = Astro.locals;
 if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 const { chapter } = tenant;
 
-const [cochairUsers, roster] = await Promise.all([
-  getUsersByIds(env.DB, cochairUserIds(chapter)),
+const [chairs, roster] = await Promise.all([
+  listChapterChairs(env.DB, chapter.id),
   readRoster(env.DB, chapter.id),
 ]);
 
@@ -42,7 +42,7 @@ const level = getChapterLevel(chapter.chapter_level);
 const status = level.key === DEFAULT_CHAPTER_LEVEL ? null : level.label;
 const location = chapterLocation(chapter);
 const website = normalizeLinkUrl(chapter.website);
-const cochairs = describeCochairs(chapter, cochairUsers);
+const cochairs = describeCochairs(chairs);
 const cochairCount = cochairs.named.length + cochairs.others;
 
 // Holding a role here, not having access, which a global admin has everywhere.
@@ -55,9 +55,7 @@ const seesMembers = can(roles, "chapter.roster.view", { chapterId: chapter.id })
 // then the rest of its members, "and 2 more", as a stack of their portraits (names only for screen
 // readers) ending in one counting anyone not shown, "+3". Until then, its co-chairs alone.
 const membersShown = rosterSize(roster) > 0 && showsMembers(rosterSize(roster), env.DEPLOYMENT);
-const namedCochairIds = new Set(
-  [...cochairUsers].filter(([, user]) => displayNameOf(user)).map(([id]) => id),
-);
+const namedCochairIds = new Set(chairs.filter((user) => displayNameOf(user)).map((user) => user.id));
 const others = rosterBeyond(roster, namedCochairIds);
 const otherCount = rosterSize(others);
 const cochairRole = cochairCount === 1 ? "chair" : "co-chair";

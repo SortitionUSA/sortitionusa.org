@@ -49,13 +49,6 @@ export interface ChapterRow {
    */
   google_calendar_id: string | null;
   /**
-   * Two co-chair slots, each empty or one of this chapter's people, shown by
-   * that user's public name. Taken and given up only with a chair's position
-   * (db/roles.ts' setPositionStatements). See ../chapters/cochairs.ts.
-   */
-  cochair_1_user_id: string | null;
-  cochair_2_user_id: string | null;
-  /**
    * JSON list of the chapter's links elsewhere. Read it through
    * ../chapters/links.ts, which re-validates every URL — never render
    * it directly.
@@ -160,7 +153,11 @@ export interface MagicLinkTokenRow {
   created_at: string;
 }
 
-export type Role = "admin" | "editor" | "member";
+/**
+ * `chair` is a chapter's only: an admin it names as one of its
+ * chairs. See db/roles.ts' CHAPTER_POSITIONS.
+ */
+export type Role = "chair" | "admin" | "editor" | "member";
 
 export interface UserRoleRow {
   id: string;
@@ -239,9 +236,19 @@ export interface SsoHandoffTokenRow {
   browser_nonce: string | null;
 }
 
-/** A national volunteer team (migration 0032): its name is fixed, its description the global admin's. */
+/** A national volunteer team (migration 0032), the global admin's to add, name and describe. */
 export interface TeamRow {
   id: string;
   name: string;
   description: string;
+}
+
+/** A role on a team (migration 0040): its lead, or one of its own. Volunteering isn't one. */
+export interface TeamRoleRow {
+  id: string;
+  team_id: string;
+  name: string;
+  /** How many may hold it at once; null is no limit. */
+  max_holders: number | null;
+  is_lead: 0 | 1;
 }

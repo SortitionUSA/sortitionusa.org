@@ -10,13 +10,14 @@ Capabilities are narrow: one names one action, not one job. A request that does
 several separable things is checked for all of them, which is why the check
 helpers take a single capability or a list — a list means _and_, never _or_.
 
-Three chapter roles, mapped to capabilities in
+Four chapter roles, mapped to capabilities in
 `packages/accounts/src/rbac/capabilities.ts`. Each row is composed from named
 groups — one area of a chapter's business each — so a capability added to an
 area reaches every role that holds it.
 
 | Role     | Chapter-scoped capabilities                                                                                                                                                                                                                                                                                                                                                                                                      |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chair`  | everything `admin` holds: a chair is an admin the chapter names as one of its co-chairs                                                                                                                                                                                                                                                                                                                                          |
 | `admin`  | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.name.edit`                                                                                                                                                                                      |
 | `editor` | `chapter.design.view`, `chapter.members.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, `chapter.wiki.edit`, and `member`'s |
 | `member` | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload` — and membership itself, which is what members-only visibility checks                                                                                                                                                                                                                                                                              |
@@ -26,7 +27,7 @@ Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.import`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
 `global.members.view`, `global.members.emails.view`, `global.members.revoke`,
-`global.members.unblock`, `global.teams.describe`, `global.wiki.edit`,
+`global.members.unblock`, `global.teams.edit`, `global.teams.roles.assign`, `global.wiki.edit`,
 `global.wiki.administer` — **and every chapter capability**, written out in
 `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant is
 scoped to no chapter, which is what makes it global: `can` answers a
@@ -102,14 +103,14 @@ when it does it:
   `member`, so that branch additionally requires `chapter.roles.grant`; denying
   does not.
 - `roles.setPositions` — the Members page's roles, saved together. Someone is
-  one thing in a chapter: a member, an editor, an admin or a chair (an admin in
-  one of the chapter's two co-chair slots). Each change gives one role and
+  one thing in a chapter: a member, an editor, an admin or a chair, each a role
+  in `user_roles`. Each change gives one role and
   takes another, so it needs `chapter.roles.grant` and `chapter.roles.revoke`,
   and `chapter.cochairs.assign` when either side is a chair. Only rows whose
   role changed are written, each in one batch (`setPositionStatements`), and an
   admin who isn't a global one can't stop being an admin themselves.
 - `roles.removeMember` (`chapter.roles.revoke`) takes every role they hold in
-  the chapter and any co-chair slot linked to them; their national membership
+  the chapter, a chair's included; their national membership
   stays, and an admin can't remove themselves. Removing the chapter's last
   admin is allowed, with the dialog saying so.
 

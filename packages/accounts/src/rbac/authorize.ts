@@ -1,4 +1,4 @@
-import type { UserRoleRow } from "../db/types";
+import type { Role, UserRoleRow } from "../db/types";
 import {
   CHAPTER_ADMIN_CAPABILITIES,
   CHAPTER_ROLE_CAPABILITIES,
@@ -6,6 +6,18 @@ import {
   type Capability,
   type CapabilityRequirement,
 } from "./capabilities";
+
+/** The chapter roles that administer it: a chair is an admin the chapter names as one. */
+export const CHAPTER_ADMIN_ROLES = ["chair", "admin"] as const satisfies readonly Role[];
+
+export function isChapterAdminRole(role: Role): boolean {
+  return (CHAPTER_ADMIN_ROLES as readonly Role[]).includes(role);
+}
+
+/** The chapters someone holds any role in, once each. */
+export function chapterIdsOf(roles: UserRoleRow[]): string[] {
+  return [...new Set(roles.flatMap((r) => (r.chapter_id === null ? [] : [r.chapter_id])))];
+}
 
 export function isGlobalAdmin(roles: UserRoleRow[]): boolean {
   return roles.some((r) => r.chapter_id === null && r.role === "admin");

@@ -130,16 +130,15 @@ test("a member adds an image to the gallery, which only members can open", async
  * is covered against a mocked one in tests/unit/google-calendar.spec.ts.
  */
 
-test("a coordinator can edit the chapter's calendar field", async ({ browser }) => {
+test("an editor can edit the chapter's calendar field", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
-  await loginAs(page, "coordinator@example.com");
+  await loginAs(page, "editor@example.com");
 
-  // chapter.events.calendar.edit rides with EVENT_MANAGEMENT, so the role
-  // that may edit nothing else on this page still owns this one field.
+  // chapter.events.calendar.edit rides with EVENT_MANAGEMENT, which an editor
+  // holds as well as an admin.
   await page.goto("/settings");
   await expect(page.locator("#googleCalendarUrl")).toHaveValue("dc-seed@group.calendar.google.com");
-  await expect(page.locator("#basics, #details, #socials, #resources, #other, #delete")).toHaveCount(0);
 
   await context.close();
 });
@@ -147,7 +146,7 @@ test("a coordinator can edit the chapter's calendar field", async ({ browser }) 
 test("a link that isn't a calendar is refused before anything is stored", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
-  await loginAs(page, "coordinator@example.com");
+  await loginAs(page, "editor@example.com");
 
   await page.goto("/settings");
   await page.fill("#googleCalendarUrl", "https://example.com/not-a-calendar");

@@ -1,6 +1,5 @@
 import { test, expect, type BrowserContext } from "@playwright/test";
 import {
-  GLOBAL_ORIGIN,
   HANDOFF_NONCE_PREFIX,
   ROOT_DOMAIN,
   SESSION_COOKIE,
@@ -27,8 +26,8 @@ import {
  * the browser by hand: half the credential lives in that cookie, and a real
  * redirect would have stored it.
  */
-async function mintHandoff(context: BrowserContext, chapterId: string): Promise<string> {
-  const res = await fetchAsTenant(context, "accounts", `/api/handoff/${chapterId}`, {
+async function mintHandoff(context: BrowserContext, slug: string): Promise<string> {
+  const res = await fetchAsTenant(context, "accounts", `/api/auth/align?chapter=${slug}&return=/settings`, {
     maxRedirects: 0,
   });
   expect(res.status()).toBe(302);
@@ -70,9 +69,10 @@ test("a global admin's handoff lands signed in on a chapter's settings", async (
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  // The handoff route is the whole flow: mint on the accounts host, cross to
-  // the chapter, redeem, land signed in there.
-  await page.goto(`${GLOBAL_ORIGIN}/api/handoff/chapter-dc`);
+  // Opening the chapter is the whole flow: it aligns with the accounts host,
+  // which mints a handoff, crosses back to the chapter, redeems it and lands
+  // signed in there.
+  await page.goto(`${originFor("dc")}/settings`);
 
   await expect(page).toHaveURL(`${originFor("dc")}/settings`);
   await expect(accountMenu(page)).toContainText("global@example.com");
@@ -88,7 +88,7 @@ test("a handoff token can only be used once", async ({ browser }) => {
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
 
-  const token = await mintHandoff(context, "chapter-dc");
+  const token = await mintHandoff(context, "dc");
   await page.goto(ssoUrl("dc", token));
   await expect(page).toHaveURL(`${originFor("dc")}/settings`);
 
@@ -104,7 +104,7 @@ test("a handoff URL opened in a browser that never requested it logs nobody in",
   const attackerContext = await chapterContext(browser, "accounts");
   const attackerPage = await attackerContext.newPage();
   await loginAs(attackerPage, "global@example.com");
-  const token = await mintHandoff(attackerContext, "chapter-dc");
+  const token = await mintHandoff(attackerContext, "dc");
 
   const victimContext = await chapterContext(browser, "dc");
   const victimPage = await victimContext.newPage();

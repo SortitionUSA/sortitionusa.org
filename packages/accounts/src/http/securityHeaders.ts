@@ -3,10 +3,8 @@
  * website's account pages serve.
  *
  * Every directive here is enforceable because the app has nothing to grant an
- * exception to: no inline `<script>` (the one that existed passed its data
- * through a `data-` attribute instead — see apps/chapters'
- * apps/chapters' src/lib/richtext/editor.client.ts),
- * no inline event handlers, no third-party origin but the one chapter pages
+ * exception to: no inline `<script>` (client code takes its data from `data-`
+ * attributes), no inline event handlers, no third-party origin but the one chapter pages
  * frame (see frame-src below), and no `<style>` blocks in the served HTML
  * (`build.inlineStylesheets: "never"` keeps Astro's CSS in
  * files under /_astro/). So `script-src 'self'` is the real thing rather than
@@ -20,9 +18,8 @@
  * tag, which can't cover a script whose contents vary per request.
  *
  * `style-src-attr 'unsafe-inline'` is the one concession: the pages use
- * `style="..."` attributes and ProseMirror sets more at runtime, and no nonce
- * or hash can cover a style *attribute*. It's scoped to attributes so
- * `style-src` still refuses inline `<style>` elements, and style injection
+ * `style="..."` attributes, and no nonce or hash can cover a style
+ * *attribute*. It's scoped to attributes so `style-src` still refuses inline `<style>` elements, and style injection
  * without script injection is a defacement/exfil-by-CSS risk, not code
  * execution — the directive that matters for XSS is script-src.
  *

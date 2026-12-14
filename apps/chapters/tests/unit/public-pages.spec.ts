@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANONYMOUS_CHAPTER_PAGES, movedTo, requiresChapterAccess } from "../../src/lib/chapters/publicPages";
+import { ANONYMOUS_CHAPTER_PAGES, requiresChapterAccess } from "../../src/lib/chapters/publicPages";
 import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 
 describe("requiresChapterAccess", () => {
@@ -67,21 +67,6 @@ describe("requiresChapterAccess", () => {
       "/api/",
     ]) {
       expect(requiresChapterAccess(path), path).toBe(false);
-    }
-  });
-});
-
-describe("movedTo", () => {
-  it("answers an old page's address with the page it is part of now", () => {
-    expect(movedTo("/about")).toBe("/");
-    expect(movedTo("/admin/design/")).toBe("/settings");
-    expect(movedTo("/admin")).toBe("/settings");
-    expect(movedTo("/admin/roles")).toBe("/members");
-  });
-
-  it("never sends a page to itself, or on to another that moved", () => {
-    for (const path of ["/", "/members", "/settings", "/login", "/admin/else"]) {
-      expect(movedTo(path), path).toBeNull();
     }
   });
 });

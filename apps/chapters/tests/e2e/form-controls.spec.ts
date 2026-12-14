@@ -204,7 +204,7 @@ test.skip("a list long enough to need typing gets a search box, and a short one 
 test.skip("the form asks about recurrence only when the event recurs", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
-  await loginAs(page, "coordinator@example.com");
+  await loginAs(page, "editor@example.com");
 
   await page.goto("/admin/events");
 
@@ -231,7 +231,7 @@ test.skip("the form asks about recurrence only when the event recurs", async ({ 
 test.skip("the repeat patterns on offer describe the date that was picked", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
-  await loginAs(page, "coordinator@example.com");
+  await loginAs(page, "editor@example.com");
 
   await page.goto("/admin/events");
   // Escape, because filling the field focuses it and flatpickr opens over
@@ -267,7 +267,7 @@ test.skip("the repeat patterns on offer describe the date that was picked", asyn
 test.skip("changing the date restates the answer rather than losing it", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
-  await loginAs(page, "coordinator@example.com");
+  await loginAs(page, "editor@example.com");
 
   await page.goto("/admin/events");
   await pickDate(page, "2026-09-14");
@@ -309,7 +309,7 @@ test.skip("changing the date restates the answer rather than losing it", async (
 test.skip("a series on the last Sunday keeps landing on the last Sunday", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
-  await loginAs(page, "coordinator@example.com");
+  await loginAs(page, "editor@example.com");
 
   await page.goto("/admin/events");
   await page.fill("#title", "Last Sunday assembly");

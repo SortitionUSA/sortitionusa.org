@@ -11,9 +11,11 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { MAX_NAME_PART_LENGTH } from "@sortitionusa/accounts/accounts/profile";
-import { joinableChapter } from "@sortitionusa/accounts/accounts/join";
+import { joinPath, joinableChapter, resumeJoinPath } from "@sortitionusa/accounts/accounts/join";
+import { finishJoin, getUnfinishedJoin } from "@sortitionusa/accounts/db/joinProgress";
 import { membershipText } from "@sortitionusa/accounts/chapters/membershipText";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { stampAlignment, stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
 import {
   HEARD_FROM_OPTIONS,
   MAX_SURVEY_ANSWER_LENGTH,
@@ -30,7 +32,6 @@ import { chapterOrigin, loginUrl } from "../lib/accounts";
 import { MEETING } from "../lib/calendar";
 import {
   MAX_EMAIL_LENGTH,
-  consentToNewsLater,
   joinSignedIn,
   joinSignedOut,
   readJoin,
@@ -56,15 +57,14 @@ const inChapter = chapter !== null && locals.roles.some((role) => role.chapter_i
 const inAnyChapter = locals.roles.some((role) => role.chapter_id !== null);
 const step = url.searchParams.get("step");
 const pending = url.searchParams.get("pending") === "1";
-const here = (params: Record<string, string> = {}) =>
-  `/join?${new URLSearchParams({ ...(chapter && { chapter: chapter.slug }), ...params })}`;
+const here = (params: Record<string, string> = {}) => joinPath(chapter?.slug, params);
 
 // The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
-// don't know it. Chapters' e2e suite runs this site with ENABLE_DEV_TENANT_HEADER, as it runs
+// don't know it. Chapters' e2e suite runs this site with ENABLE_TEST_HOOKS, as it runs
 // chapters (apps/chapters' CLAUDE.md), and joins without Turnstile, which needs a browser to
 // reach Cloudflare; no deployed environment sets it.
-const secrets = env as { TURNSTILE_SECRET_KEY?: string; ENABLE_DEV_TENANT_HEADER?: string };
-const checksPerson = !user && secrets.ENABLE_DEV_TENANT_HEADER !== "true";
+const secrets = env as { TURNSTILE_SECRET_KEY?: string; ENABLE_TEST_HOOKS?: string };
+const checksPerson = !user && secrets.ENABLE_TEST_HOOKS !== "true";
 
 let values: JoinValues = {
   firstName: user?.first_name ?? "",
@@ -83,6 +83,7 @@ if (Astro.request.method === "POST") {
   if (form.get("form") === "survey") {
     if (!member) return Astro.redirect(here(), 303);
     if (!form.has("skip")) await saveMemberSurvey(db, user.id, readSurvey(form));
+    await finishJoin(db, user.id);
     return Astro.redirect(here({ step: "next", ...(pending && { pending: "1" }) }), 303);
   }
 
@@ -99,22 +100,30 @@ if (Astro.request.method === "POST") {
       await joinSignedOut(ctx, values, chapter);
       return Astro.redirect(here({ step: "confirm" }), 303);
     }
-    const { awaitingApproval } = await joinSignedIn(ctx, user, values, chapter);
+    const { awaitingApproval, joinedChapter } = await joinSignedIn(ctx, user, values, chapter, member);
+    // A role in the chapter is news to it: a chapter that already looked, and found none, waits
+    // for the next sign-in to look again, so it would show them signed out. Signed out, the link
+    // that confirms the address is that sign-in. This site already knows, so it doesn't look again.
+    if (joinedChapter) {
+      stampGlobalAuthEvent(Astro.cookies, Astro.request.headers.get("host") ?? "", env.ROOT_DOMAIN);
+      stampAlignment(Astro.cookies);
+    }
     return Astro.redirect(here({ step: "welcome", ...(awaitingApproval && { pending: "1" }) }), 303);
   }
   Astro.response.status = 400;
 } else if (step === "welcome" || step === "next") {
   // Only a member, signed in by the link that confirmed their address, goes on past signing up.
   if (!member) return Astro.redirect(here());
-  // News chosen signed out waits for that link, which carries the choice here; then the address
-  // drops it, so a reload asks nothing twice.
-  if (url.searchParams.get("news") === "1") {
-    consentToNewsLater(locals.cfContext, user.id);
-    return Astro.redirect(here({ step, ...(pending && { pending: "1" }) }));
+} else if (step !== "confirm" && member) {
+  // A join they left unfinished carries on, unless this is a different chapter to join.
+  const unfinished = await getUnfinishedJoin(db, user.id);
+  if (unfinished && (!chapter || unfinished.chapterSlug === chapter.slug)) {
+    return Astro.redirect(resumeJoinPath(unfinished));
   }
-} else if (step !== "confirm" && member && (!chapter || inChapter)) {
   // Already in everything this page could join them to.
-  return Astro.redirect(chapter ? `${chapterOrigin(chapter.slug)}/` : "/members");
+  if (!chapter || inChapter) {
+    return Astro.redirect(chapter ? `${chapterOrigin(chapter.slug)}/` : "/members");
+  }
 }
 
 const shown =

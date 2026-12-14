@@ -153,8 +153,7 @@ const PEOPLE_ADMINISTRATION = [
  *
  * `chapter.events.calendar.edit` sits in this group rather than with the
  * admin page's settings because it's the same audience as the rest of a
- * chapter's calendar — including `coordinator`, which holds no Design
- * capability at all. See apps/chapters' src/lib/events/googleCalendar.ts.
+ * chapter's calendar. See apps/chapters' src/lib/events/googleCalendar.ts.
  */
 const EVENT_MANAGEMENT = [
   "chapter.events.view",
@@ -270,7 +269,6 @@ const ALL_CHAPTER_CAPABILITIES = [
 // `.includes(capability)` for an arbitrary Capability.
 const CHAPTER_ROLES = {
   admin: [...ALL_CHAPTER_CAPABILITIES, ...BELONGING],
-  coordinator: [...EVENT_MANAGEMENT, ...BELONGING],
   editor: [
     ...PUBLIC_PAGE_EDITING,
     ...CHAPTER_SETTINGS,
@@ -387,8 +385,7 @@ type AssertNever<T extends never> = T;
 export type NoUngrantedCapability = AssertNever<Exclude<Capability, GrantedCapability>>;
 
 /**
- * What opens a chapter's admin page: any one of these. A coordinator holds
- * only the second, and is shown only the calendar.
+ * What opens a chapter's admin page: any one of these.
  */
 export const CHAPTER_ADMIN_CAPABILITIES = [
   "chapter.design.view",

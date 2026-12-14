@@ -65,9 +65,9 @@ describe("requireCapability", () => {
     expect(result?.status).toBe(403);
   });
 
-  it("403s a coordinator on a capability their role lacks", () => {
+  it("403s an editor on a capability their role lacks", () => {
     const result = requireCapability(
-      locals({ roles: [role({ chapter_id: CHAPTER.id, role: "coordinator" })] }),
+      locals({ roles: [role({ chapter_id: CHAPTER.id, role: "editor" })] }),
       "chapter.roles.grant",
     );
     expect(result?.status).toBe(403);

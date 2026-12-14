@@ -32,9 +32,9 @@ INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES ('role-admin-dc', 
 INSERT INTO users (id, email) VALUES ('user-global', 'global@example.com');
 INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES ('role-global', 'user-global', NULL, 'admin');
 
-INSERT INTO users (id, email) VALUES ('user-coordinator', 'coordinator@example.com');
+INSERT INTO users (id, email) VALUES ('user-editor', 'editor@example.com');
 INSERT INTO user_roles (id, user_id, chapter_id, role)
-VALUES ('role-coordinator-dc', 'user-coordinator', 'chapter-dc', 'coordinator');
+VALUES ('role-editor-dc', 'user-editor', 'chapter-dc', 'editor');
 
 INSERT INTO users (id, email) VALUES ('user-member-nyc', 'member-nyc@example.com');
 INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES ('role-member-nyc', 'user-member-nyc', 'chapter-nyc', 'member');
@@ -44,5 +44,5 @@ INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES ('role-member-nyc'
 INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES
   ('role-national-admin', 'user-admin', NULL, 'member'),
   ('role-national-global', 'user-global', NULL, 'member'),
-  ('role-national-coordinator', 'user-coordinator', NULL, 'member'),
+  ('role-national-editor', 'user-editor', NULL, 'member'),
   ('role-national-member-nyc', 'user-member-nyc', NULL, 'member');

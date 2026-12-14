@@ -56,8 +56,7 @@ const values = (answers: SurveyAnswers) => SURVEY_FIELDS.map((field) => answers[
 
 /**
  * Keeps a signed-in member's answers, replacing any they gave before. Scoped to one user id from
- * the session. The token columns are from when someone could answer before signing in; nothing
- * sets them now, and this clears any a row still holds.
+ * the session.
  */
 export async function saveMemberSurvey(
   db: D1Database,
@@ -69,7 +68,7 @@ export async function saveMemberSurvey(
       `INSERT INTO member_surveys (user_id, ${COLUMNS}, submitted_at)
        VALUES (?, ${SURVEY_FIELDS.map(() => "?").join(", ")}, datetime('now'))
        ON CONFLICT(user_id) DO UPDATE SET ${SURVEY_FIELDS.map((f) => `${f} = excluded.${f}`).join(", ")},
-         token_hash = NULL, token_expires_at = NULL, submitted_at = datetime('now')`,
+         submitted_at = datetime('now')`,
     )
     .bind(userId, ...values(answers))
     .run();

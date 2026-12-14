@@ -94,7 +94,7 @@ jobs:
       # it flattens wrangler.jsonc into dist/server/wrangler.json and points
       # wrangler at that file via .wrangler/deploy/config.json. So the
       # environment is chosen here with CLOUDFLARE_ENV, not with a flag on the
-      # deploy. `npm run deploy` no longer exists for exactly this reason.
+      # deploy, and why there is no bare `npm run deploy`.
       - name: Build for ${{ inputs.environment }}
         run: npm run build
         env:

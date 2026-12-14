@@ -6,9 +6,7 @@
   "compatibility_date": "2026-08-01",
   // Built by @astrojs/cloudflare, which writes the Worker's entry and points
   // wrangler at it (dist/server/wrangler.json): the static build, and a Worker
-  // for the routes rendered on request — the chapters page and the people's
-  // photos. No response depends on the Host header, so a workers.dev hostname
-  // is as good a place to serve the site from as any.
+  // for the routes rendered on request (CLAUDE.md, "What this is").
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "./dist/client",
@@ -167,7 +165,7 @@
         {
           "binding": "DB",
           "database_name": "database",
-          "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
+          "database_id": "1c96753c-fff2-4040-b404-89165e6423d7",
         },
       ],
       "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
@@ -183,7 +181,7 @@
         "CONTACT_TO_EMAIL": "executivedirector@sortitionusa.org",
         "RESEND_FROM_EMAIL": "no-reply@sortition.us",
         "RESEND_FROM_NAME": "Sortition USA",
-        "TURNSTILE_SITE_KEY": "0x4AAAAAAGkclzuxW8yynPa1",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGugGUF1ewfeejWH",
       },
     },
   },

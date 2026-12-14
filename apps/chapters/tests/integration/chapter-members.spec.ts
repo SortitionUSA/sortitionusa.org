@@ -7,7 +7,7 @@ import {
   getUserRoles,
   grantRole,
   listChapterMemberPage,
-  type AssignablePosition,
+  type ChapterPosition,
 } from "@sortitionusa/accounts/db/roles";
 import { setUserDisplayName, setUserNotifyChapterChanges } from "@sortitionusa/accounts/db/users";
 import { getChapterById, updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
@@ -110,7 +110,7 @@ describe("giving one of a chapter's people a role", () => {
     const actor = await seedUser(env.DB, `${slug}-actor@example.com`);
     const users = await Promise.all(names.map((name) => seedUser(env.DB, `${slug}-${name}@example.com`)));
     for (const user of users) await grantRole(env.DB, user.id, chapter.id, "member", null);
-    const set = (userId: string, position: AssignablePosition) =>
+    const set = (userId: string, position: ChapterPosition) =>
       setPositionEndingSessions(SCOPE, { userId, chapterId: chapter.id, position, grantedBy: actor.id });
     const rolesOf = async (userId: string) =>
       (await getUserRoles(env.DB, userId)).filter((r) => r.chapter_id === chapter.id).map((r) => r.role);
@@ -121,12 +121,12 @@ describe("giving one of a chapter's people a role", () => {
   it("leaves them that role alone, and says whether it raised them", async () => {
     const { chapter, users, set, rolesOf } = await chapterWith("position-one", "ann");
     const ann = users[0]!;
-    // Two grants at once, as chapters made before could hold.
-    await grantRole(env.DB, ann.id, chapter.id, "coordinator", null);
+    // Two grants at once, as a grant beside the member one makes.
+    await grantRole(env.DB, ann.id, chapter.id, "editor", null);
 
-    expect(await set(ann.id, "editor")).toEqual({ raised: true });
-    expect(await rolesOf(ann.id)).toEqual(["editor"]);
-    expect(await set(ann.id, "editor")).toEqual({ raised: false });
+    expect(await set(ann.id, "admin")).toEqual({ raised: true });
+    expect(await rolesOf(ann.id)).toEqual(["admin"]);
+    expect(await set(ann.id, "admin")).toEqual({ raised: false });
     expect(await set(ann.id, "member")).toEqual({ raised: false });
     expect(await rolesOf(ann.id)).toEqual(["member"]);
   });

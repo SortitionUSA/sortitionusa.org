@@ -6,7 +6,7 @@
 import { accountPhotoUrl } from "./peopleMedia";
 import { STATE_OUTLINES } from "./statePaths";
 
-// In the order the map legend shows them, as chapters (apps/chapters/src/lib/chapters/levels.ts)
+// In the order the map legend shows them, as chapters (packages/accounts' chapters/levels.ts)
 // names them.
 export const levels = ["Starting", "Established", "Leading", "Local Partner", "Not assessed"] as const;
 export type Level = (typeof levels)[number];
@@ -33,7 +33,7 @@ const LINK_LABELS: Record<string, string> = {
 };
 
 export interface Chapter {
-  /** chapters.id: what the accounts host's handoff to a chapter's admin names it by. */
+  /** chapters.id. */
   id: string;
   slug: string;
   name: string;

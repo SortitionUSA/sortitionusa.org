@@ -31,7 +31,7 @@ describe("what the wiki lets someone do", () => {
     },
   );
 
-  it.each(["coordinator", "member"] as const)("gives a chapter %s nothing on the wiki", (r) => {
+  it.each(["member"] as const)("gives a chapter %s nothing on the wiki", (r) => {
     expect(wikiAccess([role(r, "c1")])).toEqual({ groups: [], chapterIds: [] });
   });
 

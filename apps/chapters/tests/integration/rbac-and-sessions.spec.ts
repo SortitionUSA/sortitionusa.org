@@ -14,16 +14,16 @@ import { createSessionRecord, getValidSession } from "@sortitionusa/accounts/db/
 describe("role grants persist to D1 and drive real capability checks", () => {
   it("grants and revokes a chapter role", async () => {
     const chapter = await seedChapter(env.DB, { slug: "dc", displayName: "DC" });
-    const user = await seedUser(env.DB, "coordinator@example.com");
-    await seedRole(env.DB, user.id, chapter.id, "coordinator");
+    const user = await seedUser(env.DB, "granted-editor@example.com");
+    await seedRole(env.DB, user.id, chapter.id, "editor");
 
     let roles = await getUserRoles(env.DB, user.id);
-    expect(can(roles, "chapter.events.create", { chapterId: chapter.id })).toBe(true);
+    expect(can(roles, "chapter.content.edit", { chapterId: chapter.id })).toBe(true);
     expect(can(roles, "chapter.roles.grant", { chapterId: chapter.id })).toBe(false);
 
-    await revokeRole(env.DB, user.id, chapter.id, "coordinator");
+    await revokeRole(env.DB, user.id, chapter.id, "editor");
     roles = await getUserRoles(env.DB, user.id);
-    expect(can(roles, "chapter.events.create", { chapterId: chapter.id })).toBe(false);
+    expect(can(roles, "chapter.content.edit", { chapterId: chapter.id })).toBe(false);
   });
 
   it("granting the same role twice doesn't duplicate the row", async () => {
@@ -39,14 +39,14 @@ describe("role grants persist to D1 and drive real capability checks", () => {
   it("every chapter grant makes a national member, and leaving the chapter doesn't undo it", async () => {
     const chapter = await seedChapter(env.DB, { slug: "nat", displayName: "Nat" });
     const user = await seedUser(env.DB, "national@example.com");
-    await grantRole(env.DB, user.id, chapter.id, "coordinator", null);
+    await grantRole(env.DB, user.id, chapter.id, "editor", null);
     await grantRole(env.DB, user.id, chapter.id, "member", null);
 
     let roles = await getUserRoles(env.DB, user.id);
     expect(roles.filter((r) => r.chapter_id === null && r.role === "member")).toHaveLength(1);
     expect(can(roles, "global.wiki.edit")).toBe(true);
 
-    await revokeRole(env.DB, user.id, chapter.id, "coordinator");
+    await revokeRole(env.DB, user.id, chapter.id, "editor");
     await revokeRole(env.DB, user.id, chapter.id, "member");
     roles = await getUserRoles(env.DB, user.id);
     expect(hasChapterAccess(roles, chapter.id)).toBe(false);
@@ -107,11 +107,11 @@ describe("role grants persist to D1 and drive real capability checks", () => {
     const chapterA = await seedChapter(env.DB, { slug: "a", displayName: "A" });
     const chapterB = await seedChapter(env.DB, { slug: "b", displayName: "B" });
     const user = await seedUser(env.DB, "multi@example.com");
-    await seedRole(env.DB, user.id, chapterA.id, "coordinator");
+    await seedRole(env.DB, user.id, chapterA.id, "member");
     await seedRole(env.DB, user.id, chapterB.id, "editor");
 
     const roles = await getUserRoles(env.DB, user.id);
-    expect(can(roles, "chapter.events.create", { chapterId: chapterA.id })).toBe(true);
+    expect(hasChapterAccess(roles, chapterA.id)).toBe(true);
     expect(can(roles, "chapter.content.edit", { chapterId: chapterA.id })).toBe(false);
     expect(can(roles, "chapter.content.edit", { chapterId: chapterB.id })).toBe(true);
     // Each chapter answers by its own grant: B's editor role edits B's pages, not A's.

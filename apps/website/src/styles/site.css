@@ -932,4 +932,71 @@
     width: var(--space-3);
     height: var(--space-3);
   }
+
+  /* The Library's videos, two to a row, each played in place, and its books, each beside its
+     cover. Each list stands a little clear of the drawing above it. */
+  .videos,
+  .books {
+    margin: var(--space-5) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* The two drawings, the cinema wider than the reader, drawn the same height. */
+  .library-intro .lotty-dot {
+    width: auto;
+    height: 8rem;
+  }
+  .videos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-6) var(--space-5);
+  }
+  .video iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: var(--radius-lg);
+  }
+  .video h3 {
+    margin-block: var(--space-3) var(--space-1);
+  }
+  .video p {
+    margin: 0;
+  }
+  .books {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .book {
+    display: grid;
+    grid-template-columns: 8rem 1fr;
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .book img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-card);
+  }
+  .book h3 {
+    margin-block-start: 0;
+  }
+  .book-author {
+    color: var(--color-text-muted);
+  }
+  /* A narrow screen has no room beside the cover, so the text goes under it. */
+  @media (max-width: 40rem) {
+    .videos {
+      grid-template-columns: 1fr;
+    }
+    .book {
+      grid-template-columns: 1fr;
+    }
+    .book > a {
+      width: 8rem;
+    }
+  }
 }

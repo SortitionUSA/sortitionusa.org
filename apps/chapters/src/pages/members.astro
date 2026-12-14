@@ -20,11 +20,7 @@ import CloseIcon from "@sortitionusa/astro/icons/close.svg";
 import RemovePersonIcon from "@sortitionusa/astro/icons/remove-person.svg";
 import { can } from "@sortitionusa/accounts/rbac/authorize";
 import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabilities";
-import {
-  ASSIGNABLE_POSITIONS,
-  listChapterAdmins,
-  listChapterMemberPage,
-} from "@sortitionusa/accounts/db/roles";
+import { CHAPTER_POSITIONS, listChapterAdmins, listChapterMemberPage } from "@sortitionusa/accounts/db/roles";
 import { listPendingMembershipRequests } from "@sortitionusa/accounts/db/membership";
 import { listChapterPhotos } from "@sortitionusa/accounts/db/chapterPhotos";
 import { displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
@@ -124,7 +120,7 @@ const applicantName = (request: (typeof applicants)[number]) =>
 // The rows' role controls belong to one form, saved by the one button under the table.
 const rolesEditable =
   canSetPosition && listed.members.some((member) => canAssignChairs || member.position !== "chair");
-const positions = ASSIGNABLE_POSITIONS.filter((position) => position !== "chair" || canAssignChairs);
+const positions = CHAPTER_POSITIONS.filter((position) => position !== "chair" || canAssignChairs);
 
 // Removing takes a confirmation: the icon only asks, by linking here with ?remove=, which opens a
 // dialog saying what goes. Only someone on the page as listed can be asked about.
@@ -242,10 +238,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
                           name="position"
                           form="roles"
                           value={member.position}
-                          options={[
-                            ...positions,
-                            ...(member.position === "coordinator" ? ["coordinator"] : []),
-                          ].map((position) => ({ value: position, label: position }))}
+                          options={positions.map((position) => ({ value: position, label: position }))}
                         />
                       </Field>
                     ) : (

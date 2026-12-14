@@ -2,20 +2,20 @@
 
 The values, roles and rules every site shares are in the repository's
 [design system](../../../docs/design-system.md); this covers what the chapter
-sites add over them. Everything here reads the skin's tokens.
-
-The chapter sites draw the same default skin as the main website,
-`DEFAULT_SKIN` in [`packages/astro`](../../../packages/astro/src/skins/default.ts).
+sites add over them. Everything here reads the skin's tokens. The chapter
+sites draw the same default skin as the main website, `DEFAULT_SKIN` in
+[`packages/astro`](../../../packages/astro/src/skins/default.ts).
 
 ## Per-chapter accents
 
 A chapter picks one key from `BRAND_PALETTE`
 ([`src/theme/palette.ts`](../src/theme/palette.ts),
 `chapters.theme_accent_key`); everything else in the theme is the skin's. A key
-names one of the skin's color groups, and `layouts/document.ts` repoints the accent
-roles at it on `<html>`'s `style` attribute — `--color-accent` at the group's
-dark shade, `--color-accent-light` at its light one, `--color-accent-soft` at
-its lightest — so the accent follows whichever skin is showing.
+names one of the skin's color groups, and `src/layouts/document.ts` repoints
+the accent roles at it on `<html>`'s `style` attribute — `--color-accent` at
+the group's dark shade, `--color-accent-light` at its light one,
+`--color-accent-soft` at its lightest — so the accent follows whichever skin is
+showing.
 
 | Key       | Group |
 | --------- | ----- |
@@ -35,104 +35,41 @@ magic-link email always uses the default accent.
 
 The chapter map is the main website's ([apps/website](../../website/)), which
 colors it from its own skins. What this app keeps of the reference map's tier
-scale (`#8BBCB1`, `#3A8F7D`, `#1B5E6E`, `#D4A853`) is the level badge, in
-`packages/accounts/src/chapters/levels.ts` — a record per level carrying the badge's dot and
-a wash/ink pair. It is the one set of colors that isn't the skin's: it is a
-scale rather than a palette, and it reaches the DOM the way the per-chapter
-accent does, on a `style` attribute (`levelStyle()`, the counterpart of
-`accentStyle()`).
+scale is the level badge, in `packages/accounts/src/chapters/levels.ts` — a
+record per level carrying the badge's dot and a wash/ink pair. It is the one
+set of colors that isn't the skin's: it is a scale rather than a palette, and
+it reaches the DOM the way the accent does, on a `style` attribute
+(`levelStyle()`, the counterpart of `accentStyle()`).
 
-The badge pairings are re-derived from the reference's, which are unreadable —
-`#5A9A8D` on `#E3F0ED` is 2.6:1. Each level's `ink` is its own fill darkened on
-its own hue until it clears AA on its own wash. `tests/unit/level-contrast.spec.ts`
-enforces it, the way `theme-contrast.spec.ts` does for the palette.
+The reference's own pairings are unreadable, so each level's `ink` is its fill
+darkened on its own hue until it clears AA on its own wash.
+`tests/unit/level-contrast.spec.ts` enforces it.
 
-## Form controls
+## Its own controls
 
-A text field, a combobox and a date field sit next to each other in the same
-forms and have to read as one control. None of them can share a class — two are
-elements a vendor script builds at runtime — so they share a rule set instead:
-[`field.css`](../../../packages/astro/src/components/field.css), one
-declaration block with three selectors, over the `--control-*` tokens (`control` in `tokens.json`).
-
-| Token                      | For                                                    |
-| -------------------------- | ------------------------------------------------------ |
-| `--control-padding-y`/`-x` | The space inside a control                             |
-| `--control-min-width`      | The narrowest a control in a row gets                  |
-| `--control-height`         | A control's height, stated rather than left to leading |
-| `--control-button-height`  | A button's height, for the same reason                 |
-| `--control-label-gap`      | A label to the control it names                        |
-| `--control-focus-ring`     | The ring a focused control wears, in the accent's wash |
-
-Three things the skin settles, each of which had been settled differently in
-different places before:
-
-- **Text controls fill their column**, because the combobox beside them does. A
-  native input sizes to a `size` attribute nobody set, which is the whole of
-  why the two looked like different kinds of field.
-- **Hover and focus are the accent**, never the browser default: the border
-  goes to `--color-accent`, and focus adds the ring. A ring rather than a fill,
-  so a focused control still reads as an input.
-- **A disabled control is the page's ground with muted text**, and no opacity
-  on top of it — Tom Select's own dimming would put the text below the contrast
-  floor.
-
-Reach for `<TextInput>` and `<TextArea>` rather than a raw `<input>` or
-`<textarea>`; ESLint says so too. The exceptions are the inputs that wear none
-of this — checkbox, radio, file, hidden — and the two types `<DateField>` owns.
-
-A `<Combobox>` carries a chevron at its trailing edge, drawn from two borders
-in [`combobox.css`](../src/theme/components/combobox.css) rather than an image
-the CSP would have to admit. It is the only mark separating a list from a text
-field: everything else about the two is deliberately identical, down to the
-value sitting in the middle of the control (`field.css`, measured in
-`tests/e2e/form-controls.spec.ts`).
-
-### A label, and a row of them
-
-The skin settles what a control looks like;
-[`fieldgroup.css`](../../../packages/astro/src/components/fieldgroup.css) settles the space
-around it, behind `<Field>` and `<FieldRow>`.
-
-`<Field>` is a label, the control it names and an optional hint, stacked
-`--control-label-gap` apart. Before it, each form wrote the pair out as a
-`<label>`, a `<br />` and whatever the label's line box happened to leave
-under it — the forms that reached for a margin instead had each picked a
-different one. ESLint refuses a `<label for>` written anywhere else, so the
-distance can't be re-decided per form. A checkbox or radio wraps its own input
-and is outside this: it wears none of the control skin either.
-
-`<FieldRow>` lays several out side by side, and settles the two alignments
-that a flex row gets wrong on its own:
-
-- **The groups line up on their controls, not on their boxes.** A label that
-  wraps to two lines makes its group taller than the ones beside it, so the
-  row shares a bottom edge rather than a centre line — otherwise that one
-  field's control sits half a line below its neighbours'.
-- **A button in the row is centred on the control line.** Were a button
-  taller than a control, the two couldn't share a bottom edge and look level:
-  bottom alignment would leave the button hanging below the fields it acts on.
-  It comes back up by half the difference — `calc((var(--control-height) -
-var(--control-button-height)) / 2)`, which is why both heights are tokens
-  and why `.btn` and the control skin are what set them. Change either and the
-  alignment follows.
-
-Fields in a row share it evenly, because a control fills its column: a cell
-sized to its own contents leaves a two-word label's field at half the width of
-the one beside it. The exception is `field-fixed`, for a field whose answer is
-short — a time, a duration — which sizes to what its own list needs.
+`<DateField>` (`src/theme/components/DateField.astro`) is a date or time
+input that flatpickr takes over on load. It wears `field.css` like every other
+control — the repository's
+[form controls](../../../docs/design-system.md#form-controls) — and ESLint
+refuses a raw date or time input anywhere else.
 
 ### A field asked only sometimes
 
-`<Reveal>` wraps a field that depends on another answer — a repeat pattern
-under a repeating event, a custom address under a custom location — and names
-the control it follows and the values that make it relevant. Closed means
-disabled and `inert`, not merely invisible: a form must not post an answer to a
-question it stopped asking, and the answer left in a hidden field is exactly
-the one nobody looked at.
+`<Reveal>` (`src/theme/components/Reveal.astro`) wraps a field that depends on
+another answer — a repeat pattern under a repeating event, a custom address
+under a custom location — and names the control it follows and the values that
+make it relevant. Closed means disabled and `inert`, not merely invisible: a
+form must not post an answer to a question it stopped asking, and the answer
+left in a hidden field is exactly the one nobody looked at.
 
 The markup renders open, and only the script closes anything, so a browser
 running none of it gets the whole form with every field answerable.
+
+Opening is the one motion that moves the page around it: the field fades and
+scales in over `--transition-reveal` while its row grows from `0fr` to `1fr`,
+so the fields below travel with it rather than jumping once it lands. Eased at
+both ends because it starts and stops in view, and dropped entirely under
+`prefers-reduced-motion`.
 
 ## Header and footer
 
@@ -143,25 +80,14 @@ header and footer a step lighter, so a chapter's site can be told from the
 organization's.
 
 Logging in, signing up and `/account` are `AccountLayout.astro`: one narrow
-column under a header that says only whose site it is and above an empty footer.
+column under a header that says only whose site it is, above an empty footer.
 That is the chapter's, with its colors and favicon, when there is one in
 question, and otherwise Sortition USA's.
 
-The header leads with the chapter's logo and its name, set large as the main
-site's is, as the way to its public page, and beneath the name, small and
-italic, whose chapter it is. Then Members and
-Settings, each only for someone its page would let in, asked as the page asks it,
-and the account menu; or Log in. The footer is the chapter's too: whose chapter
-it is, Donate, which sponsors this chapter, and the chapter's own links.
-
-The chapter sites' original style — a light bar and a footer in the accent's
-wash — is `layouts/chapters/` in the same package, kept so either site can be
-put in either style.
-
-## A field opening
-
-The one motion that moves the page around it is `<Reveal>` (above): a field
-becoming relevant fades and scales in over `--transition-reveal` while its row
-grows from `0fr` to `1fr`, so the fields below it travel with it rather than
-jumping once it lands. Eased at both ends because it starts and stops in view,
-and dropped entirely under `prefers-reduced-motion`.
+The header (`src/theme/components/SiteHeader.astro`) leads with the chapter's
+logo and its name, set large as the main site's is, as the way to its public
+page, and beneath the name, small and italic, whose chapter it is. Then
+Members and Settings, each only for someone its page would let in, asked as
+the page asks it, and the account menu; or Log in. The footer is the
+chapter's too: whose chapter it is, Donate, which sponsors this chapter, and
+the chapter's own links.

@@ -1,6 +1,7 @@
 import { getChapterBySlug } from "../db/chapters";
 import { createMembershipRequest } from "../db/membership";
 import { grantRole, isChapterMember } from "../db/roles";
+import type { UnfinishedJoin } from "../db/joinProgress";
 import type { ChapterChange } from "./chapterNotice";
 import type { ChapterRow } from "../db/types";
 
@@ -18,6 +19,19 @@ export async function joinableChapter(
   if (!slug) return null;
   const chapter = await getChapterBySlug(db, slug);
   return chapter && chapter.status === "active" && chapter.accepting_members ? chapter : null;
+}
+
+/** The main website's /join, for the chapter named by `chapterSlug` if any, with `params`. */
+export function joinPath(
+  chapterSlug: string | null | undefined,
+  params: Record<string, string> = {},
+): string {
+  return `/join?${new URLSearchParams({ ...(chapterSlug && { chapter: chapterSlug }), ...params })}`;
+}
+
+/** Where a join left unfinished carries on: the welcome, with its questionnaire. */
+export function resumeJoinPath(join: UnfinishedJoin): string {
+  return joinPath(join.chapterSlug, { step: "welcome", ...(join.awaitingApproval && { pending: "1" }) });
 }
 
 /**

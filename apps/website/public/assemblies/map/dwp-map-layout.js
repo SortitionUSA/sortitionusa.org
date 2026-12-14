@@ -1,6 +1,13 @@
 export function mountLayout(root,signal,cleanup){
  const panel=root.querySelector('.case-panel'),header=root.querySelector('[data-dwp-map-header]');
- if(!panel||root.classList.contains('dwp-map-embed'))return;
+ if(!panel)return;
+ // Beside the map, the list is no taller than the map and scrolls within that.
+ const shell=root.querySelector('.map-shell');
+ if(shell&&typeof ResizeObserver!=='undefined'){
+  const matchMap=()=>{if(window.matchMedia('(min-width:701px)').matches)panel.style.maxHeight=Math.round(shell.getBoundingClientRect().height)+'px';else panel.style.removeProperty('max-height')};
+  const observer=new ResizeObserver(matchMap);observer.observe(shell);cleanup.push(()=>observer.disconnect());matchMap();
+ }
+ if(root.classList.contains('dwp-map-embed'))return;
  function fitSidebarToViewport(){
   if(!window.matchMedia('(min-width:701px)').matches){panel.style.removeProperty('height');return}
   const viewport=window.visualViewport;

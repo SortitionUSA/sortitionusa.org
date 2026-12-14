@@ -30,9 +30,8 @@ const REFRESH_INTERVAL = "PT6H";
 /**
  * Where an event is, as a line of text a calendar can show.
  *
- * A chapter's meeting location is a rich-text document, and a calendar entry
- * is a single line — so rather than flattening a document into it, the feed
- * points at the page that renders it properly. The same choice the
+ * An event at the chapter's meeting location names no place of its own, so
+ * the feed points at the chapter's page. The same choice the
  * single-event route makes, kept identical on purpose: the two produce VEVENTs
  * with the same UID, and a calendar that has both should not see them disagree
  * about where the meeting is.

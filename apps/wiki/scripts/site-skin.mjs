@@ -23,8 +23,8 @@ import {
 } from "../../../packages/astro/src/skins/files.ts";
 import {
   MENU_SCRIPT,
-  WEBSITE,
   scriptString,
+  websiteAddress,
   websiteBands,
 } from "../../../packages/astro/src/organization/bands.ts";
 import { websiteMenu } from "../../../packages/astro/src/organization/menu.ts";
@@ -58,13 +58,9 @@ const WIKI = "{wiki}";
 // {website}.
 const CHAPTERS = "{chapters}";
 
-// Where a link goes: a path on the website gets the website's origin; the
-// menu's link to the wiki becomes a path on the wiki; and anything else, Join
-// included, stays as it is.
-const address = (href) => {
-  if (href.startsWith(WIKI)) return href.slice(WIKI.length);
-  return href.startsWith("/") ? `${WEBSITE}${href}` : href;
-};
+// The menu's link to the wiki becomes a path on the wiki; anything else goes
+// where the website's bands send it.
+const address = (href) => (href.startsWith(WIKI) ? href.slice(WIKI.length) : websiteAddress(href));
 
 const bands = websiteBands({
   skin,

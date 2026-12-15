@@ -222,55 +222,68 @@ console instead.
 
 ## The Squarespace pages
 
-The shop and donations stay on Squarespace, which has the products, the cart,
-checkout and payments, but the pages readers reach from the menu are drawn like
-this site. Every Squarespace page loads this site's `/embed/squarespace.css` and
-`/embed/squarespace.js` (`src/lib/squarespacePages.ts`), from the site-wide code
-injection, and only the pages listed in `SQUARESPACE_SKINNED_PAGES`
-(`packages/astro`'s `src/organization/squarespace.ts`) use them. On those, the
-script hides Squarespace's header and footer, draws this site's bands on its
-waves in their place, with a Cart link for the hidden header's cart, and sets
-the page's ground, type, links and buttons in the default skin. Every other
-page, `/store` and its product pages included, keeps Squarespace's look, as do
-the cart and checkout.
+The shop stays on Squarespace, which has the products, the cart, checkout and
+payments, but its pages are new ones drawn like this site; the Squarespace
+site's existing pages are left exactly as they are. A new page opts in by
+loading this site's `/embed/squarespace.css` and `/embed/squarespace.js`
+(`src/lib/squarespacePages.ts`) from its own Page Header Code Injection. On it,
+the script hides Squarespace's header and footer, draws this site's bands on
+its waves in their place, with a Cart link for the hidden header's cart, and
+sets the page's ground, type, links and buttons in the default skin. Squarespace
+draws the product pages under `/store`, the cart and checkout in its own look.
 
 Both files are built with the site, so a change to the skin, the menu or the
-bands reaches every listed page with the next deploy, and nothing in
-Squarespace is edited again. To draw another page this way, build it in
-Squarespace, add its path to `SQUARESPACE_SKINNED_PAGES`, and deploy; to give a
-page back its own look, take its path out.
-
-The bands are `src/organization/bands.ts`, which the wiki draws too. The menu
-has no Login or Members, since only this site's own origin is told whether a
-reader is signed in. Links to this site take the origin the script was loaded
-from, so the snippet names the environment's website; the wiki and Join are
-the build's.
-
-Set up once, in Squarespace, under Settings → Developer Tools → Code Injection
-→ Header:
+bands reaches those pages with the next deploy, and nothing in Squarespace is
+edited again. To draw another new page this way, paste the snippet into its
+Page Header Code Injection (the page's settings → Advanced), never the site-wide
+one, which would draw every page this way:
 
 ```html
-<link rel="stylesheet" href="https://website.sortition-usa.workers.dev/embed/squarespace.css" />
-<script src="https://website.sortition-usa.workers.dev/embed/squarespace.js"></script>
+<link rel="stylesheet" href="https://sortition.us/embed/squarespace.css" />
+<script src="https://sortition.us/embed/squarespace.js"></script>
 ```
 
-with production's origin. The shop is a page with the slug `shop` and a
-Product block for each product; Squarespace keeps the products themselves under
-`/store`, so that collection keeps its slug.
+The origin is the website's, production's here, and a page of another
+environment's would name that one's. Links to this site take the origin the
+script was loaded from; the wiki and Join are the build's. The bands are
+`packages/astro`'s `src/organization/bands.ts`, which the wiki draws too. The
+menu has no Login or Members, since only this site's own origin is told whether
+a reader is signed in.
+
+The shop is a page with the slug `shop` and a Product block for each product;
+Squarespace keeps the products themselves under `/store`, so that collection
+keeps its slug.
+
+### The shop's address
+
+The menu's Shop goes to `STORE` (`packages/astro`'s
+`src/organization/store.ts`), `https://store.sortition.us`, which redirects to
+the shop page, so moving the shop changes the redirect and not the sites. Set it
+up once, on the `sortition.us` zone in Cloudflare, before a deploy puts `STORE`
+in the menu:
+
+1. A proxied `store` DNS record (an `AAAA` to `100::` will do; nothing answers
+   it, as the redirect comes first).
+2. A Single Redirect rule: hostname equals `store.sortition.us`, to
+   `https://sortitionusa.org/shop`, 302 until the shop's address is settled.
+   chapters' `*.sortition.us/*` route matches `store`, and the rule runs before
+   any Worker, as `www`'s does. `store` is a reserved slug, so no chapter can
+   take it.
 
 ### When this site takes the bare domain
 
-Squarespace moves to `store.sortitionusa.org` (`store` is reserved, so no
-chapter can take it). In this order:
+Squarespace moves to `store.sortitionusa.org`. In this order:
 
 1. In Cloudflare, a `CNAME` for `store` to `ext-cust.squarespace.com`, **DNS
    only**: proxied, chapters' `*.sortitionusa.org/*` route would answer it.
 2. In Squarespace, connect `store.sortitionusa.org` and make it the primary
    domain.
-3. `SQUARESPACE` becomes `https://store.sortitionusa.org`, deployed with the
-   other projects.
+3. `SQUARESPACE` becomes `https://store.sortitionusa.org`, and `STORE`
+   `https://store.sortitionusa.org/shop`, deployed with the other projects.
 4. The bare domain moves to this site (`wrangler.jsonc`, `env.production`).
-5. The code injection's origin becomes `https://sortitionusa.org`.
+5. The snippet on each page that loads it takes the origin
+   `https://sortitionusa.org`.
+6. The `store.sortition.us` redirect goes to `https://store.sortitionusa.org/shop`.
 
 From then, `/shop`, `/store` and anything under `/store/` here redirect to the
 same path on Squarespace, so an old link to the shop or a product still reaches

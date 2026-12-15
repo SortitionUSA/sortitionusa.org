@@ -30,8 +30,11 @@ export interface BandsOptions {
   /** Where the dark horizontal logo is: a URL, or the SVG as a data: URL. */
   logoSrc: string;
   menu: NavItem[];
-  /** Where a link goes, from the href the menu or the footer gives it. */
-  address: (href: string) => string;
+  /**
+   * Where a link goes, from the href the menu or the footer gives it. By default a path is on
+   * the website, at WEBSITE, and anything else stays as it is.
+   */
+  address?: (href: string) => string;
   /** The page's own name beside the logo, as Header.astro's `title`. */
   title?: { label: string; href: string };
   /** Links after the menu, at the band's far end, as in Header.astro's slot. Taken as they are. */
@@ -107,17 +110,21 @@ ${selectors.map((selector) => `${selector}:hover`).join(",\n")} {
 `;
 }
 
+/** A path on the website gets WEBSITE for its origin; anything else stays as it is. */
+export const websiteAddress = (href: string): string => (href.startsWith("/") ? `${WEBSITE}${href}` : href);
+
 export function websiteBands({
   skin,
   theme,
   logoSrc,
   menu,
-  address,
+  address = websiteAddress,
   title,
   links = [],
   waves = false,
 }: BandsOptions): Bands {
   const value = themeValue(theme);
+  const wavy = waves ? " susa-waves" : "";
 
   // Header.astro and NavMenu.astro: a menu with items is a <details>, so it
   // opens without a script.
@@ -164,7 +171,7 @@ export function websiteBands({
 
   const header = h(
     "header",
-    { class: waves ? "susa-header susa-waves" : "susa-header" },
+    { class: `susa-header${wavy}` },
     ...(waves ? [clipPaths] : []),
     h(
       "div",
@@ -189,7 +196,7 @@ export function websiteBands({
   const { about, donate, legal, socialLabel, social } = organizationFooter("");
   const footer = h(
     "footer",
-    { class: waves ? "susa-footer susa-waves" : "susa-footer" },
+    { class: `susa-footer${wavy}` },
     h(
       "p",
       {},

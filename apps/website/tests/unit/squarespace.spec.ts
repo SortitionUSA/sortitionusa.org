@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { SQUARESPACE, SQUARESPACE_SKINNED_PAGES } from "@sortitionusa/astro/organization/squarespace";
+import { SQUARESPACE } from "@sortitionusa/astro/organization/squarespace";
+import { STORE } from "@sortitionusa/astro/organization/store";
 import { WEBSITE } from "@sortitionusa/astro/organization/bands";
 import { toSquarespace } from "../../src/lib/squarespaceRedirect";
 import { squarespaceCss, squarespaceJs } from "../../src/lib/squarespacePages";
@@ -37,22 +38,18 @@ describe("the Squarespace pages' bands", () => {
 
   it("link to Squarespace's own cart and to the shop", () => {
     expect(squarespaceJs).toContain('href=\\"/cart\\"');
-    expect(squarespaceJs).toContain(`${SQUARESPACE}/shop`);
+    expect(squarespaceJs).toContain(STORE);
   });
 
-  it("are drawn only on the listed pages", () => {
-    expect(squarespaceJs).toContain(JSON.stringify(SQUARESPACE_SKINNED_PAGES));
-  });
-
-  it("restyle none of Squarespace's own parts on a page that isn't listed", () => {
+  it("restyle none of Squarespace's own parts until the script has run", () => {
     const rules = squarespaceCss
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .split("}")
       .map((rule) => rule.split("{")[0].trim())
-      .filter((selectors) => selectors && !selectors.startsWith("@") && !/^(from|to)$/.test(selectors));
+      .filter(Boolean);
     for (const selectors of rules) {
       for (const selector of selectors.split(/,(?![^(]*\))/).map((one) => one.trim())) {
-        expect(selector).toMatch(/^(\.susa-skinned |\.susa-)/);
+        expect(selector).toMatch(/^\.susa-/);
       }
     }
   });

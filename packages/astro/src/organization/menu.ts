@@ -59,7 +59,7 @@ export function websiteMenu({
       ...(wiki ? ["Wiki"] : []),
     ]),
     // The proposal shows Volunteer instead of Join to signed-in members.
-    menu("Act", "/act", ["Join", "Invite", "Shop", "Donate"]),
+    menu("Act", "/coming-soon", ["Join", "Invite", "Shop", "Donate"]),
   ];
   if (!login) return site;
   return [

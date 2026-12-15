@@ -49,13 +49,14 @@
     "vitest": "^4.1.11",
     "wrangler": "^4.126.0"
   },
-  "//overrides": "@cloudflare/vitest-pool-workers pins its own wrangler and miniflare exactly, even at its latest release (0.23.0), and they pull in undici, ws, sharp and zod with security advisories. These raise them for that test-only subtree. undici is pinned to the version wrangler itself pins, so one copy serves both. Remove them once pool-workers depends on a wrangler npm audit no longer flags.",
+  "//overrides": "@cloudflare/vitest-pool-workers pins its own wrangler and miniflare exactly, even at its latest release (0.23.0), and they pull in undici, ws, sharp and zod with security advisories. These raise them for that test-only subtree, and give it the app's own wrangler, whose config schema knows wrangler.jsonc's `images.url_transformations` (4.124.0's refuses it, so the integration pool couldn't read the config); the pool keeps its own miniflare, which its code is built against. Drop that one once pool-workers pins a wrangler that accepts the key. undici is pinned to the version wrangler itself pins, so one copy serves both. Remove them once pool-workers depends on a wrangler npm audit no longer flags.",
   "overrides": {
     "@cloudflare/vitest-pool-workers": {
       "sharp": "^0.35.5",
       "undici": "7.30.2",
       "ws": "^8.23.0",
-      "zod": "^4.6.6"
+      "zod": "^4.6.6",
+      "wrangler": "$wrangler"
     }
   },
   "allowScripts": {

@@ -23,6 +23,9 @@
     { "binding": "DB", "database_name": "database", "database_id": "REPLACE_WITH_D1_DATABASE_ID" },
   ],
   "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
+  // Wrangler's local stand-in for /cdn-cgi/image/, which portraits load photos through; deployed,
+  // each zone's own setting switches them on (apps/chapters' docs/architecture.md).
+  "images": { "url_transformations": { "enabled": true } },
   "vars": {
     // Where a chapter's own site is, `{slug}` standing in for its slug, for
     // every link to one (build-vars.mjs reads it into the build). Its own

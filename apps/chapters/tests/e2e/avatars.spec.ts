@@ -7,6 +7,19 @@ import { chapterContext, fetchAsTenant, originFor, signupAs } from "./helpers";
 // is detected by magic number alone (src/lib/r2/imageType.ts).
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
+/**
+ * A portrait loads its photo through /cdn-cgi/image/<options>/ (portraitSrc): the photo as stored,
+ * from that. The suite can't see the transformation itself: wrangler answers /cdn-cgi/ only for
+ * localhost and *.localhost, and the suite's hosts are *.sortitionusa.test.
+ */
+const TRANSFORMED =
+  /^\/cdn-cgi\/image\/width=\d+,height=\d+,fit=cover,gravity=[\d.]+x[\d.]+,format=auto,onerror=redirect(\/.+)$/;
+function storedPhoto(src: string | null): string {
+  const stored = TRANSFORMED.exec(src ?? "")?.[1];
+  expect(stored, `${src} is a transformation URL`).toBeDefined();
+  return stored!;
+}
+
 test("a photo uploaded on /account is your avatar in the header, and a silhouette stands in without one", async ({
   browser,
 }) => {
@@ -32,15 +45,15 @@ test("a photo uploaded on /account is your avatar in the header, and a silhouett
   // The render answering the upload shows it, rather than the session's
   // snapshot from before the save.
   const photo = accountAvatar.locator("img");
-  await expect(photo).toHaveAttribute("src", /^\/photos\/users\/[0-9a-f-]+\.png$/);
-  const src = (await photo.getAttribute("src"))!;
+  await expect(photo).toHaveAttribute("src", /\/photos\/users\/[0-9a-f-]+\.png$/);
+  const src = storedPhoto(await photo.getAttribute("src"));
   const served = await fetchAsTenant(context, "dc", src);
   expect(served.status()).toBe(200);
   // Typed from its bytes, not from what the browser claimed.
   expect(served.headers()["content-type"]).toBe("image/png");
 
   await page.goto("/");
-  await expect(headerAvatar.locator("img")).toHaveAttribute("src", src);
+  expect(storedPhoto(await headerAvatar.locator("img").getAttribute("src"))).toBe(src);
 
   await page.goto("/account");
   await page.getByRole("button", { name: "Remove photo" }).click();
@@ -93,7 +106,7 @@ test("a large photo is shrunk in the browser before it's sent, and refused witho
   await upload.click();
   await expect(page.locator("p[role=status]")).toContainText("Saved.");
 
-  const src = (await page.locator(".photo-card .portrait img").getAttribute("src"))!;
+  const src = storedPhoto(await page.locator(".photo-card .portrait img").getAttribute("src"));
   expect(src).toMatch(/\.(webp|jpg)$/);
   const served = await fetchAsTenant(context, "dc", src);
   expect(served.status()).toBe(200);

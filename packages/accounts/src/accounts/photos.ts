@@ -22,7 +22,8 @@ const UPLOADED_PREFIX = "users/";
  * How large a photo /account sends: its longer side, in pixels. The largest
  * portrait is 10rem, so this is that at a 3x screen with a little to spare.
  * The page shrinks anything bigger in the browser before it uploads
- * (photoResize.client.ts) — there is no image service to do it here.
+ * (photoResize.client.ts); a portrait loads it shrunk again, to its own size
+ * (packages/astro's portraitSrc).
  */
 export const USER_PHOTO_EDGE = 512;
 

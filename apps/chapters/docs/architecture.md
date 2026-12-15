@@ -258,13 +258,22 @@ photo, else the public name's initials, else a plain figure. Initials come from
 the public name alone (`displayNameOf`): never the private first and last
 name, never the address.
 
-With no image service to resize one, `/account` shrinks a photo in the browser
-to 512 pixels on its longer side before sending it
-(`src/lib/accounts/photoResize.client.ts`), and the server refuses an account
-photo over 512 KB, which is all a browser without JavaScript gets.
+`/account` shrinks a photo in the browser to 512 pixels on its longer side
+before sending it (`src/lib/accounts/photoResize.client.ts`), and the server
+refuses an account photo over 512 KB, which is all a browser without JavaScript
+gets. That is what is stored; a portrait doesn't show it as it is. It loads it
+through Cloudflare's image transformations, `/cdn-cgi/image/<options>/<path>`,
+cropped square and shrunk to about twice the size it's drawn at (`portraitSrc`
+in packages/astro's `components/portrait.ts`), because a browser shrinking a
+512-pixel photo to 40 does it poorly — Chrome under `object-fit: cover` all but
+drops its smoothing. Every zone we serve from has them switched
+on, and the top level of `wrangler.jsonc` switches on wrangler's local stand-in,
+which answers `/cdn-cgi/` only on `localhost` and `*.localhost` — so the e2e
+suite, on `*.sortitionusa.test`, sees the URLs but not the resized photos.
 
 Astro's `<Image />` is not used and the adapter's image service is
-`passthrough`: Cloudflare Images is a paid product with no reason to provision.
+`passthrough`: nothing is resized at build, and the Images binding is not
+provisioned.
 
 ## Events and recurrence
 

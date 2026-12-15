@@ -66,27 +66,35 @@ deployment has.
 approval required), and users `admin@example.com`, `global@example.com`,
 `editor@example.com`, `member-nyc@example.com`.
 
-### Every tenant has a real hostname, over https
+### Every tenant has a real hostname
 
-The suite serves `ROOT_DOMAIN=sortitionusa.test` over https (wrangler's
-self-signed certificate) and reaches tenants at
-`https://dc.sortitionusa.test:8787`, `https://accounts.sortitionusa.test:8787`,
-and so on, and the main website at `https://sortitionusa.test:8789`. Chromium
-resolves them with `--host-resolver-rules` (see `playwright.config.ts`), so
-this needs neither DNS nor `/etc/hosts`.
+The suite serves `ROOT_DOMAIN=sortitionusa-test.localhost` and reaches tenants
+at `http://dc.sortitionusa-test.localhost:8787`,
+`http://accounts.sortitionusa-test.localhost:8787`, and so on, and the main
+website at `http://sortitionusa-test.localhost:8789`. Chromium resolves
+anything under `.localhost` to loopback itself, so this needs neither DNS nor
+`/etc/hosts`.
 
 Session cookies are host-only and the alignment hint carries a `Domain`, so a
 single shared hostname would silently share both between tenants — and the
 whole alignment flow is cross-host redirects, which can't happen on one host.
-Two choices follow:
 
-- `.test` rather than `.localhost`, because browsers reject a `Domain`
-  attribute on a single-label host, and that cookie is what alignment reads.
-- https rather than http, because every cookie this app sets is `Secure` and
-  carries a `__Host-` / `__Secure-` prefix, and browsers enforce those only
-  for a secure origin — so the suite catches attribute mistakes the way a
-  deployment would. Contexts are created with `ignoreHTTPSErrors`, including
-  the ones tests build by hand, which don't inherit `use` from the config.
+It is served as the dev servers' `sortitionusa.localhost` is, over http: a root
+under `.localhost` gets http cross-host URLs (`crossHostScheme`, in
+packages/accounts' `tenant/returnPath.ts`). Chromium counts `*.localhost` as a
+secure origin, so it still enforces `Secure` and the `__Host-` / `__Secure-`
+prefixes on every cookie, as a deployment's browser does. What the suite can't
+see is a deployment's https: that a request reaching the Worker as `http://`
+behind the assets binding still gets https URLs back — `tests/unit/alignment.spec.ts`
+holds `crossHostScheme` to that. Nor does it see a host off the root domain
+refused: the app serves anything under `.localhost` (`isServableHost`), so a
+wrong `ROOT_DOMAIN` shows only as cookies and cross-host URLs on the wrong
+domain, which the handoff tests catch. Its own root rather than the dev
+servers', so a domain's cookies, which ignore the port, never pass between the
+two.
+
+Under `.localhost`, wrangler answers `/cdn-cgi/image/` too, so the suite sees
+portraits' photos transformed as a deployment does.
 
 ### What the browser tier cannot tell you about cookies
 
@@ -110,8 +118,8 @@ Helpers in `tests/e2e/helpers.ts`:
   the end state, so the helper absorbs the difference.
 - `fetchAsTenant(context, slug, url)` — for when a test needs the raw response
   rather than a rendered page. Playwright's request contexts run in Node, which
-  has no equivalent of the browser's resolver rules, so these go to loopback
-  with a `Host` header and carry the context's cookies by hand.
+  may not resolve names under `.localhost` as the browser does, so these go to
+  loopback with a `Host` header and carry the context's cookies by hand.
 
 ## What to test where
 

@@ -1,5 +1,5 @@
 ---
-import { dotColor, dotIndexOf, initialsOf } from "./portrait";
+import { dotColor, dotIndexOf, initialsOf, portraitSrc, type PortraitSize } from "./portrait";
 
 /**
  * A person's picture on a dot like the ones in the logo: their photo, or else
@@ -20,7 +20,8 @@ import { dotColor, dotIndexOf, initialsOf } from "./portrait";
  * same color on every site that names them. `crop` optionally overrides which part
  * of the photo shows, as an object-position value. `size` is "large" for a
  * portrait that stands on its own, "small" for a name in a list, or "inline",
- * scaled to the text it sits in.
+ * scaled to the text it sits in. The photo is fetched cropped square to its
+ * size (portraitSrc).
  *
  * `silhouette` is for someone's own picture of themselves, their account's: with no photo it
  * draws a Lotty Dot's white silhouette rather than their initials, which are for telling
@@ -31,7 +32,7 @@ interface Props {
   photo?: string | null;
   crop?: string | null;
   index?: number;
-  size?: "large" | "small" | "inline";
+  size?: PortraitSize;
   silhouette?: boolean;
   class?: string;
 }
@@ -40,6 +41,7 @@ const { name, photo, crop, index, size = "large", silhouette = false, class: cla
 const initials = name ? initialsOf(name) : "";
 const dot = dotColor(index ?? dotIndexOf(name ?? ""));
 const hasSlot = Astro.slots.has("default");
+const src = photo ? portraitSrc(photo, size, crop) : null;
 ---
 
 <span
@@ -49,9 +51,9 @@ const hasSlot = Astro.slots.has("default");
   data-silhouette={silhouette ? "" : undefined}
 >
   {
-    photo ? (
+    src ? (
       <img
-        src={photo}
+        src={src}
         alt=""
         loading="lazy"
         decoding="async"

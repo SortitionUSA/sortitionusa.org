@@ -1,4 +1,4 @@
-import { dotColor, dotIndexOf, initialsOf } from "./portrait";
+import { dotColor, dotIndexOf, initialsOf, portraitSrc } from "./portrait";
 
 /** Who is signed in, as a page learns it after loading: their address, public name and photo. */
 export interface SignedInAccount {
@@ -31,7 +31,7 @@ export function fillAccountMenu(menu: HTMLElement, account: SignedInAccount): vo
     let picture: HTMLElement | null = null;
     if (account.photo) {
       const img = document.createElement("img");
-      img.src = account.photo;
+      img.src = portraitSrc(account.photo, "small");
       img.alt = "";
       img.decoding = "async";
       picture = img;

@@ -162,7 +162,9 @@ test("a page on the website can end the accounts host's session, as its static p
  */
 async function pageElsewhere(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
-  await page.goto(`https://elsewhere.${ROOT_DOMAIN}:${new URL(WEBSITE_ORIGIN).port}/about`);
+  const elsewhere = new URL("/about", WEBSITE_ORIGIN);
+  elsewhere.hostname = `elsewhere.${ROOT_DOMAIN}`;
+  await page.goto(elsewhere.href);
   return page;
 }
 

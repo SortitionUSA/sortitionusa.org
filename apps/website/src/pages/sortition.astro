@@ -16,7 +16,7 @@ import { dotColor } from "@sortitionusa/astro/components/portrait";
 // The uses of sortition, each with its picture. A slide's text is plain strings and
 // links and italics, in order.
 import type { ImageMetadata } from "astro";
-type Part = string | { em: string } | { href: string; text: string; external?: boolean };
+type Part = string | { em: string } | { href: string; text: string };
 const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[] = [
   {
     image: citizensAssemblies,
@@ -37,7 +37,7 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
     title: "Organizational democracy",
     text: [
       "Sortition can be used to make organizations more democratic. Schools have used lotteries to select student bodies. The ",
-      { href: "https://www.ietf.org/about/groups/nomcom/", text: "IETF", external: true },
+      { href: "https://www.ietf.org/about/groups/nomcom/", text: "IETF" },
       ", which governs internet protocols, nominates its leadership with a lot-selected committee. And ",
       { href: "/about", text: "Sortition USA" },
       " walks the walk; we use a lottery to select our board.",
@@ -52,7 +52,6 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
       {
         href: "https://www.michigan.gov/micrc",
         text: "Michigan Independent Citizens’ Redistricting Commission",
-        external: true,
       },
       ".",
     ],
@@ -103,9 +102,7 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
                     ) : "em" in part ? (
                       <em>{part.em}</em>
                     ) : (
-                      <Link href={part.href} external={part.external}>
-                        {part.text}
-                      </Link>
+                      <Link href={part.href}>{part.text}</Link>
                     ),
                   )}
                 </p>

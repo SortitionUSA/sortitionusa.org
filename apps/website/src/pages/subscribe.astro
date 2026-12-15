@@ -170,11 +170,7 @@ const latest = await latestPosts();
               <p>{about}</p>
               {latest.has(label) && (
                 <p class="social-latest">
-                  Latest:{" "}
-                  <Link href={latest.get(label)!.href} external>
-                    {latest.get(label)!.title}
-                  </Link>
-                  ,{" "}
+                  Latest: <Link href={latest.get(label)!.href}>{latest.get(label)!.title}</Link>,{" "}
                   <time datetime={latest.get(label)!.date.toISOString()}>{ago(latest.get(label)!.date)}</time>
                 </p>
               )}

@@ -12,4 +12,5 @@
 !packages/astro/src/organization/
 !packages/astro/src/components/portrait.ts
 !packages/astro/src/html.ts
+!packages/astro/src/links.ts
 packages/skins/node_modules/

@@ -24,7 +24,7 @@ const advantages = [
   },
   {
     title: "Representativeness",
-    text: "Unlike election, sortition makes it possible to convene genuine representation assemblies – bodies that think, feel, reason, and act like the public at large. Elections lift the elite; sortition lifts us all.",
+    text: "Unlike election, sortition makes it possible to convene genuine representative assemblies – bodies that think, feel, reason, and act like the public at large. Elections lift the elite; sortition lifts us all.",
   },
   {
     title: "Deliberation",
@@ -391,8 +391,8 @@ const advantages = [
   /*
     Sortition's advantages: each a block that opens and closes slowly from a click anywhere on
     it (the script below). A triangle at its left points down once it's open; at its right, a
-    Lotty Dot in its group's main shade (dotColor), raising a fist in solidarity, turns a quarter
-    circle as it opens.
+    Lotty Dot in its group's main shade (dotColor), drawn mirrored so its fist is raised on the
+    side nearer the title, turns a quarter circle back to point at the title as it opens.
   */
   .advantages {
     display: grid;
@@ -442,8 +442,11 @@ const advantages = [
     flex: none;
     transition: rotate var(--transition-unfold);
   }
-  .advantage[open] :is(.advantage-triangle, .advantage-dot) {
+  .advantage[open] .advantage-triangle {
     rotate: 0.25turn;
+  }
+  .advantage[open] .advantage-dot {
+    rotate: -0.25turn;
   }
   .advantage-triangle {
     width: var(--triangle-size);
@@ -451,6 +454,7 @@ const advantages = [
   }
   .advantage-dot {
     margin-inline-start: auto;
+    scale: -1 1;
     --lotty-color: var(--dot);
     width: var(--space-5);
     height: var(--space-5);

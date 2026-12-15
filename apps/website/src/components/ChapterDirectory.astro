@@ -127,14 +127,19 @@ const sections = [
                   </div>
                   {membersOnly && <p>This chapter shares its details with members only.</p>}
                   <p class="actions">
-                    {/* Each says which chapter, unseen, since a section can hold several. */}
+                    {/* Each says which chapter, unseen, since a section can hold several. Join goes,
+                        and Visit leads, for someone already in it (Header.astro's script). */}
                     {join && (
-                      <Button href={join}>
+                      <Button href={join} data-unless-member-of={chapter.id}>
                         Join<span class="visually-hidden">{` ${name}`}</span>
                       </Button>
                     )}
-                    <Button href={site} variant={join ? "secondary" : "primary"}>
-                      Learn<span class="visually-hidden">{` about ${name}`}</span>
+                    <Button
+                      href={site}
+                      variant={join ? "secondary" : "primary"}
+                      data-primary-if-member-of={join ? chapter.id : undefined}
+                    >
+                      Visit<span class="visually-hidden">{` ${name}`}</span>
                     </Button>
                     {/* Not for a local partner, which is its own organization. */}
                     {level !== "Local Partner" && (

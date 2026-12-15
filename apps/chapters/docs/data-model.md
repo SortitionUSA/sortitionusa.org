@@ -34,26 +34,29 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `state_code`                  | USPS code, or `''` for "not on the chapter map"                                          |
 | `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map                          |
 | `scope`, `locality`           | `state` or `local`, and for a local one the place it covers                              |
-| `cochair_{1,2}_user_id`       | A co-chair who is a member here; `ON DELETE SET NULL`                                    |
-| `cochair_{1,2}_name`          | A co-chair with no account here, as plain text                                           |
 | `links`                       | JSON list of links to follow it, each public or members-only                             |
 | `status`                      | `active` \| `removed` — removal is soft                                                  |
 
 `display_name` can be changed after creation, by whoever holds
 `chapter.name.edit` (a chapter's admins, and every global admin); `slug`
-cannot. The slug is where the site lives rather than what it is called: the
+cannot. The two-letter USPS codes are kept for state chapters: a state
+chapter's slug is its own state's code, and a local chapter's is never any
+code USPS Publication 28 gives a place (`locationSlugProblem` in
+`packages/accounts/src/chapters/reservedSlugs.ts`), so `ca.` is always
+California's chapter. Adding a chapter and the import hold to it. The slug is where the site lives rather than what it is called: the
 `Host` header resolves to it and every R2 key carries it, so changing it would
 relocate a live site and orphan its uploads.
 
-Each co-chair slot is a **pair of columns with a `CHECK` that keeps only one
-populated**: a member link or a plain name, never both. A single polymorphic
-column would force every reader to invent a precedence rule; a copied-in name
-would keep naming someone after their account is gone, which is why the member
-form is a real foreign key. `packages/accounts/src/chapters/cochairs.ts` is the
-only place that reads the pair back into one value, and a member-linked slot
-renders from the account's public name alone (below) — never from the address.
-A plain name comes from the global admin's chapter import; a chapter's own
-pages can remove one but not type one.
+A chapter's co-chairs are **accounts, never names**: each is one of its
+people holding the `chair` role in `user_roles`, made and unmade only with a
+chair's position (`setPositionStatements` in
+`packages/accounts/src/db/roles.ts`). A copied-in name would keep naming
+someone after their account is gone, and would be a second copy of a person
+nothing keeps true, so migration 0039 dropped the plain-text form, and 0041
+the slot columns that named them on the chapter. A chair renders from the
+account's public name alone (below), never from the address. Becoming a chair
+gives someone with no public name one, "First L.", from the names on their
+account (also `setPositionStatements`).
 
 `accepting_members` and `visibility` have no control on the admin page: a new
 chapter is created public and taking members, and the save leaves both
@@ -150,12 +153,20 @@ administer gains a member, a request or a role
 the mailing list (`packages/accounts/src/squarespace/contacts.ts`), or NULL
 until it is known.
 
-### `teams` and `user_teams`
+### `teams`, `user_teams`, `team_roles` and `user_team_roles`
 
-The national volunteer teams (migration 0032 names them; the global admin
-writes each `description` on the main website's `/admin/teams`), and who has
-offered to help on which, from "Volunteer" on `/account`, replaced as a whole
-on each save (`setUserTeams`).
+The national volunteer teams, which the global admin adds, names and describes
+on the main website's `/admin/teams`. `user_teams` is who volunteers for which,
+the role every team has and anyone may take, from the website's
+`/members/volunteer` a team at a time, or set as a whole by a global admin on
+`/admin/people` (`setUserTeams`).
+
+`team_roles` are each team's other roles: its lead, which migration 0040's
+trigger gives every team, and any the global admin adds, each with how many may
+hold it (`max_holders`, NULL for no limit). `user_team_roles` is who holds
+which: a member's offer from `/members/volunteer` until a global admin assigns
+it (`assigned_at`), and only assignments count toward the limit, which the
+assigning statement holds (`assignTeamRole`).
 
 ### `member_surveys`
 
@@ -189,8 +200,9 @@ the chapter's. `addChapterPhoto` refuses one past 200.
 
 SQLite doesn't dedupe NULLs in a plain `UNIQUE` index, so global and
 chapter-scoped grants get **two partial unique indexes** rather than one
-composite. Roles are `admin` / `editor` / `member`; see
-[rbac.md](rbac.md) for what each can do. A global
+composite. Roles are `chair` / `admin` / `editor` / `member`; see
+[rbac.md](rbac.md) for what each can do. `chair` is a chapter's only, and is
+how a chapter's co-chairs are recorded, as many as it names. A global
 `member` is a national member, which every other grant, in a chapter or global
 admin, brings with it.
 

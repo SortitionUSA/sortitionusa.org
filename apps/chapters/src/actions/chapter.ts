@@ -1,7 +1,7 @@
 import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
 import { bucket, db, defineChapterAction, defineChapterUpdateAction } from "./_shared";
-import { getStateChapter, setChapterStatus, updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
+import { setChapterStatus, stateChapterTaken, updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
 import {
   CHAPTER_LINK_KINDS,
   MAX_LINK_LABEL_LENGTH,
@@ -13,8 +13,13 @@ import {
 } from "@sortitionusa/accounts/chapters/links";
 import { MAX_MEMBERSHIP_LENGTH } from "@sortitionusa/accounts/chapters/membershipText";
 import { parseResourceSubmission } from "@sortitionusa/accounts/chapters/resources";
-import { CHAPTER_STATE_CODES, stateName, stateTimezone } from "@sortitionusa/accounts/chapters/states";
+import {
+  CHAPTER_STATE_CODES,
+  MAX_LOCALITY_LENGTH,
+  stateTimezone,
+} from "@sortitionusa/accounts/chapters/states";
 import { CHAPTER_LEVEL_KEYS } from "@sortitionusa/accounts/chapters/levels";
+import { relocationProblem } from "@sortitionusa/accounts/chapters/reservedSlugs";
 import { designChanges } from "../lib/chapters/designChanges";
 import { isChapterAddress } from "../lib/chapters/address";
 import { storeChapterFavicon, storeChapterLogo } from "../lib/r2/upload";
@@ -72,7 +77,7 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
       .enum(CHAPTER_STATE_CODES)
       .nullish()
       .transform((v) => v ?? ""),
-    locality: text(120),
+    locality: text(MAX_LOCALITY_LENGTH),
   }),
   changes: (input, chapter) => {
     const website = input.website === "" ? "" : normalizeLinkUrl(input.website);
@@ -92,6 +97,11 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
     if (location?.scope === "state" && !location.stateCode) {
       throw new ActionError({ code: "BAD_REQUEST", message: "A state chapter needs a state." });
     }
+    // The subdomain can't change, so it decides what the chapter can become.
+    const relocating =
+      location && (location.scope !== chapter.scope || location.stateCode !== chapter.state_code);
+    const relocation = relocating ? relocationProblem(chapter.slug, location) : null;
+    if (relocation) throw new ActionError({ code: "BAD_REQUEST", message: relocation });
     // A chapter still on its old state's clock takes its new one's; one whose
     // admins chose a clock keeps it.
     const moved = location && location.stateCode !== chapter.state_code;
@@ -113,13 +123,8 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
     const database = db(context);
     const stateCode = update.stateCode ?? chapter.state_code;
     if ((update.scope ?? chapter.scope) === "state" && (update.scope || update.stateCode)) {
-      const holder = await getStateChapter(database, stateCode);
-      if (holder && holder.id !== chapter.id) {
-        throw new ActionError({
-          code: "CONFLICT",
-          message: `${holder.display_name} is already the state chapter for ${stateName(stateCode)}.`,
-        });
-      }
+      const taken = await stateChapterTaken(database, stateCode, chapter.id);
+      if (taken) throw new ActionError({ code: "CONFLICT", message: taken });
     }
 
     // After the check, never before: an upload is a write to the bucket. The

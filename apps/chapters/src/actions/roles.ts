@@ -12,8 +12,6 @@ import {
   removeFromChapterEndingSessions,
   setPositionEndingSessions,
 } from "@sortitionusa/accounts/oidc/backchannelLogout";
-import { cochairUserIds, readCochair } from "@sortitionusa/accounts/chapters/cochairs";
-import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
 import {
   CHAPTER_MEMBER_PAGE_SIZE,
   CHAPTER_POSITIONS,
@@ -21,7 +19,7 @@ import {
   grantRole,
   isChapterMember,
 } from "@sortitionusa/accounts/db/roles";
-import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { isChapterAdminRole, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
 import { approveMembershipRequest, denyMembershipRequest } from "@sortitionusa/accounts/db/membership";
 import { tellChapterAdminsLater, tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
@@ -59,8 +57,7 @@ export const grant = defineChapterAction("chapter.roles.grant", {
 /**
  * Saves the Members page's roles: each of the chapter's people listed there
  * made a chair, an admin, an editor or a member, one role in place of whatever
- * they held. Only the rows whose role changed are written, chairs given up
- * before any taken, so swapping the two in one save finds a free seat. Each
+ * they held. Only the rows whose role changed are written. Each
  * change takes away as well as gives, so it needs both capabilities, and
  * `chapter.cochairs.assign` when either side of it is a chair. A refused
  * change stops the save there, and says whose it was.
@@ -78,14 +75,13 @@ export const setPositions = defineChapterAction(["chapter.roles.grant", "chapter
     const now = await getChapterPositions(db(context), chapter.id, input.userId);
     const changes = input.userId
       .map((userId, index) => ({ userId, position: input.position[index]!, was: now.get(userId) }))
-      .filter((change) => change.was && change.was !== change.position)
-      .sort((a, b) => Number(a.position === "chair") - Number(b.position === "chair"));
+      .filter((change) => change.was && change.was !== change.position);
 
-    for (const { userId, position } of changes) {
-      if (position === "chair" || cochairUserIds(chapter).includes(userId)) {
+    for (const { userId, position, was } of changes) {
+      if (position === "chair" || was === "chair") {
         requireChapterCapability(context, "chapter.cochairs.assign");
       }
-      const staysAdmin = position === "chair" || position === "admin";
+      const staysAdmin = isChapterAdminRole(position);
       if (userId === by.id && !staysAdmin && !isGlobalAdmin(context.locals.roles)) {
         throw new ActionError({
           code: "FORBIDDEN",
@@ -101,10 +97,7 @@ export const setPositions = defineChapterAction(["chapter.roles.grant", "chapter
       if (!set) {
         throw new ActionError({
           code: "CONFLICT",
-          message:
-            position === "chair"
-              ? "A chapter has two chairs at most. Change one's role first."
-              : "Someone listed is no longer in this chapter.",
+          message: "Someone listed is no longer in this chapter.",
         });
       }
       if (set.raised && position !== "member") {
@@ -116,17 +109,6 @@ export const setPositions = defineChapterAction(["chapter.roles.grant", "chapter
       }
     }
     return { success: true as const, changed: changes.length };
-  },
-});
-
-/** Stops naming a chair who was typed in by name, with no account here to change the role of. */
-export const removeNamedChair = defineChapterAction("chapter.cochairs.assign", {
-  input: z.object({ slot: z.coerce.number().pipe(z.union([z.literal(1), z.literal(2)])) }),
-  handler: async (input, context, chapter) => {
-    if (readCochair(chapter, input.slot).kind === "text") {
-      await updateChapterDesign(db(context), chapter.id, { cochairs: { [input.slot]: { kind: "none" } } });
-    }
-    return { success: true as const };
   },
 });
 

@@ -141,7 +141,9 @@ domain, so their test traffic cannot affect its sending reputation.
   - `database-<environment>`, for the shared database's deploy, bootstrap,
     reset and restore
     ([packages/database/README.md](../../../packages/database/README.md#deploying)
-    says what its token needs);
+    says what its token needs), and `database-production-backup` for
+    production's scheduled backups
+    ([the same README](../../../packages/database/README.md#scheduled-backups));
   - `website-<environment>`, for the website (apps/website/README.md).
 
   A production deploy waits on the protection rules of all three, so required
@@ -163,8 +165,10 @@ domain, so their test traffic cannot affect its sending reputation.
   a secret in both.
 
 - **Variable** `CLOUDFLARE_ACCOUNT_ID` (Settings → Secrets and variables →
-  Actions → _Variables_), at repository level if every environment shares one
-  Cloudflare account. A variable rather than a secret deliberately: it grants
+  Actions → _Variables_). At repository level it serves every Environment
+  that doesn't set its own; production is in a Cloudflare account of its own,
+  so each production Environment — `database-production-backup` included —
+  sets production's. A variable rather than a secret deliberately: it grants
   nothing on its own, and as a secret GitHub masks it as `***` in exactly the
   wrangler output you need when a deploy fails.
 
@@ -318,7 +322,7 @@ To undo one change — a branch's migration, a reset run by mistake — see
 [packages/database/README.md](../../../packages/database/README.md#undoing-a-change).
 **Reset preview data** (Actions → Run workflow) goes back to a clean slate
 instead, reseeding the fixtures the browser suite uses and one global admin
-([packages/database/README.md](../../../packages/database/README.md#resetting-the-preview-data)).
+([packages/database/README.md](../../../packages/database/README.md#resetting-preview-or-staging)).
 
 ## Adding an environment
 
@@ -351,8 +355,9 @@ from `wrangler.jsonc`, so a new environment is mostly config:
 | `_chapters-deploy.yml`          | called          | Shared build → deploy.                                                     |
 | `_chapters-bootstrap.yml`       | called          | This project's part of bootstrapping an environment.                       |
 | `_chapters-seed-preview.yml`    | called          | This project's part of resetting the preview data.                         |
+| `_chapters-empty-media.yml`     | called          | Empties this project's media bucket, for the staging reset.                |
 
-The deploys, bootstrap and the preview data reset act on a whole environment,
+The deploys, bootstrap and the resets act on a whole environment,
 so they are the repository's rather than this project's
 ([.github/workflows/README.md](../../../.github/workflows/README.md#per-environment)):
 the database does its part first, then each project its own.

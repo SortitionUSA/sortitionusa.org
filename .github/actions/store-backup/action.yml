@@ -1,6 +1,6 @@
 # Stores a database backup in the private R2 bucket every backup shares, and
-# is the one place that bucket and its expiry are decided. Used by
-# _database-deploy.yml (D1) and _wiki-deploy.yml (the wiki's MariaDB).
+# is the one place that bucket and its expiry are decided. Used by back-up-d1
+# (D1) and _wiki-deploy.yml (the wiki's MariaDB).
 #
 # Not a workflow artifact: in a public repository anyone signed in to GitHub
 # can download those, and a backup holds every member's email address. The
@@ -28,10 +28,16 @@ inputs:
     description: Where wrangler is installed.
     required: true
 
+outputs:
+  object:
+    description: Where the backup now is, as `<bucket>/<key>` for `wrangler r2 object get`.
+    value: ${{ steps.store.outputs.object }}
+
 runs:
   using: composite
   steps:
-    - shell: bash
+    - id: store
+      shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
         BUCKET: database-backups
@@ -51,4 +57,5 @@ runs:
           fi
         fi
         npx wrangler r2 object put "$BUCKET/$KEY" --remote --file "$FILE" --content-type "$CONTENT_TYPE"
+        echo "object=$BUCKET/$KEY" >> "$GITHUB_OUTPUT"
         echo "Backup: \`r2://$BUCKET/$KEY\`" >> "$GITHUB_STEP_SUMMARY"

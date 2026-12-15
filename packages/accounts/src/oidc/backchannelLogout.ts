@@ -4,15 +4,13 @@ import { filterSignedInTo } from "../db/oidc";
 import {
   CHAPTER_POSITIONS,
   getUserRoles,
-  removeFromChapterStatements,
+  removeFromChapterStatement,
   revokeRole,
   setPositionStatements,
   type ChapterPosition,
 } from "../db/roles";
-import { getChapterById } from "../db/chapters";
 import { getUserById } from "../db/users";
 import { emailBlockKey } from "../accounts/blocks";
-import { cochairUserIds } from "../chapters/cochairs";
 import type { Role, UserRoleRow } from "../db/types";
 import { oidcClients, type OidcClient, type OidcClientEnv } from "./clients";
 import { signIdToken } from "./idToken";
@@ -61,7 +59,7 @@ export async function revokeRoleEndingSessions(
   if (wikiGroupsReduced(before, after)) endSessionsLater(scope, [userId]);
 }
 
-/** Takes someone out of a chapter (removeFromChapterStatements), ending their wiki sessions as revoking a role would. */
+/** Takes someone out of a chapter (removeFromChapterStatement), ending their wiki sessions as revoking a role would. */
 export async function removeFromChapterEndingSessions(
   scope: LogoutScope,
   userId: string,
@@ -71,7 +69,7 @@ export async function removeFromChapterEndingSessions(
   // One batch, so the roles read are the ones the delete took from.
   const [read] = await db.batch([
     db.prepare("SELECT * FROM user_roles WHERE user_id = ?").bind(userId),
-    ...removeFromChapterStatements(db, userId, chapterId),
+    removeFromChapterStatement(db, userId, chapterId),
   ]);
   const before = read!.results as UserRoleRow[];
   const after = before.filter((held) => held.chapter_id !== chapterId);
@@ -81,7 +79,7 @@ export async function removeFromChapterEndingSessions(
 /**
  * Makes one of a chapter's people `position` (setPositionStatements), ending
  * their wiki sessions as revoking a role would. Null, with nothing written,
- * when they hold no role there or a new chair finds no free slot; otherwise
+ * when they hold no role there; otherwise
  * whether it raised them, which is news to the chapter's admins.
  */
 export async function setPositionEndingSessions(
@@ -89,23 +87,20 @@ export async function setPositionEndingSessions(
   change: { userId: string; chapterId: string; position: ChapterPosition; grantedBy: string },
 ): Promise<{ raised: boolean } | null> {
   const db = scope.env.DB;
-  const [user, chapter] = await Promise.all([
-    getUserById(db, change.userId),
-    getChapterById(db, change.chapterId),
-  ]);
-  if (!user || !chapter) return null;
+  const user = await getUserById(db, change.userId);
+  if (!user) return null;
   const results = await db.batch(setPositionStatements(db, change, emailBlockKey(user.email)));
   if ((results[1]!.results[0] as { allowed: number }).allowed === 0) return null;
 
   const before = results[0]!.results as UserRoleRow[];
-  const role: Role = change.position === "chair" ? "admin" : change.position;
   const here = before.filter((held) => held.chapter_id === change.chapterId);
-  const after = [...before.filter((held) => held.chapter_id !== change.chapterId), { ...here[0]!, role }];
+  const after = [
+    ...before.filter((held) => held.chapter_id !== change.chapterId),
+    { ...here[0]!, role: change.position },
+  ];
   if (wikiGroupsReduced(before, after)) endSessionsLater(scope, [change.userId]);
 
-  const held = cochairUserIds(chapter).includes(change.userId)
-    ? 0
-    : Math.min(...here.map((grant) => CHAPTER_POSITIONS.indexOf(grant.role)));
+  const held = Math.min(...here.map((grant) => CHAPTER_POSITIONS.indexOf(grant.role)));
   return { raised: CHAPTER_POSITIONS.indexOf(change.position) < held };
 }
 

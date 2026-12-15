@@ -1,0 +1,258 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import Base from "../../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Person from "@sortitionusa/astro/components/Person.astro";
+import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
+import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
+import { listTeamPeople, listTeamRoles, listTeams } from "@sortitionusa/accounts/db/teams";
+import type { PersonColumns } from "@sortitionusa/accounts/db/types";
+import { numberInWords } from "@sortitionusa/accounts/words";
+import { refuseUnless } from "../../lib/signedIn";
+import { personOf } from "../../lib/accounts";
+import DancingDot from "../../assets/dots/dancing.svg";
+import FlagDot from "../../assets/dots/flag.svg";
+import GiftDot from "../../assets/dots/gift.svg";
+import HuggingDot from "../../assets/dots/hugging.svg";
+import LecturingDot from "../../assets/dots/lecturing.svg";
+import SignupDot from "../../assets/dots/signup.svg";
+import VideocallDot from "../../assets/dots/videocall.svg";
+import WavingDot from "../../assets/dots/waving.svg";
+
+export const prerender = false;
+
+// Members' teams: what each is for, its roles and who holds them, and a checkbox for each thing a
+// member can take on, which saves as it's ticked. Joining a team is volunteering for it; a
+// volunteer may then offer to take one of its open roles, one at a time. Someone signed in who
+// isn't a member yet is sent to /members, which says how to join.
+const refused = refuseUnless(Astro, () => true);
+if (refused) return refused;
+if (!isNationalMember(Astro.locals.roles)) return Astro.redirect("/members");
+const me = Astro.locals.user!.id;
+
+const results = [
+  Astro.getActionResult(actions.members.volunteer),
+  Astro.getActionResult(actions.members.offerRole),
+];
+const backTo = Astro.url.searchParams.get("team");
+if (results.some((result) => result && !result.error)) {
+  return Astro.redirect(
+    backTo ? `/members/volunteer#team-${encodeURIComponent(backTo)}` : "/members/volunteer",
+    303,
+  );
+}
+const actionError = results.find((result) => result?.error)?.error;
+
+const [teams, roles, { holdings, volunteers }] = await Promise.all([
+  listTeams(env.DB),
+  listTeamRoles(env.DB),
+  listTeamPeople(env.DB),
+]);
+
+// Each team's Lotty Dot, by its id; a team added since has the dot waving hello.
+const TEAM_DOTS: Record<string, typeof WavingDot> = {
+  chapters: FlagDot,
+  "community-development": HuggingDot,
+  "event-planning": DancingDot,
+  fundraising: GiftDot,
+  "model-legislation": SignupDot,
+  "outreach-and-education": LecturingDot,
+  tech: VideocallDot,
+};
+
+type Listed = PersonColumns & { user_id: string; show_on_about: 0 | 1 };
+/**
+ * Who of `people` members may see, as a chapter's roster shows them: you, and each member who
+ * lets themselves be shown (users.show_on_about); the rest are only counted.
+ */
+function shownOf(people: Listed[]) {
+  const shown = people.filter((person) => person.user_id === me || person.show_on_about === 1);
+  return { shown, others: people.length - shown.length };
+}
+const nameOf = (person: Listed) =>
+  person.user_id === me ? "You" : (displayNameOf(person) ?? UNNAMED_MEMBER_LABEL);
+const othersText = (others: number) => `${numberInWords(others)} ${others === 1 ? "other" : "others"}`;
+
+const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIComponent(teamId)}`;
+---
+
+<Base title="Volunteer | Sortition USA" bands>
+  <Band>
+    <Heading level={1}>Volunteer</Heading>
+    <p>
+      Sortition USA's teams are where members do the work of the movement. Volunteer for a team to join it.
+      Once you're on a team, you can offer to take one of its open roles, and the team's organizers will be in
+      touch.
+    </p>
+    {actionError && <FormError>{actionError.message}</FormError>}
+  </Band>
+
+  {
+    teams.map((team) => {
+      const Dot = TEAM_DOTS[team.id] ?? WavingDot;
+      const teamVolunteers = volunteers.filter((v) => v.team_id === team.id);
+      const volunteering = teamVolunteers.some((v) => v.user_id === me);
+      const myRole = holdings.find((h) => h.user_id === me && h.team_id === team.id);
+      const stack = shownOf(teamVolunteers);
+      return (
+        <Band id={`team-${team.id}`}>
+          <div class="lotty-aside team-dot">
+            <Dot />
+          </div>
+          <Heading level={2}>{team.name}</Heading>
+          {team.description && <p>{team.description}</p>}
+          <ul class="roles lotty-clear">
+            <li>
+              <form method="POST" action={forTeam(actions.members.volunteer, team.id)} class="role">
+                <input type="hidden" name="team" value={team.id} />
+                <label>
+                  <input
+                    type="checkbox"
+                    name="volunteering"
+                    value="true"
+                    checked={volunteering}
+                    data-submit-on-change
+                  />
+                  Volunteer
+                </label>
+                <noscript>
+                  <Button type="submit" variant="link">
+                    Save
+                  </Button>
+                </noscript>
+              </form>
+              <span class="holders">
+                {teamVolunteers.length > 0 ? (
+                  <PortraitStack
+                    people={stack.shown.map((person) => ({ ...personOf(person), label: nameOf(person) }))}
+                    more={
+                      stack.others
+                        ? { text: `+${stack.others}`, label: `and ${othersText(stack.others)}` }
+                        : null
+                    }
+                  />
+                ) : (
+                  <span class="muted">No one yet</span>
+                )}
+              </span>
+            </li>
+            {roles
+              .filter((role) => role.team_id === team.id)
+              .map((role) => {
+                const holders = shownOf(holdings.filter((h) => h.role_id === role.id && h.assigned_at));
+                const holderCount = holders.shown.length + holders.others;
+                const mine = myRole?.role_id === role.id ? myRole : undefined;
+                const open = role.max_holders === null || holderCount < role.max_holders;
+                // Only a volunteer takes a role, and one per team: while another is theirs, this one
+                // shows its checkbox, unticked and disabled.
+                const choosable = volunteering && (mine || open);
+                return (
+                  <li>
+                    <form method="POST" action={forTeam(actions.members.offerRole, team.id)} class="role">
+                      <input type="hidden" name="roleId" value={role.id} />
+                      {choosable ? (
+                        <label>
+                          <input
+                            type="checkbox"
+                            name="offering"
+                            value="true"
+                            checked={Boolean(mine)}
+                            disabled={Boolean(myRole && !mine)}
+                            data-submit-on-change
+                          />
+                          {role.name}
+                        </label>
+                      ) : (
+                        <span class="role-name">{role.name}</span>
+                      )}
+                      {mine && !mine.assigned_at && <span class="muted">offered</span>}
+                      {choosable && !(myRole && !mine) && (
+                        <noscript>
+                          <Button type="submit" variant="link">
+                            Save
+                          </Button>
+                        </noscript>
+                      )}
+                    </form>
+                    <span class="holders">
+                      {holders.shown.map((person) => (
+                        <Person {...personOf(person)} label={nameOf(person)} size="small" />
+                      ))}
+                      {holders.others > 0 && <span class="muted">{othersText(holders.others)}</span>}
+                      {holderCount === 0 && <span class="muted">Open</span>}
+                    </span>
+                  </li>
+                );
+              })}
+          </ul>
+        </Band>
+      );
+    })
+  }
+</Base>
+
+<script>
+  // A checkbox here saves as it's ticked: its form submits on the change, so the page needs no
+  // buttons. Without scripts, each form's Save does it instead.
+  for (const box of document.querySelectorAll<HTMLInputElement>("[data-submit-on-change]")) {
+    box.addEventListener("change", () => box.form?.requestSubmit());
+  }
+</script>
+
+<style>
+  /* Smaller than a page's own dot: one beside each team's heading. */
+  .team-dot :global(.lotty-dot) {
+    width: 5rem;
+  }
+
+  .roles {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-3) var(--space-4);
+    align-items: center;
+    padding: 0;
+    list-style: none;
+  }
+  .roles li {
+    display: contents;
+  }
+
+  .role {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .role label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+  }
+  .role label,
+  .role-name {
+    font-weight: var(--heading-weight);
+  }
+  /* Level with the labels that have a checkbox before them. */
+  .role-name {
+    padding-inline-start: calc(1em + var(--space-2));
+  }
+
+  .holders {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  .holders :global(.portrait-stack) {
+    margin: 0;
+  }
+
+  .muted {
+    color: var(--color-text-muted);
+  }
+</style>

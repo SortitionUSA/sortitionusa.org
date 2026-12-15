@@ -20,9 +20,12 @@ concurrency groups carry the name too, since a group spans the repository.
 A leading underscore marks a reusable workflow, called with `uses:` and never
 triggered on its own.
 
-A step more than one project's workflows take is a composite action in
+A step more than one workflow takes is a composite action in
 `.github/actions/`: `store-backup` puts a database backup in the private
-`database-backups` bucket, for the D1 deploys and the wiki's alike.
+`database-backups` bucket, for the D1 deploys and the wiki's alike, and
+`back-up-d1` exports D1 into it, for the production deploy and
+`database-backup.yml`'s schedule, and `empty-r2-bucket` deletes every object in
+a staging or preview bucket, for the staging reset's two media buckets.
 
 Push-triggered deploys have no required checks to block, so they filter their
 trigger by path directly; pull request workflows can't
@@ -33,12 +36,13 @@ trigger by path directly; pull request workflows can't
 The workflows that act on a whole environment are the exception to one set per
 project, and carry no prefix:
 
-| File                        | Trigger                  | What it does                                                                               |
-| --------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
-| `deploy-staging.yml`        | push to `main`           | Validates, migrates the shared database, then deploys chapters and the website to staging. |
-| `deploy-production.yml`     | push to `env/production` | The same for production, backing the database up before migrating it.                      |
-| `bootstrap-environment.yml` | manual                   | Adds whatever an environment lacks: the database, then each project; safe to re-run.       |
-| `reset-preview-data.yml`    | manual                   | Drops and re-migrates the shared preview database, then reseeds each project's fixtures.   |
+| File                        | Trigger                  | What it does                                                                                       |
+| --------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `deploy-staging.yml`        | push to `main`           | Validates, migrates the shared database, then deploys chapters and the website to staging.         |
+| `deploy-production.yml`     | push to `env/production` | The same for production, backing the database up before migrating it.                              |
+| `bootstrap-environment.yml` | manual                   | Adds whatever an environment lacks: the database, then each project; safe to re-run.               |
+| `reset-preview-data.yml`    | manual                   | Drops and re-migrates the shared preview database, then reseeds each project's fixtures.           |
+| `reset-staging.yml`         | manual                   | Drops and re-migrates staging's database, empties its media, then refills both as bootstrap would. |
 
 Each does the shared database's part first, then each project's, in one run
 under one concurrency group, because the schema must be in place before any

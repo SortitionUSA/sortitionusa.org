@@ -214,6 +214,13 @@ consenting to news. A button, not the link itself, so a mail scanner that
 opens links can't subscribe anyone. Locally, with no `RESEND_API_KEY`, the
 link is printed to the dev server's console instead.
 
+A global admin can make the whole mailing list members at once: `/admin/people`
+takes Squarespace's contacts export, previews what it will do, and on
+confirming makes each contact a national member, as a signed-out sign-up is,
+but without mailing anyone and with no public name; an existing account
+keeps its own (packages/accounts' `accounts/contactImport.ts`;
+apps/chapters' docs/rbac.md, "National members").
+
 ## The contact form
 
 `/contact` keeps each message in the shared database's `contact_messages`

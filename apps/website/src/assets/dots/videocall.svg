@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" viewBox="20 36 200 172" aria-hidden="true">
+  <rect class="ink" x="24" y="40" width="192" height="136" rx="8"></rect>
+  <path class="ink" d="M114 176 L110 199 H130 L126 176 Z"></path>
+  <rect class="ink" x="90" y="198" width="60" height="6" rx="2"></rect>
+  <clipPath id="videocall-tile-0"><rect x="34" y="50" width="54.7" height="36" rx="3"></rect></clipPath>
+  <rect class="prop" style="stroke: none" x="34" y="50" width="54.7" height="36" rx="3"></rect>
+  <g clip-path="url(#videocall-tile-0)">
+    <path
+      class="line"
+      stroke-width="1.8"
+      d="M74.3 73.6 C 81.3 70.6, 82.3 64.6, 79.3 58.599999999999994"
+    ></path>
+    <circle class="ink" cx="79.3" cy="58.599999999999994" r="2.6"></circle>
+    <circle class="body" style="--lotty-color: var(--color-1)" cx="61.3" cy="76.6" r="15"></circle>
+    <circle class="ink" cx="57.8" cy="72.6" r="2"></circle>
+    <circle class="ink" cx="64.8" cy="72.6" r="2"></circle>
+  </g>
+  <clipPath id="videocall-tile-1"><rect x="92.7" y="50" width="54.7" height="36" rx="3"></rect></clipPath>
+  <rect class="prop" style="stroke: none" x="92.7" y="50" width="54.7" height="36" rx="3"></rect>
+  <g clip-path="url(#videocall-tile-1)">
+    <circle class="body" style="--lotty-color: var(--color-2)" cx="120" cy="76.6" r="15"></circle>
+    <circle class="ink" cx="116.5" cy="72.6" r="2"></circle>
+    <circle class="ink" cx="123.5" cy="72.6" r="2"></circle>
+  </g>
+  <clipPath id="videocall-tile-2"><rect x="151.3" y="50" width="54.7" height="36" rx="3"></rect></clipPath>
+  <rect class="prop" style="stroke: none" x="151.3" y="50" width="54.7" height="36" rx="3"></rect>
+  <g clip-path="url(#videocall-tile-2)">
+    <path
+      class="line"
+      stroke-width="1.8"
+      d="M165.6 69.6 C 161.6 64.6, 161.6 58.599999999999994, 162.6 54.599999999999994"
+    ></path>
+    <circle class="ink" cx="162.6" cy="54.599999999999994" r="2.6"></circle>
+    <circle class="body" style="--lotty-color: var(--color-3)" cx="178.6" cy="76.6" r="15"></circle>
+    <circle class="ink" cx="175.1" cy="72.6" r="2"></circle>
+    <circle class="ink" cx="182.1" cy="72.6" r="2"></circle>
+  </g>
+  <clipPath id="videocall-tile-3"><rect x="34" y="90" width="54.7" height="36" rx="3"></rect></clipPath>
+  <rect class="prop" style="stroke: none" x="34" y="90" width="54.7" height="36" rx="3"></rect>
+  <g clip-path="url(#videocall-tile-3)">
+    <circle class="body" style="--lotty-color: var(--color-4)" cx="61.3" cy="116.6" r="15"></circle>
+    <circle class="ink" cx="61.8" cy="112.6" r="2"></circle>
+    <circle class="ink" cx="68.8" cy="112.6" r="2"></circle>
+  </g>
+  <clipPath id="videocall-tile-4"><rect x="92.7" y="90" width="54.7" height="36" rx="3"></rect></clipPath>
+  <rect class="prop" style="stroke: none" x="92.7" y="90" width="54.7" height="36" rx="3"></rect>
+  <g clip-path="url(#videocall-tile-4)">
+    <circle class="body" style="--lotty-color: var(--color-5)" cx="120" cy="116.6" r="15"></circle>
+    <circle class="ink" cx="116.5" cy="112.6" r="2"></circle>
+    <circle class="ink" cx="123.5" cy="112.6" r="2"></circle>
+  </g>
+  <path class="line" stroke-width="1.6" d="M139 106.6 q3.5 4.5 0 9 M144 103.6 q5.5 7.5 0 15"></path>
+  <clipPath id="videocall-tile-5"><rect x="151.3" y="90" width="54.7" height="36" rx="3"></rect></clipPath>
+  <rect class="prop" style="stroke: none" x="151.3" y="90" width="54.7" height="36" rx="3"></rect>
+  <g clip-path="url(#videocall-tile-5)">
+    <circle class="body" style="--lotty-color: var(--color-1)" cx="178.6" cy="116.6" r="15"></circle>
+    <circle class="ink" cx="175.1" cy="112.6" r="2"></circle>
+    <circle class="ink" cx="182.1" cy="112.6" r="2"></circle>
+  </g>
+  <clipPath id="videocall-tile-6"><rect x="34" y="130" width="54.7" height="36" rx="3"></rect></clipPath>
+  <rect class="prop" style="stroke: none" x="34" y="130" width="54.7" height="36" rx="3"></rect>
+  <g clip-path="url(#videocall-tile-6)">
+    <circle class="body" style="--lotty-color: var(--color-2)" cx="61.3" cy="156.6" r="15"></circle>
+    <circle class="ink" cx="57.8" cy="152.6" r="2"></circle>
+    <circle class="ink" cx="64.8" cy="152.6" r="2"></circle>
+  </g>
+  <clipPath id="videocall-tile-7"><rect x="92.7" y="130" width="54.7" height="36" rx="3"></rect></clipPath>
+  <rect class="prop" style="stroke: none" x="92.7" y="130" width="54.7" height="36" rx="3"></rect>
+  <g clip-path="url(#videocall-tile-7)">
+    <circle class="body" style="--lotty-color: var(--color-3)" cx="120" cy="156.6" r="15"></circle>
+    <path class="line" stroke-width="1.6" d="M113 152.6 q2.5 -3.5 5 0 M122 152.6 q2.5 -3.5 5 0"></path>
+  </g>
+  <clipPath id="videocall-tile-8"><rect x="151.3" y="130" width="54.7" height="36" rx="3"></rect></clipPath>
+  <rect class="prop" style="stroke: none" x="151.3" y="130" width="54.7" height="36" rx="3"></rect>
+  <g clip-path="url(#videocall-tile-8)">
+    <path class="line" stroke-width="1.8" d="M191.6 153.6 C 198.6 150.6, 199.6 144.6, 196.6 138.6"></path>
+    <circle class="ink" cx="196.6" cy="138.6" r="2.6"></circle>
+    <circle class="body" style="--lotty-color: var(--color-4)" cx="178.6" cy="156.6" r="15"></circle>
+    <circle class="ink" cx="175.1" cy="152.6" r="2"></circle>
+    <circle class="ink" cx="182.1" cy="152.6" r="2"></circle>
+  </g>
+</svg>

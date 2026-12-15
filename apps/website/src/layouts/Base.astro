@@ -9,12 +9,13 @@ import { defaultSkin } from "../lib/skins";
 interface Props {
   title: string;
   bands?: boolean;
+  full?: boolean;
 }
 
-const { title, bands } = Astro.props;
+const { title, bands, full } = Astro.props;
 ---
 
-<Page title={title} skin={defaultSkin} skinGallery="/skins" bands={bands}>
+<Page title={title} skin={defaultSkin} skinGallery="/skins" bands={bands} full={full}>
   <slot name="head" slot="head" />
   <DevLogin slot="dev" />
   <Header slot="header" />

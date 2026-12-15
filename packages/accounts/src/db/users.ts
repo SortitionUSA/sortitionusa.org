@@ -2,6 +2,7 @@ import { newId } from "../ids";
 import type { UserRow } from "./types";
 import { emailBlockAddresses, emailBlockKey } from "../accounts/blocks";
 import type { PersonName } from "../accounts/profile";
+import { standingBlockOn } from "./revocations";
 
 /**
  * How every query reading whole accounts reads them: with the linked
@@ -90,6 +91,110 @@ export async function getUsersByIds(db: D1Database, ids: string[]): Promise<Map<
  */
 export async function setUserDisplayName(db: D1Database, userId: string, name: string): Promise<void> {
   await db.prepare("UPDATE users SET display_name = ? WHERE id = ?").bind(name, userId).run();
+}
+
+/**
+ * Gives an account the first and last name another record has for them —
+ * the chapter import's — only while it has neither: a name the person wrote
+ * themselves, on /join or /account, is theirs and is never replaced.
+ */
+export async function fillUserNames(db: D1Database, userId: string, names: PersonName): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE users SET first_name = ?, last_name = ?
+       WHERE id = ? AND trim(first_name) = '' AND trim(last_name) = ''`,
+    )
+    .bind(names.firstName, names.lastName, userId)
+    .run();
+}
+
+/**
+ * SQL for the public name an account is given from its names when it needs
+ * one it hasn't chosen — a chair named on their chapter's pages: "Dana R.",
+ * the first name and the first
+ * letter of the last; "Dana" with no last name. Empty with no first name, so
+ * nobody is named by an initial alone.
+ */
+export function shortPublicName(firstSql: string, lastSql: string): string {
+  return `CASE WHEN trim(${firstSql}) = '' THEN '' ELSE trim(${firstSql}) || CASE WHEN trim(${lastSql}) = '' THEN ''
+            ELSE ' ' || substr(trim(${lastSql}), 1, 1) || '.' END END`;
+}
+
+/**
+ * An account to make in bulk if its address has none, with the names another
+ * record has for it, and no public name.
+ */
+export interface NewUser extends PersonName {
+  id: string;
+  email: string;
+  /** emailBlockKey's: a blocked address is given no account. */
+  emailKey: string;
+}
+
+/**
+ * Makes an account for each of `users` whose address has none and isn't
+ * blocked, in one statement. An address that has one is left exactly as it
+ * is.
+ */
+export function createUsersStatement(db: D1Database, users: readonly NewUser[]): D1PreparedStatement {
+  // Off for now: the accounts are made with no public name. To name them
+  // "Dana R." again, select this in place of the empty display_name:
+  //   ${shortPublicName("first_name", "last_name")}
+  // and give an existing account none still (its owner may have cleared it).
+  return db
+    .prepare(
+      `INSERT INTO users (id, email, first_name, last_name, display_name)
+       SELECT id, email, first_name, last_name, ''
+       FROM (SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.email') AS email,
+                    json_extract(value, '$.emailKey') AS block_key,
+                    json_extract(value, '$.firstName') AS first_name, json_extract(value, '$.lastName') AS last_name
+             FROM json_each(?)) AS new_user
+       WHERE NOT ${standingBlockOn("new_user.block_key")}
+       ON CONFLICT(email) DO NOTHING`,
+    )
+    .bind(JSON.stringify(users));
+}
+
+/**
+ * The first and last names another record has for many accounts, named by
+ * address, in one statement: each only where the account has none, so a name
+ * the person wrote is never replaced, while one they lack is filled. The
+ * public name is never touched.
+ */
+export function fillMissingNamesStatement(
+  db: D1Database,
+  names: readonly (PersonName & { email: string })[],
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE users
+       SET first_name = CASE WHEN trim(users.first_name) = '' THEN named.first_name ELSE users.first_name END,
+           last_name = CASE WHEN trim(users.last_name) = '' THEN named.last_name ELSE users.last_name END
+       FROM (SELECT json_extract(value, '$.email') AS email, json_extract(value, '$.firstName') AS first_name,
+                    json_extract(value, '$.lastName') AS last_name
+             FROM json_each(?)) AS named
+       WHERE users.email = named.email
+         AND ((trim(users.first_name) = '' AND named.first_name <> '')
+              OR (trim(users.last_name) = '' AND named.last_name <> ''))`,
+    )
+    .bind(JSON.stringify(names));
+}
+
+/** Which of `emails` have an account, each with whether it is a national member, read in one query. */
+export async function nationalMembershipOf(
+  db: D1Database,
+  emails: readonly string[],
+): Promise<Map<string, boolean>> {
+  const { results } = await db
+    .prepare(
+      `SELECT users.email AS email,
+              EXISTS (SELECT 1 FROM user_roles
+                      WHERE user_id = users.id AND chapter_id IS NULL AND role = 'member') AS member
+       FROM users WHERE email IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(JSON.stringify(emails))
+    .all<{ email: string; member: number }>();
+  return new Map(results.map((row) => [row.email, row.member === 1]));
 }
 
 /**

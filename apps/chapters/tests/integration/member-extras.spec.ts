@@ -1,13 +1,23 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { seedUser } from "../helpers/seed";
+import { seedRole, seedUser } from "../helpers/seed";
 import { createUserIfNew, getUserById, setUserProfile } from "@sortitionusa/accounts/db/users";
 import {
+  addTeamRole,
+  assignTeamRole,
+  createTeam,
+  listTeamPeople,
+  listTeamRoles,
   listTeams,
   listUserTeamIds,
-  setTeamDescription,
+  offerTeamRole,
   setUserTeams,
+  setVolunteering,
+  teamRoleTag,
+  updateTeam,
+  updateTeamRole,
 } from "@sortitionusa/accounts/db/teams";
+import { Refusal } from "@sortitionusa/accounts/refusal";
 import { SURVEY_FIELDS, saveMemberSurvey, type SurveyAnswers } from "@sortitionusa/accounts/db/memberSurveys";
 
 /** What /account and /join keep beyond a member's names (migration 0032). */
@@ -31,11 +41,12 @@ describe("a bio", () => {
 });
 
 describe("volunteer teams", () => {
-  it("are listed by name", async () => {
+  it("are listed by name, Fundraising among them", async () => {
     expect((await listTeams(env.DB)).map((team) => team.name)).toEqual([
       "Chapters",
       "Community Development",
       "Event Planning",
+      "Fundraising",
       "Model Legislation",
       "Outreach and Education",
       "Tech",
@@ -49,12 +60,106 @@ describe("volunteer teams", () => {
     expect(await listUserTeamIds(env.DB, user.id)).toEqual(["tech"]);
   });
 
-  it("have descriptions only an existing team takes", async () => {
-    expect(await setTeamDescription(env.DB, "tech", "Builds the sites.")).toBe(true);
-    expect(await setTeamDescription(env.DB, "no-such-team", "x")).toBe(false);
+  it("are renamed and described only when they exist, and never to another team's name", async () => {
+    expect(await updateTeam(env.DB, "tech", { name: "Tech", description: "Builds the sites." })).toBe(true);
+    expect(await updateTeam(env.DB, "no-such-team", { name: "Nobody", description: "x" })).toBe(false);
+    await expect(updateTeam(env.DB, "tech", { name: "Chapters", description: "" })).rejects.toThrow(Refusal);
     expect((await listTeams(env.DB)).find((team) => team.id === "tech")?.description).toBe(
       "Builds the sites.",
     );
+  });
+
+  it("are made with a lead, by an id from their name, and never twice", async () => {
+    expect(await createTeam(env.DB, { name: "Grant Writing!", description: "" })).toBe("grant-writing");
+    await expect(createTeam(env.DB, { name: "grant writing", description: "" })).rejects.toThrow(Refusal);
+    const roles = (await listTeamRoles(env.DB)).filter((role) => role.team_id === "grant-writing");
+    expect(roles).toMatchObject([{ name: "Lead", is_lead: 1, max_holders: 1 }]);
+  });
+});
+
+describe("team roles", () => {
+  async function member(email: string) {
+    const user = await seedUser(env.DB, email);
+    await seedRole(env.DB, user.id, null, "member");
+    return user;
+  }
+  async function roleNamed(teamId: string, name: string) {
+    return (await listTeamRoles(env.DB)).find((role) => role.team_id === teamId && role.name === name)!;
+  }
+
+  it("hold to their limit, counting only those assigned", async () => {
+    const ann = await member("ann-roles@example.com");
+    const ben = await member("ben-roles@example.com");
+    const cat = await member("cat-roles@example.com");
+    await addTeamRole(env.DB, "fundraising", { name: "Grant Writer", maxHolders: 1 });
+    const writer = await roleNamed("fundraising", "Grant Writer");
+    await setVolunteering(env.DB, ann.id, "fundraising", true);
+    await setVolunteering(env.DB, ben.id, "fundraising", true);
+    expect(await offerTeamRole(env.DB, ann.id, writer.id)).toBe(true);
+    expect(await offerTeamRole(env.DB, ben.id, writer.id)).toBe(true);
+    expect(await assignTeamRole(env.DB, { userId: ann.id, roleId: writer.id, assignedBy: cat.id })).toBe(
+      true,
+    );
+    expect(await assignTeamRole(env.DB, { userId: ben.id, roleId: writer.id, assignedBy: cat.id })).toBe(
+      false,
+    );
+    // Ann holding it already is no refusal.
+    expect(await assignTeamRole(env.DB, { userId: ann.id, roleId: writer.id, assignedBy: cat.id })).toBe(
+      true,
+    );
+
+    const { holdings } = await listTeamPeople(env.DB, { userIds: [ann.id, ben.id] });
+    expect(holdings.map((h) => [h.user_id, Boolean(h.assigned_at)])).toEqual([
+      [ann.id, true],
+      [ben.id, false],
+    ]);
+
+    // Raised, the offer fits; lowered below who holds it, refused.
+    await updateTeamRole(env.DB, writer.id, { name: "Grant Writer", maxHolders: 2 });
+    expect(await assignTeamRole(env.DB, { userId: ben.id, roleId: writer.id, assignedBy: cat.id })).toBe(
+      true,
+    );
+    await expect(updateTeamRole(env.DB, writer.id, { name: "Grant Writer", maxHolders: 1 })).rejects.toThrow(
+      Refusal,
+    );
+  });
+
+  it("can't be called what every team has, and a lead keeps its name", async () => {
+    await expect(addTeamRole(env.DB, "tech", { name: "volunteer", maxHolders: null })).rejects.toThrow(
+      Refusal,
+    );
+    const lead = await roleNamed("tech", "Lead");
+    await updateTeamRole(env.DB, lead.id, { name: "Boss", maxHolders: 2 });
+    expect(await roleNamed("tech", "Lead")).toMatchObject({ max_holders: 2 });
+  });
+
+  it("list, and go to, only national members", async () => {
+    const outsider = await seedUser(env.DB, "outsider-roles@example.com");
+    const lead = await roleNamed("chapters", "Lead");
+    await setVolunteering(env.DB, outsider.id, "chapters", true);
+    await offerTeamRole(env.DB, outsider.id, lead.id);
+    expect((await listTeamPeople(env.DB, { userIds: [outsider.id] })).holdings).toEqual([]);
+    expect(
+      await assignTeamRole(env.DB, { userId: outsider.id, roleId: lead.id, assignedBy: outsider.id }),
+    ).toBe(false);
+  });
+
+  it("are offered by a team's volunteers, one role per team, and given up with the team", async () => {
+    const dee = await member("dee-roles@example.com");
+    const lead = await roleNamed("event-planning", "Lead");
+    await addTeamRole(env.DB, "event-planning", { name: "Venue Scout", maxHolders: null });
+    const scout = await roleNamed("event-planning", "Venue Scout");
+    expect(await offerTeamRole(env.DB, dee.id, lead.id)).toBe(false);
+    await setVolunteering(env.DB, dee.id, "event-planning", true);
+    expect(await offerTeamRole(env.DB, dee.id, lead.id)).toBe(true);
+    expect(await offerTeamRole(env.DB, dee.id, scout.id)).toBe(false);
+    await setVolunteering(env.DB, dee.id, "event-planning", false);
+    const { holdings, volunteers } = await listTeamPeople(env.DB, { userIds: [dee.id] });
+    expect([holdings, volunteers]).toEqual([[], []]);
+  });
+
+  it("are tagged by team and role", () => {
+    expect(teamRoleTag("fundraising", "Grant Writer")).toBe("fundraising:grant-writer");
   });
 });
 

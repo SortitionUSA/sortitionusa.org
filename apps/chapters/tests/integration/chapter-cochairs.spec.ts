@@ -1,8 +1,12 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { seedChapter, seedRole, seedUser } from "../helpers/seed";
-import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
-import { getUserRoles, isChapterMember, listChapterMemberPage } from "@sortitionusa/accounts/db/roles";
+import { chairIdsOf, seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
+import {
+  getUserRoles,
+  isChapterMember,
+  listChapterChairs,
+  listChapterMemberPage,
+} from "@sortitionusa/accounts/db/roles";
 import { can } from "@sortitionusa/accounts/rbac/authorize";
 import {
   getUsersByIds,
@@ -10,94 +14,31 @@ import {
   setUserProfile,
   setUserShowOnAbout,
 } from "@sortitionusa/accounts/db/users";
-import { cochairUserIds, describeCochairs, readCochairs } from "@sortitionusa/accounts/chapters/cochairs";
-import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import { describeCochairs } from "@sortitionusa/accounts/chapters/cochairs";
 
-async function reload(chapterId: string): Promise<ChapterRow> {
-  const row = await env.DB.prepare("SELECT * FROM chapters WHERE id = ?").bind(chapterId).first<ChapterRow>();
-  return row!;
-}
+const chairsOf = (chapterId: string) => listChapterChairs(env.DB, chapterId);
 
-describe("co-chair slots", () => {
-  it("stores a member link and a plain name in separate slots", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "cc-both", displayName: "Both" });
-    const dana = await seedUser(env.DB, "dana@example.com");
-    await seedRole(env.DB, dana.id, chapter.id, "member");
-
-    await updateChapterDesign(env.DB, chapter.id, {
-      cochairs: { 1: { kind: "member", userId: dana.id }, 2: { kind: "text", name: "Sam Patel" } },
-    });
-
-    const row = await reload(chapter.id);
-    expect(readCochairs(row)).toEqual({
-      1: { kind: "member", userId: dana.id },
-      2: { kind: "text", name: "Sam Patel" },
-    });
-  });
-
-  it("clears the half it is switching away from", async () => {
-    // The slot is written whole, so the abandoned half can't survive the
-    // change — a stale user id left behind would keep naming the old person
-    // on the home page, since the member link is what readCochair prefers.
-    const chapter = await seedChapter(env.DB, { slug: "cc-switch", displayName: "Switch" });
-    const dana = await seedUser(env.DB, "switch-dana@example.com");
-    await seedRole(env.DB, dana.id, chapter.id, "member");
-
-    await updateChapterDesign(env.DB, chapter.id, { cochairs: { 1: { kind: "member", userId: dana.id } } });
-    await updateChapterDesign(env.DB, chapter.id, { cochairs: { 1: { kind: "text", name: "Sam Patel" } } });
-
-    const row = await reload(chapter.id);
-    expect(row.cochair_1_user_id).toBeNull();
-    expect(readCochairs(row)[1]).toEqual({ kind: "text", name: "Sam Patel" });
-  });
-
-  it("clears a slot back to unset", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "cc-clear", displayName: "Clear" });
-    await updateChapterDesign(env.DB, chapter.id, { cochairs: { 1: { kind: "text", name: "Sam Patel" } } });
-
-    await updateChapterDesign(env.DB, chapter.id, { cochairs: { 1: { kind: "none" } } });
-
-    const row = await reload(chapter.id);
-    expect(row.cochair_1_user_id).toBeNull();
-    expect(row.cochair_1_name).toBe("");
-  });
-
-  it("leaves the slots alone when an update doesn't mention them", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "cc-untouched", displayName: "Untouched" });
-    await updateChapterDesign(env.DB, chapter.id, { cochairs: { 1: { kind: "text", name: "Sam Patel" } } });
-
-    await updateChapterDesign(env.DB, chapter.id, { description: "Edited" });
-
-    expect(readCochairs(await reload(chapter.id))[1]).toEqual({ kind: "text", name: "Sam Patel" });
-  });
-
-  it("refuses a row holding both halves of one slot", async () => {
-    // The database is the backstop for the invariant the db layer maintains:
-    // nothing that gets past it can leave two competing co-chairs in a slot.
-    const chapter = await seedChapter(env.DB, { slug: "cc-check", displayName: "Check" });
-    const dana = await seedUser(env.DB, "check-dana@example.com");
-
-    await expect(
-      env.DB.prepare("UPDATE chapters SET cochair_1_user_id = ?, cochair_1_name = ? WHERE id = ?")
-        .bind(dana.id, "Sam Patel", chapter.id)
-        .run(),
-    ).rejects.toThrow();
-  });
-
-  it("retires a slot with the account it names", async () => {
-    // ON DELETE SET NULL rather than a copied name: an account that is gone
-    // must stop being published, not linger as text nobody can now edit away
-    // from the person it names.
+describe("a chapter's chairs", () => {
+  it("go with their accounts", async () => {
+    // A role, not a copied name: an account that is gone must stop being
+    // published, not linger as text nobody can now edit away from the person.
     const chapter = await seedChapter(env.DB, { slug: "cc-deleted", displayName: "Deleted" });
     const dana = await seedUser(env.DB, "deleted-dana@example.com");
     await seedRole(env.DB, dana.id, chapter.id, "member");
-    await updateChapterDesign(env.DB, chapter.id, { cochairs: { 1: { kind: "member", userId: dana.id } } });
+    await seedChairs(env.DB, chapter.id, [dana.id]);
 
     await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(dana.id).run();
 
-    const row = await reload(chapter.id);
-    expect(row.cochair_1_user_id).toBeNull();
-    expect(readCochairs(row)[1]).toEqual({ kind: "none" });
+    expect(await chairIdsOf(env.DB, chapter.id)).toEqual([]);
+  });
+
+  it("are recorded only as roles", async () => {
+    // A chair is a role in user_roles; migration 0041 took away the slots on
+    // the chapter that once named them as well.
+    const { results } = await env.DB.prepare("SELECT name FROM pragma_table_info('chapters')").all<{
+      name: string;
+    }>();
+    expect(results.map((column) => column.name).filter((name) => name.startsWith("cochair_"))).toEqual([]);
   });
 });
 
@@ -115,21 +56,16 @@ describe("an account with no public name, on the leadership page", () => {
     )
       .bind(ethan.id)
       .run();
-    await updateChapterDesign(env.DB, chapter.id, {
-      cochairs: { 1: { kind: "member", userId: ethan.id }, 2: { kind: "member", userId: nameless.id } },
-    });
+    await seedChairs(env.DB, chapter.id, [ethan.id, nameless.id]);
 
-    const row = await reload(chapter.id);
-    const users = await getUsersByIds(env.DB, cochairUserIds(row));
-    expect(describeCochairs(row, users)).toEqual({
+    expect(describeCochairs(await chairsOf(chapter.id))).toEqual({
       named: [{ name: "Ethan Example", photo: null }],
       others: 1,
     });
 
     // Their own public name, once they set one, wins.
     await setUserDisplayName(env.DB, ethan.id, "Ethan E");
-    const renamed = await getUsersByIds(env.DB, [ethan.id]);
-    expect(describeCochairs(row, renamed).named[0]?.name).toBe("Ethan E");
+    expect(describeCochairs(await chairsOf(chapter.id)).named[0]?.name).toBe("Ethan E");
   });
 });
 
@@ -153,30 +89,23 @@ describe("who is one of a chapter's people", () => {
 });
 
 describe("what the home page renders", () => {
-  it("shows a linked member by their own name, once they set one", async () => {
+  it("shows a chair by their own name, once they set one", async () => {
     const chapter = await seedChapter(env.DB, { slug: "cc-render", displayName: "Render" });
     const dana = await seedUser(env.DB, "render-dana@example.com");
-    await seedRole(env.DB, dana.id, chapter.id, "member");
-    await updateChapterDesign(env.DB, chapter.id, {
-      cochairs: { 1: { kind: "member", userId: dana.id }, 2: { kind: "text", name: "Sam Patel" } },
-    });
+    await seedRole(env.DB, dana.id, chapter.id, "admin");
+    await seedChairs(env.DB, chapter.id, [dana.id]);
 
-    const before = await reload(chapter.id);
-    // Dana is counted, not named: an unnamed member is never rendered as
-    // their email address.
-    expect(describeCochairs(before, await getUsersByIds(env.DB, cochairUserIds(before)))).toEqual({
-      named: [{ name: "Sam Patel", photo: null }],
-      others: 1,
+    // Not named, nor counted beside nobody: an unnamed member is never
+    // rendered as their email address.
+    expect(describeCochairs(await chairsOf(chapter.id))).toEqual({
+      named: [],
+      others: 0,
     });
 
     await setUserDisplayName(env.DB, dana.id, "Dana Ruiz");
 
-    const after = await reload(chapter.id);
-    expect(describeCochairs(after, await getUsersByIds(env.DB, cochairUserIds(after)))).toEqual({
-      named: [
-        { name: "Dana Ruiz", photo: null },
-        { name: "Sam Patel", photo: null },
-      ],
+    expect(describeCochairs(await chairsOf(chapter.id))).toEqual({
+      named: [{ name: "Dana Ruiz", photo: null }],
       others: 0,
     });
   });
@@ -185,11 +114,10 @@ describe("what the home page renders", () => {
     const chapter = await seedChapter(env.DB, { slug: "cc-no-email", displayName: "No email" });
     const dana = await seedUser(env.DB, "secret@example.com");
     await seedRole(env.DB, dana.id, chapter.id, "member");
-    await updateChapterDesign(env.DB, chapter.id, { cochairs: { 1: { kind: "member", userId: dana.id } } });
+    await seedChairs(env.DB, chapter.id, [dana.id]);
     await setUserDisplayName(env.DB, dana.id, "Dana Ruiz");
 
-    const row = await reload(chapter.id);
-    const rendered = describeCochairs(row, await getUsersByIds(env.DB, cochairUserIds(row)))
+    const rendered = describeCochairs(await chairsOf(chapter.id))
       .named.map(({ name }) => name)
       .join(" ");
 

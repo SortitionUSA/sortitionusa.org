@@ -55,7 +55,7 @@ refuses a raw date or time input anywhere else.
 
 ### A field asked only sometimes
 
-`<Reveal>` (`src/theme/components/Reveal.astro`) wraps a field that depends on
+`<Reveal>` (`packages/astro`'s `components/Reveal.astro`, shared with the global admin) wraps a field that depends on
 another answer — a repeat pattern under a repeating event, a custom address
 under a custom location — and names the control it follows and the values that
 make it relevant. Closed means disabled and `inert`, not merely invisible: a

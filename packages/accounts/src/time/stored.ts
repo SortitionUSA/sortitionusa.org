@@ -8,6 +8,11 @@ export function parseStoredUtc(stored: string): Date {
   return new Date(`${stored.replace(" ", "T")}Z`);
 }
 
+/** An instant as SQLite stores one, parseStoredUtc's inverse: for a timestamp that comes from elsewhere, such as an import's. */
+export function formatStoredUtc(date: Date): string {
+  return date.toISOString().slice(0, 19).replace("T", " ");
+}
+
 const DAY_FORMAT = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
 /**

@@ -18,14 +18,13 @@ import Table from "@sortitionusa/astro/components/Table.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import CloseIcon from "@sortitionusa/astro/icons/close.svg";
 import RemovePersonIcon from "@sortitionusa/astro/icons/remove-person.svg";
-import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { can, isChapterAdminRole } from "@sortitionusa/accounts/rbac/authorize";
 import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabilities";
 import { CHAPTER_POSITIONS, listChapterAdmins, listChapterMemberPage } from "@sortitionusa/accounts/db/roles";
 import { listPendingMembershipRequests } from "@sortitionusa/accounts/db/membership";
 import { listChapterPhotos } from "@sortitionusa/accounts/db/chapterPhotos";
 import { displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
 import { personOf } from "@sortitionusa/accounts/accounts/photos";
-import { COCHAIR_SLOTS, readCochair } from "@sortitionusa/accounts/chapters/cochairs";
 import { readChapterResources } from "@sortitionusa/accounts/chapters/resources";
 import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
@@ -80,8 +79,6 @@ const granted = Astro.getActionResult(actions.roles.grant);
 if (granted && !granted.error) return Astro.redirect("/members?saved=added");
 const positioned = Astro.getActionResult(actions.roles.setPositions);
 if (positioned && !positioned.error) return Astro.redirect(here({ saved: "role" }));
-const unnamed = Astro.getActionResult(actions.roles.removeNamedChair);
-if (unnamed && !unnamed.error) return Astro.redirect(here({ saved: "role" }));
 const decided = Astro.getActionResult(actions.roles.decideMembership);
 if (decided && !decided.error) return Astro.redirect(here({ saved: "approved" }));
 const removed = Astro.getActionResult(actions.roles.removeMember);
@@ -92,7 +89,7 @@ const unhung = Astro.getActionResult(actions.gallery.remove);
 if (unhung && !unhung.error) return Astro.redirect("/members?saved=image#gallery");
 
 const saved = SAVED[query.get("saved") ?? ""];
-const peopleError = [granted, positioned, unnamed, decided, removed].find((result) => result?.error)?.error;
+const peopleError = [granted, positioned, decided, removed].find((result) => result?.error)?.error;
 // Astro refuses a body over its limit before the action reads it, in its own words.
 const galleryError =
   uploaded?.error?.code === "CONTENT_TOO_LARGE"
@@ -107,11 +104,6 @@ const [listed, applicants, photos] = await Promise.all([
   listChapterPhotos(env.DB, chapter.id),
 ]);
 const resources = readChapterResources(chapter);
-// Chairs typed in by name before a chair had to be one of the chapter's people.
-const namedChairs = COCHAIR_SLOTS.flatMap((slot) => {
-  const cochair = readCochair(chapter, slot);
-  return cochair.kind === "text" ? [{ slot, name: cochair.name }] : [];
-});
 
 const nameOf = (member: { display_name: string; person_name: string | null; email: string | null }) =>
   displayNameOf(member) ?? member.email ?? UNNAMED_MEMBER_LABEL;
@@ -130,7 +122,8 @@ const removing = canRemove
 // Removing the chapter's last admin is allowed — a global admin may be doing it on purpose — but
 // it leaves nobody to run the chapter or be told of its new members, so the dialog says so.
 const lastAdmin =
-  (removing?.position === "admin" || removing?.position === "chair") &&
+  removing !== undefined &&
+  isChapterAdminRole(removing.position) &&
   (await listChapterAdmins(env.DB, chapter.id)).length === 1;
 const mayRemovePhoto = (photo: (typeof photos)[number]) =>
   managesGallery || (canUpload && photo.uploaded_by === user.id);
@@ -291,24 +284,6 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
       }
 
       {
-        canAssignChairs && namedChairs.length > 0 && (
-          <ul class="named-chairs">
-            {namedChairs.map(({ slot, name }) => (
-              <li>
-                <span>{name} is named as a chair, without an account here.</span>
-                <form method="POST" action={keeping(actions.roles.removeNamedChair.toString())}>
-                  <input type="hidden" name="slot" value={slot} />
-                  <Button type="submit" variant="link">
-                    Stop naming them<span class="visually-hidden">{`: ${name}`}</span>
-                  </Button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        )
-      }
-
-      {
         canGrant && (
           <Fragment>
             <Heading level={2}>Add someone</Heading>
@@ -448,18 +423,6 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
   /* A chapter left with no admin is the part of removing most worth stopping for. */
   .no-admin {
     color: var(--color-error-text);
-  }
-
-  .named-chairs {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .named-chairs li {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
   }
 
   .photo {

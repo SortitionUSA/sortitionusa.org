@@ -176,8 +176,8 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
 See [rbac.md](rbac.md#change-scoped-checks).
 
 `defineUserAction` is the one wrapper without a capability, used by
-`/account`'s actions (`account.updateProfile`, `account.updateTeams` and the
-rest). No permission describes "may edit your own name" — every signed-in user
+`/account`'s actions (`account.updateProfile`, `account.updateNotifications` and
+the rest). No permission describes "may edit your own name" — every signed-in user
 has it, on every host — so the guard is structural: the authenticated user
 arrives as a handler argument, and nothing in the input can name a different
 account.

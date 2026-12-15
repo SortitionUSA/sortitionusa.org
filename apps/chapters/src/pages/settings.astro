@@ -13,7 +13,7 @@ import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astro";
 import LevelBadge from "../theme/components/LevelBadge.astro";
-import Reveal from "../theme/components/Reveal.astro";
+import Reveal from "@sortitionusa/astro/components/Reveal.astro";
 import { can, hasChapterAdmin, requireCapability } from "@sortitionusa/accounts/rbac/authorize";
 import type { Capability } from "@sortitionusa/accounts/rbac/capabilities";
 import {
@@ -34,7 +34,8 @@ import {
   MAX_RESOURCES,
   readChapterResources,
 } from "@sortitionusa/accounts/chapters/resources";
-import { US_STATES } from "@sortitionusa/accounts/chapters/states";
+import { MAX_LOCALITY_LENGTH, US_STATES } from "@sortitionusa/accounts/chapters/states";
+import { slugLocationRule } from "@sortitionusa/accounts/chapters/reservedSlugs";
 import { chapterAddress } from "../lib/chapters/address";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
 import { FAVICON_EDGE, LOGO_EDGE, MAX_FAVICON_BYTES, MAX_LOGO_BYTES } from "../lib/r2/upload";
@@ -49,6 +50,7 @@ const chapter = locals.tenant.chapter;
 if (!hasChapterAdmin(locals.roles, chapter.id)) return requireCapability(locals, "chapter.design.view");
 
 const address = chapterAddress(locals.origins.chapter(chapter.slug));
+const locationRule = slugLocationRule(chapter.slug);
 const website = locals.origins.website();
 
 // Deleted, the chapter has no site to come back to.
@@ -223,7 +225,9 @@ const resources = [
                     { value: "local", label: "Local" },
                   ]}
                 />
-                <Fragment slot="hint">A state has one state chapter, and any number of local ones.</Fragment>
+                <Fragment slot="hint">
+                  A state has one state chapter, and any number of local ones. {locationRule}
+                </Fragment>
               </Field>
               <Field label="State" for="stateCode">
                 <Combobox
@@ -238,7 +242,12 @@ const resources = [
               </Field>
               <Reveal when="scope" equals={["local"]}>
                 <Field label="Locality" for="locality">
-                  <TextInput id="locality" name="locality" value={chapter.locality} maxlength={120} />
+                  <TextInput
+                    id="locality"
+                    name="locality"
+                    value={chapter.locality}
+                    maxlength={MAX_LOCALITY_LENGTH}
+                  />
                   <Fragment slot="hint">The city, county or region it covers.</Fragment>
                 </Field>
               </Reveal>
@@ -481,8 +490,8 @@ const resources = [
         {deleted?.error && <FormError>{deleted.error.message}</FormError>}
         <p>
           Its site stops working and it leaves the chapter map. Its people and pages are kept, and a global
-          admin can bring it back on the <Link href={`${website}/admin/chapters`}>Chapters page</Link>
-          of the global admin, under Deactivated chapters.
+          admin can bring it back on the <Link href={`${website}/admin/chapters`}>Chapters page</Link> of the
+          global admin, under Deactivated chapters.
         </p>
         <form method="POST" action={actions.chapter.remove}>
           <Field label={`Type ${address} to confirm`} for="address">

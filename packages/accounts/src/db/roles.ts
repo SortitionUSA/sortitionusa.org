@@ -1,8 +1,12 @@
 import { newId } from "../ids";
-import { getUserById, LINKED_PERSON } from "./users";
-import { isEmailBlocked } from "./revocations";
+import { getUserById, LINKED_PERSON, shortPublicName } from "./users";
+import { isEmailBlocked, standingBlockOn } from "./revocations";
 import { BlockedEmailError, emailBlockKey } from "../accounts/blocks";
+import { CHAPTER_ADMIN_ROLES } from "../rbac/authorize";
 import type { PersonColumns, Role, UserRoleRow, UserRow } from "./types";
+
+/** CHAPTER_ADMIN_ROLES as an SQL list, for `role IN ${ADMIN_ROLES}`. */
+const ADMIN_ROLES = `(${CHAPTER_ADMIN_ROLES.map((role) => `'${role}'`).join(", ")})`;
 
 export async function getUserRoles(db: D1Database, userId: string): Promise<UserRoleRow[]> {
   const { results } = await db
@@ -89,8 +93,9 @@ export async function listGlobalAdmins(db: D1Database): Promise<(UserRoleRow & P
  * Every other grant — any chapter role, or global admin — also makes its
  * holder a national member, a global `member` grant, in the same batch:
  * everyone who holds a role is a national member, always. grantStatements
- * below is the app's only SQL that writes user_roles, so there is no way to
- * grant a role that skips it. Revoking a role leaves the national grant:
+ * below is the app's only SQL that grants a role, with nationalGrantStatements,
+ * which grants national membership alone, in bulk, under the same block — so
+ * there is no way to grant a role that skips either. Revoking a role leaves the national grant:
  * leaving a chapter, or the global admins, isn't leaving Sortition USA.
  */
 export async function grantRole(
@@ -114,6 +119,7 @@ export async function grantRole(
   if (key && batch.grants(results).every((r) => r.meta.changes === 0) && (await isEmailBlocked(db, key))) {
     throw new BlockedEmailError();
   }
+  if (role === "chair" && chapterId) await chairPublicNameStatement(db, userId, chapterId).run();
   return { chapterGrant: batch.chapterGrant(results) };
 }
 
@@ -193,7 +199,7 @@ export function grantStatements(
       .prepare(
         `INSERT INTO user_roles (id, user_id, chapter_id, role, granted_by)
          SELECT ?, ?, ?, ?, ?
-         WHERE NOT EXISTS (SELECT 1 FROM membership_revocations WHERE email_key = ? AND lifted_at IS NULL)
+         WHERE NOT ${standingBlockOn("?")}
            AND (${onlyIf.sql})
          ON CONFLICT DO NOTHING`,
       )
@@ -201,6 +207,51 @@ export function grantStatements(
   const own = insert(grant.chapterId, grant.role);
   // grantBatch reads a chapter grant's result as the first of these.
   return grant.chapterId || grant.role !== "member" ? [own, insert(null, "member")] : [own];
+}
+
+/** A national grant to make in bulk: whose, with what id if it is new, and dated when, or now for null. */
+export interface NationalGrant {
+  email: string;
+  emailKey: string;
+  grantId: string;
+  since: string | null;
+}
+
+/**
+ * National membership for each account `grants` names by address, in two
+ * statements for one batch: the grant, made under the block as
+ * grantStatements makes one, and dated `since`; then the date of a grant
+ * already held moved back to `since` if that is earlier, as migration 0020
+ * dated chapter members by their first grant. Only ever earlier.
+ */
+export function nationalGrantStatements(
+  db: D1Database,
+  grants: readonly NationalGrant[],
+  grantedBy: string,
+): [grant: D1PreparedStatement, backdate: D1PreparedStatement] {
+  const json = JSON.stringify(grants);
+  const granted = `SELECT users.id AS user_id, json_extract(value, '$.grantId') AS grant_id,
+                          json_extract(value, '$.emailKey') AS block_key, json_extract(value, '$.since') AS since
+                   FROM json_each(?1) JOIN users ON users.email = json_extract(value, '$.email')`;
+  return [
+    db
+      .prepare(
+        `INSERT INTO user_roles (id, user_id, chapter_id, role, granted_by, created_at)
+         SELECT grant_id, user_id, NULL, 'member', ?2, COALESCE(since, datetime('now'))
+         FROM (${granted}) AS granted
+         WHERE NOT ${standingBlockOn("granted.block_key")}
+         ON CONFLICT DO NOTHING`,
+      )
+      .bind(json, grantedBy),
+    db
+      .prepare(
+        `UPDATE user_roles SET created_at = granted.since
+         FROM (${granted}) AS granted
+         WHERE user_roles.user_id = granted.user_id AND user_roles.chapter_id IS NULL
+           AND user_roles.role = 'member' AND granted.since < user_roles.created_at`,
+      )
+      .bind(json),
+  ];
 }
 
 export async function revokeRole(
@@ -294,14 +345,6 @@ function memberFilters(filters: MemberFilters): { sql: string; binds: string[] }
       `EXISTS (SELECT 1 FROM user_roles held
                WHERE held.user_id = users.id AND held.chapter_id IS NULL AND held.role = 'admin')`,
     );
-  } else if (filters.role === "chair") {
-    // Uncorrelated, so the chairs are found once rather than once per member.
-    const chaired = filters.chapterId ? "WHERE id = ?" : "";
-    clauses.push(
-      `users.id IN (SELECT cochair_1_user_id FROM chapters ${chaired}
-                    UNION SELECT cochair_2_user_id FROM chapters ${chaired})`,
-    );
-    if (filters.chapterId) binds.push(filters.chapterId, filters.chapterId);
   } else if (filters.role) {
     clauses.push(
       `EXISTS (SELECT 1 FROM user_roles held
@@ -314,12 +357,15 @@ function memberFilters(filters: MemberFilters): { sql: string; binds: string[] }
     clauses.push(`EXISTS (SELECT 1 FROM user_roles held WHERE held.user_id = users.id${inChapter})`);
     binds.push(filters.chapterId);
   }
+  // On a team is volunteering for it or holding one of its roles; an offer isn't either yet.
   if (filters.teamId) {
     clauses.push(
-      `EXISTS (SELECT 1 FROM user_teams volunteered
-               WHERE volunteered.user_id = users.id AND volunteered.team_id = ?)`,
+      `(EXISTS (SELECT 1 FROM user_teams volunteered
+                WHERE volunteered.user_id = users.id AND volunteered.team_id = ?)
+        OR EXISTS (SELECT 1 FROM user_team_roles held JOIN team_roles ON team_roles.id = held.role_id
+                   WHERE held.user_id = users.id AND team_roles.team_id = ? AND held.assigned_at IS NOT NULL))`,
     );
-    binds.push(filters.teamId);
+    binds.push(filters.teamId, filters.teamId);
   }
   return { sql: clauses.map((clause) => `AND ${clause}`).join(" "), binds };
 }
@@ -383,9 +429,9 @@ function pageOf<T>(rows: T[], size: number): { members: T[]; more: boolean } {
 
 /**
  * What someone is in a chapter: the one role shown and set on its members'
- * page. A chair is an admin holding one of its two co-chair slots, and each
- * role can do what the next can: every chair is an admin, every admin an
- * editor, every editor a member.
+ * page, and held in user_roles. A chair is an admin the chapter names as one
+ * of its chairs, and each role can do what the next can: every chair is
+ * an admin, every admin an editor, every editor a member.
  */
 export const CHAPTER_POSITIONS = ["chair", "admin", "editor", "member"] as const;
 export type ChapterPosition = (typeof CHAPTER_POSITIONS)[number];
@@ -405,8 +451,9 @@ export interface ChapterMember extends NationalMember {
   position: ChapterPosition;
 }
 
+/** Most chapters' people hold one role there, but a grant on top of a position adds a row. */
 const POSITION = `MIN(CASE
-  WHEN users.id IN (chapters.cochair_1_user_id, chapters.cochair_2_user_id) THEN 0
+  WHEN user_roles.role = 'chair' THEN 0
   WHEN user_roles.role = 'admin' THEN 1
   WHEN user_roles.role = 'editor' THEN 2
   ELSE 3 END)`;
@@ -437,7 +484,6 @@ export async function listChapterMemberPage(
               ${POSITION} AS position
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
-       JOIN chapters ON chapters.id = user_roles.chapter_id
        ${LINKED_PERSON}
        WHERE user_roles.chapter_id = ? ${opts.everyone ? "" : "AND users.show_on_about = 1"} ${search.sql}
        GROUP BY users.id
@@ -478,7 +524,6 @@ export async function getChapterPositions(
       `SELECT users.id AS user_id, ${POSITION} AS position
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
-       JOIN chapters ON chapters.id = user_roles.chapter_id
        WHERE user_roles.chapter_id = ? AND users.id IN (${userIds.map(() => "?").join(", ")})
        GROUP BY users.id`,
     )
@@ -487,30 +532,69 @@ export async function getChapterPositions(
   return new Map(results.map((row) => [row.user_id, CHAPTER_POSITIONS[row.position]!]));
 }
 
+/** Where someone stands in one chapter, for the global admin's people page. */
+export interface HeldPosition {
+  user_id: string;
+  chapter_id: string;
+  chapter_slug: string;
+  chapter_name: string;
+  position: ChapterPosition;
+}
+
+/**
+ * The roles each of `userIds` holds, as the global admin's people page lists them: their position
+ * in each chapter they're in, by chapter subdomain, and which of them are global admins.
+ */
+export async function listRolesOf(
+  db: D1Database,
+  userIds: readonly string[],
+): Promise<{ positions: HeldPosition[]; globalAdmins: Set<string> }> {
+  if (userIds.length === 0) return { positions: [], globalAdmins: new Set() };
+  const ids = userIds.map(() => "?").join(", ");
+  const [positions, admins] = await db.batch([
+    db
+      .prepare(
+        `SELECT users.id AS user_id, chapters.id AS chapter_id, chapters.slug AS chapter_slug,
+                chapters.display_name AS chapter_name, ${POSITION} AS position
+         FROM user_roles
+         JOIN users ON users.id = user_roles.user_id
+         JOIN chapters ON chapters.id = user_roles.chapter_id
+         WHERE users.id IN (${ids})
+         GROUP BY users.id, chapters.id
+         ORDER BY chapters.slug`,
+      )
+      .bind(...userIds),
+    db
+      .prepare(
+        `SELECT user_id FROM user_roles
+         WHERE chapter_id IS NULL AND role = 'admin' AND user_id IN (${ids})`,
+      )
+      .bind(...userIds),
+  ]);
+  return {
+    positions: (positions!.results as (Omit<HeldPosition, "position"> & { position: number })[]).map(
+      (row) => ({ ...row, position: CHAPTER_POSITIONS[row.position]! }),
+    ),
+    globalAdmins: new Set((admins!.results as { user_id: string }[]).map((row) => row.user_id)),
+  };
+}
+
 /**
  * The batch that makes one of a chapter's people `position`, and nothing else
- * there: the role it stands for, in place of any others they hold, and a
- * co-chair slot taken or given up. Led by a read of their roles before it,
- * and one of whether it may happen at all, which every write repeats as its
- * own condition, so none can land without the others: they must hold a role
- * here already, and a new chair needs a free slot.
+ * there: the role it is, in place of any others they hold. Led by a read of
+ * their roles before it, and one of whether it may happen at all — they must
+ * hold a role here already — which every write repeats as its own condition,
+ * so none can land without the others.
  */
 export function setPositionStatements(
   db: D1Database,
   change: { userId: string; chapterId: string; position: ChapterPosition; grantedBy: string },
   blockKey: string | null,
 ): D1PreparedStatement[] {
-  const { userId, chapterId, position, grantedBy } = change;
-  const role: Role = position === "chair" ? "admin" : position;
-  const free = (slot: 1 | 2) => `(cochair_${slot}_user_id IS NULL AND trim(cochair_${slot}_name) = '')`;
+  const { userId, chapterId, position: role, grantedBy } = change;
   const allowed = {
-    sql: `EXISTS (SELECT 1 FROM user_roles WHERE user_id = ? AND chapter_id = ?)${
-      position === "chair"
-        ? ` AND EXISTS (SELECT 1 FROM chapters WHERE id = ? AND (
-              ? IN (cochair_1_user_id, cochair_2_user_id) OR ${free(1)} OR ${free(2)}))`
-        : ""
-    }`,
-    binds: position === "chair" ? [userId, chapterId, chapterId, userId] : [userId, chapterId],
+    sql: "EXISTS (SELECT 1 FROM user_roles WHERE user_id = ? AND chapter_id = ?)",
+    binds: [userId, chapterId],
   };
   return [
     db.prepare("SELECT * FROM user_roles WHERE user_id = ?").bind(userId),
@@ -522,33 +606,48 @@ export function setPositionStatements(
         `DELETE FROM user_roles WHERE user_id = ? AND chapter_id = ? AND role <> ? AND (${allowed.sql})`,
       )
       .bind(userId, chapterId, role, ...allowed.binds),
-    position === "chair"
-      ? db
-          .prepare(
-            `UPDATE chapters SET
-               cochair_1_user_id = CASE WHEN ${free(1)} THEN ?1 ELSE cochair_1_user_id END,
-               cochair_2_user_id = CASE WHEN NOT ${free(1)} AND ${free(2)} THEN ?1 ELSE cochair_2_user_id END
-             WHERE id = ?2
-               AND ?1 NOT IN (COALESCE(cochair_1_user_id, ''), COALESCE(cochair_2_user_id, ''))
-               AND EXISTS (SELECT 1 FROM user_roles WHERE user_id = ?1 AND chapter_id = ?2)`,
-          )
-          .bind(userId, chapterId)
-      : leaveChairStatement(db, userId, chapterId),
+    ...(role === "chair" ? [chairPublicNameStatement(db, userId, chapterId)] : []),
   ];
 }
 
-/** Empties either co-chair slot linked to someone. A slot left empty shows no one. */
-function leaveChairStatement(db: D1Database, userId: string, chapterId: string): D1PreparedStatement {
+/**
+ * A chair is named on the chapter's pages, so becoming one gives someone with
+ * no public name (displayNameOf: neither their own nor a leadership page's) one
+ * from the names on their account: "Dana R.", their first name and the first
+ * letter of their last. Only once the role is theirs, and never over a name
+ * they chose, which /account lets them change.
+ */
+function chairPublicNameStatement(db: D1Database, userId: string, chapterId: string): D1PreparedStatement {
   return db
     .prepare(
-      `UPDATE chapters
-       SET cochair_1_user_id = NULLIF(cochair_1_user_id, ?1), cochair_2_user_id = NULLIF(cochair_2_user_id, ?1)
-       WHERE id = ?2 AND ?1 IN (cochair_1_user_id, cochair_2_user_id)`,
+      `UPDATE users SET display_name = ${shortPublicName("first_name", "last_name")}
+       WHERE id = ?1 AND trim(display_name) = '' AND trim(first_name) <> ''
+         AND NOT EXISTS (SELECT 1 FROM people WHERE people.user_id = ?1)
+         AND EXISTS (SELECT 1 FROM user_roles WHERE user_id = ?1 AND chapter_id = ?2 AND role = 'chair')`,
     )
     .bind(userId, chapterId);
 }
 
-/** A chapter's admins: everyone holding its `admin` role. */
+/**
+ * A chapter's chairs, in the order they became chairs, each with their public
+ * name's parts: shown on its pages by ../chapters/cochairs.ts.
+ */
+export async function listChapterChairs(db: D1Database, chapterId: string): Promise<UserRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT users.*, people.name AS person_name
+       FROM user_roles
+       JOIN users ON users.id = user_roles.user_id
+       ${LINKED_PERSON}
+       WHERE user_roles.chapter_id = ? AND user_roles.role = 'chair'
+       ORDER BY user_roles.created_at, user_roles.rowid`,
+    )
+    .bind(chapterId)
+    .all<UserRow>();
+  return results;
+}
+
+/** A chapter's admins: everyone holding its `admin` role, or `chair`, which is one. */
 export async function listChapterAdmins(
   db: D1Database,
   chapterId: string,
@@ -557,7 +656,7 @@ export async function listChapterAdmins(
     .prepare(
       `SELECT users.id, users.email
        FROM user_roles JOIN users ON users.id = user_roles.user_id
-       WHERE user_roles.chapter_id = ? AND user_roles.role = 'admin'`,
+       WHERE user_roles.chapter_id = ? AND user_roles.role IN ${ADMIN_ROLES}`,
     )
     .bind(chapterId)
     .all<Pick<UserRow, "id" | "email">>();
@@ -578,7 +677,7 @@ export async function listChapterNoticeRecipients(
     .prepare(
       `SELECT users.id, users.email, MIN(user_roles.chapter_id IS NULL) AS global
        FROM user_roles JOIN users ON users.id = user_roles.user_id
-       WHERE (user_roles.chapter_id = ? OR user_roles.chapter_id IS NULL) AND user_roles.role = 'admin'
+       WHERE (user_roles.chapter_id = ? OR user_roles.chapter_id IS NULL) AND user_roles.role IN ${ADMIN_ROLES}
          AND users.notify_chapter_changes = 1
        GROUP BY users.id`,
     )
@@ -587,20 +686,13 @@ export async function listChapterNoticeRecipients(
   return results;
 }
 
-/**
- * Takes someone out of a chapter: every role they hold in it, and either
- * co-chair slot linked to their account, so its pages stop naming as co-chair
- * someone who is no longer one of its people.
- */
-export function removeFromChapterStatements(
+/** Takes someone out of a chapter: every role they hold in it, a chair's included. */
+export function removeFromChapterStatement(
   db: D1Database,
   userId: string,
   chapterId: string,
-): D1PreparedStatement[] {
-  return [
-    db.prepare("DELETE FROM user_roles WHERE user_id = ? AND chapter_id = ?").bind(userId, chapterId),
-    leaveChairStatement(db, userId, chapterId),
-  ];
+): D1PreparedStatement {
+  return db.prepare("DELETE FROM user_roles WHERE user_id = ? AND chapter_id = ?").bind(userId, chapterId);
 }
 
 export interface ChapterGrantHeld {
@@ -615,9 +707,9 @@ export async function listChapterGrantsHeld(db: D1Database, userId: string): Pro
   const { results } = await db
     .prepare(
       `SELECT chapters.display_name AS chapter_name, user_roles.role AS role,
-              (user_roles.role = 'admin' AND (
-                SELECT COUNT(*) FROM user_roles AS admins
-                WHERE admins.chapter_id = user_roles.chapter_id AND admins.role = 'admin'
+              (user_roles.role IN ${ADMIN_ROLES} AND (
+                SELECT COUNT(DISTINCT admins.user_id) FROM user_roles AS admins
+                WHERE admins.chapter_id = user_roles.chapter_id AND admins.role IN ${ADMIN_ROLES}
               ) = 1) AS sole_admin
        FROM user_roles
        JOIN chapters ON chapters.id = user_roles.chapter_id

@@ -1,8 +1,7 @@
 import { newId } from "../ids";
-import type { ChapterCochair, CochairSlot } from "../chapters/cochairs";
-import { COCHAIR_SLOTS } from "../chapters/cochairs";
 import { serializeChapterLinks, type ChapterLink } from "../chapters/links";
 import { serializeChapterResources, type ChapterResource } from "../chapters/resources";
+import { stateName } from "../chapters/states";
 import type { ChapterRow, ChapterVisibility } from "./types";
 
 export async function getChapterBySlug(db: D1Database, slug: string): Promise<ChapterRow | null> {
@@ -60,9 +59,25 @@ export async function getStateChapter(db: D1Database, stateCode: string): Promis
   return row ?? null;
 }
 
+/**
+ * Why `stateCode`'s state chapter can't be another one, or null if it can: a
+ * state has one. `exceptId` is the chapter asking, which may already be it.
+ */
+export async function stateChapterTaken(
+  db: D1Database,
+  stateCode: string,
+  exceptId?: string,
+): Promise<string | null> {
+  const holder = await getStateChapter(db, stateCode);
+  if (!holder || holder.id === exceptId) return null;
+  return `${holder.display_name} is already the state chapter for ${stateName(stateCode) ?? stateCode}.`;
+}
+
 export interface CreateChapterInput {
   slug: string;
   displayName: string;
+  /** Where it is, written with the row so no chapter exists unplaced. */
+  location?: { scope: ChapterRow["scope"]; stateCode: string; locality: string; timezone?: string };
 }
 
 export async function createChapter(db: D1Database, input: CreateChapterInput): Promise<ChapterRow> {
@@ -70,12 +85,19 @@ export async function createChapter(db: D1Database, input: CreateChapterInput): 
   // Accepting members from the start, against the column's 0 default: every
   // chapter takes members, and the admin page no longer has a control that
   // could open one up later.
+  const columns: Record<string, string> = { id, slug: input.slug, display_name: input.displayName };
+  if (input.location) {
+    const { scope, stateCode, locality, timezone } = input.location;
+    Object.assign(columns, { scope, state_code: stateCode, locality });
+    if (timezone) columns.timezone = timezone;
+  }
+  const names = Object.keys(columns);
   await db
     .prepare(
-      `INSERT INTO chapters (id, slug, display_name, accepting_members)
-       VALUES (?, ?, ?, 1)`,
+      `INSERT INTO chapters (${names.join(", ")}, accepting_members)
+       VALUES (${names.map(() => "?").join(", ")}, 1)`,
     )
-    .bind(id, input.slug, input.displayName)
+    .bind(...Object.values(columns))
     .run();
   const chapter = await getChapterById(db, id);
   if (!chapter) throw new Error("failed to create chapter");
@@ -138,14 +160,6 @@ export interface ChapterDesignUpdate {
   level?: string;
   /** See ChapterRow.google_calendar_id. `null` clears it. */
   googleCalendarId?: string | null;
-  /**
-   * Co-chair slots, keyed by slot number. A slot is written whole: its member
-   * id and its plain-text name always move together, so switching a slot from
-   * one form to the other can't strand the half being abandoned. The caller
-   * is responsible for having checked that a `member` slot names someone who
-   * actually holds a role in this chapter — see db/roles.ts' setPositionStatements.
-   */
-  cochairs?: Partial<Record<CochairSlot, ChapterCochair>>;
   /** The whole list, replacing what is stored. See ../chapters/links.ts. */
   links?: ChapterLink[];
 }
@@ -230,19 +244,6 @@ export async function updateChapterDesign(
     fields.push("links = ?");
     values.push(serializeChapterLinks(update.links));
   }
-  for (const slot of COCHAIR_SLOTS) {
-    const cochair = update.cochairs?.[slot];
-    if (cochair === undefined) continue;
-    // Both columns, every time. The CHECK constraint rejects a row with both
-    // halves populated, so a partial write here would fail the save outright
-    // rather than quietly leaving a stale co-chair on the home page.
-    fields.push(`cochair_${slot}_user_id = ?`, `cochair_${slot}_name = ?`);
-    values.push(
-      cochair.kind === "member" ? cochair.userId : null,
-      cochair.kind === "text" ? cochair.name : "",
-    );
-  }
-
   if (fields.length === 0) return;
 
   fields.push("updated_at = datetime('now')");

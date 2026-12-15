@@ -75,32 +75,25 @@ export interface ChapterRow {
   accepting_members: number;
   favicon_key: string | null;
   member_count: number;
-  cochair_1_user_id: string | null;
-  cochair_1_name: string;
-  cochair_1_member: string | null;
-  cochair_1_person: string | null;
-  cochair_1_photo: string | null;
-  cochair_2_user_id: string | null;
-  cochair_2_name: string;
-  cochair_2_member: string | null;
-  cochair_2_person: string | null;
-  cochair_2_photo: string | null;
+  /** JSON list of its chairs, `{ name, photo }`, in the order they became chairs. */
+  chairs: string;
 }
 
-// A member co-chair is shown by the name they set on their account, or else the name of the
-// person their account is linked to (people.user_id), and never by their email, so the query
-// reads no email; one with neither name isn't listed.
+// A chapter's chairs are those holding its `chair` role. One is shown by the name they set on
+// their account, or else the name of the person their account is linked to (people.user_id), and
+// never by their email, so the query reads no email; one with neither name isn't listed.
 const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.links, c.accepting_members, c.favicon_key,
   (SELECT COUNT(DISTINCT r.user_id) FROM user_roles r WHERE r.chapter_id = c.id) AS member_count,
-  c.cochair_1_user_id, c.cochair_1_name, u1.display_name AS cochair_1_member,
-  p1.name AS cochair_1_person, u1.photo_key AS cochair_1_photo,
-  c.cochair_2_user_id, c.cochair_2_name, u2.display_name AS cochair_2_member,
-  p2.name AS cochair_2_person, u2.photo_key AS cochair_2_photo
+  (SELECT json_group_array(json_object('name', chair.name, 'photo', chair.photo))
+   FROM (SELECT COALESCE(NULLIF(trim(u.display_name), ''), NULLIF(trim(p.name), '')) AS name,
+                u.photo_key AS photo
+         FROM user_roles r
+         JOIN users u ON u.id = r.user_id
+         LEFT JOIN people p ON p.user_id = u.id
+         WHERE r.chapter_id = c.id AND r.role = 'chair'
+         ORDER BY r.created_at, r.rowid) AS chair
+   WHERE chair.name IS NOT NULL) AS chairs
 FROM chapters c
-LEFT JOIN users u1 ON u1.id = c.cochair_1_user_id
-LEFT JOIN users u2 ON u2.id = c.cochair_2_user_id
-LEFT JOIN people p1 ON p1.user_id = c.cochair_1_user_id
-LEFT JOIN people p2 ON p2.user_id = c.cochair_2_user_id
 WHERE c.status = 'active'
 ORDER BY c.scope = 'local', c.locality, c.display_name`;
 
@@ -141,14 +134,9 @@ export function nationalLogoutUrl(): string {
   return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/api/auth/logout`;
 }
 
-function cochair(row: ChapterRow, slot: 1 | 2): Chapter["cochairs"][number] | null {
-  const userId = row[`cochair_${slot}_user_id`];
-  const photo = row[`cochair_${slot}_photo`];
-  const name = userId
-    ? row[`cochair_${slot}_member`]?.trim() || row[`cochair_${slot}_person`]?.trim()
-    : row[`cochair_${slot}_name`].trim();
-  if (!name) return null;
-  return { name, photo: userId ? accountPhotoUrl(photo) : null };
+function cochairs(json: string): Chapter["cochairs"] {
+  const chairs = JSON.parse(json) as { name: string; photo: string | null }[];
+  return chairs.map(({ name, photo }) => ({ name, photo: accountPhotoUrl(photo) }));
 }
 
 // Only links a chapter has marked public, and only https ones: anything unclear stays private,
@@ -181,7 +169,7 @@ export function chapterFromRow(row: ChapterRow): Chapter {
     locality: row.locality.trim(),
     level: LEVEL_NAMES[row.chapter_level] ?? "Not assessed",
     membersOnly,
-    cochairs: membersOnly ? [] : [cochair(row, 1), cochair(row, 2)].filter((person) => person !== null),
+    cochairs: membersOnly ? [] : cochairs(row.chairs),
     links: membersOnly ? [] : publicLinks(row.links),
     site: chapterSite(row.slug),
     join: row.accepting_members === 1 ? `${chapterSite(row.slug)}/signup` : null,

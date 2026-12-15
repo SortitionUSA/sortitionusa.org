@@ -10,13 +10,14 @@ Capabilities are narrow: one names one action, not one job. A request that does
 several separable things is checked for all of them, which is why the check
 helpers take a single capability or a list — a list means _and_, never _or_.
 
-Three chapter roles, mapped to capabilities in
+Four chapter roles, mapped to capabilities in
 `packages/accounts/src/rbac/capabilities.ts`. Each row is composed from named
 groups — one area of a chapter's business each — so a capability added to an
 area reaches every role that holds it.
 
 | Role     | Chapter-scoped capabilities                                                                                                                                                                                                                                                                                                                                                                                                      |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chair`  | everything `admin` holds: a chair is an admin the chapter names as one of its co-chairs                                                                                                                                                                                                                                                                                                                                          |
 | `admin`  | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.name.edit`                                                                                                                                                                                      |
 | `editor` | `chapter.design.view`, `chapter.members.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, `chapter.wiki.edit`, and `member`'s |
 | `member` | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload` — and membership itself, which is what members-only visibility checks                                                                                                                                                                                                                                                                              |
@@ -26,7 +27,7 @@ Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.import`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
 `global.members.view`, `global.members.emails.view`, `global.members.revoke`,
-`global.members.unblock`, `global.teams.describe`, `global.wiki.edit`,
+`global.members.unblock`, `global.members.import`, `global.teams.edit`, `global.teams.roles.assign`, `global.wiki.edit`,
 `global.wiki.administer` — **and every chapter capability**, written out in
 `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant is
 scoped to no chapter, which is what makes it global: `can` answers a
@@ -102,14 +103,14 @@ when it does it:
   `member`, so that branch additionally requires `chapter.roles.grant`; denying
   does not.
 - `roles.setPositions` — the Members page's roles, saved together. Someone is
-  one thing in a chapter: a member, an editor, an admin or a chair (an admin in
-  one of the chapter's two co-chair slots). Each change gives one role and
+  one thing in a chapter: a member, an editor, an admin or a chair, each a role
+  in `user_roles`. Each change gives one role and
   takes another, so it needs `chapter.roles.grant` and `chapter.roles.revoke`,
   and `chapter.cochairs.assign` when either side is a chair. Only rows whose
   role changed are written, each in one batch (`setPositionStatements`), and an
   admin who isn't a global one can't stop being an admin themselves.
 - `roles.removeMember` (`chapter.roles.revoke`) takes every role they hold in
-  the chapter and any co-chair slot linked to them; their national membership
+  the chapter, a chair's included; their national membership
   stays, and an admin can't remove themselves. Removing the chapter's last
   admin is allowed, with the dialog saying so.
 
@@ -164,8 +165,10 @@ true).
 
 A **national member** is a global `member` grant: someone who belongs to
 Sortition USA, through a chapter or not. Everyone who holds a role is one —
-`grantStatements`, the only SQL that grants a role, adds the national grant in
-the same batch as any chapter role or global admin. Revoking a role leaves it:
+`grantStatements`, the SQL that grants a role, adds the national grant in
+the same batch as any chapter role or global admin. The one other is the
+contact import's, below, which grants only national membership, under the
+same block. Revoking a role leaves it:
 leaving a chapter, or the global admins, isn't leaving Sortition USA. It holds
 `global.wiki.edit` and nothing else — no chapter capability, since a global
 grant answers chapter questions for every chapter; a national member is in no
@@ -177,6 +180,18 @@ and by address only for a reader holding `global.members.emails.view`, since
 matching on an address they can't see would disclose it. The page is gated on
 `global.members.view`, and the address column and the revoke and unblock
 controls on their own capabilities.
+
+Importing (`global.members.import`, on the same page) makes every contact in
+Squarespace's export a national member: an account for each address without
+one, with the contact's names but no public name (unnamed to other members
+until they set one on `/account`, or become a chair), and the national grant dated by the contact's earliest date. It
+is previewed before it writes, sends no email, skips a revoked address, and
+only ever adds (`packages/accounts/src/accounts/contactImport.ts`): an account
+the address already has gains only a first or last name it lacks, and never a
+public name, which its owner may have cleared. Its accounts are keyed by
+address, as the chapter import's chairs are, so the two run in either order:
+a chair the chapter import made gets their contact's names and date, and a
+contact imported first is made chair by the chapter import.
 
 Revoking (`global.members.revoke`, `packages/accounts/src/accounts/revoke.ts`)
 is also a block, recorded in `membership_revocations`: while it stands, its

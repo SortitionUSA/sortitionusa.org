@@ -47,14 +47,20 @@ export type Capability =
   // and lifting that block are each named apart for the reason the
   // chapter roster's are: an address is the one piece of identity a member
   // never chose to publish, and taking someone out is not letting them back.
+  // Importing makes members in bulk, from the mailing list's export: an
+  // account and a membership for every address on it, which no other write
+  // does for more than one person at a time.
   | "global.members.view"
   | "global.members.emails.view"
   | "global.members.revoke"
   | "global.members.unblock"
+  | "global.members.import"
   // -- National volunteer teams ----------------------------------------------
-  // Writing what each team is for, as members see it when offering to help on
-  // /account. Which teams there are is the schema's (migration 0032), not this.
-  | "global.teams.describe"
+  // Which teams there are, what each is called and is for, and the roles each
+  // has, is one capability; who holds those roles is another, as a chapter's
+  // pages and its people are.
+  | "global.teams.edit"
+  | "global.teams.roles.assign"
   // -- The wiki (apps/wiki) ---------------------------------------------------
   // Asked when the wiki logs someone in through chapters (../oidc), and
   // carried to it as the groups that person gets there. Editing the wiki's
@@ -267,8 +273,12 @@ const ALL_CHAPTER_CAPABILITIES = [
 // NoUngrantedCapability below read back what has actually been granted. The
 // exports are widened again, because a list of specific literals won't accept
 // `.includes(capability)` for an arbitrary Capability.
+const CHAPTER_ADMINISTRATION = [...ALL_CHAPTER_CAPABILITIES, ...BELONGING] as const;
+
 const CHAPTER_ROLES = {
-  admin: [...ALL_CHAPTER_CAPABILITIES, ...BELONGING],
+  // A chair is an admin the chapter names as one; the name is all it adds.
+  chair: CHAPTER_ADMINISTRATION,
+  admin: CHAPTER_ADMINISTRATION,
   editor: [
     ...PUBLIC_PAGE_EDITING,
     ...CHAPTER_SETTINGS,
@@ -300,8 +310,8 @@ const AUTHORITY_GRANTING = [
 ] as const satisfies readonly Capability[];
 
 /**
- * The national member list, ending a membership on it, and lifting the block
- * that leaves. Revoking takes someone out of every chapter too, since every
+ * The national member list, ending a membership on it, lifting the block
+ * that leaves, and importing members from the mailing list. Revoking takes someone out of every chapter too, since every
  * chapter member is a national member — so it is a global capability, held
  * where every chapter's roles are.
  */
@@ -309,10 +319,14 @@ const MEMBER_ADMINISTRATION = [
   "global.members.view",
   "global.members.revoke",
   "global.members.unblock",
+  "global.members.import",
 ] as const satisfies readonly Capability[];
 
-/** What each volunteer team says it is for, on /account. */
-const TEAM_DESCRIPTIONS = ["global.teams.describe"] as const satisfies readonly Capability[];
+/** The volunteer teams, their roles, and who holds them. */
+const TEAM_ADMINISTRATION = [
+  "global.teams.edit",
+  "global.teams.roles.assign",
+] as const satisfies readonly Capability[];
 
 /** Reading national members' addresses; see ADDRESS_DISCLOSURE for why it stands apart. */
 const MEMBER_ADDRESS_DISCLOSURE = ["global.members.emails.view"] as const satisfies readonly Capability[];
@@ -350,7 +364,7 @@ const GLOBAL_ROLES = {
     ...AUTHORITY_GRANTING,
     ...MEMBER_ADMINISTRATION,
     ...MEMBER_ADDRESS_DISCLOSURE,
-    ...TEAM_DESCRIPTIONS,
+    ...TEAM_ADMINISTRATION,
     ...WIKI_EDITING,
     ...WIKI_ADMINISTRATION,
     ...ALL_CHAPTER_CAPABILITIES,

@@ -6,7 +6,7 @@
 # build reads people from the migrated database, and carry the
 # `deploy-<environment>` concurrency group at workflow level.
 #
-# Callers: deploy-staging.yml, deploy-production.yml, and
+# Callers: deploy-staging.yml, deploy-production.yml, reset-staging.yml, and
 # bootstrap-environment.yml with `create_only`, which deploys only a Worker
 # that doesn't exist yet — that is what creates `website-preview`, the Worker
 # every pull request's `versions upload` needs to exist — and leaves an

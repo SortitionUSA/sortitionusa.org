@@ -1,7 +1,5 @@
 ---
 import Base from "../layouts/Base.astro";
-import MissionIcon from "../components/MissionIcon.astro";
-import VisionIcon from "../components/VisionIcon.astro";
 import TogaDot from "../assets/dots/toga.svg";
 import PyramidDot from "../assets/dots/pyramid.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
@@ -19,22 +17,16 @@ import { dotColor } from "@sortitionusa/astro/components/portrait";
 <Base title="Organization | Sortition USA" bands>
   <Band>
     <div class="lotty-aside"><PyramidDot /></div>
-    <Heading level={1}>Organization</Heading>
+    <Heading level={1} class="visually-hidden">Organization</Heading>
 
     <ul class="purpose">
       <li>
-        <VisionIcon />
-        <div>
-          <Heading level={2}>Vision</Heading>
-          <p>A democracy led by people from all walks of life who are selected by lot</p>
-        </div>
+        <Heading level={2}>Vision</Heading>
+        <p>A democracy led by people from all walks of life who are selected by lot</p>
       </li>
       <li>
-        <MissionIcon />
-        <div>
-          <Heading level={2}>Mission</Heading>
-          <p>To engage, inform, and support people who share our vision of a better democracy.</p>
-        </div>
+        <Heading level={2}>Mission</Heading>
+        <p>To engage, inform, and support people who share our vision of a better democracy.</p>
       </li>
     </ul>
   </Band>

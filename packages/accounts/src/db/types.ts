@@ -1,4 +1,6 @@
 import type { WEBSITE_SITE } from "../auth/sso";
+import type { Visibility } from "../accounts/visibility";
+
 export type ChapterVisibility = "public" | "members_only";
 export type ChapterStatus = "active" | "removed";
 
@@ -72,9 +74,10 @@ export interface UserRow {
   id: string;
   email: string;
   /**
-   * Set by the person themselves on /account; empty until they do. It is the
-   * only identity we may show publicly — email addresses are never rendered
-   * to visitors. See ../chapters/cochairs.ts.
+   * Their handle: set by the person themselves on /account; empty until they
+   * do. It is the only name we may show others, to whoever
+   * `handle_visibility` says — email addresses are never rendered to
+   * visitors.
    */
   display_name: string;
   /**
@@ -88,8 +91,14 @@ export interface UserRow {
   squarespace_contact_id: string | null;
   /** Their photo's key in the people-media bucket, or null for none — see ../accounts/photos.ts. */
   photo_key: string | null;
-  /** Whether their chapter's list of members names them to other members, rather than counting them; 1 until they say otherwise on /account (migration 0026). */
+  /** Nothing reads it: the three below replaced it (migration 0042). */
   show_on_about: 0 | 1;
+  /** Who may see each, as they choose on /account — see ../accounts/visibility.ts (migration 0042). */
+  photo_visibility: Visibility;
+  handle_visibility: Visibility;
+  bio_visibility: Visibility;
+  /** Whether they chose to be on the leadership page — see ./leadership.ts (migration 0042). */
+  show_on_leadership: 0 | 1;
   /** Whether they're emailed of changes to the people of chapters they administer; 1 until they say otherwise on /account (migration 0030). */
   notify_chapter_changes: 0 | 1;
   /** A short bio they write on /account, plain text; empty until they do (migration 0032). */
@@ -107,9 +116,6 @@ export interface UserRow {
   person_name: string | null;
 }
 
-/** What a listing joins in from `users` to show a person: their address (for those who may see it), names and photo. */
-export type PersonColumns = Pick<UserRow, "email" | "display_name" | "person_name" | "photo_key">;
-
 /**
  * What a listing may disclose of a person beyond their public names, each
  * null for a reader not entitled to it: the address (`*.emails.view`) and the
@@ -122,8 +128,8 @@ export interface DisclosedColumns {
   last_name: string | null;
 }
 
-/** A listing's person, as PersonColumns, with only what the reader may see of DisclosedColumns. */
-export type DisclosedPerson = Omit<PersonColumns, "email"> & DisclosedColumns;
+/** A listing's person, their names and photo, with only what the reader may see of DisclosedColumns. */
+export type DisclosedPerson = Pick<UserRow, "display_name" | "person_name" | "photo_key"> & DisclosedColumns;
 
 export interface SessionRow {
   id: string;
@@ -249,6 +255,12 @@ export interface SsoHandoffTokenRow {
   created_at: string;
   /** sha256(nonce cookie) — binds the token to the browser that minted it. */
   browser_nonce: string | null;
+}
+
+/** An office of the organization (migration 0042), which names its holder and grants nothing. */
+export interface TitleRow {
+  id: string;
+  name: string;
 }
 
 /** A national volunteer team (migration 0032), the global admin's to add, name and describe. */

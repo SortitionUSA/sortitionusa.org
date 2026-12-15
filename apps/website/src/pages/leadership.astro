@@ -1,14 +1,27 @@
 ---
+import { env } from "cloudflare:workers";
 import Base from "../layouts/Base.astro";
 import CaptainDot from "../assets/dots/captain.svg";
 import Person from "../components/Person.astro";
-import { getPeople } from "../lib/people";
+import { listLeadership } from "@sortitionusa/accounts/db/leadership";
+import { accountPhotoUrl } from "../lib/peopleMedia";
+import { paragraphsOf } from "../lib/paragraphs";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-const { staff } = await getPeople();
+
+// On request, so a title given or a bio saved shows at once.
+export const prerender = false;
+
+const leaders = (await listLeadership(env.DB)).map((leader) => ({
+  name: leader.name,
+  roles: leader.leads,
+  photo: accountPhotoUrl(leader.photo_key),
+  crop: null,
+  bio: paragraphsOf(leader.bio),
+}));
 ---
 
 <Base title="Leadership | Sortition USA">
   <div class="lotty-aside"><CaptainDot /></div>
   <Heading level={1}>Leadership</Heading>
-  {staff.map((person, index) => <Person person={person} index={index} />)}
+  {leaders.map((person, index) => <Person person={person} index={index} />)}
 </Base>

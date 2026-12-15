@@ -43,7 +43,7 @@ export function isUserPhotoKey(key: string): boolean {
   return PHOTO_KEY.test(key) && !key.includes("..");
 }
 
-/** A fresh key for an upload. The extension comes from the bytes (lib/r2/imageType.ts), never the filename. */
+/** A fresh key for an upload. The extension comes from the bytes (./imageType.ts), never the filename. */
 export function uploadedPhotoKey(extension: string): string {
   return `${UPLOADED_PREFIX}${crypto.randomUUID()}.${extension}`;
 }
@@ -53,9 +53,12 @@ export function ownsPhotoObject(key: string): boolean {
   return key.startsWith(UPLOADED_PREFIX) && isUserPhotoKey(key);
 }
 
-/** What <Person> draws for an account: its public name and photo, never its address. */
-export function personOf(user: PublicNames & { photo_key: string | null }) {
-  return { name: displayNameOf(user), photo: photoUrlOf(user) };
+/**
+ * What <Person> draws for an account: its handle and photo, never its address, and a Lotty Dot
+ * in place of a photo the reader may not see (./visibility.ts).
+ */
+export function personOf(user: PublicNames & { photo_key: string | null; photo_hidden?: 0 | 1 }) {
+  return { name: displayNameOf(user), photo: photoUrlOf(user), silhouette: user.photo_hidden === 1 };
 }
 
 /** Where a page loads the photo from, or null for an account with none. */

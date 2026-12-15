@@ -1,5 +1,5 @@
 /**
- * Shrinks the photo chosen on /account before it is sent, so an avatar on
+ * Shrinks the photo chosen in a form, such as /account's, before it is sent, so an avatar on
  * every page that names someone isn't a phone camera's whole picture. Within
  * `data-photo-edge` pixels on its longer side and `data-max-bytes`, a file is
  * sent as chosen; otherwise it is redrawn to fit and replaces the chosen file

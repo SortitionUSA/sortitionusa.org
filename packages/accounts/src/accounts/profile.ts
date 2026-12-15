@@ -21,8 +21,8 @@ export interface PublicNames {
  *
  * Returns null rather than falling back to the email: the whole point of
  * storing a separate name is that the address stays out of anything a
- * visitor can see. Callers decide what absence means — the home page skips
- * the co-chair, the members' page says they have none.
+ * visitor can see. Callers decide what absence means — the home page falls
+ * on to a Lotty Dot, the members' page says they have none.
  */
 export function displayNameOf(user: PublicNames | undefined): string | null {
   const name = user?.display_name.trim() || user?.person_name?.trim();
@@ -149,8 +149,12 @@ export function memberLabel(user: PublicNames & { email: string }, opts: { withE
  */
 export const MAX_BIO_LENGTH = 600;
 
-/** A bio as a form sent it: trimmed, and cut to length by code point, as cleanNamePart cuts. */
+/**
+ * A bio as a form sent it: trimmed, and cut to length by code point, as cleanNamePart cuts. A
+ * browser sends each line break as \r\n, though its maxlength counted one.
+ */
 export function cleanBio(value: unknown): string {
-  const chars = Array.from((typeof value === "string" ? value : "").trim());
+  const text = (typeof value === "string" ? value : "").replace(/\r\n?/g, "\n");
+  const chars = Array.from(text.trim());
   return chars.slice(0, MAX_BIO_LENGTH).join("").trim();
 }

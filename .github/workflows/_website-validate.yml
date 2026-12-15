@@ -4,7 +4,7 @@
 # Callers: website-pull-request.yml, deploy-staging.yml, deploy-production.yml
 #
 # Entirely local, so it needs no credentials and is safe on a fork's pull
-# request: the build reads people from a local database that `npm run ci`
+# request: the build reads chapters from a local database that `npm run ci`
 # migrates first.
 # ---------------------------------------------------------------------------
 name: _website-validate (reusable)

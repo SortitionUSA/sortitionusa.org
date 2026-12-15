@@ -10,11 +10,10 @@ import Person from "@sortitionusa/astro/components/Person.astro";
 import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
-import { listTeamPeople, listTeamRoles, listTeams } from "@sortitionusa/accounts/db/teams";
-import type { PersonColumns } from "@sortitionusa/accounts/db/types";
-import { numberInWords } from "@sortitionusa/accounts/words";
+import { listTeamPeople, listTeamRoles, listTeams, type TeamPerson } from "@sortitionusa/accounts/db/teams";
+import { viewerOf } from "@sortitionusa/accounts/accounts/visibility";
 import { refuseUnless } from "../../lib/signedIn";
-import { personOf } from "../../lib/accounts";
+import { personOf } from "../../lib/peopleMedia";
 import DancingDot from "../../assets/dots/dancing.svg";
 import FlagDot from "../../assets/dots/flag.svg";
 import GiftDot from "../../assets/dots/gift.svg";
@@ -33,7 +32,7 @@ export const prerender = false;
 const refused = refuseUnless(Astro, () => true);
 if (refused) return refused;
 if (!isNationalMember(Astro.locals.roles)) return Astro.redirect("/members");
-const me = Astro.locals.user!.id;
+const me = Astro.locals.user!;
 
 const results = [
   Astro.getActionResult(actions.members.volunteer),
@@ -51,7 +50,7 @@ const actionError = results.find((result) => result?.error)?.error;
 const [teams, roles, { holdings, volunteers }] = await Promise.all([
   listTeams(env.DB),
   listTeamRoles(env.DB),
-  listTeamPeople(env.DB),
+  listTeamPeople(env.DB, { viewer: viewerOf(Astro.locals.roles) }),
 ]);
 
 // Each team's Lotty Dot, by its id; a team added since has the dot waving hello.
@@ -65,18 +64,11 @@ const TEAM_DOTS: Record<string, typeof WavingDot> = {
   tech: VideocallDot,
 };
 
-type Listed = PersonColumns & { user_id: string; show_on_about: 0 | 1 };
-/**
- * Who of `people` members may see, as a chapter's roster shows them: you, and each member who
- * lets themselves be shown (users.show_on_about); the rest are only counted.
- */
-function shownOf(people: Listed[]) {
-  const shown = people.filter((person) => person.user_id === me || person.show_on_about === 1);
-  return { shown, others: people.length - shown.length };
-}
-const nameOf = (person: Listed) =>
-  person.user_id === me ? "You" : (displayNameOf(person) ?? UNNAMED_MEMBER_LABEL);
-const othersText = (others: number) => `${numberInWords(others)} ${others === 1 ? "other" : "others"}`;
+/** One of a team's people as drawn and named here: you, whatever you show others; them, as they show you. */
+const shown = (person: TeamPerson) =>
+  person.user_id === me.id
+    ? { ...personOf(me), label: "You" }
+    : { ...personOf(person), label: displayNameOf(person) ?? UNNAMED_MEMBER_LABEL };
 
 const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIComponent(teamId)}`;
 ---
@@ -96,9 +88,8 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
     teams.map((team) => {
       const Dot = TEAM_DOTS[team.id] ?? WavingDot;
       const teamVolunteers = volunteers.filter((v) => v.team_id === team.id);
-      const volunteering = teamVolunteers.some((v) => v.user_id === me);
-      const myRole = holdings.find((h) => h.user_id === me && h.team_id === team.id);
-      const stack = shownOf(teamVolunteers);
+      const volunteering = teamVolunteers.some((v) => v.user_id === me.id);
+      const myRole = holdings.find((h) => h.user_id === me.id && h.team_id === team.id);
       return (
         <Band id={`team-${team.id}`}>
           <div class="lotty-aside team-dot">
@@ -128,14 +119,7 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
               </form>
               <span class="holders">
                 {teamVolunteers.length > 0 ? (
-                  <PortraitStack
-                    people={stack.shown.map((person) => ({ ...personOf(person), label: nameOf(person) }))}
-                    more={
-                      stack.others
-                        ? { text: `+${stack.others}`, label: `and ${othersText(stack.others)}` }
-                        : null
-                    }
-                  />
+                  <PortraitStack people={teamVolunteers.map(shown)} />
                 ) : (
                   <span class="muted">No one yet</span>
                 )}
@@ -144,10 +128,9 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
             {roles
               .filter((role) => role.team_id === team.id)
               .map((role) => {
-                const holders = shownOf(holdings.filter((h) => h.role_id === role.id && h.assigned_at));
-                const holderCount = holders.shown.length + holders.others;
+                const holders = holdings.filter((h) => h.role_id === role.id && h.assigned_at);
                 const mine = myRole?.role_id === role.id ? myRole : undefined;
-                const open = role.max_holders === null || holderCount < role.max_holders;
+                const open = role.max_holders === null || holders.length < role.max_holders;
                 // Only a volunteer takes a role, and one per team: while another is theirs, this one
                 // shows its checkbox, unticked and disabled.
                 const choosable = volunteering && (mine || open);
@@ -180,11 +163,10 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
                       )}
                     </form>
                     <span class="holders">
-                      {holders.shown.map((person) => (
-                        <Person {...personOf(person)} label={nameOf(person)} size="small" />
+                      {holders.map((person) => (
+                        <Person {...shown(person)} size="small" />
                       ))}
-                      {holders.others > 0 && <span class="muted">{othersText(holders.others)}</span>}
-                      {holderCount === 0 && <span class="muted">Open</span>}
+                      {holders.length === 0 && <span class="muted">Open</span>}
                     </span>
                   </li>
                 );

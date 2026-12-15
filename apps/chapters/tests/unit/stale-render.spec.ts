@@ -73,9 +73,7 @@ describe("a page that handles an action never renders a stale locals snapshot", 
   it.each(actionHandlingPages())("$path", ({ source }) => {
     if (!rendersFromSnapshot(source)) return;
 
-    // Both remedies are in use today — the Design and Events forms redirect,
-    // /account coalesces the action's own result over locals.user — so this
-    // accepts either rather than naming a winner.
+    // Either remedy does, so this accepts both rather than naming a winner.
     const remedied = redirectsOnSuccess(source) || prefersActionData(source);
 
     expect(

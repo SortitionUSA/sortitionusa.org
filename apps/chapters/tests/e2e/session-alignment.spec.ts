@@ -7,6 +7,7 @@ import {
   SSO_HINT_COOKIE,
   chapterContext,
   loginAs,
+  openAccount,
   originFor,
   cookiesOn,
   accountMenu,
@@ -224,8 +225,8 @@ test("only the website can end the accounts host's session from a page", async (
 
   expect(await postLogout(await pageElsewhere(context))).toBe("refused");
 
-  await page.goto(`${GLOBAL_ORIGIN}/account`);
-  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/account`);
+  // Still signed in there, so the website's account page opens.
+  await openAccount(page);
 
   await context.close();
 });
@@ -249,8 +250,8 @@ test("a form posted to the accounts host's logout from another site ends nothing
   });
   expect(res.status()).toBe(403);
 
-  await page.goto(`${GLOBAL_ORIGIN}/account`);
-  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/account`);
+  // Still signed in there, so the website's account page opens.
+  await openAccount(page);
 
   await context.close();
 });

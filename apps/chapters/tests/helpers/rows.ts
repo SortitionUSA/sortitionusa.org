@@ -1,25 +1,4 @@
-import type { ChapterRow, UserRow } from "@sortitionusa/accounts/db/types";
-
-/** An account row as a query returns it, for unit tests of what reads one: unnamed, no photo, listed by their chapters. */
-export function userRow(overrides: Partial<UserRow> = {}): UserRow {
-  return {
-    id: "user-1",
-    email: "dana@example.com",
-    display_name: "",
-    first_name: "",
-    last_name: "",
-    squarespace_contact_id: null,
-    photo_key: null,
-    show_on_about: 1,
-    notify_chapter_changes: 1,
-    bio: "",
-    created_at: "2026-01-01 00:00:00",
-    last_login_at: null,
-    email_verified: 0,
-    person_name: null,
-    ...overrides,
-  };
-}
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 
 /** A public local chapter as a query returns it, with nothing filled in. */
 export function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {

@@ -58,3 +58,49 @@ it("link a person to at most one account, and unlink them when it goes", () => {
   db.prepare("DELETE FROM users WHERE id = 'u1'").run();
   assert.equal(userOf("ethan-mccutchen"), null);
 });
+
+/** Every migration before `name`, then `seed`, then `name` and the rest. */
+function migratedAround(name, seed) {
+  const db = new DatabaseSync(":memory:");
+  for (const file of files) {
+    if (file === name) db.exec(seed);
+    db.exec(readFileSync(new URL(file, dir), "utf8"));
+  }
+  return db;
+}
+
+it("give the leadership page's staff their titles, photos and bios, by link or by a trusted account's name", () => {
+  const db = migratedAround(
+    "0042_titles_and_visibility.sql",
+    `INSERT INTO users (id, email, display_name, bio, show_on_about) VALUES
+       ('leonora', 'l@example.org', '', '', 1),
+       ('ian', 'i@example.org', 'ian troesoyer', 'My own words.', 1),
+       ('impostor', 'x@example.org', 'Ethan McCutchen', '', 1),
+       ('shy', 's@example.org', 'Shy', '', 0);
+     INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES
+       ('r1', 'ian', NULL, 'admin'), ('r2', 'impostor', NULL, 'member');
+     UPDATE people SET user_id = 'leonora' WHERE id = 'leonora-camner';`,
+  );
+  const titles = db.prepare("SELECT user_id, title_id FROM user_titles ORDER BY user_id").all();
+  assert.deepEqual(
+    titles.map((row) => ({ ...row })),
+    [
+      { user_id: "ian", title_id: "secretary" },
+      { user_id: "leonora", title_id: "executive-director" },
+    ],
+  );
+  const user = (id) => db.prepare("SELECT * FROM users WHERE id = ?").get(id);
+  assert.equal(user("leonora").display_name, "Leonora Camner");
+  assert.match(user("leonora").bio, /^Leonora is/);
+  assert.equal(user("leonora").photo_key, "people/leonora-camner.jpg");
+  assert.equal(user("ian").bio, "My own words.");
+  // Nobody is opted in for them, and whoever opted out of being listed stays out.
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM users WHERE show_on_leadership = 1").get().n, 0);
+  const seen = ({ photo_visibility, handle_visibility, bio_visibility }) => [
+    photo_visibility,
+    handle_visibility,
+    bio_visibility,
+  ];
+  assert.deepEqual(seen(user("shy")), ["admins", "admins", "admins"]);
+  assert.deepEqual(seen(user("ian")), ["public", "members", "members"]);
+});

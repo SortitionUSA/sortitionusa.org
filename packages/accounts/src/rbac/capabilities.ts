@@ -64,6 +64,10 @@ export type Capability =
   // pages and its people are.
   | "global.teams.edit"
   | "global.teams.roles.assign"
+  // -- Titles ----------------------------------------------------------------
+  // Who holds each of the organization's offices. A title grants nothing; it
+  // names its holder on the leadership page, if they choose to be there.
+  | "global.titles.assign"
   // -- The wiki (apps/wiki) ---------------------------------------------------
   // Asked when the wiki logs someone in through chapters (../oidc), and
   // carried to it as the groups that person gets there. Editing the wiki's
@@ -73,12 +77,12 @@ export type Capability =
   | "global.wiki.administer"
   // -- A chapter's people ---------------------------------------------------
   // Separate readings of the same roster, from least to most disclosing: who
-  // lets themselves be shown (users.show_on_about), who is here, what they
-  // may do, and the address and the first and last name they never chose to
-  // publish. Every member holds the first, which opens the members' page; an
-  // editor lacks the last two.
+  // is here, what they may do, and the address and the first and last name
+  // they never chose to publish. Every member holds the first, which opens the
+  // members' page; an editor lacks the last two. Who may read the names also
+  // sees the photo, handle and bio someone shows only to administrators
+  // (../accounts/visibility.ts).
   | "chapter.roster.view"
-  | "chapter.members.view"
   | "chapter.roles.view"
   | "chapter.emails.view"
   | "chapter.names.view"
@@ -173,16 +177,9 @@ const EVENT_MANAGEMENT = [
   "chapter.events.calendar.edit",
 ] as const satisfies readonly Capability[];
 
-/**
- * The chapter's pages and the forms that edit them.
- *
- * `chapter.members.view` belongs to this group because the members' page is
- * one of them: whoever edits it sees every name on it. Only the names — the
- * addresses are `chapter.emails.view`, which this group does not carry.
- */
+/** The chapter's pages and the forms that edit them. */
 const PUBLIC_PAGE_EDITING = [
   "chapter.design.view",
-  "chapter.members.view",
   "chapter.logo.edit",
   "chapter.content.edit",
   "chapter.resources.edit",
@@ -342,6 +339,9 @@ const TEAM_ADMINISTRATION = [
   "global.teams.roles.assign",
 ] as const satisfies readonly Capability[];
 
+/** The organization's offices, and who holds them. */
+const TITLE_ADMINISTRATION = ["global.titles.assign"] as const satisfies readonly Capability[];
+
 /** Reading national members' addresses; see ADDRESS_DISCLOSURE for why it stands apart. */
 const MEMBER_ADDRESS_DISCLOSURE = ["global.members.emails.view"] as const satisfies readonly Capability[];
 
@@ -383,6 +383,7 @@ const GLOBAL_ROLES = {
     ...MEMBER_ADDRESS_DISCLOSURE,
     ...MEMBER_NAME_DISCLOSURE,
     ...TEAM_ADMINISTRATION,
+    ...TITLE_ADMINISTRATION,
     ...WIKI_EDITING,
     ...WIKI_ADMINISTRATION,
     ...ALL_CHAPTER_CAPABILITIES,

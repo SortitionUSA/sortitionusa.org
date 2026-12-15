@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { viewerOf } from "@sortitionusa/accounts/accounts/visibility";
 import {
   can,
   hasChapterAccess,
@@ -103,11 +104,10 @@ describe("can", () => {
     expect(can(globalAdmin, "chapter.names.view", { chapterId: "c1" })).toBe(true);
   });
 
-  it("shows a chapter's members to its members, those who let themselves be listed, and to no one else", () => {
+  it("shows a chapter's members to its members, and to no one else", () => {
     const here = { chapterId: "c1" };
     const member = [role({ chapter_id: "c1", role: "member" })];
     expect(can(member, "chapter.roster.view", here)).toBe(true);
-    expect(can(member, "chapter.members.view", here)).toBe(false);
     for (const roles of [
       [],
       [role({ chapter_id: "c2", role: "admin" })],
@@ -117,14 +117,21 @@ describe("can", () => {
     }
   });
 
-  it.each(["admin", "editor"] as const)(
-    "shows a chapter %s the whole roster of their own chapter only",
-    (name) => {
-      const roles = [role({ chapter_id: "c1", role: name })];
-      expect(can(roles, "chapter.members.view", { chapterId: "c1" })).toBe(true);
-      expect(can(roles, "chapter.members.view", { chapterId: "c2" })).toBe(false);
-    },
-  );
+  it("reads as an admin only who administers these people, an editor as a member, and a stranger as a visitor", () => {
+    const grants = (grant: Parameters<typeof role>[0]) => [
+      role({ chapter_id: null, role: "member" }),
+      role(grant),
+    ];
+    const admin = grants({ chapter_id: "c1", role: "admin" });
+    expect(viewerOf(admin, "c1")).toBe("admin");
+    expect(viewerOf(admin, "c2")).toBe("member");
+    expect(viewerOf(admin)).toBe("member");
+    expect(viewerOf(grants({ chapter_id: "c1", role: "chair" }), "c1")).toBe("admin");
+    expect(viewerOf(grants({ chapter_id: "c1", role: "editor" }), "c1")).toBe("member");
+    const globalAdmin = grants({ chapter_id: null, role: "admin" });
+    expect([viewerOf(globalAdmin, "c1"), viewerOf(globalAdmin)]).toEqual(["admin", "admin"]);
+    expect([viewerOf([], "c1"), viewerOf([])]).toEqual(["visitor", "visitor"]);
+  });
 
   it("gives a member nothing inside their own chapter", () => {
     const roles = [role({ chapter_id: "c1", role: "member" })];

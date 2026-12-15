@@ -3,7 +3,9 @@
 // the moment it's saved, or at build time (./database.ts) for a page built ahead. Pages use only
 // `getChapters()`, `Chapter` and `levels`.
 
-import { accountPhotoUrl } from "./peopleMedia";
+import { visiblePerson, type VisiblePerson } from "@sortitionusa/accounts/accounts/visibility";
+import { LINKED_PERSON } from "@sortitionusa/accounts/db/users";
+import { personOf } from "./peopleMedia";
 import { STATE_OUTLINES } from "./statePaths";
 
 // In the order the map legend shows them, as chapters (packages/accounts' chapters/levels.ts)
@@ -46,8 +48,9 @@ export interface Chapter {
   // A members-only chapter shows only its name, level and site here, as on chapters' own
   // public map; its co-chairs and links are for members.
   membersOnly: boolean;
-  // A member co-chair carries their account's photo (users.photo_key), as chapters shows it.
-  cochairs: { name: string; photo: string | null }[];
+  // Each as much as they show everyone, since the page doesn't know who is reading it: no name for
+  // a handle they keep to members, and `silhouette`, a Lotty Dot, for a photo they do.
+  cochairs: { name: string | null; photo: string | null; silhouette: boolean }[];
   // `kind` is chapters' (packages/accounts' chapters/links.ts), which picks the link's icon.
   links: { kind: string; label: string; url: string }[];
   site: string;
@@ -55,10 +58,7 @@ export interface Chapter {
   join: string | null;
   /** The chapter's own favicon, on its site, or null for none. */
   favicon: string | null;
-  /**
-   * How many Sortition USA members it has; null for a members-only chapter. The chapters page
-   * also hides it below showsMembers' threshold.
-   */
+  /** How many Sortition USA members it has; null for a members-only chapter. */
   members: number | null;
 }
 
@@ -75,24 +75,22 @@ export interface ChapterRow {
   accepting_members: number;
   favicon_key: string | null;
   member_count: number;
-  /** JSON list of its chairs, `{ name, photo }`, in the order they became chairs. */
+  /** JSON list of its chairs, as visiblePerson reads them, in the order they became chairs. */
   chairs: string;
 }
 
-// A chapter's chairs are those holding its `chair` role. One is shown by the name they set on
-// their account, or else the name of the person their account is linked to (people.user_id), and
-// never by their email, so the query reads no email; one with neither name isn't listed.
+// A chapter's chairs are those holding its `chair` role, each read with only what they show
+// everyone (packages/accounts' accounts/visibility.ts), and never their email.
 const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.links, c.accepting_members, c.favicon_key,
   (SELECT COUNT(DISTINCT r.user_id) FROM user_roles r WHERE r.chapter_id = c.id) AS member_count,
-  (SELECT json_group_array(json_object('name', chair.name, 'photo', chair.photo))
-   FROM (SELECT COALESCE(NULLIF(trim(u.display_name), ''), NULLIF(trim(p.name), '')) AS name,
-                u.photo_key AS photo
+  (SELECT json_group_array(json_object('display_name', chair.display_name, 'person_name', chair.person_name,
+                                       'photo_key', chair.photo_key, 'photo_hidden', chair.photo_hidden))
+   FROM (SELECT ${visiblePerson("visitor")}
          FROM user_roles r
-         JOIN users u ON u.id = r.user_id
-         LEFT JOIN people p ON p.user_id = u.id
+         JOIN users ON users.id = r.user_id
+         ${LINKED_PERSON}
          WHERE r.chapter_id = c.id AND r.role = 'chair'
-         ORDER BY r.created_at, r.rowid) AS chair
-   WHERE chair.name IS NOT NULL) AS chairs
+         ORDER BY r.created_at, r.rowid) AS chair) AS chairs
 FROM chapters c
 WHERE c.status = 'active'
 ORDER BY c.scope = 'local', c.locality, c.display_name`;
@@ -124,19 +122,13 @@ export function signInStatusUrl(): string {
   return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/api/auth/status`;
 }
 
-/** Someone's account, on the accounts host, as every site links to it. */
-export function nationalAccountUrl(): string {
-  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/account`;
-}
-
 /** Logging out where the session this site's static pages can't hold is: the accounts host. */
 export function nationalLogoutUrl(): string {
   return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/api/auth/logout`;
 }
 
 function cochairs(json: string): Chapter["cochairs"] {
-  const chairs = JSON.parse(json) as { name: string; photo: string | null }[];
-  return chairs.map(({ name, photo }) => ({ name, photo: accountPhotoUrl(photo) }));
+  return (JSON.parse(json) as VisiblePerson[]).map((chair) => personOf(chair));
 }
 
 // Only links a chapter has marked public, and only https ones: anything unclear stays private,

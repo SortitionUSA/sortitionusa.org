@@ -1,12 +1,13 @@
-import { readDatabase } from "./database";
+import { seenBy } from "@sortitionusa/accounts/accounts/visibility";
+import { paragraphsOf } from "./paragraphs";
 
-// The leadership page's people, read from the shared database when the site is built:
-// the local one by default, or CLOUDFLARE_ENV's (preview, staging, production) when set.
-// Pages use only `getPeople()` and `Person`.
+// The advisors page's people, read on request, so a bio its writer stops showing everyone is gone
+// from the page at once. The leadership page's are accounts (packages/accounts' db/leadership.ts).
 
 export interface Person {
   name: string;
-  role: string | null;
+  /** What they are to Sortition USA, each as it is shown. */
+  roles: string[];
   photo: string | null;
   crop: string | null;
   bio: string[];
@@ -15,7 +16,6 @@ export interface Person {
 export interface PersonRow {
   name: string;
   role: string | null;
-  section: "staff" | "advisor";
   photo: string | null;
   photo_position: string | null;
   bio: string;
@@ -24,29 +24,21 @@ export interface PersonRow {
 export function personFromRow(row: PersonRow): Person {
   return {
     name: row.name,
-    role: row.role,
+    roles: row.role ? [row.role] : [],
     photo: row.photo && `/people/${row.photo}`,
     crop: row.photo_position,
-    bio: row.bio.split("\n\n").filter(Boolean),
+    bio: paragraphsOf(row.bio),
   };
 }
 
-// A linked account's own bio, written on /account, takes the place of the one stored here.
-const QUERY = `SELECT people.name, people.role, people.section, people.photo, people.photo_position,
-  COALESCE(NULLIF(TRIM(users.bio), ''), people.bio) AS bio
+// A linked account's own bio, written on /account, takes the place of the one stored here, if they
+// show it to everyone.
+const QUERY = `SELECT people.name, people.role, people.photo, people.photo_position,
+  COALESCE(CASE WHEN ${seenBy("visitor", "bio_visibility")} THEN NULLIF(TRIM(users.bio), '') END, people.bio) AS bio
   FROM people LEFT JOIN users ON users.id = people.user_id
-  ORDER BY people.section, people.position`;
+  WHERE people.section = 'advisor'
+  ORDER BY people.position`;
 
-function query(): Promise<PersonRow[]> {
-  return readDatabase<PersonRow>(QUERY, "people");
-}
-
-let people: Promise<Record<PersonRow["section"], Person[]>> | undefined;
-
-export function getPeople() {
-  people ??= query().then((rows) => ({
-    staff: rows.filter((row) => row.section === "staff").map(personFromRow),
-    advisor: rows.filter((row) => row.section === "advisor").map(personFromRow),
-  }));
-  return people;
+export async function getAdvisors(read: (sql: string) => Promise<PersonRow[]>): Promise<Person[]> {
+  return (await read(QUERY)).map(personFromRow);
 }

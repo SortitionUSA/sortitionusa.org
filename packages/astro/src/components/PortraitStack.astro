@@ -13,39 +13,31 @@ import Portrait from "./Portrait.astro";
  * The portraits are hidden from assistive technology (see Portrait), so each
  * carries `label` as text only a screen reader reads: the person's name, or
  * whatever the page says for someone with none. `name` is what the initials
- * come from, as for Portrait.
- *
- * `more`, if given, ends the row with one more portrait in a neutral color
- * holding its `text` — "+3", for the people the stack counts but doesn't
- * show — and its `label` for a screen reader, "and three more".
+ * come from, and `silhouette` is, as for Portrait; someone with no name takes
+ * the color of their place in the row.
  */
 interface Props {
-  people: { name: string | null; photo: string | null; label: string }[];
-  more?: { text: string; label: string } | null;
+  people: { name: string | null; photo: string | null; silhouette?: boolean; label: string }[];
   class?: string;
 }
 
-const { people, more, class: className } = Astro.props;
+const { people, class: className } = Astro.props;
 ---
 
 <ul class:list={["portrait-stack", className]}>
   {
-    people.map(({ name, photo, label }) => (
+    people.map(({ name, photo, silhouette, label }, index) => (
       <li>
-        <Portrait name={name} photo={photo} size="small" />
+        <Portrait
+          name={name}
+          photo={photo}
+          silhouette={silhouette}
+          index={name ? undefined : index}
+          size="small"
+        />
         <span class="visually-hidden">{label}</span>
       </li>
     ))
-  }
-  {
-    more && (
-      <li class="more">
-        <Portrait size="small">
-          <span class="more-count">{more.text}</span>
-        </Portrait>
-        <span class="visually-hidden">{more.label}</span>
-      </li>
-    )
   }
 </ul>
 
@@ -68,14 +60,5 @@ const { people, more, class: className } = Astro.props;
   /* In proportion to the portrait, as its own ring of dot is. */
   li > :global(.portrait) {
     box-shadow: 0 0 0 calc(var(--size) * 0.05) var(--color-background);
-  }
-
-  /* Nobody's dot: the count is not a person. */
-  .more > :global(.portrait) {
-    background: var(--color-text-muted);
-  }
-
-  .more-count {
-    font-size: calc(var(--size) * 0.34);
   }
 </style>

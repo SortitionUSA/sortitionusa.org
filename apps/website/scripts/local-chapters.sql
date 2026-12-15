@@ -25,6 +25,11 @@ UPDATE people SET user_id = 'sample-user-ian' WHERE id = 'ian-troesoyer';
 -- Their photos, as migration 0025 gave every account linked before it ran.
 UPDATE users SET photo_key = (SELECT 'people/' || photo FROM people WHERE people.user_id = users.id)
 WHERE id LIKE 'sample-user-%';
+-- And what else the leadership page needs of them, where Ethan's handle is public and Ian's is
+-- members' alone, to see a chair of each.
+UPDATE users SET bio = (SELECT bio FROM people WHERE people.user_id = users.id), show_on_leadership = 1
+WHERE id LIKE 'sample-user-%';
+UPDATE users SET handle_visibility = 'public' WHERE id = 'sample-user-ethan';
 
 INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, locality, chapter_level) VALUES
   ('sheet-ca', 'ca', 'California Chapter', 'public', 'CA', 'state', '', 'leading'),
@@ -54,9 +59,13 @@ UPDATE chapters SET
 WHERE id = 'sample-local-nyc';
 INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES
   ('sample-role-member', 'sample-user-ethan', NULL, 'member'),
+  ('sample-role-ian-national', 'sample-user-ian', NULL, 'member'),
   ('sample-role-nyc', 'sample-user-ethan', 'sample-local-nyc', 'chair'),
   ('sample-role-ny', 'sample-user-ethan', 'sheet-ny', 'chair'),
   ('sample-role-pa', 'sample-user-ethan', 'sheet-pa', 'chair'),
   ('sample-role-id', 'sample-user-ian', 'sheet-id', 'chair'),
   ('sample-role-global-admin', 'sample-user-ethan', NULL, 'admin'),
   ('sample-role-nyc-member', 'sample-user-ian', 'sample-local-nyc', 'member');
+INSERT INTO user_titles (user_id, title_id) VALUES
+  ('sample-user-ethan', 'treasurer'),
+  ('sample-user-ian', 'secretary');

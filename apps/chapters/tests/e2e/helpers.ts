@@ -1,4 +1,10 @@
-import type { APIRequestContext, Browser, BrowserContext, Page } from "@playwright/test";
+import {
+  expect,
+  type APIRequestContext,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 
 export const PORT = 8787;
 export const ROOT_DOMAIN = "sortitionusa-test.localhost";
@@ -205,6 +211,12 @@ export async function chooseInCombobox(page: Page, selectId: string, label: stri
 }
 
 /** The header's account menu: who is signed in, by name or address, and Log out. */
+/** Your account, on the main website, which signs you in by the accounts host's session. */
+export async function openAccount(page: Page): Promise<void> {
+  await page.goto(`${WEBSITE_ORIGIN}/account`);
+  await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+}
+
 export function accountMenu(page: Page) {
   return page.locator(".account-menu");
 }

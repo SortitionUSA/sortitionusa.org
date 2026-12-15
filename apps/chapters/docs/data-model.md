@@ -106,21 +106,20 @@ throwing mid-render.
 ### `users`
 
 `id`, unique `email`, `display_name`, `first_name`, `last_name`, `photo_key`,
-`show_on_about`, `notify_chapter_changes`, `bio`, `squarespace_contact_id`,
+`photo_visibility`, `handle_visibility`, `bio_visibility`, `show_on_leadership`,
+`notify_chapter_changes`, `bio`, `squarespace_contact_id`,
 `created_at`, `last_login_at`, `email_verified`. No password. Rows are created
 on demand: when someone joins on the main website's `/join` (`createUserIfNew`,
 for an address nobody has), confirms a sign-up, or is granted a role by email
 (`findOrCreateUser`).
 
-`display_name` — the "public name" in the interface — is the only part of a
-user that may be shown publicly, and only the user sets it, on `/join` or
-`/account` (`defineUserAction` — see
-[architecture.md](architecture.md#mutations-astro-actions)). It starts empty,
-so somewhere that would otherwise print an email address prints nothing —
-unless a `people` row is linked to the account, whose name is already public
-on the leadership page. `displayNameOf` names the account by it while
-`display_name` is blank, and every query reading accounts joins it in as
-`person_name` (`packages/accounts/src/db/users.ts`), which is not a column.
+`display_name` — the "handle" on `/account` — is the only name of a user that
+others may be shown, and only the user sets it, on the main website's `/join`
+or `/account`. It starts empty, so somewhere that would otherwise print an
+email address prints nothing — unless a `people` row is linked to the account.
+`displayNameOf` names the account by that person's name while `display_name` is
+blank, and every query reading accounts joins it in as `person_name`
+(`packages/accounts/src/db/users.ts`), which is not a column.
 
 `first_name` and `last_name` are required on `/join` and never shown publicly.
 `/join` fills the public name from them unless the account already has one.
@@ -130,20 +129,34 @@ address, and is set with `last_login_at` (`markUserLoggedIn`): every sign-in
 is one, so the two agree. An account made by a grant, or by `/join` for
 someone signed out, is 0 until its owner follows a link.
 
-`bio` is plain text the person writes on `/account`. Where a `people` row
-links to the account, the website's leadership page shows it in place of the
-row's own once it is set (read when the site is built).
+`bio` is plain text the person writes on `/account`, shown on the main
+website's leadership page, and on its advisors page in place of the linked
+`people` row's when it is public.
 
 `photo_key` is the account's photo in the people-media bucket, or NULL: an
 upload from `/account` (`users/…`), or the leadership photo of the `people`
 row linked to the account (`people/…`). See
 [architecture.md](architecture.md#account-photos).
 
-`show_on_about` is whether the person is listed to their chapters' other
-members on each chapter's `/members` ("Show me in my chapter's list of
-members" on `/account`); one who isn't is counted beneath the list. Opt-out,
-1 by default. It governs that list alone: whoever holds `chapter.members.view`
-sees everyone, and a chair is still named.
+`show_on_leadership` is whether the person chose to be on the main website's
+leadership page, which shows their photo, handle and bio to everyone whatever
+the three visibilities say. It takes all three, and a title, a team to lead or
+a chapter to chair, as well (`packages/accounts/src/db/leadership.ts`).
+
+#### Who sees what of a person
+
+`photo_visibility`, `handle_visibility` and `bio_visibility` are each `public`,
+`members` or `admins`, chosen on `/account`; a photo starts public, and a
+handle and bio for members. `viewerOf`
+(`packages/accounts/src/accounts/visibility.ts`)
+says which a reader is: an administrator if they may read the first and last
+names of the people in question (`chapter.names.view`, or
+`global.members.names.view`), a member if they hold any role, and otherwise a
+visitor. The queries listing people take the viewer and leave out what they may
+not see, so a page can't show it by mistake: the person is still listed, with a
+Lotty Dot for the photo and no name, and a search doesn't find them by it.
+
+`show_on_about` is read by nothing; these replaced it.
 
 `notify_chapter_changes` is whether an admin is emailed when a chapter they
 administer gains a member, a request or a role

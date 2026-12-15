@@ -53,27 +53,22 @@ describe("a chapter read from the database", () => {
     expect(chapterFromRow({ ...row, chapter_level: "something-new" }).level).toBe("Not assessed");
   });
 
-  // Which name a chair is shown by, and leaving out one with none, is the query's (QUERY).
-  it("shows its chairs in the order the query gives, each with their photo", () => {
+  // What of each chair a visitor may see is the query's (QUERY).
+  it("shows its chairs in the order the query gives, each with what they show everyone", () => {
+    const chair = { display_name: "", person_name: null, photo_key: null, photo_hidden: 0 };
     const chapter = chapterFromRow({
       ...row,
       chairs: JSON.stringify([
-        { name: "Ada Example", photo: "people/ada-example.jpg" },
-        { name: "Grace Hopper Example", photo: null },
+        { ...chair, person_name: "Ada Example", photo_key: "people/ada-example.jpg" },
+        { ...chair, display_name: "Grace Hopper Example", photo_key: "users/0a1b-2c.webp" },
+        { ...chair, photo_hidden: 1 },
       ]),
     });
     expect(chapter.cochairs).toEqual([
-      { name: "Ada Example", photo: "/people/ada-example.jpg" },
-      { name: "Grace Hopper Example", photo: null },
+      { name: "Ada Example", photo: "/people/ada-example.jpg", silhouette: false },
+      { name: "Grace Hopper Example", photo: "/photos/users/0a1b-2c.webp", silhouette: false },
+      { name: null, photo: null, silhouette: true },
     ]);
-  });
-
-  it("shows a photo a co-chair uploaded on chapters where chapters does", () => {
-    const chapter = chapterFromRow({
-      ...row,
-      chairs: JSON.stringify([{ name: "Ada Example", photo: "users/0a1b-2c.webp" }]),
-    });
-    expect(chapter.cochairs).toEqual([{ name: "Ada Example", photo: "/photos/users/0a1b-2c.webp" }]);
   });
 
   it("shows only links marked public, and only https ones", () => {

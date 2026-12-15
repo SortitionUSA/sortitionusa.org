@@ -181,11 +181,11 @@ To add a photo for a new row, put it in `media/people/`, and run bootstrap for
 each environment once the migration naming it is merged.
 
 Chapters binds the bucket too, for account photos: `users.photo_key` names
-either a photo uploaded on chapters' `/account`, at `users/<random>.<ext>`, or
+either a photo uploaded on the website's `/account`, at `users/<random>.<ext>`,
+or
 a person's photo at `people/<photo>` for an account linked to that person
-(`0025`). Chapters deletes only under `users/`; `people/` stays the website's
-to change. The website shows accounts' photos too, serving an upload at
-`/photos/users/<name>`.
+(`0025`). Replacing an account's photo deletes only under `users/`. The website
+serves an upload at `/photos/users/<name>`.
 
 ## Resetting preview or staging
 

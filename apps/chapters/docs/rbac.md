@@ -15,12 +15,12 @@ Four chapter roles, mapped to capabilities in
 groups — one area of a chapter's business each — so a capability added to an
 area reaches every role that holds it.
 
-| Role     | Chapter-scoped capabilities                                                                                                                                                                                                                                                                                                                                                                                                      |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `chair`  | everything `admin` holds: a chair is an admin the chapter names as one of its co-chairs                                                                                                                                                                                                                                                                                                                                          |
-| `admin`  | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.names.view`, `chapter.name.edit`                                                                                                                                                                |
-| `editor` | `chapter.design.view`, `chapter.members.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, `chapter.wiki.edit`, and `member`'s |
-| `member` | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload` — and membership itself, which is what members-only visibility checks                                                                                                                                                                                                                                                                              |
+| Role     | Chapter-scoped capabilities                                                                                                                                                                                                                                                                                                                                                                              |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chair`  | everything `admin` holds: a chair is an admin the chapter names as one of its co-chairs                                                                                                                                                                                                                                                                                                                  |
+| `admin`  | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.names.view`, `chapter.name.edit`                                                                                                                                        |
+| `editor` | `chapter.design.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, `chapter.wiki.edit`, and `member`'s |
+| `member` | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload` — and membership itself, which is what members-only visibility checks                                                                                                                                                                                                                                                      |
 
 Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.remove`, `global.chapters.reactivate`,
@@ -75,18 +75,19 @@ follows, because what it renders is decided by the check.
 ## Reading a chapter's people
 
 Reads are separated from writes, and from each other where they disclose
-different things. Five readings of who belongs to a chapter, least disclosing
-first: `chapter.roster.view` (who lets themselves be listed,
-`users.show_on_about`; every member's), `chapter.members.view` (everyone
-here), `chapter.roles.view` (what they may do), `chapter.emails.view` (the
+different things. Four readings of who belongs to a chapter, least disclosing
+first: `chapter.roster.view` (everyone here, each as much as they show the
+reader; every member's), `chapter.roles.view` (what they may do),
+`chapter.emails.view` (the
 address they never chose to publish — separate from administering people for
 that reason; that one role holds both is a fact about the role) and
-`chapter.names.view` (the first and last name they gave, which the public
-never sees: their public name is `display_name`).
+`chapter.names.view` (the first and last name they gave, which the public never
+sees: their public name is `display_name`). Holding the last also makes its
+holder an administrator to the choices people make of who sees their photo,
+handle and bio ([data-model.md](data-model.md#who-sees-what-of-a-person)).
 
 A chapter's `/members` is gated on `chapter.roster.view` and lists everyone
-holding a role there, chairs first, then by role, newest first: the listed
-ones and a count of the rest, or everyone with `chapter.members.view`. It shows
+holding a role there, chairs first, then by role, newest first. It shows
 and searches addresses only with `chapter.emails.view`, and first and last
 names only with `chapter.names.view`; without them, a reader sees the
 account's public name or a placeholder, and the list's query doesn't return

@@ -32,6 +32,7 @@ export function websiteMenu({
     Assemblies: "/assemblies",
     Subscribe: "/subscribe",
     Library: "/library",
+    Ecosystem: "/ecosystem",
     Wiki: wiki,
     Join: "/join",
     Invite: "/invite",
@@ -56,6 +57,7 @@ export function websiteMenu({
       "Assemblies",
       "Subscribe",
       "Library",
+      "Ecosystem",
       ...(wiki ? ["Wiki"] : []),
     ]),
     // The proposal shows Volunteer instead of Join to signed-in members.

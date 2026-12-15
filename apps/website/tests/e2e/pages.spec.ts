@@ -16,6 +16,7 @@ const PAGES = [
   "/sortition",
   "/assemblies",
   "/library",
+  "/ecosystem",
   "/donate",
   "/code-of-conduct",
   "/privacy-policy",

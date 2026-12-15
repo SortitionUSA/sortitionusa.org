@@ -1,11 +1,9 @@
 /**
  * Sortition USA's own sites, each with its subdomains: sortitionusa.org,
  * production's sortition.us for now, staging's sortitionusa.dev, previews'
- * sortitionusa-previews.dev and local dev's localhost. The external-link
- * arrow in ../styles/base.css matches the same list as selectors, which
- * apps/chapters' links.spec.ts holds to this one.
+ * sortitionusa-previews.dev and local dev's localhost.
  */
-export const OWN_APEXES = [
+const OWN_APEXES = [
   "sortitionusa.org",
   "sortition.us",
   "sortitionusa.dev",

@@ -75,16 +75,17 @@ specificity. A site adds its layout and components after it.
 
 A link that leaves Sortition USA's own sites — anything but
 `sortitionusa.org`, `sortition.us`, `sortitionusa.dev`,
-`sortitionusa-previews.dev`, `localhost` and their subdomains — carries an
-arrow after its text, drawn from the `link` tokens. Buttons go
-without, and so does a link with the `no-external-mark` class: give it to
-any link without words, such as an icon.
+`sortitionusa-previews.dev`, `localhost` and their subdomains — opens in a
+new tab. `Link`, and `Button` given an `href`, work it out from the href
+(`packages/astro/src/links.ts`), so a call site says nothing. `external` on a
+`Link` overrides it either way — an internal page linked from the middle of a
+form opens in a new tab too, so the form isn't lost. Markup built as a string
+sets `target` itself.
 
-Such a link also opens in a new tab: `Link`, and `Button` given an `href`,
-work it out from the href (`packages/astro/src/links.ts`), so a call site
-says nothing. `external` on a `Link` overrides it either way — an internal
-page linked from the middle of a form opens in a new tab too, so the form
-isn't lost. Markup built as a string sets `target` itself.
+A link that opens in a new tab carries an arrow after its text, drawn from the
+`link` tokens, so the reader knows before they click. Buttons go without, and
+so does a link with the `no-external-mark` class: give it to any link without
+words, such as an icon.
 
 Something only one skin should look like is a new field in `skin.schema.json`
 — the way heading weight and button radius are — never a branch in a

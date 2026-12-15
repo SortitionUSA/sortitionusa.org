@@ -46,26 +46,13 @@
     color: var(--color-accent);
   }
 
-  /* A link that leaves Sortition USA's own sites carries an arrow. Matched here rather than in
-     Link.astro so a link in markup built as a string gets it too. Our sites are ../links.ts's
-     OWN_APEXES, each with its subdomains, so only a link to another apex is marked; apps/chapters'
-     links.spec.ts holds this list to that one. A button, or a link marked .no-external-mark (an icon-only one,
-     say), goes without: the arrow belongs after words. Inline-block keeps the link's underline
-     off it, and the empty alternative text keeps screen readers from reading it out. */
-  a[href^="http"]:not(
-      [href^="https://sortitionusa.org"],
-      [href*=".sortitionusa.org"],
-      [href^="https://sortition.us"],
-      [href*=".sortition.us"],
-      [href^="https://sortitionusa.dev"],
-      [href*=".sortitionusa.dev"],
-      [href^="https://sortitionusa-previews.dev"],
-      [href*=".sortitionusa-previews.dev"],
-      [href^="http://localhost"],
-      [href*=".localhost"],
-      .button,
-      .no-external-mark
-    )::after {
+  /* A link that opens in a new tab carries an arrow, so the reader knows before they click.
+     Keyed on the target rather than the href: Link.astro decides which links those are
+     (../links.ts), and a link in markup built as a string that sets target gets it too. A
+     button, or a link marked .no-external-mark (an icon-only one, say), goes without: the arrow
+     belongs after words. Inline-block keeps the link's underline off it, and the empty
+     alternative text keeps screen readers from reading it out. */
+  a[target="_blank"]:not(.button, .no-external-mark)::after {
     content: var(--link-external-mark) / "";
     display: inline-block;
     margin-inline-start: var(--link-external-mark-gap);

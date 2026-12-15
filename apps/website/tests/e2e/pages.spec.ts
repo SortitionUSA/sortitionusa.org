@@ -26,7 +26,6 @@ const PAGES = [
   "/members/governance",
   "/skins",
   "/guides/mushroom-forest",
-  "/act",
   "/coming-soon",
 ];
 

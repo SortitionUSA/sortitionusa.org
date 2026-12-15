@@ -1006,6 +1006,9 @@
 
   /* The Ecosystem page's organizations: cards a row tall, their logos in a strip of one height so
      the names line up. */
+  .organization-region ~ .organization-region {
+    margin-block-start: var(--space-6);
+  }
   .organization {
     height: 100%;
   }
@@ -1021,10 +1024,11 @@
     max-width: min(100%, 14rem);
     max-height: 100%;
   }
-  .organization h2 {
-    margin-block: 0 var(--space-2);
-  }
   .organization p {
     margin-block: 0;
+  }
+  .organization .organization-name {
+    margin-block-end: var(--space-2);
+    font-weight: 700;
   }
 }

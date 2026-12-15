@@ -109,7 +109,7 @@ const regions: { name: string; organizations: Organization[] }[] = [
     <div class="lotty-aside"><AtlasDot /></div>
     <Heading level={1}>Ecosystem</Heading>
     <p>
-      Sortition USA is the only membership based national organization advancing the widespread adoption of
+      Sortition USA is the only national member-run organization advancing the widespread adoption of
       democratic lotteries in the US. But we work within a network of excellent organizations working in many
       different ways to advance the cause.
     </p>
@@ -123,6 +123,11 @@ const regions: { name: string; organizations: Organization[] }[] = [
           <Heading level={3} class="organization-region">
             {region}
           </Heading>
+          {region === "United States" && (
+            <p>
+              See also <Link href="/chapters">Sortition USA chapters</Link>.
+            </p>
+          )}
           <Grid as="ul" min="18rem">
             {organizations.map(({ name, href, logo, text }) => (
               <li>

@@ -268,8 +268,8 @@ in packages/astro's `components/portrait.ts`), because a browser shrinking a
 512-pixel photo to 40 does it poorly — Chrome under `object-fit: cover` all but
 drops its smoothing. Every zone we serve from has them switched
 on, and the top level of `wrangler.jsonc` switches on wrangler's local stand-in,
-which answers `/cdn-cgi/` only on `localhost` and `*.localhost` — so the e2e
-suite, on `*.sortitionusa.test`, sees the URLs but not the resized photos.
+which answers `/cdn-cgi/` only on `localhost` and `*.localhost` — where the dev
+servers and the e2e suite both are.
 
 Astro's `<Image />` is not used and the adapter's image service is
 `passthrough`: nothing is resized at build, and the Images binding is not

@@ -18,8 +18,8 @@ describe("webcalUrl", () => {
     // The dev server puts every tenant on one non-default port. A webcal URL
     // that dropped it would point at a server that isn't there — the same
     // reason siblingOrigin carries the port.
-    expect(webcalUrl("http://dc.sortitionusa.test:8787", PUBLIC_FEED_PATH)).toBe(
-      "webcal://dc.sortitionusa.test:8787/api/events/feed.ics",
+    expect(webcalUrl("http://dc.sortitionusa.localhost:4321", PUBLIC_FEED_PATH)).toBe(
+      "webcal://dc.sortitionusa.localhost:4321/api/events/feed.ics",
     );
   });
 });

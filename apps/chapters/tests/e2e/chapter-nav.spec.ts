@@ -42,7 +42,6 @@ test.skip("the calendar steps between months without JavaScript", async ({ brows
   // widget — so it is checked in a browser that runs nothing.
   const context = await browser.newContext({
     baseURL: originFor("dc"),
-    ignoreHTTPSErrors: true,
     javaScriptEnabled: false,
   });
   const page = await context.newPage();

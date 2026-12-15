@@ -1,17 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
+import { PHOTO_EDGE } from "@sortitionusa/astro/components/portrait";
 import { chapterContext, fetchAsTenant, originFor, signupAs } from "./helpers";
 
 // Eight bytes is a whole PNG as far as the upload path is concerned: the type
 // is detected by magic number alone (src/lib/r2/imageType.ts).
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-/**
- * A portrait loads its photo through /cdn-cgi/image/<options>/ (portraitSrc): the photo as stored,
- * from that. The suite can't see the transformation itself: wrangler answers /cdn-cgi/ only for
- * localhost and *.localhost, and the suite's hosts are *.sortitionusa.test.
- */
+/** A portrait loads its photo through /cdn-cgi/image/<options>/ (portraitSrc): the photo as stored, from that. */
 const TRANSFORMED =
   /^\/cdn-cgi\/image\/width=\d+,height=\d+,fit=cover,gravity=[\d.]+x[\d.]+,format=auto,onerror=redirect(\/.+)$/;
 function storedPhoto(src: string | null): string {
@@ -106,7 +103,14 @@ test("a large photo is shrunk in the browser before it's sent, and refused witho
   await upload.click();
   await expect(page.locator("p[role=status]")).toContainText("Saved.");
 
-  const src = storedPhoto(await page.locator(".photo-card .portrait img").getAttribute("src"));
+  // Drawn through the transformation, which wrangler's stand-in runs as Cloudflare would: cropped
+  // square and shrunk to the large portrait's PHOTO_EDGE.
+  const portrait = page.locator(".photo-card .portrait img");
+  await expect
+    .poll(() => portrait.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]))
+    .toEqual([PHOTO_EDGE.large, PHOTO_EDGE.large]);
+
+  const src = storedPhoto(await portrait.getAttribute("src"));
   expect(src).toMatch(/\.(webp|jpg)$/);
   const served = await fetchAsTenant(context, "dc", src);
   expect(served.status()).toBe(200);
@@ -127,7 +131,6 @@ test("a large photo is shrunk in the browser before it's sent, and refused witho
   expect(heavy.length).toBeLessThan(1000 * 1000);
   const noScript = await browser.newContext({
     baseURL: originFor("dc"),
-    ignoreHTTPSErrors: true,
     javaScriptEnabled: false,
   });
   const plain = await noScript.newPage();

@@ -80,6 +80,12 @@ arrow after its text, drawn from the `link` tokens. Buttons go
 without, and so does a link with the `no-external-mark` class: give it to
 any link without words, such as an icon.
 
+Such a link also opens in a new tab: `Link`, and `Button` given an `href`,
+work it out from the href (`packages/astro/src/links.ts`), so a call site
+says nothing. `external` on a `Link` overrides it either way — an internal
+page linked from the middle of a form opens in a new tab too, so the form
+isn't lost. Markup built as a string sets `target` itself.
+
 Something only one skin should look like is a new field in `skin.schema.json`
 — the way heading weight and button radius are — never a branch in a
 stylesheet.

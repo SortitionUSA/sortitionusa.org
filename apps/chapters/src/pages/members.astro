@@ -318,9 +318,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
         <ul>
           {resources.map(({ url, description }) => (
             <li>
-              <Link href={url} external>
-                {description}
-              </Link>
+              <Link href={url}>{description}</Link>
             </li>
           ))}
         </ul>

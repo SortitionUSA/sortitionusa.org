@@ -133,10 +133,10 @@ Every page carries the main website's header band and menu above it and its
 footer band below, after Vector's own footer, and Vector 2022 is restyled in
 the default skin. `scripts/site-skin.mjs` makes them of what the sites
 themselves draw from — the skin in `packages/skins`, and the menu, footer, dot
-colors, HTML escaping and skin rendering in `packages/astro`
-(`src/organization/menu.ts`, `src/organization/footer.ts`,
-`src/components/portrait.ts`, `src/html.ts`, `src/skins/files.ts`,
-`src/skins/default.ts`). The Dockerfile runs it, and
+colors, HTML escaping, which links open in a new tab and skin rendering in
+`packages/astro` (`src/organization/menu.ts`, `src/organization/footer.ts`,
+`src/components/portrait.ts`, `src/html.ts`, `src/links.ts`,
+`src/skins/files.ts`, `src/skins/default.ts`). The Dockerfile runs it, and
 `container/LocalSettings.php` puts what it writes in every page, sign-in pages
 included:
 

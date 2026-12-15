@@ -47,10 +47,9 @@
   }
 
   /* A link that leaves Sortition USA's own sites carries an arrow. Matched here rather than in
-     Link.astro so a link in markup built as a string gets it too. Our sites are
-     sortitionusa.org, production's sortition.us for now, staging's sortitionusa.dev, previews'
-     sortitionusa-previews.dev and local dev's localhost, each with its subdomains, so only a link
-     to another apex is marked. A button, or a link marked .no-external-mark (an icon-only one,
+     Link.astro so a link in markup built as a string gets it too. Our sites are ../links.ts's
+     OWN_APEXES, each with its subdomains, so only a link to another apex is marked; apps/chapters'
+     links.spec.ts holds this list to that one. A button, or a link marked .no-external-mark (an icon-only one,
      say), goes without: the arrow belongs after words. Inline-block keeps the link's underline
      off it, and the empty alternative text keeps screen readers from reading it out. */
   a[href^="http"]:not(

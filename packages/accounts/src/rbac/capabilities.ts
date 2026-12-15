@@ -47,11 +47,14 @@ export type Capability =
   // and lifting that block are each named apart for the reason the
   // chapter roster's are: an address is the one piece of identity a member
   // never chose to publish, and taking someone out is not letting them back.
+  // The first and last name they gave are the same kind of thing, named apart
+  // from the address because a reader can be fit for one and not the other.
   // Importing makes members in bulk, from the mailing list's export: an
   // account and a membership for every address on it, which no other write
   // does for more than one person at a time.
   | "global.members.view"
   | "global.members.emails.view"
+  | "global.members.names.view"
   | "global.members.revoke"
   | "global.members.unblock"
   | "global.members.import"
@@ -69,14 +72,16 @@ export type Capability =
   | "global.wiki.edit"
   | "global.wiki.administer"
   // -- A chapter's people ---------------------------------------------------
-  // Four separate readings of the same roster, from least to most
-  // disclosing: who lets themselves be shown (users.show_on_about), who is
-  // here, what they may do, and the address they never chose. Every member
-  // holds the first, which opens the members' page; an editor lacks the last.
+  // Separate readings of the same roster, from least to most disclosing: who
+  // lets themselves be shown (users.show_on_about), who is here, what they
+  // may do, and the address and the first and last name they never chose to
+  // publish. Every member holds the first, which opens the members' page; an
+  // editor lacks the last two.
   | "chapter.roster.view"
   | "chapter.members.view"
   | "chapter.roles.view"
   | "chapter.emails.view"
+  | "chapter.names.view"
   | "chapter.roles.grant"
   | "chapter.roles.revoke"
   | "chapter.membership.requests.view"
@@ -204,6 +209,14 @@ const CHAPTER_SETTINGS = [
  */
 const ADDRESS_DISCLOSURE = ["chapter.emails.view"] as const satisfies readonly Capability[];
 
+/**
+ * Reading the first and last name a member gave (users.first_name and
+ * last_name), which the public never sees: their public name is
+ * display_name. Apart from ADDRESS_DISCLOSURE for the same reason it stands
+ * apart from administering people.
+ */
+const GIVEN_NAME_DISCLOSURE = ["chapter.names.view"] as const satisfies readonly Capability[];
+
 /** What the chapter is called, everywhere it is named: its admins', not its editors'. */
 const CHAPTER_NAMING = ["chapter.name.edit"] as const satisfies readonly Capability[];
 
@@ -261,6 +274,7 @@ const WIKI_SECTION_EDITING = ["chapter.wiki.edit"] as const satisfies readonly C
 const ALL_CHAPTER_CAPABILITIES = [
   ...PEOPLE_ADMINISTRATION,
   ...ADDRESS_DISCLOSURE,
+  ...GIVEN_NAME_DISCLOSURE,
   ...EVENT_MANAGEMENT,
   ...PUBLIC_PAGE_EDITING,
   ...CHAPTER_NAMING,
@@ -331,6 +345,9 @@ const TEAM_ADMINISTRATION = [
 /** Reading national members' addresses; see ADDRESS_DISCLOSURE for why it stands apart. */
 const MEMBER_ADDRESS_DISCLOSURE = ["global.members.emails.view"] as const satisfies readonly Capability[];
 
+/** Reading national members' first and last names; see GIVEN_NAME_DISCLOSURE. */
+const MEMBER_NAME_DISCLOSURE = ["global.members.names.view"] as const satisfies readonly Capability[];
+
 /**
  * The wiki's general pages, which every national member writes. A section
  * only some of them may write — admins and editors, say — would be a
@@ -364,6 +381,7 @@ const GLOBAL_ROLES = {
     ...AUTHORITY_GRANTING,
     ...MEMBER_ADMINISTRATION,
     ...MEMBER_ADDRESS_DISCLOSURE,
+    ...MEMBER_NAME_DISCLOSURE,
     ...TEAM_ADMINISTRATION,
     ...WIKI_EDITING,
     ...WIKI_ADMINISTRATION,

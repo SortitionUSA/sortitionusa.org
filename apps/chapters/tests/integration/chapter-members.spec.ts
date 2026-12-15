@@ -38,6 +38,7 @@ describe("a chapter's member list", () => {
     const { members, more } = await listChapterMemberPage(env.DB, chapter.id, {
       search: "",
       withEmails: true,
+      withNames: false,
       everyone: true,
       page: 1,
     });
@@ -60,13 +61,42 @@ describe("a chapter's member list", () => {
     await seedRole(env.DB, user.id, chapter.id, "member");
 
     const search = (q: string, withEmails: boolean) =>
-      listChapterMemberPage(env.DB, chapter.id, { search: q, withEmails, everyone: true, page: 1 }).then(
-        (r) => r.members,
-      );
+      listChapterMemberPage(env.DB, chapter.id, {
+        search: q,
+        withEmails,
+        withNames: false,
+        everyone: true,
+        page: 1,
+      }).then((r) => r.members);
     expect(await search("roster-hidden", false)).toEqual([]);
     expect(await search("roster-hidden", true)).toHaveLength(1);
     const [byName] = await search("Quiet", false);
     expect(byName?.email).toBeNull();
+  });
+
+  it("neither returns nor searches first and last names for a reader who may not see them", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "roster-given", displayName: "Given" });
+    const user = await seedUser(env.DB, "roster-given@example.com");
+    await setUserProfile(env.DB, user.id, { firstName: "Jennifer", lastName: "Okafor", displayName: "Jen" });
+    await seedRole(env.DB, user.id, chapter.id, "member");
+
+    const search = (q: string, withNames: boolean) =>
+      listChapterMemberPage(env.DB, chapter.id, {
+        search: q,
+        withEmails: false,
+        withNames,
+        everyone: true,
+        page: 1,
+      }).then((r) => r.members);
+    // Across the two names, as an admin would type them.
+    expect(await search("Jennifer Okafor", false)).toEqual([]);
+    expect(await search("Jennifer Okafor", true)).toHaveLength(1);
+    expect(await search("Okafor", true)).toHaveLength(1);
+    expect(await search("Okafor Jennifer", true)).toHaveLength(1);
+    const [hidden] = await search("Jen", false);
+    expect(hidden).toMatchObject({ first_name: null, last_name: null });
+    const [shown] = await search("Jen", true);
+    expect(shown).toMatchObject({ first_name: "Jennifer", last_name: "Okafor" });
   });
 
   it("puts the chairs first, then by role, a page at a time", async () => {
@@ -80,7 +110,13 @@ describe("a chapter's member list", () => {
     await seedChairs(env.DB, chapter.id, [chair.id]);
 
     const list = (page: number) =>
-      listChapterMemberPage(env.DB, chapter.id, { search: "", withEmails: false, everyone: true, page });
+      listChapterMemberPage(env.DB, chapter.id, {
+        search: "",
+        withEmails: false,
+        withNames: false,
+        everyone: true,
+        page,
+      });
     const first = await list(1);
     const second = await list(2);
 

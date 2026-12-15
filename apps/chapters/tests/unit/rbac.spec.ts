@@ -77,10 +77,30 @@ describe("can", () => {
       "chapter.roles.grant",
       "chapter.roles.revoke",
       "chapter.emails.view",
+      "chapter.names.view",
       "chapter.membership.requests.decide",
     ] as const) {
       expect(can(roles, capability, here)).toBe(false);
     }
+  });
+
+  it("shows first and last names to a chapter's admins and chairs, in their own chapter, and global admins'", () => {
+    for (const name of ["chair", "admin"] as const) {
+      const roles = [role({ chapter_id: "c1", role: name })];
+      expect(can(roles, "chapter.names.view", { chapterId: "c1" }), name).toBe(true);
+      expect(can(roles, "chapter.names.view", { chapterId: "c2" }), name).toBe(false);
+      expect(can(roles, "global.members.names.view"), name).toBe(false);
+    }
+    for (const name of ["editor", "member"] as const) {
+      expect(
+        can([role({ chapter_id: "c1", role: name })], "chapter.names.view", { chapterId: "c1" }),
+        name,
+      ).toBe(false);
+    }
+    expect(can([role({ chapter_id: null, role: "member" })], "global.members.names.view")).toBe(false);
+    const globalAdmin = [role({ chapter_id: null, role: "admin" })];
+    expect(can(globalAdmin, "global.members.names.view")).toBe(true);
+    expect(can(globalAdmin, "chapter.names.view", { chapterId: "c1" })).toBe(true);
   });
 
   it("shows a chapter's members to its members, those who let themselves be listed, and to no one else", () => {

@@ -1,8 +1,8 @@
 import { newId } from "../ids";
-import { grantBatch, type ChapterGrant } from "./roles";
+import { disclosedColumns, grantBatch, type ChapterGrant, type MemberDisclosure } from "./roles";
 import { LINKED_PERSON } from "./users";
 import { BlockedEmailError, emailBlockKey } from "../accounts/blocks";
-import type { MembershipRequestRow, PersonColumns } from "./types";
+import type { DisclosedPerson, MembershipRequestRow } from "./types";
 
 export async function createMembershipRequest(
   db: D1Database,
@@ -21,14 +21,16 @@ export async function createMembershipRequest(
   return meta.changes > 0;
 }
 
+/** A chapter's waiting requests, with what `opts` lets the reader see of each applicant. */
 export async function listPendingMembershipRequests(
   db: D1Database,
   chapterId: string,
-): Promise<(MembershipRequestRow & PersonColumns)[]> {
+  opts: MemberDisclosure,
+): Promise<(MembershipRequestRow & DisclosedPerson)[]> {
   const { results } = await db
     .prepare(
-      `SELECT membership_requests.*, users.email as email, users.display_name as display_name, people.name as person_name,
-              users.photo_key as photo_key
+      `SELECT membership_requests.*, users.display_name as display_name, people.name as person_name,
+              users.photo_key as photo_key, ${disclosedColumns(opts)}
        FROM membership_requests
        JOIN users ON users.id = membership_requests.user_id
        ${LINKED_PERSON}
@@ -36,7 +38,7 @@ export async function listPendingMembershipRequests(
        ORDER BY membership_requests.requested_at`,
     )
     .bind(chapterId)
-    .all<MembershipRequestRow & PersonColumns>();
+    .all<MembershipRequestRow & DisclosedPerson>();
   return results;
 }
 

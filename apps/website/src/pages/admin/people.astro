@@ -31,6 +31,8 @@ import { listStandingRevocations } from "@sortitionusa/accounts/db/revocations";
 import { planRevocation } from "@sortitionusa/accounts/accounts/revoke";
 import {
   displayNameOf,
+  listedNameOf,
+  listedPerson,
   memberLabel,
   UNNAMED_MEMBER_LABEL,
   type PublicNames,
@@ -51,11 +53,12 @@ const { locals } = Astro;
 const refused = refuseUnless(Astro, (roles) => can(roles, "global.members.view"));
 if (refused) return refused;
 
-// global.members.view opens the page; the addresses, the revoke control and
+// global.members.view opens the page; the addresses, the first and last names, the revoke control and
 // the unblock control are each their own capability, checked here so that a
 // reader holding some and not others sees the part they may see. Each write is still authorized by its action —
 // this is only what to show.
 const withEmails = can(locals.roles, "global.members.emails.view");
+const withNames = can(locals.roles, "global.members.names.view");
 const canRevoke = can(locals.roles, "global.members.revoke");
 const canUnblock = can(locals.roles, "global.members.unblock");
 const canImport = can(locals.roles, "global.members.import");
@@ -169,7 +172,7 @@ const editError = editArea ? editResults[editArea]?.error : undefined;
 // left without an admin.
 const revokeId = canRevoke ? Astro.url.searchParams.get("revoke") : null;
 const [listed, plan, blocks, counts, chapters, teams, teamRoles] = await Promise.all([
-  listNationalMembers(env.DB, { search, withEmails, role, chapterId, teamId }),
+  listNationalMembers(env.DB, { search, withEmails, withNames, role, chapterId, teamId }),
   revokeId ? planRevocation(env.DB, revokeId) : null,
   listStandingRevocations(env.DB, { withEmails }),
   countPeople(env.DB),
@@ -212,7 +215,7 @@ function tagsOf(userId: string): Record<Area, Tag[]> {
 const AREA_LABELS: Record<Area, string> = { chapters: "chapters", teams: "teams", roles: "roles" };
 
 const editing = editId ? listed.members.find((member) => member.user_id === editId) : undefined;
-const editingName = editing ? (displayNameOf(editing) ?? editing.email ?? UNNAMED_MEMBER_LABEL) : "";
+const editingName = editing ? (listedNameOf(editing) ?? editing.email ?? UNNAMED_MEMBER_LABEL) : "";
 const editingPositions = editing ? held.positions.filter((p) => p.user_id === editing.user_id) : [];
 const editingHoldings = new Map(
   editing
@@ -521,12 +524,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
           {listed.members.map((member) => (
             <tr>
               <td>
-                <Person
-                  {...personOf(member)}
-                  label={displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}
-                  unnamed={!displayNameOf(member)}
-                  detail={member.email}
-                />
+                <Person {...personOf(member)} {...listedPerson(member)} />
               </td>
               {Object.entries(tagsOf(member.user_id)).map(([area, tags]) => (
                 <td>
@@ -545,7 +543,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
                         href={here({ edit: member.user_id, area })}
                         variant="link"
                         class="edit-tags"
-                        label={`${tags.length ? "Edit" : "Add"} ${AREA_LABELS[area as Area]} for ${member.email ?? displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}`}
+                        label={`${tags.length ? "Edit" : "Add"} ${AREA_LABELS[area as Area]} for ${member.email ?? listedNameOf(member) ?? UNNAMED_MEMBER_LABEL}`}
                       >
                         {tags.length ? <EditIcon /> : <AddIcon />}
                       </IconButton>
@@ -560,7 +558,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
                   <IconButton
                     href={here({ revoke: member.user_id })}
                     variant="link"
-                    label={`Revoke membership for ${member.email ?? displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}`}
+                    label={`Revoke membership for ${member.email ?? listedNameOf(member) ?? UNNAMED_MEMBER_LABEL}`}
                   >
                     <RemovePersonIcon />
                   </IconButton>

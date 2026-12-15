@@ -99,11 +99,7 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
               {location}
             </Heading>
           )}
-          {website && (
-            <Link href={website} external>
-              Website
-            </Link>
-          )}
+          {website && <Link href={website}>Website</Link>}
         </div>
       )
     }
@@ -195,7 +191,7 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
                 <Heading level={3}>{chapterLinkName(link)}</Heading>
                 {link.membersOnly && <p class="members-only">Members only</p>}
               </div>
-              <Button href={link.url} variant="secondary" target="_blank" rel="noreferrer">
+              <Button href={link.url} variant="secondary">
                 {CHAPTER_LINK_KIND_INFO[link.kind].action}
                 {link.kind === "custom" && <span class="visually-hidden">{` ${link.label}`}</span>}
               </Button>

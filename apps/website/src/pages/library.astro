@@ -148,14 +148,12 @@ const books: {
         books.map(({ cover, title, author, href, text, more }) => (
           <li class="book">
             {/* The cover links where the title does, so it's left out of the tab order and to screen readers. */}
-            <Link href={href} external class="no-external-mark" tabindex="-1" aria-hidden="true">
+            <Link href={href} class="no-external-mark" tabindex="-1" aria-hidden="true">
               <img src={cover.src} width={cover.width} height={cover.height} alt="" loading="lazy" />
             </Link>
             <div>
               <Heading level={3}>
-                <Link href={href} external>
-                  {title}
-                </Link>
+                <Link href={href}>{title}</Link>
               </Heading>
               <p class="book-author">by {author}</p>
               {text.map((paragraph) => (
@@ -164,9 +162,7 @@ const books: {
               {more && (
                 <p>
                   {more.before}
-                  <Link href={more.href} external>
-                    {more.text}
-                  </Link>
+                  <Link href={more.href}>{more.text}</Link>
                   {more.after}
                 </p>
               )}

@@ -18,7 +18,7 @@ area reaches every role that holds it.
 | Role     | Chapter-scoped capabilities                                                                                                                                                                                                                                                                                                                                                                                                      |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `chair`  | everything `admin` holds: a chair is an admin the chapter names as one of its co-chairs                                                                                                                                                                                                                                                                                                                                          |
-| `admin`  | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.name.edit`                                                                                                                                                                                      |
+| `admin`  | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.names.view`, `chapter.name.edit`                                                                                                                                                                |
 | `editor` | `chapter.design.view`, `chapter.members.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, `chapter.wiki.edit`, and `member`'s |
 | `member` | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload` — and membership itself, which is what members-only visibility checks                                                                                                                                                                                                                                                                              |
 
@@ -26,7 +26,7 @@ Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.remove`, `global.chapters.reactivate`,
 `global.chapters.import`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
-`global.members.view`, `global.members.emails.view`, `global.members.revoke`,
+`global.members.view`, `global.members.emails.view`, `global.members.names.view`, `global.members.revoke`,
 `global.members.unblock`, `global.members.import`, `global.teams.edit`, `global.teams.roles.assign`, `global.wiki.edit`,
 `global.wiki.administer` — **and every chapter capability**, written out in
 `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant is
@@ -75,19 +75,23 @@ follows, because what it renders is decided by the check.
 ## Reading a chapter's people
 
 Reads are separated from writes, and from each other where they disclose
-different things. Four readings of who belongs to a chapter, least disclosing
+different things. Five readings of who belongs to a chapter, least disclosing
 first: `chapter.roster.view` (who lets themselves be listed,
 `users.show_on_about`; every member's), `chapter.members.view` (everyone
-here), `chapter.roles.view` (what they may do) and `chapter.emails.view` (the
+here), `chapter.roles.view` (what they may do), `chapter.emails.view` (the
 address they never chose to publish — separate from administering people for
-that reason; that one role holds both is a fact about the role).
+that reason; that one role holds both is a fact about the role) and
+`chapter.names.view` (the first and last name they gave, which the public
+never sees: their public name is `display_name`).
 
 A chapter's `/members` is gated on `chapter.roster.view` and lists everyone
 holding a role there, chairs first, then by role, newest first: the listed
 ones and a count of the rest, or everyone with `chapter.members.view`. It shows
-and searches addresses only with `chapter.emails.view`; without it, a reader
-sees the account's public name or a placeholder, and the list's query doesn't
-return the address. Its requests to join are `chapter.membership.requests.view`,
+and searches addresses only with `chapter.emails.view`, and first and last
+names only with `chapter.names.view`; without them, a reader sees the
+account's public name or a placeholder, and the list's query doesn't return
+what they may not see. How a row shows the names is `listedPerson`, in
+`packages/accounts/src/accounts/profile.ts`. Its requests to join are `chapter.membership.requests.view`,
 checked in the page rather than folded into the gate, so a reader given one and
 not the other sees the half they may see instead of a 403. The form adding
 someone by email accepts an address the admin already knows rather than
@@ -177,9 +181,10 @@ chapter until they join one.
 Global admins see national members at the main website's `/admin/people`,
 newest first, filterable by role, chapter and team, and searchable by name —
 and by address only for a reader holding `global.members.emails.view`, since
-matching on an address they can't see would disclose it. The page is gated on
-`global.members.view`, and the address column and the revoke and unblock
-controls on their own capabilities.
+matching on an address they can't see would disclose it; first and last names
+likewise only with `global.members.names.view`. The page is gated on
+`global.members.view`, and the address, the first and last names, and the
+revoke and unblock controls on their own capabilities.
 
 Importing (`global.members.import`, on the same page) makes every contact in
 Squarespace's export a national member: an account for each address without

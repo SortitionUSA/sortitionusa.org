@@ -110,6 +110,21 @@ export interface UserRow {
 /** What a listing joins in from `users` to show a person: their address (for those who may see it), names and photo. */
 export type PersonColumns = Pick<UserRow, "email" | "display_name" | "person_name" | "photo_key">;
 
+/**
+ * What a listing may disclose of a person beyond their public names, each
+ * null for a reader not entitled to it: the address (`*.emails.view`) and the
+ * first and last name they gave (`*.names.view`). See ./roles.ts,
+ * disclosedColumns.
+ */
+export interface DisclosedColumns {
+  email: string | null;
+  first_name: string | null;
+  last_name: string | null;
+}
+
+/** A listing's person, as PersonColumns, with only what the reader may see of DisclosedColumns. */
+export type DisclosedPerson = Omit<PersonColumns, "email"> & DisclosedColumns;
+
 export interface SessionRow {
   id: string;
   user_id: string;

@@ -23,6 +23,7 @@ import {
 } from "../../../packages/astro/src/skins/files.ts";
 import { dotRef } from "../../../packages/astro/src/components/portrait.ts";
 import { escapeHtml } from "../../../packages/astro/src/html.ts";
+import { isExternalHref, newTab } from "../../../packages/astro/src/links.ts";
 import { organizationFooter } from "../../../packages/astro/src/organization/footer.ts";
 import { websiteMenu } from "../../../packages/astro/src/organization/menu.ts";
 
@@ -72,9 +73,13 @@ const address = (href) => {
   return href.startsWith("/") ? `{website}${href}` : href;
 };
 
-// An element's HTML; a string child is text, escaped here.
+// An element's HTML; a string child is text, escaped here. A link that leaves
+// our sites opens in a new tab, as Link.astro's does.
 const VOID = new Set(["br", "img"]);
 const h = (tag, attributes = {}, ...children) => {
+  if (tag === "a" && isExternalHref(attributes.href)) {
+    attributes = { ...attributes, ...newTab(attributes.rel) };
+  }
   const attrs = Object.entries(attributes)
     .filter(([, value]) => value !== undefined)
     .map(([name, value]) => ` ${name}="${escapeHtml(String(value))}"`)

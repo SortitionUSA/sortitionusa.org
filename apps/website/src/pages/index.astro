@@ -11,18 +11,37 @@ import ThinkingDot from "../assets/dots/thinking.svg";
 import WelcomeDots from "../assets/dots/welcome.svg";
 import chaptersCollage from "../assets/home/chapters.webp";
 import WheelDots from "../assets/dots/wheel.svg";
+import DisclosureIcon from "../assets/icons/disclosure.svg";
 import { nationalSignupUrl } from "../lib/chapters";
 import { assemblyHref } from "../lib/assembliesMap";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
 
-// Sortition's advantages, each opened from its own colored dot.
+// Sortition's advantages, each a block that opens to its detail.
 const advantages = [
-  { title: "Independence", text: "[add detail]" },
-  { title: "Representativeness", text: "[add detail]" },
-  { title: "Deliberation", text: "[add detail]" },
-  { title: "Participation", text: "[add detail]" },
-  { title: "Cost", text: "[add detail]" },
-  { title: "Anti-corruption", text: "[add detail]" },
+  {
+    title: "Independence",
+    text: "We can’t have good government without independent voices. Elections invite biased manipulation; random selection protects against it.",
+  },
+  {
+    title: "Representativeness",
+    text: "Unlike election, sortition makes it possible to convene genuine representation assemblies – bodies that think, feel, reason, and act like the public at large. Elections lift the elite; sortition lifts us all.",
+  },
+  {
+    title: "Deliberation",
+    text: "Great deliberation requires careful study, sincere listening, earnest attempts at mutual understanding, deeply weighing alternatives, and seeking common-sense solutions to shared goals. Elections trade all those things for a big ugly fight.",
+  },
+  {
+    title: "Participation",
+    text: "In electoral systems, participation means flipping a lever every year or two, and then trying to vie for the attention of the ruling class the rest of the time. In a sortition democracy, we are all part of the ruling class. When our number is called, we dig deep and really serve the public. When we’re not, we know others like us will be.",
+  },
+  {
+    title: "Cost",
+    text: "Civic assemblies cost money, but only a tiny fraction of what we spend on elections. The more we use sortition for deeply empowered roles, not just supplementary ones, the more money we will save.",
+  },
+  {
+    title: "Anti-corruption",
+    text: "Electoral systems tempt even the most scrupulous people to bend ethically, and they tend to attract many of the least scrupulous folks out there. Juries and civic assemblies need not let individual participants have one-on-one interactions with people hoping to use huge wallets to shape policy.",
+  },
 ];
 ---
 
@@ -101,13 +120,15 @@ const advantages = [
     <div class="home-why-inner">
       <div>
         <Heading level={2}>Why sortition?</Heading>
-        <p>Sortition has many advantages:</p>
+        <p>Sortition has many advantages over elections:</p>
         <ul class="advantages">
           {
             advantages.map(({ title, text }, i) => (
               <li style={dotColor(i, "main")}>
                 <details class="advantage">
                   <summary>
+                    <DisclosureIcon class="advantage-triangle" />
+                    {title}
                     <svg class="lotty-dot advantage-dot" viewBox="0 0 40 40" aria-hidden="true">
                       <circle class="body" cx="18" cy="23" r="14" />
                       <circle class="ink" cx="14.5" cy="20" r="1.8" />
@@ -115,7 +136,6 @@ const advantages = [
                       <path class="line" stroke-width="2.2" d="M29 18 C 32 14, 33 10, 32 6" />
                       <circle class="ink" cx="32" cy="5" r="3.2" />
                     </svg>
-                    {title}
                   </summary>
                   <p>{text}</p>
                 </details>
@@ -370,8 +390,9 @@ const advantages = [
 
   /*
     Sortition's advantages: each a block that opens and closes slowly from a click anywhere on
-    it (the script below). Its dot is a Lotty Dot in its group's main shade (dotColor), raising
-    a fist in solidarity, which turns a quarter circle as it opens.
+    it (the script below). A triangle at its left points down once it's open; at its right, a
+    Lotty Dot in its group's main shade (dotColor), raising a fist in solidarity, turns a quarter
+    circle as it opens.
   */
   .advantages {
     display: grid;
@@ -382,6 +403,7 @@ const advantages = [
     interpolate-size: allow-keywords;
   }
   .advantage {
+    --triangle-size: var(--control-icon-size);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-surface);
@@ -412,20 +434,31 @@ const advantages = [
   }
   .advantage p {
     margin: 0;
-    padding: 0 var(--space-3) var(--space-2) calc(var(--space-3) + var(--space-5) + var(--space-2));
+    /* Under the title: past the summary's padding, the triangle and the gap after it. */
+    padding: 0 var(--space-3) var(--space-2) calc(var(--space-3) + var(--triangle-size) + var(--space-2));
+  }
+  .advantage-triangle,
+  .advantage-dot {
+    flex: none;
+    transition: rotate var(--transition-unfold);
+  }
+  .advantage[open] :is(.advantage-triangle, .advantage-dot) {
+    rotate: 0.25turn;
+  }
+  .advantage-triangle {
+    width: var(--triangle-size);
+    height: var(--triangle-size);
   }
   .advantage-dot {
+    margin-inline-start: auto;
     --lotty-color: var(--dot);
     width: var(--space-5);
     height: var(--space-5);
     overflow: visible;
-    transition: rotate var(--transition-unfold);
-  }
-  .advantage[open] .advantage-dot {
-    rotate: 0.25turn;
   }
   @media (prefers-reduced-motion: reduce) {
     .advantage::details-content,
+    .advantage-triangle,
     .advantage-dot {
       transition: none;
     }

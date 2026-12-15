@@ -3,7 +3,7 @@ import { getUserById, LINKED_PERSON, shortPublicName } from "./users";
 import { isEmailBlocked, standingBlockOn } from "./revocations";
 import { BlockedEmailError, emailBlockKey } from "../accounts/blocks";
 import { CHAPTER_ADMIN_ROLES } from "../rbac/authorize";
-import type { PersonColumns, Role, UserRoleRow, UserRow } from "./types";
+import type { DisclosedPerson, Role, UserRoleRow, UserRow } from "./types";
 
 /** CHAPTER_ADMIN_ROLES as an SQL list, for `role IN ${ADMIN_ROLES}`. */
 const ADMIN_ROLES = `(${CHAPTER_ADMIN_ROLES.map((role) => `'${role}'`).join(", ")})`;
@@ -68,18 +68,22 @@ export async function isChapterMember(db: D1Database, chapterId: string, userId:
   return row !== null;
 }
 
-export async function listGlobalAdmins(db: D1Database): Promise<(UserRoleRow & PersonColumns)[]> {
+/** The global admins, with what `opts` lets the reader see of each. */
+export async function listGlobalAdmins(
+  db: D1Database,
+  opts: MemberDisclosure,
+): Promise<(UserRoleRow & DisclosedPerson)[]> {
   const { results } = await db
     .prepare(
-      `SELECT user_roles.*, users.email as email, users.display_name as display_name, people.name as person_name,
-              users.photo_key as photo_key
+      `SELECT user_roles.*, users.display_name as display_name, people.name as person_name,
+              users.photo_key as photo_key, ${disclosedColumns(opts)}
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
        ${LINKED_PERSON}
        WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'admin'
-       ORDER BY users.email`,
+       ORDER BY ${opts.withEmails ? "users.email" : "users.display_name, users.id"}`,
     )
-    .all<UserRoleRow & PersonColumns>();
+    .all<UserRoleRow & DisclosedPerson>();
   return results;
 }
 
@@ -275,13 +279,9 @@ function likeLiteral(text: string): string {
   return text.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
-export interface NationalMember {
+/** One of a member list's people: the address and first and last names null unless the caller asked for them — see listNationalMembers. */
+export interface NationalMember extends DisclosedPerson {
   user_id: string;
-  display_name: string;
-  person_name: string | null;
-  photo_key: string | null;
-  /** Null unless the caller asked for addresses — see listNationalMembers. */
-  email: string | null;
   /** When their national grant was made: when they joined Sortition USA. */
   joined_at: string;
 }
@@ -296,11 +296,12 @@ export const MEMBER_PAGE_SIZE = 100;
  * `withEmails` is the caller's `global.members.emails.view` answer, and it
  * governs the search as well as the column: matching on addresses the reader
  * may not see would tell them whose address it is, one guess at a time. So
- * without it the address is neither returned nor searched.
+ * without it the address is neither returned nor searched. `withNames`, their
+ * `global.members.names.view`, governs the first and last names the same way.
  */
 export async function listNationalMembers(
   db: D1Database,
-  opts: { search: string; withEmails: boolean } & MemberFilters,
+  opts: MemberDisclosure & { search: string } & MemberFilters,
 ): Promise<{ members: NationalMember[]; more: boolean }> {
   const search = memberSearch(opts);
   const filters = memberFilters(opts);
@@ -311,7 +312,7 @@ export async function listNationalMembers(
     .prepare(
       `SELECT users.id AS user_id, users.display_name AS display_name, people.name AS person_name,
               users.photo_key AS photo_key,
-              ${opts.withEmails ? "users.email" : "NULL"} AS email,
+              ${disclosedColumns(opts)},
               user_roles.created_at AS joined_at
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
@@ -403,17 +404,42 @@ export async function countPeople(db: D1Database): Promise<PeopleCounts> {
 }
 
 /**
- * The `AND (...)` narrowing a member list to a search, and its binds. The
- * address is matched only `withEmails`: matching on addresses the reader may
- * not see would tell them whose address it is, one guess at a time.
+ * What a member list may disclose beyond the public names: the address, with
+ * `*.emails.view`, and the first and last name given, with `*.names.view`.
  */
-function memberSearch(opts: { search: string; withEmails: boolean }): { sql: string; binds: string[] } {
+export interface MemberDisclosure {
+  withEmails: boolean;
+  withNames: boolean;
+}
+
+/** DisclosedColumns' SELECT list, each column itself or NULL as `opts` allows; all literals. */
+export function disclosedColumns(opts: MemberDisclosure): string {
+  return [
+    `${opts.withEmails ? "users.email" : "NULL"} AS email`,
+    `${opts.withNames ? "users.first_name" : "NULL"} AS first_name`,
+    `${opts.withNames ? "users.last_name" : "NULL"} AS last_name`,
+  ].join(", ");
+}
+
+/**
+ * The `AND (...)` narrowing a member list to a search, and its binds. The
+ * address is matched only `withEmails`, and the first and last names only
+ * `withNames`: matching on what the reader may not see would tell them
+ * whose it is, one guess at a time. The two names are matched together too,
+ * either way round, so "Jane Smith" and "Smith Jane" both find her.
+ */
+function memberSearch(opts: MemberDisclosure & { search: string }): { sql: string; binds: string[] } {
   const search = opts.search.trim();
   const columns = !search
     ? []
-    : opts.withEmails
-      ? ["users.display_name", "people.name", "users.email"]
-      : ["users.display_name", "people.name"];
+    : [
+        "users.display_name",
+        "people.name",
+        ...(opts.withEmails ? ["users.email"] : []),
+        ...(opts.withNames
+          ? ["(users.first_name || ' ' || users.last_name)", "(users.last_name || ' ' || users.first_name)"]
+          : []),
+      ];
   return {
     sql: columns.length
       ? `AND (${columns.map((column) => `${column} LIKE ? ESCAPE '\\'`).join(" OR ")})`
@@ -461,8 +487,9 @@ const POSITION = `MIN(CASE
 /**
  * A page of a chapter's people — everyone holding any role in it, one row
  * each — by position, then most recently joined, optionally narrowed by a
- * search. `withEmails` is the caller's `chapter.emails.view` answer, and
- * governs the search as it does in listNationalMembers. `everyone` is their
+ * search. `withEmails` and `withNames` are the caller's `chapter.emails.view`
+ * and `chapter.names.view` answers, and govern the search as they do in
+ * listNationalMembers. `everyone` is their
  * `chapter.members.view`: without it, only those who let themselves be shown
  * (users.show_on_about) are listed or matched, and the rest are `hidden`, a
  * count — asked only where nothing is searched for, as a count of hidden
@@ -471,7 +498,7 @@ const POSITION = `MIN(CASE
 export async function listChapterMemberPage(
   db: D1Database,
   chapterId: string,
-  opts: { search: string; withEmails: boolean; everyone: boolean; page: number },
+  opts: MemberDisclosure & { search: string; everyone: boolean; page: number },
 ): Promise<{ members: ChapterMember[]; more: boolean; hidden: number }> {
   const search = memberSearch(opts);
   // Every interpolated fragment is chosen from literals, never from input.
@@ -479,7 +506,7 @@ export async function listChapterMemberPage(
     .prepare(
       `SELECT users.id AS user_id, users.display_name AS display_name, people.name AS person_name,
               users.photo_key AS photo_key,
-              ${opts.withEmails ? "users.email" : "NULL"} AS email,
+              ${disclosedColumns(opts)},
               MIN(user_roles.created_at) AS joined_at,
               ${POSITION} AS position
        FROM user_roles

@@ -42,6 +42,8 @@ describe("naming a user", () => {
   it("labels admin listings with the address as well, where the reader may see it", () => {
     expect(adminLabelFor(userRow({ display_name: "Dana Ruiz" }))).toBe("Dana Ruiz (dana@example.com)");
     expect(adminLabelFor(userRow())).toBe("dana@example.com");
+    expect(adminLabelFor({ display_name: "Dana Ruiz", person_name: null, email: null })).toBe("Dana Ruiz");
+    expect(adminLabelFor({ display_name: "", person_name: null, email: null })).toBe("No name");
   });
 });
 

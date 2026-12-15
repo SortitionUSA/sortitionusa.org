@@ -23,7 +23,12 @@ import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabili
 import { CHAPTER_POSITIONS, listChapterAdmins, listChapterMemberPage } from "@sortitionusa/accounts/db/roles";
 import { listPendingMembershipRequests } from "@sortitionusa/accounts/db/membership";
 import { listChapterPhotos } from "@sortitionusa/accounts/db/chapterPhotos";
-import { displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
+import {
+  listedNameOf,
+  listedPerson,
+  UNNAMED_MEMBER_LABEL,
+  type ListedPerson,
+} from "@sortitionusa/accounts/accounts/profile";
 import { personOf } from "@sortitionusa/accounts/accounts/photos";
 import { readChapterResources } from "@sortitionusa/accounts/chapters/resources";
 import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
@@ -44,6 +49,7 @@ const may = (requirement: CapabilityRequirement) => can(locals.roles, requiremen
 if (!may("chapter.roster.view")) return Astro.redirect("/");
 const everyone = may("chapter.members.view");
 const withEmails = may("chapter.emails.view");
+const withNames = may("chapter.names.view");
 const canGrant = may("chapter.roles.grant");
 const canRemove = may("chapter.roles.revoke");
 const canSetPosition = may(["chapter.roles.grant", "chapter.roles.revoke"]);
@@ -97,18 +103,15 @@ const galleryError =
     : (uploaded?.error ?? unhung?.error)?.message;
 
 const [listed, applicants, photos] = await Promise.all([
-  listChapterMemberPage(env.DB, chapter.id, { search, withEmails, everyone, page }),
+  listChapterMemberPage(env.DB, chapter.id, { search, withEmails, withNames, everyone, page }),
   may("chapter.membership.requests.view") && page === 1 && !search
-    ? listPendingMembershipRequests(env.DB, chapter.id)
+    ? listPendingMembershipRequests(env.DB, chapter.id, { withEmails, withNames })
     : [],
   listChapterPhotos(env.DB, chapter.id),
 ]);
 const resources = readChapterResources(chapter);
 
-const nameOf = (member: { display_name: string; person_name: string | null; email: string | null }) =>
-  displayNameOf(member) ?? member.email ?? UNNAMED_MEMBER_LABEL;
-const applicantName = (request: (typeof applicants)[number]) =>
-  nameOf({ ...request, email: withEmails ? request.email : null });
+const nameOf = (person: ListedPerson) => listedNameOf(person) ?? person.email ?? UNNAMED_MEMBER_LABEL;
 // The rows' role controls belong to one form, saved by the one button under the table.
 const rolesEditable =
   canSetPosition && listed.members.some((member) => canAssignChairs || member.position !== "chair");
@@ -187,12 +190,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
               {applicants.map((request) => (
                 <tr>
                   <td>
-                    <Person
-                      {...personOf(request)}
-                      label={displayNameOf(request) ?? UNNAMED_MEMBER_LABEL}
-                      unnamed={!displayNameOf(request)}
-                      detail={withEmails ? request.email : null}
-                    />
+                    <Person {...personOf(request)} {...listedPerson(request)} />
                   </td>
                   <td>applicant</td>
                   <td colspan={canRemove ? 2 : 1}>
@@ -201,11 +199,11 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
                         <input type="hidden" name="requestId" value={request.id} />
                         {canApprove && (
                           <Button type="submit" name="decision" value="approved">
-                            Approve<span class="visually-hidden">{` ${applicantName(request)}`}</span>
+                            Approve<span class="visually-hidden">{` ${nameOf(request)}`}</span>
                           </Button>
                         )}
                         <Button type="submit" name="decision" value="denied" variant="secondary">
-                          Deny<span class="visually-hidden">{` ${applicantName(request)}`}</span>
+                          Deny<span class="visually-hidden">{` ${nameOf(request)}`}</span>
                         </Button>
                       </form>
                     )}
@@ -215,12 +213,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
               {listed.members.map((member) => (
                 <tr>
                   <td>
-                    <Person
-                      {...personOf(member)}
-                      label={displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}
-                      unnamed={!displayNameOf(member)}
-                      detail={member.email}
-                    />
+                    <Person {...personOf(member)} {...listedPerson(member)} />
                   </td>
                   <td>
                     {canSetPosition && (canAssignChairs || member.position !== "chair") ? (

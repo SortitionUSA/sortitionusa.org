@@ -188,6 +188,7 @@ describe("a member who would rather not be listed", () => {
       const page = await listChapterMemberPage(env.DB, chapter.id, {
         search,
         withEmails: false,
+        withNames: false,
         everyone,
         page: 1,
       });

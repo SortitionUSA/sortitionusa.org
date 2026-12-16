@@ -13,7 +13,8 @@
 -- administer the person. They replace `show_on_about`, one switch for all of
 -- it, which nothing reads after this; it stays until the code before this is
 -- gone. Someone who had switched it off chose to be shown to nobody but
--- admins, so each of the three starts there for them.
+-- admins, so each of the three starts there for them. Any other chair of a
+-- public chapter is named on its page already, so their handle starts public.
 --
 -- `users.show_on_leadership` is the person's own consent to appear on the
 -- leadership page, 0 until they give it on /account — except for the three
@@ -60,6 +61,12 @@ ALTER TABLE users ADD COLUMN show_on_leadership INTEGER NOT NULL DEFAULT 0
 UPDATE users
 SET photo_visibility = 'admins', handle_visibility = 'admins', bio_visibility = 'admins'
 WHERE show_on_about = 0;
+
+UPDATE users SET handle_visibility = 'public'
+WHERE show_on_about = 1
+  AND id IN (SELECT user_roles.user_id
+             FROM user_roles JOIN chapters ON chapters.id = user_roles.chapter_id
+             WHERE user_roles.role = 'chair' AND chapters.status = 'active' AND chapters.visibility = 'public');
 
 CREATE TABLE named_staff AS
 SELECT people.id AS person_id, users.id AS user_id

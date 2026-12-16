@@ -94,7 +94,7 @@ it("give the leadership page's staff their titles, photos, bios and place on it,
   assert.match(user("leonora").bio, /^Leonora is/);
   assert.equal(user("leonora").photo_key, "people/leonora-camner.jpg");
   assert.equal(user("ian").bio, "My own words.");
-  // Only the titled staff are opted in, and whoever opted out of being listed stays out.
+  // Only the titled staff are opted in.
   const optedIn = db.prepare("SELECT id FROM users WHERE show_on_leadership = 1 ORDER BY id").all();
   assert.deepEqual(
     optedIn.map((row) => row.id),
@@ -105,6 +105,28 @@ it("give the leadership page's staff their titles, photos, bios and place on it,
     handle_visibility,
     bio_visibility,
   ];
+  // Whoever opted out of being listed starts shown to admins alone.
   assert.deepEqual(seen(user("shy")), ["admins", "admins", "admins"]);
   assert.deepEqual(seen(user("ian")), ["public", "members", "members"]);
+});
+
+it("keep a public chapter's chair named to everyone, unless they opted out of being listed", () => {
+  const db = migratedAround(
+    "0042_titles_and_visibility.sql",
+    `INSERT INTO chapters (id, slug, display_name, visibility) VALUES
+       ('open', 'open', 'Open', 'public'), ('closed', 'closed', 'Closed', 'members_only');
+     INSERT INTO users (id, email, display_name, show_on_about) VALUES
+       ('chair', 'c@example.org', 'Chair', 1), ('shy-chair', 's@example.org', 'Shy', 0),
+       ('closed-chair', 'd@example.org', 'Closed', 1), ('member', 'm@example.org', 'Member', 1);
+     INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES
+       ('r1', 'chair', 'open', 'chair'), ('r2', 'shy-chair', 'open', 'chair'),
+       ('r3', 'closed-chair', 'closed', 'chair'), ('r4', 'member', 'open', 'member');`,
+  );
+  const rows = db.prepare("SELECT id, handle_visibility FROM users ORDER BY id").all();
+  assert.deepEqual(Object.fromEntries(rows.map((row) => [row.id, row.handle_visibility])), {
+    chair: "public",
+    "closed-chair": "members",
+    member: "members",
+    "shy-chair": "admins",
+  });
 });

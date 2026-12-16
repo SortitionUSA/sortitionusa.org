@@ -44,6 +44,12 @@ export interface VisiblePerson extends Pick<UserRow, "display_name" | "person_na
   photo_hidden: 0 | 1;
 }
 
+/** `person` as a page shows them to themselves, whatever they show others: `me` is the reader's own account. */
+export function shownToSelf<T extends VisiblePerson>(person: T, me: UserRow): T {
+  const { display_name, person_name, photo_key } = me;
+  return { ...person, display_name, person_name, photo_key, photo_hidden: 0 };
+}
+
 /** VisiblePerson's SELECT list, for a query reading `users` with LINKED_PERSON (../db/users.ts). */
 export function visiblePerson(viewer: Viewer): string {
   const handle = seenBy(viewer, "handle_visibility");

@@ -26,13 +26,13 @@ import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
 import { sponsorHref } from "../lib/chapters/links";
 import { resolveChapterTimezone } from "../lib/time/timezones";
 
-const { tenant, roles, origins } = Astro.locals;
+const { tenant, user, roles, origins } = Astro.locals;
 if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 const { chapter } = tenant;
 
 // One line: the chairs, by name where they show one, then the rest of the members, "and 2 more",
 // as a stack of their portraits (names only for screen readers).
-const { chairs, others } = await readRoster(env.DB, chapter.id, viewerOf(roles, chapter.id));
+const { chairs, others } = await readRoster(env.DB, chapter.id, viewerOf(roles, chapter.id), user);
 const chairRole = chairs.length === 1 ? "chair" : "co-chair";
 
 const level = getChapterLevel(chapter.chapter_level);

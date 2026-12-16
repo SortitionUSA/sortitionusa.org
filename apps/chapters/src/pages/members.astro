@@ -30,7 +30,7 @@ import {
   type ListedPerson,
 } from "@sortitionusa/accounts/accounts/profile";
 import { personOf } from "@sortitionusa/accounts/accounts/photos";
-import { viewerOf } from "@sortitionusa/accounts/accounts/visibility";
+import { shownToSelf, viewerOf } from "@sortitionusa/accounts/accounts/visibility";
 import { readChapterResources } from "@sortitionusa/accounts/chapters/resources";
 import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "@sortitionusa/accounts/accounts/imageType";
@@ -115,18 +115,21 @@ const [listed, applicants, photos] = await Promise.all([
     : [],
   listChapterPhotos(env.DB, chapter.id),
 ]);
+const members = listed.members.map((member) =>
+  member.user_id === user.id ? shownToSelf(member, user) : member,
+);
 const resources = readChapterResources(chapter);
 
 const nameOf = (person: ListedPerson) => listedNameOf(person) ?? person.email ?? UNNAMED_MEMBER_LABEL;
 // The rows' role controls belong to one form, saved by the one button under the table.
 const rolesEditable =
-  canSetPosition && listed.members.some((member) => canAssignChairs || member.position !== "chair");
+  canSetPosition && members.some((member) => canAssignChairs || member.position !== "chair");
 const positions = CHAPTER_POSITIONS.filter((position) => position !== "chair" || canAssignChairs);
 
 // Removing takes a confirmation: the icon only asks, by linking here with ?remove=, which opens a
 // dialog saying what goes. Only someone on the page as listed can be asked about.
 const removing = canRemove
-  ? listed.members.find((member) => member.user_id === query.get("remove") && member.user_id !== user.id)
+  ? members.find((member) => member.user_id === query.get("remove") && member.user_id !== user.id)
   : undefined;
 // Removing the chapter's last admin is allowed — a global admin may be doing it on purpose — but
 // it leaves nobody to run the chapter or be told of its new members, so the dialog says so.
@@ -180,7 +183,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
       </form>
 
       {
-        listed.members.length + applicants.length === 0 ? (
+        members.length + applicants.length === 0 ? (
           <p>{search ? "No members match that search." : "No members to show."}</p>
         ) : (
           <Table align="middle">
@@ -216,7 +219,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
                   </td>
                 </tr>
               ))}
-              {listed.members.map((member) => (
+              {members.map((member) => (
                 <tr>
                   <td>
                     <Person {...personOf(member)} {...listedPerson(member)} />

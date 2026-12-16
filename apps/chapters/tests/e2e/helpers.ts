@@ -210,13 +210,13 @@ export async function chooseInCombobox(page: Page, selectId: string, label: stri
   await wrapper.locator(".ts-dropdown .option", { hasText: label }).first().click();
 }
 
-/** The header's account menu: who is signed in, by name or address, and Log out. */
 /** Your account, on the main website, which signs you in by the accounts host's session. */
 export async function openAccount(page: Page): Promise<void> {
   await page.goto(`${WEBSITE_ORIGIN}/account`);
   await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
 }
 
+/** The header's account menu: who is signed in, by name or address, and Log out. */
 export function accountMenu(page: Page) {
   return page.locator(".account-menu");
 }

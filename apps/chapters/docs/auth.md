@@ -89,6 +89,17 @@ wiki's sign-in request sends a visitor who isn't signed in to
 `/login?return=<path>`, with no destination, and verifying redirects to the
 path.
 
+Someone who may not enter the chapter they log in to (`refusedLocation`,
+`src/lib/tenant/destination.ts`) goes to its home page, signed out there, where
+they can join it. A members-only chapter's home is closed to them and would only
+send them to log in again, so they go to the website's `/join` for it, or to
+`/members` if it takes no members. `/login` asks the same of someone already
+signed in, rather than aligning them into a refusal, over and over. A login that
+names nowhere ends at the accounts host's root, which has no page: it sends
+a member to the website's `/members`, a global admin to `/admin` and anyone else
+to `/join`. The website's header names the page it is on, so its Login comes
+back there.
+
 ### Why the confirmation step exists
 
 Redemption is a GET carrying a bearer token, and `security.checkOrigin` doesn't

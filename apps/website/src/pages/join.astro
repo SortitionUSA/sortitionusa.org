@@ -28,6 +28,8 @@ import WavingDot from "../assets/dots/waving.svg";
 import WelcomeDots from "../assets/dots/welcome.svg";
 import GiftDot from "../assets/dots/gift.svg";
 import HandsDots from "../assets/dots/hands.svg";
+import AlreadyMember from "../components/AlreadyMember.astro";
+import WhyJoin from "../components/WhyJoin.astro";
 import Turnstile from "../components/Turnstile.astro";
 import { chapterOrigin, loginUrl } from "../lib/accounts";
 import { MEETING } from "../lib/calendar";
@@ -165,6 +167,8 @@ const shown =
       : null;
 const invalid = (field: JoinField) =>
   errors[field] ? { "aria-invalid": "true" as const, "aria-describedby": `${field}-error` } : {};
+// Someone signed in and not yet a member has only the form.
+const offersLogin = !user || member;
 const heardFrom = [
   { value: "", label: "Select an option" },
   ...HEARD_FROM_OPTIONS.map((option) => ({ value: option, label: option })),
@@ -335,11 +339,28 @@ const title = shown ? titles[shown] : "Join";
           <Band>
             <Heading level={1}>{chapter.display_name} membership</Heading>
             <p class="chapter-membership">{membershipText(chapter)}</p>
+          </Band>
+        )}
+        {chapter && (
+          <Band>
+            <Heading level={2}>Sortition USA membership</Heading>
             <p>
               <strong>
                 {chapter.display_name} membership automatically includes membership in Sortition USA.
               </strong>
             </p>
+            <WhyJoin level={3} />
+            {offersLogin && (
+              <Fragment>
+                <p>
+                  <em>
+                    Note: existing Sortition USA members can join {chapter.display_name} without filling out a
+                    new form.
+                  </em>
+                </p>
+                <AlreadyMember action={here()} />
+              </Fragment>
+            )}
           </Band>
         )}
         <Band ground="surface">
@@ -349,14 +370,7 @@ const title = shown ? titles[shown] : "Join";
               <Heading level={chapter ? 2 : 1} id="sign-up">
                 Sign up
               </Heading>
-              {(!user || (member && chapter)) && (
-                <form method="post" action={here()}>
-                  <input type="hidden" name="form" value="member" />
-                  <Button type="submit" variant="secondary">
-                    I’m already a member
-                  </Button>
-                </form>
-              )}
+              {!chapter && offersLogin && <AlreadyMember action={here()} />}
               <p>It’s easy:</p>
             </div>
           </div>

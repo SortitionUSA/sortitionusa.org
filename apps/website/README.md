@@ -170,9 +170,11 @@ once the header's script learns someone is signed in (`data-show="signed-out"`).
 `src/lib/join.ts`.
 
 1. **Sign up** is the form: first and last name, an address, news or not, and
-   agreement to the mission and the Code of Conduct, under the chapter's own
-   membership text when the address names a chapter (`?chapter=`, which a
-   chapter's `/signup` and the accounts host's lead to). Sending it:
+   agreement to the mission and the Code of Conduct. When the address names a
+   chapter (`?chapter=`, which a chapter's `/signup` and the accounts host's
+   lead to), the chapter's own membership text comes first, then what national
+   membership is worth, as `/members` says it (`src/components/WhyJoin.astro`).
+   Sending it:
    - **Signed in**, the account is theirs by their session: it is made a member
      at once, and goes on to the welcome.
    - **Signed out**, nobody has proven the address, so Turnstile checks a person

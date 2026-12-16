@@ -5,6 +5,7 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import HandsDots from "../../assets/dots/hands.svg";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
+import WhyJoin from "../../components/WhyJoin.astro";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { CALENDAR_EMBED, CALENDAR_SUBSCRIBE } from "../../lib/calendar";
@@ -26,13 +27,6 @@ const steps = [
   { link: "Become a volunteer or join a team", rest: "", href: "/members/volunteer" },
   { link: "Become a recurring donor", rest: " and make our mission a reality", href: "/donate" },
   { link: "Join or start a chapter", rest: " near you", href: "/chapters" },
-];
-const why = [
-  "Connect with sortition supporters across America",
-  "Participate in educational and community events",
-  "Contribute to our forum, wiki, and other social tools",
-  "Find ways to help build the movement",
-  "It’s free!",
 ];
 ---
 
@@ -78,12 +72,7 @@ const why = [
     <Base title="Membership | Sortition USA" bands>
       <Band>
         <Heading level={1}>Sortition USA membership</Heading>
-        <Heading level={2}>Why join?</Heading>
-        <ul class="dot-list">
-          {why.map((reason, i) => (
-            <li style={dotColor(i)}>{reason}</li>
-          ))}
-        </ul>
+        <WhyJoin level={2} />
         <p class="actions">
           <Button href={nationalSignupUrl()}>Sign me up</Button>
           <Button href="/subscribe" variant="secondary">

@@ -1,0 +1,23 @@
+---
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import { dotColor } from "@sortitionusa/astro/components/portrait";
+
+/** What membership of Sortition USA is worth, on /members and on a chapter's sign-up (/join). */
+interface Props {
+  level: 2 | 3;
+}
+
+const { level } = Astro.props;
+const why = [
+  "Connect with sortition supporters across America",
+  "Participate in educational and community events",
+  "Contribute to our forum, wiki, and other social tools",
+  "Find ways to help build the movement",
+  "It’s free!",
+];
+---
+
+<Heading level={level}>Why join?</Heading>
+<ul class="dot-list">
+  {why.map((reason, i) => <li style={dotColor(i)}>{reason}</li>)}
+</ul>

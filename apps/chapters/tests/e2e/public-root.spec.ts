@@ -24,7 +24,7 @@ test("the accounts host's root sends a global admin to the global admin, on the 
   await context.close();
 });
 
-test("a member is welcomed at the accounts host's root and turned away from the global admin", async ({
+test("the accounts host's root sends a member to the members' home, and they are turned away from the global admin", async ({
   browser,
 }) => {
   const context = await chapterContext(browser, "nyc");
@@ -32,7 +32,8 @@ test("a member is welcomed at the accounts host's root and turned away from the 
   await loginAs(page, "member-nyc@example.com");
 
   await page.goto(`${originFor("accounts")}/`);
-  await expect(page.locator("h1")).toHaveText("Welcome to Sortition USA");
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
+  await expect(page.locator("h1")).toHaveText("Members");
 
   const response = await page.goto(`${WEBSITE_ORIGIN}/admin`);
   expect(response!.status()).toBe(403);

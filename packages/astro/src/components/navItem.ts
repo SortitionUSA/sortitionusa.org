@@ -6,7 +6,6 @@
 export interface NavItem {
   label: string;
   href?: string;
-  pending?: boolean;
   items?: NavItem[];
   show?: "signed-in" | "signed-out";
 }

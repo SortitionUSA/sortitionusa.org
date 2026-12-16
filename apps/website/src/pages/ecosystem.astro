@@ -1,0 +1,156 @@
+---
+import type { ImageMetadata } from "astro";
+import Base from "../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Grid from "@sortitionusa/astro/components/Grid.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import AtlasDot from "../assets/dots/atlas.svg";
+import betterTogetherAmerica from "../assets/ecosystem/better-together-america.webp";
+import braverAngels from "../assets/ecosystem/braver-angels.webp";
+import deliberationGateway from "../assets/ecosystem/deliberation-gateway.webp";
+import democracyRd from "../assets/ecosystem/democracy-rd.webp";
+import demnext from "../assets/ecosystem/demnext.webp";
+import fide from "../assets/ecosystem/fide.webp";
+import healthyDemocracy from "../assets/ecosystem/healthy-democracy.webp";
+import insa from "../assets/ecosystem/insa.webp";
+import nationalCivicLeague from "../assets/ecosystem/national-civic-league.webp";
+import ncdd from "../assets/ecosystem/ncdd.webp";
+import sortitionFoundation from "../assets/ecosystem/sortition-foundation.webp";
+
+// From the old site's More Sortition Organizations page
+// (sortitionusa.org/more-sortition-organizations-1), in its order within each region. The
+// descriptions are adapted from that page or, where it had none, from the organization's website.
+type Organization = { name: string; href: string; logo: ImageMetadata; text: string };
+const regions: { name: string; organizations: Organization[] }[] = [
+  {
+    name: "United States",
+    organizations: [
+      {
+        name: "Healthy Democracy",
+        href: "https://healthydemocracy.org/",
+        logo: healthyDemocracy,
+        text: "Builds healthy democratic systems through innovative civic assemblies that elevate the voices of everyday people in public decision-making.",
+      },
+      {
+        name: "National Civic League",
+        href: "https://www.nationalcivicleague.org/",
+        logo: nationalCivicLeague,
+        text: "The mission of the National Civic League is to advance inclusive civic engagement and promote innovations in democracy to make decision-making more participatory, equitable, and effective.",
+      },
+      {
+        name: "Braver Angels",
+        href: "https://braverangels.org/",
+        logo: braverAngels,
+        text: "Braver Angels is a citizens’ organization uniting red and blue Americans in a working alliance to depolarize America.",
+      },
+      {
+        name: "Better Together America",
+        // Down for now: its logo and description are from bettertogetheramerica.us, its stand-in.
+        href: "https://bettertogetheramerica.org/",
+        logo: betterTogetherAmerica,
+        text: "Better Together America helps neighbors and local organizations work together on the issues that matter most to their communities.",
+      },
+      {
+        name: "National Coalition for Dialogue & Deliberation",
+        href: "https://www.ncdd.org/",
+        logo: ncdd,
+        text: "The National Coalition for Dialogue & Deliberation is a network of innovators who bring people together across divides to tackle today’s toughest challenges.",
+      },
+    ],
+  },
+  {
+    name: "International",
+    organizations: [
+      {
+        name: "Sortition Foundation",
+        href: "https://www.sortitionfoundation.org/",
+        logo: sortitionFoundation,
+        text: "Organizes democratic lotteries for citizens’ assemblies and supports the 858 Project: a campaign to replace the United Kingdom’s House of Lords with a House of Citizens.",
+      },
+      {
+        name: "Democracy R&D",
+        href: "https://democracyrd.org/",
+        logo: democracyRd,
+        text: "Democracy R&D is the largest global network dedicated to deliberative democracy and democratic innovation.",
+      },
+      {
+        name: "FIDE North America",
+        href: "https://www.fidemocracy.org/north-america",
+        logo: fide,
+        text: "Advances Citizens’ Assemblies to collectively solve public problems and build trust between people and government.",
+      },
+      {
+        name: "International Network of Sortition Advocates",
+        href: "https://insa.site/",
+        logo: insa,
+        text: "INSA is a volunteer organization aimed at connecting pro-sortition academics, advocates, and activists around the world.",
+      },
+      {
+        name: "DemocracyNext",
+        href: "https://www.demnext.org/",
+        logo: demnext,
+        text: "DemocracyNext is a research & action institute focused on broadening who has power and improving collective decision making with sortition, deliberation, and rotation.",
+      },
+      {
+        name: "Deliberation Gateway",
+        href: "https://deliberationgateway.home.blog/",
+        logo: deliberationGateway,
+        text: "The Deliberation Gateway is an easy to digest, first port of call for those curious about deliberation.",
+      },
+    ],
+  },
+];
+---
+
+<Base title="Ecosystem | Sortition USA" bands>
+  <Band>
+    <div class="lotty-aside"><AtlasDot /></div>
+    <Heading level={1}>Ecosystem</Heading>
+    <p>
+      Sortition USA is the only national member-run organization advancing the widespread adoption of
+      democratic lotteries in the US. But we work within a network of excellent organizations working in many
+      different ways to advance the cause.
+    </p>
+  </Band>
+
+  <Band width="page">
+    <Heading level={2}>Organizations</Heading>
+    {
+      regions.map(({ name: region, organizations }) => (
+        <>
+          <Heading level={3} class="organization-region">
+            {region}
+          </Heading>
+          {region === "United States" && (
+            <p>
+              See also <Link href="/chapters">Sortition USA chapters</Link>.
+            </p>
+          )}
+          <Grid as="ul" min="18rem">
+            {organizations.map(({ name, href, logo, text }) => (
+              <li>
+                <Card class="organization">
+                  {/* The logo links where the name does, so it's left out of the tab order and to screen readers. */}
+                  <Link
+                    href={href}
+                    class="organization-logo no-external-mark"
+                    tabindex="-1"
+                    aria-hidden="true"
+                  >
+                    <img src={logo.src} width={logo.width} height={logo.height} alt="" loading="lazy" />
+                  </Link>
+                  <p class="organization-name">
+                    <Link href={href}>{name}</Link>
+                  </p>
+                  <p>{text}</p>
+                </Card>
+              </li>
+            ))}
+          </Grid>
+        </>
+      ))
+    }
+  </Band>
+</Base>

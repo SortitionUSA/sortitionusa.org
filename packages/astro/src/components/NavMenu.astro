@@ -12,8 +12,6 @@ import type { NavItem } from "./navItem";
  * navigation, and an unnamed <nav> gives a screen reader nothing to tell them
  * apart by. The link to the page you're on is marked `aria-current`.
  *
- * A `pending` item has no page yet: it still links somewhere, and is set apart.
- *
  * A `show` item is for signed-in or signed-out visitors only. The menu can't
  * tell which a visitor is, so it draws both, the signed-in ones hidden, and
  * leaves the page a `data-show` on each to swap them once it knows.
@@ -46,7 +44,7 @@ const here = Astro.url.pathname;
               <ul class="dropdown-items">
                 {item.items.map((inner) => (
                   <li>
-                    <Link href={inner.href ?? item.href ?? "#"} class:list={{ pending: inner.pending }}>
+                    <Link href={inner.href ?? item.href ?? "#"}>
                       <span>{inner.label}</span>
                     </Link>
                   </li>
@@ -104,10 +102,5 @@ const here = Astro.url.pathname;
   /* A dropdown's links are rows of its panel, without the row's spacing. */
   .dropdown-items {
     gap: 0;
-  }
-
-  /* On the span because the link sets its own color. */
-  :global(.pending) span {
-    color: var(--color-text-muted);
   }
 </style>

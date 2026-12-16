@@ -30,8 +30,8 @@ const { tenant, user, roles, origins } = Astro.locals;
 if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 const { chapter } = tenant;
 
-// One line: the chairs, by name where they show one, then the rest of the members, "and 2 more",
-// as a stack of their portraits (names only for screen readers).
+// One line: the chairs, by name where they show one, then the rest of the members as a
+// stack of their portraits (names only for screen readers).
 const { chairs, others } = await readRoster(env.DB, chapter.id, viewerOf(roles, chapter.id), user);
 const chairRole = chairs.length === 1 ? "chair" : "co-chair";
 
@@ -105,7 +105,6 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
               {(index < chairs.length - 1 || others.length > 0) && ","}
             </span>
           ))}
-          {chairs.length > 0 && others.length > 0 && <span>and {others.length} more</span>}
           {others.length > 0 && <PortraitStack people={others} />}
         </div>
       )

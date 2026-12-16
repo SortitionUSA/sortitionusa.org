@@ -1,5 +1,6 @@
 ---
 import Portrait from "./Portrait.astro";
+import { stackOf } from "./portrait";
 
 /**
  * People as a row of overlapping portraits — a chapter's members, say — where
@@ -15,6 +16,9 @@ import Portrait from "./Portrait.astro";
  * whatever the page says for someone with none. `name` is what the initials
  * come from, and `silhouette` is, as for Portrait; someone with no name takes
  * the color of their place in the row.
+ *
+ * A long row stops at ten, those with a photo first, and ends "and 12 more"
+ * (stackOf).
  */
 interface Props {
   people: { name: string | null; photo: string | null; silhouette?: boolean; label: string }[];
@@ -22,11 +26,12 @@ interface Props {
 }
 
 const { people, class: className } = Astro.props;
+const { drawn, more } = stackOf(people);
 ---
 
 <ul class:list={["portrait-stack", className]}>
   {
-    people.map(({ name, photo, silhouette, label }, index) => (
+    drawn.map(({ name, photo, silhouette, label }, index) => (
       <li>
         <Portrait
           name={name}
@@ -39,6 +44,7 @@ const { people, class: className } = Astro.props;
       </li>
     ))
   }
+  {more > 0 && <li class="more">and {more} more</li>}
 </ul>
 
 <style>
@@ -55,6 +61,11 @@ const { people, class: className } = Astro.props;
 
   li {
     margin-inline-start: calc(-1 * var(--space-3));
+  }
+
+  .more {
+    margin-inline-start: var(--space-2);
+    align-self: center;
   }
 
   /* In proportion to the portrait, as its own ring of dot is. */

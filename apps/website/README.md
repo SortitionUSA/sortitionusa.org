@@ -1,8 +1,8 @@
 # website
 
 The main Sortition USA website: a mostly static Astro 7 site serving the bare
-domain: `sortition.us` in production for now, until the organization settles
-its domain ([Staging and production](#staging-and-production)). Its leadership
+domain, `sortitionusa.org` in production
+([Staging and production](#staging-and-production)). Its leadership
 and chapters pages read the shared database that
 [chapters](../chapters/) also uses.
 
@@ -107,7 +107,7 @@ the same way.
 | Environment | Worker            | Served at                  |
 | ----------- | ----------------- | -------------------------- |
 | staging     | `website-staging` | `https://sortitionusa.dev` |
-| production  | `website`         | `https://sortition.us`     |
+| production  | `website`         | `https://sortitionusa.org` |
 
 Production has no wiki yet, so its menu goes without the Wiki item:
 `WIKI_ORIGIN` is left out of its vars, which `build-vars.mjs` allows for the
@@ -126,6 +126,15 @@ DNS record, if either is missing (`_website-www-redirect.yml`), which needs
 Zone → DNS:Edit and Zone → Dynamic URL Redirects:Edit on the token as well. An
 existing `www` record is left alone, so one pointing anywhere else has to be
 deleted first.
+
+### The old site's addresses
+
+`sortitionusa.org` was a Squarespace site, and its pages' addresses redirect to
+what took their place here (`old-pages.mjs`, which `astro.config.mjs` reads). A
+few, its news among them (`src/pages/latestnews/`), have nothing here yet, so
+they go, temporarily, to the same page on Squarespace, which is at `store.sortitionusa.org`
+(`packages/astro`'s `src/organization/squarespace.ts`); those have to be given a
+place, or dropped, before the Squarespace site is closed.
 
 ## The leadership page
 
@@ -268,8 +277,8 @@ Page Header Code Injection (the page's settings → Advanced), never the site-wi
 one, which would draw every page this way:
 
 ```html
-<link rel="stylesheet" href="https://sortition.us/embed/squarespace.css" />
-<script src="https://sortition.us/embed/squarespace.js"></script>
+<link rel="stylesheet" href="https://sortitionusa.org/embed/squarespace.css" />
+<script src="https://sortitionusa.org/embed/squarespace.js"></script>
 ```
 
 The origin is the website's, production's here, and a page of another
@@ -285,38 +294,18 @@ keeps its slug.
 
 ### The shop's address
 
-The menu's Shop goes to `STORE` (`packages/astro`'s
-`src/organization/store.ts`), `https://store.sortition.us`, which redirects to
-the shop page, so moving the shop changes the redirect and not the sites. Set it
-up once, on the `sortition.us` zone in Cloudflare, before a deploy puts `STORE`
-in the menu:
+Squarespace is at `store.sortitionusa.org` (`SQUARESPACE`, `packages/astro`'s
+`src/organization/squarespace.ts`): a `CNAME` for `store` to
+`ext-cust.squarespace.com`, **DNS only**, since chapters' `*.sortitionusa.org/*`
+route would answer it proxied. The menu's Shop goes to `STORE`
+(`src/organization/store.ts`), the shop page there. `store.sortition.us`, the
+shop's address before the move, is a Single Redirect rule on the `sortition.us`
+zone to the same page.
 
-1. A proxied `store` DNS record (an `AAAA` to `100::` will do; nothing answers
-   it, as the redirect comes first).
-2. A Single Redirect rule: hostname equals `store.sortition.us`, to
-   `https://sortitionusa.org/shop`, 302 until the shop's address is settled.
-   chapters' `*.sortition.us/*` route matches `store`, and the rule runs before
-   any Worker, as `www`'s does. `store` is a reserved slug, so no chapter can
-   take it.
-
-### When this site takes the bare domain
-
-Squarespace moves to `store.sortitionusa.org`. In this order:
-
-1. In Cloudflare, a `CNAME` for `store` to `ext-cust.squarespace.com`, **DNS
-   only**: proxied, chapters' `*.sortitionusa.org/*` route would answer it.
-2. In Squarespace, connect `store.sortitionusa.org` and make it the primary
-   domain.
-3. `SQUARESPACE` becomes `https://store.sortitionusa.org`, and `STORE`
-   `https://store.sortitionusa.org/shop`, deployed with the other projects.
-4. The bare domain moves to this site (`wrangler.jsonc`, `env.production`).
-5. The snippet on each page that loads it takes the origin
-   `https://sortitionusa.org`.
-6. The `store.sortition.us` redirect goes to `https://store.sortitionusa.org/shop`.
-
-From then, `/shop`, `/store` and anything under `/store/` here redirect to the
-same path on Squarespace, so an old link to the shop or a product still reaches
-it.
+`/shop`, `/store` and anything under `/store/` here, which were the shop's
+addresses while Squarespace had the bare domain, redirect to the same path on
+Squarespace (`src/lib/squarespaceRedirect.ts`), so an old link to the shop or a
+product still reaches it.
 
 ## The contact form
 
@@ -337,7 +326,7 @@ has the key.
 Staging and production each need, once:
 
 1. A Turnstile widget of its own in the Cloudflare dashboard, for its root
-   domain: `sortitionusa.dev` for staging, `sortition.us` for production.
+   domain: `sortitionusa.dev` for staging, `sortitionusa.org` for production.
    Its site key, which is public, is that environment's `TURNSTILE_SITE_KEY`.
 2. Its widget's secret key and the Resend key, as secrets:
 

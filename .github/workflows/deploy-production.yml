@@ -71,7 +71,7 @@ jobs:
     uses: ./.github/workflows/_chapters-deploy.yml
     with:
       environment: production
-      url: https://accounts.sortition.us
+      url: https://accounts.sortitionusa.org
     secrets: inherit
 
   # Beside chapters rather than after it: neither reads the other, only the
@@ -82,5 +82,5 @@ jobs:
     uses: ./.github/workflows/_website-deploy.yml
     with:
       environment: production
-      url: https://sortition.us
+      url: https://sortitionusa.org
     secrets: inherit

@@ -6,7 +6,7 @@ first, and [README.md](README.md) for commands, CI, previews and deploys.
 ## What this is
 
 An Astro 7 site, built by @astrojs/cloudflare, with no client-side framework,
-serving the bare domain (`sortition.us` in production for now). Pages are in
+serving the bare domain (`sortitionusa.org` in production). Pages are in
 `src/pages`, the shared layout in `src/layouts/Base.astro`, and data in
 `src/data` as JSON.
 
@@ -37,6 +37,8 @@ Most of it is built ahead. These routes are rendered on request
   (`src/lib/people.ts`). `/leadership` and `/advisors` redirect to them.
 - **The store's old addresses** (`/shop`, `/store/…`), which redirect to the store
   (README.md, "The Squarespace pages").
+- **The old site's news** (`/latestnews/…`), which redirects to Squarespace
+  (README.md, "The old site's addresses").
 - **The account pages**: the global admin under `/admin`, `/account`, `/join`,
   and `/members` with the members' pages under it, each open to national
   members alone (README.md, "Signing in" and "Joining"). They sign in on
@@ -51,7 +53,7 @@ show the message of what was thrown.
 default skin on the Squarespace pages that load them (README.md, "The
 Squarespace pages").
 
-chapters' route (`*.sortition.us/*`) never matches the bare domain, but it
+chapters' route (`*.sortitionusa.org/*`) never matches the bare domain, but it
 does match `www`, which a Single Redirect rule on the zone sends to the bare
 domain (README.md, "Staging and production").
 

@@ -1,6 +1,6 @@
 /**
  * Sortition USA's own sites, each with its subdomains: sortitionusa.org,
- * production's sortition.us for now, staging's sortitionusa.dev, previews'
+ * sortition.us, which redirects to it, staging's sortitionusa.dev, previews'
  * sortitionusa-previews.dev and local dev's localhost.
  */
 const OWN_APEXES = [

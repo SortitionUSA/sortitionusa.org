@@ -6,6 +6,7 @@ import Person from "../components/Person.astro";
 import { listLeadership } from "@sortitionusa/accounts/db/leadership";
 import { accountPhotoUrl } from "../lib/peopleMedia";
 import { paragraphsOf } from "../lib/paragraphs";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 
@@ -21,16 +22,30 @@ const leaders = (await listLeadership(env.DB)).map((leader) => ({
 }));
 ---
 
-<Base title="Leadership | Sortition USA">
-  <div class="lotty-aside"><CaptainDot /></div>
-  <Heading level={1}>Leadership</Heading>
-  <p>
-    Sortition USA is led by its members. While we are fortunate to have many brilliant <Link href="/advisors"
-      >advisors</Link
-    > who are prominent leaders in their fields, the organization is governed by a lottery-selected board, and teams
-    and chapters are led by volunteering members.
-  </p>
-  <Heading level={2}>Staff, Team Leaders, Chapter Chairs, and Board Members</Heading>
-  <p>The following is a partial list comprised of leaders who have opted into a public listing.</p>
-  {leaders.map((person, index) => <Person person={person} index={index} />)}
+<Base title="Leadership | Sortition USA" bands>
+  <Band>
+    <div class="lotty-aside"><CaptainDot /></div>
+    <Heading level={1}>Leadership</Heading>
+    <p>
+      Sortition USA is led by its members. While we are fortunate to have many brilliant <Link
+        href="/advisors">advisors</Link
+      > who are prominent leaders in their fields, the organization is governed by a lottery-selected board, and
+      teams and chapters are led by volunteering members.
+    </p>
+  </Band>
+  <Band>
+    <Heading level={2}>Staff, Team Leaders, Chapter Chairs, and Board Members</Heading>
+    <p>The following is a partial list comprised of leaders who have opted into a public listing.</p>
+    {leaders.map((person, index) => <Person person={person} index={index} />)}
+  </Band>
 </Base>
+
+<style>
+  /* On a phone, the heading fits beside the drawing only without the gap; the drawing's own
+     blank edge keeps them apart. */
+  @media (width <= 30rem) {
+    .lotty-aside {
+      margin-inline-start: 0;
+    }
+  }
+</style>

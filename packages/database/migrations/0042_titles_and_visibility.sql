@@ -16,8 +16,8 @@
 -- admins, so each of the three starts there for them.
 --
 -- `users.show_on_leadership` is the person's own consent to appear on the
--- leadership page, 0 until they give it on /account — including for the
--- people on the page now, since nobody can consent for them.
+-- leadership page, 0 until they give it on /account — except for the three
+-- staff given titles below, who are on the page now and start opted in.
 --
 -- The staff the page had as `people` rows become their accounts': the row is
 -- linked to the account (0016) where it wasn't, and gives it the photo, bio
@@ -92,3 +92,6 @@ FROM (SELECT 'leonora-camner' AS person_id, 'executive-director' AS title_id
       UNION ALL SELECT 'ethan-mccutchen', 'treasurer') AS held
 JOIN people ON people.id = held.person_id
 WHERE people.user_id IS NOT NULL;
+
+-- Only those three hold a title yet.
+UPDATE users SET show_on_leadership = 1 WHERE id IN (SELECT user_id FROM user_titles);

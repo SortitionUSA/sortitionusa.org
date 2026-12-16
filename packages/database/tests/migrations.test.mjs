@@ -69,7 +69,7 @@ function migratedAround(name, seed) {
   return db;
 }
 
-it("give the leadership page's staff their titles, photos and bios, by link or by a trusted account's name", () => {
+it("give the leadership page's staff their titles, photos, bios and place on it, by link or by a trusted account's name", () => {
   const db = migratedAround(
     "0042_titles_and_visibility.sql",
     `INSERT INTO users (id, email, display_name, bio, show_on_about) VALUES
@@ -94,8 +94,12 @@ it("give the leadership page's staff their titles, photos and bios, by link or b
   assert.match(user("leonora").bio, /^Leonora is/);
   assert.equal(user("leonora").photo_key, "people/leonora-camner.jpg");
   assert.equal(user("ian").bio, "My own words.");
-  // Nobody is opted in for them, and whoever opted out of being listed stays out.
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM users WHERE show_on_leadership = 1").get().n, 0);
+  // Only the titled staff are opted in, and whoever opted out of being listed stays out.
+  const optedIn = db.prepare("SELECT id FROM users WHERE show_on_leadership = 1 ORDER BY id").all();
+  assert.deepEqual(
+    optedIn.map((row) => row.id),
+    ["ian", "leonora"],
+  );
   const seen = ({ photo_visibility, handle_visibility, bio_visibility }) => [
     photo_visibility,
     handle_visibility,

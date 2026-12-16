@@ -1,6 +1,6 @@
 import { getActiveChapterSlugs } from "../db/chapters";
 import type { UserRoleRow } from "../db/types";
-import { can } from "../rbac/authorize";
+import { can, chapterIdsOf } from "../rbac/authorize";
 
 /**
  * What someone may do on the wiki, read from their roles through the
@@ -25,8 +25,8 @@ export function wikiAccess(roles: UserRoleRow[]): WikiAccess {
   if (can(roles, "global.wiki.administer")) groups.push("sysop", "interface-admin");
   if (can(roles, "global.wiki.edit")) groups.push("editor");
 
-  const chapterIds = [...new Set(roles.flatMap((r) => (r.chapter_id === null ? [] : [r.chapter_id])))].filter(
-    (chapterId) => can(roles, "chapter.wiki.edit", { chapterId }),
+  const chapterIds = chapterIdsOf(roles).filter((chapterId) =>
+    can(roles, "chapter.wiki.edit", { chapterId }),
   );
 
   return { groups, chapterIds };

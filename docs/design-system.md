@@ -10,11 +10,11 @@ Every color, font, space, font size, line height, radius, shadow, duration and
 width a site draws with is a design token, and every token lives in
 [packages/skins](../packages/skins/) as JSON:
 
-| File                            | Holds                                                                                     |
-| ------------------------------- | ----------------------------------------------------------------------------------------- |
-| `<skin>/skin.json`              | What a skin varies: its fonts, heading weight, button radius, five color groups and grays |
-| `tokens.json`                   | What every skin shares: the scales for space, type, radius, shadow, motion and width      |
-| `mark.json`, `<skin>/logo.json` | The logo, drawn from the skin's colors                                                    |
+| File                            | Holds                                                                                                       |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `<skin>/skin.json`              | What a skin varies: its fonts, heading weight, button radius, five color groups and grays                   |
+| `tokens.json`                   | What every skin shares: space, type, radius, shadow, opacity, motion, widths, links, controls, error colors |
+| `mark.json`, `<skin>/logo.json` | The logo, drawn from the skin's colors                                                                      |
 
 [packages/astro](../packages/astro/) renders a skin and the shared tokens into
 one stylesheet of custom properties, `/skins/<skin>/skin.css`, which every page
@@ -74,10 +74,18 @@ page, headings, links, `.button`, `.eyebrow` — over those names, in
 specificity. A site adds its layout and components after it.
 
 A link that leaves Sortition USA's own sites — anything but
-`sortitionusa.org`, `sortition.us`, `sortitionusa.dev`, `localhost` and their subdomains —
-carries an arrow after its text, drawn from the `link` tokens. Buttons go
-without, and so does a link with the `no-external-mark` class: give it to
-any link without words, such as an icon.
+`sortitionusa.org`, `sortition.us`, `sortitionusa.dev`,
+`sortitionusa-previews.dev`, `localhost` and their subdomains — opens in a
+new tab. `Link`, and `Button` given an `href`, work it out from the href
+(`packages/astro/src/links.ts`), so a call site says nothing. `external` on a
+`Link` overrides it either way — an internal page linked from the middle of a
+form opens in a new tab too, so the form isn't lost. Markup built as a string
+sets `target` itself.
+
+A link that opens in a new tab carries an arrow after its text, drawn from the
+`link` tokens, so the reader knows before they click. Buttons go without, and
+so does a link with the `no-external-mark` class: give it to any link without
+words, such as an icon.
 
 Something only one skin should look like is a new field in `skin.schema.json`
 — the way heading weight and button radius are — never a branch in a
@@ -87,27 +95,25 @@ stylesheet.
 
 A page is built from [packages/astro](../packages/astro/)'s components, not raw
 elements: `Button`, `Link`, `Heading`, `Text`, `Figure`, `Grid`, `Table`,
-`Card`, `Hero`, `PageHeader`, `NavMenu`, and the form controls `Field`,
-`FieldRow`, `TextInput` and `TextArea`. Each is where its element's look is
+`Card`, `Hero`, `PageHeader`, `NavMenu`, `Dialog`, `Dropdown`, and the form
+controls `Field`, `FieldRow`, `TextInput`, `TextArea` and `Combobox`. Each is where its element's look is
 decided, once. A button that is an icon alone is `IconButton`, in any of
 `Button`'s variants, with its icon as its child and a `label` saying what it
 does. An icon is a static SVG file drawn in `currentColor`, imported as a
 component: the package's own in `packages/astro/src/icons` (`close.svg`), a
-site's in its `src/assets/icons`. Every project's ESLint config spreads in
-`packages/astro/eslint/primitives.js`, which makes a raw `<a>`, `<button>`,
-heading, `<nav>`, `<table>`, `<figure>`, text input, `<textarea>` or
-`<label for>` an error everywhere but the component that renders it. A project
-adds its own controls the same way — chapters' `Combobox` and `DateField`.
+site's in its `src/assets/icons`. The ESLint configs of chapters, the website
+and packages/astro spread in `packages/astro/eslint/primitives.js`, which makes
+a raw `<a>`, `<button>`, heading, `<nav>`, `<table>`, `<figure>`, text input,
+`<select>`, `<textarea>` or `<label for>` an error everywhere but the component
+that renders it. A project adds its own controls the same way — chapters'
+`DateField`.
 
-A page's frame is a layout from the package. There are two styles, and every
-site can use either:
+A page's frame is a layout from the package, in the website style: dark
+header and footer bands meeting the page on waves, content in the text column
+(`layouts/website/Page.astro`, `Header.astro`, `Footer.astro`,
+`OrganizationFooter.astro`). Both sites use it.
 
-| Style    | Layout                                                                                   | Look                                                                               |
-| -------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Website  | `layouts/website/Page.astro`, `Header.astro`, `Footer.astro`, `OrganizationFooter.astro` | Dark header and footer bands meeting the page on waves, content in the text column |
-| Chapters | `layouts/chapters/Page.astro`, `SidebarPage.astro`, `Header.astro`, `Footer.astro`       | A light bar, a footer in the accent's wash, a sidebar for working screens          |
-
-Every website-style page meets its header and footer on the same broad wave.
+Every page meets its header and footer on the same broad wave.
 A page in sections is a page of bands: `Page` with `bands`, and nothing in it
 but `layouts/website/Band.astro` sections. They run edge to edge, alternating
 between `--color-background` and `--color-background-alt`, each meeting the
@@ -117,16 +123,84 @@ own, like a form's choices; the next band's wave follows it. Its `width` prop
 widens its contents: `wide`, for a drawing beside the text, or `page`, for
 columns side by side.
 
-Both sites use the website style. Both are built on `layouts/Document.astro`,
-the HTML document with the skin's stylesheet and the base styles. A layout
-takes its header and footer in slots, so a site fills them with its own links
-without restyling them. Both sites' footers are `OrganizationFooter`, and what
-it says is `organization/footer.ts`, which the wiki's footer reads too, so what
-the organization says about itself is written once.
+The layout is built on `layouts/Document.astro`, the HTML document with the skin's
+stylesheet and the base styles. A layout takes its header and footer in slots,
+so a site fills them with its own links without restyling them. The website's
+footer is `OrganizationFooter`, and what it says is `organization/footer.ts`,
+which the wiki's footer reads too, so what the organization says about itself
+is written once.
 
 A generic building block belongs here even while one site uses it, so the
 other reaches for it rather than writing its own. A component that knows about
 one site's data — chapters' map, the website's people — stays in that site.
+
+## Form controls
+
+A text field, a combobox and chapters' date field sit next to each other in the same
+forms and have to read as one control. They can't share a class — Tom Select
+builds the combobox's control at runtime — so they share one rule set instead:
+[`field.css`](../packages/astro/src/components/field.css), over the
+`--control-*` tokens (`control` in `packages/skins/tokens.json`).
+
+| Token                      | For                                                    |
+| -------------------------- | ------------------------------------------------------ |
+| `--control-padding-y`/`-x` | The space inside a control                             |
+| `--control-min-width`      | The narrowest a control in a row gets                  |
+| `--control-height`         | A control's height, stated rather than left to leading |
+| `--control-button-height`  | A button's height, for the same reason                 |
+| `--control-label-gap`      | A label to the control it names                        |
+| `--control-focus-ring`     | The ring a focused control wears, in the accent's wash |
+
+What the skin settles:
+
+- **Text controls fill their column**, because the combobox beside them does;
+  a native input would size to a `size` attribute nobody set.
+- **Hover and focus are the accent**, never the browser default: the border
+  goes to `--color-accent`, and focus adds the ring — a ring rather than a
+  fill, so a focused control still reads as an input.
+- **A disabled control is the page's ground with muted text**, and no opacity
+  on top — Tom Select's own dimming would put the text below the contrast
+  floor.
+
+Use `<TextInput>`, `<TextArea>` and `<Combobox>` — and in chapters
+`<DateField>` — rather than a raw `<input>`, `<textarea>` or `<select>`; ESLint
+enforces it. The exceptions
+are the inputs that wear none of this — checkbox, radio, file, hidden.
+
+A `<Combobox>` carries a chevron at its trailing edge, drawn from two borders
+in [`combobox.css`](../packages/astro/src/components/combobox.css) rather
+than an image the CSP would have to admit. It is the only mark separating a
+list from a text field: everything else about the two is deliberately
+identical, down to the value sitting in the middle of the control (measured in
+`apps/chapters/tests/e2e/form-controls.spec.ts`).
+
+### A label, and a row of them
+
+The skin settles what a control looks like;
+[`fieldgroup.css`](../packages/astro/src/components/fieldgroup.css)
+settles the space around it, behind `<Field>` and `<FieldRow>`.
+
+`<Field>` is a label, the control it names and an optional hint, stacked
+`--control-label-gap` apart. ESLint refuses a `<label for>` written anywhere
+else, so the distance can't be re-decided per form. A checkbox or radio wraps
+its own input and is outside this.
+
+`<FieldRow>` lays several out side by side, and settles the two alignments a
+flex row gets wrong on its own:
+
+- **The groups line up on their controls, not on their boxes.** A label that
+  wraps to two lines makes its group taller, so the row shares a bottom edge
+  rather than a centre line — otherwise that field's control sits half a line
+  below its neighbours'.
+- **A button in the row is centred on the control line.** Bottom alignment
+  would leave a taller button hanging below the fields it acts on, so it comes
+  back up by half the difference — `calc((var(--control-height) -
+var(--control-button-height)) / 2)`, which is why both heights are tokens.
+  Change either and the alignment follows.
+
+Fields in a row share it evenly, because a control fills its column. The
+exception is `field-fixed`, for a field whose answer is short — a time, a
+duration — which sizes to what its own list needs.
 
 ## Type
 
@@ -134,7 +208,8 @@ Headings (`h1`–`h3`) are set in the skin's head font at its `headingWeight`,
 with negative tracking (`--letter-spacing-heading`) and tight leading
 (`--line-height-heading`), so a two-line title reads as one block. Everything
 else is the body font. Fonts are Google Fonts families, imported by the skin's
-stylesheet; chapters' Content-Security-Policy admits `fonts.googleapis.com`
+stylesheet; the sites' Content-Security-Policy
+(`packages/accounts/src/http/securityHeaders.ts`) admits `fonts.googleapis.com`
 and `fonts.gstatic.com` for that and nothing else.
 
 The eyebrow — `--font-size-eyebrow`, uppercase, `--letter-spacing-eyebrow`,
@@ -146,11 +221,10 @@ CSS only, so the markup stays sentence case ([writing.md](writing.md)).
 Shadows are wide, soft and very low-opacity — a card is lifted, not floating —
 and always paired with a 1px border, because on the tinted ground a shadow
 alone leaves a card's top edge blurry. Hover moves color, never position:
-nothing scales or lifts. `--transition` is for hover on anything interactive, and
-`--transition-reveal` for the
-one motion that moves the page around it, a field opening. `--transition-unfold`
-is slower, for a block a reader opens on purpose, such as the homepage's
-advantages.
+nothing scales or lifts. `--transition` is for hover on anything interactive,
+`--transition-reveal` for the one motion that moves the page around it, a field
+opening, and the slower `--transition-unfold` for a block a reader opens on
+purpose, such as the homepage's advantages.
 
 ## Contrast
 
@@ -173,19 +247,19 @@ too. A literal is never a `var()`: one would reach an inbox as that text.
 Until the organization picks a skin, every site carries the yellow testing
 banner and the script that picks a skin before first paint
 (`packages/astro/src/skins/SkinTester.astro`, `SkinHead.astro`):
-`?skin=<slug>` shows a skin, and the last one picked sticks. Each site names
-its own default.
+`?skin=<slug>` shows a skin, and the last one picked sticks. Without one, every
+site, and the wiki, renders `DEFAULT_SKIN` (`packages/astro/src/skins/default.ts`).
 
 The banner's "Copy and edit" opens an editor over the skin showing, and "New
 skin" one over the default skin with every color a gray, previewed as it
-changes. Saved, an edited skin is kept in that browser's `localStorage`
-and listed under "Your skins": the skin it was copied from, whose stylesheet
-and logo outlines it keeps, with its own values set as custom properties on
-`<html>` (an attribute, which a strict style-src allows) and its logos drawn as
-inline SVG (which a strict img-src allows; its favicon, a data URL, a strict
-img-src may refuse, leaving the tab without one). So a new heading font doesn't
-redraw the logo's words. The editor downloads the skin as a `skin.json`, or
-opens an email with it, for someone to add to `packages/skins`.
+changes. Saved, an edited skin is kept in that browser's `localStorage` and
+listed under "Your skins". It keeps the stylesheet and logo outlines of the
+skin it was copied from — so a new heading font doesn't redraw the logo's
+words — with its own values set as custom properties on `<html>` (an
+attribute, which a strict style-src allows) and its logos drawn as inline SVG
+(which a strict img-src allows, though it may refuse the favicon's data URL).
+The editor downloads the skin as a `skin.json`, or opens an email with it, for
+someone to add to `packages/skins`.
 
 ## Changing any of this
 

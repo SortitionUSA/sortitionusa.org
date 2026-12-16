@@ -14,7 +14,6 @@ import {
   themeValue,
   tokens,
 } from "@sortitionusa/astro/skins/index";
-import { nationalSignupUrl } from "./chapters";
 
 /*
  * /embed/squarespace.css and .js: this site's bands and default skin for the Squarespace
@@ -40,7 +39,6 @@ const bands = websiteBands({
   // No Login or Members: whether a reader is signed in is told to this site's origin alone.
   menu: websiteMenu({
     wiki: import.meta.env.WIKI_ORIGIN ? `${import.meta.env.WIKI_ORIGIN}/` : undefined,
-    join: nationalSignupUrl(),
   }),
   // Squarespace's own header carries the cart, and it's hidden: this is its way there.
   links: [{ label: "Cart", href: "/cart" }],

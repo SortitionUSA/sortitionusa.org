@@ -1,21 +1,24 @@
 # Accounts
 
 The accounts, roles and sign-in that apps/chapters and apps/website share,
-imported as-is: no build of its own, as [packages/astro](../astro/README.md)
-isn't. Everything here reads or writes the shared D1 database
-([packages/database](../database/README.md)) through a `D1Database` its caller
-passes in, and nothing reads a Worker's bindings itself.
+imported as-is: no build of its own, like [packages/astro](../astro/README.md).
+What reads or writes the shared D1 database
+([packages/database](../database/README.md)) does so through a `D1Database` its
+caller passes in, and nothing reads a Worker's bindings itself.
 
-| Path               | What it is                                                                                         |
-| ------------------ | -------------------------------------------------------------------------------------------------- |
-| `src/auth/`        | Sessions, magic-link tokens, SSO handoffs and alignment, the account-switch prompt, cookie options |
-| `src/accounts/`    | A person's profile and photo, becoming a member (`join.ts`), revoking a membership                 |
-| `src/rbac/`        | Capabilities and the checks against them                                                           |
-| `src/db/`          | The queries, by table                                                                              |
-| `src/oidc/`        | What the wiki's sign-in needs: its client, ID tokens, back-channel logout                          |
-| `src/chapters/`    | Chapters: their levels, states, links, co-chairs, reserved subdomains, the spreadsheet import      |
-| `src/squarespace/` | Keeping a member's mailing-list contact in step                                                    |
-| `src/tenant/`      | Paths and return paths, read the same way on every host                                            |
+| Path               | What it is                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `src/auth/`        | Sessions, magic-link tokens, SSO handoffs and alignment, the account-switch prompt, cookie options                  |
+| `src/accounts/`    | A person's profile and photo, becoming a member (`join.ts`), revoking and blocking, admin notices                   |
+| `src/rbac/`        | Capabilities and the checks against them                                                                            |
+| `src/db/`          | The queries, by table                                                                                               |
+| `src/oidc/`        | What the wiki's sign-in needs: its client, ID tokens, back-channel logout                                           |
+| `src/chapters/`    | Chapters: their levels, states, links, co-chairs, resources, reserved subdomains, the import                        |
+| `src/squarespace/` | Keeping a member's mailing-list contact in step                                                                     |
+| `src/tenant/`      | Paths and return paths, read the same way on every host                                                             |
+| `src/http/`        | The security headers chapters and the website's account pages carry, and retrying a request sent after the response |
+| `src/time/`        | Reading the timestamps SQLite stores                                                                                |
+| `src/*.ts`         | Ids, `Refusal` (a reason to tell the person asking), and numbers spelled as copy spells them                        |
 
 Who signs in where is apps/chapters' [docs/auth.md](../../apps/chapters/docs/auth.md):
 the accounts host signs everyone in, and hands each chapter and the main

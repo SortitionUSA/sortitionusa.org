@@ -7,7 +7,6 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
-import { accountsOrigin } from "../../lib/accounts";
 import { CALENDAR_EMBED, CALENDAR_SUBSCRIBE } from "../../lib/calendar";
 import { nationalSignupUrl } from "../../lib/chapters";
 
@@ -24,7 +23,7 @@ const steps = [
   { link: "View and add our calendar", rest: " to attend upcoming events", href: "#calendar" },
   { link: "Join our Discord community", rest: "", href: "https://discord.gg/twuDZy257k" },
   { link: "Follow and share our social media", rest: " to spread the word", href: "/subscribe" },
-  { link: "Become a volunteer or join a team", rest: "", href: `${accountsOrigin()}/account#volunteer` },
+  { link: "Become a volunteer or join a team", rest: "", href: "/members/volunteer" },
   { link: "Become a recurring donor", rest: " and make our mission a reality", href: "/donate" },
   { link: "Join or start a chapter", rest: " near you", href: "/chapters" },
 ];

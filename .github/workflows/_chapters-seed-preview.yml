@@ -2,7 +2,7 @@
 # INTERNAL — reusable workflow, never triggered on its own.
 #
 # Seeds chapters' fixtures into the shared preview database, once
-# _database-reset-preview.yml has emptied and migrated it.
+# _database-reset.yml has emptied and migrated it.
 #
 # Callers: reset-preview-data.yml
 #
@@ -71,7 +71,7 @@ jobs:
       - name: Seed a global admin who can actually log in
         run: |
           set -euo pipefail
-          # Stored lower-cased, as everywhere in the app (src/lib/db/users.ts),
+          # Stored lower-cased, as everywhere in the app (packages/accounts' db/users.ts),
           # and masked, since GitHub masks the secret only as written. A global
           # admin is a national member too, as grantRole makes one.
           email="$(printf '%s' "$ADMIN_EMAIL" | tr '[:upper:]' '[:lower:]')"

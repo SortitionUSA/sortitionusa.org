@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" viewBox="34 30 172 184" aria-hidden="true">
+  <g transform="rotate(-10 46 138)">
+    <ellipse class="ink" cx="46" cy="138" rx="5.5" ry="4.2" transform="rotate(-20 46 138)"></ellipse>
+    <path class="line" stroke-width="2.4" d="M51 137 V116 q9 4 7 13"></path>
+  </g>
+  <g transform="rotate(12 190 58)">
+    <ellipse class="ink" cx="190" cy="58" rx="5.5" ry="4.2" transform="rotate(-20 190 58)"></ellipse>
+    <path class="line" stroke-width="2.4" d="M195 57 V36 q9 4 7 13"></path>
+  </g>
+  <path class="line" stroke-width="2.2" d="M184 156 q8 -6 6 -16 M194 164 q10 -8 8 -22"></path>
+  <path class="line" stroke-width="2.6" d="M112 145 C 108 168, 110 188, 114 206"></path>
+  <circle class="ink" cx="114" cy="206" r="5"></circle>
+  <path class="line" stroke-width="2.6" d="M128 142 C 144 150, 160 150, 174 140"></path>
+  <circle class="ink" cx="174" cy="140" r="5"></circle>
+  <circle class="body" style="--lotty-color: var(--color-1)" cx="118" cy="112" r="34"></circle>
+  <circle class="ink" cx="110" cy="100" r="3.4"></circle>
+  <circle class="ink" cx="124" cy="100" r="3.4"></circle>
+  <path class="line" stroke-width="2.6" d="M86 102 C 72 88, 68 72, 76 58"></path>
+  <circle class="ink" cx="76" cy="58" r="4.2"></circle>
+  <path class="line" stroke-width="2.6" d="M150 106 C 164 102, 174 108, 184 98"></path>
+  <circle class="ink" cx="184" cy="98" r="4.2"></circle>
+</svg>

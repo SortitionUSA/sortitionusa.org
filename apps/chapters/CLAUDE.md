@@ -16,16 +16,15 @@ website's (apps/website); the accounts, roles and sign-in code both apps run is
 
 ## Docs
 
-| Read                                                   | When the task involves                                           |
-| ------------------------------------------------------ | ---------------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md)           | Tenancy, the request lifecycle, layering, content, media, events |
-| [docs/auth.md](docs/auth.md)                           | Login, sessions, the SSO handoff, roles, capabilities, headers   |
-| [docs/data-model.md](docs/data-model.md)               | Tables, relationships, migration conventions                     |
-| [docs/design-system.md](docs/design-system.md)         | What only chapters draws: accents, the map, controls, chrome     |
-| [docs/testing.md](docs/testing.md)                     | The three test tiers and what belongs in each                    |
-| [docs/environments.md](docs/environments.md)           | Standing up an environment, previews, local development          |
-| [docs/workflows.md](docs/workflows.md)                 | CI, deploys and bootstrap for this project                       |
-| [docs/squarespace-embed.md](docs/squarespace-embed.md) | The chapter map embedded on the Squarespace site                 |
+| Read                                           | When the task involves                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------ |
+| [docs/architecture.md](docs/architecture.md)   | Tenancy, the request lifecycle, layering, media, events            |
+| [docs/auth.md](docs/auth.md)                   | Login, sessions, the SSO handoff, the wiki's sign-in, headers      |
+| [docs/rbac.md](docs/rbac.md)                   | Roles, capabilities, change-scoped checks, national members        |
+| [docs/data-model.md](docs/data-model.md)       | Tables, relationships, migration conventions                       |
+| [docs/design-system.md](docs/design-system.md) | What only chapters draws: accents, the level badge, its controls   |
+| [docs/testing.md](docs/testing.md)             | The three test tiers and what belongs in each                      |
+| [docs/environments.md](docs/environments.md)   | Standing up an environment, previews, workflows, local development |
 
 ## Commands
 
@@ -47,127 +46,96 @@ Actions — don't run `wrangler deploy` by hand.
 ## Rules that are load-bearing
 
 **A members-only chapter is default-deny.** Every page is closed to a
-non-member except the few in `ANONYMOUS_CHAPTER_PAGES` — the ways someone
-stops being anonymous. Listing the pages to _close_ instead reads as the same
-rule and behaves as its opposite, since a page nobody listed is public. Paths
-are canonicalized (`packages/accounts/src/tenant/paths.ts`) before any match, and
-`trailingSlash: "never"` makes Astro redirect the other spelling first; the
-canonicalizing stays regardless, because an authorization rule that is only
-correct while a framework config says so is one config edit from being wrong.
+non-member except those in `ANONYMOUS_CHAPTER_PAGES` — the ways someone stops
+being anonymous. Never invert it into a list of pages to _close_: a page
+nobody listed would be public. Paths are canonicalized
+(`packages/accounts/src/tenant/paths.ts`) before any match, even though
+`trailingSlash: "never"` redirects the other spelling first — an authorization
+rule that is only correct while a framework config says so is one config edit
+from being wrong. See [docs/architecture.md](docs/architecture.md#the-request-lifecycle).
 
 **Never trust the client for tenancy.** The chapter comes from `locals.tenant`,
 never a form field, query parameter, or path segment. `requireChapterCapability`
-returns the chapter row so handlers can't drift cross-tenant. Chapter-scoped
-queries take the chapter id in the `WHERE` clause.
+returns the chapter row so handlers can't drift cross-tenant, and
+chapter-scoped queries take the chapter id in the `WHERE` clause.
 
 **Capabilities are narrow, and a requirement can be several of them.** One
-capability names one action, not one job — `chapter.events.create` and
-`chapter.events.cancel`, not `chapter.events.manage`. A request that does
-several separable things names each one, and a list means _and_. Splitting a
-capability further must not move an authorization — every role that held the
-old name holds all the new ones. A capability nothing checks is worse than
-none: it reads as a guarantee and enforces nothing, and one granted to nobody
-can only ever be refused, so the compiler rejects it
-(`NoUngrantedCapability`). Nobody is exempt from the table, including the
-global admin: their grant carries every chapter capability explicitly rather
-than bypassing the check.
+capability names one action (`chapter.events.create`, not
+`chapter.events.manage`); a list means _and_. Splitting one must not move an
+authorization — every role that held the old name holds all the new ones. A
+capability nothing checks reads as a guarantee and enforces nothing, and one
+granted to nobody can only be refused, so the compiler rejects it
+(`NoUngrantedCapability`). Nobody bypasses the table, the global admin
+included. See [docs/rbac.md](docs/rbac.md).
 
 **A capability is required when the request exercises it, not when the form
-mentions it.** A form posts every field it renders, so checking it as one
-thing makes the widest of its capabilities the price of touching any of it.
-`defineChapterUpdateAction` takes a `changes` callback declaring each field
-against the capability changing it needs, checks the ones the submission
-actually changes before the handler runs, and hands the handler the authorized
-update. Approving a membership request grants a role, so `chapter.roles.grant`
-is checked on that branch and not on denial. What keeps this honest: a field
-the diff calls unchanged must not be written either, so write the update you
-were handed and nothing else (reading a change set open in an action is an
-ESLint error).
+mentions it.** `defineChapterUpdateAction`'s `changes` callback pairs each
+field with its capability and checks only the ones the submission changes; a
+capability one branch needs is checked on that branch (`decideMembership`
+asks `chapter.roles.grant` on approval only). Write the update you were handed
+and nothing else — a field the diff calls unchanged was never authorized, and
+reading a change set open in an action is an ESLint error. See
+[docs/rbac.md](docs/rbac.md#change-scoped-checks).
 
-**Every mutation is an Astro action, and every action carries a capability
-check.** Actions are built with `defineChapterAction` from
-`src/actions/_shared.ts` (the global admin's, on the main website, with its own
-`defineGlobalAction`), which take the requirement as a required argument
-and hand the authorized chapter to the handler — so an unguarded action can't
-be written rather than merely being caught in review. The single exception is
-`defineUserAction`, for the one thing no capability describes: editing your own
-account. It has no capability argument and instead hands the handler the
-authenticated user, which is the only account it may write to — a handler there
-that takes a user id from its input has defeated the whole wrapper. They also pin
-`accept: "form"`: the forms are plain `<form method="POST">`, and a JSON-only
-handler rejects `FormData` outright. Importing `defineAction` directly anywhere
-in `src/actions/` is an ESLint error; `_shared.ts` is the sole exception,
-because it builds the wrappers. Pages still use `requireCapability` in
-frontmatter.
+**Every mutation is an Astro action built by a wrapper in
+`src/actions/_shared.ts`.** `defineChapterAction` and
+`defineChapterUpdateAction` take the capability as a required argument, so an
+unguarded action can't be written; importing `defineAction` elsewhere in
+`src/actions/` is an ESLint error. The one exception is `defineUserAction`,
+for editing your own account: it hands the handler the authenticated user,
+the only account it may write to — a handler there that takes a user id from
+its input has defeated the wrapper. All of them pin `accept: "form"`, because
+the forms are plain `<form method="POST">`. Pages check with
+`requireCapability` in frontmatter.
 
 **Sessions are host-scoped and cookies carry no `Domain`.** Crossing subdomains
-goes through the SSO handoff. Do not widen the session cookie's scope; the
-framing policy, the media route, and the handoff design all assume it stays
+goes through the SSO handoff. Don't widen the session cookie's scope; the
+security headers, the media route and the handoff all assume it stays
 host-only.
 
 **All authentication happens on the accounts host, and chapters and the main
-website align to it.** A chapter's `/login` and `/signup` redirect there;
-`/api/auth/magic-link` and `/api/auth/verify` 404 on a chapter. Chapters follow
-the accounts host by
-comparing two timestamp cookies and bouncing when they're behind
-(`packages/accounts/src/auth/alignment.ts`), which means a chapter session can only ever come
-from a handoff — several guards assume that. The main website signs in the
-same way, as a handoff destination of its own (`site=website`). Logout is global by necessity:
-anything less is undone by the next alignment.
+website align to it.** A chapter's `/login` redirects there and its `/signup`
+to the main website's `/join`; `/api/auth/magic-link` and `/api/auth/verify`
+404 on a chapter. Alignment (`packages/accounts/src/auth/alignment.ts`) means
+a chapter session can only ever come from a handoff — several guards assume
+that — and logout is global, since anything less is undone by the next
+alignment. See [docs/auth.md](docs/auth.md#crossing-subdomains-session-alignment).
 
 **Tokens are stored as SHA-256, consumed with a conditional `UPDATE`.** Never
 persist a raw token, and never read-then-write to consume one.
 
-**A bearer URL still asks the roles.** A calendar feed is fetched by Google,
-from Google's servers, with no cookie — so the token in the URL is the only
-thing identifying the caller. It says _who is asking_ and never _what they may
-have_: the route re-checks `hasChapterAccess` on every fetch, because
-cancelling someone's membership has to stop their calendar and the admin doing
-it will never think to delete a row for a URL they have not seen. The same
-reason a public feed exists only for a `public` chapter.
+**A bearer URL still asks the roles.** A calendar feed is fetched by Google
+with no cookie, so its token says _who is asking_, never _what they may have_:
+the route re-checks `hasChapterAccess` on every fetch, because ending someone's
+membership has to stop their calendar, and the admin doing it will never think
+to delete a URL they have not seen. For the same reason a public feed exists
+only for a `public` chapter.
 
 **A recurrence pattern the feed can't spell is a pattern we don't offer.**
-The calendar feed publishes an RRULE, so every anchor the schema stores has
-exactly one RRULE spelling in `src/lib/events/rrule.ts` and no second reading
-of it. That is why `month_end` exists and why "the 29th" doesn't:
-`BYMONTHDAY=29` skips a February the site would still be showing a meeting in,
-so `recurrencePatternOptions` stops offering a day of the month past the 28th
-rather than letting the two disagree. Adding an anchor means adding its rule
-and its case to `tests/unit/rrule.spec.ts`, which re-expands what we publish
-with a real iCalendar engine and holds it to the dates `expandOccurrences`
-renders — agreeing with ourselves proves nothing.
+Every anchor the schema stores has exactly one RRULE spelling, in
+`src/lib/events/rrule.ts`. That is why `month_end` exists and "the 29th"
+doesn't: `BYMONTHDAY=29` skips a February the site would still show a meeting
+in, so `recurrencePatternOptions` offers no day past the 28th. Adding an anchor
+means adding its rule and its case to `tests/unit/rrule.spec.ts`, which
+re-expands what we publish with a real iCalendar engine and holds it to the
+dates `expandOccurrences` renders.
 
 **A DTSTART carries a TZID, and the calendar carries the VTIMEZONE.** An RRULE
-repeats a wall clock, not an instant: 18:30 in New York is 22:30Z in July and
-23:30Z in December, so a rule anchored to UTC walks every meeting an hour twice
-a year. `src/lib/time/vtimezone.ts` derives the zone's transitions from ICU
-rather than writing down the federal statute, and reaches back a year before
-the oldest DTSTART in the document — a client resolving a date earlier than
-every change in the VTIMEZONE has no rule to apply and falls back to UTC.
+repeats a wall clock, not an instant, so one anchored to UTC walks every
+meeting an hour twice a year. `src/lib/time/vtimezone.ts` derives the zone's
+transitions from ICU and reaches back a year before the oldest DTSTART — a
+client resolving a date earlier than every change in the VTIMEZONE falls back
+to UTC.
 
 **Timestamps are computed SQL-side** with `datetime('now', ...)`. Binding a JS
 `toISOString()` value into a comparison makes expired rows look valid.
 
 **Every control a person types into is a component.** `<TextInput>`,
-`<TextArea>`, `<Combobox>` and `<DateField>` — never a raw `<input>` or
-`<textarea>`, which is an ESLint error. They share one skin
-(`packages/astro/src/components/field.css`) over the `--control-*` tokens, because the
-four sit next to each other in the same forms and two of them are elements a
-vendor script builds at runtime, so a shared class isn't available to them.
-The inputs that wear none of it — checkbox, radio, file, hidden — stay raw.
-
-**A label belongs to `<Field>`, and fields side by side to `<FieldRow>`.** The
-spacing around a control is as much a decision as the control, and written out
-per form it was being decided per form: a `<label>`, a `<br />` and whatever
-the line box left. `<Field>` puts the label, the control and its hint one
-`--control-label-gap` apart; a `<label for>` written anywhere else is an ESLint
-error, which is what keeps them from drifting apart again. `<FieldRow>` lines
-several up — on their controls' shared bottom edge, so a label wrapping to two
-lines doesn't drop its field below its neighbours' — and centres a button in
-the row on that control line, out of `--control-height` and `--control-button-height`.
-Both are tokens so the alignment is arithmetic rather than a measurement that
-goes stale the next time either changes. A checkbox or radio wraps its own
-input, wears none of the skin, and is not what `<Field>` is for.
+`<TextArea>`, `<Combobox>` and `<DateField>` — never a raw `<input>`,
+`<textarea>` or `<select>`, which is an ESLint error. Checkbox, radio, file and
+hidden inputs stay raw. A label belongs to `<Field>` (a `<label for>` anywhere
+else is an ESLint error) and fields side by side to `<FieldRow>`. See
+[the design system](../../docs/design-system.md#form-controls).
 
 **No inline `<script>` or `<style>` in served HTML.** The app-wide CSP is
 `script-src 'self'` with no nonces or hashes, which only works because there's
@@ -176,17 +144,17 @@ not `define:vars`; keep CSS in files Astro bundles (`inlineStylesheets` is
 `"never"`), and put anything dynamic in a `style` attribute. `style-src-attr`
 is the only inline concession. See [docs/auth.md](docs/auth.md#framing-and-headers).
 
-**Never render stored content as markup.** Rich text is a validated JSON
-document, re-validated on read, rendered by our own escaping renderer. Uploaded
-file types come from magic bytes, not filenames.
+**Never render stored content as markup.** What a chapter or a person writes
+is rendered as text, never through `set:html`. Uploaded file types come from
+magic bytes, not filenames.
 
-**`ENABLE_DEV_TENANT_HEADER` gates the dev-only hooks** (`X-Dev-Chapter-Slug`,
-`/api/test/last-token`, magic-link token capture). It must never appear in
-`wrangler.jsonc` for any deployed environment. The hooks outside it are
-printing a sign-in link instead of emailing it, and the one-click logins of
-`src/pages/api/dev/` (docs/auth.md), gated on `DEPLOYMENT` being
+**`ENABLE_TEST_HOOKS` gates the dev and test hooks**
+(`/api/test/last-token`, magic-link token capture, `/join` without Turnstile). It
+must never appear in `wrangler.jsonc` for any deployed environment. The
+local-only hooks — printing a sign-in link instead of emailing it, and the
+one-click logins of `src/pages/api/dev/` — are gated on `DEPLOYMENT` being
 `local`, which only the top level of `wrangler.jsonc`, the one nothing
-deploys, may say (docs/auth.md, "Development and test hooks").
+deploys, may say ([docs/auth.md](docs/auth.md#development-and-test-hooks)).
 
 ## Where things go
 
@@ -214,13 +182,12 @@ deploys, may say (docs/auth.md, "Development and test hooks").
 
 ## Testing expectations
 
-- Pure logic → `tests/unit/`.
-- Anything touching D1, cookies, capabilities or an API route →
-  `tests/integration/` (real workerd, real migrated D1).
-- Security fixes get an integration regression test. Always.
-- E2E is serial and slow; add there only for genuine cross-page journeys.
+Pure logic → `tests/unit/`; anything touching D1, cookies, capabilities or an
+API route → `tests/integration/`; e2e only for journeys a browser is part of.
+Security fixes get an integration regression test, always. See
+[docs/testing.md](docs/testing.md#what-to-test-where).
 
-## Gotchas that have bitten before
+## Gotchas
 
 - Middleware rewrites must use `next(path)`, not `context.rewrite(path)`, and
   must carry `url.search` — otherwise actions never run and `?_action=` is lost.
@@ -239,9 +206,6 @@ deploys, may say (docs/auth.md, "Development and test hooks").
   or clearing a field silently fails validation and the whole save no-ops.
 - Astro only coerces form fields to numbers when the unwrapped validator is a
   `ZodNumber`; a union of numeric literals always fails.
-- The no-JS rich-text textarea holds a _flattened_ document — only write it back
-  when it differs from what was rendered into it, or saving an unrelated setting
-  destroys the formatting.
 - `wrangler.jsonc`'s `vars`, `d1_databases` and `r2_buckets` are
   non-inheritable: every environment must restate them in full.
 - The top-level `wrangler.jsonc` config is the _local_ environment and

@@ -25,7 +25,7 @@ function verifyUrl(token: string): string {
 
 async function debugToken(page: import("@playwright/test").Page, email: string): Promise<string> {
   const res = await page.request.get(
-    `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=login`,
+    `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}`,
     { headers: hostHeaderFor("accounts") },
   );
   return ((await res.json()) as { token: string }).token;
@@ -62,10 +62,9 @@ test("unknown email does not create a session (no debug token issued)", async ({
   await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
 
-  const res = await page.request.get(
-    `${LOOPBACK_ORIGIN}/api/test/last-token?email=nobody@example.com&purpose=login`,
-    { headers: hostHeaderFor("accounts") },
-  );
+  const res = await page.request.get(`${LOOPBACK_ORIGIN}/api/test/last-token?email=nobody@example.com`, {
+    headers: hostHeaderFor("accounts"),
+  });
   expect(res.status()).toBe(404);
 
   await context.close();
@@ -79,10 +78,10 @@ test("a login link opened by an already-signed-in visitor asks before switching 
   const attackerContext = await chapterContext(browser, "dc");
   const attackerPage = await attackerContext.newPage();
   await attackerPage.goto("/login");
-  await attackerPage.fill("#email", "coordinator@example.com");
+  await attackerPage.fill("#email", "editor@example.com");
   await attackerPage.click('button[type="submit"]:not(.site-header *)');
   await attackerPage.waitForURL(/sent=1/);
-  const token = await debugToken(attackerPage, "coordinator@example.com");
+  const token = await debugToken(attackerPage, "editor@example.com");
 
   const victimContext = await chapterContext(browser, "dc");
   const victimPage = await victimContext.newPage();
@@ -91,7 +90,7 @@ test("a login link opened by an already-signed-in visitor asks before switching 
   await victimPage.goto(verifyUrl(token));
   await expect(victimPage.locator("h1")).toHaveText("Confirm sign-in");
   await expect(victimPage.locator(".card")).toContainText("admin@example.com");
-  await expect(victimPage.locator(".card")).toContainText("coordinator@example.com");
+  await expect(victimPage.locator(".card")).toContainText("editor@example.com");
 
   // Nothing was swapped, and the token wasn't spent.
   await victimPage.goto(`${originFor("dc")}/settings`);
@@ -104,7 +103,7 @@ test("a login link opened by an already-signed-in visitor asks before switching 
   await victimPage.click('button[type="submit"]:not(.site-header *)');
 
   // And the chapter asks a second time, on its own account: the visitor
-  // consented to becoming coordinator on the accounts host, which says nothing
+  // consented to being editor@example.com on the accounts host, which says nothing
   // about replacing the admin session this chapter is still holding.
   await expect(victimPage).toHaveURL(new RegExp(`^${originFor("dc")}/api/auth/sso`));
   await expect(victimPage.locator("h1")).toHaveText("Confirm sign-in");
@@ -112,7 +111,7 @@ test("a login link opened by an already-signed-in visitor asks before switching 
   await victimPage.click('form[action="/api/auth/sso"] button[type="submit"]');
 
   await victimPage.goto(`${originFor("dc")}/settings`);
-  await expect(victimPage.locator("body")).toContainText("coordinator@example.com");
+  await expect(victimPage.locator("body")).toContainText("editor@example.com");
 
   await attackerContext.close();
   await victimContext.close();

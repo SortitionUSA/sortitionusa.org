@@ -1,0 +1,76 @@
+# Backs production's D1 database up to R2 twice a week and proves each backup
+# restores; packages/database/README.md#scheduled-backups says how, and what
+# its GitHub Environment needs.
+name: Database · Backup
+
+on:
+  schedule:
+    # Mondays and Thursdays, 08:00 UTC: night across the US.
+    - cron: "0 8 * * 1,4"
+  workflow_dispatch:
+
+# Not the production deploy's group: a run queued there would cancel a
+# deploy already waiting in it. An export only reads, and one taken between
+# a deploy's migrations is still a database the verify step can migrate.
+concurrency:
+  group: database-backup-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: packages/database
+
+jobs:
+  backup:
+    name: Back up production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: database-production-backup
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      # Production's code, not main's: a schedule always runs from main, but a
+      # restore is followed by deploying env/production, so its migrations are
+      # the ones the backup has to take.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: env/production
+
+      # TEMPORARY: until env/production has this workflow's backup code, back
+      # up with main's. Remove once main is promoted with it.
+      - if: hashFiles('packages/database/scripts/verify-backup.mjs') == ''
+        run: git fetch -q --depth 1 origin main && git checkout -q --detach FETCH_HEAD
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: packages/database/.nvmrc
+          cache: npm
+          cache-dependency-path: packages/database/package-lock.json
+
+      - run: npm ci
+
+      - id: backup
+        name: Back up D1
+        uses: ./.github/actions/back-up-d1
+        with:
+          environment: production
+
+      # The way packages/database/README.md fetches one to restore, so the
+      # check below covers the object a restore would start from.
+      - name: Fetch the backup from R2
+        env:
+          OBJECT: ${{ steps.backup.outputs.object }}
+          EXPORTED: ${{ steps.backup.outputs.file }}
+        run: |
+          set -euo pipefail
+          npx wrangler r2 object get "$OBJECT" --remote --file fetched.sql
+          cmp "$EXPORTED" fetched.sql
+
+      - name: Verify the backup restores
+        run: npm run backup:verify -- fetched.sql

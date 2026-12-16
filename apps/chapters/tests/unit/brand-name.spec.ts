@@ -29,7 +29,7 @@ const OUR_DOMAINS = [
   "sortitionusa-previews.dev",
   "sortitionusa.org",
   "sortitionusa.dev",
-  "sortitionusa.test",
+  "sortitionusa-test.localhost",
 ];
 
 function withoutOurDomains(line: string): string {

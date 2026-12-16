@@ -43,7 +43,7 @@ export function requireChapterCapability(
   return tenant.chapter;
 }
 
-/** A handler's Refusal (src/lib/refusal.ts), answered as the action error it is. */
+/** A handler's Refusal (packages/accounts' refusal.ts), answered as the action error it is. */
 async function answeringRefusals<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();

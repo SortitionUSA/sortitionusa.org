@@ -1,6 +1,6 @@
 /*
  * Lists the recent moments an environment's D1 database was changed by CI —
- * migrations applied, the preview data reset, a restore — and offers to
+ * migrations applied, a preview or staging reset, a restore — and offers to
  * rewind the database to just before one of them.
  *
  *   npm run db:events                      # preview, last 30 days
@@ -30,8 +30,9 @@ export const RESTORE_WORKFLOW = "database-restore.yml";
 
 /**
  * The workflows that change a database, and the step in each where the
- * change begins. Bootstrap isn't here: it only ever runs against a database
- * it has just created, so there is no before to return to.
+ * change begins. Bootstrap isn't here: it changes only a database it has just
+ * created, which has no before to return to, or one reset-staging.yml has
+ * just emptied, whose drop is the event.
  */
 export const SOURCES = [
   {
@@ -67,6 +68,12 @@ export const SOURCES = [
     kind: "reset",
     environment: "preview",
   },
+  {
+    workflow: "reset-staging.yml",
+    step: "Drop every table",
+    kind: "reset",
+    environment: "staging",
+  },
   { workflow: RESTORE_WORKFLOW, step: "Restore the database", kind: "restore", environment: "from-title" },
 ];
 
@@ -94,7 +101,7 @@ function describe(source, run) {
   const sha = (run.head_sha ?? "").slice(0, 7);
   switch (source.kind) {
     case "reset":
-      return `preview data reset from ${run.head_branch}`;
+      return `${source.environment} reset from ${run.head_branch}`;
     case "restore":
       return run.display_title;
     default:

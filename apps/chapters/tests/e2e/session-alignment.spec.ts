@@ -21,7 +21,7 @@ import {
  * Chapters take their sessions from the accounts host without anyone clicking
  * anything: each one compares its own stamp against the hint the accounts host
  * writes on every login and logout, and goes to ask when it's behind. See
- * src/lib/auth/alignment.ts and docs/auth.md.
+ * packages/accounts' auth/alignment.ts and docs/auth.md.
  */
 
 async function cookieNames(context: BrowserContext, slug: string): Promise<string[]> {
@@ -162,7 +162,9 @@ test("a page on the website can end the accounts host's session, as its static p
  */
 async function pageElsewhere(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
-  await page.goto(`https://elsewhere.${ROOT_DOMAIN}:${new URL(WEBSITE_ORIGIN).port}/about`);
+  const elsewhere = new URL("/about", WEBSITE_ORIGIN);
+  elsewhere.hostname = `elsewhere.${ROOT_DOMAIN}`;
+  await page.goto(elsewhere.href);
   return page;
 }
 
@@ -266,11 +268,11 @@ test("alignment asks before handing a chapter to a different account", async ({ 
 
   // A different person signs in on the accounts host.
   await page.goto(`${GLOBAL_ORIGIN}/login`);
-  await loginAs(page, "coordinator@example.com");
+  await loginAs(page, "editor@example.com");
 
   await page.goto(`${originFor("dc")}/settings`);
   await expect(page.locator("h1")).toHaveText("Confirm sign-in");
-  await expect(page.locator(".card")).toContainText("coordinator@example.com");
+  await expect(page.locator(".card")).toContainText("editor@example.com");
   // The prompt has no session to name here, and must not fall back to the
   // remembered browser's owner: on a shared machine that hands whoever is
   // holding it the address of the person who used it last. Mirrors the
@@ -283,7 +285,7 @@ test("alignment asks before handing a chapter to a different account", async ({ 
   await page.click('form[action="/api/auth/sso"] button[type="submit"]');
   expect(await cookieNames(context, "dc")).toContain(SESSION_COOKIE);
   await page.goto(`${originFor("dc")}/settings`);
-  await expect(page.locator("body")).toContainText("coordinator@example.com");
+  await expect(page.locator("body")).toContainText("editor@example.com");
 
   await context.close();
 });

@@ -53,10 +53,6 @@ const logo = logoSvg(
 // Stands in for the wiki's own origin in the menu's link to it: the page drops
 // it, leaving a path on the wiki.
 const WIKI = "{wiki}";
-// Chapters' accounts host, for the menu's Join. container/LocalSettings.php puts
-// each environment's in its place, as it does the website's origin for
-// {website}.
-const CHAPTERS = "{chapters}";
 
 // The menu's link to the wiki becomes a path on the wiki; anything else goes
 // where the website's bands send it.
@@ -66,7 +62,7 @@ const bands = websiteBands({
   skin,
   theme,
   logoSrc: `data:image/svg+xml,${encodeURIComponent(logo)}`,
-  menu: websiteMenu({ wiki: `${WIKI}/`, join: `${CHAPTERS}/signup` }),
+  menu: websiteMenu({ wiki: `${WIKI}/` }),
   address,
   title: { label: "Wiki", href: "/" },
 });

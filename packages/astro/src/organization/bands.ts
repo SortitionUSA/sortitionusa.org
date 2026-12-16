@@ -1,7 +1,8 @@
 import type { NavItem } from "../components/navItem.ts";
 import { dotRef } from "../components/portrait.ts";
 import { escapeHtml } from "../html.ts";
-import { WAVE_ABOVE, WAVE_BELOW, WAVE_HEIGHT } from "../layouts/website/wave.ts";
+import { WAVE_HEIGHT, WAVE_PATHS } from "../layouts/website/waves.ts";
+import { isExternalHref, newTab } from "../links.ts";
 import { refValue, themeValue } from "../skins/files.ts";
 import type { Skin } from "../skins/files.ts";
 import { organizationFooter } from "./footer.ts";
@@ -52,7 +53,10 @@ export interface Bands {
   css: string;
 }
 
-/** An element's HTML; a string child is text, escaped here. */
+/**
+ * An element's HTML; a string child is text, escaped here. A link that leaves our sites opens in
+ * a new tab, as Link.astro's does.
+ */
 const VOID = new Set(["br", "img"]);
 interface Html {
   html: string;
@@ -62,7 +66,8 @@ const h = (
   attributes: Record<string, string | undefined> = {},
   ...children: (string | Html)[]
 ) => {
-  const attrs = Object.entries(attributes)
+  const external = tag === "a" && attributes.href !== undefined && isExternalHref(attributes.href);
+  const attrs = Object.entries(external ? { ...attributes, ...newTab(attributes.rel) } : attributes)
     .filter(([, value]) => value !== undefined)
     .map(([name, value]) => ` ${name}="${escapeHtml(String(value))}"`)
     .join("");
@@ -160,12 +165,12 @@ export function websiteBands({
     h(
       "clipPath",
       { id: "susa-wave-above", clipPathUnits: "objectBoundingBox" },
-      h("path", { d: WAVE_ABOVE }),
+      h("path", { d: WAVE_PATHS.above }),
     ),
     h(
       "clipPath",
       { id: "susa-wave-below", clipPathUnits: "objectBoundingBox" },
-      h("path", { d: WAVE_BELOW }),
+      h("path", { d: WAVE_PATHS.below }),
     ),
   );
 

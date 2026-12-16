@@ -54,3 +54,71 @@ function firstLetter(word: string): string {
   const first = segmenter.segment(word)[Symbol.iterator]().next().value?.segment ?? "";
   return /^[\p{L}\p{N}]/u.test(first) ? first : "";
 }
+
+/**
+ * How many pixels square a portrait's photo is fetched at, for each of Portrait's sizes: about
+ * twice the most it is drawn at — a "small" one is 40 pixels in a list and 48 in a header — so
+ * a 2x screen gets every pixel it draws and a 1x screen shrinks it two or three times, which a
+ * browser does well once the photo is square. One fetch per size rather than per screen density
+ * keeps a photo to two transformations: "inline" shares "small"'s.
+ */
+export const PHOTO_EDGE = { large: 264, small: 96, inline: 96 };
+
+/** The sizes Portrait draws: see its Props. */
+export type PortraitSize = keyof typeof PHOTO_EDGE;
+
+/**
+ * Where a photo is cropped when nothing says otherwise, as an object-position: a little above
+ * the middle, where a face usually is. Portrait's styles say the same (tests/unit/portrait.spec.ts
+ * in apps/chapters).
+ */
+export const DEFAULT_CROP = "center 20%";
+
+type Position = { axis?: "x" | "y"; at: number };
+
+const KEYWORDS: Record<string, Position> = {
+  left: { axis: "x", at: 0 },
+  right: { axis: "x", at: 1 },
+  top: { axis: "y", at: 0 },
+  bottom: { axis: "y", at: 1 },
+  center: { at: 0.5 },
+};
+
+function positionOf(part: string): Position | null {
+  const percent = /^(\d+(?:\.\d+)?)%$/.exec(part);
+  if (percent) return { at: Math.min(Number(percent[1]) / 100, 1) };
+  return KEYWORDS[part] ?? null;
+}
+
+/**
+ * An object-position as Cloudflare's gravity, `<x>x<y>` in fractions of the photo: the point
+ * of the photo that lands on the same point of the square it is cropped to, which is what an
+ * object-position percentage means too. Takes one or two keywords or percentages, read as CSS
+ * reads them, and gives null for anything else.
+ */
+export function gravityOf(objectPosition: string): string | null {
+  const parts = objectPosition.trim().split(/\s+/);
+  if (parts.length > 2) return null;
+  const first = positionOf(parts[0] ?? "");
+  const second = parts[1] === undefined ? { at: 0.5 } : positionOf(parts[1]);
+  if (!first || !second) return null;
+  // A lone vertical keyword, or a pair naming the vertical one first ("top center"), is the
+  // other way round.
+  const [x, y] = first.axis === "y" || second.axis === "x" ? [second, first] : [first, second];
+  if (x.axis === "y" || y.axis === "x") return null;
+  return `${x.at}x${y.at}`;
+}
+
+const DEFAULT_GRAVITY = gravityOf(DEFAULT_CROP)!;
+
+/**
+ * Where a portrait loads its photo, a path on this host: through Cloudflare's image
+ * transformations, cropped square at `crop` and shrunk to PHOTO_EDGE, rather than as stored —
+ * apps/chapters' docs/architecture.md, "Account photos", says why and where they run.
+ * `onerror=redirect` falls back to the photo as stored, which Portrait's styles crop the same way.
+ */
+export function portraitSrc(photo: string, size: PortraitSize, crop?: string | null): string {
+  const gravity = (crop && gravityOf(crop)) || DEFAULT_GRAVITY;
+  const edge = PHOTO_EDGE[size];
+  return `/cdn-cgi/image/width=${edge},height=${edge},fit=cover,gravity=${gravity},format=auto,onerror=redirect${photo}`;
+}

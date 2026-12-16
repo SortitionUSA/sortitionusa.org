@@ -87,6 +87,26 @@ describe("which steps are database events", () => {
     assert.equal(event.description, "migrations from PR #40: Show chapter links");
   });
 
+  it("names the environment a reset emptied", () => {
+    const drop = {
+      name: "Drop every table",
+      status: "completed",
+      conclusion: "success",
+      started_at: "2026-10-09T01:00:00Z",
+    };
+    for (const [environment, workflow] of [
+      ["preview", "reset-preview-data.yml"],
+      ["staging", "reset-staging.yml"],
+    ]) {
+      const [event] = eventsFromRun(source(workflow), { id: 9, head_branch: "main" }, [job([drop])]);
+      assert.partialDeepStrictEqual(event, {
+        environment,
+        kind: "reset",
+        description: `${environment} reset from main`,
+      });
+    }
+  });
+
   it("keeps a failed step, which may have got partway, and drops one that never ran", () => {
     const failed = eventsFromRun(source("chapters-pull-request.yml"), PR_RUN, [
       job([

@@ -39,7 +39,11 @@ describe("the national member list", () => {
     await nationalMember("list-ada@example.com", "Listed Ada");
     await nationalMember("list-bo@example.com", "Listed Bo");
 
-    const { members: found } = await listNationalMembers(env.DB, { search: "listed", withEmails: true });
+    const { members: found } = await listNationalMembers(env.DB, {
+      search: "listed",
+      withEmails: true,
+      withNames: false,
+    });
 
     expect(found.map((m) => m.display_name).sort()).toEqual(["Listed Ada", "Listed Bo"]);
     expect(found.every((m) => /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(m.joined_at))).toBe(true);
@@ -51,15 +55,17 @@ describe("the national member list", () => {
 
     // A match on an address they can't see would tell them whose it is.
     expect(
-      (await listNationalMembers(env.DB, { search: "hidden-address", withEmails: false })).members,
+      (await listNationalMembers(env.DB, { search: "hidden-address", withEmails: false, withNames: false }))
+        .members,
     ).toEqual([]);
     expect(
-      (await listNationalMembers(env.DB, { search: "hidden-address", withEmails: true })).members,
+      (await listNationalMembers(env.DB, { search: "hidden-address", withEmails: true, withNames: false }))
+        .members,
     ).toHaveLength(1);
 
     const {
       members: [byName],
-    } = await listNationalMembers(env.DB, { search: "Quiet Member", withEmails: false });
+    } = await listNationalMembers(env.DB, { search: "Quiet Member", withEmails: false, withNames: false });
     expect(byName?.email).toBeNull();
   });
 
@@ -67,7 +73,11 @@ describe("the national member list", () => {
     await nationalMember("percent@example.com", "100% Member");
     await nationalMember("plain@example.com", "1000 Member");
 
-    const { members: found } = await listNationalMembers(env.DB, { search: "100%", withEmails: false });
+    const { members: found } = await listNationalMembers(env.DB, {
+      search: "100%",
+      withEmails: false,
+      withNames: false,
+    });
     expect(found.map((m) => m.display_name)).toEqual(["100% Member"]);
   });
 
@@ -78,6 +88,7 @@ describe("the national member list", () => {
     const { members: found } = await listNationalMembers(env.DB, {
       search: "listed-admin",
       withEmails: true,
+      withNames: false,
       role: "global-admin",
     });
     expect(found.map((m) => m.user_id)).toEqual([admin.id]);
@@ -99,7 +110,7 @@ describe("narrowing the national member list", () => {
 
     const names = async (filters: Parameters<typeof listNationalMembers>[1]) =>
       (await listNationalMembers(env.DB, filters)).members.map((m) => m.display_name).sort();
-    const base = { search: "Filter ", withEmails: false };
+    const base = { search: "Filter ", withEmails: false, withNames: false };
 
     expect(await names({ ...base, chapterId: north.id })).toEqual(["Filter Ada", "Filter Cy"]);
     expect(await names({ ...base, role: "admin" })).toEqual(["Filter Ada", "Filter Bo"]);
@@ -111,17 +122,15 @@ describe("narrowing the national member list", () => {
     expect(await names({ ...base, chapterId: "no-such-chapter" })).toEqual([]);
   });
 
-  it("finds a chapter's chairs by their co-chair slots", async () => {
+  it("finds a chapter's chairs by their role", async () => {
     const chaired = await nationalMember("filter-chair@example.com", "Filter Chair");
     const chapter = await seedChapter(env.DB, { slug: "filter-chaired", displayName: "Filter Chaired" });
-    await seedRole(env.DB, chaired.id, chapter.id, "admin");
-    await env.DB.prepare("UPDATE chapters SET cochair_1_user_id = ? WHERE id = ?")
-      .bind(chaired.id, chapter.id)
-      .run();
+    await seedRole(env.DB, chaired.id, chapter.id, "chair");
 
     const { members } = await listNationalMembers(env.DB, {
       search: "Filter Chair",
       withEmails: false,
+      withNames: false,
       role: "chair",
       chapterId: chapter.id,
     });
@@ -158,12 +167,12 @@ describe("what revoking would take away", () => {
     const other = await seedUser(env.DB, "held-other@example.com");
     await seedRole(env.DB, user.id, solo.id, "admin");
     await seedRole(env.DB, user.id, shared.id, "admin");
-    await seedRole(env.DB, user.id, shared.id, "coordinator");
+    await seedRole(env.DB, user.id, shared.id, "editor");
     await seedRole(env.DB, other.id, shared.id, "admin");
 
     expect(await listChapterGrantsHeld(env.DB, user.id)).toEqual([
       { chapter_name: "Shared", role: "admin", sole_admin: 0 },
-      { chapter_name: "Shared", role: "coordinator", sole_admin: 0 },
+      { chapter_name: "Shared", role: "editor", sole_admin: 0 },
       { chapter_name: "Solo", role: "admin", sole_admin: 1 },
     ]);
   });
@@ -182,7 +191,9 @@ describe("revoking a membership", () => {
     await revokeMembership(env.DB, user.id, revoker.id);
 
     expect(await getUserRoles(env.DB, user.id)).toEqual([]);
-    expect(await listPendingMembershipRequests(env.DB, sf.id)).toEqual([]);
+    expect(
+      await listPendingMembershipRequests(env.DB, sf.id, { withEmails: false, withNames: false }),
+    ).toEqual([]);
     const sessions = await env.DB.prepare("SELECT 1 FROM sessions WHERE user_id = ?").bind(user.id).all();
     expect(sessions.results).toEqual([]);
   });
@@ -278,28 +289,17 @@ describe("the block a revocation leaves", () => {
     const user = await seedUser(env.DB, "mailed@example.com");
     await seedRole(env.DB, user.id, null, "member");
     const early = generateToken();
-    await createMagicLinkToken(
-      env.DB,
-      await hashToken(early),
-      "mailed@example.com",
-      "login",
-      null,
-      null,
-      null,
-      null,
-    );
+    await createMagicLinkToken(env.DB, await hashToken(early), "mailed@example.com", null, null, null);
 
     await revokeMembership(env.DB, user.id, user.id);
 
     const captured: string[] = [];
-    for (const purpose of ["login", "signup"] as const) {
-      await requestMagicLink(
-        env.DB,
-        env as never,
-        { email: "mailed+other@example.com", purpose, chapterId: null, verifyUrlBase: "https://x/verify" },
-        { debugCapture: async (token) => void captured.push(token) },
-      );
-    }
+    await requestMagicLink(
+      env.DB,
+      env as never,
+      { email: "mailed+other@example.com", verifyUrlBase: "https://x/verify" },
+      { debugCapture: async (token) => void captured.push(token) },
+    );
     expect(captured).toEqual([]);
     expect(await verifyMagicLink(env.DB, early)).toEqual({ outcome: "invalid" });
   });
@@ -344,28 +344,9 @@ describe("the block a revocation leaves", () => {
   });
 });
 
-describe("becoming a member, the step after a sign-up", () => {
-  async function signedUp(email: string, chapterId: string | null) {
-    const raw = generateToken();
-    await createMagicLinkToken(env.DB, await hashToken(raw), email, "signup", chapterId, null, null, null);
-    const result = await verifyMagicLink(env.DB, raw);
-    if (result.outcome !== "signed_up") throw new Error(`expected a sign-up, got ${result.outcome}`);
-    return result;
-  }
-
-  it("confirming a sign-up signs the person in a member of nothing, with the chapter carried on", async () => {
-    const chapter = await seedChapter(
-      env.DB,
-      { slug: "carried", displayName: "Carried" },
-      { acceptingMembers: true },
-    );
-    const result = await signedUp("confirmed-only@example.com", chapter.id);
-    expect(result.chapterId).toBe(chapter.id);
-    expect(await getUserRoles(env.DB, result.user.id)).toEqual([]);
-  });
-
+describe("becoming a member, which /join does", () => {
   it("joins Sortition USA alone", async () => {
-    const { user } = await signedUp("joins-alone@example.com", null);
+    const user = await seedUser(env.DB, "joins-alone@example.com");
     expect(await joinAsMember(env.DB, user.id, null)).toEqual({
       awaitingApproval: false,
       news: null,
@@ -381,7 +362,7 @@ describe("becoming a member, the step after a sign-up", () => {
       { slug: "open-join", displayName: "Open" },
       { acceptingMembers: true },
     );
-    const { user } = await signedUp("joins-open@example.com", chapter.id);
+    const user = await seedUser(env.DB, "joins-open@example.com");
     expect(await joinAsMember(env.DB, user.id, chapter)).toEqual({
       awaitingApproval: false,
       news: { kind: "signed-up" },
@@ -397,11 +378,13 @@ describe("becoming a member, the step after a sign-up", () => {
       { slug: "apply-again", displayName: "Apply again" },
       { acceptingMembers: true, requiresApproval: true },
     );
-    const { user } = await signedUp("already-in@example.com", chapter.id);
+    const user = await seedUser(env.DB, "already-in@example.com");
     await grantRole(env.DB, user.id, chapter.id, "member", null);
 
     expect(await joinAsMember(env.DB, user.id, chapter)).toEqual({ awaitingApproval: false, news: null });
-    expect(await listPendingMembershipRequests(env.DB, chapter.id)).toHaveLength(0);
+    expect(
+      await listPendingMembershipRequests(env.DB, chapter.id, { withEmails: false, withNames: false }),
+    ).toHaveLength(0);
   });
 
   it("makes an applicant a national member at once, with the chapter still to decide", async () => {
@@ -410,7 +393,7 @@ describe("becoming a member, the step after a sign-up", () => {
       { slug: "apply", displayName: "Apply" },
       { acceptingMembers: true, requiresApproval: true },
     );
-    const { user } = await signedUp("applicant@example.com", chapter.id);
+    const user = await seedUser(env.DB, "applicant@example.com");
     expect(await joinAsMember(env.DB, user.id, chapter)).toEqual({
       awaitingApproval: true,
       news: { kind: "requested" },
@@ -418,7 +401,9 @@ describe("becoming a member, the step after a sign-up", () => {
     const roles = await getUserRoles(env.DB, user.id);
     expect(isNationalMember(roles)).toBe(true);
     expect(hasChapterAccess(roles, chapter.id)).toBe(false);
-    expect(await listPendingMembershipRequests(env.DB, chapter.id)).toHaveLength(1);
+    expect(
+      await listPendingMembershipRequests(env.DB, chapter.id, { withEmails: false, withNames: false }),
+    ).toHaveLength(1);
   });
 
   it("offers only a chapter that can still be joined", async () => {

@@ -1,13 +1,12 @@
 import type { APIRequestContext, Browser, BrowserContext, Page } from "@playwright/test";
 
 export const PORT = 8787;
-export const ROOT_DOMAIN = "sortitionusa.test";
+export const ROOT_DOMAIN = "sortitionusa-test.localhost";
 
 /**
  * Cookie names as the browser sees them, spelled out rather than imported:
- * src/lib/auth/* pulls in `cloudflare:workers`, which plain Node can't load.
- * The `__Host-` / `__Secure-` prefixes are load-bearing — a browser enforces
- * them — so pinning them at this tier is the point, not an inconvenience.
+ * the `__Host-` / `__Secure-` prefixes are load-bearing — a browser enforces
+ * them — so pinning them at this tier is the point.
  */
 export const SESSION_COOKIE = "__Host-session";
 export const ALIGNMENT_STAMP_COOKIE = "__Host-sso_aligned";
@@ -16,7 +15,7 @@ export const HANDOFF_NONCE_PREFIX = "__Secure-sso_handoff_nonce_";
 
 /** The origin a tenant answers on under `wrangler dev` — see playwright.config.ts. */
 export function originFor(slug: string): string {
-  return `https://${slug}.${ROOT_DOMAIN}:${PORT}`;
+  return `http://${slug}.${ROOT_DOMAIN}:${PORT}`;
 }
 
 /** The accounts host, which owns every login, signup and logout. */
@@ -26,15 +25,16 @@ export const GLOBAL_ORIGIN = originFor("accounts");
  * The main website, where /join and the global admin are: on the bare test domain, a port of its
  * own (playwright.config.ts).
  */
-export const WEBSITE_ORIGIN = `https://${ROOT_DOMAIN}:8789`;
+export const WEBSITE_PORT = 8789;
+export const WEBSITE_ORIGIN = `http://${ROOT_DOMAIN}:${WEBSITE_PORT}`;
 
 /**
- * Playwright's request contexts run in Node, which has no equivalent of the
- * browser's --host-resolver-rules and so can't resolve the test hostnames.
+ * Playwright's request contexts run in Node, which, unlike the browser, may not
+ * resolve names under `.localhost` — that's the system resolver's choice.
  * Node-side calls therefore go to loopback and name the tenant in a Host
  * header, exactly as the browser's own requests arrive at the Worker.
  */
-export const LOOPBACK_ORIGIN = `https://127.0.0.1:${PORT}`;
+export const LOOPBACK_ORIGIN = `http://127.0.0.1:${PORT}`;
 
 export function hostHeaderFor(slug: string): Record<string, string> {
   return { Host: `${slug}.${ROOT_DOMAIN}:${PORT}` };
@@ -69,12 +69,7 @@ export async function fetchAsTenant(
  * cross-host flows get exercised.
  */
 export function chapterContext(browser: Browser, slug: string): Promise<BrowserContext> {
-  // ignoreHTTPSErrors belongs on every context we build by hand: `use` in
-  // playwright.config.ts only reaches contexts the fixtures create, and the
-  // dev server's certificate is self-signed. Chromium still treats the origin
-  // as secure for cookie purposes, which is what the `__Host-` / `__Secure-`
-  // prefixes need.
-  return browser.newContext({ baseURL: originFor(slug), ignoreHTTPSErrors: true });
+  return browser.newContext({ baseURL: originFor(slug) });
 }
 
 /**
@@ -106,14 +101,13 @@ export async function cookieHeader(context: BrowserContext, origin?: string): Pr
   return cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 
-async function fetchDebugToken(request: APIRequestContext, email: string, purpose: "login" | "signup") {
+async function fetchDebugToken(request: APIRequestContext, email: string) {
   // Links are issued on the accounts host, and the caller may be pinned to a
   // chapter — so this is addressed there explicitly.
-  const res = await request.get(
-    `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=${purpose}`,
-    { headers: hostHeaderFor("accounts") },
-  );
-  if (!res.ok()) throw new Error(`No debug token found for ${email}/${purpose}`);
+  const res = await request.get(`${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}`, {
+    headers: hostHeaderFor("accounts"),
+  });
+  if (!res.ok()) throw new Error(`No debug token found for ${email}`);
   const body = (await res.json()) as { token: string };
   return body.token;
 }
@@ -146,7 +140,7 @@ export async function loginFromHere(page: Page, email: string): Promise<void> {
   await page.fill("#email", email);
   await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
-  const token = await fetchDebugToken(page.request, email, "login");
+  const token = await fetchDebugToken(page.request, email);
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
 }
@@ -166,7 +160,8 @@ export async function submitSignup(
   await page.waitForURL(/\/join/);
   await page.fill("#firstName", firstName);
   await page.fill("#lastName", lastName);
-  if (!(await page.locator("#email").getAttribute("readonly"))) await page.fill("#email", email);
+  // A bare `readonly` reads as "", so test for the attribute, not its value.
+  if ((await page.locator("#email").getAttribute("readonly")) === null) await page.fill("#email", email);
   if (news) await page.check('input[name="news"]');
   await page.check('input[name="mission"]');
   await page.check('input[name="conduct"]');
@@ -175,7 +170,7 @@ export async function submitSignup(
 
 /** Follows the sign-in link /join mailed `email`, and lands wherever it returns to. */
 export async function followSignInLink(page: Page, email: string): Promise<void> {
-  const token = await fetchDebugToken(page.request, email, "login");
+  const token = await fetchDebugToken(page.request, email);
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
 }

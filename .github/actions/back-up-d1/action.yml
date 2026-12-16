@@ -1,0 +1,47 @@
+# Exports an environment's whole D1 database and stores it in the private
+# backup bucket, at <environment>/<run>-<attempt>.sql. Used by the production
+# deploy before it migrates, and by database-backup.yml on its schedule, so
+# every D1 backup is the same kind of file under the same keys.
+#
+# Needs packages/database's npm dependencies installed, and
+# CLOUDFLARE_API_TOKEN (D1:Edit, Workers R2 Storage:Edit) and
+# CLOUDFLARE_ACCOUNT_ID in the job's env.
+name: Back up D1
+description: Exports an environment's D1 database to the database-backups R2 bucket.
+
+inputs:
+  environment:
+    description: The environment in packages/database/wrangler.jsonc.
+    required: true
+
+outputs:
+  file:
+    description: The export, relative to packages/database.
+    value: ${{ steps.export.outputs.file }}
+  object:
+    description: Where it was stored, as `<bucket>/<key>`.
+    value: ${{ steps.store.outputs.object }}
+
+runs:
+  using: composite
+  steps:
+    - id: export
+      shell: bash
+      working-directory: packages/database
+      env:
+        ENVIRONMENT: ${{ inputs.environment }}
+        KEY: ${{ inputs.environment }}/${{ github.run_id }}-${{ github.run_attempt }}.sql
+      run: |
+        set -euo pipefail
+        file="d1-backup-$ENVIRONMENT.sql"
+        npx wrangler d1 export DB --remote --env "$ENVIRONMENT" --skip-confirmation --output "$file"
+        echo "file=$file" >> "$GITHUB_OUTPUT"
+        echo "key=$KEY" >> "$GITHUB_OUTPUT"
+
+    - id: store
+      uses: ./.github/actions/store-backup
+      with:
+        file: ${{ steps.export.outputs.file }}
+        key: ${{ steps.export.outputs.key }}
+        content-type: application/sql
+        working-directory: packages/database

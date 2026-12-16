@@ -7,7 +7,6 @@ import {
   setUserPhotoKey,
   setUserProfile,
 } from "@sortitionusa/accounts/db/users";
-import { setUserTeams } from "@sortitionusa/accounts/db/teams";
 import { discardUserPhoto, storeUserPhoto } from "../lib/r2/upload";
 
 // Cleared fields arrive as null (Astro maps a blank form field to null), and
@@ -57,18 +56,6 @@ export const updateProfile = defineUserAction({
       showOnAbout,
       bio: input.bio,
     };
-  },
-});
-
-/**
- * The volunteer teams you've offered to help on, from /account. Its own form, which always renders
- * every team's checkbox, so a team left unticked is one you're not on.
- */
-export const updateTeams = defineUserAction({
-  input: z.object({ team: z.array(z.string()).optional().default([]) }),
-  handler: async (input, context, user) => {
-    await setUserTeams(db(context), user.id, input.team);
-    return { success: true as const, teams: input.team };
   },
 });
 

@@ -4,7 +4,7 @@ import { isUserPhotoKey } from "@sortitionusa/accounts/accounts/photos";
 import { storedImageResponse } from "../../lib/r2/serve";
 
 /**
- * Account photos (lib/accounts/photos.ts), on every host: a person's avatar
+ * Account photos (packages/accounts' accounts/photos.ts), on every host: a person's avatar
  * shows on every chapter and the accounts host alike. That is safe where it
  * wasn't for chapter media because only the two key shapes an account's
  * photo has are read at all, and storedImageResponse serves nothing else as

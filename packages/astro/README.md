@@ -6,13 +6,13 @@ project compiles it as part of its own build, the way it compiles its own
 
 | Path                         | What it is                                                                                                                                                                                                                          |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/components/`            | The building blocks: buttons, links, headings, text, figures, avatars, grids, tables, cards, dialogs, dropdowns, nav, fields                                                                                                        |
+| `src/components/`            | The building blocks: buttons, links, headings, text, figures, portraits, grids, tables, cards, dialogs, dropdowns, nav, the account menu, fields                                                                                    |
 | `src/layouts/Document.astro` | The HTML document every page is: the skin's stylesheet, the base styles, the testing banner                                                                                                                                         |
 | `src/layouts/website/`       | The website style: a page with dark header and footer bands                                                                                                                                                                         |
-| `src/layouts/chapters/`      | The chapter sites' original style: a light bar, an accent-wash footer, a sidebar page                                                                                                                                               |
 | `src/skins/`                 | Rendering a skin ([packages/skins](../skins/)) into its stylesheet, logos and literals; the skin's head, logo and testing banner                                                                                                    |
 | `src/organization/`          | The organization's accounts elsewhere and its Squarespace site, which every footer links to; what every footer says; the website's menu, and its header and footer bands as strings, which the wiki and the Squarespace pages share |
-| `src/email/send.ts`          | Sending an email through Resend, its headers built once                                                                                                                                                                             |
+| `src/email/`                 | Sending an email through Resend (`send.ts`), and the layout every email is drawn in (`layout.ts`)                                                                                                                                   |
+| `src/links.ts`               | Our own sites' domains, and whether a link leaves them                                                                                                                                                                              |
 | `src/html.ts`                | Escaping a value for HTML built as a string                                                                                                                                                                                         |
 | `src/styles/base.css`        | What every element looks like on every site                                                                                                                                                                                         |
 | `eslint/primitives.js`       | The raw elements a project writes only through the components, for its ESLint config                                                                                                                                                |
@@ -28,10 +28,10 @@ how previews work, and its tests cover these files.
 A project imports from `@sortitionusa/astro/…`, a path alias onto `src/` set in
 both its `tsconfig.json` (`compilerOptions.paths`) and, for its tests, its
 Vitest config (`resolve.alias`). Its Astro config dedupes `astro`, and
-`tom-select` if it uses `Combobox`, which the project lists as a dependency of
-its own, so the project's copies are the ones that run, and lists this package in
-`vite.server.fs.allow` beside the project itself, or Vite's dev server refuses
-the package's files to any page rendered on request. A project serving skins
+`tom-select` if it uses `Combobox` (the project lists it as a dependency of its
+own), so the project's copies are the ones that run. It also lists this package
+in `vite.server.fs.allow` beside the project itself, or Vite's dev server
+refuses the package's files to any page rendered on request. A project serving skins
 adds two prerendered routes, `src/pages/skins/[skin]/skin.css.ts` and
 `[file].ts`, from `skinCssPaths()` and `logoPaths()`.
 

@@ -4,26 +4,23 @@ import { STORE } from "./store.ts";
 /*
  * The main website's menu, from the "SUSA website" proposal: the website's header draws it,
  * and so does the wiki's (apps/wiki, scripts/site-skin.mjs), linking each item back to the
- * website. Paths are the website's own; `wiki` is where the wiki's home page is, left out
- * where there is no wiki (the website's production, for now) to drop its item, and `join`
- * the national sign-up on the chapters app's accounts host — joining Sortition USA, which a
- * chapter can be joined on top of later — each of which the caller knows for its
- * environment. Items without a page yet go to their menu's page.
+ * website. Paths are the website's own, Join's `/join` among them (the website's
+ * nationalSignupUrl, which must agree); `wiki` is where the wiki's home page is, which the caller
+ * knows for its environment, left out where there is no wiki (the website's production, for now)
+ * to drop its item. Items without a page yet go to their menu's page.
  *
  * Given `login` (the sign-in page on the chapters app's accounts host), the menu also offers a
  * Login link to signed-out visitors and a Members menu to signed-in ones, whose `show` the
  * caller swaps once it knows which a visitor is; `volunteer` is where its Volunteer item goes, the
- * teams on someone's account page. The wiki doesn't pass them, so its copy of the menu goes
+ * website's /members/volunteer. The wiki doesn't pass them, so its copy of the menu goes
  * without both.
  */
 export function websiteMenu({
   wiki,
-  join,
   login,
   volunteer = "/coming-soon",
 }: {
   wiki?: string;
-  join: string;
   login?: string;
   volunteer?: string;
 }): NavItem[] {
@@ -35,8 +32,9 @@ export function websiteMenu({
     Sortition: "/sortition",
     Assemblies: "/assemblies",
     Subscribe: "/subscribe",
+    Library: "/library",
     Wiki: wiki,
-    Join: join,
+    Join: "/join",
     Invite: "/invite",
     Donate: "/donate",
     Shop: STORE,
@@ -55,7 +53,13 @@ export function websiteMenu({
   });
   const site = [
     menu("About", "/coming-soon", ["Organization", "Leadership", "Advisors", "Chapters"]),
-    menu("Learn", "/coming-soon", ["Sortition", "Assemblies", "Subscribe", ...(wiki ? ["Wiki"] : [])]),
+    menu("Learn", "/coming-soon", [
+      "Sortition",
+      "Assemblies",
+      "Subscribe",
+      "Library",
+      ...(wiki ? ["Wiki"] : []),
+    ]),
     // The proposal shows Volunteer instead of Join to signed-in members.
     menu("Act", "/act", ["Join", "Invite", "Shop", "Donate"]),
   ];

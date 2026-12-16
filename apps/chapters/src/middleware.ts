@@ -9,7 +9,7 @@ import { isServableHost, resolveTenant, tenantSlug } from "./lib/tenant/resolve"
 import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import { alignmentRedirect } from "@sortitionusa/accounts/auth/alignment";
 import { originsFor, tenantCspSource } from "./lib/tenant/urls";
-import { isNonPageRequest, movedTo, requiresChapterAccess } from "./lib/chapters/publicPages";
+import { isNonPageRequest, requiresChapterAccess } from "./lib/chapters/publicPages";
 import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 import { withSecurityHeaders } from "@sortitionusa/accounts/http/securityHeaders";
 
@@ -72,17 +72,11 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     return new Response("Not found", { status: 404 });
   }
 
-  // Dev/test-only escape hatch so Playwright can exercise different chapters
-  // and the global tenant without real DNS. `ENABLE_DEV_TENANT_HEADER` is
-  // never set in the deployed Worker's config — only passed via `--var` when
-  // launching `wrangler dev` for e2e tests — so this header is inert (and
-  // therefore not a host-header spoofing vector) in production.
-  const devOverrideSlug =
-    env.ENABLE_DEV_TENANT_HEADER === "true"
-      ? (request.headers.get("x-dev-chapter-slug") ?? undefined)
-      : undefined;
-  const slug = devOverrideSlug ?? tenantSlug(host, env.ROOT_DOMAIN, env.PREVIEW_HOST_PREFIX);
-  const tenant = await resolveTenant(db, slug, env.GLOBAL_ADMIN_SUBDOMAIN);
+  const tenant = await resolveTenant(
+    db,
+    tenantSlug(host, env.ROOT_DOMAIN, env.PREVIEW_HOST_PREFIX),
+    env.GLOBAL_ADMIN_SUBDOMAIN,
+  );
   locals.tenant = tenant;
   locals.origins = originsFor(url, env);
 
@@ -121,7 +115,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     // table isn't a hole here — the path falls through to the chapter route of
     // the same name, which 404s on a host that has no chapter, and a
     // capability asked with no chapter in scope admits only a global admin
-    // (src/lib/rbac/authorize.ts). It is someone typing a URL with a trailing
+    // (packages/accounts' rbac/authorize.ts). It is someone typing a URL with a trailing
     // slash and being told it doesn't exist.
     const globalPath = canonicalPath(url.pathname);
     if (isWebsitePage(globalPath)) {
@@ -135,9 +129,6 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     }
     return next();
   }
-
-  const moved = movedTo(url.pathname);
-  if (moved) return context.redirect(moved, 301);
 
   // Bring this chapter into step with the accounts host if anything has
   // happened there since it last looked — see packages/accounts'

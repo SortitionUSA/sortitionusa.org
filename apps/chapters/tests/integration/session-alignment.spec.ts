@@ -304,7 +304,7 @@ describe("the cookies alignment relies on are scoped the way it assumes", () => 
    * can't see this: it runs every tenant on one root domain over one scheme,
    * so a cookie that leaked across hosts would still look like it worked. The
    * `Secure` attribute is absent here because this project sets
-   * ENABLE_DEV_TENANT_HEADER — tests/unit/cookie-options.spec.ts covers the
+   * ENABLE_TEST_HOOKS — tests/unit/cookie-options.spec.ts covers the
    * attribute set a deployment sends.
    */
   function writeOf(cookies: FakeCookieJar, name: string) {

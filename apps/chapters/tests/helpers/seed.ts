@@ -1,6 +1,6 @@
 import { createChapter, type CreateChapterInput } from "@sortitionusa/accounts/db/chapters";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
-import { grantRole } from "@sortitionusa/accounts/db/roles";
+import { grantRole, listChapterChairs } from "@sortitionusa/accounts/db/roles";
 import type { ChapterDesignUpdate } from "@sortitionusa/accounts/db/chapters";
 import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
 import type { ChapterRow, Role, UserRow } from "@sortitionusa/accounts/db/types";
@@ -29,4 +29,18 @@ export async function seedRole(
   role: Role,
 ): Promise<void> {
   await grantRole(db, userId, chapterId, role, null);
+}
+
+/**
+ * Makes accounts a chapter's chairs directly, in the order given, for a test
+ * about what a chair is shown as rather than how one is made
+ * (setPositionStatements).
+ */
+export async function seedChairs(db: D1Database, chapterId: string, userIds: string[]): Promise<void> {
+  for (const userId of userIds) await seedRole(db, userId, chapterId, "chair");
+}
+
+/** A chapter's chairs' user ids, in the order they became chairs. */
+export async function chairIdsOf(db: D1Database, chapterId: string): Promise<string[]> {
+  return (await listChapterChairs(db, chapterId)).map((user) => user.id);
 }

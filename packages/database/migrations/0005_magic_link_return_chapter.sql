@@ -1,6 +1,6 @@
--- All authentication now happens on the global admin host: a chapter's /login
--- and /signup redirect to local.<root>, and the browser is handed back to the
--- chapter afterwards (see docs/auth.md, "Session alignment").
+-- All authentication happens on the accounts host: a chapter's /login
+-- redirects there, and the browser is handed back to the chapter afterwards
+-- (see apps/chapters/docs/auth.md, "Crossing subdomains: session alignment").
 --
 -- That return trip has to survive the email round trip, because a link may be
 -- opened minutes later in a different browser on a different device — a cookie

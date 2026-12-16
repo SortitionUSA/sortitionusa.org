@@ -1,4 +1,4 @@
-import type { UserRoleRow } from "../db/types";
+import type { Role, UserRoleRow } from "../db/types";
 import {
   CHAPTER_ADMIN_CAPABILITIES,
   CHAPTER_ROLE_CAPABILITIES,
@@ -6,6 +6,18 @@ import {
   type Capability,
   type CapabilityRequirement,
 } from "./capabilities";
+
+/** The chapter roles that administer it: a chair is an admin the chapter names as one. */
+export const CHAPTER_ADMIN_ROLES = ["chair", "admin"] as const satisfies readonly Role[];
+
+export function isChapterAdminRole(role: Role): boolean {
+  return (CHAPTER_ADMIN_ROLES as readonly Role[]).includes(role);
+}
+
+/** The chapters someone holds any role in, once each. */
+export function chapterIdsOf(roles: UserRoleRow[]): string[] {
+  return [...new Set(roles.flatMap((r) => (r.chapter_id === null ? [] : [r.chapter_id])))];
+}
 
 export function isGlobalAdmin(roles: UserRoleRow[]): boolean {
   return roles.some((r) => r.chapter_id === null && r.role === "admin");
@@ -52,10 +64,9 @@ function holds(roles: UserRoleRow[], capability: Capability, scope: Scope): bool
  * who genuinely may proceed on either of two grounds is two separate checks,
  * written out, so the alternative is visible at the call site.
  *
- * A requirement is spread across roles, not matched by one: the capabilities
- * come from every grant the user holds on the chapter, so someone who is an
- * editor and a coordinator here satisfies a requirement neither role covers
- * alone.
+ * A requirement is met by the user's grants together, not by one of them:
+ * the capabilities are those of every grant that applies to the chapter, its
+ * own and any global one.
  *
  * Nobody is exempt, including the global admin: their grant carries every
  * chapter capability (see GLOBAL_ROLE_CAPABILITIES) and is scoped to no
@@ -109,9 +120,9 @@ export function requireCapability(
 /**
  * Whether the caller has an admin page on this chapter.
  *
- * The one definition of it, so the page, the link in the chapter's header and
- * the website's Manage button can't disagree about who gets one — a header
- * offering a page that answers 403 is worse than no header.
+ * The one definition of it, so the page and the link in the chapter's header
+ * can't disagree about who gets one — a header offering a page that answers
+ * 403 is worse than no header.
  */
 export function hasChapterAdmin(roles: UserRoleRow[], chapterId: string): boolean {
   return CHAPTER_ADMIN_CAPABILITIES.some((capability) => can(roles, capability, { chapterId }));

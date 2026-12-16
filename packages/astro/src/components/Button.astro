@@ -1,8 +1,8 @@
 ---
 /**
  * A button, or a link dressed as one when given `href`. Its look is the
- * `.button` rule in ../styles/base.css, so a page that can only write a class —
- * rendered rich text, say — and this component draw the same thing.
+ * `.button` rule in ../styles/base.css, so markup built as a string, which can
+ * only write a class, and this component draw the same thing.
  *
  * Its height is `--control-button-height`, stated rather than left to padding:
  * a field row lines a button up against the controls beside it out of that
@@ -11,7 +11,11 @@
  * The `link` variant is a button worded and drawn as a link (`.link-button`,
  * beside `.button`): for an action that has to post, such as removing
  * something, set among links rather than given a button's weight.
+ *
+ * As a link it opens in a new tab when `href` leaves our sites, as Link does.
  */
+import { isExternalHref, newTab } from "../links.ts";
+
 interface Props {
   href?: string;
   type?: "button" | "submit";
@@ -27,6 +31,7 @@ interface Props {
 
 const { href, type = "button", variant = "primary", name, value, class: className, ...rest } = Astro.props;
 const Tag = href ? "a" : "button";
+const external = !!href && isExternalHref(href);
 ---
 
 <Tag
@@ -40,6 +45,7 @@ const Tag = href ? "a" : "button";
     className,
   ]}
   {...rest}
+  {...external ? newTab(rest.rel) : {}}
 >
   <slot />
 </Tag>

@@ -13,8 +13,9 @@
  * rather than by the browser's.
  *
  * The rules are enforced only for cookies set from a secure origin, so every
- * environment is one: https, but for the dev servers' `*.sortitionusa.localhost`,
- * which Chrome and Firefox count as secure over http (Safari doesn't, so it
+ * environment is one: https, but for the dev servers' `*.sortitionusa.localhost`
+ * and the e2e suite's `*.sortitionusa-test.localhost`, which Chrome and Firefox
+ * count as secure over http (Safari doesn't, so it
  * can't sign in there; see ../tenant/returnPath.ts). Nothing here varies by
  * environment; see tests/unit/cookie-options.spec.ts, which checks
  * each name against its own attributes.

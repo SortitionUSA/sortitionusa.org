@@ -16,7 +16,7 @@
       // More specific than chapters-staging's `*.sortitionusa.dev/*`, and
       // Cloudflare routes a request to the most specific pattern that
       // matches. `wiki` is a reserved chapter slug
-      // (apps/chapters/src/lib/chapters/reservedSlugs.ts), so no chapter
+      // (packages/accounts' chapters/reservedSlugs.ts), so no chapter
       // can be shadowed by it. Needs a proxied DNS record for the host.
       "routes": [{ "pattern": "wiki.sortitionusa.dev/*", "zone_name": "sortitionusa.dev" }],
       "containers": [

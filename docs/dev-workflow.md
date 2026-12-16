@@ -10,10 +10,9 @@ command needs installed — is in that project's CLAUDE.md and README.
    you think a change needs one, and expect the answer to be no.
 2. Make the change, then run its checks and reviews (below) until they pass.
 3. Commit, authored with a GitHub noreply address
-   (`<id>+<username>@users.noreply.github.com`) so no personal email is
-   published in the history.
-4. Report the branch and the commit, and stop. Pushing is the maintainer's
-   step; see [CLAUDE.md](../CLAUDE.md#never-push).
+   (`<id>+<username>@users.noreply.github.com`).
+4. Report the branch and the commit, and stop
+   ([CLAUDE.md](../CLAUDE.md#never-push)).
 
 Work that builds on an unmerged branch is a new branch cut from that one, so
 each can be reviewed and merged in order.
@@ -29,17 +28,17 @@ what a browser does.
 
 Run each command from the directory it belongs to.
 
-| What changed                    | Run                                                                                                                     |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `apps/chapters`                 | `npm run ci`; `npm run test:e2e` unless the change can't reach a page or a response                                     |
-| `apps/website`                  | `npm run ci`; `npm run test:e2e` unless the change can't reach a page; chapters' e2e too for `/admin`, `/join`, sign-in |
-| `apps/wiki`                     | `npm run ci`; `npm run test:smoke`, which needs Docker, unless the change can't reach the container                     |
-| `packages/database`             | its `npm run ci`, then both apps' `npm run ci` and e2e — both read the database                                         |
-| `packages/skins`                | its `npm run ci`, then the `ci` and e2e of every app that draws skins                                                   |
-| `packages/astro`                | the `ci` and e2e of every app that imports it                                                                           |
-| `packages/accounts`             | its `npm run ci`, then both apps' `npm run ci` and chapters' e2e, which runs the website too                            |
-| `.github/workflows`             | the commands the changed workflow runs, locally, where they can run outside CI                                          |
-| Markdown only (docs, CLAUDE.md) | `npx prettier --check` on the files; in `apps/chapters`, also `npm run test:unit`, whose brand-name test reads the docs |
+| What changed                    | Run                                                                                                                           |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `apps/chapters`                 | `npm run ci`; `npm run test:e2e` unless the change can't reach a page or a response                                           |
+| `apps/website`                  | `npm run ci`; `npm run test:e2e` unless the change can't reach a page; chapters' e2e too for `/admin`, `/join`, sign-in       |
+| `apps/wiki`                     | `npm run ci`; `npm run test:smoke`, which needs Docker, unless the change can't reach the container                           |
+| `packages/database`             | its `npm run ci`, then both apps' `npm run ci` and e2e — both read the database                                               |
+| `packages/skins`                | its `npm run ci`, then chapters' and the website's `ci` and e2e, and the wiki's smoke test                                    |
+| `packages/astro`                | its `npm run ci`, then chapters' and the website's `ci` and e2e, and the wiki's smoke test if `.dockerignore` admits the file |
+| `packages/accounts`             | its `npm run ci`, then both apps' `npm run ci` and chapters' e2e, which runs the website too                                  |
+| `.github/workflows`             | the commands the changed workflow runs, locally, where they can run outside CI                                                |
+| Markdown only (docs, CLAUDE.md) | `npx prettier --check` on the files; in `apps/chapters`, also `npm run test:unit`, whose brand-name test reads the docs       |
 
 e2e suites need a browser installed once: `npx playwright install chromium`.
 
@@ -70,8 +69,7 @@ to learn and keep consistent. Before adding one:
 - **Reuse first.** Look for the component, token or helper that already does
   the job, in the project and in `packages/`. A near-duplicate of something
   that exists is the most common way the design grows by accident.
-- **Styles are tokens.** A color, space, font size, radius, shadow or duration
-  comes from a design token, and tokens are data in `packages/skins`. A literal
+- **Styles are tokens** ([design-system.md](design-system.md)). A literal
   `16px` or `#2d5f3a` in a component is a second copy of a decision.
 - **One place per decision.** A value, a rule or a list lives in one file and
   everything else reads it. If two places would have to agree, make one of them

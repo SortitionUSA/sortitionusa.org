@@ -44,7 +44,7 @@ describe("the states a chapter can be in", () => {
 describe("the state list the database enforces", () => {
   /**
    * The CHECK in migration 0007 is a second copy of the list in
-   * src/lib/chapters/states.ts. Two copies is the right shape — the column has to
+   * packages/accounts' chapters/states.ts. Two copies is the right shape — the column has to
    * refuse a code the app doesn't know, and SQLite can't read a TypeScript
    * module — but only if they can't drift apart, which is what this checks.
    */

@@ -52,22 +52,11 @@ describe("can", () => {
     expect(can(roles, "chapter.roles.grant", { chapterId: "c2" })).toBe(false);
   });
 
-  it("restricts a coordinator to event management only", () => {
-    const roles = [role({ chapter_id: "c1", role: "coordinator" })];
-    expect(can(roles, "chapter.events.create", { chapterId: "c1" })).toBe(true);
-    expect(can(roles, "chapter.roles.grant", { chapterId: "c1" })).toBe(false);
-    expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(false);
-  });
-
-  it("lets a coordinator and a chapter admin set the chapter's Google Calendar", () => {
-    // The whole point of putting chapter.events.calendar.edit in
-    // EVENT_MANAGEMENT: coordinator is hidden from the role picker now that
-    // there are no events to coordinate, but the capability still has to
-    // reach it in case the role comes back.
-    const coordinator = [role({ chapter_id: "c1", role: "coordinator" })];
-    const admin = [role({ chapter_id: "c1", role: "admin" })];
-    expect(can(coordinator, "chapter.events.calendar.edit", { chapterId: "c1" })).toBe(true);
-    expect(can(admin, "chapter.events.calendar.edit", { chapterId: "c1" })).toBe(true);
+  it("lets an editor and a chapter admin set the chapter's Google Calendar, and not a member", () => {
+    const as = (name: UserRoleRow["role"]) => [role({ chapter_id: "c1", role: name })];
+    expect(can(as("editor"), "chapter.events.calendar.edit", { chapterId: "c1" })).toBe(true);
+    expect(can(as("admin"), "chapter.events.calendar.edit", { chapterId: "c1" })).toBe(true);
+    expect(can(as("member"), "chapter.events.calendar.edit", { chapterId: "c1" })).toBe(false);
   });
 
   it("lets an editor run everything but the chapter's people and its name", () => {
@@ -88,10 +77,30 @@ describe("can", () => {
       "chapter.roles.grant",
       "chapter.roles.revoke",
       "chapter.emails.view",
+      "chapter.names.view",
       "chapter.membership.requests.decide",
     ] as const) {
       expect(can(roles, capability, here)).toBe(false);
     }
+  });
+
+  it("shows first and last names to a chapter's admins and chairs, in their own chapter, and global admins'", () => {
+    for (const name of ["chair", "admin"] as const) {
+      const roles = [role({ chapter_id: "c1", role: name })];
+      expect(can(roles, "chapter.names.view", { chapterId: "c1" }), name).toBe(true);
+      expect(can(roles, "chapter.names.view", { chapterId: "c2" }), name).toBe(false);
+      expect(can(roles, "global.members.names.view"), name).toBe(false);
+    }
+    for (const name of ["editor", "member"] as const) {
+      expect(
+        can([role({ chapter_id: "c1", role: name })], "chapter.names.view", { chapterId: "c1" }),
+        name,
+      ).toBe(false);
+    }
+    expect(can([role({ chapter_id: null, role: "member" })], "global.members.names.view")).toBe(false);
+    const globalAdmin = [role({ chapter_id: null, role: "admin" })];
+    expect(can(globalAdmin, "global.members.names.view")).toBe(true);
+    expect(can(globalAdmin, "chapter.names.view", { chapterId: "c1" })).toBe(true);
   });
 
   it("shows a chapter's members to its members, those who let themselves be listed, and to no one else", () => {
@@ -159,12 +168,9 @@ describe("can", () => {
   });
 
   it("supports a user holding multiple roles across chapters", () => {
-    const roles = [
-      role({ chapter_id: "c1", role: "coordinator" }),
-      role({ chapter_id: "c2", role: "admin" }),
-    ];
-    expect(can(roles, "chapter.events.create", { chapterId: "c1" })).toBe(true);
-    expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(false);
+    const roles = [role({ chapter_id: "c1", role: "editor" }), role({ chapter_id: "c2", role: "admin" })];
+    expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(true);
+    expect(can(roles, "chapter.name.edit", { chapterId: "c1" })).toBe(false);
     expect(can(roles, "chapter.roles.grant", { chapterId: "c2" })).toBe(true);
     expect(can(roles, "chapter.roles.grant", { chapterId: "c1" })).toBe(false);
   });
@@ -245,7 +251,7 @@ describe("chapter.level.edit", () => {
   // same question to decide whether to render a control at all.
   const LEVEL = "chapter.level.edit";
 
-  it.each(["admin", "coordinator", "editor", "member"] as const)("is refused a chapter %s", (name) => {
+  it.each(["admin", "editor", "member"] as const)("is refused a chapter %s", (name) => {
     expect(can([role({ chapter_id: "c1", role: name })], LEVEL, { chapterId: "c1" })).toBe(false);
   });
 
@@ -287,7 +293,7 @@ describe("a chapter's people and their photos", () => {
     }
   });
 
-  it.each(["admin", "coordinator", "editor", "member"] as const)("lets a %s add to the gallery", (name) => {
+  it.each(["admin", "editor", "member"] as const)("lets a %s add to the gallery", (name) => {
     expect(can(as(name), "chapter.gallery.upload", here)).toBe(true);
     expect(can(as(name), "chapter.gallery.upload", { chapterId: "c2" })).toBe(false);
   });
@@ -295,7 +301,6 @@ describe("a chapter's people and their photos", () => {
   it("lets only an editor or an admin take out someone else's photo", () => {
     expect(can(as("admin"), "chapter.gallery.manage", here)).toBe(true);
     expect(can(as("editor"), "chapter.gallery.manage", here)).toBe(true);
-    expect(can(as("coordinator"), "chapter.gallery.manage", here)).toBe(false);
     expect(can(as("member"), "chapter.gallery.manage", here)).toBe(false);
   });
 });
@@ -306,7 +311,6 @@ describe("hasChapterAdmin", () => {
   it.each([
     ["admin", true],
     ["editor", true],
-    ["coordinator", true],
     ["member", false],
   ] as const)("is %s: %s", (name, expected) => {
     const roles = [role({ chapter_id: "c1", role: name })];

@@ -18,18 +18,18 @@ import Table from "@sortitionusa/astro/components/Table.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import CloseIcon from "@sortitionusa/astro/icons/close.svg";
 import RemovePersonIcon from "@sortitionusa/astro/icons/remove-person.svg";
-import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { can, isChapterAdminRole } from "@sortitionusa/accounts/rbac/authorize";
 import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabilities";
-import {
-  ASSIGNABLE_POSITIONS,
-  listChapterAdmins,
-  listChapterMemberPage,
-} from "@sortitionusa/accounts/db/roles";
+import { CHAPTER_POSITIONS, listChapterAdmins, listChapterMemberPage } from "@sortitionusa/accounts/db/roles";
 import { listPendingMembershipRequests } from "@sortitionusa/accounts/db/membership";
 import { listChapterPhotos } from "@sortitionusa/accounts/db/chapterPhotos";
-import { displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
+import {
+  listedNameOf,
+  listedPerson,
+  UNNAMED_MEMBER_LABEL,
+  type ListedPerson,
+} from "@sortitionusa/accounts/accounts/profile";
 import { personOf } from "@sortitionusa/accounts/accounts/photos";
-import { COCHAIR_SLOTS, readCochair } from "@sortitionusa/accounts/chapters/cochairs";
 import { readChapterResources } from "@sortitionusa/accounts/chapters/resources";
 import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
@@ -49,6 +49,7 @@ const may = (requirement: CapabilityRequirement) => can(locals.roles, requiremen
 if (!may("chapter.roster.view")) return Astro.redirect("/");
 const everyone = may("chapter.members.view");
 const withEmails = may("chapter.emails.view");
+const withNames = may("chapter.names.view");
 const canGrant = may("chapter.roles.grant");
 const canRemove = may("chapter.roles.revoke");
 const canSetPosition = may(["chapter.roles.grant", "chapter.roles.revoke"]);
@@ -84,8 +85,6 @@ const granted = Astro.getActionResult(actions.roles.grant);
 if (granted && !granted.error) return Astro.redirect("/members?saved=added");
 const positioned = Astro.getActionResult(actions.roles.setPositions);
 if (positioned && !positioned.error) return Astro.redirect(here({ saved: "role" }));
-const unnamed = Astro.getActionResult(actions.roles.removeNamedChair);
-if (unnamed && !unnamed.error) return Astro.redirect(here({ saved: "role" }));
 const decided = Astro.getActionResult(actions.roles.decideMembership);
 if (decided && !decided.error) return Astro.redirect(here({ saved: "approved" }));
 const removed = Astro.getActionResult(actions.roles.removeMember);
@@ -96,7 +95,7 @@ const unhung = Astro.getActionResult(actions.gallery.remove);
 if (unhung && !unhung.error) return Astro.redirect("/members?saved=image#gallery");
 
 const saved = SAVED[query.get("saved") ?? ""];
-const peopleError = [granted, positioned, unnamed, decided, removed].find((result) => result?.error)?.error;
+const peopleError = [granted, positioned, decided, removed].find((result) => result?.error)?.error;
 // Astro refuses a body over its limit before the action reads it, in its own words.
 const galleryError =
   uploaded?.error?.code === "CONTENT_TOO_LARGE"
@@ -104,27 +103,19 @@ const galleryError =
     : (uploaded?.error ?? unhung?.error)?.message;
 
 const [listed, applicants, photos] = await Promise.all([
-  listChapterMemberPage(env.DB, chapter.id, { search, withEmails, everyone, page }),
+  listChapterMemberPage(env.DB, chapter.id, { search, withEmails, withNames, everyone, page }),
   may("chapter.membership.requests.view") && page === 1 && !search
-    ? listPendingMembershipRequests(env.DB, chapter.id)
+    ? listPendingMembershipRequests(env.DB, chapter.id, { withEmails, withNames })
     : [],
   listChapterPhotos(env.DB, chapter.id),
 ]);
 const resources = readChapterResources(chapter);
-// Chairs typed in by name before a chair had to be one of the chapter's people.
-const namedChairs = COCHAIR_SLOTS.flatMap((slot) => {
-  const cochair = readCochair(chapter, slot);
-  return cochair.kind === "text" ? [{ slot, name: cochair.name }] : [];
-});
 
-const nameOf = (member: { display_name: string; person_name: string | null; email: string | null }) =>
-  displayNameOf(member) ?? member.email ?? UNNAMED_MEMBER_LABEL;
-const applicantName = (request: (typeof applicants)[number]) =>
-  nameOf({ ...request, email: withEmails ? request.email : null });
+const nameOf = (person: ListedPerson) => listedNameOf(person) ?? person.email ?? UNNAMED_MEMBER_LABEL;
 // The rows' role controls belong to one form, saved by the one button under the table.
 const rolesEditable =
   canSetPosition && listed.members.some((member) => canAssignChairs || member.position !== "chair");
-const positions = ASSIGNABLE_POSITIONS.filter((position) => position !== "chair" || canAssignChairs);
+const positions = CHAPTER_POSITIONS.filter((position) => position !== "chair" || canAssignChairs);
 
 // Removing takes a confirmation: the icon only asks, by linking here with ?remove=, which opens a
 // dialog saying what goes. Only someone on the page as listed can be asked about.
@@ -134,7 +125,8 @@ const removing = canRemove
 // Removing the chapter's last admin is allowed — a global admin may be doing it on purpose — but
 // it leaves nobody to run the chapter or be told of its new members, so the dialog says so.
 const lastAdmin =
-  (removing?.position === "admin" || removing?.position === "chair") &&
+  removing !== undefined &&
+  isChapterAdminRole(removing.position) &&
   (await listChapterAdmins(env.DB, chapter.id)).length === 1;
 const mayRemovePhoto = (photo: (typeof photos)[number]) =>
   managesGallery || (canUpload && photo.uploaded_by === user.id);
@@ -198,12 +190,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
               {applicants.map((request) => (
                 <tr>
                   <td>
-                    <Person
-                      {...personOf(request)}
-                      label={displayNameOf(request) ?? UNNAMED_MEMBER_LABEL}
-                      unnamed={!displayNameOf(request)}
-                      detail={withEmails ? request.email : null}
-                    />
+                    <Person {...personOf(request)} {...listedPerson(request)} />
                   </td>
                   <td>applicant</td>
                   <td colspan={canRemove ? 2 : 1}>
@@ -212,11 +199,11 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
                         <input type="hidden" name="requestId" value={request.id} />
                         {canApprove && (
                           <Button type="submit" name="decision" value="approved">
-                            Approve<span class="visually-hidden">{` ${applicantName(request)}`}</span>
+                            Approve<span class="visually-hidden">{` ${nameOf(request)}`}</span>
                           </Button>
                         )}
                         <Button type="submit" name="decision" value="denied" variant="secondary">
-                          Deny<span class="visually-hidden">{` ${applicantName(request)}`}</span>
+                          Deny<span class="visually-hidden">{` ${nameOf(request)}`}</span>
                         </Button>
                       </form>
                     )}
@@ -226,12 +213,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
               {listed.members.map((member) => (
                 <tr>
                   <td>
-                    <Person
-                      {...personOf(member)}
-                      label={displayNameOf(member) ?? UNNAMED_MEMBER_LABEL}
-                      unnamed={!displayNameOf(member)}
-                      detail={member.email}
-                    />
+                    <Person {...personOf(member)} {...listedPerson(member)} />
                   </td>
                   <td>
                     {canSetPosition && (canAssignChairs || member.position !== "chair") ? (
@@ -242,10 +224,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
                           name="position"
                           form="roles"
                           value={member.position}
-                          options={[
-                            ...positions,
-                            ...(member.position === "coordinator" ? ["coordinator"] : []),
-                          ].map((position) => ({ value: position, label: position }))}
+                          options={positions.map((position) => ({ value: position, label: position }))}
                         />
                       </Field>
                     ) : (
@@ -298,24 +277,6 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
       }
 
       {
-        canAssignChairs && namedChairs.length > 0 && (
-          <ul class="named-chairs">
-            {namedChairs.map(({ slot, name }) => (
-              <li>
-                <span>{name} is named as a chair, without an account here.</span>
-                <form method="POST" action={keeping(actions.roles.removeNamedChair.toString())}>
-                  <input type="hidden" name="slot" value={slot} />
-                  <Button type="submit" variant="link">
-                    Stop naming them<span class="visually-hidden">{`: ${name}`}</span>
-                  </Button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        )
-      }
-
-      {
         canGrant && (
           <Fragment>
             <Heading level={2}>Add someone</Heading>
@@ -350,9 +311,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
         <ul>
           {resources.map(({ url, description }) => (
             <li>
-              <Link href={url} external>
-                {description}
-              </Link>
+              <Link href={url}>{description}</Link>
             </li>
           ))}
         </ul>
@@ -455,18 +414,6 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
   /* A chapter left with no admin is the part of removing most worth stopping for. */
   .no-admin {
     color: var(--color-error-text);
-  }
-
-  .named-chairs {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .named-chairs li {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
   }
 
   .photo {

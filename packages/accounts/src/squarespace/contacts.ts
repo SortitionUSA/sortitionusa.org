@@ -4,9 +4,9 @@ import type { UserRow } from "../db/types";
 import { mockSquarespace } from "./mock";
 
 /**
- * Everyone who confirms a sign-up becomes a contact on the Squarespace site,
- * the mailing list (apps/chapters' docs/auth.md, "Signing up"): made when they confirm their
- * address, with no names yet, and named when they become a member.
+ * Everyone who joins becomes a contact on the Squarespace site, the mailing
+ * list (apps/chapters' docs/auth.md, "Signing up"), named, and consenting to
+ * news only once the address is theirs.
  *
  * SQUARESPACE_API_KEY decides where that happens: a deployment with the
  * secret reaches Squarespace, and one without talks to the mock in ./mock.ts.

@@ -3,98 +3,430 @@ import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
+import { personOf } from "../../lib/accounts";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-import TextArea from "@sortitionusa/astro/components/TextArea.astro";
-import { can } from "@sortitionusa/accounts/rbac/authorize";
 import Link from "@sortitionusa/astro/components/Link.astro";
-import { MAX_TEAM_DESCRIPTION_LENGTH, countTeamVolunteers, listTeams } from "@sortitionusa/accounts/db/teams";
+import Person from "@sortitionusa/astro/components/Person.astro";
+import Table from "@sortitionusa/astro/components/Table.astro";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { memberLabel } from "@sortitionusa/accounts/accounts/profile";
+import {
+  listTeamPeople,
+  listTeamRoles,
+  listTeams,
+  MAX_TEAM_DESCRIPTION_LENGTH,
+  MAX_TEAM_NAME_LENGTH,
+  MAX_TEAM_ROLE_HOLDERS,
+  MAX_TEAM_ROLE_NAME_LENGTH,
+} from "@sortitionusa/accounts/db/teams";
+import type { PersonColumns } from "@sortitionusa/accounts/db/types";
 
 export const prerender = false;
 
-// The national volunteer teams members offer to help on from /account, each with what it says it is
-// for there. Which teams there are is the schema's (migration 0032); only the words are edited here.
-const refused = refuseUnless(Astro, (roles) => can(roles, "global.teams.describe"));
+// The national volunteer teams: what each is called and is for, the roles it has, and who is on it.
+// Opening the page takes either capability; each part is shown to whoever may change it.
+const refused = refuseUnless(
+  Astro,
+  (roles) => can(roles, "global.teams.edit") || can(roles, "global.teams.roles.assign"),
+);
 if (refused) return refused;
-
-const result = Astro.getActionResult(actions.globalAdmin.describeTeam);
-// Answered with a fresh load, so the description shown is the one saved (apps/chapters' CLAUDE.md,
-// "A page that handles an action must not render the locals snapshot").
-if (result && !result.error) return Astro.redirect("/admin/teams?saved=1", 303);
-const saved = Astro.url.searchParams.has("saved");
-
-const [teams, volunteers] = await Promise.all([listTeams(env.DB), countTeamVolunteers(env.DB)]);
-// Who they are is the people page's to show, to whoever may see it.
+const canEditTeams = can(Astro.locals.roles, "global.teams.edit");
+const canAssign = can(Astro.locals.roles, "global.teams.roles.assign");
 const canListPeople = can(Astro.locals.roles, "global.members.view");
-const volunteerCount = (teamId: string) => {
-  const count = volunteers.get(teamId) ?? 0;
-  return `${count} ${count === 1 ? "volunteer" : "volunteers"}`;
-};
+const withEmails = can(Astro.locals.roles, "global.members.emails.view");
+
+const teamActions = [
+  actions.globalAdmin.addTeam,
+  actions.globalAdmin.saveTeam,
+  actions.globalAdmin.decideTeamRole,
+];
+const results = teamActions.map((action) => Astro.getActionResult(action));
+// Answered with a fresh load, so what's shown is what was saved (apps/chapters' CLAUDE.md, "A page
+// that handles an action must not render the locals snapshot"), with the team saved open.
+const done = results.find((result) => result && !result.error)?.data as { teamId?: string } | undefined;
+if (done) {
+  const open = done.teamId ? `&open=${encodeURIComponent(done.teamId)}#team-${done.teamId}` : "";
+  return Astro.redirect(`/admin/teams?saved=1${open}`, 303);
+}
+const addTeamError = results[0]?.error;
+const actionError = results.slice(1).find((result) => result?.error)?.error;
+const saved = Astro.url.searchParams.has("saved");
+const openTeam = Astro.url.searchParams.get("open");
+/** An action's URL, opening `teamId` again when the page answers it. */
+const forTeam = (action: string, teamId: string) => `${action}&open=${encodeURIComponent(teamId)}`;
+
+const [teams, roles, { holdings, volunteers }] = await Promise.all([
+  listTeams(env.DB),
+  listTeamRoles(env.DB),
+  listTeamPeople(env.DB),
+]);
+
+interface Member {
+  person: PersonColumns;
+  userId: string;
+  volunteer: boolean;
+  /** The team's roles they hold or offered to take, each with whether it's assigned. */
+  roles: { id: string; name: string; assigned: boolean }[];
+}
+/** Everyone on a team or offering to be, leads and other roles first, then volunteers. */
+function membersOf(teamId: string): Member[] {
+  const members = new Map<string, Member>();
+  const memberFor = (userId: string, person: PersonColumns) =>
+    members.get(userId) ?? members.set(userId, { person, userId, volunteer: false, roles: [] }).get(userId)!;
+  for (const holding of holdings.filter((h) => h.team_id === teamId)) {
+    const role = roles.find((r) => r.id === holding.role_id)!;
+    memberFor(holding.user_id, holding).roles.push({
+      id: role.id,
+      name: role.name,
+      assigned: Boolean(holding.assigned_at),
+    });
+  }
+  for (const volunteer of volunteers.filter((v) => v.team_id === teamId)) {
+    memberFor(volunteer.user_id, volunteer).volunteer = true;
+  }
+  return [...members.values()].sort((a, b) => b.roles.length - a.roles.length);
+}
+const holdersOf = (roleId: string) => holdings.filter((h) => h.role_id === roleId && h.assigned_at).length;
+const label = (person: PersonColumns) => memberLabel(person, { withEmail: withEmails });
+const limitOf = (max: number | null) => (max === null ? "No limit" : String(max));
 ---
 
 <Admin title="Teams">
-  <Heading level={1}>Teams</Heading>
+  <div class="page-heading">
+    <Heading level={1}>Teams</Heading>
+    {
+      canEditTeams && (
+        <Button variant="secondary" commandfor="add-team" command="show-modal">
+          Add a team…
+        </Button>
+      )
+    }
+  </div>
 
-  {result?.error && <FormError>{result.error.message}</FormError>}
+  {
+    canEditTeams && (
+      <Dialog id="add-team" title="Add a team" open={Boolean(addTeamError)}>
+        {addTeamError && <FormError>{addTeamError.message}</FormError>}
+        <form method="POST" action={actions.globalAdmin.addTeam} class="site-form">
+          <Field label="Name" for="new-team-name">
+            <TextInput id="new-team-name" name="name" required maxlength={MAX_TEAM_NAME_LENGTH} />
+          </Field>
+          <Field label="What it's for" for="new-team-description">
+            <TextArea
+              id="new-team-description"
+              name="description"
+              rows={3}
+              maxlength={MAX_TEAM_DESCRIPTION_LENGTH}
+            />
+          </Field>
+          <p>Every team has a lead and volunteers. Add its other roles once it's made.</p>
+          <div class="actions end">
+            <Button variant="secondary" commandfor="add-team" command="close">
+              Cancel
+            </Button>
+            <Button type="submit">Add team</Button>
+          </div>
+        </form>
+      </Dialog>
+    )
+  }
+
+  {actionError && <FormError>{actionError.message}</FormError>}
   {saved && <p role="status">Saved.</p>}
 
   <div class="teams">
     {
-      teams.map((team) => (
-        <Card>
-          <form method="POST" action={actions.globalAdmin.describeTeam} class="team-form">
-            <input type="hidden" name="team" value={team.id} />
-            <Field label={team.name} for={`description-${team.id}`}>
-              <TextArea
-                id={`description-${team.id}`}
-                name="description"
-                value={team.description}
-                rows={3}
-                maxlength={MAX_TEAM_DESCRIPTION_LENGTH}
-              />
-            </Field>
-            <div class="team-footer">
-              <Button type="submit" variant="secondary">
-                Save
-              </Button>
-              {canListPeople ? (
-                <Link href={`/admin/people?team=${encodeURIComponent(team.id)}`}>
-                  {volunteerCount(team.id)}
-                </Link>
-              ) : (
-                <span>{volunteerCount(team.id)}</span>
-              )}
-            </div>
-          </form>
-        </Card>
-      ))
+      teams.map((team) => {
+        const members = membersOf(team.id);
+        const teamRoles = roles.filter((role) => role.team_id === team.id);
+        const volunteerCount = volunteers.filter((v) => v.team_id === team.id).length;
+        return (
+          <Card id={`team-${team.id}`}>
+            <details open={openTeam === team.id}>
+              <summary>
+                <strong>{team.name}</strong>
+                <span class="summary-detail">
+                  {members.length} {members.length === 1 ? "person" : "people"}
+                </span>
+              </summary>
+
+              <div class="team-body">
+                {canEditTeams ? (
+                  <form
+                    method="POST"
+                    action={forTeam(actions.globalAdmin.saveTeam, team.id)}
+                    class="site-form"
+                  >
+                    <input type="hidden" name="team" value={team.id} />
+                    <Field label="Name" for={`name-${team.id}`}>
+                      <TextInput
+                        id={`name-${team.id}`}
+                        name="name"
+                        value={team.name}
+                        required
+                        maxlength={MAX_TEAM_NAME_LENGTH}
+                      />
+                    </Field>
+                    <Field label="What it's for" for={`description-${team.id}`}>
+                      <TextArea
+                        id={`description-${team.id}`}
+                        name="description"
+                        value={team.description}
+                        rows={3}
+                        maxlength={MAX_TEAM_DESCRIPTION_LENGTH}
+                      />
+                    </Field>
+
+                    <Heading level={3}>Roles</Heading>
+                    <Table align="middle">
+                      <thead>
+                        <tr>
+                          <th>Role</th>
+                          <th>Limit</th>
+                          <th>Held by</th>
+                          <th>Remove</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {teamRoles.map((role) => (
+                          <tr>
+                            <td>
+                              <input type="hidden" name="roleId" value={role.id} />
+                              {role.is_lead ? (
+                                <>
+                                  <input type="hidden" name="roleName" value={role.name} />
+                                  {role.name}
+                                </>
+                              ) : (
+                                <TextInput
+                                  name="roleName"
+                                  value={role.name}
+                                  required
+                                  maxlength={MAX_TEAM_ROLE_NAME_LENGTH}
+                                  aria-label="Role name"
+                                />
+                              )}
+                            </td>
+                            <td>
+                              <TextInput
+                                name="roleMax"
+                                type="number"
+                                value={role.max_holders ?? ""}
+                                min={1}
+                                max={MAX_TEAM_ROLE_HOLDERS}
+                                placeholder="No limit"
+                                aria-label={`How many may be ${role.name}`}
+                                class="limit"
+                              />
+                            </td>
+                            <td>{holdersOf(role.id)}</td>
+                            <td>
+                              {!role.is_lead && (
+                                <input
+                                  type="checkbox"
+                                  name="removeRole"
+                                  value={role.id}
+                                  aria-label={`Remove ${role.name}`}
+                                />
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                        <tr>
+                          <td>Volunteer</td>
+                          <td>No limit</td>
+                          <td>{volunteerCount}</td>
+                          <td />
+                        </tr>
+                        <tr>
+                          <td>
+                            <TextInput
+                              name="newRoleName"
+                              maxlength={MAX_TEAM_ROLE_NAME_LENGTH}
+                              placeholder="Add a role"
+                              aria-label="New role's name"
+                            />
+                          </td>
+                          <td>
+                            <TextInput
+                              name="newRoleMax"
+                              type="number"
+                              value={1}
+                              min={1}
+                              max={MAX_TEAM_ROLE_HOLDERS}
+                              placeholder="No limit"
+                              aria-label="How many may hold the new role"
+                              class="limit"
+                            />
+                          </td>
+                          <td />
+                          <td />
+                        </tr>
+                      </tbody>
+                    </Table>
+                    <div>
+                      <Button type="submit">Save changes</Button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    {team.description && <p>{team.description}</p>}
+                    <Heading level={3}>Roles</Heading>
+                    <Table align="middle">
+                      <thead>
+                        <tr>
+                          <th>Role</th>
+                          <th>Limit</th>
+                          <th>Held by</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {teamRoles.map((role) => (
+                          <tr>
+                            <td>{role.name}</td>
+                            <td>{limitOf(role.max_holders)}</td>
+                            <td>{holdersOf(role.id)}</td>
+                          </tr>
+                        ))}
+                        <tr>
+                          <td>Volunteer</td>
+                          <td>No limit</td>
+                          <td>{volunteerCount}</td>
+                        </tr>
+                      </tbody>
+                    </Table>
+                  </>
+                )}
+
+                <Heading level={3}>
+                  {canListPeople ? (
+                    <Link href={`/admin/people?team=${encodeURIComponent(team.id)}`}>People</Link>
+                  ) : (
+                    "People"
+                  )}
+                </Heading>
+                {members.length === 0 ? (
+                  <p>Nobody yet.</p>
+                ) : (
+                  <Table align="middle">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Roles</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {members.map((member) => (
+                        <tr>
+                          <td>
+                            <Person {...personOf(member.person)} label={label(member.person)} />
+                          </td>
+                          <td>
+                            <ul class="member-roles">
+                              {member.roles.map((role) => (
+                                <li>
+                                  {role.assigned ? (
+                                    role.name
+                                  ) : (
+                                    <span class="offered">offered to be {role.name}</span>
+                                  )}
+                                  {canAssign && (
+                                    <form
+                                      method="POST"
+                                      action={forTeam(actions.globalAdmin.decideTeamRole, team.id)}
+                                      class="decide"
+                                    >
+                                      <input type="hidden" name="team" value={team.id} />
+                                      <input type="hidden" name="userId" value={member.userId} />
+                                      <input type="hidden" name="roleId" value={role.id} />
+                                      {!role.assigned && (
+                                        <Button type="submit" name="decision" value="assign" variant="link">
+                                          Assign
+                                        </Button>
+                                      )}
+                                      <Button type="submit" name="decision" value="remove" variant="link">
+                                        {role.assigned ? "Unassign" : "Decline"}
+                                      </Button>
+                                    </form>
+                                  )}
+                                </li>
+                              ))}
+                              {member.volunteer && <li>Volunteer</li>}
+                            </ul>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                )}
+              </div>
+            </details>
+          </Card>
+        );
+      })
     }
   </div>
 </Admin>
 
 <style>
+  .page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
   .teams {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
   }
 
-  .team-form {
+  summary {
     display: flex;
-    flex-direction: column;
-    align-items: start;
-    gap: var(--space-2);
-  }
-  .team-footer {
-    display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: baseline;
     gap: var(--space-3);
+    cursor: pointer;
+  }
+  .summary-detail {
+    color: var(--color-text-muted);
   }
 
-  .team-form :global(.field-group) {
-    align-self: stretch;
+  .team-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+
+  .team-body :global(.limit) {
+    width: 7em;
+  }
+
+  .member-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .decide {
+    display: inline-flex;
+    gap: var(--space-2);
+    margin-left: var(--space-2);
+  }
+  .offered {
+    color: var(--color-text-muted);
+    font-style: italic;
   }
 </style>

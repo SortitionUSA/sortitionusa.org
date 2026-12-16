@@ -43,7 +43,7 @@ async function get(
  * The cookies a member's browser carries on this chapter: a host-scoped
  * session, plus the two alignment stamps saying it is already in step with the
  * accounts host. Without the stamps every request bounces off to align first and
- * the visibility rule below never gets asked — see src/lib/auth/alignment.ts.
+ * the visibility rule below never gets asked — see packages/accounts' auth/alignment.ts.
  */
 async function memberCookies(user: UserRow, host: string): Promise<Record<string, string>> {
   const raw = generateToken();
@@ -159,24 +159,6 @@ describe("a public chapter", () => {
     for (const path of CHAPTER_PAGES) {
       const { reached } = await get(host, path);
       expect(reached, path).toBe(true);
-    }
-  });
-
-  it("sends the pages folded into these three to where they went", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "moved", displayName: "Moved" });
-    const host = `${chapter.slug}.sortitionusa.org`;
-
-    for (const [from, to] of [
-      ["/about", "/"],
-      ["/events/", "/"],
-      ["/admin", "/settings"],
-      ["/admin/design", "/settings"],
-      ["/admin/roles", "/members"],
-    ] as const) {
-      const { status, location, reached } = await get(host, from);
-      expect(status, from).toBe(301);
-      expect(location, from).toBe(to);
-      expect(reached, from).toBe(false);
     }
   });
 });

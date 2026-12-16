@@ -37,9 +37,10 @@ npx wrangler d1 execute DB --remote --env staging --config ../../packages/databa
 Every project that reads the database lists `packages/database/**` in its
 workflows' paths, so a migration runs the checks of everything it could break.
 
-This package's own checks are `npm ci && npm run ci` here: Prettier, that the
-migrations apply in order to an empty database, and `db-events`' tests. `database-pull-request.yml`
-runs them on every pull request touching it.
+This package's own checks are `npm ci && npm run ci` here: Prettier, and the
+tests in `tests/` — that the migrations apply in order to an empty database,
+and the scripts' own. `database-pull-request.yml` runs them on every pull
+request touching it.
 
 ## Locally
 
@@ -95,9 +96,9 @@ bucket).
   database, then deploy each project that reads it, in one run holding one
   group. A project never migrates the database itself.
 - **Production backs up before migrating**, since D1 has no transactional DDL
-  to roll back into. The export goes to the private R2 bucket
-  `database-backups`, kept 30 days and keyed by environment and
-  run, and the run's summary names the object. It is never a workflow
+  to roll back into, and twice a week besides (below). The export goes to the
+  private R2 bucket `database-backups`, kept 30 days and keyed by environment
+  and run, and the run's summary names the object. It is never a workflow
   artifact, because those are downloadable by anyone once the repository is
   public. To fetch one:
 
@@ -124,9 +125,7 @@ changed, and the header comment in each file explains why.
   migration must leave working everything the deployed code of every project
   reads and writes. Change a schema in steps: add the new column or table,
   move each project onto it and deploy them, and only then, in a later
-  migration, drop what nothing reads any more. `0002`, which replaced a column
-  in one step, predates the database being shared and would break this rule
-  now.
+  migration, drop what nothing reads any more.
 - **Write the reason in the file.** Existing migrations explain what they
   protect against; keep that up.
 - **A migration is a change to every project at once.** Run every reading
@@ -157,15 +156,15 @@ that is already set up — and how a run that died partway is finished. The one
 thing it refuses is a database that exists under the configured name while
 `wrangler.jsonc` commits some other id.
 
-Terraform was the other way to do this, and isn't used: it converges on its
-configuration, modifying or replacing whatever has drifted — the opposite of
-adding only — and needs a state backend and an import of everything that
-already exists, while the Workers, migrations and admin it would manage beside
-wrangler are wrangler's and the app's anyway.
+Terraform isn't used for this: it converges on its configuration, modifying or
+replacing whatever has drifted — the opposite of adding only — and needs a
+state backend, while the Workers, migrations and admin it would manage are
+wrangler's and the app's anyway.
 
 **Then commit the `database_id` it prints** into that environment's entry here
-and in each project that binds the database. The run patches only its own
-checkouts, and every deploy refuses to run while a placeholder is left.
+and in each project that binds the database (chapters' and the website's
+`wrangler.jsonc`). The run patches only its own checkouts, and every deploy
+refuses to run while a placeholder is left.
 
 ## People media
 
@@ -185,17 +184,68 @@ Chapters binds the bucket too, for account photos: `users.photo_key` names
 either a photo uploaded on chapters' `/account`, at `users/<random>.<ext>`, or
 a person's photo at `people/<photo>` for an account linked to that person
 (`0025`). Chapters deletes only under `users/`; `people/` stays the website's
-to change. The website's chapters page shows a co-chair's `photo_key` too,
-serving an upload at `/photos/users/<name>`.
+to change. The website shows accounts' photos too, serving an upload at
+`/photos/users/<name>`.
 
-## Resetting the preview data
+## Resetting preview or staging
 
 Actions → **Reset preview data** (`reset-preview-data.yml`) is the way back to a
 clean preview: it drops every table, replays the migrations as they stand on
-the ref you run it from (`_database-reset-preview.yml`), then has each project
+the ref you run it from (`_database-reset.yml`), then has each project
 seed its own fixtures — chapters' are the ones its browser suite uses, plus one
 real global admin. It only ever touches `preview`, and holds the `preview-data`
 group.
+
+Actions → **Reset staging** (`reset-staging.yml`) does the same to staging, and
+empties its media as well: the people-media bucket and chapters' media bucket,
+through R2's S3 API (`.github/actions/empty-r2-bucket`), since wrangler can't
+list a bucket. It then refills them as bootstrap would — the photos in
+`media/`, and chapters' first global admin, the `ADMIN_EMAIL` secret on
+`chapters-staging` — and redeploys the website, whose prerendered pages read
+the database. Staging is left as bootstrap would leave it, with no fixtures.
+It runs only from `main`, as staging's deploys do, and holds the
+`deploy-staging` group. The wiki's database isn't part of it.
+
+Neither can reach production. The drop is an event like a migration
+([below](#undoing-a-change)), so Time Travel can undo it for 30 days; nothing
+brings back a deleted object.
+
+## Scheduled backups
+
+**Database · Backup** (`database-backup.yml`) exports production on Monday and
+Thursday mornings (UTC), so the bucket holds a recent export however long it
+has been since a deploy took one. Each run then proves its backup restores: it
+fetches the object back out of R2 the way a restore would, and
+`npm run backup:verify` loads it into an empty local D1, checks every table
+holds the rows the export wrote, runs SQLite's `quick_check` and
+`foreign_key_check`, applies production's pending migrations on top, and
+holds the result to the schema those migrations build from nothing. Production's
+means `env/production`'s: the schedule runs from `main`, as every schedule
+does, but checks out the code a restored database would be deployed with. A failed
+run is GitHub's usual email to whoever last changed the schedule. A schedule
+that stops is not a failure: GitHub disables a public repository's schedules
+after 60 days without a commit, and says so only on the Actions tab, so after
+a quiet spell check the workflow is still enabled.
+
+The same check runs on any export, from the bucket or not:
+
+```sh
+npm run backup:verify -- backup.sql
+```
+
+It runs under the GitHub Environment `database-production-backup`, not
+`database-production`: production's is meant to require a reviewer, and a
+schedule has nobody to approve it. Give it its own `CLOUDFLARE_API_TOKEN`
+secret (D1:Edit, which `wrangler d1 export` needs, and Workers R2
+Storage:Edit), the `CLOUDFLARE_ACCOUNT_ID` variable holding production's
+account, no reviewers, and deployment branches limited to `main`.
+
+An export is for what Time Travel can't reach — anything older than its 30
+days, or a database that is gone. Restoring one means a new database:
+`wrangler d1 create`, then `wrangler d1 execute <name> --remote --file
+backup.sql`, then committing its id wherever the old one was, as after
+bootstrap. Time Travel ([below](#undoing-a-change)) is the way back for
+anything more recent.
 
 ## Undoing a change
 

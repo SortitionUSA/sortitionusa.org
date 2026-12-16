@@ -302,21 +302,21 @@ const title = shown ? titles[shown] : "Join";
     ) : (
       <Fragment>
         {chapter && (
-          <Band>
-            <Heading level={1}>{chapter.display_name} membership</Heading>
-            <p class="chapter-membership">{membershipText(chapter)}</p>
-          </Band>
-        )}
-        {chapter && (
-          <Band>
-            <Heading level={2}>Sortition USA membership</Heading>
-            <p>
-              <strong>
-                {chapter.display_name} membership automatically includes membership in Sortition USA.
-              </strong>
-            </p>
-            <WhyJoin level={3} />
-          </Band>
+          <Fragment>
+            <Band>
+              <Heading level={1}>{chapter.display_name} membership</Heading>
+              <p class="chapter-membership">{membershipText(chapter)}</p>
+            </Band>
+            <Band>
+              <Heading level={2}>Sortition USA membership</Heading>
+              <p>
+                <strong>
+                  {chapter.display_name} membership automatically includes membership in Sortition USA.
+                </strong>
+              </p>
+              <WhyJoin level={3} />
+            </Band>
+          </Fragment>
         )}
         <Band ground="surface">
           <div class="lotty-intro end">

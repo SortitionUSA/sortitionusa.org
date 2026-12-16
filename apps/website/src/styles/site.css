@@ -970,4 +970,32 @@
       width: 8rem;
     }
   }
+
+  /* The Ecosystem page's organizations: cards a row tall, their logos in a strip of one height so
+     the names line up. */
+  .organization-region ~ .organization-region {
+    margin-block-start: var(--space-6);
+  }
+  .organization {
+    height: 100%;
+  }
+  .organization-logo {
+    display: flex;
+    align-items: center;
+    height: 6rem;
+    margin-block-end: var(--space-3);
+  }
+  .organization-logo img {
+    width: auto;
+    height: auto;
+    max-width: min(100%, 14rem);
+    max-height: 100%;
+  }
+  .organization p {
+    margin-block: 0;
+  }
+  .organization .organization-name {
+    margin-block-end: var(--space-2);
+    font-weight: 700;
+  }
 }

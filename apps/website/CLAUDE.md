@@ -59,11 +59,6 @@ domain (README.md, "Staging and production").
   and listed on `/skins`, with a style guide at `/guides/<skin>`. Once the
   organization picks one, the banner, `/skins` and the unused skins and their
   guides go, from every site that tests them.
-- **Placeholder pages.** `/act` and `/coming-soon` stand in for pages not built
-  yet: the About, Learn and Act menus' own links
-  (`packages/astro/src/organization/menu.ts`, the menu the wiki's header
-  shares). Shop is the store on Squarespace (README.md, "The Squarespace
-  pages"), so it is a link there rather than a page here.
 
 ## Styling rules
 

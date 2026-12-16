@@ -82,10 +82,9 @@ type Resolved = Omit<NavItem, "href" | "items"> & { href: string; items?: Resolv
 
 /** An item with no href of its own goes to its menu's, as NavMenu.astro does. */
 const resolve = (items: NavItem[], parent?: string): Resolved[] =>
-  items.map(({ label, href, pending, items: inner }) => ({
+  items.map(({ label, href, items: inner }) => ({
     label,
     href: href ?? parent ?? "#",
-    pending,
     items: inner && resolve(inner, href),
   }));
 
@@ -136,15 +135,7 @@ export function websiteBands({
   const navItem = (item: Resolved): Html => {
     if (!item.items) return h("li", {}, h("a", { href: address(item.href) }, item.label));
     const inner = item.items.map((link) =>
-      h(
-        "li",
-        {},
-        h(
-          "a",
-          { href: address(link.href), class: link.pending ? "susa-pending" : undefined },
-          h("span", {}, link.label),
-        ),
-      ),
+      h("li", {}, h("a", { href: address(link.href) }, h("span", {}, link.label))),
     );
     return h(
       "li",
@@ -382,10 +373,6 @@ export function websiteBands({
 .susa-nav > ul > li:last-child .susa-dropdown {
   right: 0;
   left: auto;
-}
-
-.susa-dropdown .susa-pending span {
-  color: ${value("--color-text-muted")};
 }
 
 .susa-footer {

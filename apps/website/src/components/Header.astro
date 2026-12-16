@@ -9,7 +9,6 @@ import { nationalLoginUrl, nationalLogoutUrl, signInStatusUrl } from "../lib/cha
 const items = websiteMenu({
   wiki: import.meta.env.WIKI_ORIGIN ? `${import.meta.env.WIKI_ORIGIN}/` : undefined,
   login: nationalLoginUrl(`${Astro.url.pathname}${Astro.url.search}`),
-  volunteer: "/members/volunteer",
 });
 ---
 

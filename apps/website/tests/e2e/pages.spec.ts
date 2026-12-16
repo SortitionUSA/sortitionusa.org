@@ -16,6 +16,7 @@ const PAGES = [
   "/sortition",
   "/assemblies",
   "/library",
+  "/ecosystem",
   "/donate",
   "/code-of-conduct",
   "/privacy-policy",
@@ -25,8 +26,6 @@ const PAGES = [
   "/members/governance",
   "/skins",
   "/guides/mushroom-forest",
-  "/act",
-  "/coming-soon",
 ];
 
 for (const path of PAGES) {

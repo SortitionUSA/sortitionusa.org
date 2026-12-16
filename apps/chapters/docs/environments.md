@@ -75,6 +75,10 @@ Each deployed Worker resolves these at runtime:
   `sortitionusa.dev` for staging, `sortition.us` for production. Staging is
   a separate zone from production, not a subdomain of it, so their route
   patterns cannot overlap.
+- **Turn on image transformations** for the zone (Images → Transformations →
+  enable for the zone). Every portrait loads its photo through
+  `/cdn-cgi/image/` (architecture.md, "Account photos"); on a zone without
+  them, that path reaches the Worker and every photo is broken.
 - Note the **Account ID** from the dashboard sidebar.
 - Create an **API token** (My Profile → API Tokens → Create Token → Custom)
   with all five permissions. The two zone-scoped ones are easy to miss, and
@@ -231,7 +235,8 @@ Setting it up, once, in this order:
    a site with its nameservers pointed there — with a **proxied wildcard** `*`
    DNS record. One record covers every branch and every chapter, because a
    preview's tenants sit one label deep, which also keeps them inside
-   Universal SSL. Verify it in Resend as in step 2.
+   Universal SSL. Verify it in Resend as in step 2, and turn on image
+   transformations for it as in step 1.
 
 2. **Enable the account's workers.dev subdomain** and note it. A version's
    alias URL there is the only way the router can reach it, which is why the

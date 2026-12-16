@@ -13,6 +13,7 @@ import {
   destinationOrigin,
   handoffTargetOf,
   recordedDestination,
+  refusedLocation,
   type Destination,
 } from "../../../lib/tenant/destination";
 import { syncContactLater } from "@sortitionusa/accounts/squarespace/contacts";
@@ -77,8 +78,11 @@ async function completeVerification(context: APIContext, token: string): Promise
   const destination = await recordedDestination(db, result);
   const handoff = destination && (await handOff(destination, returnPath));
   if (handoff) return redirectTo(handoff);
-  // A chapter's or the website's path means nothing here; one that has gone
-  // away, or that this account may not enter, leaves the visitor at home.
+  if (destination?.kind === "chapter") {
+    return redirectTo(refusedLocation(destination.chapter, context.locals.origins));
+  }
+  // A chapter's path means nothing here; one that has gone away leaves it to
+  // the root, which sends each visitor on (src/pages/global/index.astro).
   return redirectTo(result.returnSite || result.returnChapterId ? "/" : returnPath);
 }
 

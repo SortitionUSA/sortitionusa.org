@@ -222,6 +222,23 @@ describe("magic link auth flow", () => {
     expect((await login({ return: "/api/oidc/authorize?x=1" })).verified).toBe("/api/oidc/authorize?x=1");
   });
 
+  it("a login for a chapter the account isn't in goes to its home page, or past one that is closed", async () => {
+    const user = await seedUser(env.DB, "outsider@example.com");
+    await seedRole(env.DB, user.id, null, "member");
+    const verified = async (slug: string, settings: Parameters<typeof seedChapter>[2]) => {
+      const chapter = await seedChapter(env.DB, { slug, displayName: slug }, settings);
+      return (await logIn(user.email, { chapter: chapter.slug, return: "/events" })).verified;
+    };
+
+    expect(await verified("open-door", { visibility: "public" })).toBe("https://open-door.sortitionusa.org/");
+    expect(await verified("closed-door", { visibility: "members_only" })).toBe(
+      "http://localhost:4322/join?chapter=closed-door",
+    );
+    expect(await verified("shut-door", { visibility: "members_only", acceptingMembers: false })).toBe(
+      "http://localhost:4322/members",
+    );
+  });
+
   it("a login for a chapter or the website while a join is unfinished carries on at /join's welcome", async () => {
     const chapter = await seedChapter(env.DB, { slug: "sf-resume", displayName: "SF Resume" });
     const user = await seedUser(env.DB, "resumes@example.com");

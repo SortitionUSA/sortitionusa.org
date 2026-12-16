@@ -14,10 +14,10 @@ rather than as an organization.
 The closed-up spelling survives only where a space is illegal or meaningless,
 and none of those are prose:
 
-| Closed-up form is correct                                                                | Because                   |
-| ---------------------------------------------------------------------------------------- | ------------------------- |
-| `sortitionusa.org`, `sortitionusa.dev`, `sortitionusa-previews.dev`, `sortitionusa.test` | they're hostnames         |
-| repo, package, CSS class, and database id names                                          | identifiers, not language |
+| Closed-up form is correct                                                                          | Because                   |
+| -------------------------------------------------------------------------------------------------- | ------------------------- |
+| `sortitionusa.org`, `sortitionusa.dev`, `sortitionusa-previews.dev`, `sortitionusa-test.localhost` | they're hostnames         |
+| repo, package, CSS class, and database id names                                                    | identifiers, not language |
 
 `apps/chapters/tests/unit/brand-name.spec.ts` scans chapters' sources, docs and
 e2e tests, this folder, and the root README and CLAUDE.md, for the closed-up

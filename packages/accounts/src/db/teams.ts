@@ -1,7 +1,8 @@
 import { newId } from "../ids";
 import { Refusal } from "../refusal";
+import { visiblePerson, type Viewer, type VisiblePerson } from "../accounts/visibility";
 import { LINKED_PERSON } from "./users";
-import type { PersonColumns, TeamRoleRow, TeamRow } from "./types";
+import type { TeamRoleRow, TeamRow } from "./types";
 
 /** Every volunteer team, by name. */
 export async function listTeams(db: D1Database): Promise<TeamRow[]> {
@@ -235,36 +236,36 @@ export async function removeTeamRole(db: D1Database, roleId: string): Promise<bo
   return result.meta.changes > 0;
 }
 
+/** One of a team's people: what they let the reader see, and their address, null unless asked for. */
+export type TeamPerson = VisiblePerson & { user_id: string; email: string | null };
+
 /** Someone's holding of a team role, or their offer to take it (`assigned_at` null). */
-export interface TeamRoleHolding extends PersonColumns {
-  user_id: string;
+export interface TeamRoleHolding extends TeamPerson {
   role_id: string;
   team_id: string;
   assigned_at: string | null;
 }
 
 /** A team's volunteer: someone holding its volunteer role. */
-export interface TeamVolunteer extends PersonColumns {
-  user_id: string;
+export interface TeamVolunteer extends TeamPerson {
   team_id: string;
 }
 
 /**
  * Team roles held and offered, and teams volunteered for, by national members: everyone's, or only
  * `userIds`'s. Someone whose membership ended keeps no team (revoke.ts deletes their roles; a
- * volunteering left behind is not listed). `show_on_about` comes with each, for a page shown to
- * members, which names only those who let themselves be shown.
+ * volunteering left behind is not listed). Each carries what they let `viewer` see of them, and
+ * their address only `withEmails`.
  */
 export async function listTeamPeople(
   db: D1Database,
-  opts: { userIds?: readonly string[] } = {},
-): Promise<{ holdings: (TeamRoleHolding & Shown)[]; volunteers: (TeamVolunteer & Shown)[] }> {
+  opts: { viewer: Viewer; withEmails?: boolean; userIds?: readonly string[] },
+): Promise<{ holdings: TeamRoleHolding[]; volunteers: TeamVolunteer[] }> {
   if (opts.userIds?.length === 0) return { holdings: [], volunteers: [] };
   const only = (column: string) =>
     opts.userIds ? `AND ${column} IN (${opts.userIds.map(() => "?").join(", ")})` : "";
   const binds = opts.userIds ?? [];
-  const person = `users.email AS email, users.display_name AS display_name, people.name AS person_name,
-                  users.photo_key AS photo_key, users.show_on_about AS show_on_about`;
+  const person = `${opts.withEmails ? "users.email" : "NULL"} AS email, ${visiblePerson(opts.viewer)}`;
   const [holdings, volunteers] = await db.batch([
     db
       .prepare(
@@ -292,12 +293,10 @@ export async function listTeamPeople(
       .bind(...binds),
   ]);
   return {
-    holdings: holdings!.results as (TeamRoleHolding & Shown)[],
-    volunteers: volunteers!.results as (TeamVolunteer & Shown)[],
+    holdings: holdings!.results as unknown as TeamRoleHolding[],
+    volunteers: volunteers!.results as unknown as TeamVolunteer[],
   };
 }
-
-type Shown = { show_on_about: 0 | 1 };
 
 /** Joined onto a query, keeps only rows whose `column` is a national member's user id. */
 function NATIONAL_MEMBER(column: string): string {

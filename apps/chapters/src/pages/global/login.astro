@@ -4,11 +4,12 @@ import AccountLayout from "../../layouts/AccountLayout.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import { safeReturnPath } from "../../lib/tenant/urls";
-import { destinationFrom, destinationParams } from "../../lib/tenant/destination";
+import { destinationFrom, destinationParams, refusedLocation } from "../../lib/tenant/destination";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import { rememberedEmail } from "@sortitionusa/accounts/auth/rememberedBrowser";
 
 if (Astro.locals.tenant.kind !== "global") {
@@ -33,6 +34,10 @@ const error = Astro.url.searchParams.get("error");
 // another handoff would send them straight back into it, and the two pages
 // would volley until the browser gave up.
 if (Astro.locals.user && destination && !error) {
+  // Aligning would only have the chapter refuse them, and send them back here.
+  if (activeChapter && !hasChapterAccess(Astro.locals.roles, activeChapter.id)) {
+    return Astro.redirect(refusedLocation(activeChapter, Astro.locals.origins), 302);
+  }
   const params = new URLSearchParams({ ...destinationParams(destination), return: returnPath });
   return Astro.redirect(`/api/auth/align?${params}`, 302);
 }

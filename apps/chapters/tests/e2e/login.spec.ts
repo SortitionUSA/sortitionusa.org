@@ -3,9 +3,11 @@ import {
   GLOBAL_ORIGIN,
   LOOPBACK_ORIGIN,
   SESSION_COOKIE,
+  WEBSITE_ORIGIN,
   chapterContext,
   hostHeaderFor,
   loginAs,
+  loginFromHere,
   originFor,
   cookiesOn,
   accountMenu,
@@ -154,6 +156,39 @@ test("invalid token redirects to login with an error", async ({ browser }) => {
 
   await page.goto(verifyUrl("not-a-real-token"));
   await expect(page).toHaveURL(/error=invalid_token/);
+
+  await context.close();
+});
+
+test("logging in from a page of the website comes back to it", async ({ browser }) => {
+  const context = await chapterContext(browser, "accounts");
+  const page = await context.newPage();
+
+  await page.goto(`${WEBSITE_ORIGIN}/about`);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Login" }).click();
+  await loginFromHere(page, "editor@example.com");
+  await expect(page).toHaveURL(new RegExp(`^${WEBSITE_ORIGIN}/about/?$`));
+
+  await context.close();
+});
+
+test("a member logging in from a chapter they aren't in goes back to it, or past one that is closed", async ({
+  browser,
+}) => {
+  const context = await chapterContext(browser, "sf");
+  const page = await context.newPage();
+
+  await loginAs(page, "editor@example.com");
+  await expect(page).toHaveURL(`${originFor("sf")}/`);
+  await expect(page.getByRole("link", { name: "Join", exact: true })).toBeVisible();
+
+  // Signed in by now: a members-only chapter, taking no members, sends them to log in, and the
+  // accounts host on from there rather than back to it.
+  await page.goto(`${originFor("nyc")}/`);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
+  // And a public one's closed page, to its home.
+  await page.goto(`${originFor("sf")}/members`);
+  await expect(page).toHaveURL(`${originFor("sf")}/`);
 
   await context.close();
 });

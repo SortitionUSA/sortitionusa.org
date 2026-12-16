@@ -6,17 +6,22 @@ import {
   isChapterMember,
   listChapterChairs,
   listChapterMemberPage,
+  listChapterMembers,
 } from "@sortitionusa/accounts/db/roles";
 import { can } from "@sortitionusa/accounts/rbac/authorize";
 import {
   getUsersByIds,
   setUserDisplayName,
+  setUserPhotoKey,
   setUserProfile,
-  setUserShowOnAbout,
 } from "@sortitionusa/accounts/db/users";
-import { describeCochairs } from "@sortitionusa/accounts/chapters/cochairs";
+import { listTeamPeople, setVolunteering } from "@sortitionusa/accounts/db/teams";
+import { VISIBILITIES, type Viewer } from "@sortitionusa/accounts/accounts/visibility";
+import { readRoster } from "../../src/lib/chapters/roster";
 
-const chairsOf = (chapterId: string) => listChapterChairs(env.DB, chapterId);
+/** The chapter's chairs' names, as `viewer` is shown them. */
+const chairNames = async (chapterId: string, viewer: Viewer = "member") =>
+  (await readRoster(env.DB, chapterId, viewer)).chairs.map(({ name }) => name);
 
 describe("a chapter's chairs", () => {
   it("go with their accounts", async () => {
@@ -42,10 +47,8 @@ describe("a chapter's chairs", () => {
   });
 });
 
-describe("an account with no public name, on the leadership page", () => {
-  // The leadership page already names them, so chapters does too, wherever
-  // it names anyone — rather than counting them as "one other".
-  it("is named by the leadership page's name, and sorted with the named", async () => {
+describe("an account with no public name, linked to a person", () => {
+  it("is named by that person's name, and sorted with the named", async () => {
     const chapter = await seedChapter(env.DB, { slug: "cc-leader", displayName: "Leader" });
     const ethan = await seedUser(env.DB, "leader-ethan@example.com");
     const nameless = await seedUser(env.DB, "leader-nameless@example.com");
@@ -58,14 +61,11 @@ describe("an account with no public name, on the leadership page", () => {
       .run();
     await seedChairs(env.DB, chapter.id, [ethan.id, nameless.id]);
 
-    expect(describeCochairs(await chairsOf(chapter.id))).toEqual({
-      named: [{ name: "Ethan Example", photo: null }],
-      others: 1,
-    });
+    expect(await chairNames(chapter.id)).toEqual(["Ethan Example", null]);
 
     // Their own public name, once they set one, wins.
     await setUserDisplayName(env.DB, ethan.id, "Ethan E");
-    expect(describeCochairs(await chairsOf(chapter.id)).named[0]?.name).toBe("Ethan E");
+    expect((await chairNames(chapter.id))[0]).toBe("Ethan E");
   });
 });
 
@@ -89,40 +89,16 @@ describe("who is one of a chapter's people", () => {
 });
 
 describe("what the home page renders", () => {
-  it("shows a chair by their own name, once they set one", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "cc-render", displayName: "Render" });
-    const dana = await seedUser(env.DB, "render-dana@example.com");
-    await seedRole(env.DB, dana.id, chapter.id, "admin");
-    await seedChairs(env.DB, chapter.id, [dana.id]);
-
-    // Not named, nor counted beside nobody: an unnamed member is never
-    // rendered as their email address.
-    expect(describeCochairs(await chairsOf(chapter.id))).toEqual({
-      named: [],
-      others: 0,
-    });
-
-    await setUserDisplayName(env.DB, dana.id, "Dana Ruiz");
-
-    expect(describeCochairs(await chairsOf(chapter.id))).toEqual({
-      named: [{ name: "Dana Ruiz", photo: null }],
-      others: 0,
-    });
-  });
-
-  it("never renders a member's email, whatever their name is set to", async () => {
+  it("never holds a member's email, whatever their name is set to", async () => {
     const chapter = await seedChapter(env.DB, { slug: "cc-no-email", displayName: "No email" });
     const dana = await seedUser(env.DB, "secret@example.com");
-    await seedRole(env.DB, dana.id, chapter.id, "member");
     await seedChairs(env.DB, chapter.id, [dana.id]);
+    expect(await chairNames(chapter.id, "admin")).toEqual([null]);
+
     await setUserDisplayName(env.DB, dana.id, "Dana Ruiz");
-
-    const rendered = describeCochairs(await chairsOf(chapter.id))
-      .named.map(({ name }) => name)
-      .join(" ");
-
-    expect(rendered).not.toContain("secret@example.com");
-    expect(rendered).toContain("Dana Ruiz");
+    const roster = await readRoster(env.DB, chapter.id, "admin");
+    expect(roster.chairs.map(({ name }) => name)).toEqual(["Dana Ruiz"]);
+    expect(JSON.stringify(roster)).not.toContain("secret@example.com");
   });
 });
 
@@ -161,60 +137,81 @@ describe("a user's display name", () => {
 });
 
 describe("who a chapter's list of members shows an email address to", () => {
-  it("is an admin, and not an editor, who sees the same people", async () => {
+  it("is an admin, and not an editor", async () => {
     const chapter = await seedChapter(env.DB, { slug: "cc-cap", displayName: "Cap" });
-    const here = { chapterId: chapter.id };
-
     for (const role of ["editor", "admin"] as const) {
       const user = await seedUser(env.DB, `cc-cap-${role}@example.com`);
       await seedRole(env.DB, user.id, chapter.id, role);
       const roles = await getUserRoles(env.DB, user.id);
-
-      expect(can(roles, "chapter.members.view", here), role).toBe(true);
-      expect(can(roles, "chapter.emails.view", here), role).toBe(role === "admin");
+      expect(can(roles, "chapter.emails.view", { chapterId: chapter.id }), role).toBe(role === "admin");
     }
   });
 });
 
-describe("a member who would rather not be listed", () => {
-  it("is counted to the chapter's other members, and still listed to who looks after it", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "roster-opt-out", displayName: "Roster" });
-    const listed = await seedUser(env.DB, "listed@example.com");
-    const hidden = await seedUser(env.DB, "hidden@example.com");
-    for (const user of [listed, hidden]) await seedRole(env.DB, user.id, chapter.id, "member");
-    await setUserDisplayName(env.DB, hidden.id, "Hana Hidden");
+describe("what someone lets others see of them", () => {
+  const VIEWERS = ["visitor", "member", "admin"] as const;
+  const names = { firstName: "", lastName: "", displayName: "Hana Hidden" };
 
-    const list = async (everyone: boolean, search = "") => {
-      const page = await listChapterMemberPage(env.DB, chapter.id, {
-        search,
-        withEmails: false,
-        withNames: false,
-        everyone,
-        page: 1,
+  it("starts with their photo public and their handle and bio for members", async () => {
+    const user = await seedUser(env.DB, "starts@example.com");
+    expect(user).toMatchObject({
+      photo_visibility: "public",
+      handle_visibility: "members",
+      bio_visibility: "members",
+      show_on_leadership: 0,
+    });
+  });
+
+  it("is all that a query gives a page to show: each choice reaches its readers and nobody before them", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "visible", displayName: "Visible" });
+    const hana = await seedUser(env.DB, "hana@example.com");
+    await seedChairs(env.DB, chapter.id, [hana.id]);
+    await setVolunteering(env.DB, hana.id, "tech", true);
+    await setUserPhotoKey(env.DB, hana.id, "users/hana.png");
+
+    for (const [least, visibility] of VISIBILITIES.entries()) {
+      await setUserProfile(env.DB, hana.id, {
+        ...names,
+        visibility: { photo: visibility, handle: visibility },
       });
-      return { ids: page.members.map((member) => member.user_id).sort(), hidden: page.hidden };
-    };
-    // Opt-out: everyone starts shown.
-    expect(await list(false)).toEqual({ ids: [listed.id, hidden.id].sort(), hidden: 0 });
-
-    await setUserShowOnAbout(env.DB, hidden.id, false);
-    expect(await list(false)).toEqual({ ids: [listed.id], hidden: 1 });
-    expect(await list(true)).toEqual({ ids: [listed.id, hidden.id].sort(), hidden: 0 });
-    // Nor can they be found by name: not even as a count, which would confirm the guess.
-    expect(await list(false, "Hana")).toEqual({ ids: [], hidden: 0 });
-    expect((await list(true, "Hana")).ids).toEqual([hidden.id]);
+      for (const [rank, viewer] of VIEWERS.entries()) {
+        const list = (search = "") =>
+          listChapterMemberPage(env.DB, chapter.id, {
+            search,
+            withEmails: false,
+            withNames: false,
+            viewer,
+            page: 1,
+          });
+        const seen = rank >= least;
+        const rows = [
+          ...(await listChapterChairs(env.DB, chapter.id, viewer)),
+          ...(await listChapterMembers(env.DB, chapter.id, viewer)),
+          ...(await list()).members,
+          ...(await listTeamPeople(env.DB, { viewer, userIds: [hana.id] })).volunteers,
+        ];
+        expect(rows).toHaveLength(4);
+        for (const row of rows) {
+          expect(row, `${visibility} to a ${viewer}`).toMatchObject({
+            display_name: seen ? "Hana Hidden" : "",
+            photo_key: seen ? "users/hana.png" : null,
+            photo_hidden: seen ? 0 : 1,
+          });
+        }
+        // Nor found by a name they may not see, which would confirm the guess.
+        expect((await list("Hana")).members).toHaveLength(seen ? 1 : 0);
+      }
+    }
   });
 
   it("is kept as it is by a profile save that doesn't ask, as /join's doesn't", async () => {
     const user = await seedUser(env.DB, "keeps-choice@example.com");
-    const names = { firstName: "Kay", lastName: "Keep", displayName: "Kay Keep" };
-    const stored = async () => (await getUsersByIds(env.DB, [user.id])).get(user.id)?.show_on_about;
-
-    await setUserProfile(env.DB, user.id, { ...names, showOnAbout: false });
-    expect(await stored()).toBe(0);
+    await setUserProfile(env.DB, user.id, { ...names, visibility: { photo: "admins", bio: "public" } });
     await setUserProfile(env.DB, user.id, names);
-    expect(await stored()).toBe(0);
-    await setUserProfile(env.DB, user.id, { ...names, showOnAbout: true });
-    expect(await stored()).toBe(1);
+    expect((await getUsersByIds(env.DB, [user.id])).get(user.id)).toMatchObject({
+      photo_visibility: "admins",
+      handle_visibility: "members",
+      bio_visibility: "public",
+    });
   });
 });

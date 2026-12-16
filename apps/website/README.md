@@ -3,7 +3,7 @@
 The main Sortition USA website: a mostly static Astro 7 site serving the bare
 domain: `sortition.us` in production for now, until the organization settles
 its domain ([Staging and production](#staging-and-production)). Its leadership
-and chapters pages are built from the shared database that
+and chapters pages read the shared database that
 [chapters](../chapters/) also uses.
 
 Needs Node 26.8.1 (see `.nvmrc`), the same as chapters. Run commands from this directory.
@@ -101,7 +101,7 @@ from a fork's run.
 push to `env/production`) deploy every project per environment: they validate
 each, migrate the shared database, and then deploy chapters and this site side
 by side. `_website-deploy.yml` builds against the environment's database, which
-is why a change to the people is a deploy, and runs `wrangler deploy`. The
+the donate form's chapters come from, and runs `wrangler deploy`. The
 "Bootstrap environment" workflow makes the first deploy the same way.
 
 | Environment | Worker            | Served at                  |
@@ -127,11 +127,28 @@ Zone → DNS:Edit and Zone → Dynamic URL Redirects:Edit on the token as well. 
 existing `www` record is left alone, so one pointing anywhere else has to be
 deleted first.
 
+## The leadership page
+
+`/leadership` is made from accounts, read as it's asked for
+(packages/accounts' `db/leadership.ts`). Someone is on it when they hold a
+title, lead a team or chair a public chapter; have a photo, a handle and a bio; and
+chose to be, on `/account`. Titles are rows in `titles`, and a global admin
+gives them at `/admin/people`, with a member's roles. A title carries no
+permission: what someone may do is their roles'.
+
+On `/account` each person also chooses who sees their photo, handle and bio
+elsewhere ([chapters' data
+model](../chapters/docs/data-model.md#who-sees-what-of-a-person)).
+The leadership page shows all three to everyone, as its checkbox says. The
+chapters page reads no session, so it shows a chair only what they make
+public: a Lotty Dot for their photo and no name otherwise.
+
 ## Signing in
 
 The global admin (`/admin` and the pages its sidebar lists: people, chapters,
-roles, teams and donations), becoming a member (`/join`) and the members' home
-(`/members`) are pages someone is, or may be, signed in on. They sign in on
+roles, teams and donations), becoming a member (`/join`), your account
+(`/account`) and the members' home (`/members`) are pages someone is, or may
+be, signed in on. They sign in on
 chapters' accounts host (`accounts.<root domain>`), which hands the browser
 back here with a single-use handoff, as it does to a chapter; this site then
 holds a session of its own, host-only, in the shared database's `sessions`
@@ -170,9 +187,11 @@ once the header's script learns someone is signed in (`data-show="signed-out"`).
 `src/lib/join.ts`.
 
 1. **Sign up** is the form: first and last name, an address, news or not, and
-   agreement to the mission and the Code of Conduct, under the chapter's own
-   membership text when the address names a chapter (`?chapter=`, which a
-   chapter's `/signup` and the accounts host's lead to). Sending it:
+   agreement to the mission and the Code of Conduct. When the address names a
+   chapter (`?chapter=`, which a chapter's `/signup` and the accounts host's
+   lead to), the chapter's own membership text comes first, then what national
+   membership is worth, as `/members` says it (`src/components/WhyJoin.astro`).
+   Sending it:
    - **Signed in**, the account is theirs by their session: it is made a member
      at once, and goes on to the welcome.
    - **Signed out**, nobody has proven the address, so Turnstile checks a person
@@ -184,6 +203,14 @@ once the header's script learns someone is signed in (`data-show="signed-out"`).
      typed it may not own it, and is mailed a link to sign in and finish
      joining. A blocked address is sent nothing. All three are shown the same
      **Check your email** (`confirm`).
+   - **"I’m already a member"** skips the form. Signed out, it goes to log in,
+     then joins the chapter named, if any, and returns to the chapter's site; with
+     no chapter, to `/members`. The chapter is kept in a 30-minute cookie while
+     they log in, not read from the address they return to, so a link can't join
+     whoever follows it. A sign-in link opened in another browser has no
+     cookie: it comes back to this page, signed in, where the button joins at
+     once. A chapter that approves its members shows next steps instead, which
+     say it has yet to.
 2. **Welcome** offers an optional questionnaire, answered as the member signed
    in.
 3. **Next steps**: donating, a chapter if they're in none, an intro meeting, and
@@ -220,6 +247,75 @@ confirming makes each contact a national member, as a signed-out sign-up is,
 but without mailing anyone and with no public name; an existing account
 keeps its own (packages/accounts' `accounts/contactImport.ts`;
 apps/chapters' docs/rbac.md, "National members").
+
+## The Squarespace pages
+
+The shop stays on Squarespace, which has the products, the cart, checkout and
+payments, but its pages are new ones drawn like this site; the Squarespace
+site's existing pages are left exactly as they are. A new page opts in by
+loading this site's `/embed/squarespace.css` and `/embed/squarespace.js`
+(`src/lib/squarespacePages.ts`) from its own Page Header Code Injection. On it,
+the script hides Squarespace's header and footer, draws this site's bands on
+its waves in their place, with a Cart link for the hidden header's cart, and
+sets the page's ground, type, links and buttons in the default skin. Squarespace
+draws the product pages under `/store`, the cart and checkout in its own look.
+
+Both files are built with the site, so a change to the skin, the menu or the
+bands reaches those pages with the next deploy, and nothing in Squarespace is
+edited again. To draw another new page this way, paste the snippet into its
+Page Header Code Injection (the page's settings → Advanced), never the site-wide
+one, which would draw every page this way:
+
+```html
+<link rel="stylesheet" href="https://sortition.us/embed/squarespace.css" />
+<script src="https://sortition.us/embed/squarespace.js"></script>
+```
+
+The origin is the website's, production's here, and a page of another
+environment's would name that one's. Links to this site take the origin the
+script was loaded from; the wiki's is the build's. The bands are
+`packages/astro`'s `src/organization/bands.ts`, which the wiki draws too. The
+menu has no Login or Members, since only this site's own origin is told whether
+a reader is signed in.
+
+The shop is a page with the slug `shop` and a Product block for each product;
+Squarespace keeps the products themselves under `/store`, so that collection
+keeps its slug.
+
+### The shop's address
+
+The menu's Shop goes to `STORE` (`packages/astro`'s
+`src/organization/store.ts`), `https://store.sortition.us`, which redirects to
+the shop page, so moving the shop changes the redirect and not the sites. Set it
+up once, on the `sortition.us` zone in Cloudflare, before a deploy puts `STORE`
+in the menu:
+
+1. A proxied `store` DNS record (an `AAAA` to `100::` will do; nothing answers
+   it, as the redirect comes first).
+2. A Single Redirect rule: hostname equals `store.sortition.us`, to
+   `https://sortitionusa.org/shop`, 302 until the shop's address is settled.
+   chapters' `*.sortition.us/*` route matches `store`, and the rule runs before
+   any Worker, as `www`'s does. `store` is a reserved slug, so no chapter can
+   take it.
+
+### When this site takes the bare domain
+
+Squarespace moves to `store.sortitionusa.org`. In this order:
+
+1. In Cloudflare, a `CNAME` for `store` to `ext-cust.squarespace.com`, **DNS
+   only**: proxied, chapters' `*.sortitionusa.org/*` route would answer it.
+2. In Squarespace, connect `store.sortitionusa.org` and make it the primary
+   domain.
+3. `SQUARESPACE` becomes `https://store.sortitionusa.org`, and `STORE`
+   `https://store.sortitionusa.org/shop`, deployed with the other projects.
+4. The bare domain moves to this site (`wrangler.jsonc`, `env.production`).
+5. The snippet on each page that loads it takes the origin
+   `https://sortitionusa.org`.
+6. The `store.sortition.us` redirect goes to `https://store.sortitionusa.org/shop`.
+
+From then, `/shop`, `/store` and anything under `/store/` here redirect to the
+same path on Squarespace, so an old link to the shop or a product still reaches
+it.
 
 ## The contact form
 

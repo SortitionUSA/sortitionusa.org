@@ -3,7 +3,8 @@ import { getUserById, LINKED_PERSON, shortPublicName } from "./users";
 import { isEmailBlocked, standingBlockOn } from "./revocations";
 import { BlockedEmailError, emailBlockKey } from "../accounts/blocks";
 import { CHAPTER_ADMIN_ROLES } from "../rbac/authorize";
-import type { DisclosedPerson, Role, UserRoleRow, UserRow } from "./types";
+import { seenBy, visiblePerson, type Viewer, type VisiblePerson } from "../accounts/visibility";
+import type { DisclosedColumns, DisclosedPerson, Role, UserRoleRow, UserRow } from "./types";
 
 /** CHAPTER_ADMIN_ROLES as an SQL list, for `role IN ${ADMIN_ROLES}`. */
 const ADMIN_ROLES = `(${CHAPTER_ADMIN_ROLES.map((role) => `'${role}'`).join(", ")})`;
@@ -30,29 +31,33 @@ export async function countChapterMembers(db: D1Database, chapterId: string): Pr
  *
  * DISTINCT because a role grant is per role: someone who is both an admin and
  * a member would otherwise appear twice in the roster on a chapter's page
- * that reads this. Ordered so named people sort first — an unnamed
- * member can't be shown publicly as a co-chair (see
- * ../chapters/cochairs.ts), so they are the less useful half of the list.
- *
- * Rows carry the address; a page showing them to anyone without
- * chapter.emails.view takes only what personOf gives it, and only for
- * those who haven't opted out (describeRoster).
+ * that reads this. Each carries only what they let `viewer` see, and they are
+ * sorted by that too, named people first, so a hidden name can't be read
+ * from where it falls.
  */
-export async function listChapterMembers(db: D1Database, chapterId: string): Promise<UserRow[]> {
+export async function listChapterMembers(
+  db: D1Database,
+  chapterId: string,
+  viewer: Viewer,
+): Promise<ShownPerson[]> {
   const { results } = await db
     .prepare(
-      `SELECT DISTINCT users.*, people.name AS person_name
-       FROM users
-       JOIN user_roles ON user_roles.user_id = users.id
-       ${LINKED_PERSON}
-       WHERE user_roles.chapter_id = ?
-       ORDER BY COALESCE(NULLIF(trim(users.display_name), ''), people.name) IS NULL,
-                COALESCE(NULLIF(trim(users.display_name), ''), people.name), users.email`,
+      `SELECT id, display_name, person_name, photo_key, photo_hidden
+       FROM (SELECT DISTINCT users.id AS id, ${visiblePerson(viewer)}
+             FROM users
+             JOIN user_roles ON user_roles.user_id = users.id
+             ${LINKED_PERSON}
+             WHERE user_roles.chapter_id = ?)
+       ORDER BY COALESCE(NULLIF(trim(display_name), ''), person_name) IS NULL,
+                COALESCE(NULLIF(trim(display_name), ''), person_name), id`,
     )
     .bind(chapterId)
-    .all<UserRow>();
+    .all<ShownPerson>();
   return results;
 }
+
+/** One of a chapter's people as its page shows them to others. */
+export type ShownPerson = VisiblePerson & { id: string };
 
 /**
  * Whether a user holds any role in a chapter.
@@ -303,7 +308,7 @@ export async function listNationalMembers(
   db: D1Database,
   opts: MemberDisclosure & { search: string } & MemberFilters,
 ): Promise<{ members: NationalMember[]; more: boolean }> {
-  const search = memberSearch(opts);
+  const search = memberSearch({ ...opts, viewer: "admin" });
   const filters = memberFilters(opts);
 
   // Every interpolated fragment is chosen from literals, never from input.
@@ -425,16 +430,21 @@ export function disclosedColumns(opts: MemberDisclosure): string {
  * The `AND (...)` narrowing a member list to a search, and its binds. The
  * address is matched only `withEmails`, and the first and last names only
  * `withNames`: matching on what the reader may not see would tell them
- * whose it is, one guess at a time. The two names are matched together too,
+ * whose it is, one guess at a time. So are the public names, where the person
+ * hides them from `viewer`. The first and last names are matched together too,
  * either way round, so "Jane Smith" and "Smith Jane" both find her.
  */
-function memberSearch(opts: MemberDisclosure & { search: string }): { sql: string; binds: string[] } {
+function memberSearch(opts: MemberDisclosure & { search: string; viewer: Viewer }): {
+  sql: string;
+  binds: string[];
+} {
   const search = opts.search.trim();
+  const named = seenBy(opts.viewer, "handle_visibility");
   const columns = !search
     ? []
     : [
-        "users.display_name",
-        "people.name",
+        `CASE WHEN ${named} THEN users.display_name END`,
+        `CASE WHEN ${named} THEN people.name END`,
         ...(opts.withEmails ? ["users.email"] : []),
         ...(opts.withNames
           ? ["(users.first_name || ' ' || users.last_name)", "(users.last_name || ' ' || users.first_name)"]
@@ -473,7 +483,9 @@ export type MemberRoleFilter = (typeof MEMBER_ROLE_FILTERS)[number];
 export const CHAPTER_MEMBER_PAGE_SIZE = 20;
 
 /** One of a chapter's people; `joined_at` is their earliest grant there still standing. */
-export interface ChapterMember extends NationalMember {
+export interface ChapterMember extends VisiblePerson, DisclosedColumns {
+  user_id: string;
+  joined_at: string;
   position: ChapterPosition;
 }
 
@@ -489,30 +501,26 @@ const POSITION = `MIN(CASE
  * each — by position, then most recently joined, optionally narrowed by a
  * search. `withEmails` and `withNames` are the caller's `chapter.emails.view`
  * and `chapter.names.view` answers, and govern the search as they do in
- * listNationalMembers. `everyone` is their
- * `chapter.members.view`: without it, only those who let themselves be shown
- * (users.show_on_about) are listed or matched, and the rest are `hidden`, a
- * count — asked only where nothing is searched for, as a count of hidden
- * matches would name them one guess at a time.
+ * listNationalMembers. Everyone is listed, each with what they let `viewer`
+ * see of their handle and photo, and nobody is found by a name it hides.
  */
 export async function listChapterMemberPage(
   db: D1Database,
   chapterId: string,
-  opts: MemberDisclosure & { search: string; everyone: boolean; page: number },
-): Promise<{ members: ChapterMember[]; more: boolean; hidden: number }> {
+  opts: MemberDisclosure & { search: string; viewer: Viewer; page: number },
+): Promise<{ members: ChapterMember[]; more: boolean }> {
   const search = memberSearch(opts);
   // Every interpolated fragment is chosen from literals, never from input.
   const { results } = await db
     .prepare(
-      `SELECT users.id AS user_id, users.display_name AS display_name, people.name AS person_name,
-              users.photo_key AS photo_key,
+      `SELECT users.id AS user_id, ${visiblePerson(opts.viewer)},
               ${disclosedColumns(opts)},
               MIN(user_roles.created_at) AS joined_at,
               ${POSITION} AS position
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
        ${LINKED_PERSON}
-       WHERE user_roles.chapter_id = ? ${opts.everyone ? "" : "AND users.show_on_about = 1"} ${search.sql}
+       WHERE user_roles.chapter_id = ? ${search.sql}
        GROUP BY users.id
        ORDER BY position, joined_at DESC, users.id
        LIMIT ? OFFSET ?`,
@@ -524,19 +532,8 @@ export async function listChapterMemberPage(
       (opts.page - 1) * CHAPTER_MEMBER_PAGE_SIZE,
     )
     .all<Omit<ChapterMember, "position"> & { position: number }>();
-  const hidden =
-    opts.everyone || opts.search.trim()
-      ? null
-      : await db
-          .prepare(
-            `SELECT COUNT(DISTINCT users.id) AS hidden
-             FROM user_roles JOIN users ON users.id = user_roles.user_id
-             WHERE user_roles.chapter_id = ? AND users.show_on_about = 0`,
-          )
-          .bind(chapterId)
-          .first<{ hidden: number }>();
   const members = results.map((row) => ({ ...row, position: CHAPTER_POSITIONS[row.position]! }));
-  return { ...pageOf(members, CHAPTER_MEMBER_PAGE_SIZE), hidden: hidden?.hidden ?? 0 };
+  return pageOf(members, CHAPTER_MEMBER_PAGE_SIZE);
 }
 
 /** Where each of `userIds` stands in the chapter now; someone holding no role there is absent. */
@@ -638,7 +635,8 @@ export function setPositionStatements(
 }
 
 /**
- * A chair is named on the chapter's pages, so becoming one gives someone with
+ * A chair is named on the chapter's pages, to whoever they let see their
+ * handle, so becoming one gives someone with
  * no public name (displayNameOf: neither their own nor a leadership page's) one
  * from the names on their account: "Dana R.", their first name and the first
  * letter of their last. Only once the role is theirs, and never over a name
@@ -656,13 +654,17 @@ function chairPublicNameStatement(db: D1Database, userId: string, chapterId: str
 }
 
 /**
- * A chapter's chairs, in the order they became chairs, each with their public
- * name's parts: shown on its pages by ../chapters/cochairs.ts.
+ * A chapter's chairs, in the order they became chairs, each with what they
+ * let `viewer` see.
  */
-export async function listChapterChairs(db: D1Database, chapterId: string): Promise<UserRow[]> {
+export async function listChapterChairs(
+  db: D1Database,
+  chapterId: string,
+  viewer: Viewer,
+): Promise<ShownPerson[]> {
   const { results } = await db
     .prepare(
-      `SELECT users.*, people.name AS person_name
+      `SELECT users.id AS id, ${visiblePerson(viewer)}
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
        ${LINKED_PERSON}
@@ -670,7 +672,7 @@ export async function listChapterChairs(db: D1Database, chapterId: string): Prom
        ORDER BY user_roles.created_at, user_roles.rowid`,
     )
     .bind(chapterId)
-    .all<UserRow>();
+    .all<ShownPerson>();
   return results;
 }
 

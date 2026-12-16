@@ -7,7 +7,7 @@ import { Refusal } from "@sortitionusa/accounts/refusal";
 import type { LogoutScope } from "@sortitionusa/accounts/oidc/backchannelLogout";
 import type { NoticeScope } from "@sortitionusa/accounts/accounts/chapterNotice";
 import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabilities";
-import { accountsOrigin, chapterOrigin } from "../lib/accounts";
+import { accountsOrigin, accountUrl, chapterOrigin } from "../lib/accounts";
 
 /**
  * The wrappers every action here is built with, as chapters builds its own
@@ -62,6 +62,7 @@ export function noticeScope(context: ActionAPIContext): NoticeScope {
     env,
     waitUntil: (promise) => context.locals.cfContext.waitUntil(promise),
     chapterOrigin,
+    accountUrl: accountUrl(),
   };
 }
 

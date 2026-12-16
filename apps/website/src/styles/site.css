@@ -449,45 +449,12 @@
     }
   }
 
-  /* The vision and mission icons. Each skin sets --vision-color and --mission-color. */
-  .icon {
-    --icon-pupil: var(--color-heading);
-    /* The glint and the gap are holes in the shape, so they're the page's own color. */
-    --icon-ground: var(--color-background);
-    flex: none;
-    width: 4rem;
-    height: 4rem;
-  }
-
-  .vision-icon .iris {
-    fill: var(--vision-color);
-  }
-
-  .vision-icon .pupil {
-    fill: var(--icon-pupil);
-  }
-
-  .vision-icon .glint,
-  .mission-icon .gap {
-    fill: var(--icon-ground);
-  }
-
-  .mission-icon .ring {
-    fill: var(--mission-color);
-  }
-
   .purpose {
     display: grid;
     gap: var(--space-5);
     margin-block: 0;
     padding: 0;
     list-style: none;
-  }
-
-  .purpose li {
-    display: flex;
-    gap: var(--space-4);
-    align-items: center;
   }
 
   .purpose h2,
@@ -1002,5 +969,33 @@
     .book > a {
       width: 8rem;
     }
+  }
+
+  /* The Ecosystem page's organizations: cards a row tall, their logos in a strip of one height so
+     the names line up. */
+  .organization-region ~ .organization-region {
+    margin-block-start: var(--space-6);
+  }
+  .organization {
+    height: 100%;
+  }
+  .organization-logo {
+    display: flex;
+    align-items: center;
+    height: 6rem;
+    margin-block-end: var(--space-3);
+  }
+  .organization-logo img {
+    width: auto;
+    height: auto;
+    max-width: min(100%, 14rem);
+    max-height: 100%;
+  }
+  .organization p {
+    margin-block: 0;
+  }
+  .organization .organization-name {
+    margin-block-end: var(--space-2);
+    font-weight: 700;
   }
 }

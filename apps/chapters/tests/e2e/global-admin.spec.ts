@@ -146,7 +146,13 @@ test("a global admin can import chapters from a spreadsheet", async ({ browser }
   const chapterPage = await chapterCtx.newPage();
   await chapterPage.goto("/");
   await expect(chapterPage.locator("h1")).toContainText("Wyoming");
+  // A handle starts shown to members only, so a visitor isn't told a new chair's.
+  await expect(chapterPage.locator(".chapter-people")).toContainText("(co-chair)");
+  await expect(chapterPage.getByText("Ann A.")).toHaveCount(0);
+
   // Named by the public name becoming a chair gave them, from the sheet's names.
+  await loginAs(chapterPage, "global@example.com");
+  await chapterPage.goto("/");
   await expect(chapterPage.getByText("Ann A.").first()).toBeVisible();
 
   await context.close();

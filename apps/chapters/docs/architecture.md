@@ -135,8 +135,8 @@ Rules that hold throughout:
   website shares, `src/lib/db/` for the two only chapters reads (events and
   calendar feeds). Row types are in `packages/accounts/src/db/types.ts`.
 - Bindings are read via `import { env } from "cloudflare:workers"`, not from
-  `locals`. Actions go through the `db()` / `bucket()` / `peopleMedia()`
-  helpers in `src/actions/_shared.ts`.
+  `locals`. Actions go through the `db()` / `bucket()` helpers in
+  `src/actions/_shared.ts`.
 - Ids are `crypto.randomUUID()` (`packages/accounts/src/ids.ts`). Timestamps
   are SQLite `datetime('now')` strings, computed SQL-side — a JS
   `toISOString()` value sorts _above_ every stored timestamp, which would
@@ -175,9 +175,9 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
 
 See [rbac.md](rbac.md#change-scoped-checks).
 
-`defineUserAction` is the one wrapper without a capability, used by
-`/account`'s actions (`account.updateProfile`, `account.updateNotifications` and
-the rest). No permission describes "may edit your own name" — every signed-in user
+Someone's own account is edited on the main website's `/account`, whose actions
+use that app's `defineUserAction`, the one wrapper without a capability. No
+permission describes "may edit your own name" — every signed-in user
 has it, on every host — so the guard is structural: the authenticated user
 arrives as a handler argument, and nothing in the input can name a different
 account.
@@ -231,7 +231,8 @@ The logo is at `public/logos/<uuid>.<ext>`, the favicon at
 written under `content/`.
 
 - The extension comes from **server-side magic-byte detection**
-  (`src/lib/r2/imageType.ts`), never the uploaded filename: PNG, JPEG, WebP and
+  (packages/accounts' `accounts/imageType.ts`), never the uploaded filename:
+  PNG, JPEG, WebP and
   GIF only. The server refuses a logo over 512 KB, a favicon over 128 KB or a
   gallery photo over 960 KB (`src/lib/r2/upload.ts`).
 - Reads go through `src/pages/media/[...key].ts`, which enforces the prefix
@@ -252,19 +253,31 @@ host is safe are in `packages/accounts/src/accounts/photos.ts` and
 `src/lib/r2/serve.ts`.
 
 An upload is unlisted rather than private — anyone with the URL can see it,
-which `/account` says — because a co-chair's photo is on a public page.
-`<Portrait>` and `<Person>` (packages/astro, shared with the website) draw the
-photo, else the public name's initials, else a plain figure. Initials come from
-the public name alone (`displayNameOf`): never the private first and last
-name, never the address.
+which `/account` says — because a portrait is an `<img>` on pages anyone may
+open. Who a page shows it to is the person's choice
+([data-model.md](data-model.md#who-sees-what-of-a-person)). `<Portrait>` and
+`<Person>` (packages/astro, shared with the website) draw the photo, else the
+handle's initials, else a Lotty Dot, which also stands for a photo the reader
+may not see. Initials come from the handle alone (`displayNameOf`): never the
+private first and last name, never the address.
 
-With no image service to resize one, `/account` shrinks a photo in the browser
-to 512 pixels on its longer side before sending it
-(`src/lib/accounts/photoResize.client.ts`), and the server refuses an account
-photo over 512 KB, which is all a browser without JavaScript gets.
+The main website's `/account` shrinks a photo in the browser to 512 pixels on
+its longer side before sending it (packages/astro's
+`components/photoResize.client.ts`), and the server
+refuses an account photo over 512 KB, which is all a browser without JavaScript
+gets. That is what is stored; a portrait doesn't show it as it is. It loads it
+through Cloudflare's image transformations, `/cdn-cgi/image/<options>/<path>`,
+cropped square and shrunk to about twice the size it's drawn at (`portraitSrc`
+in packages/astro's `components/portrait.ts`), because a browser shrinking a
+512-pixel photo to 40 does it poorly — Chrome under `object-fit: cover` all but
+drops its smoothing. Every zone we serve from has them switched
+on, and the top level of `wrangler.jsonc` switches on wrangler's local stand-in,
+which answers `/cdn-cgi/` only on `localhost` and `*.localhost` — where the dev
+servers and the e2e suite both are.
 
 Astro's `<Image />` is not used and the adapter's image service is
-`passthrough`: Cloudflare Images is a paid product with no reason to provision.
+`passthrough`: nothing is resized at build, and the Images binding is not
+provisioned.
 
 ## Events and recurrence
 

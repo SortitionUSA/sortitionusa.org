@@ -2,6 +2,7 @@
 // making the member. See README.md, "Joining", for the steps and why each is as it is.
 
 import { env } from "cloudflare:workers";
+import { hostOnlyCookie, type Cookies } from "@sortitionusa/accounts/auth/cookieOptions";
 import { WEBSITE_SITE } from "@sortitionusa/accounts/auth/sso";
 import { magicLinkCapture, requestMagicLink } from "@sortitionusa/accounts/auth/magicLink";
 import { joinAsMember, joinPath, resumeJoinPath } from "@sortitionusa/accounts/accounts/join";
@@ -16,7 +17,7 @@ import { isEmailBlocked } from "@sortitionusa/accounts/db/revocations";
 import { createUserIfNew, setUserProfile } from "@sortitionusa/accounts/db/users";
 import type { ChapterRow, UserRow } from "@sortitionusa/accounts/db/types";
 import { syncContactLater } from "@sortitionusa/accounts/squarespace/contacts";
-import { accountsOrigin, chapterOrigin } from "./accounts";
+import { accountsOrigin, accountUrl, chapterOrigin } from "./accounts";
 import { EMAIL_ADDRESS } from "./emailAddress.mjs";
 import { formText } from "./form";
 
@@ -94,13 +95,22 @@ async function makeMember(
     MAX_DISPLAY_NAME_LENGTH,
   );
   await setUserProfile(db, user.id, { firstName: values.firstName, lastName: values.lastName, displayName });
-  const { awaitingApproval, news } = await joinAsMember(db, user.id, chapter);
+  const joined = await joinAndTell(ctx, user.id, chapter);
   if (first) await startJoin(db, user.id, chapter?.id ?? null);
   syncContactLater(ctx, env, user.id, { acceptsMarketing: confirmed && values.news });
+  return joined;
+}
+
+/**
+ * The membership itself, and word of it to the chapter's admins. All there is to a member joining
+ * a chapter without the form: their names and their news stay as they are.
+ */
+export async function joinAndTell(ctx: Waiter, userId: string, chapter: ChapterRow | null): Promise<Joined> {
+  const { awaitingApproval, news } = await joinAsMember(env.DB, userId, chapter);
   if (chapter && news) {
     tellChapterAdminsLater(
-      { env, waitUntil: (promise) => ctx.waitUntil(promise), chapterOrigin },
-      { chapterId: chapter.id, memberId: user.id, change: news },
+      { env, waitUntil: (promise) => ctx.waitUntil(promise), chapterOrigin, accountUrl: accountUrl() },
+      { chapterId: chapter.id, memberId: userId, change: news },
     );
   }
   return { awaitingApproval, joinedChapter: news?.kind === "signed-up" };
@@ -118,6 +128,26 @@ export function joinSignedIn(
   member: boolean,
 ): Promise<Joined> {
   return makeMember(ctx, user, values, chapter, { confirmed: true, first: !member });
+}
+
+/**
+ * The chapter someone signed out asked to join by "I’m already a member", kept while they log in.
+ * A cookie rather than a word in the address they come back to, which anyone could write into a
+ * link: following one must not join whoever is signed in to a chapter. It outlasts the emailed
+ * link's 15 minutes.
+ */
+const JOINING_COOKIE = "__Host-joining_chapter";
+
+export function rememberJoining(cookies: Cookies, chapter: ChapterRow): void {
+  cookies.set(JOINING_COOKIE, chapter.slug, hostOnlyCookie({ path: "/", maxAgeSeconds: 30 * 60 }));
+}
+
+/** The slug remembered, if any, and forgets it: it is acted on once. */
+export function takeJoining(cookies: Cookies): string | null {
+  const slug = cookies.get(JOINING_COOKIE)?.value;
+  if (!slug) return null;
+  cookies.delete(JOINING_COOKIE, hostOnlyCookie({ path: "/" }));
+  return slug;
 }
 
 /**

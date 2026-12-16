@@ -53,8 +53,8 @@ export function safeReturnPath(raw: string | null | undefined): string {
 
 /**
  * The scheme to build cross-tenant URLs with: https, except on a local root
- * domain under `.localhost` (`sortitionusa.localhost`, the dev servers'), where
- * it is http. Either way, cookies can be unconditionally `Secure` and carry
+ * domain under `.localhost` (`sortitionusa.localhost`, the dev servers', and
+ * `sortitionusa-test.localhost`, the e2e suite's), where it is http. Either way, cookies can be unconditionally `Secure` and carry
  * `__Host-` / `__Secure-` prefixes (see auth/cookieOptions.ts): browsers count
  * `*.localhost` as a secure context and keep such cookies over http there —
  * Chrome and Firefox do; Safari doesn't, so local sign-in needs one of those.

@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
-import { personOf } from "../../lib/accounts";
+import { personOf } from "../../lib/peopleMedia";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import Dialog from "@sortitionusa/astro/components/Dialog.astro";
@@ -16,9 +16,10 @@ import Table from "@sortitionusa/astro/components/Table.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { can } from "@sortitionusa/accounts/rbac/authorize";
-import { memberLabel } from "@sortitionusa/accounts/accounts/profile";
+import { adminLabelFor } from "@sortitionusa/accounts/accounts/profile";
 import {
   listTeamPeople,
+  type TeamPerson,
   listTeamRoles,
   listTeams,
   MAX_TEAM_DESCRIPTION_LENGTH,
@@ -26,7 +27,6 @@ import {
   MAX_TEAM_ROLE_HOLDERS,
   MAX_TEAM_ROLE_NAME_LENGTH,
 } from "@sortitionusa/accounts/db/teams";
-import type { PersonColumns } from "@sortitionusa/accounts/db/types";
 
 export const prerender = false;
 
@@ -65,11 +65,11 @@ const forTeam = (action: string, teamId: string) => `${action}&open=${encodeURIC
 const [teams, roles, { holdings, volunteers }] = await Promise.all([
   listTeams(env.DB),
   listTeamRoles(env.DB),
-  listTeamPeople(env.DB),
+  listTeamPeople(env.DB, { viewer: "admin", withEmails }),
 ]);
 
 interface Member {
-  person: PersonColumns;
+  person: TeamPerson;
   userId: string;
   volunteer: boolean;
   /** The team's roles they hold or offered to take, each with whether it's assigned. */
@@ -78,7 +78,7 @@ interface Member {
 /** Everyone on a team or offering to be, leads and other roles first, then volunteers. */
 function membersOf(teamId: string): Member[] {
   const members = new Map<string, Member>();
-  const memberFor = (userId: string, person: PersonColumns) =>
+  const memberFor = (userId: string, person: TeamPerson) =>
     members.get(userId) ?? members.set(userId, { person, userId, volunteer: false, roles: [] }).get(userId)!;
   for (const holding of holdings.filter((h) => h.team_id === teamId)) {
     const role = roles.find((r) => r.id === holding.role_id)!;
@@ -94,7 +94,6 @@ function membersOf(teamId: string): Member[] {
   return [...members.values()].sort((a, b) => b.roles.length - a.roles.length);
 }
 const holdersOf = (roleId: string) => holdings.filter((h) => h.role_id === roleId && h.assigned_at).length;
-const label = (person: PersonColumns) => memberLabel(person, { withEmail: withEmails });
 const limitOf = (max: number | null) => (max === null ? "No limit" : String(max));
 ---
 
@@ -326,7 +325,7 @@ const limitOf = (max: number | null) => (max === null ? "No limit" : String(max)
                       {members.map((member) => (
                         <tr>
                           <td>
-                            <Person {...personOf(member.person)} label={label(member.person)} />
+                            <Person {...personOf(member.person)} label={adminLabelFor(member.person)} />
                           </td>
                           <td>
                             <ul class="member-roles">

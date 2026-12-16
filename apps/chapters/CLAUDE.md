@@ -81,10 +81,7 @@ reading a change set open in an action is an ESLint error. See
 `src/actions/_shared.ts`.** `defineChapterAction` and
 `defineChapterUpdateAction` take the capability as a required argument, so an
 unguarded action can't be written; importing `defineAction` elsewhere in
-`src/actions/` is an ESLint error. The one exception is `defineUserAction`,
-for editing your own account: it hands the handler the authenticated user,
-the only account it may write to — a handler there that takes a user id from
-its input has defeated the wrapper. All of them pin `accept: "form"`, because
+`src/actions/` is an ESLint error. Both pin `accept: "form"`, because
 the forms are plain `<form method="POST">`. Pages check with
 `requireCapability` in frontmatter.
 
@@ -197,7 +194,7 @@ Security fixes get an integration regression test, always. See
   save — old values under a "Saved." banner, and a manual retest passes because
   the second navigation refreshes everything. Answer success with
   `if (result && !result.error) return Astro.redirect("…?saved=1")`, or render
-  `result?.data?.…` in preference to the snapshot (`/account` does the latter).
+  `result?.data?.…` in preference to the snapshot.
   `tests/unit/stale-render.spec.ts` enumerates the action-handling pages and
   insists on one of the two; the per-page check belongs in
   `tests/e2e/form-saves.spec.ts`, which never navigates between saving and

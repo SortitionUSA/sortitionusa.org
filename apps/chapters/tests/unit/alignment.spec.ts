@@ -121,15 +121,12 @@ describe("cross-host URLs", () => {
     // form-action that blocks our own login POST. So the scheme follows the
     // configured root domain, which only the dev servers' puts under
     // `.localhost`.
-    for (const root of [
-      "sortitionusa.org",
-      "sortitionusa.dev",
-      "sortitionusa-previews.dev",
-      "sortitionusa.test",
-    ]) {
+    for (const root of ["sortitionusa.org", "sortitionusa.dev", "sortitionusa-previews.dev"]) {
       expect(crossHostScheme(root), root).toBe("https:");
     }
+    // The dev servers' root and the e2e suite's.
     expect(crossHostScheme("sortitionusa.localhost")).toBe("http:");
+    expect(crossHostScheme("sortitionusa-test.localhost")).toBe("http:");
     // A label merely spelled like it is not under it.
     expect(crossHostScheme("evil-localhost")).toBe("https:");
   });

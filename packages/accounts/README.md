@@ -9,7 +9,7 @@ caller passes in, and nothing reads a Worker's bindings itself.
 | Path               | What it is                                                                                                          |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
 | `src/auth/`        | Sessions, magic-link tokens, SSO handoffs and alignment, the account-switch prompt, cookie options                  |
-| `src/accounts/`    | A person's profile and photo, becoming a member (`join.ts`), revoking and blocking, admin notices                   |
+| `src/accounts/`    | A person's profile, photo and who sees them (`visibility.ts`), becoming a member, revoking, admin notices           |
 | `src/rbac/`        | Capabilities and the checks against them                                                                            |
 | `src/db/`          | The queries, by table                                                                                               |
 | `src/oidc/`        | What the wiki's sign-in needs: its client, ID tokens, back-channel logout                                           |

@@ -31,7 +31,7 @@ to the main website's `/join`.
 **The accounts host (`accounts.sortitionusa.org`)**
 
 - Signing in, by emailed magic link, for every chapter, the main website and
-  the wiki, and the `/account` page every host links to.
+  the wiki.
 - Handing someone signed in here to a chapter, or to the main website, with a
   single-use SSO handoff (no session cookie is ever shared across
   subdomains), and keeping them signed in, or out, on each in step.
@@ -120,7 +120,7 @@ for emergencies. There is deliberately no bare `npm run deploy`.
 src/
   middleware.ts        Runs on every request: tenant, session, roles, security headers
   pages/
-    *.astro            Chapter pages (/, members, settings, account, login, signup)
+    *.astro            Chapter pages (/, members, settings, login, signup)
     global/            Accounts host pages (middleware rewrites / → /global)
     api/               Auth, SSO handoff, OpenID Connect, .ics and feeds, dev/test hooks
     media/, photos/    Chapter media and account photos from R2

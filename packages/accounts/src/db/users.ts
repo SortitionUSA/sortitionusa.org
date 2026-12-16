@@ -2,6 +2,7 @@ import { newId } from "../ids";
 import type { UserRow } from "./types";
 import { emailBlockAddresses, emailBlockKey } from "../accounts/blocks";
 import type { PersonName } from "../accounts/profile";
+import type { Visibility } from "../accounts/visibility";
 import { standingBlockOn } from "./revocations";
 
 /**
@@ -68,9 +69,7 @@ export async function markUserLoggedIn(db: D1Database, userId: string): Promise<
 /**
  * The users behind a set of ids, as a lookup map.
  *
- * Batched into one statement because the call sites (co-chairs on the home
- * page) resolve two ids at once on a page that already runs a query per
- * section; the placeholder list is built from the id count, never from the
+ * Batched into one statement; the placeholder list is built from the id count, never from the
  * ids themselves, which stay bound parameters.
  */
 export async function getUsersByIds(db: D1Database, ids: string[]): Promise<Map<string, UserRow>> {
@@ -197,31 +196,48 @@ export async function nationalMembershipOf(
   return new Map(results.map((row) => [row.email, row.member === 1]));
 }
 
+/** Who may see each thing an account shows of itself (../accounts/visibility.ts). */
+export interface VisibilityChoices {
+  photo?: Visibility;
+  handle?: Visibility;
+  bio?: Visibility;
+}
+
 /**
- * Everything /account edits, in one write. Scoped to one user id from the
- * session, as below. `showOnAbout` and `bio` left out keep what is stored:
- * /join writes the names too, and has no say on either.
+ * Everything /account's profile form edits, in one write. Scoped to one user
+ * id from the session, as below. `visibility` and `bio` left out keep what is
+ * stored: /join writes the names too, and has no say on either.
  */
 export async function setUserProfile(
   db: D1Database,
   userId: string,
-  profile: PersonName & { displayName: string; showOnAbout?: boolean; bio?: string },
+  profile: PersonName & { displayName: string; bio?: string; visibility?: VisibilityChoices },
 ): Promise<void> {
-  const showOnAbout = profile.showOnAbout === undefined ? null : profile.showOnAbout ? 1 : 0;
+  const { photo, handle, bio } = profile.visibility ?? {};
   await db
     .prepare(
       `UPDATE users SET first_name = ?, last_name = ?, display_name = ?,
-              show_on_about = COALESCE(?, show_on_about), bio = COALESCE(?, bio)
+              bio = COALESCE(?, bio), photo_visibility = COALESCE(?, photo_visibility),
+              handle_visibility = COALESCE(?, handle_visibility), bio_visibility = COALESCE(?, bio_visibility)
        WHERE id = ?`,
     )
-    .bind(profile.firstName, profile.lastName, profile.displayName, showOnAbout, profile.bio ?? null, userId)
+    .bind(
+      profile.firstName,
+      profile.lastName,
+      profile.displayName,
+      profile.bio ?? null,
+      photo ?? null,
+      handle ?? null,
+      bio ?? null,
+      userId,
+    )
     .run();
 }
 
-/** Whether the user is named in their chapters' lists of members — the tests' way to set it; /account uses setUserProfile. */
-export async function setUserShowOnAbout(db: D1Database, userId: string, show: boolean): Promise<void> {
+/** Whether the user is on the leadership page (./leadership.ts), their own choice, from /account. */
+export async function setUserShowOnLeadership(db: D1Database, userId: string, show: boolean): Promise<void> {
   await db
-    .prepare("UPDATE users SET show_on_about = ? WHERE id = ?")
+    .prepare("UPDATE users SET show_on_leadership = ? WHERE id = ?")
     .bind(show ? 1 : 0, userId)
     .run();
 }

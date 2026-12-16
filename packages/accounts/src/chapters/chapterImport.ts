@@ -92,7 +92,9 @@ export async function applyChapterImport(
     else created.push(chapter.displayName);
 
     // A chapter just made has no chairs to read.
-    const seated = new Set(row ? (await listChapterChairs(db, target.id)).map((user) => user.id) : []);
+    const seated = new Set(
+      row ? (await listChapterChairs(db, target.id, "admin")).map((user) => user.id) : [],
+    );
     for (const chair of chapter.chairs) {
       const user = await findOrCreateUser(db, chair.email);
       if (chair.firstName || chair.lastName) await fillUserNames(db, user.id, chair);

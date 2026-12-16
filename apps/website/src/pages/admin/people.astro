@@ -27,6 +27,7 @@ import {
 } from "@sortitionusa/accounts/db/roles";
 import { listChapters } from "@sortitionusa/accounts/db/chapters";
 import { listTeamPeople, listTeamRoles, listTeams, teamRoleTag } from "@sortitionusa/accounts/db/teams";
+import { listTitles, listTitlesOf } from "@sortitionusa/accounts/db/titles";
 import { listStandingRevocations } from "@sortitionusa/accounts/db/revocations";
 import { planRevocation } from "@sortitionusa/accounts/accounts/revoke";
 import {
@@ -45,7 +46,7 @@ import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import RemovePersonIcon from "@sortitionusa/astro/icons/remove-person.svg";
 import AddIcon from "../../assets/icons/add.svg";
 import EditIcon from "../../assets/icons/edit.svg";
-import { personOf } from "../../lib/accounts";
+import { personOf } from "../../lib/peopleMedia";
 
 export const prerender = false;
 
@@ -70,7 +71,7 @@ const canEdit = {
     "chapter.cochairs.assign",
   ]),
   teams: can(locals.roles, "global.teams.roles.assign"),
-  roles: can(locals.roles, ["global.admins.grant", "global.admins.revoke"]),
+  roles: can(locals.roles, ["global.admins.grant", "global.admins.revoke", "global.titles.assign"]),
 };
 type Area = keyof typeof canEdit;
 
@@ -155,7 +156,7 @@ const unblocked = Astro.url.searchParams.get("unblocked") === "1";
 const editResults = {
   chapters: Astro.getActionResult(actions.globalAdmin.setMemberChapters),
   teams: Astro.getActionResult(actions.globalAdmin.setMemberTeams),
-  roles: Astro.getActionResult(actions.globalAdmin.setGlobalAdmin),
+  roles: Astro.getActionResult(actions.globalAdmin.setMemberRoles),
 };
 if (Object.values(editResults).some((r) => r && !r.error)) return Astro.redirect(here({ saved: "1" }));
 const saved = Astro.url.searchParams.get("saved") === "1";
@@ -171,7 +172,7 @@ const editError = editArea ? editResults[editArea]?.error : undefined;
 // same inbox under any +tag), every chapter role each loses, and any chapter
 // left without an admin.
 const revokeId = canRevoke ? Astro.url.searchParams.get("revoke") : null;
-const [listed, plan, blocks, counts, chapters, teams, teamRoles] = await Promise.all([
+const [listed, plan, blocks, counts, chapters, teams, teamRoles, titles] = await Promise.all([
   listNationalMembers(env.DB, { search, withEmails, withNames, role, chapterId, teamId }),
   revokeId ? planRevocation(env.DB, revokeId) : null,
   listStandingRevocations(env.DB, { withEmails }),
@@ -179,11 +180,13 @@ const [listed, plan, blocks, counts, chapters, teams, teamRoles] = await Promise
   listChapters(env.DB),
   listTeams(env.DB),
   listTeamRoles(env.DB),
+  editArea === "roles" ? listTitles(env.DB) : [],
 ]);
 const listedIds = listed.members.map((member) => member.user_id);
-const [held, onTeams] = await Promise.all([
+const [held, onTeams, heldTitles] = await Promise.all([
   listRolesOf(env.DB, listedIds),
-  listTeamPeople(env.DB, { userIds: listedIds }),
+  listTeamPeople(env.DB, { viewer: "admin", userIds: listedIds }),
+  listTitlesOf(env.DB, listedIds),
 ]);
 const roleById = new Map(teamRoles.map((teamRole) => [teamRole.id, teamRole]));
 
@@ -192,7 +195,7 @@ interface Tag {
   /** An offer to take a team role, not yet assigned. */
   offered?: boolean;
 }
-/** Each member's roles, as short tags: `nyc:chair`, `tech:lead`, `admin`. */
+/** Each member's roles, as short tags: `nyc:chair`, `tech:lead`, `admin`; a title is its name. */
 function tagsOf(userId: string): Record<Area, Tag[]> {
   return {
     chapters: held.positions
@@ -209,7 +212,10 @@ function tagsOf(userId: string): Record<Area, Tag[]> {
         .filter((volunteer) => volunteer.user_id === userId)
         .map((volunteer) => ({ text: teamRoleTag(volunteer.team_id, "volunteer") })),
     ],
-    roles: held.globalAdmins.has(userId) ? [{ text: "admin" }] : [],
+    roles: [
+      ...(held.globalAdmins.has(userId) ? [{ text: "admin" }] : []),
+      ...heldTitles.filter((title) => title.user_id === userId).map((title) => ({ text: title.name })),
+    ],
   };
 }
 const AREA_LABELS: Record<Area, string> = { chapters: "chapters", teams: "teams", roles: "roles" };
@@ -224,6 +230,9 @@ const editingHoldings = new Map(
 );
 const editingVolunteers = new Set(
   editing ? onTeams.volunteers.filter((v) => v.user_id === editing.user_id).map((v) => v.team_id) : [],
+);
+const editingTitles = new Set(
+  editing ? heldTitles.filter((title) => title.user_id === editing.user_id).map((title) => title.id) : [],
 );
 const editAction = (action: string) =>
   `${action}&${new URLSearchParams([...kept, ["edit", editId ?? ""], ["area", editArea ?? ""]])}`;
@@ -465,7 +474,7 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
     editing && editArea === "roles" && (
       <Dialog id="edit-roles" title={`${editingName}'s roles`} open closeHref={here()}>
         {editError && <FormError>{editError.message}</FormError>}
-        <form method="POST" action={editAction(actions.globalAdmin.setGlobalAdmin)} class="site-form">
+        <form method="POST" action={editAction(actions.globalAdmin.setMemberRoles)} class="site-form">
           <input type="hidden" name="userId" value={editing.user_id} />
           <label>
             <input
@@ -476,6 +485,15 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
             />
             Global admin: manages Sortition USA's chapters, teams, roles and members
           </label>
+          <fieldset class="titles">
+            <legend>Titles</legend>
+            {titles.map((title) => (
+              <label>
+                <input type="checkbox" name="title" value={title.id} checked={editingTitles.has(title.id)} />
+                {title.name}
+              </label>
+            ))}
+          </fieldset>
           <div class="actions end">
             <Button variant="secondary" commandfor="edit-roles" command="close">
               Cancel
@@ -769,6 +787,11 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);
+  }
+
+  .titles {
+    display: grid;
+    gap: var(--space-1);
   }
 
   /* A chapter left with no admin is the part of revoking most worth stopping for. */

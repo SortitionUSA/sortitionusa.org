@@ -11,6 +11,7 @@ import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astr
 import PreviousIcon from "../assets/icons/previous.svg";
 import NextIcon from "../assets/icons/next.svg";
 import { chaptersByState, levelDot, onMap, type Chapter } from "../lib/chapters";
+import { UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
 import { STATE_OUTLINES } from "../lib/statePaths";
 
 /**
@@ -107,10 +108,16 @@ const sections = [
                         {cochairs.length === 1 ? "Chair" : "Co-chairs"}
                       </Heading>
                       <ul class="chapter-cochairs">
-                        {cochairs.map(({ name, photo }) => (
+                        {cochairs.map(({ name, photo, silhouette }, index) => (
                           <li>
-                            <Portrait name={name} photo={photo} size="small" />
-                            {name}
+                            <Portrait
+                              name={name}
+                              photo={photo}
+                              silhouette={silhouette}
+                              index={name ? undefined : index}
+                              size="small"
+                            />
+                            {name ?? <span class="visually-hidden">{UNNAMED_MEMBER_LABEL}</span>}
                           </li>
                         ))}
                       </ul>

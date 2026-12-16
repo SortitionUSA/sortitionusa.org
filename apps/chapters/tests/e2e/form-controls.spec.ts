@@ -332,7 +332,6 @@ test.skip("a series on the last Sunday keeps landing on the last Sunday", async 
 test.skip("without JavaScript the plain select and date input still save", async ({ browser }) => {
   const noJs = await browser.newContext({
     baseURL: originFor("dc"),
-    ignoreHTTPSErrors: true,
     javaScriptEnabled: false,
   });
   const page = await noJs.newPage();

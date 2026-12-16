@@ -39,7 +39,7 @@ describe("a chapter's member list", () => {
       search: "",
       withEmails: true,
       withNames: false,
-      everyone: true,
+      viewer: "admin",
       page: 1,
     });
 
@@ -65,7 +65,7 @@ describe("a chapter's member list", () => {
         search: q,
         withEmails,
         withNames: false,
-        everyone: true,
+        viewer: "admin",
         page: 1,
       }).then((r) => r.members);
     expect(await search("roster-hidden", false)).toEqual([]);
@@ -85,7 +85,7 @@ describe("a chapter's member list", () => {
         search: q,
         withEmails: false,
         withNames,
-        everyone: true,
+        viewer: "admin",
         page: 1,
       }).then((r) => r.members);
     // Across the two names, as an admin would type them.
@@ -114,7 +114,7 @@ describe("a chapter's member list", () => {
         search: "",
         withEmails: false,
         withNames: false,
-        everyone: true,
+        viewer: "admin",
         page,
       });
     const first = await list(1);
@@ -280,7 +280,10 @@ describe("what a chapter grant did", () => {
 });
 
 describe("telling a chapter's admins of a change to its people", () => {
-  const chapterOrigin = (slug: string) => `https://${slug}.example`;
+  const links = {
+    chapterOrigin: (slug: string) => `https://${slug}.example`,
+    accountUrl: "https://website.example/account",
+  };
 
   /** A chapter with two admins and an editor, a global admin, and someone new; only their addresses carry `slug`. */
   async function chapterWithAdmins(slug: string) {
@@ -303,7 +306,7 @@ describe("telling a chapter's admins of a change to its people", () => {
 
   /** The notices sent to this test's people: other tests' global admins hear of every chapter too. */
   async function notices(slug: string, news: Parameters<typeof chapterNotices>[1]) {
-    return (await chapterNotices(env.DB, news, chapterOrigin)).filter((n) => n.to.startsWith(`${slug}-`));
+    return (await chapterNotices(env.DB, news, links)).filter((n) => n.to.startsWith(`${slug}-`));
   }
   const to = (sent: { to: string }[]) => sent.map((n) => n.to).sort();
 
@@ -324,6 +327,7 @@ describe("telling a chapter's admins of a change to its people", () => {
     );
     expect(toAdmin.text).toContain("https://notice-all.example/members");
     expect(toAdmin.text).toContain("because you're an admin of notice-all <Chapter>");
+    expect(toAdmin.text).toContain("on your account page: https://website.example/account");
     expect(sent.find((n) => n.to === global.email)!.text).toContain("because you're a global admin");
     // The chapter's name is operator input, and escaped in the HTML.
     expect(toAdmin.html).toContain("notice-all &lt;Chapter&gt;");

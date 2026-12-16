@@ -1,4 +1,4 @@
-import { isAllowedImageType } from "./imageType";
+import { isAllowedImageType } from "@sortitionusa/accounts/accounts/imageType";
 
 /**
  * The response for an uploaded image read back out of R2, for every route

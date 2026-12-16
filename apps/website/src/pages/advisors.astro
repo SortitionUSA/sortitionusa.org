@@ -13,6 +13,8 @@ const advisors = await getAdvisors(readLiveDatabase);
 
 <Base title="Advisors | Sortition USA">
   <div class="lotty-aside"><MathDot /></div>
-  <Heading level={1}>Advisors</Heading>
+  <Heading level={1}>Advisory Board</Heading>
+  <p>Sortition USA is extremely grateful for the counsel of its deep bench of wise advisors.</p>
+  <Heading level={2}>Advisors</Heading>
   {advisors.map((person, index) => <Person person={person} index={index} />)}
 </Base>

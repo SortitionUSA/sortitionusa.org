@@ -7,6 +7,7 @@ import { listLeadership } from "@sortitionusa/accounts/db/leadership";
 import { accountPhotoUrl } from "../lib/peopleMedia";
 import { paragraphsOf } from "../lib/paragraphs";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 
 // On request, so a title given or a bio saved shows at once.
 export const prerender = false;
@@ -23,5 +24,13 @@ const leaders = (await listLeadership(env.DB)).map((leader) => ({
 <Base title="Leadership | Sortition USA">
   <div class="lotty-aside"><CaptainDot /></div>
   <Heading level={1}>Leadership</Heading>
+  <p>
+    Sortition USA is led by its members. While we are fortunate to have many brilliant <Link href="/advisors"
+      >advisors</Link
+    > who are prominent leaders in their fields, the organization is governed by a lottery-selected board, and teams
+    and chapters are led by volunteering members.
+  </p>
+  <Heading level={2}>Staff, Team Leaders, Chapter Chairs, and Board Members</Heading>
+  <p>The following is a partial list comprised of leaders who have opted into a public listing.</p>
   {leaders.map((person, index) => <Person person={person} index={index} />)}
 </Base>

@@ -573,22 +573,6 @@
   .lotty-clear {
     clear: both;
   }
-  /* The first entry beside such a dot (Leadership, Advisors): its text runs on under the dot
-     once past it, so the entry is a block with its photo set in the space at its start, not a
-     row (which would stay narrow its whole height). 10rem is a large portrait's size. */
-  @media (width > 40rem) {
-    .lotty-aside ~ .profile:first-of-type {
-      display: block;
-      position: relative;
-      min-height: 10rem;
-      padding-inline-start: calc(10rem + var(--space-5));
-    }
-    .lotty-aside ~ .profile:first-of-type > .portrait {
-      position: absolute;
-      inset-block-start: 0;
-      inset-inline-start: 0;
-    }
-  }
 
   /* A Lotty Dot (src/assets/dots): a dot in a group's color (--lotty-color),
      drawn in the heading's ink, its props filled white. */

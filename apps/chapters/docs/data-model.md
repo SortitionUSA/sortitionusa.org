@@ -149,14 +149,14 @@ a chapter to chair, as well (`packages/accounts/src/db/leadership.ts`).
 `members` or `admins`, chosen on `/account`; a photo starts public, and a
 handle and bio for members. `viewerOf`
 (`packages/accounts/src/accounts/visibility.ts`)
-says which a reader is: an administrator if they may read the first and last
-names of the people in question (`chapter.names.view`, or
-`global.members.names.view`), a member if they hold any role, and otherwise a
-visitor. The queries listing people take the viewer and leave out what they may
+says which a reader is: an administrator if they are a global admin, or an
+admin or chair of the chapter whose people these are, a member if they hold any
+role, and otherwise a visitor. The queries listing people take the viewer and leave out what they may
 not see, so a page can't show it by mistake: the person is still listed, with a
 Lotty Dot for the photo and no name, and a search doesn't find them by it.
 
-`show_on_about` is read by nothing; these replaced it.
+`show_on_about` is read by nothing; these replaced it, and
+`packages/database/future-migrations/` holds the migration that drops it.
 
 `notify_chapter_changes` is whether an admin is emailed when a chapter they
 administer gains a member, a request or a role

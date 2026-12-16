@@ -23,6 +23,16 @@ it("apply in order to an empty database", () => {
   }
 });
 
+it("leave a schema each future migration applies to, unnumbered until it moves here", () => {
+  const future = new URL("../future-migrations/", import.meta.url);
+  for (const name of readdirSync(future)) {
+    assert.match(name, /^[a-z][a-z0-9_]*\.sql$/);
+    const db = new DatabaseSync(":memory:");
+    for (const file of files) db.exec(readFileSync(new URL(file, dir), "utf8"));
+    assert.doesNotThrow(() => db.exec(readFileSync(new URL(name, future), "utf8")), name);
+  }
+});
+
 it("allow at most one active state chapter per state, and any number of local ones", () => {
   const db = new DatabaseSync(":memory:");
   for (const name of files) db.exec(readFileSync(new URL(name, dir), "utf8"));

@@ -6,11 +6,12 @@ tables are documented by that project (chapters' in its
 [docs/data-model.md](../../apps/chapters/docs/data-model.md)), and its SQL
 stays in its own code, written in whatever language it is in.
 
-| File             | What it holds                                                                |
-| ---------------- | ---------------------------------------------------------------------------- |
-| `migrations/`    | Every table's schema, in order, each file saying why it exists               |
-| `wrangler.jsonc` | The D1 database behind each environment: local, preview, staging, production |
-| `package.json`   | Wrangler, which the database's deploy runs from here                         |
+| File                 | What it holds                                                                |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `migrations/`        | Every table's schema, in order, each file saying why it exists               |
+| `future-migrations/` | Migrations waiting for a later deploy ("Migrations", below)                  |
+| `wrangler.jsonc`     | The D1 database behind each environment: local, preview, staging, production |
+| `package.json`       | Wrangler, which the database's deploy runs from here                         |
 
 ## Using it from a project
 
@@ -126,6 +127,12 @@ changed, and the header comment in each file explains why.
   reads and writes. Change a schema in steps: add the new column or table,
   move each project onto it and deploy them, and only then, in a later
   migration, drop what nothing reads any more.
+- **Write that later migration with the change that needs it**, in
+  `future-migrations/`, which no environment applies. Its filename has no
+  number, since it can't know its place yet. Once every project is deployed to
+  every environment without what it drops, a pull request of its own moves it
+  into `migrations/`, numbered, and takes out what is left in the code, such as
+  the column's type.
 - **Write the reason in the file.** Existing migrations explain what they
   protect against; keep that up.
 - **A migration is a change to every project at once.** Run every reading

@@ -79,8 +79,8 @@ export type Capability =
   // Separate readings of the same roster, from least to most disclosing: who
   // is here, what they may do, and the address and the first and last name
   // they never chose to publish. Every member holds the first, which opens the
-  // members' page; an editor lacks the last two. Who may read the names also
-  // sees the photo, handle and bio someone shows only to administrators
+  // members' page; an editor lacks the last two. None of them decides who
+  // sees a photo, handle or bio kept to administrators: the reader's role does
   // (../accounts/visibility.ts).
   | "chapter.roster.view"
   | "chapter.roles.view"

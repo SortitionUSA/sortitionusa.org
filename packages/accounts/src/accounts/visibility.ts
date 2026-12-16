@@ -1,5 +1,5 @@
 import type { UserRoleRow, UserRow } from "../db/types";
-import { can } from "../rbac/authorize";
+import { isChapterAdminRole, isGlobalAdmin } from "../rbac/authorize";
 
 /**
  * Who may see each thing a member shows of themselves — their photo, their
@@ -18,13 +18,15 @@ export type Viewer = "visitor" | "member" | "admin";
 
 /**
  * The reader these roles make, of `chapterId`'s people, or with none of national members.
- * An admin is whoever may read the first and last names those people never published.
+ * An admin is told by role, not by a capability: one that came to be held more widely, such as
+ * reading members' names, would otherwise show its holders everything kept to admins.
  */
 export function viewerOf(roles: UserRoleRow[], chapterId?: string): Viewer {
-  const admin = chapterId
-    ? can(roles, "chapter.names.view", { chapterId })
-    : can(roles, "global.members.names.view");
-  if (admin) return "admin";
+  const administers =
+    isGlobalAdmin(roles) ||
+    (chapterId !== undefined &&
+      roles.some((grant) => grant.chapter_id === chapterId && isChapterAdminRole(grant.role)));
+  if (administers) return "admin";
   // Any role counts: whoever holds one is a national member (grantRole).
   return roles.length > 0 ? "member" : "visitor";
 }

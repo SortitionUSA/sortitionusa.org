@@ -82,9 +82,9 @@ reader; every member's), `chapter.roles.view` (what they may do),
 address they never chose to publish — separate from administering people for
 that reason; that one role holds both is a fact about the role) and
 `chapter.names.view` (the first and last name they gave, which the public never
-sees: their public name is `display_name`). Holding the last also makes its
-holder an administrator to the choices people make of who sees their photo,
-handle and bio ([data-model.md](data-model.md#who-sees-what-of-a-person)).
+sees: their public name is `display_name`). Who sees a photo, handle or bio
+someone keeps to administrators is decided by the reader's role, not by any of
+these ([data-model.md](data-model.md#who-sees-what-of-a-person)).
 
 A chapter's `/members` is gated on `chapter.roster.view` and lists everyone
 holding a role there, chairs first, then by role, newest first. It shows

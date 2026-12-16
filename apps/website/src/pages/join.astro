@@ -28,6 +28,7 @@ import WelcomeDots from "../assets/dots/welcome.svg";
 import GiftDot from "../assets/dots/gift.svg";
 import HandsDots from "../assets/dots/hands.svg";
 import Turnstile from "../components/Turnstile.astro";
+import WhyJoin from "../components/WhyJoin.astro";
 import { chapterOrigin, loginUrl } from "../lib/accounts";
 import { MEETING } from "../lib/calendar";
 import {
@@ -304,11 +305,17 @@ const title = shown ? titles[shown] : "Join";
           <Band>
             <Heading level={1}>{chapter.display_name} membership</Heading>
             <p class="chapter-membership">{membershipText(chapter)}</p>
+          </Band>
+        )}
+        {chapter && (
+          <Band>
+            <Heading level={2}>Sortition USA membership</Heading>
             <p>
               <strong>
                 {chapter.display_name} membership automatically includes membership in Sortition USA.
               </strong>
             </p>
+            <WhyJoin level={3} />
           </Band>
         )}
         <Band ground="surface">

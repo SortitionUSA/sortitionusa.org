@@ -235,6 +235,9 @@ const advantages = [
   }
 
   .band.home-hero {
+    /* The clouds fade out past the words, which on a phone is past the screen's edge: without
+       this the page scrolls sideways. */
+    overflow-x: clip;
     padding-block: calc(var(--wave-height) + var(--space-6)) calc(var(--wave-height) + var(--space-4));
   }
 

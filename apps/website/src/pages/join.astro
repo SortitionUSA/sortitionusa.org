@@ -12,6 +12,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { MAX_NAME_PART_LENGTH } from "@sortitionusa/accounts/accounts/profile";
 import { joinPath, joinableChapter, resumeJoinPath } from "@sortitionusa/accounts/accounts/join";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 import { finishJoin, getUnfinishedJoin } from "@sortitionusa/accounts/db/joinProgress";
 import { membershipText } from "@sortitionusa/accounts/chapters/membershipText";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
@@ -32,9 +33,12 @@ import { chapterOrigin, loginUrl } from "../lib/accounts";
 import { MEETING } from "../lib/calendar";
 import {
   MAX_EMAIL_LENGTH,
+  joinAndTell,
   joinSignedIn,
   joinSignedOut,
   readJoin,
+  rememberJoining,
+  takeJoining,
   type JoinField,
   type JoinValues,
 } from "../lib/join";
@@ -66,6 +70,25 @@ const here = (params: Record<string, string> = {}) => joinPath(chapter?.slug, pa
 const secrets = env as { TURNSTILE_SECRET_KEY?: string; ENABLE_TEST_HOOKS?: string };
 const checksPerson = !user && secrets.ENABLE_TEST_HOOKS !== "true";
 
+// A role in the chapter is news to it: a chapter that already looked, and found none, waits
+// for the next sign-in to look again, so it would show them signed out. Signed out, the link
+// that confirms the address is that sign-in. This site already knows, so it doesn't look again.
+function tellChapterSite() {
+  stampGlobalAuthEvent(Astro.cookies, Astro.request.headers.get("host") ?? "", env.ROOT_DOMAIN);
+  stampAlignment(Astro.cookies);
+}
+
+// A member joins by one press, and goes back to the chapter, unless it has yet to approve them:
+// its own page wouldn't say so.
+async function joinAndReturn(accountId: string, to: ChapterRow) {
+  const { awaitingApproval, joinedChapter } = await joinAndTell(locals.cfContext, accountId, to);
+  if (joinedChapter) tellChapterSite();
+  return Astro.redirect(
+    awaitingApproval ? joinPath(to.slug, { step: "next", pending: "1" }) : `${chapterOrigin(to.slug)}/`,
+    303,
+  );
+}
+
 let values: JoinValues = {
   firstName: user?.first_name ?? "",
   lastName: user?.last_name ?? "",
@@ -77,6 +100,9 @@ let values: JoinValues = {
 let errors: Partial<Record<JoinField, string>> = {};
 let problem: string | undefined;
 
+const remembered =
+  Astro.request.method === "GET" && user ? await joinableChapter(db, takeJoining(Astro.cookies)) : null;
+
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
 
@@ -85,6 +111,12 @@ if (Astro.request.method === "POST") {
     if (!form.has("skip")) await saveMemberSurvey(db, user.id, readSurvey(form));
     await finishJoin(db, user.id);
     return Astro.redirect(here({ step: "next", ...(pending && { pending: "1" }) }), 303);
+  }
+
+  if (form.get("form") === "member") {
+    if (member && chapter) return joinAndReturn(user.id, chapter);
+    if (chapter) rememberJoining(Astro.cookies, chapter);
+    return Astro.redirect(loginUrl(chapter ? here() : "/members"), 303);
   }
 
   ({ values, errors } = readJoin(form, user?.email ?? null));
@@ -98,19 +130,18 @@ if (Astro.request.method === "POST") {
     if (!user) {
       // Whatever the address, the same answer: the link it is mailed, if any, carries on from here.
       await joinSignedOut(ctx, values, chapter);
+      // Not a member after all, if they said so first: their link goes on to the welcome.
+      takeJoining(Astro.cookies);
       return Astro.redirect(here({ step: "confirm" }), 303);
     }
     const { awaitingApproval, joinedChapter } = await joinSignedIn(ctx, user, values, chapter, member);
-    // A role in the chapter is news to it: a chapter that already looked, and found none, waits
-    // for the next sign-in to look again, so it would show them signed out. Signed out, the link
-    // that confirms the address is that sign-in. This site already knows, so it doesn't look again.
-    if (joinedChapter) {
-      stampGlobalAuthEvent(Astro.cookies, Astro.request.headers.get("host") ?? "", env.ROOT_DOMAIN);
-      stampAlignment(Astro.cookies);
-    }
+    if (joinedChapter) tellChapterSite();
     return Astro.redirect(here({ step: "welcome", ...(awaitingApproval && { pending: "1" }) }), 303);
   }
   Astro.response.status = 400;
+} else if (member && remembered) {
+  // Back from logging in, by "I’m already a member".
+  return joinAndReturn(user.id, remembered);
 } else if (step === "welcome" || step === "next") {
   // Only a member, signed in by the link that confirmed their address, goes on past signing up.
   if (!member) return Astro.redirect(here());
@@ -318,6 +349,14 @@ const title = shown ? titles[shown] : "Join";
               <Heading level={chapter ? 2 : 1} id="sign-up">
                 Sign up
               </Heading>
+              {(!user || (member && chapter)) && (
+                <form method="post" action={here()}>
+                  <input type="hidden" name="form" value="member" />
+                  <Button type="submit" variant="secondary">
+                    I’m already a member
+                  </Button>
+                </form>
+              )}
               <p>It’s easy:</p>
             </div>
           </div>
@@ -447,11 +486,6 @@ const title = shown ? titles[shown] : "Join";
               <Button type="submit">Sign up</Button>
             </p>
           </form>
-          {!user && (
-            <p class="join-login">
-              Already a member? <Link href={loginUrl("/members")}>Log in</Link>
-            </p>
-          )}
         </Band>
       </Fragment>
     )
@@ -504,9 +538,5 @@ const title = shown ? titles[shown] : "Join";
   .join-welcome .lotty-dot {
     display: block;
     margin-inline: auto;
-  }
-
-  .join-login {
-    margin-block-start: var(--space-4);
   }
 </style>

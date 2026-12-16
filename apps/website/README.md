@@ -184,6 +184,14 @@ once the header's script learns someone is signed in (`data-show="signed-out"`).
      typed it may not own it, and is mailed a link to sign in and finish
      joining. A blocked address is sent nothing. All three are shown the same
      **Check your email** (`confirm`).
+   - **"I’m already a member"** skips the form. Signed out, it goes to log in,
+     then joins the chapter named, if any, and returns to the chapter's site; with
+     no chapter, to `/members`. The chapter is kept in a 30-minute cookie while
+     they log in, not read from the address they return to, so a link can't join
+     whoever follows it. A sign-in link opened in another browser has no
+     cookie: it comes back to this page, signed in, where the button joins at
+     once. A chapter that approves its members shows next steps instead, which
+     say it has yet to.
 2. **Welcome** offers an optional questionnaire, answered as the member signed
    in.
 3. **Next steps**: donating, a chapter if they're in none, an intro meeting, and

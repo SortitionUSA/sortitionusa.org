@@ -1,4 +1,5 @@
-import type { NavItem } from "../components/NavMenu.astro";
+import type { NavItem } from "../components/navItem.ts";
+import { STORE } from "./store.ts";
 
 /*
  * The main website's menu, from the "SUSA website" proposal: the website's header draws it,
@@ -36,6 +37,7 @@ export function websiteMenu({
     Join: "/join",
     Invite: "/invite",
     Donate: "/donate",
+    Shop: STORE,
     Home: "/members",
     Resources: "/members/resources",
     Governance: "/members/governance",

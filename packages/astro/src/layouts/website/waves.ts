@@ -1,9 +1,10 @@
 /**
  * The wave every page meets its header and footer on, as clip paths in a layer's own
  * proportions (`clipPathUnits="objectBoundingBox"`): `above` clips a layer to the side above
- * the wave, `below` to the side below. ./Page.astro draws them, and so does the sign-in
- * confirmation page, which is built as a string outside Astro (packages/accounts'
- * auth/accountSwitch.ts), so both meet their bands on the same curve.
+ * the wave, `below` to the side below. ./Page.astro draws them, and so do pages built as
+ * strings outside Astro: the sign-in confirmation page (packages/accounts'
+ * auth/accountSwitch.ts) and the bands on the Squarespace pages
+ * (../../organization/bands.ts), so all meet their bands on the same curve.
  */
 export const WAVE_PATHS = {
   above: "M0,0 H1 V0.24 C0.6667,1 0.3333,0.04 0,0.72 Z",

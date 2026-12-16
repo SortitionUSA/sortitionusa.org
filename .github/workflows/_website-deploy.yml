@@ -3,7 +3,7 @@
 #
 # Builds the site against the environment's database and deploys it. Callers
 # run _database-deploy.yml (or _database-bootstrap.yml) first, because the
-# build reads people from the migrated database, and carry the
+# build reads chapters from the migrated database, and carry the
 # `deploy-<environment>` concurrency group at workflow level.
 #
 # Callers: deploy-staging.yml, deploy-production.yml, reset-staging.yml, and

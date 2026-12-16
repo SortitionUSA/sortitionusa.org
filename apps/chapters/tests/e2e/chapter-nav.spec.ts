@@ -87,7 +87,7 @@ test("a trailing slash redirects to the one canonical URL", async ({ browser }) 
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  for (const path of ["/members", "/settings", "/account"]) {
+  for (const path of ["/members", "/settings"]) {
     const response = await page.goto(`${path}/`);
     expect(response!.status(), path).toBe(200);
     expect(new URL(page.url()).pathname, path).toBe(path);

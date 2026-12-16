@@ -57,8 +57,7 @@ export default tseslint.config(
   },
   {
     // Every action is a mutation, and every mutation needs a capability check.
-    // defineChapterAction takes the capability as a required argument, and
-    // defineUserAction the signed-in user, so an unguarded action can't be written; raw defineAction is
+    // defineChapterAction takes the capability as a required argument, so an unguarded action can't be written; raw defineAction is
     // the only way back to one, and it stays available solely to _shared.ts,
     // which is what builds the wrappers.
     files: ["src/actions/**/*.ts"],
@@ -71,8 +70,7 @@ export default tseslint.config(
             {
               name: "astro:actions",
               importNames: ["defineAction"],
-              message:
-                "Use defineChapterAction or defineUserAction from ./_shared — they make the capability check unskippable.",
+              message: "Use defineChapterAction from ./_shared — it makes the capability check unskippable.",
             },
           ],
         },

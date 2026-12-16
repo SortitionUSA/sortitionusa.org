@@ -108,7 +108,7 @@ describe("team roles", () => {
       true,
     );
 
-    const { holdings } = await listTeamPeople(env.DB, { userIds: [ann.id, ben.id] });
+    const { holdings } = await listTeamPeople(env.DB, { viewer: "admin", userIds: [ann.id, ben.id] });
     expect(holdings.map((h) => [h.user_id, Boolean(h.assigned_at)])).toEqual([
       [ann.id, true],
       [ben.id, false],
@@ -138,7 +138,7 @@ describe("team roles", () => {
     const lead = await roleNamed("chapters", "Lead");
     await setVolunteering(env.DB, outsider.id, "chapters", true);
     await offerTeamRole(env.DB, outsider.id, lead.id);
-    expect((await listTeamPeople(env.DB, { userIds: [outsider.id] })).holdings).toEqual([]);
+    expect((await listTeamPeople(env.DB, { viewer: "admin", userIds: [outsider.id] })).holdings).toEqual([]);
     expect(
       await assignTeamRole(env.DB, { userId: outsider.id, roleId: lead.id, assignedBy: outsider.id }),
     ).toBe(false);
@@ -154,7 +154,7 @@ describe("team roles", () => {
     expect(await offerTeamRole(env.DB, dee.id, lead.id)).toBe(true);
     expect(await offerTeamRole(env.DB, dee.id, scout.id)).toBe(false);
     await setVolunteering(env.DB, dee.id, "event-planning", false);
-    const { holdings, volunteers } = await listTeamPeople(env.DB, { userIds: [dee.id] });
+    const { holdings, volunteers } = await listTeamPeople(env.DB, { viewer: "admin", userIds: [dee.id] });
     expect([holdings, volunteers]).toEqual([[], []]);
   });
 

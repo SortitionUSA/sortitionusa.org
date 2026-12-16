@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { WEBSITE_ORIGIN, chapterContext, fetchAsTenant, loginAs } from "./helpers";
+import { WEBSITE_ORIGIN, chapterContext, fetchAsTenant, loginAs, openAccount } from "./helpers";
 
 /**
  * Every form page answers its own POST by rendering a page, and that render
@@ -14,7 +14,7 @@ import { WEBSITE_ORIGIN, chapterContext, fetchAsTenant, loginAs } from "./helper
  */
 
 // Eight bytes is a whole PNG as far as the upload path is concerned: the type
-// is detected by magic number alone (src/lib/r2/imageType.ts).
+// is detected by magic number alone (packages/accounts' accounts/imageType.ts).
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 test("Settings renders each section as it was just saved", async ({ browser }) => {
@@ -65,9 +65,14 @@ test("Your account renders the name it just saved", async ({ browser }) => {
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/account");
+  await openAccount(page);
   await page.fill("#displayName", "Dana Ruiz");
-  await page.click('button[type="submit"]:has-text("Save")');
+  await page
+    .locator("form", { has: page.locator("#displayName") })
+    .getByRole("button")
+    .last()
+    .click();
+  await expect(page.locator("p[role=status]")).toHaveText("Saved.");
 
   await expect(page.locator("#displayName")).toHaveValue("Dana Ruiz");
 
@@ -81,7 +86,7 @@ test("Your account renders the email setting it just saved, and offers it only t
   const page = await context.newPage();
   await loginAs(page, "admin@example.com");
 
-  await page.goto("/account");
+  await openAccount(page);
   const setting = page.getByRole("checkbox", { name: /Email me when someone joins/ });
   await expect(setting).toBeChecked();
   await setting.uncheck();
@@ -98,8 +103,7 @@ test("Your account renders the email setting it just saved, and offers it only t
   const memberContext = await chapterContext(browser, "nyc");
   const memberPage = await memberContext.newPage();
   await loginAs(memberPage, "member-nyc@example.com");
-  await memberPage.goto("/account");
-  await expect(memberPage.getByRole("heading", { name: "Your account" })).toBeVisible();
+  await openAccount(memberPage);
   await expect(memberPage.getByRole("checkbox", { name: /Email me when someone joins/ })).toHaveCount(0);
   await memberContext.close();
 });

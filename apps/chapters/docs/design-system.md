@@ -79,7 +79,7 @@ A chapter's three pages — its public one, `/members` and `/settings` — share
 header and footer a step lighter, so a chapter's site can be told from the
 organization's.
 
-Logging in, signing up and `/account` are `AccountLayout.astro`: one narrow
+Logging in and signing up are `AccountLayout.astro`: one narrow
 column under a header that says only whose site it is, above an empty footer.
 That is the chapter's, with its colors and favicon, when there is one in
 question, and otherwise Sortition USA's.

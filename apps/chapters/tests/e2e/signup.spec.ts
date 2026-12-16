@@ -1,6 +1,5 @@
 import { test, expect } from "@playwright/test";
 import {
-  GLOBAL_ORIGIN,
   SESSION_COOKIE,
   WEBSITE_ORIGIN,
   chapterContext,
@@ -8,6 +7,7 @@ import {
   followSignInLink,
   loginAs,
   loginFromHere,
+  openAccount,
   originFor,
   signupAs,
   submitSignup,
@@ -129,7 +129,7 @@ test("an address that already has an account changes nothing, and is mailed a li
   await expect(page).toHaveURL(/step=confirm/);
 
   const ownerPage = await owner.newPage();
-  await ownerPage.goto(`${GLOBAL_ORIGIN}/account`);
+  await openAccount(ownerPage);
   await expect(ownerPage.locator("#firstName")).toHaveValue("Sam");
   await expect(ownerPage.locator("#lastName")).toHaveValue("Signup");
 

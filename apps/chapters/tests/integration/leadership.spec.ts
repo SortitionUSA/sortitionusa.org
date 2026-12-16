@@ -1,0 +1,128 @@
+import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import { revokeMembership } from "@sortitionusa/accounts/accounts/revoke";
+import { leadershipOf, listLeadership } from "@sortitionusa/accounts/db/leadership";
+import {
+  assignTeamRole,
+  listTeamRoles,
+  offerTeamRole,
+  setVolunteering,
+} from "@sortitionusa/accounts/db/teams";
+import { listTitles, listTitlesOf, setTitlesStatements } from "@sortitionusa/accounts/db/titles";
+import { setUserPhotoKey, setUserProfile, setUserShowOnLeadership } from "@sortitionusa/accounts/db/users";
+import { seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
+
+/** A member with everything the leadership page needs but something to lead. */
+async function readyToLead(slug: string, name: string) {
+  const user = await seedUser(env.DB, `${slug}@example.com`);
+  await seedRole(env.DB, user.id, null, "member");
+  await setUserPhotoKey(env.DB, user.id, `users/${slug}.png`);
+  await setUserProfile(env.DB, user.id, {
+    firstName: "",
+    lastName: "",
+    displayName: name,
+    bio: `About ${name}.`,
+    visibility: { photo: "admins", handle: "admins", bio: "admins" },
+  });
+  await setUserShowOnLeadership(env.DB, user.id, true);
+  return user;
+}
+
+const setTitles = (userId: string, titleIds: string[]) =>
+  env.DB.batch(setTitlesStatements(env.DB, { userId, titleIds, assignedBy: userId }));
+const named = async () => (await listLeadership(env.DB)).map(({ name, leads }) => ({ name, leads }));
+
+describe("the leadership page", () => {
+  it("is who leads something, by title, then team, then chapter, with all each leads", async () => {
+    const [cora, tess, sid, ed, idle] = await Promise.all([
+      readyToLead("lead-cora", "Cora Chair"),
+      readyToLead("lead-tess", "Tess Team"),
+      readyToLead("lead-sid", "Sid Secretary"),
+      readyToLead("lead-ed", "Ed Director"),
+      readyToLead("lead-idle", "Ida Idle"),
+    ]);
+    const chapter = await seedChapter(env.DB, { slug: "lead-chapter", displayName: "Lead Chapter" });
+    await seedChairs(env.DB, chapter.id, [cora.id, sid.id]);
+    const lead = (await listTeamRoles(env.DB)).find((role) => role.team_id === "tech" && role.is_lead)!;
+    await assignTeamRole(env.DB, { userId: tess.id, roleId: lead.id, assignedBy: tess.id });
+    await setTitles(sid.id, ["secretary"]);
+    await setTitles(ed.id, ["board-member", "executive-director"]);
+
+    expect(await named()).toEqual([
+      { name: "Ed Director", leads: ["Executive Director", "Board Member"] },
+      { name: "Sid Secretary", leads: ["Secretary", "Lead Chapter Chair"] },
+      { name: "Tess Team", leads: ["Tech Team Lead"] },
+      { name: "Cora Chair", leads: ["Lead Chapter Chair"] },
+    ]);
+    expect(await leadershipOf(env.DB, idle.id)).toEqual([]);
+
+    // Who chairs a members-only chapter is for its members.
+    await env.DB.prepare("UPDATE chapters SET visibility = 'members_only' WHERE id = ?")
+      .bind(chapter.id)
+      .run();
+    expect(await leadershipOf(env.DB, cora.id)).toEqual([]);
+    expect((await named()).find(({ name }) => name === "Sid Secretary")!.leads).toEqual(["Secretary"]);
+
+    // A chapter closed since is led by nobody.
+    await env.DB.prepare("UPDATE chapters SET visibility = 'public' WHERE id = ?").bind(chapter.id).run();
+    await env.DB.prepare("UPDATE chapters SET status = 'removed' WHERE id = ?").bind(chapter.id).run();
+    expect((await named()).map(({ name }) => name)).toEqual(["Ed Director", "Sid Secretary", "Tess Team"]);
+  });
+
+  it("shows nobody who hasn't chosen to be there, or lacks a photo, a handle or a bio", async () => {
+    const user = await readyToLead("lead-partial", "Pat Partial");
+    await setTitles(user.id, ["treasurer"]);
+    const shown = async () => (await named()).some(({ leads }) => leads.includes("Treasurer"));
+    const profile = { firstName: "", lastName: "", displayName: "Pat Partial", bio: "About Pat." };
+    expect(await shown()).toBe(true);
+
+    await setUserShowOnLeadership(env.DB, user.id, false);
+    expect(await shown()).toBe(false);
+    await setUserShowOnLeadership(env.DB, user.id, true);
+
+    await setUserProfile(env.DB, user.id, { ...profile, bio: "" });
+    expect(await shown()).toBe(false);
+    await setUserProfile(env.DB, user.id, { ...profile, displayName: "" });
+    expect(await shown()).toBe(false);
+    await setUserProfile(env.DB, user.id, profile);
+    expect(await shown()).toBe(true);
+    await setUserPhotoKey(env.DB, user.id, null);
+    expect(await shown()).toBe(false);
+  });
+
+  it("doesn't take an offer to lead a team for leading it", async () => {
+    const user = await readyToLead("lead-offer", "Olive Offer");
+    const lead = (await listTeamRoles(env.DB)).find(
+      (role) => role.team_id === "fundraising" && role.is_lead,
+    )!;
+    await setVolunteering(env.DB, user.id, "fundraising", true);
+    expect(await offerTeamRole(env.DB, user.id, lead.id)).toBe(true);
+    expect(await leadershipOf(env.DB, user.id)).toEqual([]);
+  });
+});
+
+describe("titles", () => {
+  it("are set as a whole, to ones that exist, and only for a member", async () => {
+    expect((await listTitles(env.DB)).map((title) => title.name)).toEqual([
+      "Executive Director",
+      "Secretary",
+      "Treasurer",
+      "Board Chair",
+      "Board Member",
+    ]);
+    const member = await readyToLead("title-member", "Mel Member");
+    const outsider = await seedUser(env.DB, "title-outsider@example.com");
+    const held = async (userId: string) => (await listTitlesOf(env.DB, [userId])).map((title) => title.id);
+
+    await setTitles(member.id, ["board-chair", "treasurer", "made-up"]);
+    expect(await held(member.id)).toEqual(["treasurer", "board-chair"]);
+    await setTitles(member.id, ["board-chair"]);
+    expect(await held(member.id)).toEqual(["board-chair"]);
+    await setTitles(outsider.id, ["board-chair"]);
+    expect(await held(outsider.id)).toEqual([]);
+
+    // They go with the membership.
+    await revokeMembership(env.DB, member.id, outsider.id);
+    expect(await held(member.id)).toEqual([]);
+  });
+});

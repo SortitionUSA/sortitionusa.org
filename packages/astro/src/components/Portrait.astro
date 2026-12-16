@@ -4,7 +4,7 @@ import { dotColor, dotIndexOf, initialsOf, portraitSrc, type PortraitSize } from
 /**
  * A person's picture on a dot like the ones in the logo: their photo, or else
  * whatever is passed in (an icon, say), or else their name's initials, or
- * else a plain figure for someone with no name to show.
+ * else a Lotty Dot's white silhouette for someone with no name to show.
  *
  * It sits beside the name, never instead of it, so it is hidden from
  * assistive technology: reading "D R, Dana Ruiz" says nothing the name
@@ -23,9 +23,9 @@ import { dotColor, dotIndexOf, initialsOf, portraitSrc, type PortraitSize } from
  * scaled to the text it sits in. The photo is fetched cropped square to its
  * size (portraitSrc).
  *
- * `silhouette` is for someone's own picture of themselves, their account's: with no photo it
- * draws a Lotty Dot's white silhouette rather than their initials, which are for telling
- * people apart in a list.
+ * `silhouette` draws the Lotty Dot in place of the initials too: for someone's own picture of
+ * themselves, their account's, since initials are for telling people apart in a list; and for a
+ * photo the reader may not see.
  */
 interface Props {
   name?: string | null;
@@ -61,7 +61,7 @@ const src = photo ? portraitSrc(photo, size, crop) : null;
       />
     ) : hasSlot ? (
       <slot />
-    ) : silhouette ? (
+    ) : silhouette || !initials ? (
       <svg class="silhouette" viewBox="0 0 24 24" focusable="false">
         <path
           class="limbs"
@@ -75,13 +75,8 @@ const src = photo ? portraitSrc(photo, size, crop) : null;
         <circle class="eye" cx="10.4" cy="9.4" r="0.85" />
         <circle class="eye" cx="13.6" cy="9.4" r="0.85" />
       </svg>
-    ) : initials ? (
-      <span class="initials" data-initials={initials} />
     ) : (
-      <svg viewBox="0 0 24 24" focusable="false">
-        <circle cx="12" cy="9" r="4" />
-        <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" />
-      </svg>
+      <span class="initials" data-initials={initials} />
     )
   }
 </span>
@@ -126,15 +121,15 @@ const src = photo ? portraitSrc(photo, size, crop) : null;
     object-position: center 20%;
   }
 
-  /* The figure, or an icon passed in. */
+  /* An icon passed in. */
   .portrait > :global(svg) {
     width: 58%;
     height: 58%;
     fill: currentColor;
   }
 
-  /* A Lotty Dot in white on the dot, its eyes the dot's color showing through. Larger than the
-     figure, since its arms and feet reach to the edge of the box the dot sits in. */
+  /* A Lotty Dot in white on the dot, its eyes the dot's color showing through. Larger than an
+     icon, since its arms and feet reach to the edge of the box the dot sits in. */
   .portrait > .silhouette {
     width: 86%;
     height: 86%;

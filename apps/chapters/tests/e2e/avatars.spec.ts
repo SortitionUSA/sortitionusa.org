@@ -2,10 +2,10 @@ import { randomBytes } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
 import { PHOTO_EDGE } from "@sortitionusa/astro/components/portrait";
-import { chapterContext, fetchAsTenant, originFor, signupAs } from "./helpers";
+import { chapterContext, fetchAsTenant, openAccount, originFor, signupAs } from "./helpers";
 
 // Eight bytes is a whole PNG as far as the upload path is concerned: the type
-// is detected by magic number alone (src/lib/r2/imageType.ts).
+// is detected by magic number alone (packages/accounts' accounts/imageType.ts).
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** A portrait loads its photo through /cdn-cgi/image/<options>/ (portraitSrc): the photo as stored, from that. */
@@ -30,17 +30,15 @@ test("a photo uploaded on /account is your avatar in the header, and a silhouett
   const headerAvatar = page.locator(".site-header .account-menu summary .portrait");
   await expect(headerAvatar.locator(".silhouette")).toHaveCount(1);
 
-  await page.goto("/account");
+  await openAccount(page);
   const accountAvatar = page.locator(".photo-card .portrait");
   await expect(accountAvatar.locator(".silhouette")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Remove photo" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Remove image" })).toHaveCount(0);
 
   await page.setInputFiles("#photo", { name: "me.html", mimeType: "text/html", buffer: PNG_SIGNATURE });
   await page.getByRole("button", { name: "Upload" }).click();
   await expect(page.locator("p[role=status]")).toContainText("Saved.");
 
-  // The render answering the upload shows it, rather than the session's
-  // snapshot from before the save.
   const photo = accountAvatar.locator("img");
   await expect(photo).toHaveAttribute("src", /\/photos\/users\/[0-9a-f-]+\.png$/);
   const src = storedPhoto(await photo.getAttribute("src"));
@@ -52,8 +50,8 @@ test("a photo uploaded on /account is your avatar in the header, and a silhouett
   await page.goto("/");
   expect(storedPhoto(await headerAvatar.locator("img").getAttribute("src"))).toBe(src);
 
-  await page.goto("/account");
-  await page.getByRole("button", { name: "Remove photo" }).click();
+  await openAccount(page);
+  await page.getByRole("button", { name: "Remove image" }).click();
   await expect(page.locator("p[role=status]")).toContainText("Saved.");
   await expect(accountAvatar.locator(".silhouette")).toHaveCount(1);
   // A removed upload is deleted, not merely unlinked.
@@ -96,7 +94,7 @@ test("a large photo is shrunk in the browser before it's sent, and refused witho
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await signupAs(page, "avatar-shrink@example.com", "/signup");
-  await page.goto("/account");
+  await openAccount(page);
   await page.setInputFiles("#photo", { name: "camera.png", mimeType: "image/png", buffer: big });
   const upload = page.getByRole("button", { name: "Upload" });
   await expect(upload).toBeEnabled();
@@ -135,7 +133,7 @@ test("a large photo is shrunk in the browser before it's sent, and refused witho
   });
   const plain = await noScript.newPage();
   await signupAs(plain, "avatar-noscript@example.com", "/signup");
-  await plain.goto("/account");
+  await openAccount(plain);
   await plain.setInputFiles("#photo", { name: "camera.png", mimeType: "image/png", buffer: heavy });
   await plain.getByRole("button", { name: "Upload" }).click();
   await expect(plain.locator("p[role=alert]")).toContainText("Image must be 512 KB or smaller.");

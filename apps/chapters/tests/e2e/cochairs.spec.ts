@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chapterContext, loginAs, signupAs } from "./helpers";
+import { chapterContext, chooseInCombobox, loginAs, openAccount, signupAs } from "./helpers";
 
 test("a chair is chosen among the chapter's people, and named on its public page", async ({ browser }) => {
   // signupAs names every account it makes "Sam Signup".
@@ -46,50 +46,49 @@ test("a chapter not taking members offers no way to join, and says so", async ({
   await context.close();
 });
 
-test("a member sees the others by name and never by address, unless they opt out", async ({ browser }) => {
+test("a member is shown to others as they choose: to everyone, to members, or to administrators", async ({
+  browser,
+}) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await signupAs(page, "roster-check@example.com");
-  await page.goto("/account");
-  await page.fill("#displayName", "Roster Check");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const choose = async (handle: string) => {
+    await openAccount(page);
+    await page.fill("#displayName", "Roster Check");
+    await chooseInCombobox(page, "handleVisibility", handle);
+    await page.getByRole("button", { name: "Save", exact: true }).first().click();
+    await expect(page.locator("p[role=status]")).toHaveText("Saved.");
+  };
+  await choose("only to members");
 
+  const visitorContext = await chapterContext(browser, "dc");
+  const visitor = await visitorContext.newPage();
+  // The list is its members' alone: a visitor is sent to log in.
+  await visitor.goto("/members");
+  await expect(visitor).toHaveURL(/\/login/);
   const readerContext = await chapterContext(browser, "dc");
   const reader = await readerContext.newPage();
-  // The list is its members' alone: a visitor is sent to log in.
-  await reader.goto("/members");
-  await expect(reader).toHaveURL(/\/login/);
   await signupAs(reader, "roster-reader@example.com");
 
-  const row = reader.locator("tbody tr", { hasText: "Roster Check" });
-  await reader.goto("/members?q=Roster");
-  await expect(row).toHaveCount(1);
-  // Nor any control over the others' roles.
+  /** Whether the chapter's own page names them to a visitor, and its list to another member. */
+  const named = async () => {
+    await visitor.goto("/");
+    await reader.goto("/members?q=Roster");
+    return [
+      (await visitor.locator(".chapter-people").textContent())!.includes("Roster Check"),
+      (await reader.locator("tbody tr", { hasText: "Roster Check" }).count()) === 1,
+    ];
+  };
+  expect(await named()).toEqual([false, true]);
+  // Nor any control over the others' roles, nor their addresses.
   await expect(reader.locator("tbody select, #email")).toHaveCount(0);
-  await reader.goto("/members");
   await expect(reader.locator("table")).not.toContainText("@");
-  await expect(reader.locator("main")).not.toContainText("Not listed:");
 
-  // Shown until they say otherwise, on /account — and then counted, not shown.
-  await page.goto("/account");
-  const listed = page.getByLabel("Show me in my chapter's list of members");
-  await expect(listed).toBeChecked();
-  await listed.uncheck();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator("p[role=status]")).toContainText("Saved.");
-  // The render answering the save shows it, not the session's snapshot from before.
-  await expect(listed).not.toBeChecked();
+  await choose("publicly");
+  expect(await named()).toEqual([true, true]);
 
-  await reader.goto("/members");
-  await expect(reader.locator("main")).toContainText("Not listed: 1 member.");
-  await reader.goto("/members?q=Roster");
-  await expect(row).toHaveCount(0);
+  await choose("only to administrators");
+  expect(await named()).toEqual([false, false]);
 
-  // And back, leaving DC as it was for every test after this one.
-  await listed.check();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(listed).toBeChecked();
-
-  await readerContext.close();
-  await context.close();
+  for (const each of [visitorContext, readerContext, context]) await each.close();
 });

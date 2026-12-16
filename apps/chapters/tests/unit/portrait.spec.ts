@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CROP, PHOTO_EDGE, gravityOf, portraitSrc } from "@sortitionusa/astro/components/portrait";
+import {
+  DEFAULT_CROP,
+  PHOTO_EDGE,
+  gravityOf,
+  portraitSrc,
+  stackOf,
+} from "@sortitionusa/astro/components/portrait";
 
 describe("gravityOf", () => {
   it.each([
@@ -45,5 +51,26 @@ describe("portraitSrc", () => {
       "utf8",
     );
     expect(portrait).toContain(`object-position: ${DEFAULT_CROP};`);
+  });
+});
+
+describe("stackOf", () => {
+  const dot = { name: null, photo: null };
+  const hidden = { name: "Hana Hidden", photo: null, silhouette: true };
+  const initials = { name: "Ina Initials", photo: null };
+  const photo = { name: "Pat Photo", photo: "/photos/users/pat.jpg" };
+  const unnamedPhoto = { name: null, photo: "/photos/users/someone.jpg" };
+
+  it("puts photos first, then initials, then Lotty Dots, each in the order given", () => {
+    expect(stackOf([dot, hidden, initials, unnamedPhoto, photo])).toEqual({
+      drawn: [unnamedPhoto, photo, initials, dot, hidden],
+      more: 0,
+    });
+  });
+
+  it("draws ten and counts the rest", () => {
+    expect(stackOf(Array(10).fill(dot)).more).toBe(0);
+    const { drawn, more } = stackOf([...Array(11).fill(dot), photo]);
+    expect([drawn.length, drawn[0], more]).toEqual([10, photo, 2]);
   });
 });

@@ -59,21 +59,37 @@ for (const path of PAGES) {
 
 // Built from the database rather than from files in this project, so an empty
 // query renders a page that passes everything above.
-for (const path of ["/leadership", "/advisors"]) {
-  test(`${path} lists people`, async ({ page }) => {
-    await page.goto(path);
-    await expect(page.locator(".profile").first()).toBeVisible();
-  });
-}
+test("/advisors lists people", async ({ page }) => {
+  await page.goto("/advisors");
+  await expect(page.locator(".profile").first()).toBeVisible();
+});
 
-/** A statement run against the local database the suite's site reads. */
+/** SQL run against the local database the suite's site reads. */
 const sql = (command: string) =>
   promisify(execFile)("node_modules/.bin/wrangler", [
     ...["d1", "execute", "DB", "--local", "--persist-to", LOCAL_STATE],
     ...["--config", "../../packages/database/wrangler.jsonc", "--command", command],
   ]);
 
-// The one page read from the database on request rather than at build time, so a chapter saved
+test("/leadership shows an account that chose to be there, with its title", async ({ page }) => {
+  const remove = "DELETE FROM users WHERE id = 'pages-leader'";
+  await sql(
+    `${remove}; INSERT INTO users (id, email, display_name, bio, photo_key, show_on_leadership)
+     VALUES ('pages-leader', 'pages-leader@example.org', 'Lee Leader', 'About Lee.', 'users/lee.png', 1);
+     INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES ('pages-leader', 'pages-leader', NULL, 'member');
+     INSERT INTO user_titles (user_id, title_id) VALUES ('pages-leader', 'board-chair')`,
+  );
+  try {
+    await page.goto("/leadership");
+    const profile = page.locator(".profile", { hasText: "Lee Leader" });
+    await expect(profile).toContainText("Board Chair");
+    await expect(profile).toContainText("About Lee.");
+  } finally {
+    await sql(remove);
+  }
+});
+
+// Read from the database on request rather than at build time, so a chapter saved
 // after the build shows without a deploy: what lets an import on the chapter sites reach the map.
 test("/chapters shows a chapter saved after the build", async ({ page }) => {
   await sql("DELETE FROM chapters WHERE id = 'e2e-live'");
@@ -121,6 +137,7 @@ for (const path of [
   "/admin/roles",
   "/admin/teams",
   "/admin/donations",
+  "/account",
   "/members/volunteer",
 ]) {
   test(`${path} sends someone signed out to sign in`, async ({ request }) => {

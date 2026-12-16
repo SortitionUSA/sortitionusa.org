@@ -1,0 +1,261 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import Base from "../layouts/Base.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Combobox from "@sortitionusa/astro/components/Combobox.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import Portrait from "@sortitionusa/astro/components/Portrait.astro";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "@sortitionusa/accounts/accounts/imageType";
+import { MAX_USER_PHOTO_BYTES, USER_PHOTO_EDGE } from "@sortitionusa/accounts/accounts/photos";
+import {
+  MAX_BIO_LENGTH,
+  MAX_DISPLAY_NAME_LENGTH,
+  MAX_NAME_PART_LENGTH,
+} from "@sortitionusa/accounts/accounts/profile";
+import type { Visibility } from "@sortitionusa/accounts/accounts/visibility";
+import { leadershipOf, missingForLeadership } from "@sortitionusa/accounts/db/leadership";
+import { isChapterAdminRole } from "@sortitionusa/accounts/rbac/authorize";
+import { refuseUnless } from "../lib/signedIn";
+import { personOf } from "../lib/peopleMedia";
+
+export const prerender = false;
+
+// Open to anyone signed in, whatever roles they hold: it edits only their own account, as its
+// actions do (defineUserAction).
+const refused = refuseUnless(Astro, () => true);
+if (refused) return refused;
+const user = Astro.locals.user!;
+
+const results = [
+  Astro.getActionResult(actions.account.updateProfile),
+  Astro.getActionResult(actions.account.updatePhoto),
+  Astro.getActionResult(actions.account.removePhoto),
+  Astro.getActionResult(actions.account.updateLeadership),
+  Astro.getActionResult(actions.account.updateNotifications),
+];
+// `user` was read before the action ran, so a save is answered by the page read afresh.
+if (results.some((result) => result && !result.error)) return Astro.redirect("/account?saved=1", 303);
+const error = results.find((result) => result?.error)?.error;
+// Astro refuses a body over its limit before the action reads it, in its own words.
+const errorMessage =
+  error?.code === "CONTENT_TOO_LARGE" ? tooLargeMessage(MAX_USER_PHOTO_BYTES) : error?.message;
+const saved = !error && Astro.url.searchParams.has("saved");
+
+const person = personOf(user);
+const SHOWN_TO: { value: Visibility; label: string }[] = [
+  { value: "public", label: "publicly" },
+  { value: "members", label: "only to members" },
+  { value: "admins", label: "only to administrators" },
+];
+const choices = [
+  { of: "image", name: "photoVisibility", value: user.photo_visibility },
+  { of: "handle", name: "handleVisibility", value: user.handle_visibility },
+  { of: "bio", name: "bioVisibility", value: user.bio_visibility },
+];
+
+// The leadership page is offered to whoever has a place on it, and to anyone who said yes while
+// they had one, who may still say no.
+const leads = await leadershipOf(env.DB, user.id);
+const missing = missingForLeadership(user).map((part) => (part === "photo" ? "image" : part));
+// Offered to whoever is told of chapter changes: a chapter's admin or a global admin.
+const isAdmin = Astro.locals.roles.some((role) => isChapterAdminRole(role.role));
+---
+
+<Base title="Your account | Sortition USA">
+  <div class="account">
+    <Heading level={1}>Your account</Heading>
+    <p>Signed in as <strong>{user.email}</strong>.</p>
+
+    {errorMessage && <FormError>{errorMessage}</FormError>}
+    {saved && <p role="status">Saved.</p>}
+
+    <Card class="photo-card">
+      <Heading level={2}>Image</Heading>
+      <div class="photo">
+        <Portrait {...person} silhouette />
+        <div class="photo-forms">
+          <form method="POST" action={actions.account.updatePhoto} enctype="multipart/form-data">
+            <Field label={person.photo ? "Replace your image" : "Add an image"} for="photo">
+              <input
+                id="photo"
+                name="photo"
+                type="file"
+                accept={ALLOWED_IMAGE_TYPES.join(",")}
+                data-photo-edge={USER_PHOTO_EDGE}
+                data-max-bytes={MAX_USER_PHOTO_BYTES}
+                required
+              />
+              <Fragment slot="hint">PNG, JPEG, WebP, or GIF. Anyone with its link can open it.</Fragment>
+            </Field>
+            <Button type="submit">Upload</Button>
+          </form>
+          {
+            person.photo && (
+              <form method="POST" action={actions.account.removePhoto}>
+                <Button type="submit" variant="secondary">
+                  Remove image
+                </Button>
+              </form>
+            )
+          }
+        </div>
+      </div>
+    </Card>
+
+    <Card>
+      <Heading level={2}>Profile</Heading>
+      <form method="POST" action={actions.account.updateProfile} class="profile-form">
+        <FieldRow>
+          <Field label="First name" for="firstName">
+            <TextInput
+              id="firstName"
+              name="firstName"
+              value={user.first_name}
+              maxlength={MAX_NAME_PART_LENGTH}
+              autocomplete="given-name"
+            />
+          </Field>
+          <Field label="Last name" for="lastName">
+            <TextInput
+              id="lastName"
+              name="lastName"
+              value={user.last_name}
+              maxlength={MAX_NAME_PART_LENGTH}
+              autocomplete="family-name"
+            />
+          </Field>
+        </FieldRow>
+        <p class="hint">Only administrators see your first and last name.</p>
+        <Field label="Handle" for="displayName">
+          <TextInput
+            id="displayName"
+            name="displayName"
+            value={user.display_name}
+            maxlength={MAX_DISPLAY_NAME_LENGTH}
+            placeholder={user.person_name ?? "Dana Ruiz"}
+          />
+          <Fragment slot="hint">
+            The name you go by here, and your username on the wiki, which keeps the one it was first given.
+          </Fragment>
+        </Field>
+        <Field label="Bio" for="bio">
+          <TextArea id="bio" name="bio" value={user.bio} rows={5} maxlength={MAX_BIO_LENGTH} />
+        </Field>
+        <FieldRow>
+          {
+            choices.map(({ of, name, value }) => (
+              <Field label={`Show my ${of}`} for={name}>
+                <Combobox id={name} name={name} value={value} options={SHOWN_TO} />
+              </Field>
+            ))
+          }
+        </FieldRow>
+        <Button type="submit">Save</Button>
+      </form>
+    </Card>
+
+    {
+      (leads.length > 0 || user.show_on_leadership === 1) && (
+        <Card>
+          <Heading level={2}>Leadership page</Heading>
+          {leads.length > 0 && <p>{leads.join(", ")}</p>}
+          <form method="POST" action={actions.account.updateLeadership} class="stack">
+            <label>
+              <input
+                type="checkbox"
+                name="showOnLeadership"
+                value="true"
+                checked={user.show_on_leadership === 1}
+              />
+              Show me on the <Link href="/leadership">leadership page</Link>, with my image, handle and bio,
+              to everyone
+            </label>
+            {missing.length > 0 && <p class="hint">Still needed to appear there: {missing.join(", ")}.</p>}
+            <Button type="submit">Save</Button>
+          </form>
+        </Card>
+      )
+    }
+
+    {
+      isAdmin && (
+        <Card>
+          <Heading level={2}>Email notifications</Heading>
+          <form method="POST" action={actions.account.updateNotifications} class="stack">
+            <label>
+              <input
+                type="checkbox"
+                name="notifyChapterChanges"
+                value="true"
+                checked={user.notify_chapter_changes === 1}
+              />
+              Email me when someone joins, asks to join, or is given a role in a chapter I administer
+            </label>
+            <Button type="submit">Save</Button>
+          </form>
+        </Card>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  import { shrinkPhotoOnChoose } from "@sortitionusa/astro/components/photoResize.client";
+
+  shrinkPhotoOnChoose("photo");
+</script>
+
+<style>
+  .account {
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--width-narrow);
+    margin-inline: auto;
+  }
+  .account > :global(*) {
+    margin-block: 0;
+  }
+  .account :global(.card > h2) {
+    margin-block-start: 0;
+  }
+
+  .profile-form {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+  /* The fields take the column's width; the button keeps its own. */
+  .profile-form > :global(.field-group),
+  .profile-form > :global(.field-row) {
+    justify-self: stretch;
+    margin: 0;
+  }
+
+  .hint {
+    margin: 0;
+  }
+
+  .photo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--space-4);
+  }
+
+  .photo-forms,
+  .photo-forms form,
+  .stack {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-3);
+  }
+</style>

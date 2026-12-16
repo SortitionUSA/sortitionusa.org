@@ -48,6 +48,22 @@ export function initialsOf(name: string): string {
   return letters.join("").toLocaleUpperCase();
 }
 
+/** The most portraits a stack draws; it counts the rest. */
+export const STACK_SIZE = 10;
+
+/**
+ * Who of `people` a stack draws, and how many more there are: photos first, then initials, then
+ * the Lotty Dots, which are all alike, each kind in the order given.
+ */
+export function stackOf<P extends { name: string | null; photo: string | null; silhouette?: boolean }>(
+  people: readonly P[],
+): { drawn: P[]; more: number } {
+  const rank = ({ name, photo, silhouette }: P) =>
+    photo ? 0 : !silhouette && name && initialsOf(name) ? 1 : 2;
+  const drawn = people.toSorted((a, b) => rank(a) - rank(b)).slice(0, STACK_SIZE);
+  return { drawn, more: people.length - drawn.length };
+}
+
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 function firstLetter(word: string): string {

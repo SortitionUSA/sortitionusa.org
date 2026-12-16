@@ -38,7 +38,7 @@ const pages = [
     user ? (
       <AccountMenu
         account={{ email: user.email, person: personOf(user), globalAdmin: isGlobalAdmin(roles) }}
-        accountHref="/account"
+        accountHref={`${origins.website()}/account`}
         adminHref={`${origins.website()}/admin`}
       />
     ) : (

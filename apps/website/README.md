@@ -3,7 +3,7 @@
 The main Sortition USA website: a mostly static Astro 7 site serving the bare
 domain: `sortition.us` in production for now, until the organization settles
 its domain ([Staging and production](#staging-and-production)). Its leadership
-and chapters pages are built from the shared database that
+and chapters pages read the shared database that
 [chapters](../chapters/) also uses.
 
 Needs Node 26.8.1 (see `.nvmrc`), the same as chapters. Run commands from this directory.
@@ -101,7 +101,7 @@ from a fork's run.
 push to `env/production`) deploy every project per environment: they validate
 each, migrate the shared database, and then deploy chapters and this site side
 by side. `_website-deploy.yml` builds against the environment's database, which
-is why a change to the people is a deploy, and runs `wrangler deploy`. The
+the donate form's chapters come from, and runs `wrangler deploy`. The
 "Bootstrap environment" workflow makes the first deploy the same way.
 
 | Environment | Worker            | Served at                  |
@@ -127,11 +127,28 @@ Zone → DNS:Edit and Zone → Dynamic URL Redirects:Edit on the token as well. 
 existing `www` record is left alone, so one pointing anywhere else has to be
 deleted first.
 
+## The leadership page
+
+`/leadership` is made from accounts, read as it's asked for
+(packages/accounts' `db/leadership.ts`). Someone is on it when they hold a
+title, lead a team or chair a public chapter; have a photo, a handle and a bio; and
+chose to be, on `/account`. Titles are rows in `titles`, and a global admin
+gives them at `/admin/people`, with a member's roles. A title carries no
+permission: what someone may do is their roles'.
+
+On `/account` each person also chooses who sees their photo, handle and bio
+elsewhere ([chapters' data
+model](../chapters/docs/data-model.md#who-sees-what-of-a-person)).
+The leadership page shows all three to everyone, as its checkbox says. The
+chapters page reads no session, so it shows a chair only what they make
+public: a Lotty Dot for their photo and no name otherwise.
+
 ## Signing in
 
 The global admin (`/admin` and the pages its sidebar lists: people, chapters,
-roles, teams and donations), becoming a member (`/join`) and the members' home
-(`/members`) are pages someone is, or may be, signed in on. They sign in on
+roles, teams and donations), becoming a member (`/join`), your account
+(`/account`) and the members' home (`/members`) are pages someone is, or may
+be, signed in on. They sign in on
 chapters' accounts host (`accounts.<root domain>`), which hands the browser
 back here with a single-use handoff, as it does to a chapter; this site then
 holds a session of its own, host-only, in the shared database's `sessions`

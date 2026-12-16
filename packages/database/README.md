@@ -6,11 +6,12 @@ tables are documented by that project (chapters' in its
 [docs/data-model.md](../../apps/chapters/docs/data-model.md)), and its SQL
 stays in its own code, written in whatever language it is in.
 
-| File             | What it holds                                                                |
-| ---------------- | ---------------------------------------------------------------------------- |
-| `migrations/`    | Every table's schema, in order, each file saying why it exists               |
-| `wrangler.jsonc` | The D1 database behind each environment: local, preview, staging, production |
-| `package.json`   | Wrangler, which the database's deploy runs from here                         |
+| File                 | What it holds                                                                |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `migrations/`        | Every table's schema, in order, each file saying why it exists               |
+| `future-migrations/` | Migrations waiting for a later deploy ("Migrations", below)                  |
+| `wrangler.jsonc`     | The D1 database behind each environment: local, preview, staging, production |
+| `package.json`       | Wrangler, which the database's deploy runs from here                         |
 
 ## Using it from a project
 
@@ -126,6 +127,12 @@ changed, and the header comment in each file explains why.
   reads and writes. Change a schema in steps: add the new column or table,
   move each project onto it and deploy them, and only then, in a later
   migration, drop what nothing reads any more.
+- **Write that later migration with the change that needs it**, in
+  `future-migrations/`, which no environment applies. Its filename has no
+  number, since it can't know its place yet. Once every project is deployed to
+  every environment without what it drops, a pull request of its own moves it
+  into `migrations/`, numbered, and takes out what is left in the code, such as
+  the column's type.
 - **Write the reason in the file.** Existing migrations explain what they
   protect against; keep that up.
 - **A migration is a change to every project at once.** Run every reading
@@ -181,11 +188,11 @@ To add a photo for a new row, put it in `media/people/`, and run bootstrap for
 each environment once the migration naming it is merged.
 
 Chapters binds the bucket too, for account photos: `users.photo_key` names
-either a photo uploaded on chapters' `/account`, at `users/<random>.<ext>`, or
+either a photo uploaded on the website's `/account`, at `users/<random>.<ext>`,
+or
 a person's photo at `people/<photo>` for an account linked to that person
-(`0025`). Chapters deletes only under `users/`; `people/` stays the website's
-to change. The website shows accounts' photos too, serving an upload at
-`/photos/users/<name>`.
+(`0025`). Replacing an account's photo deletes only under `users/`. The website
+serves an upload at `/photos/users/<name>`.
 
 ## Resetting preview or staging
 

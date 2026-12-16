@@ -40,12 +40,14 @@ export interface ChapterNews {
 /**
  * What telling them needs from the app doing it: the response to wait on, the
  * environment to send from (without a key, locally, nothing is sent), and
- * where a chapter's site is, as that app reaches it.
+ * where a chapter's site and everyone's account page are, as that app reaches
+ * them.
  */
 export interface NoticeScope {
   waitUntil: (promise: Promise<unknown>) => void;
   env: Omit<ResendEnv, "RESEND_API_KEY"> & { RESEND_API_KEY?: string; DB: D1Database };
   chapterOrigin: (chapterSlug: string) => string;
+  accountUrl: string;
 }
 
 /**
@@ -84,7 +86,7 @@ const article = (role: ChapterPosition) => (/^[aeiou]/.test(role) ? "an" : "a");
 export async function chapterNotices(
   db: D1Database,
   news: ChapterNews,
-  chapterOrigin: NoticeScope["chapterOrigin"],
+  { chapterOrigin, accountUrl }: Pick<NoticeScope, "chapterOrigin" | "accountUrl">,
 ): Promise<Omit<Email, "from">[]> {
   const { change } = news;
   const actor = "by" in change ? change.by : null;
@@ -107,7 +109,7 @@ export async function chapterNotices(
   return recipients.map((admin) => {
     const footer = `You're getting this because you're ${
       admin.global ? "a global admin of Sortition USA" : `an admin of ${name}`
-    }. To stop these emails, turn them off on your account page: ${origin}/account`;
+    }. To stop these emails, turn them off on your account page: ${accountUrl}`;
     return {
       to: admin.email,
       subject: heading,
@@ -167,8 +169,9 @@ export function tellChapterAdminsLater(scope: NoticeScope, news: ChapterNews): v
   );
 }
 
-async function tellChapterAdmins({ env, chapterOrigin }: NoticeScope, news: ChapterNews): Promise<void> {
-  const notices = await chapterNotices(env.DB, news, chapterOrigin);
+async function tellChapterAdmins(scope: NoticeScope, news: ChapterNews): Promise<void> {
+  const { env } = scope;
+  const notices = await chapterNotices(env.DB, news, scope);
   if (notices.length === 0) return;
   const apiKey = env.RESEND_API_KEY;
   if (!apiKey) {

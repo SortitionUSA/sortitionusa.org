@@ -4,7 +4,7 @@ import { fakeContext } from "../helpers/fakeContext";
 import { seedChapter, seedUser } from "../helpers/seed";
 import { getUserById, setUserPhotoKey } from "@sortitionusa/accounts/db/users";
 import { GET as photoRoute } from "../../src/pages/photos/[...key]";
-import { discardUserPhoto, storeUserPhoto } from "../../src/lib/r2/upload";
+import { discardUserPhoto, storeUserPhoto } from "@sortitionusa/accounts/accounts/storePhoto";
 
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
 

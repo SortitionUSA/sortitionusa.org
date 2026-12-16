@@ -37,7 +37,7 @@ import {
 import { MAX_LOCALITY_LENGTH, US_STATES } from "@sortitionusa/accounts/chapters/states";
 import { slugLocationRule } from "@sortitionusa/accounts/chapters/reservedSlugs";
 import { chapterAddress } from "../lib/chapters/address";
-import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
+import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "@sortitionusa/accounts/accounts/imageType";
 import { FAVICON_EDGE, LOGO_EDGE, MAX_FAVICON_BYTES, MAX_LOGO_BYTES } from "../lib/r2/upload";
 import { CHAPTER_TIMEZONES } from "../lib/time/timezones";
 import { BRAND_PALETTE } from "../theme/palette";
@@ -507,7 +507,7 @@ const resources = [
 </ChapterLayout>
 
 <script>
-  import { shrinkPhotoOnChoose } from "../lib/accounts/photoResize.client";
+  import { shrinkPhotoOnChoose } from "@sortitionusa/astro/components/photoResize.client";
 
   shrinkPhotoOnChoose("logo");
   shrinkPhotoOnChoose("favicon");

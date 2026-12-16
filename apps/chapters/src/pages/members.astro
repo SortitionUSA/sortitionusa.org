@@ -30,9 +30,10 @@ import {
   type ListedPerson,
 } from "@sortitionusa/accounts/accounts/profile";
 import { personOf } from "@sortitionusa/accounts/accounts/photos";
+import { shownToSelf, viewerOf } from "@sortitionusa/accounts/accounts/visibility";
 import { readChapterResources } from "@sortitionusa/accounts/chapters/resources";
 import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
-import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "../lib/r2/imageType";
+import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "@sortitionusa/accounts/accounts/imageType";
 import { GALLERY_EDGE, MAX_GALLERY_BYTES } from "../lib/r2/upload";
 
 // What belonging to the chapter opens: its people, its resources and its gallery. Whoever
@@ -47,7 +48,6 @@ const user = locals.user;
 // so a reader holding some and not others sees the part they may see.
 const may = (requirement: CapabilityRequirement) => can(locals.roles, requirement, { chapterId: chapter.id });
 if (!may("chapter.roster.view")) return Astro.redirect("/");
-const everyone = may("chapter.members.view");
 const withEmails = may("chapter.emails.view");
 const withNames = may("chapter.names.view");
 const canGrant = may("chapter.roles.grant");
@@ -103,24 +103,33 @@ const galleryError =
     : (uploaded?.error ?? unhung?.error)?.message;
 
 const [listed, applicants, photos] = await Promise.all([
-  listChapterMemberPage(env.DB, chapter.id, { search, withEmails, withNames, everyone, page }),
+  listChapterMemberPage(env.DB, chapter.id, {
+    search,
+    withEmails,
+    withNames,
+    viewer: viewerOf(locals.roles, chapter.id),
+    page,
+  }),
   may("chapter.membership.requests.view") && page === 1 && !search
     ? listPendingMembershipRequests(env.DB, chapter.id, { withEmails, withNames })
     : [],
   listChapterPhotos(env.DB, chapter.id),
 ]);
+const members = listed.members.map((member) =>
+  member.user_id === user.id ? shownToSelf(member, user) : member,
+);
 const resources = readChapterResources(chapter);
 
 const nameOf = (person: ListedPerson) => listedNameOf(person) ?? person.email ?? UNNAMED_MEMBER_LABEL;
 // The rows' role controls belong to one form, saved by the one button under the table.
 const rolesEditable =
-  canSetPosition && listed.members.some((member) => canAssignChairs || member.position !== "chair");
+  canSetPosition && members.some((member) => canAssignChairs || member.position !== "chair");
 const positions = CHAPTER_POSITIONS.filter((position) => position !== "chair" || canAssignChairs);
 
 // Removing takes a confirmation: the icon only asks, by linking here with ?remove=, which opens a
 // dialog saying what goes. Only someone on the page as listed can be asked about.
 const removing = canRemove
-  ? listed.members.find((member) => member.user_id === query.get("remove") && member.user_id !== user.id)
+  ? members.find((member) => member.user_id === query.get("remove") && member.user_id !== user.id)
   : undefined;
 // Removing the chapter's last admin is allowed — a global admin may be doing it on purpose — but
 // it leaves nobody to run the chapter or be told of its new members, so the dialog says so.
@@ -174,7 +183,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
       </form>
 
       {
-        listed.members.length + applicants.length === 0 ? (
+        members.length + applicants.length === 0 ? (
           <p>{search ? "No members match that search." : "No members to show."}</p>
         ) : (
           <Table align="middle">
@@ -210,7 +219,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
                   </td>
                 </tr>
               ))}
-              {listed.members.map((member) => (
+              {members.map((member) => (
                 <tr>
                   <td>
                     <Person {...personOf(member)} {...listedPerson(member)} />
@@ -256,14 +265,6 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
           <form id="roles" method="POST" action={keeping(actions.roles.setPositions.toString())}>
             <Button type="submit">Save changes</Button>
           </form>
-        )
-      }
-      {
-        listed.hidden > 0 && (
-          <p>
-            Not listed: {listed.hidden} {listed.hidden === 1 ? "member" : "members"}. Whether you are is yours
-            to choose, on <Link href="/account">your account</Link>.
-          </p>
         )
       }
       {
@@ -391,7 +392,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
 </ChapterLayout>
 
 <script>
-  import { shrinkPhotoOnChoose } from "../lib/accounts/photoResize.client";
+  import { shrinkPhotoOnChoose } from "@sortitionusa/astro/components/photoResize.client";
 
   shrinkPhotoOnChoose("photo");
 </script>

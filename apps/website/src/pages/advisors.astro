@@ -2,13 +2,17 @@
 import Base from "../layouts/Base.astro";
 import MathDot from "../assets/dots/math.svg";
 import Person from "../components/Person.astro";
-import { getPeople } from "../lib/people";
+import { readLiveDatabase } from "../lib/liveDatabase";
+import { getAdvisors } from "../lib/people";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-const { advisor } = await getPeople();
+
+export const prerender = false;
+
+const advisors = await getAdvisors(readLiveDatabase);
 ---
 
 <Base title="Advisors | Sortition USA">
   <div class="lotty-aside"><MathDot /></div>
   <Heading level={1}>Advisors</Heading>
-  {advisor.map((person, index) => <Person person={person} index={index} />)}
+  {advisors.map((person, index) => <Person person={person} index={index} />)}
 </Base>

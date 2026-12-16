@@ -8,8 +8,8 @@ import Portrait from "./Portrait.astro";
  *
  * `name` is what the portrait's initials come from, and only ever the public
  * name: an address, or the stand-in for someone unnamed, isn't a name to take
- * letters from. Null shows the portrait's plain figure. For an account,
- * personOf(user) gives both.
+ * letters from. Null shows a Lotty Dot, as `silhouette` does in place of the
+ * initials (see Portrait). For an account, personOf(user) gives all three.
  *
  * `unnamed` says the label stands in for a name nobody set, and sets it in
  * italics, so it doesn't read as one.
@@ -24,17 +24,18 @@ import Portrait from "./Portrait.astro";
 interface Props {
   name: string | null;
   photo: string | null;
+  silhouette?: boolean;
   label?: string;
   unnamed?: boolean;
   detail?: string | null;
   size?: "inline" | "small";
 }
 
-const { name, photo, label, unnamed = false, detail, size = "inline" } = Astro.props;
+const { name, photo, silhouette, label, unnamed = false, detail, size = "inline" } = Astro.props;
 ---
 
 <span class="person">
-  <Portrait name={name} photo={photo} size={size} />
+  <Portrait name={name} photo={photo} silhouette={silhouette} size={size} />
   {
     label && (
       <span class="person-text">

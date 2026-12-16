@@ -1,15 +1,42 @@
 ---
 import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+import type { Person } from "../lib/people";
+
+interface Props {
+  person: Person;
+  index: number;
+}
+
 const { person, index } = Astro.props;
-const { name, role, photo, crop, bio } = person;
+const { name, roles, photo, crop, bio } = person;
 ---
 
 <article class="profile">
   <Portrait name={name} photo={photo} crop={crop} index={index} />
   <div>
     <Heading level={3}>{name}</Heading>
-    {role && <p class="role">{role}</p>}
+    {
+      roles.length > 0 && (
+        <p class="role">
+          {roles.map((role, index) => (
+            <>
+              <span>
+                {role}
+                {index < roles.length - 1 && ","}
+              </span>{" "}
+            </>
+          ))}
+        </p>
+      )
+    }
     {bio.map((paragraph: string) => <p>{paragraph}</p>)}
   </div>
 </article>
+
+<style>
+  /* A role breaks onto the next line whole, where it fits on one. */
+  .role span {
+    display: inline-block;
+  }
+</style>

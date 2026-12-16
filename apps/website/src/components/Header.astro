@@ -4,7 +4,7 @@ import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
 import AccountMenu from "@sortitionusa/astro/components/AccountMenu.astro";
 import { websiteMenu } from "@sortitionusa/astro/organization/menu";
 import { defaultSkin } from "../lib/skins";
-import { nationalAccountUrl, nationalLoginUrl, nationalLogoutUrl, signInStatusUrl } from "../lib/chapters";
+import { nationalLoginUrl, nationalLogoutUrl, signInStatusUrl } from "../lib/chapters";
 
 const items = websiteMenu({
   wiki: import.meta.env.WIKI_ORIGIN ? `${import.meta.env.WIKI_ORIGIN}/` : undefined,
@@ -17,7 +17,7 @@ const items = websiteMenu({
   {/* Logging out here ends the session on the accounts host first, which these pages can't hold. */}
   <AccountMenu
     account={null}
-    accountHref={nationalAccountUrl()}
+    accountHref="/account"
     adminHref="/admin"
     logoutFirst={nationalLogoutUrl()}
     pending

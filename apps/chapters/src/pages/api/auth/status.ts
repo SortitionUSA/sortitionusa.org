@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
-import { personOf, photoUrlOf } from "@sortitionusa/accounts/accounts/photos";
+import { photoUrlOf } from "@sortitionusa/accounts/accounts/photos";
+import { displayNameOf } from "@sortitionusa/accounts/accounts/profile";
 import { chapterIdsOf, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { websiteCors } from "../../../lib/auth/websiteCors";
 
@@ -42,7 +43,7 @@ export const GET: APIRoute = ({ locals, request }) => {
         signedIn: true,
         account: {
           email: user.email,
-          ...personOf(user),
+          name: displayNameOf(user),
           photo: photoUrlOf(user)?.replace(/^\/photos\/people\//, "/people/") ?? null,
           globalAdmin: isGlobalAdmin(locals.roles),
         },

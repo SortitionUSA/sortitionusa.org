@@ -1,5 +1,5 @@
 ---
-import { nationalAccountUrl, nationalLogoutUrl } from "../lib/chapters";
+import { nationalLogoutUrl } from "../lib/chapters";
 
 /**
  * Local development's one-click login and logout, in the testing banner: a button per account
@@ -12,7 +12,7 @@ const dev = import.meta.env.DEV;
 
 {
   dev && (
-    <div class="dev-login" data-accounts={new URL(nationalAccountUrl()).origin}>
+    <div class="dev-login" data-accounts={new URL(nationalLogoutUrl()).origin}>
       LOCAL: log in as <span class="dev-login-users" />
       <form method="post" action="/api/auth/logout" data-logout-first={nationalLogoutUrl()}>
         {/* eslint-disable-next-line no-restricted-syntax -- the banner's own plain control, unskinned like its others */}

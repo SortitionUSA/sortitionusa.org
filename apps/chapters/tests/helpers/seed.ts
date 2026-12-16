@@ -42,5 +42,5 @@ export async function seedChairs(db: D1Database, chapterId: string, userIds: str
 
 /** A chapter's chairs' user ids, in the order they became chairs. */
 export async function chairIdsOf(db: D1Database, chapterId: string): Promise<string[]> {
-  return (await listChapterChairs(db, chapterId)).map((user) => user.id);
+  return (await listChapterChairs(db, chapterId, "admin")).map((user) => user.id);
 }

@@ -17,7 +17,7 @@ import { isEmailBlocked } from "@sortitionusa/accounts/db/revocations";
 import { createUserIfNew, setUserProfile } from "@sortitionusa/accounts/db/users";
 import type { ChapterRow, UserRow } from "@sortitionusa/accounts/db/types";
 import { syncContactLater } from "@sortitionusa/accounts/squarespace/contacts";
-import { accountsOrigin, chapterOrigin } from "./accounts";
+import { accountsOrigin, accountUrl, chapterOrigin } from "./accounts";
 import { EMAIL_ADDRESS } from "./emailAddress.mjs";
 import { formText } from "./form";
 
@@ -109,7 +109,7 @@ export async function joinAndTell(ctx: Waiter, userId: string, chapter: ChapterR
   const { awaitingApproval, news } = await joinAsMember(env.DB, userId, chapter);
   if (chapter && news) {
     tellChapterAdminsLater(
-      { env, waitUntil: (promise) => ctx.waitUntil(promise), chapterOrigin },
+      { env, waitUntil: (promise) => ctx.waitUntil(promise), chapterOrigin, accountUrl: accountUrl() },
       { chapterId: chapter.id, memberId: userId, change: news },
     );
   }

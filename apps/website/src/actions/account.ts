@@ -1,0 +1,106 @@
+import { ActionError, type ActionAPIContext } from "astro:actions";
+import { z } from "astro:schema";
+import { env } from "cloudflare:workers";
+import { MAX_DISPLAY_NAME_LENGTH, cleanBio, cleanNamePart } from "@sortitionusa/accounts/accounts/profile";
+import { discardUserPhoto, storeUserPhoto } from "@sortitionusa/accounts/accounts/storePhoto";
+import { VISIBILITIES } from "@sortitionusa/accounts/accounts/visibility";
+import {
+  setUserNotifyChapterChanges,
+  setUserPhotoKey,
+  setUserProfile,
+  setUserShowOnLeadership,
+} from "@sortitionusa/accounts/db/users";
+import { db, defineUserAction } from "./_shared";
+
+// What /account's forms do, each to the caller's own account: `user.id` is the session's, and
+// no input names another.
+
+// A cleared field arrives as null, and clearing a name has to be allowed: otherwise the only way
+// out of a name you regret is asking an admin to edit the database.
+const namePart = z.string().nullish().transform(cleanNamePart);
+/** Absent, it keeps what is stored. */
+const visibility = z
+  .enum(VISIBILITIES)
+  .nullish()
+  .transform((v) => v ?? undefined);
+
+export const updateProfile = defineUserAction({
+  input: z.object({
+    firstName: namePart,
+    lastName: namePart,
+    displayName: z
+      .string()
+      .max(MAX_DISPLAY_NAME_LENGTH)
+      .nullish()
+      .transform((v) => (v ?? "").trim()),
+    bio: z.string().nullish().transform(cleanBio),
+    photoVisibility: visibility,
+    handleVisibility: visibility,
+    bioVisibility: visibility,
+  }),
+  handler: async (input, context, user) => {
+    await setUserProfile(db(context), user.id, {
+      firstName: input.firstName,
+      lastName: input.lastName,
+      displayName: input.displayName,
+      bio: input.bio,
+      visibility: {
+        photo: input.photoVisibility,
+        handle: input.handleVisibility,
+        bio: input.bioVisibility,
+      },
+    });
+  },
+});
+
+/**
+ * Whether you're on the leadership page. Its form always renders the checkbox, so an unticked one
+ * is the answer no. What else it takes to be there is asked when the page is read
+ * (packages/accounts' db/leadership.ts), so the choice can be made before or after the rest.
+ */
+export const updateLeadership = defineUserAction({
+  input: z.object({ showOnLeadership: z.coerce.boolean().optional().default(false) }),
+  handler: (input, context, user) => setUserShowOnLeadership(db(context), user.id, input.showOnLeadership),
+});
+
+/** Whether you're emailed of changes to the people of chapters you administer (chapterNotice.ts). */
+export const updateNotifications = defineUserAction({
+  input: z.object({ notifyChapterChanges: z.coerce.boolean().optional().default(false) }),
+  handler: (input, context, user) =>
+    setUserNotifyChapterChanges(db(context), user.id, input.notifyChapterChanges),
+});
+
+/**
+ * Your photo: stored under a fresh key and recorded, and only then is the one it replaces
+ * discarded — after the response, since nobody waits on it — so a failed write never leaves the
+ * account pointing at a deleted photo.
+ */
+export const updatePhoto = defineUserAction({
+  input: z.object({ photo: z.instanceof(File) }),
+  handler: async (input, context, user) => {
+    if (input.photo.size === 0) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "Choose an image to upload." });
+    }
+    const stored = await storeUserPhoto(env.PEOPLE_MEDIA, input.photo);
+    if (!stored.ok) throw new ActionError({ code: "BAD_REQUEST", message: stored.error });
+    try {
+      await replacePhoto(context, user.id, stored.key);
+    } catch (error) {
+      // Unrecorded, it is nobody's photo, and would be served to anyone with its URL.
+      await discardUserPhoto(env.PEOPLE_MEDIA, stored.key);
+      throw error;
+    }
+  },
+});
+
+/** Removing your photo. */
+export const removePhoto = defineUserAction({
+  input: z.object({}),
+  handler: (_input, context, user) => replacePhoto(context, user.id, null),
+});
+
+/** Records the account's new photo key, and discards the one it replaced. */
+async function replacePhoto(context: ActionAPIContext, userId: string, key: string | null): Promise<void> {
+  const previous = await setUserPhotoKey(db(context), userId, key);
+  context.locals.cfContext.waitUntil(discardUserPhoto(env.PEOPLE_MEDIA, previous));
+}

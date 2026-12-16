@@ -22,7 +22,9 @@ import {
   type ImportedContact,
 } from "@sortitionusa/accounts/accounts/contactCsv";
 import { applyContactImport, planContactImport } from "@sortitionusa/accounts/accounts/contactImport";
-import { CHAPTER_POSITIONS, grantRole, listRolesOf } from "@sortitionusa/accounts/db/roles";
+import { CHAPTER_POSITIONS, getUserRoles, grantRole, listRolesOf } from "@sortitionusa/accounts/db/roles";
+import { setTitlesStatements } from "@sortitionusa/accounts/db/titles";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { revokeMembership as revokeNationalMembership } from "@sortitionusa/accounts/accounts/revoke";
 import { liftBlock } from "@sortitionusa/accounts/db/revocations";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
@@ -395,7 +397,7 @@ export const setMemberTeams = defineGlobalAction("global.teams.roles.assign", {
   handler: async (input, context) => {
     const database = db(context);
     const [{ holdings }, roles] = await Promise.all([
-      listTeamPeople(database, { userIds: [input.userId] }),
+      listTeamPeople(database, { viewer: "admin", userIds: [input.userId] }),
       listTeamRoles(database),
     ]);
     const held = new Set(holdings.filter((h) => h.assigned_at).map((h) => h.role_id));
@@ -503,22 +505,37 @@ export const setMemberChapters = defineGlobalAction(
   },
 );
 
-/** Makes a member a global admin, or stops them being one, from the people page. */
-export const setGlobalAdmin = defineGlobalAction(["global.admins.grant", "global.admins.revoke"], {
-  input: z.object({ userId: z.string(), admin: z.coerce.boolean().optional().default(false) }),
-  handler: async (input, context) => {
-    const by = context.locals.user!;
-    if (input.admin) {
-      await grantRole(db(context), input.userId, null, "admin", by.id);
-    } else {
-      if (input.userId === by.id) {
+/**
+ * Saves what a member is to Sortition USA itself, from the people page: whether they're a global
+ * admin, and the titles they hold, each ticked one given them and each unticked one taken away.
+ */
+export const setMemberRoles = defineGlobalAction(
+  ["global.admins.grant", "global.admins.revoke", "global.titles.assign"],
+  {
+    input: z.object({
+      userId: z.string(),
+      admin: z.coerce.boolean().optional().default(false),
+      title: z.array(z.string()).optional().default([]),
+    }),
+    handler: async (input, context) => {
+      const database = db(context);
+      const by = context.locals.user!;
+      const admin = isGlobalAdmin(await getUserRoles(database, input.userId));
+      if (admin && !input.admin && input.userId === by.id) {
         throw new ActionError({
           code: "FORBIDDEN",
           message: "You can't revoke your own global admin. Another global admin can.",
         });
       }
-      await revokeRoleEndingSessions(logoutScope(context), input.userId, null, "admin");
-    }
-    return { success: true as const };
+      if (input.admin && !admin) await grantRole(database, input.userId, null, "admin", by.id);
+      // Asked only of an admin, as it ends their wiki sessions too.
+      if (admin && !input.admin) {
+        await revokeRoleEndingSessions(logoutScope(context), input.userId, null, "admin");
+      }
+      await database.batch(
+        setTitlesStatements(database, { userId: input.userId, titleIds: input.title, assignedBy: by.id }),
+      );
+      return { success: true as const };
+    },
   },
-});
+);

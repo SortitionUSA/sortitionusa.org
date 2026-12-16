@@ -28,6 +28,9 @@ test("a chapter with a calendar offers it three ways", async ({ browser }) => {
   // Google's own add-a-calendar flow, which is what makes this a
   // subscription rather than a one-time import.
   const google = page.locator("a:has-text('Add to Google Calendar')");
+  // The panel starts collapsed, and opens from its heading.
+  await expect(google).toBeHidden();
+  await page.getByRole("heading", { name: "Subscribe to this calendar" }).click();
   await expect(google).toBeVisible();
   expect(await google.getAttribute("href")).toBe(
     `https://calendar.google.com/calendar/render?cid=${ENCODED_ID}`,

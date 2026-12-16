@@ -4,6 +4,7 @@
 // `getChapters()`, `Chapter` and `levels`.
 
 import { visiblePerson, type VisiblePerson } from "@sortitionusa/accounts/accounts/visibility";
+import { WEBSITE_DESTINATION } from "@sortitionusa/accounts/auth/sso";
 import { LINKED_PERSON } from "@sortitionusa/accounts/db/users";
 import { personOf } from "./peopleMedia";
 import { STATE_OUTLINES } from "./statePaths";
@@ -112,9 +113,13 @@ export function nationalSignupUrl(): string {
   return "/join";
 }
 
-/** Signing in, on the accounts host, where all authentication happens. */
-export function nationalLoginUrl(): string {
-  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/login`;
+/**
+ * Signing in from the page at `returnPath`, and back to it: on the accounts host, where all
+ * authentication happens. ./accounts.ts's loginUrl, for a page built ahead.
+ */
+export function nationalLoginUrl(returnPath: string): string {
+  const params = new URLSearchParams({ ...WEBSITE_DESTINATION, return: returnPath });
+  return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/login?${params}`;
 }
 
 /** Whether this browser is signed in, as the accounts host tells this site's origin alone. */

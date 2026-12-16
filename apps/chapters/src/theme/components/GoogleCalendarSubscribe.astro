@@ -31,10 +31,12 @@ const { googleCalendarId } = Astro.props;
 
 {
   googleCalendarId && (
-    <section class="subscribe">
-      <Heading level={2} size={3}>
-        Subscribe to this calendar
-      </Heading>
+    <details class="subscribe">
+      <summary>
+        <Heading level={2} size={3}>
+          Subscribe to this calendar
+        </Heading>
+      </summary>
       <p class="lede">
         A subscribed calendar keeps itself up to date — new meetings, changed times and cancellations arrive
         on their own, without coming back here.
@@ -52,7 +54,7 @@ const { googleCalendarId } = Astro.props;
         This calendar is shared publicly by whoever set it up here — anyone with this address can read it,
         whether or not they belong to this chapter.
       </p>
-    </section>
+    </details>
   )
 }
 
@@ -65,12 +67,17 @@ const { googleCalendarId } = Astro.props;
     border-radius: var(--radius-lg);
   }
 
+  summary {
+    cursor: pointer;
+  }
+
+  /* On the line of the summary's own triangle. */
   .subscribe :global(h2) {
-    margin: 0 0 var(--space-2);
+    display: inline;
   }
 
   .lede {
-    margin: 0 0 var(--space-3);
+    margin: var(--space-2) 0 var(--space-3);
     color: var(--color-text-muted);
   }
 

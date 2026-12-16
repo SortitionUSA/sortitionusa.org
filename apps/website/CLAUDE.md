@@ -31,14 +31,18 @@ Most of it is built ahead. These routes are rendered on request
 - **The contact form and the invite page** (`/contact`, `/invite`; README.md,
   "The contact form" and "The invite page").
 - **The leadership and advisors pages**: the first made from accounts
-  (README.md,
-  "The leadership page"), the second from the `people` table
+  (README.md, "The leadership page"), the second from the `people` table
   (`src/lib/people.ts`).
+- **The store's old addresses** (`/shop`, `/store/…`), which redirect to the store
+  (README.md, "The Squarespace pages").
 - **The account pages**: the global admin under `/admin`, `/account`, `/join`
   and `/members` (README.md, "Signing in" and "Joining"). They sign in on
-  chapters'
-  accounts host and hold a session of their own here
+  chapters' accounts host and hold a session of their own here
   (`src/lib/accountRequest.ts`, which `src/middleware.ts` loads only for them).
+
+`/embed/squarespace.css` and `.js`, built ahead, draw this site's bands and
+default skin on the Squarespace pages that load them (README.md, "The
+Squarespace pages").
 
 The donate form's list of chapters is read from the database at build time,
 through the wrangler CLI (`src/lib/database.ts`), so a new chapter is in it
@@ -56,9 +60,10 @@ domain (README.md, "Staging and production").
   organization picks one, the banner, `/skins` and the unused skins and their
   guides go, from every site that tests them.
 - **Placeholder pages.** `/act` and `/coming-soon` stand in for pages not built
-  yet: the About, Learn and Act menus' own links, and Shop, which has no page
-  and links to its menu's (`packages/astro/src/organization/menu.ts`, the menu
-  the wiki's header shares).
+  yet: the About, Learn and Act menus' own links
+  (`packages/astro/src/organization/menu.ts`, the menu the wiki's header
+  shares). Shop is the store on Squarespace (README.md, "The Squarespace
+  pages"), so it is a link there rather than a page here.
 
 ## Styling rules
 

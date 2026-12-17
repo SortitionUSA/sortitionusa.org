@@ -12,7 +12,7 @@ import { displayNameOf, memberLabel, type PublicNames } from "./profile";
  * join it, or was given a role beyond membership. Each of its admins, and each
  * global admin, gets an email — except whoever made the change, the person it
  * is about, and anyone who turned these off on /account. Someone an admin added
- * gets one of their own, since they may know nothing of it.
+ * or approved gets one of their own, since it happened without them.
  */
 
 /** The account that made the change: the signed-in user doing it. */
@@ -83,7 +83,7 @@ const RECIPIENTS_SEE_ADDRESSES = [
 
 const article = (role: ChapterPosition) => (/^[aeiou]/.test(role) ? "an" : "a");
 
-/** The emails of a change to a chapter's people: one per admin to tell, and one to someone added. */
+/** The emails of a change to a chapter's people: one per admin to tell, and one to someone added or approved. */
 export async function chapterNotices(
   db: D1Database,
   news: ChapterNews,
@@ -112,20 +112,31 @@ export async function chapterNotices(
     }. To stop these emails, turn them off on your account page: ${accountUrl}`;
     return noticeEmail(admin.email, said, footer);
   });
-  if (change.kind !== "added" || member.id === actor?.id) return toAdmins;
-  return [addedNotice(member.email, change.role, name, origin), ...toAdmins];
+  if ((change.kind !== "added" && change.kind !== "approved") || member.id === actor?.id) return toAdmins;
+  return [memberNotice(member.email, change, name, origin), ...toAdmins];
 }
 
-/** To someone an admin added. It doesn't name the admin, who may keep their name from members. */
-function addedNotice(to: string, role: Role, name: string, origin: string): Omit<Email, "from"> {
+/** To someone an admin added or approved. It doesn't name the admin, who may keep their name from members. */
+function memberNotice(
+  to: string,
+  change: Extract<ChapterChange, { kind: "added" | "approved" }>,
+  name: string,
+  origin: string,
+): Omit<Email, "from"> {
+  const role = change.kind === "added" ? change.role : "member";
+  const as = role === "member" ? "" : ` as ${article(role)} ${role}`;
+  const [happened, why] =
+    change.kind === "added"
+      ? [`An admin added you to ${name}${as}.`, `an admin added ${to} to ${name}`]
+      : [`Your request to join ${name} was approved.`, `${to} asked to join ${name}`];
   return noticeEmail(
     to,
     {
       heading: `You're ${article(role)} ${role} of ${name}`,
-      sentence: `An admin added you to ${name}${role === "member" ? "" : ` as ${article(role)} ${role}`}. Log in with this email address to see the chapter's members, resources and gallery.`,
+      sentence: `${happened} Log in with this email address to see the chapter's members, resources and gallery.`,
       button: { label: "Go to the chapter", href: `${origin}/members` },
     },
-    `You're getting this because an admin added ${to} to ${name}, a chapter of Sortition USA.`,
+    `You're getting this because ${why}, a chapter of Sortition USA.`,
   );
 }
 

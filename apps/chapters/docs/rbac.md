@@ -125,7 +125,7 @@ someone joins it (on `/join`, by an approved request, or by a grant), asks to
 join it, or is given a role beyond membership. Whoever made the change isn't
 emailed, and neither is an admin who turned these off on `/account`
 (`users.notify_chapter_changes`, on by default). Whoever it is about hears of it
-only when an admin added them, by an email of their own. What a grant
+only when an admin added them or approved their request, by an email of their own. What a grant
 did is read in the same batch that writes it (`grantBatch`), so two grants at
 once can't both count as someone's arrival. Without `RESEND_API_KEY` (locally)
 nothing is sent.

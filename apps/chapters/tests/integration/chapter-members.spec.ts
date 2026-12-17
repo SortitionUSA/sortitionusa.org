@@ -406,7 +406,7 @@ describe("telling a chapter's admins of a change to its people", () => {
     expect(sent!.text).toContain("Acting Admin made New Person (notice-promote-new@example.com) an admin");
   });
 
-  it("leaves out the admin who approved the request", async () => {
+  it("leaves out the admin who approved the request, and tells whoever made it", async () => {
     const { chapter, admins, global, member } = await chapterWithAdmins("notice-approver");
 
     const sent = await notices("notice-approver", {
@@ -415,8 +415,13 @@ describe("telling a chapter's admins of a change to its people", () => {
       change: { kind: "approved", by: admins[1]! },
     });
 
-    expect(to(sent)).toEqual([admins[0]!.email, global.email].sort());
-    expect(sent[0]!.text).toContain("request to join notice-approver <Chapter>.");
+    expect(to(sent)).toEqual([admins[0]!.email, global.email, member.email].sort());
+    expect(sent.find((n) => n.to === global.email)!.text).toContain(
+      "request to join notice-approver <Chapter>.",
+    );
+    const toMember = sent.find((n) => n.to === member.email)!;
+    expect(toMember.subject).toBe("You're a member of notice-approver <Chapter>");
+    expect(toMember.text).toContain("Your request to join notice-approver <Chapter> was approved.");
   });
 
   it("doesn't tell someone about themselves", async () => {

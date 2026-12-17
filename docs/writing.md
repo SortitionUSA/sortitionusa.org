@@ -56,6 +56,10 @@ settings`. It's only capitalized as part of a chapter's own `display_name`
 (`DC Chapter`), which is the chapter's to choose and ours to render verbatim.
 Never invent a chapter's name in copy; read `display_name` and print it.
 
+It's `chapter`, not `local chapter`: a local chapter is one that covers a
+locality, like Los Angeles, as against a state's, so the phrase is only for
+telling the two apart.
+
 ## Content we don't write
 
 Biographies, chapter descriptions and other text about real people and groups

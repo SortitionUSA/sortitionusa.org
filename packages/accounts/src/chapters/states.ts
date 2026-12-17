@@ -8,7 +8,7 @@ export interface UsState {
 /**
  * The states a chapter can be placed in: the 50 states plus D.C., by name.
  *
- * Every Sortition USA chapter is a US local chapter. Adding a place means
+ * Every Sortition USA chapter is in the US. Adding a place means
  * adding it here and to `packages/database/migrations/0007_chapter_state.sql`'s
  * CHECK (`tests/unit/states.spec.ts` fails until the two agree), and to the
  * main website's chapter map (apps/website), which draws one outline for each

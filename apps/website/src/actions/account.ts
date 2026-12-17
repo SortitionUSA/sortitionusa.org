@@ -63,7 +63,10 @@ export const updateLeadership = defineUserAction({
   handler: (input, context, user) => setUserShowOnLeadership(db(context), user.id, input.showOnLeadership),
 });
 
-/** Whether you're emailed of changes to the people of chapters you administer (chapterNotice.ts). */
+/**
+ * Whether you're emailed of changes to the people of chapters you administer (chapterNotice.ts),
+ * and, for a global admin, of offers to take a team role (teamNotice.ts).
+ */
 export const updateNotifications = defineUserAction({
   input: z.object({ notifyChapterChanges: z.coerce.boolean().optional().default(false) }),
   handler: (input, context, user) =>

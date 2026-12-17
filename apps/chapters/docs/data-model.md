@@ -161,7 +161,8 @@ Lotty Dot for the photo and no name, and a search doesn't find them by it.
 
 `notify_chapter_changes` is whether an admin is emailed when a chapter they
 administer gains a member, a request or a role
-(`packages/accounts/src/accounts/chapterNotice.ts`); opt-out, on `/account`.
+(`packages/accounts/src/accounts/chapterNotice.ts`), and a global admin when
+someone offers to take a team role (`teamNotice.ts`); opt-out, on `/account`.
 
 `squarespace_contact_id` is the person's contact on the Squarespace site,
 the mailing list (`packages/accounts/src/squarespace/contacts.ts`), or NULL
@@ -184,7 +185,9 @@ team with room for two (migration 0045), and any the global admin adds, each wit
 hold it (`max_holders`, NULL for no limit). `user_team_roles` is who holds
 which: a member's offer from `/members/volunteer` until a global admin assigns
 it (`assigned_at`), and only assignments count toward the limit, which the
-assigning statement holds (`assignTeamRole`).
+assigning statement holds (`assignTeamRole`). Global admins are emailed of an
+offer. One lead is named "Lead" and each of two "Co-lead" (`shownRoleName`),
+except that `/members/volunteer` asks for co-leads whatever the number.
 
 ### `member_surveys`
 

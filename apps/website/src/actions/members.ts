@@ -1,12 +1,13 @@
 import { ActionError } from "astro:actions";
 import { z } from "astro:schema";
-import { db, defineMemberAction } from "./_shared";
+import { db, defineMemberAction, noticeScope } from "./_shared";
+import { tellOfTeamOfferLater } from "@sortitionusa/accounts/accounts/teamNotice";
 import { offerTeamRole, removeTeamRoleHolding, setVolunteering } from "@sortitionusa/accounts/db/teams";
 
 /**
  * A member's own teams, from /members/volunteer's checkboxes: volunteering for a team, which anyone
  * may do at once, and then offering to take one of its roles, which a global admin assigns or
- * declines on /admin/teams. Each writes only the signed-in member's own rows.
+ * declines on /admin/teams, and is emailed of. Each writes only the signed-in member's own rows.
  */
 
 export const volunteer = defineMemberAction({
@@ -29,6 +30,11 @@ export const offerRole = defineMemberAction({
         code: "CONFLICT",
         message: "Volunteer for the team first, and take one of its roles at a time.",
       });
+    } else {
+      tellOfTeamOfferLater(
+        { ...noticeScope(context), teamsUrl: new URL("/admin/teams", context.url).href },
+        { userId: user.id, roleId: input.roleId },
+      );
     }
     return { success: true as const };
   },

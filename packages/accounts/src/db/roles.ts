@@ -716,6 +716,20 @@ export async function listChapterNoticeRecipients(
   return results;
 }
 
+/**
+ * Who hears of an offer to take a team role (../accounts/teamNotice.ts): every global admin, less
+ * anyone who turned notices off, by the same choice as their chapters' (users.notify_chapter_changes).
+ */
+export async function listTeamNoticeRecipients(db: D1Database): Promise<Pick<UserRow, "id" | "email">[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT users.id, users.email FROM user_roles JOIN users ON users.id = user_roles.user_id
+       WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'admin' AND users.notify_chapter_changes = 1`,
+    )
+    .all<Pick<UserRow, "id" | "email">>();
+  return results;
+}
+
 /** Takes someone out of a chapter: every role they hold in it, a chair's included. */
 export function removeFromChapterStatement(
   db: D1Database,

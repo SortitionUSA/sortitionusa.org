@@ -22,7 +22,7 @@ import {
 } from "@sortitionusa/accounts/accounts/profile";
 import type { Visibility } from "@sortitionusa/accounts/accounts/visibility";
 import { leadershipOf, missingForLeadership } from "@sortitionusa/accounts/db/leadership";
-import { isChapterAdminRole } from "@sortitionusa/accounts/rbac/authorize";
+import { isChapterAdminRole, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { refuseUnless } from "../lib/signedIn";
 import { personOf } from "../lib/peopleMedia";
 
@@ -198,6 +198,7 @@ const isAdmin = Astro.locals.roles.some((role) => isChapterAdminRole(role.role))
                 checked={user.notify_chapter_changes === 1}
               />
               Email me when someone joins, asks to join, or is given a role in a chapter I administer
+              {isGlobalAdmin(Astro.locals.roles) && ", or offers to take a role on a team"}
             </label>
             <Button type="submit">Save</Button>
           </form>

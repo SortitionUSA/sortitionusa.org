@@ -1,10 +1,11 @@
 import { emailHtml } from "@sortitionusa/astro/email/layout";
-import { senderOf, sendEmail, type Email, type ResendEnv } from "@sortitionusa/astro/email/send";
+import type { Email } from "@sortitionusa/astro/email/send";
 import { getChapterById } from "../db/chapters";
 import { listChapterNoticeRecipients, type ChapterGrant, type ChapterPosition } from "../db/roles";
 import { getUserById } from "../db/users";
 import type { Role, UserRow } from "../db/types";
 import { CHAPTER_ROLE_CAPABILITIES, GLOBAL_ROLE_CAPABILITIES } from "../rbac/capabilities";
+import { sendNoticesLater, type NoticeEnv } from "./notices";
 import { displayNameOf, memberLabel, type PublicNames } from "./profile";
 
 /**
@@ -45,7 +46,7 @@ export interface ChapterNews {
  */
 export interface NoticeScope {
   waitUntil: (promise: Promise<unknown>) => void;
-  env: Omit<ResendEnv, "RESEND_API_KEY"> & { RESEND_API_KEY?: string; DB: D1Database };
+  env: NoticeEnv;
   chapterOrigin: (chapterSlug: string) => string;
   accountUrl: string;
 }
@@ -162,26 +163,7 @@ function describe(
   }
 }
 
-/** Sends chapterNotices after the response, so the change never waits on Resend or fails for it. */
+/** Sends chapterNotices after the response. */
 export function tellChapterAdminsLater(scope: NoticeScope, news: ChapterNews): void {
-  scope.waitUntil(
-    tellChapterAdmins(scope, news).catch((error) => console.error("Couldn't tell a chapter's admins", error)),
-  );
-}
-
-async function tellChapterAdmins(scope: NoticeScope, news: ChapterNews): Promise<void> {
-  const { env } = scope;
-  const notices = await chapterNotices(env.DB, news, scope);
-  if (notices.length === 0) return;
-  const apiKey = env.RESEND_API_KEY;
-  if (!apiKey) {
-    console.info(`No RESEND_API_KEY: not telling ${notices.length} admin(s) of a chapter change`);
-    return;
-  }
-  const sent = await Promise.allSettled(
-    notices.map((notice) => sendEmail(apiKey, { ...senderOf(env), ...notice })),
-  );
-  for (const result of sent) {
-    if (result.status === "rejected") console.error("Couldn't tell a chapter admin", result.reason);
-  }
+  sendNoticesLater(scope, () => chapterNotices(scope.env.DB, news, scope));
 }

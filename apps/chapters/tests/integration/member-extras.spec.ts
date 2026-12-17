@@ -2,7 +2,14 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { revokeRole } from "@sortitionusa/accounts/db/roles";
-import { createUserIfNew, getUserById, setUserProfile } from "@sortitionusa/accounts/db/users";
+import {
+  createUserIfNew,
+  getUserById,
+  setUserDisplayName,
+  setUserNotifyChapterChanges,
+  setUserProfile,
+} from "@sortitionusa/accounts/db/users";
+import { teamOfferNotices } from "@sortitionusa/accounts/accounts/teamNotice";
 import {
   addTeamRole,
   assignTeamRole,
@@ -161,6 +168,46 @@ describe("team roles", () => {
 
   it("are tagged by team and role", () => {
     expect(teamRoleTag("fundraising", "Grant Writer")).toBe("fundraising:grant-writer");
+  });
+});
+
+describe("an offer to take a team role", () => {
+  it("is emailed to each global admin who takes notices, but not the one offering, until it's decided", async () => {
+    const [told, quiet, offering] = await Promise.all(
+      ["offer-told", "offer-quiet", "offer-self"].map(async (name) => {
+        const user = await seedUser(env.DB, `${name}@example.com`);
+        await seedRole(env.DB, user.id, null, "admin");
+        return user;
+      }),
+    );
+    await setUserNotifyChapterChanges(env.DB, quiet!.id, false);
+    await setUserDisplayName(env.DB, offering!.id, "Offa Self");
+    const lead = (await listTeamRoles(env.DB)).find(
+      (role) => role.team_id === "outreach-and-education" && role.is_lead,
+    )!;
+    await setVolunteering(env.DB, offering!.id, "outreach-and-education", true);
+    await offerTeamRole(env.DB, offering!.id, lead.id);
+
+    // Other tests' global admins hear of it too.
+    const ours = [told!.email, quiet!.email, offering!.email];
+    const notices = async () =>
+      (
+        await teamOfferNotices(
+          env.DB,
+          { userId: offering!.id, roleId: lead.id },
+          { teamsUrl: "https://example.org/admin/teams", accountUrl: "https://example.org/account" },
+        )
+      ).filter(({ to }) => ours.includes(to));
+    const sent = await notices();
+    expect(sent.map(({ to }) => to)).toEqual([told!.email]);
+    expect(sent[0]!.subject).toBe("Offer to be Outreach and Education Team Lead");
+    expect(sent[0]!.text).toContain("Offa Self (offer-self@example.com) offered to be");
+    expect(sent[0]!.text).toContain(
+      "https://example.org/admin/teams?open=outreach-and-education#team-outreach-and-education",
+    );
+
+    await assignTeamRole(env.DB, { userId: offering!.id, roleId: lead.id, assignedBy: told!.id });
+    expect(await notices()).toEqual([]);
   });
 });
 

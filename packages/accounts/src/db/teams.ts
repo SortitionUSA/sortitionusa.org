@@ -161,6 +161,14 @@ export async function listTeamRoles(db: D1Database): Promise<TeamRoleRow[]> {
   return results;
 }
 
+/**
+ * What to call someone holding a team role, given how many `others` do: a team's lead is its
+ * "Lead" alone, and a "Co-lead" beside another.
+ */
+export function shownRoleName(role: Pick<TeamRoleRow, "name" | "is_lead">, others: number): string {
+  return role.is_lead && others > 0 ? "Co-lead" : role.name;
+}
+
 /** Adds a role of the team's own. */
 export async function addTeamRole(
   db: D1Database,
@@ -183,9 +191,9 @@ export async function addTeamRole(
     .run();
 }
 
-/** "Lead" and "Volunteer" are every team's, so no team names a role of its own either. */
+/** "Lead", shown as "Co-lead" beside another, and "Volunteer" are every team's, so no team names a role of its own either. */
 function isBuiltInRoleName(name: string): boolean {
-  return ["lead", "volunteer"].includes(name.trim().toLowerCase());
+  return ["lead", "co-lead", "volunteer"].includes(name.trim().toLowerCase());
 }
 
 /**
@@ -329,6 +337,28 @@ export async function offerTeamRole(db: D1Database, userId: string, roleId: stri
     .bind(userId, roleId)
     .run();
   return result.meta.changes > 0;
+}
+
+/** An offer still waiting to be decided: the role, its team, and how many hold it already. */
+export async function getTeamRoleOffer(
+  db: D1Database,
+  userId: string,
+  roleId: string,
+): Promise<
+  (Pick<TeamRoleRow, "team_id" | "name" | "is_lead"> & { team_name: string; holders: number }) | null
+> {
+  return db
+    .prepare(
+      `SELECT role.team_id AS team_id, role.name AS name, role.is_lead AS is_lead, teams.name AS team_name,
+              (SELECT COUNT(*) FROM user_team_roles held
+               WHERE held.role_id = role.id AND held.assigned_at IS NOT NULL) AS holders
+       FROM user_team_roles offer
+       JOIN team_roles role ON role.id = offer.role_id
+       JOIN teams ON teams.id = role.team_id
+       WHERE offer.user_id = ? AND offer.role_id = ? AND offer.assigned_at IS NULL`,
+    )
+    .bind(userId, roleId)
+    .first();
 }
 
 /**

@@ -136,6 +136,8 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
                 // Only someone on the team takes a role, and one per team: while another is theirs, this one
                 // shows its checkbox, unticked and disabled.
                 const choosable = mySpot && (mine || open);
+                // Teams are led in pairs, unless one's limit says otherwise.
+                const roleName = role.is_lead && role.max_holders !== 1 ? "Co-lead" : role.name;
                 return (
                   <li>
                     <form method="POST" action={forTeam(actions.members.offerRole, team.id)} class="role">
@@ -150,10 +152,10 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
                             disabled={Boolean(myRole && !mine)}
                             data-submit-on-change
                           />
-                          {role.name}
+                          {roleName}
                         </label>
                       ) : (
-                        <span class="role-name">{role.name}</span>
+                        <span class="role-name">{roleName}</span>
                       )}
                       {mine && !mine.assigned_at && <span class="muted">offered</span>}
                       {choosable && !(myRole && !mine) && (

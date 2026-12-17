@@ -90,6 +90,25 @@ describe("the leadership page", () => {
     expect(await shown()).toBe(false);
   });
 
+  it("calls each of two leads of a team a co-lead, and one alone its lead", async () => {
+    const [ann, ben] = await Promise.all([
+      readyToLead("lead-pair-ann", "Ann Pair"),
+      readyToLead("lead-pair-ben", "Ben Pair"),
+    ]);
+    const lead = (await listTeamRoles(env.DB)).find(
+      (role) => role.team_id === "event-planning" && role.is_lead,
+    )!;
+    await assignTeamRole(env.DB, { userId: ann.id, roleId: lead.id, assignedBy: ann.id });
+    // Someone offering isn't a second lead yet.
+    await setVolunteering(env.DB, ben.id, "event-planning", true);
+    await offerTeamRole(env.DB, ben.id, lead.id);
+    expect(await leadershipOf(env.DB, ann.id)).toEqual(["Event Planning Team Lead"]);
+
+    await assignTeamRole(env.DB, { userId: ben.id, roleId: lead.id, assignedBy: ann.id });
+    expect(await leadershipOf(env.DB, ann.id)).toEqual(["Event Planning Team Co-Lead"]);
+    expect(await leadershipOf(env.DB, ben.id)).toEqual(["Event Planning Team Co-Lead"]);
+  });
+
   it("doesn't take an offer to lead a team for leading it", async () => {
     const user = await readyToLead("lead-offer", "Olive Offer");
     const lead = (await listTeamRoles(env.DB)).find(

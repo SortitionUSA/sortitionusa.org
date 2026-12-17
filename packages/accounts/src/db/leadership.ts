@@ -10,12 +10,18 @@ import type { UserRow } from "./types";
  *    anyone, whoever they let see each elsewhere (../accounts/visibility.ts).
  */
 
-/** Everything someone leads, each with where it falls on the page: titles, then teams, then chapters. */
+/**
+ * Everything someone leads, each with where it falls on the page: titles, then teams, then
+ * chapters. One of two leads is a co-lead, whether or not the other is on the page.
+ */
 const LED = `
   SELECT user_titles.user_id AS user_id, titles.name AS name, titles.position AS place
   FROM user_titles JOIN titles ON titles.id = user_titles.title_id
   UNION ALL
-  SELECT user_team_roles.user_id, teams.name || ' Team Lead', 1000
+  SELECT user_team_roles.user_id,
+         teams.name || CASE WHEN (SELECT COUNT(*) FROM user_team_roles held
+                                  WHERE held.role_id = team_roles.id AND held.assigned_at IS NOT NULL) > 1
+                            THEN ' Team Co-Lead' ELSE ' Team Lead' END, 1000
   FROM user_team_roles
   JOIN team_roles ON team_roles.id = user_team_roles.role_id AND team_roles.is_lead = 1
   JOIN teams ON teams.id = team_roles.team_id

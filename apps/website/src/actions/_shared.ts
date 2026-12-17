@@ -56,7 +56,7 @@ export function logoutScope(context: ActionAPIContext): LogoutScope {
   };
 }
 
-/** What telling a chapter's admins of a change to its people needs (chapterNotice.ts). */
+/** What emailing admins a notice needs (packages/accounts' chapterNotice.ts and teamNotice.ts). */
 export function noticeScope(context: ActionAPIContext): NoticeScope {
   return {
     env,

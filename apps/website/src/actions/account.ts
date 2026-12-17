@@ -5,11 +5,12 @@ import { MAX_DISPLAY_NAME_LENGTH, cleanBio, cleanNamePart } from "@sortitionusa/
 import { discardUserPhoto, storeUserPhoto } from "@sortitionusa/accounts/accounts/storePhoto";
 import { VISIBILITIES } from "@sortitionusa/accounts/accounts/visibility";
 import {
-  setUserNotifyChapterChanges,
+  setUserNotifications,
   setUserPhotoKey,
   setUserProfile,
   setUserShowOnLeadership,
 } from "@sortitionusa/accounts/db/users";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { db, defineUserAction } from "./_shared";
 
 // What /account's forms do, each to the caller's own account: `user.id` is the session's, and
@@ -23,6 +24,8 @@ const visibility = z
   .enum(VISIBILITIES)
   .nullish()
   .transform((v) => v ?? undefined);
+
+const checkbox = z.coerce.boolean().optional().default(false);
 
 export const updateProfile = defineUserAction({
   input: z.object({
@@ -64,13 +67,22 @@ export const updateLeadership = defineUserAction({
 });
 
 /**
- * Whether you're emailed of changes to the people of chapters you administer (chapterNotice.ts),
- * and, for a global admin, of offers to take a team role (teamNotice.ts).
+ * What you're emailed of: someone joining a chapter you administer or being given a role in it
+ * (chapterNotice.ts), and, for a global admin, who alone is asked, an offer to take a team role
+ * (teamNotice.ts). An unticked checkbox is absent, and the answer no.
  */
 export const updateNotifications = defineUserAction({
-  input: z.object({ notifyChapterChanges: z.coerce.boolean().optional().default(false) }),
+  input: z.object({
+    notifyJoined: checkbox,
+    notifyGivenRole: checkbox,
+    notifyTeamOffers: checkbox,
+  }),
   handler: (input, context, user) =>
-    setUserNotifyChapterChanges(db(context), user.id, input.notifyChapterChanges),
+    setUserNotifications(db(context), user.id, {
+      joined: input.notifyJoined,
+      givenRole: input.notifyGivenRole,
+      teamOffers: isGlobalAdmin(context.locals.roles) ? input.notifyTeamOffers : undefined,
+    }),
 });
 
 /**

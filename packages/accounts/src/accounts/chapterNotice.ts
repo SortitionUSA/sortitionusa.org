@@ -81,6 +81,14 @@ const RECIPIENTS_SEE_ADDRESSES = [
   GLOBAL_ROLE_CAPABILITIES.admin ?? [],
 ].every((held) => held.includes("chapter.emails.view"));
 
+/** Which of /account's choices a change falls under; someone added with a role beyond membership, both. */
+function whatHappened(change: ChapterChange): { joined: boolean; givenRole: boolean } {
+  return {
+    joined: change.kind !== "promoted",
+    givenRole: change.kind === "promoted" || (change.kind === "added" && change.role !== "member"),
+  };
+}
+
 const article = (role: ChapterPosition) => (/^[aeiou]/.test(role) ? "an" : "a");
 
 /** The emails of a change to a chapter's people: one per admin to tell, and one to someone added or approved. */
@@ -94,7 +102,7 @@ export async function chapterNotices(
   const [chapter, member, admins] = await Promise.all([
     getChapterById(db, news.chapterId),
     getUserById(db, news.memberId),
-    listChapterNoticeRecipients(db, news.chapterId),
+    listChapterNoticeRecipients(db, news.chapterId, whatHappened(change)),
   ]);
   if (!chapter || !member) return [];
   const recipients = admins.filter((admin) => admin.id !== news.memberId && admin.id !== actor?.id);

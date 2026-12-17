@@ -12,7 +12,7 @@ import {
 import {
   getUsersByIds,
   setUserDisplayName,
-  setUserNotifyChapterChanges,
+  setUserNotifications,
   setUserProfile,
 } from "@sortitionusa/accounts/db/users";
 import { chapterNotices, grantNews } from "@sortitionusa/accounts/accounts/chapterNotice";
@@ -436,17 +436,25 @@ describe("telling a chapter's admins of a change to its people", () => {
     expect(to(sent)).toEqual([admins[1]!.email, global.email].sort());
   });
 
-  it("doesn't write to an admin who turned these off", async () => {
+  it("writes to an admin only of what they chose to hear of", async () => {
     const { chapter, admins, global, member } = await chapterWithAdmins("notice-off");
-    await setUserNotifyChapterChanges(env.DB, admins[0]!.id, false);
-    await setUserNotifyChapterChanges(env.DB, global.id, false);
+    const [joins, roles] = admins;
+    await setUserNotifications(env.DB, joins!.id, { joined: true, givenRole: false });
+    await setUserNotifications(env.DB, roles!.id, { joined: false, givenRole: true });
+    await setUserNotifications(env.DB, global.id, { joined: false, givenRole: false });
 
-    const sent = await notices("notice-off", {
-      chapterId: chapter.id,
-      memberId: member.id,
-      change: { kind: "signed-up" },
-    });
+    const by = { ...global, display_name: "Global Gale" };
+    const told = async (change: Parameters<typeof chapterNotices>[1]["change"]) =>
+      to(await notices("notice-off", { chapterId: chapter.id, memberId: member.id, change })).filter(
+        (address) => address !== member.email,
+      );
 
-    expect(to(sent)).toEqual([admins[1]!.email]);
+    expect(await told({ kind: "signed-up" })).toEqual([joins!.email]);
+    expect(await told({ kind: "requested" })).toEqual([joins!.email]);
+    expect(await told({ kind: "approved", by })).toEqual([joins!.email]);
+    expect(await told({ kind: "added", by, role: "member" })).toEqual([joins!.email]);
+    expect(await told({ kind: "promoted", by, role: "admin" })).toEqual([roles!.email]);
+    // Someone new with a role is news of both.
+    expect(await told({ kind: "added", by, role: "editor" })).toEqual([joins!.email, roles!.email].sort());
   });
 });

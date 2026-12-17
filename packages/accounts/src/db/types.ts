@@ -100,8 +100,12 @@ export interface UserRow {
   bio_visibility: Visibility;
   /** Whether they chose to be on the leadership page — see ./leadership.ts (migration 0042). */
   show_on_leadership: 0 | 1;
-  /** Whether they're emailed of changes to the people of chapters they administer; 1 until they say otherwise on /account (migration 0030). */
+  /** What an admin is emailed of, each 1 until they say otherwise on /account: someone joining or asking to join a chapter they administer (migration 0030). */
   notify_chapter_changes: 0 | 1;
+  /** Someone given a role in such a chapter (migration 0047). */
+  notify_chapter_roles: 0 | 1;
+  /** For a global admin, someone offering to take a team role (migration 0047). */
+  notify_team_offers: 0 | 1;
   /** A short bio they write on /account, plain text; empty until they do (migration 0032). */
   bio: string;
   created_at: string;

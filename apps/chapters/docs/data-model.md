@@ -109,7 +109,7 @@ throwing mid-render.
 
 `id`, unique `email`, `display_name`, `first_name`, `last_name`, `photo_key`,
 `photo_visibility`, `handle_visibility`, `bio_visibility`, `show_on_leadership`,
-`notify_chapter_changes`, `bio`, `squarespace_contact_id`,
+`notify_chapter_changes`, `notify_chapter_roles`, `notify_team_offers`, `bio`, `squarespace_contact_id`,
 `created_at`, `last_login_at`, `email_verified`. No password. Rows are created
 on demand: when someone joins on the main website's `/join` (`createUserIfNew`,
 for an address nobody has), confirms a sign-up, or is granted a role by email
@@ -160,10 +160,11 @@ Lotty Dot for the photo and no name, and a search doesn't find them by it.
 `show_on_about` is read by nothing; these replaced it, and
 `packages/database/future-migrations/` holds the migration that drops it.
 
-`notify_chapter_changes` is whether an admin is emailed when a chapter they
-administer gains a member, a request or a role
-(`packages/accounts/src/accounts/chapterNotice.ts`), and a global admin when
-someone offers to take a team role (`teamNotice.ts`); opt-out, on `/account`.
+`notify_chapter_changes` and `notify_chapter_roles` are whether an admin is
+emailed when a chapter they administer gains a member or a request, and when
+someone is given a role in it (`packages/accounts/src/accounts/chapterNotice.ts`);
+`notify_team_offers` is whether a global admin is when someone offers to take a
+team role (`teamNotice.ts`). Each is opt-out, on `/account`.
 
 `squarespace_contact_id` is the person's contact on the Squarespace site,
 the mailing list (`packages/accounts/src/squarespace/contacts.ts`), or NULL

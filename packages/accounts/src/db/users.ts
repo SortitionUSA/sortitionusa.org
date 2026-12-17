@@ -242,15 +242,29 @@ export async function setUserShowOnLeadership(db: D1Database, userId: string, sh
     .run();
 }
 
-/** Whether the user is emailed of changes to their chapters' people (../accounts/chapterNotice.ts), from /account. */
-export async function setUserNotifyChapterChanges(
+/**
+ * What an admin is emailed of, from /account: someone joining a chapter they administer or being
+ * given a role in it (../accounts/chapterNotice.ts), and someone offering to take a team role
+ * (../accounts/teamNotice.ts). `teamOffers` left out keeps what is stored, for anyone not asked.
+ */
+export async function setUserNotifications(
   db: D1Database,
   userId: string,
-  notify: boolean,
+  notify: { joined: boolean; givenRole: boolean; teamOffers?: boolean },
 ): Promise<void> {
+  const flag = (on: boolean) => (on ? 1 : 0);
   await db
-    .prepare("UPDATE users SET notify_chapter_changes = ? WHERE id = ?")
-    .bind(notify ? 1 : 0, userId)
+    .prepare(
+      `UPDATE users SET notify_chapter_changes = ?, notify_chapter_roles = ?,
+              notify_team_offers = COALESCE(?, notify_team_offers)
+       WHERE id = ?`,
+    )
+    .bind(
+      flag(notify.joined),
+      flag(notify.givenRole),
+      notify.teamOffers === undefined ? null : flag(notify.teamOffers),
+      userId,
+    )
     .run();
 }
 

@@ -6,7 +6,7 @@ import {
   createUserIfNew,
   getUserById,
   setUserDisplayName,
-  setUserNotifyChapterChanges,
+  setUserNotifications,
   setUserProfile,
 } from "@sortitionusa/accounts/db/users";
 import { teamOfferNotices } from "@sortitionusa/accounts/accounts/teamNotice";
@@ -180,7 +180,7 @@ describe("an offer to take a team role", () => {
         return user;
       }),
     );
-    await setUserNotifyChapterChanges(env.DB, quiet!.id, false);
+    await setUserNotifications(env.DB, quiet!.id, { joined: true, givenRole: true, teamOffers: false });
     await setUserDisplayName(env.DB, offering!.id, "Offa Self");
     const lead = (await listTeamRoles(env.DB)).find(
       (role) => role.team_id === "outreach-and-education" && role.is_lead,

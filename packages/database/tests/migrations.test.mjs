@@ -153,3 +153,15 @@ it("make a members-only chapter one nobody can sign up to, and leave the rest al
     open: 1,
   });
 });
+
+it("keep every email off for whoever had turned off the one choice that covered them", () => {
+  const db = migratedAround(
+    "0047_notification_choices.sql",
+    `INSERT INTO users (id, email, notify_chapter_changes) VALUES
+       ('off', 'off@example.org', 0), ('on', 'on@example.org', 1);`,
+  );
+  const rows = db
+    .prepare("SELECT id, notify_chapter_changes + notify_chapter_roles + notify_team_offers AS n FROM users")
+    .all();
+  assert.deepEqual(Object.fromEntries(rows.map(({ id, n }) => [id, n])), { off: 0, on: 3 });
+});

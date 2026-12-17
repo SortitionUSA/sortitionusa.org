@@ -22,8 +22,9 @@ until you know the attack they close.
 Every token is 32 random bytes, base64url-encoded
 (`packages/accounts/src/auth/tokens.ts`), and only its SHA-256 is persisted, so
 a database read never yields a usable credential. Sessions refresh their expiry
-at most once a day, in `waitUntil`, so the sliding window costs nothing on the
-request path.
+at most once a day: the row in `waitUntil`, so the sliding window costs nothing
+on the request path, and the cookie with it, since the browser drops that at its
+own `Max-Age`.
 
 **The session cookie is host-only** — no `Domain` attribute, and the session row
 records the issuing host and is checked against it on every load. A session for

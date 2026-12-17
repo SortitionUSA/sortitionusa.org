@@ -9,7 +9,7 @@ import {
   setVolunteering,
 } from "@sortitionusa/accounts/db/teams";
 import { listTitles, listTitlesOf, setTitlesStatements } from "@sortitionusa/accounts/db/titles";
-import { setUserPhotoKey, setUserProfile, setUserShowOnLeadership } from "@sortitionusa/accounts/db/users";
+import { setUserPhotoKey, setUserPrivacy, setUserProfile } from "@sortitionusa/accounts/db/users";
 import { seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
 
 /** A member with everything the leadership page needs but something to lead. */
@@ -22,11 +22,14 @@ async function readyToLead(slug: string, name: string) {
     lastName: "",
     displayName: name,
     bio: `About ${name}.`,
-    visibility: { photo: "admins", handle: "admins", bio: "admins" },
   });
-  await setUserShowOnLeadership(env.DB, user.id, true);
+  await chooseLeadership(user.id, true);
   return user;
 }
+
+/** Whether the leadership page shows them, with nothing shown to anyone elsewhere. */
+const chooseLeadership = (userId: string, showOnLeadership: boolean) =>
+  setUserPrivacy(env.DB, userId, { photo: "admins", handle: "admins", bio: "admins", showOnLeadership });
 
 const setTitles = (userId: string, titleIds: string[]) =>
   env.DB.batch(setTitlesStatements(env.DB, { userId, titleIds, assignedBy: userId }));
@@ -76,9 +79,9 @@ describe("the leadership page", () => {
     const profile = { firstName: "", lastName: "", displayName: "Pat Partial", bio: "About Pat." };
     expect(await shown()).toBe(true);
 
-    await setUserShowOnLeadership(env.DB, user.id, false);
+    await chooseLeadership(user.id, false);
     expect(await shown()).toBe(false);
-    await setUserShowOnLeadership(env.DB, user.id, true);
+    await chooseLeadership(user.id, true);
 
     await setUserProfile(env.DB, user.id, { ...profile, bio: "" });
     expect(await shown()).toBe(false);

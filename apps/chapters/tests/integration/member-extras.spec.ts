@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { seedRole, seedUser } from "../helpers/seed";
+import { seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
+import { revokeRole } from "@sortitionusa/accounts/db/roles";
 import { createUserIfNew, getUserById, setUserProfile } from "@sortitionusa/accounts/db/users";
 import {
   addTeamRole,
@@ -160,6 +161,48 @@ describe("team roles", () => {
 
   it("are tagged by team and role", () => {
     expect(teamRoleTag("fundraising", "Grant Writer")).toBe("fundraising:grant-writer");
+  });
+});
+
+describe("a chapter's chairs", () => {
+  const onChapters = async (userId: string) =>
+    (await listTeamPeople(env.DB, { viewer: "admin", userIds: [userId] })).volunteers
+      .filter((v) => v.team_id === "chapters")
+      .map((v) => v.volunteered);
+  const chaptersLead = async () =>
+    (await listTeamRoles(env.DB)).find((role) => role.team_id === "chapters" && role.is_lead)!;
+
+  it("are on the Chapters team while they chair one, and may lead it", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "team-chair", displayName: "Team Chair" });
+    const chair = await seedUser(env.DB, "team-chair@example.com");
+    expect(await onChapters(chair.id)).toEqual([]);
+
+    await seedChairs(env.DB, chapter.id, [chair.id]);
+    expect(await onChapters(chair.id)).toEqual([0]);
+    expect(await listUserTeamIds(env.DB, chair.id)).toEqual([]);
+    expect(await offerTeamRole(env.DB, chair.id, (await chaptersLead()).id)).toBe(true);
+
+    await revokeRole(env.DB, chair.id, chapter.id, "chair");
+    const { holdings, volunteers } = await listTeamPeople(env.DB, { viewer: "admin", userIds: [chair.id] });
+    expect([holdings, volunteers]).toEqual([[], []]);
+  });
+
+  it("stay on it after the chair if they volunteered too, and after volunteering while chair", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "team-both", displayName: "Team Both" });
+    const both = await seedUser(env.DB, "team-both@example.com");
+    await seedChairs(env.DB, chapter.id, [both.id]);
+    await setVolunteering(env.DB, both.id, "chapters", true);
+    await offerTeamRole(env.DB, both.id, (await chaptersLead()).id);
+    expect(await onChapters(both.id)).toEqual([1]);
+
+    const held = async () =>
+      (await listTeamPeople(env.DB, { viewer: "admin", userIds: [both.id] })).holdings.length;
+    await setVolunteering(env.DB, both.id, "chapters", false);
+    expect([await onChapters(both.id), await held()]).toEqual([[0], 1]);
+
+    await setVolunteering(env.DB, both.id, "chapters", true);
+    await revokeRole(env.DB, both.id, chapter.id, "chair");
+    expect([await onChapters(both.id), await held()]).toEqual([[1], 1]);
   });
 });
 

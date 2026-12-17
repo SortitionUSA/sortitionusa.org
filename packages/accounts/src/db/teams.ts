@@ -12,14 +12,14 @@ export async function listTeams(db: D1Database): Promise<TeamRow[]> {
   return results;
 }
 
-/** How many members have volunteered for each team, by team id; a team nobody has is absent. */
+/** How many members are on each team, by team id; a team nobody is on is absent. */
 export async function countTeamVolunteers(db: D1Database): Promise<Map<string, number>> {
   const { results } = await db
     .prepare(
-      `SELECT user_teams.team_id AS team_id, COUNT(*) AS volunteers
-       FROM user_teams
-       ${NATIONAL_MEMBER("user_teams.user_id")}
-       GROUP BY user_teams.team_id`,
+      `SELECT team_volunteers.team_id AS team_id, COUNT(DISTINCT team_volunteers.user_id) AS volunteers
+       FROM team_volunteers
+       ${NATIONAL_MEMBER("team_volunteers.user_id")}
+       GROUP BY team_volunteers.team_id`,
     )
     .all<{ team_id: string; volunteers: number }>();
   return new Map(results.map((row) => [row.team_id, row.volunteers]));
@@ -49,8 +49,8 @@ export async function setUserTeams(db: D1Database, userId: string, teamIds: stri
 
 /**
  * Volunteers someone for one team, or stops: the team's volunteer role, which anyone may hold.
- * Every other role on a team is a volunteer's, so stopping gives up the team's roles too, held or
- * offered.
+ * Every other role on a team belongs to someone on it, so stopping gives up the team's roles too,
+ * held or offered, unless a chapter they chair keeps them on it (migration 0043's team_volunteers).
  */
 export async function setVolunteering(
   db: D1Database,
@@ -66,8 +66,9 @@ export async function setVolunteering(
     db.prepare("DELETE FROM user_teams WHERE user_id = ? AND team_id = ?").bind(userId, teamId),
     db
       .prepare(
-        `DELETE FROM user_team_roles WHERE user_id = ?
-           AND role_id IN (SELECT id FROM team_roles WHERE team_id = ?)`,
+        `DELETE FROM user_team_roles WHERE user_id = ?1
+           AND role_id IN (SELECT id FROM team_roles WHERE team_id = ?2)
+           AND NOT EXISTS (SELECT 1 FROM team_volunteers WHERE user_id = ?1 AND team_id = ?2)`,
       )
       .bind(userId, teamId),
   ]);
@@ -246,14 +247,16 @@ export interface TeamRoleHolding extends TeamPerson {
   assigned_at: string | null;
 }
 
-/** A team's volunteer: someone holding its volunteer role. */
+/** Someone on a team: its volunteer, or on the Chapters team, a chapter's chair. */
 export interface TeamVolunteer extends TeamPerson {
   team_id: string;
+  /** Whether they volunteered themselves; 0 for someone on the team only as a chair. */
+  volunteered: 0 | 1;
 }
 
 /**
- * Team roles held and offered, and teams volunteered for, by national members: everyone's, or only
- * `userIds`'s. Someone whose membership ended keeps no team (revoke.ts deletes their roles; a
+ * Team roles held and offered, and who is on each team (migration 0043's team_volunteers), by
+ * national members: everyone's, or only `userIds`'s. Someone whose membership ended keeps no team (revoke.ts deletes their roles; a
  * volunteering left behind is not listed). Each carries what they let `viewer` see of them, and
  * their address only `withEmails`.
  */
@@ -282,13 +285,15 @@ export async function listTeamPeople(
       .bind(...binds),
     db
       .prepare(
-        `SELECT user_teams.user_id AS user_id, user_teams.team_id AS team_id, ${person}
-         FROM user_teams
-         JOIN users ON users.id = user_teams.user_id
+        `SELECT team_volunteers.user_id AS user_id, team_volunteers.team_id AS team_id,
+                MAX(team_volunteers.volunteered) AS volunteered, ${person}
+         FROM team_volunteers
+         JOIN users ON users.id = team_volunteers.user_id
          ${NATIONAL_MEMBER("users.id")}
          ${LINKED_PERSON}
          WHERE 1 ${only("users.id")}
-         ORDER BY user_teams.created_at`,
+         GROUP BY team_volunteers.user_id, team_volunteers.team_id
+         ORDER BY MIN(team_volunteers.created_at)`,
       )
       .bind(...binds),
   ]);
@@ -306,7 +311,7 @@ function NATIONAL_MEMBER(column: string): string {
 
 /**
  * A member offers to take a team role, from /members/volunteer: an offer a global admin assigns or
- * declines on /admin/teams. Only a team's volunteer may, and for one of its roles at a time, held
+ * declines on /admin/teams. Only someone on the team may, and for one of its roles at a time, held
  * or offered: false when that refuses it. Both are conditions of the insert, so two offers at once
  * can't both land.
  */
@@ -316,7 +321,7 @@ export async function offerTeamRole(db: D1Database, userId: string, roleId: stri
       `INSERT INTO user_team_roles (user_id, role_id)
        SELECT ?1, role.id FROM team_roles role
        WHERE role.id = ?2
-         AND EXISTS (SELECT 1 FROM user_teams WHERE user_id = ?1 AND team_id = role.team_id)
+         AND EXISTS (SELECT 1 FROM team_volunteers WHERE user_id = ?1 AND team_id = role.team_id)
          AND NOT EXISTS (SELECT 1 FROM user_team_roles mine JOIN team_roles other ON other.id = mine.role_id
                          WHERE mine.user_id = ?1 AND other.team_id = role.team_id)
        ON CONFLICT DO NOTHING`,

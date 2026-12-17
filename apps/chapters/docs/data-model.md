@@ -26,6 +26,7 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `membership`                  | Why to join; `''` shows the default (`packages/accounts/src/chapters/membershipText.ts`) |
 | `resources`                   | JSON list of links and what they are, for the members' page                              |
 | `google_calendar_id`          | The Google Calendar the public page shows, or NULL                                       |
+| `luma_calendar_id`            | The Luma calendar shown under it, or NULL                                                |
 | `timezone`                    | IANA zone; events are wall-clock in it (see below)                                       |
 | `accepting_members`           | Gates `/signup` entirely (404s when off)                                                 |
 | `requires_approval`           | Sign-ups become `membership_requests` instead of members                                 |
@@ -172,7 +173,11 @@ The national volunteer teams, which the global admin adds, names and describes
 on the main website's `/admin/teams`. `user_teams` is who volunteers for which,
 the role every team has and anyone may take, from the website's
 `/members/volunteer` a team at a time, or set as a whole by a global admin on
-`/admin/people` (`setUserTeams`).
+`/admin/people` (`setUserTeams`). An active chapter's chairs are on the
+Chapters team too, without a row there: `team_volunteers` (migration 0043) is
+the view of everyone on each team, and what every query about who is on one
+reads. Ceasing to be a chair takes them off it, and gives up any role they hold
+on it, unless they also volunteered or chair another chapter.
 
 `team_roles` are each team's other roles: its lead, which migration 0040's
 trigger gives every team, and any the global admin adds, each with how many may

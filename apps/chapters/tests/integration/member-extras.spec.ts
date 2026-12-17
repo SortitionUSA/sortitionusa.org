@@ -70,11 +70,11 @@ describe("volunteer teams", () => {
     );
   });
 
-  it("are made with a lead, by an id from their name, and never twice", async () => {
+  it("are made with room for two leads, by an id from their name, and never twice", async () => {
     expect(await createTeam(env.DB, { name: "Grant Writing!", description: "" })).toBe("grant-writing");
     await expect(createTeam(env.DB, { name: "grant writing", description: "" })).rejects.toThrow(Refusal);
     const roles = (await listTeamRoles(env.DB)).filter((role) => role.team_id === "grant-writing");
-    expect(roles).toMatchObject([{ name: "Lead", is_lead: 1, max_holders: 1 }]);
+    expect(roles).toMatchObject([{ name: "Lead", is_lead: 1, max_holders: 2 }]);
   });
 });
 
@@ -130,8 +130,8 @@ describe("team roles", () => {
       Refusal,
     );
     const lead = await roleNamed("tech", "Lead");
-    await updateTeamRole(env.DB, lead.id, { name: "Boss", maxHolders: 2 });
-    expect(await roleNamed("tech", "Lead")).toMatchObject({ max_holders: 2 });
+    await updateTeamRole(env.DB, lead.id, { name: "Boss", maxHolders: 3 });
+    expect(await roleNamed("tech", "Lead")).toMatchObject({ max_holders: 3 });
   });
 
   it("list, and go to, only national members", async () => {

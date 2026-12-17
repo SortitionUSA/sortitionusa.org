@@ -179,8 +179,8 @@ the view of everyone on each team, and what every query about who is on one
 reads. Ceasing to be a chair takes them off it, and gives up any role they hold
 on it, unless they also volunteered or chair another chapter.
 
-`team_roles` are each team's other roles: its lead, which migration 0040's
-trigger gives every team, and any the global admin adds, each with how many may
+`team_roles` are each team's other roles: its lead, which a trigger gives every
+team with room for two (migration 0045), and any the global admin adds, each with how many may
 hold it (`max_holders`, NULL for no limit). `user_team_roles` is who holds
 which: a member's offer from `/members/volunteer` until a global admin assigns
 it (`assigned_at`), and only assignments count toward the limit, which the

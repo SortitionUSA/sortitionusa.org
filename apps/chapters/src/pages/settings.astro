@@ -325,10 +325,22 @@ const resources = [
                 and save to disconnect it.
               </Fragment>
             </Field>
-            <Button type="submit">Save calendar</Button>
+            <Field label="Luma calendar" for="lumaCalendar">
+              <TextInput
+                id="lumaCalendar"
+                name="lumaCalendar"
+                value={chapter.luma_calendar_id ?? ""}
+                placeholder="https://luma.com/embed/calendar/cal-..."
+              />
+              <Fragment slot="hint">[add detail]</Fragment>
+            </Field>
+            <Button type="submit">Save calendars</Button>
           </form>
         ) : (
-          <p>{chapter.google_calendar_id ?? "No calendar yet."}</p>
+          <p>
+            {[chapter.google_calendar_id, chapter.luma_calendar_id].filter(Boolean).join(", ") ||
+              "No calendar yet."}
+          </p>
         )}
       </Band>
     )

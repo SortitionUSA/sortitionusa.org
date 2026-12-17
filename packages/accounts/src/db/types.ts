@@ -50,6 +50,8 @@ export interface ChapterRow {
    * it's ever written here — never the raw link someone pasted.
    */
   google_calendar_id: string | null;
+  /** The Luma calendar its page embeds, or null: an id from apps/chapters' src/lib/events/luma.ts. */
+  luma_calendar_id: string | null;
   /**
    * JSON list of the chapter's links elsewhere. Read it through
    * ../chapters/links.ts, which re-validates every URL — never render

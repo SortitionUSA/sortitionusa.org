@@ -13,7 +13,7 @@ per-chapter build, branch, or deploy.
 **Per chapter (`<slug>.sortitionusa.org`)**
 
 - A public page (`/`): its logo, name, level, location, website, chairs and
-  description; its Google Calendar; how many members it has and why to join;
+  description; its Google Calendar and Luma calendar; how many members it has and why to join;
   and where to follow it.
 - A members' page (`/members`): who belongs, its resources, and a gallery any
   member can add to. Its admins change roles, add and remove people, and

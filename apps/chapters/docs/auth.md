@@ -513,7 +513,8 @@ The rest of the policy:
 - `frame-src` names only exact third-party hosts a page embeds:
   `https://calendar.google.com` on chapter pages, for the home page's linked
   Google Calendar (`src/lib/events/googleCalendar.ts`) and on the website's
-  `/members`. The website's `/join` alone also admits Cloudflare Turnstile in
+  `/members`, and `https://luma.com` on chapter pages, for its Luma calendar
+  (`src/lib/events/luma.ts`). The website's `/join` alone also admits Cloudflare Turnstile in
   `script-src` and `frame-src`, since joining makes an account before any
   address is proven.
 - `form-action` is `'self'` plus a wildcard over this deployment's own tenants

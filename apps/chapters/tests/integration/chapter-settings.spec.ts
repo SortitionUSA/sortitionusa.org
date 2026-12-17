@@ -135,6 +135,26 @@ describe("chapter.google_calendar_id", () => {
   });
 });
 
+describe("chapter.luma_calendar_id", () => {
+  it("is kept beside the Google Calendar, and cleared by null", async () => {
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "cal-luma", displayName: "Luma" },
+      { googleCalendarId: "abc123@group.calendar.google.com" },
+    );
+    expect(chapter.luma_calendar_id).toBeNull();
+
+    await updateChapterDesign(env.DB, chapter.id, { lumaCalendarId: "cal-abc123" });
+    expect(await getChapterById(env.DB, chapter.id)).toMatchObject({
+      google_calendar_id: "abc123@group.calendar.google.com",
+      luma_calendar_id: "cal-abc123",
+    });
+
+    await updateChapterDesign(env.DB, chapter.id, { lumaCalendarId: null });
+    expect((await getChapterById(env.DB, chapter.id))!.luma_calendar_id).toBeNull();
+  });
+});
+
 /** Every section's form as rendered off this row, with nothing edited. */
 function asRendered(chapter: ChapterRow, overrides: Partial<DesignIntent> = {}): DesignIntent {
   return {

@@ -160,6 +160,8 @@ export interface ChapterDesignUpdate {
   level?: string;
   /** See ChapterRow.google_calendar_id. `null` clears it. */
   googleCalendarId?: string | null;
+  /** See ChapterRow.luma_calendar_id. `null` clears it. */
+  lumaCalendarId?: string | null;
   /** The whole list, replacing what is stored. See ../chapters/links.ts. */
   links?: ChapterLink[];
 }
@@ -239,6 +241,10 @@ export async function updateChapterDesign(
   if (update.googleCalendarId !== undefined) {
     fields.push("google_calendar_id = ?");
     values.push(update.googleCalendarId);
+  }
+  if (update.lumaCalendarId !== undefined) {
+    fields.push("luma_calendar_id = ?");
+    values.push(update.lumaCalendarId);
   }
   if (update.links !== undefined) {
     fields.push("links = ?");

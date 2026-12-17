@@ -9,6 +9,7 @@ import { isServableHost, resolveTenant, tenantSlug } from "./lib/tenant/resolve"
 import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import { alignmentRedirect } from "@sortitionusa/accounts/auth/alignment";
 import { originsFor, tenantCspSource } from "./lib/tenant/urls";
+import { LUMA_ORIGIN } from "./lib/events/luma";
 import { isNonPageRequest, requiresChapterAccess } from "./lib/chapters/publicPages";
 import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 import { withSecurityHeaders } from "@sortitionusa/accounts/http/securityHeaders";
@@ -180,6 +181,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
     formAction: tenantSource,
     // Logging in to a chapter shows its logo, which only its own host serves.
     images: context.locals.tenant?.kind === "global" ? tenantSource : undefined,
-    frame: "https://calendar.google.com",
+    frame: `https://calendar.google.com ${LUMA_ORIGIN}`,
   });
 });

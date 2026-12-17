@@ -400,6 +400,28 @@
     font-weight: bold;
   }
 
+  /* What each chapter status means, after its level's dot. */
+  .chapter-levels {
+    display: grid;
+    gap: var(--space-3);
+    margin-block: var(--space-4) var(--space-5);
+  }
+  .chapter-levels dt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: bold;
+  }
+  .chapter-levels i {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--dot);
+  }
+  .chapter-levels dd {
+    margin: 0;
+  }
+
   /* A footnote's number, in the body's font at its weight even in a heading, whose display font
      reads heavy at any weight. */
   .footnote-ref {

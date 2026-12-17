@@ -2,7 +2,7 @@
 import { MEETING } from "../lib/calendar";
 import Base from "../layouts/Base.astro";
 import ChapterDirectory from "../components/ChapterDirectory.astro";
-import { getChapters, groupDot, seriesGroup } from "../lib/chapters";
+import { getChapters, groupDot, levelDot, seriesGroup, type Level } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
@@ -69,6 +69,15 @@ const split = [
   { amount: 1500, label: "leadership training" },
   { amount: 1000, label: "insurance, compliance and admin" },
 ];
+
+// What each chapter status means, as the Squarespace site's members-only chapter map
+// (sortitionusa.org/chapter-map) defines it.
+const statuses: { level: Level; definition: string }[] = [
+  { level: "Starting", definition: "[add detail]" },
+  { level: "Established", definition: "[add detail]" },
+  { level: "Leading", definition: "[add detail]" },
+  { level: "Local Partner", definition: "[add detail]" },
+];
 ---
 
 <Base title="Chapters | Sortition USA" bands>
@@ -87,19 +96,6 @@ const split = [
 
   <Band width="page">
     <ChapterDirectory chapters={chapters} sponsor={sponsorHref} />
-  </Band>
-
-  <Band id="new-chapter">
-    <div class="lotty-intro">
-      <FlagDot />
-      <div>
-        <Heading level={2}>Start a new chapter</Heading>
-        <p>No chapter near you? Would you like to help start one?</p>
-        <p class="actions centered">
-          <Button href={MEETING}>Book a meeting</Button>
-        </p>
-      </div>
-    </div>
   </Band>
 
   {/* Copied from the Squarespace site's sponsorship page (sortitionusa.org/sponsorchapter). */}
@@ -174,5 +170,33 @@ const split = [
     <p class="sponsorship-fine">
       Sortition USA is a 501(c)(3) public charity. Gifts are tax-deductible to the extent allowed by law.
     </p>
+  </Band>
+
+  <Band id="development">
+    <Heading level={2}>Chapter development</Heading>
+    <dl class="chapter-levels">
+      {
+        statuses.map(({ level, definition }) => (
+          <div>
+            <dt style={levelDot(level)}>
+              <i />
+              {level}
+            </dt>
+            <dd>{definition}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <div class="lotty-intro" id="new-chapter">
+      <FlagDot />
+      <div>
+        <Heading level={3}>Start a new chapter</Heading>
+        <p>No chapter near you? Would you like to help start one?</p>
+        <p class="actions centered">
+          <Button href={MEETING}>Book a meeting</Button>
+        </p>
+      </div>
+    </div>
   </Band>
 </Base>

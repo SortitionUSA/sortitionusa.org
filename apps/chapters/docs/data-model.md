@@ -28,9 +28,9 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `google_calendar_id`          | The Google Calendar the public page shows, or NULL                                       |
 | `luma_calendar_id`            | The Luma calendar shown under it, or NULL                                                |
 | `timezone`                    | IANA zone; events are wall-clock in it (see below)                                       |
-| `accepting_members`           | Gates `/signup` entirely (404s when off)                                                 |
+| `accepting_members`           | Whether anyone may sign up; off, the chapter is invitation-only                          |
 | `requires_approval`           | Sign-ups become `membership_requests` instead of members                                 |
-| `visibility`                  | `public` \| `members_only` — gates every page and `content/` media                       |
+| `visibility`                  | Unused, to be dropped once no deployed code reads it                                     |
 | `theme_accent_key`            | Key into `src/theme/palette.ts`                                                          |
 | `state_code`                  | USPS code, or `''` for "not on the chapter map"                                          |
 | `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map                          |
@@ -59,11 +59,12 @@ account's public name alone (below), never from the address. Becoming a chair
 gives someone with no public name one, "First L.", from the names on their
 account (also `setPositionStatements`).
 
-`accepting_members` and `visibility` have no control on the admin page: a new
-chapter is created public and taking members, and the save leaves both
-columns alone. `requires_approval` is on the page, off by default. So
-`chapter.visibility.edit` is granted but never exercised — `designChanges`
-still checks it, and no request reaches it.
+Every chapter has a public page. One with `accepting_members` off is
+**invitation-only**: `/signup` is a 404, no page offers to join it, and its
+admins and chairs add people by email address on its Members page
+(`roles.grant`). It's the "Invitation only" checkbox on `/settings`; a new
+chapter is created open. `requires_approval` is beside it, off by default, and
+means nothing while the chapter is invitation-only.
 
 `links` is one JSON column rather than a table because the admin page saves
 it, and that page's per-field authorization diffs the submission against the

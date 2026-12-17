@@ -15,7 +15,6 @@ export function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     timezone: "America/New_York",
     accepting_members: 1,
     requires_approval: 0,
-    visibility: "public",
     theme_accent_key: "default",
     state_code: "DC",
     scope: "local",

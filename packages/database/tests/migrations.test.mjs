@@ -140,3 +140,16 @@ it("keep a public chapter's chair named to everyone, unless they opted out of be
     "shy-chair": "admins",
   });
 });
+
+it("make a members-only chapter one nobody can sign up to, and leave the rest alone", () => {
+  const db = migratedAround(
+    "0046_invitation_only.sql",
+    `INSERT INTO chapters (id, slug, display_name, visibility, accepting_members) VALUES
+       ('open', 'open', 'Open', 'public', 1), ('closed', 'closed', 'Closed', 'members_only', 1);`,
+  );
+  const rows = db.prepare("SELECT id, accepting_members FROM chapters ORDER BY id").all();
+  assert.deepEqual(Object.fromEntries(rows.map((row) => [row.id, row.accepting_members])), {
+    closed: 0,
+    open: 1,
+  });
+});

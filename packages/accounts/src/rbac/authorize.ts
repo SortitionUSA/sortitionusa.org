@@ -60,7 +60,7 @@ function holds(roles: UserRoleRow[], capability: Capability, scope: Scope): bool
  *
  * "All" is the only safe reading: a request that does several things needs
  * permission for each of them, and a caller who may edit the description but
- * not the visibility must not be able to save a form that sets both. A caller
+ * not who may join must not be able to save a form that sets both. A caller
  * who genuinely may proceed on either of two grounds is two separate checks,
  * written out, so the alternative is visible at the call site.
  *

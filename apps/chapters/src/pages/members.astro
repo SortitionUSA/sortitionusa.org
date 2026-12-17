@@ -157,7 +157,10 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
           open
           closeHref={here()}
         >
-          <p>They'll lose their role here. They stay a member of Sortition USA, and can ask to join again.</p>
+          <p>
+            They'll lose their role here. They stay a member of Sortition USA
+            {chapter.accepting_members === 1 && ", and can ask to join again"}.
+          </p>
           {lastAdmin && <p class="no-admin">They're the chapter's only admin: it will have none.</p>}
           <form method="POST" action={keeping(actions.roles.removeMember.toString())}>
             <input type="hidden" name="userId" value={removing.user_id} />

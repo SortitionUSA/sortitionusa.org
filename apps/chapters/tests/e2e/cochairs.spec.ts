@@ -33,14 +33,14 @@ test("a chair is chosen among the chapter's people, and named on its public page
   await context.close();
 });
 
-test("a chapter not taking members offers no way to join, and says so", async ({ browser }) => {
+test("an invitation-only chapter offers no way to join, and says so", async ({ browser }) => {
   const context = await chapterContext(browser, "nyc");
   const page = await context.newPage();
   // Holding no role here, so it is the chapter and not their belonging that decides.
   await loginAs(page, "global@example.com");
 
   await page.goto("/");
-  await expect(page.locator("main")).toContainText("Not currently accepting new members.");
+  await expect(page.locator("main")).toContainText("Membership is by invitation only.");
   await expect(page.locator('main a[href="/signup"]')).toHaveCount(0);
 
   await context.close();

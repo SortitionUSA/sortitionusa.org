@@ -6,11 +6,10 @@ import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
 import { DEV_VIEW_AS_COOKIE, DEV_VIEWER_EMAIL, readDevView, viewAs } from "./lib/auth/devViewAs";
 import { loadSession } from "@sortitionusa/accounts/auth/session";
 import { isServableHost, resolveTenant, tenantSlug } from "./lib/tenant/resolve";
-import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import { alignmentRedirect } from "@sortitionusa/accounts/auth/alignment";
 import { originsFor, tenantCspSource } from "./lib/tenant/urls";
 import { LUMA_ORIGIN } from "./lib/events/luma";
-import { isNonPageRequest, requiresChapterAccess } from "./lib/chapters/publicPages";
+import { isNonPageRequest } from "./lib/chapters/publicPages";
 import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 import { withSecurityHeaders } from "@sortitionusa/accounts/http/securityHeaders";
 
@@ -153,17 +152,6 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     const viewer =
       locals.user ?? (devView === "logged-out" ? null : await findOrCreateUser(db, DEV_VIEWER_EMAIL));
     Object.assign(locals, viewAs(devView, viewer, tenant.chapter.id));
-  }
-
-  // Default-deny: on a members-only chapter every page is closed to a
-  // non-member except the handful that are how someone stops being anonymous.
-  // Asked the other way round — a list of pages to close — the rule reads the
-  // same and behaves as its opposite, because a page nobody listed is public.
-  // See src/lib/chapters/publicPages.ts.
-  if (tenant.chapter.visibility === "members_only" && requiresChapterAccess(url.pathname)) {
-    if (!hasChapterAccess(locals.roles, tenant.chapter.id)) {
-      return context.redirect("/login");
-    }
   }
 
   return next();

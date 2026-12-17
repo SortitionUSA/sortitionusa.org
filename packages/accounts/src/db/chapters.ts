@@ -2,7 +2,7 @@ import { newId } from "../ids";
 import { serializeChapterLinks, type ChapterLink } from "../chapters/links";
 import { serializeChapterResources, type ChapterResource } from "../chapters/resources";
 import { stateName } from "../chapters/states";
-import type { ChapterRow, ChapterVisibility } from "./types";
+import type { ChapterRow } from "./types";
 
 export async function getChapterBySlug(db: D1Database, slug: string): Promise<ChapterRow | null> {
   const row = await db
@@ -82,9 +82,8 @@ export interface CreateChapterInput {
 
 export async function createChapter(db: D1Database, input: CreateChapterInput): Promise<ChapterRow> {
   const id = newId();
-  // Accepting members from the start, against the column's 0 default: every
-  // chapter takes members, and the admin page no longer has a control that
-  // could open one up later.
+  // Open to sign-up from the start, against the column's 0 default; its admins
+  // can make it invitation-only on /settings.
   const columns: Record<string, string> = { id, slug: input.slug, display_name: input.displayName };
   if (input.location) {
     const { scope, stateCode, locality, timezone } = input.location;
@@ -147,7 +146,6 @@ export interface ChapterDesignUpdate {
   faviconKey?: string | null;
   acceptingMembers?: boolean;
   requiresApproval?: boolean;
-  visibility?: ChapterVisibility;
   themeAccentKey?: string;
   /** An id from CHAPTER_TIMEZONES — see apps/chapters' src/lib/time/timezones.ts. */
   timezone?: string;
@@ -209,10 +207,6 @@ export async function updateChapterDesign(
   if (update.requiresApproval !== undefined) {
     fields.push("requires_approval = ?");
     values.push(update.requiresApproval ? 1 : 0);
-  }
-  if (update.visibility !== undefined) {
-    fields.push("visibility = ?");
-    values.push(update.visibility);
   }
   if (update.themeAccentKey !== undefined) {
     fields.push("theme_accent_key = ?");

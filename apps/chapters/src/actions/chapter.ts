@@ -236,6 +236,8 @@ export const saveResources = defineChapterUpdateAction("chapter.design.view", {
 
 export const saveOther = defineChapterUpdateAction("chapter.design.view", {
   input: z.object({
+    // Nobody signs up by themselves: the chapter's admins add people on its Members page.
+    invitationOnly: z.coerce.boolean().optional().default(false),
     requiresApproval: z.coerce.boolean().optional().default(false),
     // The column has no CHECK constraint, so this enum is the whole of the
     // validation: an id ICU doesn't know throws a RangeError inside
@@ -243,7 +245,8 @@ export const saveOther = defineChapterUpdateAction("chapter.design.view", {
     timezone: z.enum(CHAPTER_TIMEZONE_IDS),
     themeAccentKey: z.enum(ACCENT_KEYS),
   }),
-  changes: (input, chapter) => designChanges(chapter, input),
+  changes: ({ invitationOnly, ...input }, chapter) =>
+    designChanges(chapter, { ...input, acceptingMembers: !invitationOnly }),
   handler: async (_input, context, chapter, update) => {
     await updateChapterDesign(db(context), chapter.id, update);
     return { success: true as const };

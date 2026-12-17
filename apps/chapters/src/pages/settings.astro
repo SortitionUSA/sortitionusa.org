@@ -466,6 +466,15 @@ const resources = [
           <label>
             <input
               type="checkbox"
+              name="invitationOnly"
+              value="true"
+              checked={chapter.accepting_members === 0}
+            />{" "}
+            Invitation only
+          </label>
+          <label>
+            <input
+              type="checkbox"
               name="requiresApproval"
               value="true"
               checked={chapter.requires_approval === 1}

@@ -56,15 +56,7 @@ describe("the leadership page", () => {
     ]);
     expect(await leadershipOf(env.DB, idle.id)).toEqual([]);
 
-    // Who chairs a members-only chapter is for its members.
-    await env.DB.prepare("UPDATE chapters SET visibility = 'members_only' WHERE id = ?")
-      .bind(chapter.id)
-      .run();
-    expect(await leadershipOf(env.DB, cora.id)).toEqual([]);
-    expect((await named()).find(({ name }) => name === "Sid Secretary")!.leads).toEqual(["Secretary"]);
-
     // A chapter closed since is led by nobody.
-    await env.DB.prepare("UPDATE chapters SET visibility = 'public' WHERE id = ?").bind(chapter.id).run();
     await env.DB.prepare("UPDATE chapters SET status = 'removed' WHERE id = ?").bind(chapter.id).run();
     expect((await named()).map(({ name }) => name)).toEqual(["Ed Director", "Sid Secretary", "Tess Team"]);
   });

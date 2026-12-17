@@ -14,9 +14,8 @@ import { feedLinks, PUBLIC_FEED_PATH } from "../../lib/events/subscribe";
  * Two feeds, because a subscription is fetched by Google rather than by the
  * person subscribing, and Google carries no session:
  *
- *  - A public chapter has a plain URL anyone can take, shown to everyone.
- *  - A members-only chapter has nothing to show anonymously, so a member
- *    mints a personal URL instead (src/actions/calendarFeed.ts).
+ *  - The chapter's, a plain URL anyone can take, shown to everyone.
+ *  - A member's own, which they mint (src/actions/calendarFeed.ts).
  *
  * The personal URL is printed exactly once, in `justMinted`, because only its
  * hash is stored. Afterwards the panel can say a feed exists and when a

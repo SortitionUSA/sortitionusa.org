@@ -1,5 +1,5 @@
 import type { ChapterDesignUpdate } from "@sortitionusa/accounts/db/chapters";
-import type { ChapterRow, ChapterVisibility } from "@sortitionusa/accounts/db/types";
+import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 import { changeSet, type ChangeSet } from "@sortitionusa/accounts/rbac/changes";
 import { readChapterLinks, sameChapterLinks, type ChapterLink } from "@sortitionusa/accounts/chapters/links";
 import {
@@ -23,12 +23,8 @@ export interface DesignIntent {
   website?: string;
   membership?: string;
   resources?: ChapterResource[];
-  /**
-   * No form offers these two: every chapter takes members and is public, and
-   * one that was set otherwise keeps what it set.
-   */
+  /** Whether anyone may sign up; false for an invitation-only chapter. */
   acceptingMembers?: boolean;
-  visibility?: ChapterVisibility;
   requiresApproval?: boolean;
   themeAccentKey?: string;
   timezone?: string;
@@ -61,7 +57,7 @@ export function designChanges(chapter: ChapterRow, intent: DesignIntent): Change
   field("website", "chapter.content.edit", chapter.website, intent.website);
   field("membership", "chapter.content.edit", chapter.membership, intent.membership);
 
-  // Who may join, and who may read the chapter at all. The columns are 0/1, so
+  // Who may join. The columns are 0/1, so
   // they are compared as booleans — against the integer, every save would
   // read as a change and quietly demand the capability for a toggle nobody
   // touched.
@@ -77,7 +73,6 @@ export function designChanges(chapter: ChapterRow, intent: DesignIntent): Change
     chapter.requires_approval === 1,
     intent.requiresApproval,
   );
-  field("visibility", "chapter.visibility.edit", chapter.visibility, intent.visibility);
 
   field("themeAccentKey", "chapter.theme.edit", chapter.theme_accent_key, intent.themeAccentKey);
   field("timezone", "chapter.timezone.edit", chapter.timezone, intent.timezone);

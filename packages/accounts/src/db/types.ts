@@ -1,7 +1,6 @@
 import type { WEBSITE_SITE } from "../auth/sso";
 import type { Visibility } from "../accounts/visibility";
 
-export type ChapterVisibility = "public" | "members_only";
 export type ChapterStatus = "active" | "removed";
 
 export interface ChapterRow {
@@ -19,9 +18,9 @@ export interface ChapterRow {
   /** JSON list for the members' page. Read it through ../chapters/resources.ts. */
   resources: string;
   timezone: string;
+  /** Whether anyone may sign up; 0 for an invitation-only chapter, whose admins add its people. */
   accepting_members: 0 | 1;
   requires_approval: 0 | 1;
-  visibility: ChapterVisibility;
   theme_accent_key: string;
   /**
    * USPS two-letter code, or "" for a chapter that isn't on the chapter map

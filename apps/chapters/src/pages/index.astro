@@ -43,7 +43,10 @@ const website = normalizeLinkUrl(chapter.website);
 
 // Holding a role here, not having access, which a global admin has everywhere.
 const belongs = roles.some((role) => role.chapter_id === chapter.id);
-const joinable = chapter.accepting_members === 1 && !belongs;
+const inviteOnly = chapter.accepting_members === 0;
+const joinable = !inviteOnly && !belongs;
+// The words every chapter starts with ask for a sign-up, which an invitation-only one has none of.
+const whyJoin = !inviteOnly || chapter.membership.trim() ? membershipText(chapter) : null;
 const sponsor = sponsorHref(origins.website(), chapter);
 // Asked as the header asks it before offering the Members page.
 const seesMembers = can(roles, "chapter.roster.view", { chapterId: chapter.id });
@@ -57,8 +60,7 @@ const agendaUrl = chapter.google_calendar_id
     )
   : null;
 
-// The same question the members-only gate in src/middleware.ts asks, so a members-only link is
-// shown to exactly the people a closed chapter would let in.
+// A link marked members-only is for anyone with a role here.
 const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(roles, chapter.id));
 ---
 
@@ -137,7 +139,7 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
 
   <Band>
     <Heading level={2} id="get-involved"> Get involved </Heading>
-    <p class="chapter-text">{membershipText(chapter)}</p>
+    {whyJoin && <p class="chapter-text">{whyJoin}</p>}
     {
       (joinable || sponsor) && (
         <p class="actions">
@@ -151,9 +153,9 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
       )
     }
     {
-      chapter.accepting_members === 0 && (
+      inviteOnly && (
         <p>
-          <em>Not currently accepting new members.</em>
+          <em>Membership is by invitation only.</em>
         </p>
       )
     }

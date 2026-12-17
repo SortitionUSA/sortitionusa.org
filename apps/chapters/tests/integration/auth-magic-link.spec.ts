@@ -222,7 +222,7 @@ describe("magic link auth flow", () => {
     expect((await login({ return: "/api/oidc/authorize?x=1" })).verified).toBe("/api/oidc/authorize?x=1");
   });
 
-  it("a login for a chapter the account isn't in goes to its home page, or past one that is closed", async () => {
+  it("a login for a chapter the account isn't in goes to its home page, invitation-only or not", async () => {
     const user = await seedUser(env.DB, "outsider@example.com");
     await seedRole(env.DB, user.id, null, "member");
     const verified = async (slug: string, settings: Parameters<typeof seedChapter>[2]) => {
@@ -230,12 +230,9 @@ describe("magic link auth flow", () => {
       return (await logIn(user.email, { chapter: chapter.slug, return: "/events" })).verified;
     };
 
-    expect(await verified("open-door", { visibility: "public" })).toBe("https://open-door.sortitionusa.org/");
-    expect(await verified("closed-door", { visibility: "members_only" })).toBe(
-      "http://localhost:4322/join?chapter=closed-door",
-    );
-    expect(await verified("shut-door", { visibility: "members_only", acceptingMembers: false })).toBe(
-      "http://localhost:4322/members",
+    expect(await verified("open-door", {})).toBe("https://open-door.sortitionusa.org/");
+    expect(await verified("shut-door", { acceptingMembers: false })).toBe(
+      "https://shut-door.sortitionusa.org/",
     );
   });
 

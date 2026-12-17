@@ -357,8 +357,8 @@ describe("telling a chapter's admins of a change to its people", () => {
       change: { kind: "added", by: { ...admins[0]!, display_name: "Acting Admin" }, role: "member" },
     });
 
-    expect(to(sent)).toEqual([admins[1]!.email, global.email].sort());
-    expect(sent[0]!.text).toContain(
+    expect(to(sent)).toEqual([admins[1]!.email, global.email, member.email].sort());
+    expect(sent.find((n) => n.to === global.email)!.text).toContain(
       "Acting Admin added New Person (notice-actor-new@example.com) to notice-actor <Chapter>.",
     );
   });
@@ -372,10 +372,25 @@ describe("telling a chapter's admins of a change to its people", () => {
       change: { kind: "added", by: { ...global, display_name: "Global Gale" }, role: "editor" },
     });
 
-    expect(to(sent)).toEqual(admins.map((a) => a.email).sort());
-    expect(sent[0]!.subject).toBe("New editor of notice-global <Chapter>");
-    expect(sent[0]!.text).toContain("Global Gale added New Person");
-    expect(sent[0]!.text).toContain("to notice-global <Chapter> as an editor.");
+    expect(to(sent)).toEqual([...admins.map((a) => a.email), member.email].sort());
+    const toAdmin = sent.find((n) => n.to === admins[0]!.email)!;
+    expect(toAdmin.subject).toBe("New editor of notice-global <Chapter>");
+    expect(toAdmin.text).toContain("Global Gale added New Person");
+    expect(toAdmin.text).toContain("to notice-global <Chapter> as an editor.");
+  });
+
+  it("tells someone an admin added, without naming the admin, but not an admin who added themselves", async () => {
+    const { chapter, global, member } = await chapterWithAdmins("notice-added");
+    const by = { ...global, display_name: "Global Gale" };
+    const added = (memberId: string, role: "member" | "editor") =>
+      notices("notice-added", { chapterId: chapter.id, memberId, change: { kind: "added", by, role } });
+
+    const toMember = (await added(member.id, "editor")).find((n) => n.to === member.email)!;
+    expect(toMember.subject).toBe("You're an editor of notice-added <Chapter>");
+    expect(toMember.text).toContain("An admin added you to notice-added <Chapter> as an editor.");
+    expect(toMember.text).toContain("https://notice-added.example/members");
+    expect(toMember.text).not.toContain("Global Gale");
+    expect(to(await added(global.id, "member"))).not.toContain(global.email);
   });
 
   it("tells of a promotion", async () => {

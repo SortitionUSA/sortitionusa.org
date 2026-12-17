@@ -1,18 +1,18 @@
-import { emailHtml } from "@sortitionusa/astro/email/layout";
 import type { Email } from "@sortitionusa/astro/email/send";
 import { getChapterById } from "../db/chapters";
 import { listChapterNoticeRecipients, type ChapterGrant, type ChapterPosition } from "../db/roles";
 import { getUserById } from "../db/users";
 import type { Role, UserRow } from "../db/types";
 import { CHAPTER_ROLE_CAPABILITIES, GLOBAL_ROLE_CAPABILITIES } from "../rbac/capabilities";
-import { sendNoticesLater, type NoticeEnv } from "./notices";
+import { noticeEmail, sendNoticesLater, type NoticeEnv } from "./notices";
 import { displayNameOf, memberLabel, type PublicNames } from "./profile";
 
 /**
  * Telling a chapter's admins its people changed: someone joined it, asked to
  * join it, or was given a role beyond membership. Each of its admins, and each
- * global admin, gets an email — except whoever made the change and the person
- * it is about, who both know, and anyone who turned these off on /account.
+ * global admin, gets an email — except whoever made the change, the person it
+ * is about, and anyone who turned these off on /account. Someone an admin added
+ * gets one of their own, since they may know nothing of it.
  */
 
 /** The account that made the change: the signed-in user doing it. */
@@ -83,7 +83,7 @@ const RECIPIENTS_SEE_ADDRESSES = [
 
 const article = (role: ChapterPosition) => (/^[aeiou]/.test(role) ? "an" : "a");
 
-/** The emails, one per admin to tell, of a change to a chapter's people. */
+/** The emails of a change to a chapter's people: one per admin to tell, and one to someone added. */
 export async function chapterNotices(
   db: D1Database,
   news: ChapterNews,
@@ -98,26 +98,35 @@ export async function chapterNotices(
   ]);
   if (!chapter || !member) return [];
   const recipients = admins.filter((admin) => admin.id !== news.memberId && admin.id !== actor?.id);
-  if (recipients.length === 0) return [];
 
   const name = chapter.display_name;
   const who = memberLabel(member, { withEmail: RECIPIENTS_SEE_ADDRESSES });
   // An actor's address is not a chapter member's to disclose: a global admin's needn't be one.
   const by = (actor && displayNameOf(actor)) ?? "An admin";
   const origin = chapterOrigin(chapter.slug);
-  const { heading, sentence, button } = describe(change, { name, who, by, origin });
+  const said = describe(change, { name, who, by, origin });
 
-  return recipients.map((admin) => {
+  const toAdmins = recipients.map((admin) => {
     const footer = `You're getting this because you're ${
       admin.global ? "a global admin of Sortition USA" : `an admin of ${name}`
     }. To stop these emails, turn them off on your account page: ${accountUrl}`;
-    return {
-      to: admin.email,
-      subject: heading,
-      html: emailHtml({ heading, paragraphs: [sentence], button, footer }),
-      text: [heading, "", sentence, "", `${button.label}: ${button.href}`, "", footer, ""].join("\n"),
-    };
+    return noticeEmail(admin.email, said, footer);
   });
+  if (change.kind !== "added" || member.id === actor?.id) return toAdmins;
+  return [addedNotice(member.email, change.role, name, origin), ...toAdmins];
+}
+
+/** To someone an admin added. It doesn't name the admin, who may keep their name from members. */
+function addedNotice(to: string, role: Role, name: string, origin: string): Omit<Email, "from"> {
+  return noticeEmail(
+    to,
+    {
+      heading: `You're ${article(role)} ${role} of ${name}`,
+      sentence: `An admin added you to ${name}${role === "member" ? "" : ` as ${article(role)} ${role}`}. Log in with this email address to see the chapter's members, resources and gallery.`,
+      button: { label: "Go to the chapter", href: `${origin}/members` },
+    },
+    `You're getting this because an admin added ${to} to ${name}, a chapter of Sortition USA.`,
+  );
 }
 
 /** What an email says of `change`: its heading, its one sentence, and where its button goes. */

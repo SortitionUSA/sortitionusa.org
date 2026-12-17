@@ -1,10 +1,9 @@
-import { emailHtml } from "@sortitionusa/astro/email/layout";
 import type { Email } from "@sortitionusa/astro/email/send";
 import { listTeamNoticeRecipients } from "../db/roles";
 import { getTeamRoleOffer, shownRoleName } from "../db/teams";
 import { getUserById } from "../db/users";
 import type { NoticeScope } from "./chapterNotice";
-import { sendNoticesLater } from "./notices";
+import { noticeEmail, sendNoticesLater } from "./notices";
 import { adminLabelFor } from "./profile";
 
 /**
@@ -44,12 +43,7 @@ export async function teamOfferNotices(
   const footer = `You're getting this because you're a global admin of Sortition USA. To stop these emails, turn them off on your account page: ${accountUrl}`;
   return admins
     .filter((admin) => admin.id !== userId)
-    .map((admin) => ({
-      to: admin.email,
-      subject: heading,
-      html: emailHtml({ heading, paragraphs: [sentence], button, footer }),
-      text: [heading, "", sentence, "", `${button.label}: ${button.href}`, "", footer, ""].join("\n"),
-    }));
+    .map((admin) => noticeEmail(admin.email, { heading, sentence, button }, footer));
 }
 
 /** Sends teamOfferNotices after the response. */

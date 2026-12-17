@@ -120,22 +120,37 @@
     display: none;
   }
 
-  /* Every chapter. Each links to its state's section. */
-  .chapter-list {
+  /* Every chapter, a page at a time (ChapterPager). Each links to its state's section. */
+  .chapter-list-pages {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--space-2);
+  }
+  .chapter-list-pages ul {
+    display: grid;
+    /* Every page in one cell, so a short last page leaves the pager where it was. */
+    grid-area: 1 / 1;
     align-content: start;
     gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  .chapter-list-pages ul[hidden] {
+    visibility: hidden;
+  }
+  /* With no script to page through them, every page shows, one under the last. */
+  @media (scripting: none) {
+    .chapter-list-pages ul {
+      grid-area: auto;
+    }
+    .chapter-list-pages ul[hidden] {
+      visibility: visible;
+    }
+  }
   .chapter-list a {
-    display: grid;
-    grid-template-columns: 1fr auto;
+    display: flex;
     align-items: center;
-    gap: 0 var(--space-3);
-    height: 100%;
+    gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
@@ -148,13 +163,28 @@
     background: var(--color-accent-soft);
   }
   /* On the spans because the skin's link color would override them on the link. */
-  .chapter-list a span {
-    color: var(--color-text);
+  .chapter-list-text {
+    flex: 1;
+  }
+  .chapter-list-name {
+    display: block;
+    color: var(--color-heading);
+    font-family: var(--font-head);
+    font-size: var(--font-size-h3);
+    font-weight: var(--heading-weight);
+    letter-spacing: var(--letter-spacing-heading);
+    line-height: var(--line-height-heading);
   }
   .chapter-list small {
-    grid-column: 1 / -1;
+    display: block;
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+  }
+  .chapter-total {
+    margin-block: var(--space-2) 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    text-align: center;
   }
   /* A chapter's level, its dot after it, in the list and beside a section's heading. */
   .chapter-list .level,
@@ -266,8 +296,8 @@
     display: flex;
     color: var(--color-text);
   }
-  /* Paging through a state's chapters (ChapterDirectory): a dot for each, the one shown filled,
-     between its arrows. */
+  /* Paging through the list or a state's chapters (ChapterPager): a dot for each page, the one
+     shown filled, between its arrows. */
   .chapter-pager:not([hidden]) {
     display: flex;
     align-items: center;
@@ -282,7 +312,7 @@
     padding: 0;
     list-style: none;
   }
-  /* Each in its chapter's level color (levelDot), faded but for the one shown. */
+  /* Each in its own color (groupDot), faded but for the one shown. */
   .chapter-pager-dot {
     display: block;
     width: 0.75rem;
@@ -302,9 +332,7 @@
     right: var(--space-2);
   }
 
-  /* The map with the list of chapters beside it, given the room (ChapterDirectory). The list is
-     never taller than the map, and scrolls; a state's section may run longer, a state with
-     several chapters showing one at a time. */
+  /* The map with the list of chapters beside it, given the room (ChapterDirectory). */
   @media (width > 60rem) {
     .chapter-directory {
       display: grid;
@@ -316,11 +344,6 @@
     }
     .chapter-directory .chapter-panel {
       margin-block: 0;
-    }
-    /* Sized by nothing in it, so the row is the map's height, and the list scrolls inside. */
-    .chapter-directory .chapter-panel:not(:has(.chapter:target)) {
-      contain: size;
-      overflow-y: auto;
     }
   }
 

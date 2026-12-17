@@ -20,7 +20,11 @@ interface Props {
 }
 
 const { chapter, title, bands } = Astro.props;
-const document = chapterDocumentProps([title, chapter.display_name].filter(Boolean).join(" · "), chapter);
+const document = chapterDocumentProps(
+  [title, chapter.display_name].filter(Boolean).join(" · "),
+  chapter,
+  Astro.locals.origins.chapter(chapter.slug),
+);
 ---
 
 <Page {...document} bands={bands}>

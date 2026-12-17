@@ -2,7 +2,7 @@
 import { MEETING } from "../lib/calendar";
 import Base from "../layouts/Base.astro";
 import ChapterDirectory from "../components/ChapterDirectory.astro";
-import { getChapters, seriesGroup } from "../lib/chapters";
+import { getChapters, groupDot, seriesGroup } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
@@ -69,7 +69,6 @@ const split = [
   { amount: 1500, label: "leadership training" },
   { amount: 1000, label: "insurance, compliance and admin" },
 ];
-const groupDot = (i: number) => `--dot: var(--color-${seriesGroup(i)}-dark)`;
 ---
 
 <Base title="Chapters | Sortition USA" bands>
@@ -120,7 +119,7 @@ const groupDot = (i: number) => `--dot: var(--color-${seriesGroup(i)}-dark)`;
     <Grid min="12rem" class="sponsorships">
       {
         sponsorships.map(({ name, amounts, note, description, footnote, href }, i) => (
-          <Link href={href} class="sponsorship" style={groupDot(i)}>
+          <Link href={href} class="sponsorship" style={groupDot(seriesGroup(i))}>
             <p class="eyebrow">{name}</p>
             {amounts.map((amount) => (
               <p class="sponsorship-amount">{amount}</p>
@@ -146,7 +145,7 @@ const groupDot = (i: number) => `--dot: var(--color-${seriesGroup(i)}-dark)`;
       {
         split.map(({ label, amount }, i) => (
           <li>
-            <span class="share" style={groupDot(i)}>
+            <span class="share" style={groupDot(seriesGroup(i))}>
               {`${Math.round((amount / FULL_SPONSORSHIP) * 100)}%`}
             </span>
             <span>

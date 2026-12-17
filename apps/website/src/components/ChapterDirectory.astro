@@ -8,9 +8,8 @@ import CloseIcon from "@sortitionusa/astro/icons/close.svg";
 import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import ChapterMap from "./ChapterMap.astro";
 import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astro";
-import PreviousIcon from "../assets/icons/previous.svg";
-import NextIcon from "../assets/icons/next.svg";
-import { chaptersByState, levelDot, onMap, type Chapter } from "../lib/chapters";
+import ChapterPager from "./ChapterPager.astro";
+import { chaptersByState, groupDot, levelDot, onMap, seriesGroup, type Chapter } from "../lib/chapters";
 import { UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
 import { STATE_OUTLINES } from "../lib/statePaths";
 
@@ -35,19 +34,18 @@ const unplaced = chapters.filter((chapter) => !onMap(chapter));
 
 const chapterId = (chapter: Chapter) => `chapter-${chapter.slug}`;
 
-// Every chapter, under the map: by state, as the map reads, then those with no state. A state
-// chapter is known by its state; a local one by its state and its own name.
+// Every chapter: by state, as the map reads, then those with no state.
 const listed = [
-  ...STATE_OUTLINES.flatMap((state) =>
-    (byState.get(state.code) ?? []).map((chapter) => ({
-      chapter,
-      href: `#${state.code}`,
-      label: chapter.scope === "state" ? state.name : null,
-      above: chapter.scope === "state" ? null : state.name,
-    })),
+  ...STATE_OUTLINES.flatMap(({ code }) =>
+    (byState.get(code) ?? []).map((chapter) => ({ chapter, where: location(chapter), href: `#${code}` })),
   ),
-  ...unplaced.map((chapter) => ({ chapter, href: `#${chapterId(chapter)}`, label: null, above: null })),
+  ...unplaced.map((chapter) => ({ chapter, where: location(chapter), href: `#${chapterId(chapter)}` })),
 ];
+// About the map's height where the two are side by side; a taller page only makes the row taller.
+const PAGE_SIZE = 5;
+const pages = Array.from({ length: Math.ceil(listed.length / PAGE_SIZE) }, (_, i) =>
+  listed.slice(i * PAGE_SIZE, (i + 1) * PAGE_SIZE),
+);
 
 // Each state's section, and one for each chapter the map can't place.
 const sections = [
@@ -64,22 +62,43 @@ const sections = [
   </div>
 
   <div class="chapter-panel" id="chapters">
-    <ul class="chapter-list">
+    <div class="chapter-list">
+      <div class="chapter-list-pages">
+        {
+          pages.map((page, i) => (
+            <ul data-page hidden={i > 0}>
+              {page.map(({ chapter, where, href }) => (
+                <li>
+                  <Link href={href}>
+                    {chapter.favicon && (
+                      <img class="chapter-favicon" src={chapter.favicon} alt="" loading="lazy" />
+                    )}
+                    <span class="chapter-list-text">
+                      <span class="chapter-list-name">{chapter.name}</span>
+                      {where && <small>{where}</small>}
+                    </span>
+                    <span class="level" style={levelDot(chapter.level)}>
+                      {chapter.level}
+                      <i />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ))
+        }
+      </div>
       {
-        listed.map(({ chapter, href, label, above }) => (
-          <li>
-            <Link href={href}>
-              {above && <small>{above}</small>}
-              <span>{label ?? chapter.name}</span>
-              <span class="level" style={levelDot(chapter.level)}>
-                {chapter.level}
-                <i />
-              </span>
-            </Link>
-          </li>
-        ))
+        pages.length > 1 && (
+          <ChapterPager
+            label="Pages of chapters"
+            unit="page"
+            dots={pages.map((_, i) => ({ label: `Page ${i + 1}`, style: groupDot(seriesGroup(i)) }))}
+          />
+        )
       }
-    </ul>
+      <p class="chapter-total">{listed.length} {listed.length === 1 ? "chapter" : "chapters"}</p>
+    </div>
 
     {
       sections.map(({ id: section, list }) => (
@@ -94,7 +113,7 @@ const sections = [
               return (
                 <div class="chapter-entry" data-page>
                   <div class="chapter-heading">
-                    {favicon && <img class="chapter-favicon" src={favicon} alt="" />}
+                    {favicon && <img class="chapter-favicon" src={favicon} alt="" loading="lazy" />}
                     <Heading level={2}>{name}</Heading>
                     <span class="level" style={levelDot(level)}>
                       {level}
@@ -170,35 +189,13 @@ const sections = [
               );
             })}
           </Card>
-          {/* A state with several chapters shows one at a time (the script below), a dot in each
-                one's level color under the card, and arrows either side to page through them. */}
+          {/* A state with several chapters shows one at a time, a dot in each one's level color. */}
           {list.length > 1 && (
-            <div
-              class="chapter-pager"
-              role="group"
-              aria-label={`${stateName(section) ?? "These"} chapters`}
-              hidden
-            >
-              <IconButton type="button" variant="link" label="Previous chapter" data-step="-1">
-                <PreviousIcon />
-              </IconButton>
-              <ul>
-                {list.map(({ name, level }, i) => (
-                  <li>
-                    <Button
-                      variant="link"
-                      class="chapter-pager-dot"
-                      data-to={i}
-                      aria-label={name}
-                      style={levelDot(level)}
-                    />
-                  </li>
-                ))}
-              </ul>
-              <IconButton type="button" variant="link" label="Next chapter" data-step="1">
-                <NextIcon />
-              </IconButton>
-            </div>
+            <ChapterPager
+              label={`${stateName(section) ?? "These"} chapters`}
+              unit="chapter"
+              dots={list.map(({ name, level }) => ({ label: name, style: levelDot(level) }))}
+            />
           )}
         </div>
       ))
@@ -262,29 +259,4 @@ const sections = [
     const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
     scrollSlowly(target.getBoundingClientRect().top + y - margin);
   });
-</script>
-
-<script>
-  // A state's section with several chapters pages through them one at a time, from its dots or
-  // its arrows, which wrap around. Without this script, each shows under the last.
-  for (const pager of document.querySelectorAll<HTMLElement>(".chapter-pager")) {
-    const section = pager.parentElement!;
-    const pages = [...section.querySelectorAll<HTMLElement>("[data-page]")];
-    const dots = [...pager.querySelectorAll<HTMLButtonElement>("[data-to]")];
-    let current = 0;
-    const show = (index: number) => {
-      current = (index + pages.length) % pages.length;
-      pages.forEach((page, i) => (page.hidden = i !== current));
-      dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === current)));
-    };
-    pager.addEventListener("click", (event) => {
-      const button = (event.target as Element).closest<HTMLElement>("[data-step], [data-to]");
-      if (!button) return;
-      show(
-        button.dataset.to !== undefined ? Number(button.dataset.to) : current + Number(button.dataset.step),
-      );
-    });
-    pager.hidden = false;
-    show(0);
-  }
 </script>

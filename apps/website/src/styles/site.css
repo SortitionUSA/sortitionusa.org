@@ -421,6 +421,9 @@
   .chapter-levels dd {
     margin: 0;
   }
+  .chapter-levels ol {
+    margin-block: var(--space-1) 0;
+  }
 
   /* A footnote's number, in the body's font at its weight even in a heading, whose display font
      reads heavy at any weight. */

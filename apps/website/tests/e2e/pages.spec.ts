@@ -216,3 +216,28 @@ test("an icon link's tooltip opens on hover and keyboard focus, inside the windo
   await page.keyboard.press("Escape");
   await expect(tooltip).toBeHidden();
 });
+
+// Where a header menu's panel lands depends on where the window wraps the menu, which only a
+// browser knows: whichever way it opens, it opens inside the window.
+for (const width of [360, 1280]) {
+  test(`the header's menus open inside a ${width}px window`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const menus = page.locator("header .dropdown-menu:visible");
+    expect(await menus.count()).toBeGreaterThan(0);
+
+    for (const menu of await menus.all()) {
+      await menu.locator(":scope > summary").click();
+      const panel = menu.locator(":scope > .dropdown");
+      await expect(panel).toBeVisible();
+      // Placed is not the same as visible: Floating UI moves the panel once it has loaded.
+      await expect
+        .poll(async () => {
+          const box = (await panel.boundingBox())!;
+          return box.x >= 0 && box.x + box.width <= width;
+        })
+        .toBe(true);
+      await page.keyboard.press("Escape");
+    }
+  });
+}

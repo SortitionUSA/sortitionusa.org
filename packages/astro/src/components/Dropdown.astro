@@ -3,8 +3,9 @@
  * A dropdown: a trigger that opens a panel below it. It is a <details>, so it
  * opens without a script; the script only closes it again on a click
  * elsewhere, a click on a link in it, or Escape, which hands focus back to the
- * trigger, and turns a panel that would run past the window's right edge to
- * open leftward instead.
+ * trigger, and has Floating UI turn a panel that would run past the window's
+ * edge to open the other way, keeping it in place while the page scrolls or
+ * reflows under it.
  *
  * The trigger is the `trigger` slot, and the panel is the default slot: links,
  * a list of them, or a form's button drawn as one (<Button variant="link">),
@@ -52,17 +53,39 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
     }
   });
 
-  // Measured afresh each time, as where a wrapped menu puts its labels depends on the window.
-  // Captured, since a toggle doesn't bubble.
+  const placing = new WeakMap<HTMLElement, () => void>();
+
+  // Captured, since a toggle doesn't bubble. Until the library loads, the panel sits where the
+  // stylesheet puts it, which is where it opens without a script.
   document.addEventListener(
     "toggle",
-    (event) => {
-      const details = event.target as HTMLElement;
-      if (!details.matches(".dropdown-menu[open]")) return;
+    async (event) => {
+      const details = event.target as HTMLDetailsElement;
+      if (!details.matches(".dropdown-menu")) return;
+      placing.get(details)?.();
+      placing.delete(details);
+      if (!details.open) return;
+
+      const { autoUpdate, computePosition, flip, shift } = await import("@floating-ui/dom");
+      if (!details.open || placing.has(details)) return;
+      const trigger = details.querySelector<HTMLElement>(":scope > summary")!;
       const panel = details.querySelector<HTMLElement>(":scope > .dropdown")!;
-      panel.classList.remove("flipped");
-      const past = panel.getBoundingClientRect().right > document.documentElement.clientWidth;
-      panel.classList.toggle("flipped", past);
+      const [placement, other] = panel.classList.contains("end")
+        ? (["bottom-end", "bottom-start"] as const)
+        : (["bottom-start", "bottom-end"] as const);
+
+      placing.set(
+        details,
+        autoUpdate(trigger, panel, async () => {
+          // Only sideways: the panel always opens below, the margin above it its gap.
+          const { x, y } = await computePosition(trigger, panel, {
+            placement,
+            middleware: [flip({ mainAxis: false, fallbackPlacements: [other] }), shift()],
+          });
+          // `right` cleared, or an `.end` panel's would stretch it between the two.
+          Object.assign(panel.style, { left: `${x}px`, top: `${y}px`, right: "auto" });
+        }),
+      );
     },
     true,
   );
@@ -95,8 +118,7 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
     color: var(--color-text);
   }
 
-  .dropdown.end,
-  .dropdown.flipped {
+  .dropdown.end {
     right: 0;
     left: auto;
   }

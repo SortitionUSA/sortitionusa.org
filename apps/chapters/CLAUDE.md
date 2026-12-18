@@ -6,7 +6,7 @@ first, and [README.md](README.md) for what the project is.
 ## What this is, in one paragraph
 
 A single Astro app deployed as one Cloudflare Worker, serving every Sortition USA
-local chapter from its own subdomain (`dc.sortitionusa.org`) plus the accounts
+chapter from its own subdomain (`dc.sortitionusa.org`) plus the accounts
 host (`accounts.sortitionusa.org`), where everyone signs in, for the chapters,
 the main website and the wiki. D1 for data, R2 for uploads, Resend for email,
 magic links for login. Tenancy is derived from the `Host` header on every
@@ -45,14 +45,12 @@ Actions — don't run `wrangler deploy` by hand.
 
 ## Rules that are load-bearing
 
-**A members-only chapter is default-deny.** Every page is closed to a
-non-member except those in `ANONYMOUS_CHAPTER_PAGES` — the ways someone stops
-being anonymous. Never invert it into a list of pages to _close_: a page
-nobody listed would be public. Paths are canonicalized
+**Every page guards itself.** A chapter's home is public, always, and
+middleware closes nothing: a page for its members or admins checks a capability
+at the top of its frontmatter. Paths are canonicalized
 (`packages/accounts/src/tenant/paths.ts`) before any match, even though
-`trailingSlash: "never"` redirects the other spelling first — an authorization
-rule that is only correct while a framework config says so is one config edit
-from being wrong. See [docs/architecture.md](docs/architecture.md#the-request-lifecycle).
+`trailingSlash: "never"` redirects the other spelling first. See
+[docs/architecture.md](docs/architecture.md#the-request-lifecycle).
 
 **Never trust the client for tenancy.** The chapter comes from `locals.tenant`,
 never a form field, query parameter, or path segment. `requireChapterCapability`

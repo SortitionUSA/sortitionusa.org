@@ -15,7 +15,6 @@ function unchangedIntent(chapter: ChapterRow, overrides: Partial<DesignIntent> =
     resources: readChapterResources(chapter),
     acceptingMembers: chapter.accepting_members === 1,
     requiresApproval: chapter.requires_approval === 1,
-    visibility: chapter.visibility,
     themeAccentKey: chapter.theme_accent_key,
     timezone: chapter.timezone,
     scope: chapter.scope,
@@ -49,9 +48,9 @@ describe("what a save of the admin page asks permission for", () => {
       update: { themeAccentKey: "amber" },
     });
 
-    expect(pending(chapterRow(), { visibility: "members_only" })).toEqual({
-      capabilities: ["chapter.visibility.edit"],
-      update: { visibility: "members_only" },
+    expect(pending(chapterRow(), { acceptingMembers: false })).toEqual({
+      capabilities: ["chapter.membership.settings.edit"],
+      update: { acceptingMembers: false },
     });
 
     expect(pending(chapterRow(), { level: "leading" })).toEqual({
@@ -95,16 +94,16 @@ describe("what a save of the admin page asks permission for", () => {
   it("accumulates the capabilities of everything that did change", () => {
     const { capabilities, update } = pending(chapterRow(), {
       description: "Rewritten",
-      visibility: "members_only",
+      timezone: "America/Denver",
       changingImages: true,
     });
 
     expect(capabilities.sort()).toEqual(
-      ["chapter.content.edit", "chapter.logo.edit", "chapter.visibility.edit"].sort(),
+      ["chapter.content.edit", "chapter.logo.edit", "chapter.timezone.edit"].sort(),
     );
     // The logo contributes a capability and no field: its key doesn't exist
     // until the upload the check permits has actually happened.
-    expect(update).toEqual({ description: "Rewritten", visibility: "members_only" });
+    expect(update).toEqual({ description: "Rewritten", timezone: "America/Denver" });
   });
 
   it("reads the 0/1 membership columns as booleans", () => {

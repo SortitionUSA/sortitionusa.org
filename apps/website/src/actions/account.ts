@@ -5,11 +5,12 @@ import { MAX_DISPLAY_NAME_LENGTH, cleanBio, cleanNamePart } from "@sortitionusa/
 import { discardUserPhoto, storeUserPhoto } from "@sortitionusa/accounts/accounts/storePhoto";
 import { VISIBILITIES } from "@sortitionusa/accounts/accounts/visibility";
 import {
-  setUserNotifyChapterChanges,
+  setUserNotifications,
   setUserPhotoKey,
+  setUserPrivacy,
   setUserProfile,
-  setUserShowOnLeadership,
 } from "@sortitionusa/accounts/db/users";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { db, defineUserAction } from "./_shared";
 
 // What /account's forms do, each to the caller's own account: `user.id` is the session's, and
@@ -18,11 +19,9 @@ import { db, defineUserAction } from "./_shared";
 // A cleared field arrives as null, and clearing a name has to be allowed: otherwise the only way
 // out of a name you regret is asking an admin to edit the database.
 const namePart = z.string().nullish().transform(cleanNamePart);
-/** Absent, it keeps what is stored. */
-const visibility = z
-  .enum(VISIBILITIES)
-  .nullish()
-  .transform((v) => v ?? undefined);
+const visibility = z.enum(VISIBILITIES);
+
+const checkbox = z.coerce.boolean().optional().default(false);
 
 export const updateProfile = defineUserAction({
   input: z.object({
@@ -34,9 +33,6 @@ export const updateProfile = defineUserAction({
       .nullish()
       .transform((v) => (v ?? "").trim()),
     bio: z.string().nullish().transform(cleanBio),
-    photoVisibility: visibility,
-    handleVisibility: visibility,
-    bioVisibility: visibility,
   }),
   handler: async (input, context, user) => {
     await setUserProfile(db(context), user.id, {
@@ -44,30 +40,49 @@ export const updateProfile = defineUserAction({
       lastName: input.lastName,
       displayName: input.displayName,
       bio: input.bio,
-      visibility: {
-        photo: input.photoVisibility,
-        handle: input.handleVisibility,
-        bio: input.bioVisibility,
-      },
     });
   },
 });
 
 /**
- * Whether you're on the leadership page. Its form always renders the checkbox, so an unticked one
- * is the answer no. What else it takes to be there is asked when the page is read
+ * Who sees your image, handle and bio, and whether you're among the about page's leadership. Its
+ * form leaves the checkbox out only for someone with no place there who hasn't said yes, so an
+ * absent one is the answer no. What else it takes to be there is asked when the page is read
  * (packages/accounts' db/leadership.ts), so the choice can be made before or after the rest.
  */
-export const updateLeadership = defineUserAction({
-  input: z.object({ showOnLeadership: z.coerce.boolean().optional().default(false) }),
-  handler: (input, context, user) => setUserShowOnLeadership(db(context), user.id, input.showOnLeadership),
+export const updatePrivacy = defineUserAction({
+  input: z.object({
+    photoVisibility: visibility,
+    handleVisibility: visibility,
+    bioVisibility: visibility,
+    showOnLeadership: z.coerce.boolean().optional().default(false),
+  }),
+  handler: (input, context, user) =>
+    setUserPrivacy(db(context), user.id, {
+      photo: input.photoVisibility,
+      handle: input.handleVisibility,
+      bio: input.bioVisibility,
+      showOnLeadership: input.showOnLeadership,
+    }),
 });
 
-/** Whether you're emailed of changes to the people of chapters you administer (chapterNotice.ts). */
+/**
+ * What you're emailed of: someone joining a chapter you administer or being given a role in it
+ * (chapterNotice.ts), and, for a global admin, who alone is asked, an offer to take a team role
+ * (teamNotice.ts). An unticked checkbox is absent, and the answer no.
+ */
 export const updateNotifications = defineUserAction({
-  input: z.object({ notifyChapterChanges: z.coerce.boolean().optional().default(false) }),
+  input: z.object({
+    notifyJoined: checkbox,
+    notifyGivenRole: checkbox,
+    notifyTeamOffers: checkbox,
+  }),
   handler: (input, context, user) =>
-    setUserNotifyChapterChanges(db(context), user.id, input.notifyChapterChanges),
+    setUserNotifications(db(context), user.id, {
+      joined: input.notifyJoined,
+      givenRole: input.notifyGivenRole,
+      teamOffers: isGlobalAdmin(context.locals.roles) ? input.notifyTeamOffers : undefined,
+    }),
 });
 
 /**

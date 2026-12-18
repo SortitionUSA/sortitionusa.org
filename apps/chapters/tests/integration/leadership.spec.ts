@@ -9,7 +9,7 @@ import {
   setVolunteering,
 } from "@sortitionusa/accounts/db/teams";
 import { listTitles, listTitlesOf, setTitlesStatements } from "@sortitionusa/accounts/db/titles";
-import { setUserPhotoKey, setUserProfile, setUserShowOnLeadership } from "@sortitionusa/accounts/db/users";
+import { setUserPhotoKey, setUserPrivacy, setUserProfile } from "@sortitionusa/accounts/db/users";
 import { seedChairs, seedChapter, seedRole, seedUser } from "../helpers/seed";
 
 /** A member with everything the leadership page needs but something to lead. */
@@ -22,11 +22,14 @@ async function readyToLead(slug: string, name: string) {
     lastName: "",
     displayName: name,
     bio: `About ${name}.`,
-    visibility: { photo: "admins", handle: "admins", bio: "admins" },
   });
-  await setUserShowOnLeadership(env.DB, user.id, true);
+  await chooseLeadership(user.id, true);
   return user;
 }
+
+/** Whether the leadership page shows them, with nothing shown to anyone elsewhere. */
+const chooseLeadership = (userId: string, showOnLeadership: boolean) =>
+  setUserPrivacy(env.DB, userId, { photo: "admins", handle: "admins", bio: "admins", showOnLeadership });
 
 const setTitles = (userId: string, titleIds: string[]) =>
   env.DB.batch(setTitlesStatements(env.DB, { userId, titleIds, assignedBy: userId }));
@@ -56,15 +59,7 @@ describe("the leadership page", () => {
     ]);
     expect(await leadershipOf(env.DB, idle.id)).toEqual([]);
 
-    // Who chairs a members-only chapter is for its members.
-    await env.DB.prepare("UPDATE chapters SET visibility = 'members_only' WHERE id = ?")
-      .bind(chapter.id)
-      .run();
-    expect(await leadershipOf(env.DB, cora.id)).toEqual([]);
-    expect((await named()).find(({ name }) => name === "Sid Secretary")!.leads).toEqual(["Secretary"]);
-
     // A chapter closed since is led by nobody.
-    await env.DB.prepare("UPDATE chapters SET visibility = 'public' WHERE id = ?").bind(chapter.id).run();
     await env.DB.prepare("UPDATE chapters SET status = 'removed' WHERE id = ?").bind(chapter.id).run();
     expect((await named()).map(({ name }) => name)).toEqual(["Ed Director", "Sid Secretary", "Tess Team"]);
   });
@@ -76,9 +71,9 @@ describe("the leadership page", () => {
     const profile = { firstName: "", lastName: "", displayName: "Pat Partial", bio: "About Pat." };
     expect(await shown()).toBe(true);
 
-    await setUserShowOnLeadership(env.DB, user.id, false);
+    await chooseLeadership(user.id, false);
     expect(await shown()).toBe(false);
-    await setUserShowOnLeadership(env.DB, user.id, true);
+    await chooseLeadership(user.id, true);
 
     await setUserProfile(env.DB, user.id, { ...profile, bio: "" });
     expect(await shown()).toBe(false);
@@ -88,6 +83,25 @@ describe("the leadership page", () => {
     expect(await shown()).toBe(true);
     await setUserPhotoKey(env.DB, user.id, null);
     expect(await shown()).toBe(false);
+  });
+
+  it("calls each of two leads of a team a co-lead, and one alone its lead", async () => {
+    const [ann, ben] = await Promise.all([
+      readyToLead("lead-pair-ann", "Ann Pair"),
+      readyToLead("lead-pair-ben", "Ben Pair"),
+    ]);
+    const lead = (await listTeamRoles(env.DB)).find(
+      (role) => role.team_id === "event-planning" && role.is_lead,
+    )!;
+    await assignTeamRole(env.DB, { userId: ann.id, roleId: lead.id, assignedBy: ann.id });
+    // Someone offering isn't a second lead yet.
+    await setVolunteering(env.DB, ben.id, "event-planning", true);
+    await offerTeamRole(env.DB, ben.id, lead.id);
+    expect(await leadershipOf(env.DB, ann.id)).toEqual(["Event Planning Team Lead"]);
+
+    await assignTeamRole(env.DB, { userId: ben.id, roleId: lead.id, assignedBy: ann.id });
+    expect(await leadershipOf(env.DB, ann.id)).toEqual(["Event Planning Team Co-Lead"]);
+    expect(await leadershipOf(env.DB, ben.id)).toEqual(["Event Planning Team Co-Lead"]);
   });
 
   it("doesn't take an offer to lead a team for leading it", async () => {

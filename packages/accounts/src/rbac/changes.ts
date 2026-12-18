@@ -8,7 +8,7 @@ import type { Capability } from "./capabilities";
  * capability among them the price of touching any of it. Here each field
  * names the capability that changing *it* needs, and that capability is
  * required only when the submission actually changes that field, so an
- * account that may write the description needs nothing over the visibility
+ * account that may write the description needs nothing over the sign-up
  * toggle it left exactly as it found it.
  *
  * The property that makes this safe is that one record answers both

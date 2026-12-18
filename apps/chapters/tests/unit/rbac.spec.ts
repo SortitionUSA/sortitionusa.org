@@ -66,7 +66,6 @@ describe("can", () => {
     for (const capability of [
       "chapter.content.edit",
       "chapter.resources.edit",
-      "chapter.visibility.edit",
       "chapter.events.create",
       "chapter.events.calendar.edit",
       "chapter.wiki.edit",
@@ -278,7 +277,6 @@ describe("chapter.level.edit", () => {
       "chapter.resources.edit",
       "chapter.theme.edit",
       "chapter.timezone.edit",
-      "chapter.visibility.edit",
       "chapter.cochairs.assign",
       "chapter.membership.settings.edit",
     ] as const) {

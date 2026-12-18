@@ -196,61 +196,67 @@ export async function nationalMembershipOf(
   return new Map(results.map((row) => [row.email, row.member === 1]));
 }
 
-/** Who may see each thing an account shows of itself (../accounts/visibility.ts). */
-export interface VisibilityChoices {
-  photo?: Visibility;
-  handle?: Visibility;
-  bio?: Visibility;
-}
-
 /**
  * Everything /account's profile form edits, in one write. Scoped to one user
- * id from the session, as below. `visibility` and `bio` left out keep what is
- * stored: /join writes the names too, and has no say on either.
+ * id from the session, as below. `bio` left out keeps what is stored: /join
+ * writes the names too, and has no say on it.
  */
 export async function setUserProfile(
   db: D1Database,
   userId: string,
-  profile: PersonName & { displayName: string; bio?: string; visibility?: VisibilityChoices },
+  profile: PersonName & { displayName: string; bio?: string },
 ): Promise<void> {
-  const { photo, handle, bio } = profile.visibility ?? {};
   await db
     .prepare(
       `UPDATE users SET first_name = ?, last_name = ?, display_name = ?,
-              bio = COALESCE(?, bio), photo_visibility = COALESCE(?, photo_visibility),
-              handle_visibility = COALESCE(?, handle_visibility), bio_visibility = COALESCE(?, bio_visibility)
+              bio = COALESCE(?, bio)
+       WHERE id = ?`,
+    )
+    .bind(profile.firstName, profile.lastName, profile.displayName, profile.bio ?? null, userId)
+    .run();
+}
+
+/**
+ * Everything /account's privacy form edits: who may see each thing an account shows of itself
+ * (../accounts/visibility.ts), and whether the leadership page shows all three (./leadership.ts).
+ */
+export async function setUserPrivacy(
+  db: D1Database,
+  userId: string,
+  privacy: { photo: Visibility; handle: Visibility; bio: Visibility; showOnLeadership: boolean },
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE users SET photo_visibility = ?, handle_visibility = ?, bio_visibility = ?, show_on_leadership = ?
+       WHERE id = ?`,
+    )
+    .bind(privacy.photo, privacy.handle, privacy.bio, privacy.showOnLeadership ? 1 : 0, userId)
+    .run();
+}
+
+/**
+ * What an admin is emailed of, from /account: someone joining a chapter they administer or being
+ * given a role in it (../accounts/chapterNotice.ts), and someone offering to take a team role
+ * (../accounts/teamNotice.ts). `teamOffers` left out keeps what is stored, for anyone not asked.
+ */
+export async function setUserNotifications(
+  db: D1Database,
+  userId: string,
+  notify: { joined: boolean; givenRole: boolean; teamOffers?: boolean },
+): Promise<void> {
+  const flag = (on: boolean) => (on ? 1 : 0);
+  await db
+    .prepare(
+      `UPDATE users SET notify_chapter_changes = ?, notify_chapter_roles = ?,
+              notify_team_offers = COALESCE(?, notify_team_offers)
        WHERE id = ?`,
     )
     .bind(
-      profile.firstName,
-      profile.lastName,
-      profile.displayName,
-      profile.bio ?? null,
-      photo ?? null,
-      handle ?? null,
-      bio ?? null,
+      flag(notify.joined),
+      flag(notify.givenRole),
+      notify.teamOffers === undefined ? null : flag(notify.teamOffers),
       userId,
     )
-    .run();
-}
-
-/** Whether the user is on the leadership page (./leadership.ts), their own choice, from /account. */
-export async function setUserShowOnLeadership(db: D1Database, userId: string, show: boolean): Promise<void> {
-  await db
-    .prepare("UPDATE users SET show_on_leadership = ? WHERE id = ?")
-    .bind(show ? 1 : 0, userId)
-    .run();
-}
-
-/** Whether the user is emailed of changes to their chapters' people (../accounts/chapterNotice.ts), from /account. */
-export async function setUserNotifyChapterChanges(
-  db: D1Database,
-  userId: string,
-  notify: boolean,
-): Promise<void> {
-  await db
-    .prepare("UPDATE users SET notify_chapter_changes = ? WHERE id = ?")
-    .bind(notify ? 1 : 0, userId)
     .run();
 }
 

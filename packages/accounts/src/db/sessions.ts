@@ -1,7 +1,7 @@
 import type { SessionRow } from "./types";
 import { parseStoredUtc } from "../time/stored";
 
-const SESSION_TTL_DAYS = 30;
+export const SESSION_TTL_DAYS = 30;
 const SLIDING_REFRESH_THRESHOLD_MS = 24 * 60 * 60 * 1000; // 1 day
 
 export async function createSessionRecord(

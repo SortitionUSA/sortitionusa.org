@@ -27,10 +27,13 @@ const peopleMedia = {
 
 // https://astro.build/config
 export default defineConfig({
-  // The members' pages folded into the members' home keep their addresses, for what links to them.
+  // Pages folded into others — the members' into the members' home, the leadership and
+  // advisors pages into the about page — keep their addresses, for what links to them.
   redirects: {
     "/members/connect": "/members",
     "/members/calendar": "/members",
+    "/leadership": "/about#leadership",
+    "/advisors": "/about#advisors",
   },
   // Static, but for the pages that opt out with `prerender = false`: the chapters page, which
   // reads the shared database on request, and the people's photos.

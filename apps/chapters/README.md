@@ -1,6 +1,6 @@
 # chapters
 
-Multi-tenant websites for Sortition USA's local chapters. One Astro app,
+Multi-tenant websites for Sortition USA's chapters. One Astro app,
 deployed as a single Cloudflare Worker, serving every chapter from its own
 subdomain — `dc.sortitionusa.org`, `nyc.sortitionusa.org` — plus the accounts
 host, `accounts.sortitionusa.org`, where everyone signs in.
@@ -13,7 +13,7 @@ per-chapter build, branch, or deploy.
 **Per chapter (`<slug>.sortitionusa.org`)**
 
 - A public page (`/`): its logo, name, level, location, website, chairs and
-  description; its Google Calendar; how many members it has and why to join;
+  description; its Google Calendar and Luma calendar; how many members it has and why to join;
   and where to follow it.
 - A members' page (`/members`): who belongs, its resources, and a gallery any
   member can add to. Its admins change roles, add and remove people, and

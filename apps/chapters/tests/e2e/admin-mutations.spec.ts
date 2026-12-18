@@ -121,8 +121,8 @@ test("a member adds an image to the gallery, which only members can open", async
 });
 
 /*
- * The Events section is one field: which Google Calendar this chapter's
- * meetings live on. Setting a real one reaches calendar.google.com to check
+ * The Events section is which Google Calendar, and which Luma calendar, this
+ * chapter's meetings live on. Setting a real Google one reaches calendar.google.com to check
  * it is publicly readable, which a browser test must not depend on — so what
  * is pinned here is everything around that fetch: who may edit the field, the
  * refusal of input that never gets as far as a fetch, and disconnecting,

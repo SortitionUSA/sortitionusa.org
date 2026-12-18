@@ -27,7 +27,8 @@ export const prerender = false;
 
 // Members' teams: what each is for, its roles and who holds them, and a checkbox for each thing a
 // member can take on, which saves as it's ticked. Joining a team is volunteering for it; a
-// volunteer may then offer to take one of its open roles, one at a time. Someone signed in who
+// volunteer may then offer to take one of its open roles, one at a time. A chapter's chairs are on
+// the Chapters team without volunteering, and may volunteer for it too. Someone signed in who
 // isn't a member yet is sent to /members, which says how to join.
 const refused = refuseUnless(Astro, () => true);
 if (refused) return refused;
@@ -88,7 +89,7 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
     teams.map((team) => {
       const Dot = TEAM_DOTS[team.id] ?? WavingDot;
       const teamVolunteers = volunteers.filter((v) => v.team_id === team.id);
-      const volunteering = teamVolunteers.some((v) => v.user_id === me.id);
+      const mySpot = teamVolunteers.find((v) => v.user_id === me.id);
       const myRole = holdings.find((h) => h.user_id === me.id && h.team_id === team.id);
       return (
         <Band id={`team-${team.id}`}>
@@ -106,11 +107,12 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
                     type="checkbox"
                     name="volunteering"
                     value="true"
-                    checked={volunteering}
+                    checked={mySpot?.volunteered === 1}
                     data-submit-on-change
                   />
                   Volunteer
                 </label>
+                {mySpot?.volunteered === 0 && <span class="muted">as chair</span>}
                 <noscript>
                   <Button type="submit" variant="link">
                     Save
@@ -131,9 +133,11 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
                 const holders = holdings.filter((h) => h.role_id === role.id && h.assigned_at);
                 const mine = myRole?.role_id === role.id ? myRole : undefined;
                 const open = role.max_holders === null || holders.length < role.max_holders;
-                // Only a volunteer takes a role, and one per team: while another is theirs, this one
+                // Only someone on the team takes a role, and one per team: while another is theirs, this one
                 // shows its checkbox, unticked and disabled.
-                const choosable = volunteering && (mine || open);
+                const choosable = mySpot && (mine || open);
+                // Teams are led in pairs, unless one's limit says otherwise.
+                const roleName = role.is_lead && role.max_holders !== 1 ? "Co-lead" : role.name;
                 return (
                   <li>
                     <form method="POST" action={forTeam(actions.members.offerRole, team.id)} class="role">
@@ -148,10 +152,10 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
                             disabled={Boolean(myRole && !mine)}
                             data-submit-on-change
                           />
-                          {role.name}
+                          {roleName}
                         </label>
                       ) : (
-                        <span class="role-name">{role.name}</span>
+                        <span class="role-name">{roleName}</span>
                       )}
                       {mine && !mine.assigned_at && <span class="muted">offered</span>}
                       {choosable && !(myRole && !mine) && (
@@ -193,11 +197,13 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
   }
 
   .roles {
+    --check-gap: var(--space-3);
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--space-3) var(--space-4);
     align-items: center;
     padding: 0;
+    padding-inline-start: var(--space-4);
     list-style: none;
   }
   .roles li {
@@ -212,8 +218,11 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
   .role label {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--check-gap);
     cursor: pointer;
+  }
+  .role input[type="checkbox"] {
+    margin: 0;
   }
   .role label,
   .role-name {
@@ -221,7 +230,7 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
   }
   /* Level with the labels that have a checkbox before them. */
   .role-name {
-    padding-inline-start: calc(1em + var(--space-2));
+    padding-inline-start: calc(var(--control-check-size) + var(--check-gap));
   }
 
   .holders {

@@ -44,9 +44,9 @@
  * host and font-src the one host it serves the files from. Neither can run
  * script, so script-src stays 'self' alone.
  *
- * frame-src names the one thing a chapter page embeds, when the caller passes
- * it: its own linked Google Calendar (apps/chapters'
- * apps/chapters' src/lib/events/googleCalendar.ts). Scoped to that exact host rather than
+ * frame-src names the only things a chapter page embeds, when the caller passes
+ * them: its own linked Google Calendar and Luma calendar (apps/chapters'
+ * src/lib/events/googleCalendar.ts and luma.ts). Scoped to those exact hosts rather than
  * widened generally, the same way form-action is widened only to our own
  * hosts and no further.
  *

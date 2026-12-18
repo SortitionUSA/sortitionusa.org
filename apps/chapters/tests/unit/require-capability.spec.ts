@@ -50,7 +50,6 @@ describe("requireCapability", () => {
     const result = requireCapability(locals({ roles: [role({ chapter_id: CHAPTER.id, role: "editor" })] }), [
       "chapter.content.edit",
       "chapter.theme.edit",
-      "chapter.visibility.edit",
     ]);
     expect(result).toBeNull();
   });

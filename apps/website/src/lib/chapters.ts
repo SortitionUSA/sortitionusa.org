@@ -46,21 +46,18 @@ export interface Chapter {
   scope: "state" | "local";
   locality: string;
   level: Level;
-  // A members-only chapter shows only its name, level and site here, as on chapters' own
-  // public map; its co-chairs and links are for members.
-  membersOnly: boolean;
   // Each as much as they show everyone, since the page doesn't know who is reading it: no name for
   // a handle they keep to members, and `silhouette`, a Lotty Dot, for a photo they do.
   cochairs: { name: string | null; photo: string | null; silhouette: boolean }[];
   // `kind` is chapters' (packages/accounts' chapters/links.ts), which picks the link's icon.
   links: { kind: string; label: string; url: string }[];
   site: string;
-  /** Where to join it, its own sign-up, or null for a chapter not taking members. */
+  /** Where to join it, its own sign-up, or null for an invitation-only chapter. */
   join: string | null;
   /** The chapter's own favicon, on its site, or null for none. */
   favicon: string | null;
-  /** How many Sortition USA members it has; null for a members-only chapter. */
-  members: number | null;
+  /** How many Sortition USA members it has. */
+  members: number;
 }
 
 export interface ChapterRow {
@@ -71,7 +68,6 @@ export interface ChapterRow {
   scope: "state" | "local";
   locality: string;
   chapter_level: string;
-  visibility: "public" | "members_only";
   links: string;
   accepting_members: number;
   favicon_key: string | null;
@@ -82,7 +78,7 @@ export interface ChapterRow {
 
 // A chapter's chairs are those holding its `chair` role, each read with only what they show
 // everyone (packages/accounts' accounts/visibility.ts), and never their email.
-const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.visibility, c.links, c.accepting_members, c.favicon_key,
+const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.links, c.accepting_members, c.favicon_key,
   (SELECT COUNT(DISTINCT r.user_id) FROM user_roles r WHERE r.chapter_id = c.id) AS member_count,
   (SELECT json_group_array(json_object('display_name', chair.display_name, 'person_name', chair.person_name,
                                        'photo_key', chair.photo_key, 'photo_hidden', chair.photo_hidden))
@@ -156,7 +152,6 @@ function publicLinks(json: string): Chapter["links"] {
 }
 
 export function chapterFromRow(row: ChapterRow): Chapter {
-  const membersOnly = row.visibility !== "public";
   return {
     id: row.id,
     slug: row.slug,
@@ -165,18 +160,17 @@ export function chapterFromRow(row: ChapterRow): Chapter {
     scope: row.scope === "state" ? "state" : "local",
     locality: row.locality.trim(),
     level: LEVEL_NAMES[row.chapter_level] ?? "Not assessed",
-    membersOnly,
-    cochairs: membersOnly ? [] : cochairs(row.chairs),
-    links: membersOnly ? [] : publicLinks(row.links),
+    cochairs: cochairs(row.chairs),
+    links: publicLinks(row.links),
     site: chapterSite(row.slug),
     join: row.accepting_members === 1 ? `${chapterSite(row.slug)}/signup` : null,
     // Under the chapter's public/ prefix, which its site serves to anyone (chapters' media route).
     favicon: row.favicon_key ? `${chapterSite(row.slug)}/media/${row.favicon_key}` : null,
-    members: membersOnly ? null : row.member_count,
+    members: row.member_count,
   };
 }
 
-// The color groups a series takes — the levels, the sponsorship levels and their split — in
+// The color groups a series takes — the levels, the chapter list's pages, the sponsorship levels and their split — in
 // order: never group 1, the primary, which is for what a visitor presses. A longer series wraps.
 export const SERIES_GROUPS = [2, 3, 4, 5] as const;
 export const seriesGroup = (index: number): number => SERIES_GROUPS[index % SERIES_GROUPS.length]!;
@@ -193,16 +187,20 @@ export function levelGroup(level: Level): number | null {
   return index < SERIES_GROUPS.length ? seriesGroup(index) : null;
 }
 
-// A level's colors, from the skin, as a style attribute: its color group's dark shade as --dot,
-// its faded version as --dot-faded, and the base shade as --dot-hover. A level with no group
-// takes UNGROUPED_GRAY the same way, faded as a group's dark shade is.
+// A color group's colors, from the skin, as a style attribute: its dark shade as --dot, its faded
+// version as --dot-faded, and the base shade as --dot-hover.
+export const groupDot = (group: number): string =>
+  `--dot: var(--color-${group}-dark); --dot-faded: var(--color-${group}-dark-faded); --dot-hover: var(--color-${group})`;
+
+// A level's colors: its group's (groupDot), or for a level with none UNGROUPED_GRAY the same way,
+// faded as a group's dark shade is.
 export function levelDot(level: Level): string {
   const group = levelGroup(level);
   if (group === null) {
     const gray = `var(--${UNGROUPED_GRAY})`;
     return `--dot: ${gray}; --dot-faded: color-mix(in srgb, ${gray} var(--opacity-faded), transparent); --dot-hover: var(--${UNGROUPED_HOVER})`;
   }
-  return `--dot: var(--color-${group}-dark); --dot-faded: var(--color-${group}-dark-faded); --dot-hover: var(--color-${group})`;
+  return groupDot(group);
 }
 
 export function stateLevel(list: Chapter[]): Level {

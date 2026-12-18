@@ -8,7 +8,7 @@
  * with nothing to notice. So the allow-list lives in the app instead, and the
  * column stores whatever id it hands out.
  *
- * The list is US-only because every chapter is a US local chapter. Adding a
+ * The list is US-only because every chapter is in the US. Adding a
  * zone is a one-line change; tests/unit/timezones.spec.ts checks each id
  * against ICU, so a typo can't ship as an option nobody can select.
  */

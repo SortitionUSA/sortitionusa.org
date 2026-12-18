@@ -22,8 +22,9 @@ until you know the attack they close.
 Every token is 32 random bytes, base64url-encoded
 (`packages/accounts/src/auth/tokens.ts`), and only its SHA-256 is persisted, so
 a database read never yields a usable credential. Sessions refresh their expiry
-at most once a day, in `waitUntil`, so the sliding window costs nothing on the
-request path.
+at most once a day: the row in `waitUntil`, so the sliding window costs nothing
+on the request path, and the cookie with it, since the browser drops that at its
+own `Max-Age`.
 
 **The session cookie is host-only** — no `Domain` attribute, and the session row
 records the issuing host and is checked against it on every load. A session for
@@ -91,9 +92,7 @@ path.
 
 Someone who may not enter the chapter they log in to (`refusedLocation`,
 `src/lib/tenant/destination.ts`) goes to its home page, signed out there, where
-they can join it. A members-only chapter's home is closed to them and would only
-send them to log in again, so they go to the website's `/join` for it, or to
-`/members` if it takes no members. `/login` asks the same of someone already
+they can join it unless it's invitation-only. `/login` asks the same of someone already
 signed in, rather than aligning them into a refusal, over and over. A login that
 names nowhere ends at the accounts host's root, which has no page: it sends
 a member to the website's `/members`, a global admin to `/admin` and anyone else
@@ -513,7 +512,8 @@ The rest of the policy:
 - `frame-src` names only exact third-party hosts a page embeds:
   `https://calendar.google.com` on chapter pages, for the home page's linked
   Google Calendar (`src/lib/events/googleCalendar.ts`) and on the website's
-  `/members`. The website's `/join` alone also admits Cloudflare Turnstile in
+  `/members`, and `https://luma.com` on chapter pages, for its Luma calendar
+  (`src/lib/events/luma.ts`). The website's `/join` alone also admits Cloudflare Turnstile in
   `script-src` and `frame-src`, since joining makes an account before any
   address is proven.
 - `form-action` is `'self'` plus a wildcard over this deployment's own tenants

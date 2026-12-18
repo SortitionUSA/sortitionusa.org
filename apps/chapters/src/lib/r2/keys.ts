@@ -5,20 +5,12 @@
  * after the slug decides who may read it:
  *
  *   chapters/<slug>/public/…    served to anyone, always, cached publicly
- *   chapters/<slug>/content/…   follows the chapter's `visibility` column
+ *   chapters/<slug>/content/…   the same, for images stored before; nothing new is written here
  *   chapters/<slug>/members/…   served only to someone with a role in the chapter
  *
- * The split exists because a `members_only` chapter still has to be able to
- * show its identity to someone who isn't a member yet — a logo on the login
- * page, a favicon, a link-preview image. Gating those on membership makes the
- * chapter unrenderable to the exact person it is asking to sign in. Anything
- * that reveals what the chapter does belongs under `content/`, behind the
- * visibility check, and what it shares among its members — the gallery — under
- * `members/`, whatever the visibility.
- *
- * Putting an asset under `public/` is therefore a decision that it may be
- * fetched by anyone who can guess the URL, forever, including after the
- * chapter is switched to members-only. Default to `content/`.
+ * Putting an asset under `public/` is a decision that it may be fetched by
+ * anyone who can guess the URL, forever. What a chapter shares among its
+ * members — the gallery — goes under `members/`.
  */
 
 /** Where an object sits in the split above. */

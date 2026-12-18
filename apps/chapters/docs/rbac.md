@@ -15,12 +15,12 @@ Four chapter roles, mapped to capabilities in
 groups — one area of a chapter's business each — so a capability added to an
 area reaches every role that holds it.
 
-| Role     | Chapter-scoped capabilities                                                                                                                                                                                                                                                                                                                                                                              |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `chair`  | everything `admin` holds: a chair is an admin the chapter names as one of its co-chairs                                                                                                                                                                                                                                                                                                                  |
-| `admin`  | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.names.view`, `chapter.name.edit`                                                                                                                                        |
-| `editor` | `chapter.design.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.visibility.edit`, `chapter.timezone.edit`, `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, `chapter.wiki.edit`, and `member`'s |
-| `member` | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload` — and membership itself, which is what members-only visibility checks                                                                                                                                                                                                                                                      |
+| Role     | Chapter-scoped capabilities                                                                                                                                                                                                                                                                                                                                                   |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chair`  | everything `admin` holds: a chair is an admin the chapter names as one of its co-chairs                                                                                                                                                                                                                                                                                       |
+| `admin`  | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.names.view`, `chapter.name.edit`                                                                                                             |
+| `editor` | `chapter.design.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.timezone.edit`, `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, `chapter.wiki.edit`, and `member`'s |
+| `member` | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload`                                                                                                                                                                                                                                                                                                 |
 
 Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.remove`, `global.chapters.reactivate`,
@@ -122,9 +122,12 @@ when it does it:
 A chapter's admins, and every global admin, are emailed when its people change
 (`packages/accounts/src/accounts/chapterNotice.ts`), after the response:
 someone joins it (on `/join`, by an approved request, or by a grant), asks to
-join it, or is given a role beyond membership. Whoever made the change and
-whoever it is about aren't emailed, and neither is an admin who turned these
-off on `/account` (`users.notify_chapter_changes`, on by default). What a grant
+join it, or is given a role beyond membership. Whoever made the change isn't
+emailed, and neither is an admin who turned these off on `/account`
+(`users.notify_chapter_changes` for joining or asking to,
+`notify_chapter_roles` for a role, both on by default; someone added with a role
+is news of both). Whoever it is about hears of it
+only when an admin added them or approved their request, by an email of their own. What a grant
 did is read in the same batch that writes it (`grantBatch`), so two grants at
 once can't both count as someone's arrival. Without `RESEND_API_KEY` (locally)
 nothing is sent.
@@ -235,7 +238,7 @@ In `packages/accounts/src/rbac/authorize.ts` and `src/actions/_shared.ts`:
   cross-tenant. `defineChapterUpdateAction` calls it for the floor and again
   for each capability the submission's changes earned.
 - `hasChapterAccess(roles, chapterId)` — a different question: "is this person
-  in this chapter at all", for members-only pages and stored media (see
+  in this chapter at all", for members-only links and stored media (see
   [architecture.md](architecture.md#media)), not "may they do this".
 - `hasChapterAdmin(roles, chapterId)` — whether a reader has a `/settings` page
   on a chapter: any one of `CHAPTER_ADMIN_CAPABILITIES`. The page and its link

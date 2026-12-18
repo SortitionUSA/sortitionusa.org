@@ -83,18 +83,13 @@ edge:
      and branches on `locals.tenant` itself.
    - `chapter` → **session alignment**: if the accounts host has logged in or out since this chapter
      last checked, the request is bounced there and back (see
-     [auth.md](auth.md#crossing-subdomains-session-alignment)). Then a
-     members-only chapter redirects anyone with no role there to `/login`.
+     [auth.md](auth.md#crossing-subdomains-session-alignment)).
 
-     That rule is **default-deny**: every page is closed except the few in
-     `ANONYMOUS_CHAPTER_PAGES` (`src/lib/chapters/publicPages.ts`) — `/login`,
-     `/signup`, `/tenant-unavailable`, the ways a visitor stops being
-     anonymous. The inverse — listing the pages to close — reads as the same
-     rule and behaves as its opposite, because a page nobody listed is
-     public. Requests that aren't pages (`/api/`, `/media/`, `/photos/`,
+     Every chapter's home is public; its other pages each check who may read
+     them. Requests that aren't pages (`/api/`, `/media/`, `/photos/`,
      `/_actions/`, `/_astro/`, `/_image`) answer for themselves. Two of those
      sit outside every session check because the client is Google rather than
-     a browser: `/api/events/feed.ics` (a `public` chapter only) and
+     a browser: `/api/events/feed.ics` (anyone's) and
      `/api/events/feed/<token>.ics` (one person's own, re-checked against
      their roles on every fetch).
 
@@ -210,18 +205,13 @@ Every object in the chapter-media bucket (`CHAPTER_MEDIA`) lives under
 `chapters/<slug>/`, and the segment after the slug is its **placement** — the
 thing that decides who may read it (`src/lib/r2/keys.ts`):
 
-| Placement                  | Read by                            | Cache-Control                         |
-| -------------------------- | ---------------------------------- | ------------------------------------- |
-| `chapters/<slug>/public/`  | anyone, always                     | `public, max-age=3600`                |
-| `chapters/<slug>/content/` | follows the chapter's `visibility` | `private, no-store` when members-only |
-| `chapters/<slug>/members/` | anyone with a role in the chapter  | `private, no-store`                   |
+| Placement                  | Read by                           | Cache-Control          |
+| -------------------------- | --------------------------------- | ---------------------- |
+| `chapters/<slug>/public/`  | anyone, always                    | `public, max-age=3600` |
+| `chapters/<slug>/content/` | anyone, always                    | `public, max-age=3600` |
+| `chapters/<slug>/members/` | anyone with a role in the chapter | `private, no-store`    |
 
-The split exists because a `members_only` chapter still has to render its own
-login page to someone who isn't a member yet. Gating a logo, favicon or
-link-preview image on membership makes the chapter unrenderable to exactly the
-person it is asking to sign in — so identity assets go under `public/`,
-anything revealing what the chapter does under `content/`, and what is its
-members' alone, even on a public chapter, under `members/`. A key under the
+What is a chapter's members' alone goes under `members/`. A key under the
 chapter prefix but outside these placements is refused: an object whose access
 rules we can't name is one we don't serve.
 

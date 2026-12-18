@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chapterContext, loginAs } from "./helpers";
+import { chapterContext } from "./helpers";
 
 /**
  * Subscribing now leaves for Google rather than for us: a chapter's calendar
@@ -54,7 +54,7 @@ test("a chapter with a calendar offers it three ways", async ({ browser }) => {
 test("the panel says the calendar's privacy is Google's, not ours", async ({ browser }) => {
   // The one thing about this arrangement a chapter admin could get wrong: the
   // calendar has to be publicly shared for us to show it at all, so a
-  // members-only chapter's meetings are readable by anyone holding the
+  // chapter's meetings are readable by anyone holding the
   // address. Saying so on the panel is the whole mitigation.
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
@@ -77,19 +77,13 @@ test("a chapter with no calendar offers nothing to subscribe to", async ({ brows
   await context.close();
 });
 
-test("a members-only chapter still gates the page the calendar sits on", async ({ browser }) => {
-  // Google's sharing setting decides who can read the calendar; ours still
-  // decides who can read the page. The second half is what this pins — the
-  // embed must not make the page it is on public for a closed chapter.
+test("an invitation-only chapter has a public page, its calendar included", async ({ browser }) => {
   const context = await chapterContext(browser, "nyc");
   const page = await context.newPage();
 
   await page.goto("/");
-  await expect(page).toHaveURL(/\/login/);
-
-  await loginAs(page, "member-nyc@example.com");
-  await page.goto("/");
   await expect(page.locator("main h1")).toHaveText("NYC Chapter");
+  await expect(page.getByRole("heading", { name: "Public events" })).toBeVisible();
 
   await context.close();
 });

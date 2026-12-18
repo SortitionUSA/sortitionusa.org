@@ -17,7 +17,6 @@ const row: ChapterRow = {
   scope: "state",
   locality: "",
   chapter_level: "leading",
-  visibility: "public",
   accepting_members: 0,
   favicon_key: null,
   member_count: 3,
@@ -92,17 +91,6 @@ describe("a chapter read from the database", () => {
       "http://dc.sortitionusa.localhost:4321/media/chapters/dc/public/favicons/a.png",
     );
     expect(chapterFromRow(row).favicon).toBeNull();
-  });
-
-  it("keeps a members-only chapter's co-chairs, links and count private", () => {
-    const chapter = chapterFromRow({
-      ...row,
-      visibility: "members_only",
-      chairs: JSON.stringify([{ name: "Grace H", photo: null }]),
-      links: JSON.stringify([{ kind: "signal", url: "https://signal.group/#x", membersOnly: false }]),
-    });
-    expect(chapter).toMatchObject({ membersOnly: true, cochairs: [], links: [], members: null });
-    expect(chapter.site).toBe("http://dc.sortitionusa.localhost:4321");
   });
 });
 

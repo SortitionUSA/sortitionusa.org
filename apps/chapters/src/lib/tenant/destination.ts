@@ -1,6 +1,5 @@
 import { getChapterById, getChapterBySlug } from "@sortitionusa/accounts/db/chapters";
 import { WEBSITE_DESTINATION, WEBSITE_SITE, type HandoffTarget } from "@sortitionusa/accounts/auth/sso";
-import { joinPath } from "@sortitionusa/accounts/accounts/join";
 import type { ChapterRow, MagicLinkTokenRow } from "@sortitionusa/accounts/db/types";
 import type { TenantOrigins } from "./urls";
 
@@ -48,13 +47,10 @@ export function destinationOrigin(destination: Destination, origins: TenantOrigi
 
 /**
  * Where someone signed in goes when the chapter they were logging in to isn't theirs to enter:
- * its home page, signed out there, with the way to join it. A members-only chapter's is closed to
- * them, and sends whoever it turns away to log in, so they would go round forever: the website's
- * /join for it instead, or the members' home if it takes no members.
+ * its home page, signed out there, with the way to join it if anyone may.
  */
 export function refusedLocation(chapter: ChapterRow, origins: TenantOrigins): string {
-  if (chapter.visibility === "public") return `${origins.chapter(chapter.slug)}/`;
-  return `${origins.website()}${chapter.accepting_members ? joinPath(chapter.slug) : "/members"}`;
+  return `${origins.chapter(chapter.slug)}/`;
 }
 
 export function handoffTargetOf(destination: Destination): HandoffTarget {

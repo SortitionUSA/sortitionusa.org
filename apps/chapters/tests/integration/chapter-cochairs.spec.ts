@@ -13,6 +13,7 @@ import {
   getUsersByIds,
   setUserDisplayName,
   setUserPhotoKey,
+  setUserPrivacy,
   setUserProfile,
 } from "@sortitionusa/accounts/db/users";
 import { listTeamPeople, setVolunteering } from "@sortitionusa/accounts/db/teams";
@@ -166,13 +167,17 @@ describe("what someone lets others see of them", () => {
     const chapter = await seedChapter(env.DB, { slug: "visible", displayName: "Visible" });
     const hana = await seedUser(env.DB, "hana@example.com");
     await seedChairs(env.DB, chapter.id, [hana.id]);
+    // On two teams: Tech, and Chapters as a chair.
     await setVolunteering(env.DB, hana.id, "tech", true);
+    await setUserProfile(env.DB, hana.id, names);
     await setUserPhotoKey(env.DB, hana.id, "users/hana.png");
 
     for (const [least, visibility] of VISIBILITIES.entries()) {
-      await setUserProfile(env.DB, hana.id, {
-        ...names,
-        visibility: { photo: visibility, handle: visibility },
+      await setUserPrivacy(env.DB, hana.id, {
+        photo: visibility,
+        handle: visibility,
+        bio: visibility,
+        showOnLeadership: false,
       });
       for (const [rank, viewer] of VIEWERS.entries()) {
         const list = (search = "") =>
@@ -190,7 +195,7 @@ describe("what someone lets others see of them", () => {
           ...(await list()).members,
           ...(await listTeamPeople(env.DB, { viewer, userIds: [hana.id] })).volunteers,
         ];
-        expect(rows).toHaveLength(4);
+        expect(rows).toHaveLength(5);
         for (const row of rows) {
           expect(row, `${visibility} to a ${viewer}`).toMatchObject({
             display_name: seen ? "Hana Hidden" : "",
@@ -204,14 +209,20 @@ describe("what someone lets others see of them", () => {
     }
   });
 
-  it("is kept as it is by a profile save that doesn't ask, as /join's doesn't", async () => {
+  it("is kept as it is by a profile save", async () => {
     const user = await seedUser(env.DB, "keeps-choice@example.com");
-    await setUserProfile(env.DB, user.id, { ...names, visibility: { photo: "admins", bio: "public" } });
+    await setUserPrivacy(env.DB, user.id, {
+      photo: "admins",
+      handle: "members",
+      bio: "public",
+      showOnLeadership: true,
+    });
     await setUserProfile(env.DB, user.id, names);
     expect((await getUsersByIds(env.DB, [user.id])).get(user.id)).toMatchObject({
       photo_visibility: "admins",
       handle_visibility: "members",
       bio_visibility: "public",
+      show_on_leadership: 1,
     });
   });
 });

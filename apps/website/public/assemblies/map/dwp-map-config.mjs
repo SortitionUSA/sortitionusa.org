@@ -10,14 +10,7 @@ export default {
   homeLabel: "Sortition USA",
   // DWP hasn't cleared the feed's photos for reuse.
   showPhotos: false,
-  // Dots with a thin white rim, the selected one's three times as wide; one heading for the
-  // list; and the shared layout's options: Total / In view pills, a removable chip for each
-  // filter, cards that open from their arrow, and How to use and About as tabs beside Suggest.
+  // Dots with a thin white rim, the selected one's three times as wide.
   markerOutlines: "white",
   selectedOutline: 3,
-  listHeading: "Events",
-  countPills: true,
-  filterChips: true,
-  collapsedCards: true,
-  infoTabs: { suggest: "Suggest" },
 };

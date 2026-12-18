@@ -45,9 +45,7 @@ function getJSON(url, cache = 'default', signal = AbortSignal.timeout(30000)) {
       return value;
     }));
 }
-// The legend's labels, and an account of each symbol at the top of About, from the host:
-// {local, standing, venue, regional, national}, each {label, about}, and an optional heading.
-// What each of the legend's symbols means.
+// What each of the legend's symbols means, listed with its symbol in How to use.
 const LEGEND = {
   local: 'An assembly for a city, town or other municipality. The dot marks where it met.',
   standing: 'A permanent or regularly recurring body chosen by lottery that has been active recently. Its dot takes the place of a local or venue dot, and its card says what it is doing now.',
@@ -55,26 +53,23 @@ const LEGEND = {
   regional: 'The state, province, county or other region an assembly covered.',
   national: 'The country a national assembly covered.',
 };
-function applyLegend(root, legend = {}) {
+function applyLegend(root) {
   const about = root.querySelector('.map-about-copy');
   const items = [];
   for (const key of ['local', 'standing', 'venue', 'regional', 'national']) {
-    const entry = {about: LEGEND[key], ...legend[key]};
     const label = root.querySelector(`[data-legend-label="${key}"]`);
     if (!label) continue;
-    if (entry.label) label.textContent = entry.label;
-    if (!entry.about) continue;
     const item = document.createElement('li'), symbol = label.previousElementSibling.cloneNode(true);
     const text = document.createElement('p'), name = document.createElement('strong');
     symbol.classList.add('legend-about-symbol');
-    name.textContent = (entry.label || label.textContent) + '. ';
-    text.append(name, entry.about);
+    name.textContent = label.textContent + '. ';
+    text.append(name, LEGEND[key]);
     item.append(symbol, text);
     items.push(item);
   }
   if (!about || !items.length) return;
   const heading = document.createElement('h3'), list = document.createElement('ul');
-  heading.textContent = legend.heading || 'The map’s symbols';
+  heading.textContent = 'The map’s symbols';
   list.className = 'legend-about map-legend';
   heading.toggleAttribute('data-map-howto', true); list.toggleAttribute('data-map-howto', true);
   list.append(...items);
@@ -82,20 +77,19 @@ function applyLegend(root, legend = {}) {
 }
 
 // How to use, About and Suggest as tabs under the map. One panel shows at a time, and
-// choosing the open tab closes it, so all can stay closed. Labels may be overridden.
-function installInfoTabs(root, labels) {
+// choosing the open tab closes it, so all can stay closed.
+function installInfoTabs(root) {
   const howTo = root.querySelector('.map-howto'), about = root.querySelector('details.coverage');
   const suggest = root.querySelector('a.map-suggest'), actions = root.querySelector('.map-under-actions');
   if (!howTo || !about || !suggest || !actions) return;
   const aboutBody = about.querySelector('.map-about-copy') || about;
   // Suggest leaves the page, so it's a link in the tab row rather than a tab.
   suggest.classList.remove('map-utility-control');
-  if (labels.suggest) suggest.firstChild.textContent = labels.suggest + ' ';
   const usage = document.createElement('div');
   usage.append(howTo, ...aboutBody.querySelectorAll('[data-map-howto]'));
   const entries = [
-    ['howto', labels.howTo || 'How to use', usage],
-    ['about', labels.about || 'About', aboutBody],
+    ['howto', 'How to use', usage],
+    ['about', 'About', aboutBody],
   ];
   // The tabs sit in the strip under the map; what they open spans the map and the list below.
   const wrap = document.createElement('div'), list = document.createElement('div'), panels = document.createElement('div');
@@ -136,6 +130,7 @@ function installInfoTabs(root, labels) {
   about.remove();
   actions.replaceChildren(wrap);
   (root.querySelector('.atlas-layout') || actions).after(panels);
+  howTo.hidden = false;
 }
 
 let mounted = false;
@@ -214,26 +209,29 @@ export async function mountDwpMap(root, options = {}, {standalone = false} = {})
     const {mountRuntime} = await import('./dwp-map-runtime.js');
     const {mountLayout} = await import('./dwp-map-layout.js');
     mountRuntime(root,{
-      embed,
+      embed, standaloneShareBase:standalone?share?.href:null,
       signal:abort.signal,cleanup, debug:config.debug===true, onBreadcrumb:config.onBreadcrumb,
       showPhotos:config.showPhotos ?? (standalone&&!framed),
       markerOutlines:config.markerOutlines ?? true,
-      collapsedCards:config.collapsedCards===true,
-      countPills:config.countPills||false,
-      filterChips:config.filterChips===true,
-      listHeading:typeof config.listHeading==='string'?config.listHeading:null,
       selectedOutline:Number(config.selectedOutline)>0?Number(config.selectedOutline):1,
       snapshot:{records:records.parts,context:boundaries.context,features:boundaries.parts},
       topicOverrides:editorial.topicOverrides,
       publishedSiteBase:feed.publishedSiteBase.href,
       releaseContent:editorial.content,
       editedEventStories:Object.freeze(editorial.leads),
-      fetchStory:(bucket,signal)=>getJSON(feed.story(bucket),'default',AbortSignal.any([signal,abort.signal])),
+      // Stories are checked with the server each time, keyed to the feed's revision, so an edit
+      // shows without waiting on a cache.
+      fetchStory:(bucket,signal)=>{
+        const url = feed.story(bucket);
+        url.searchParams.set('revision',feed.revision);
+        if (bucket===5) url.searchParams.set('copy','correns-r26');
+        return getJSON(url,'no-cache',AbortSignal.any([signal,abort.signal]));
+      },
     });
     mountLayout(root, abort.signal, cleanup);
     root.classList.toggle('dwp-white-rims', config.markerOutlines === 'white');
-    if (config.legend !== false) applyLegend(root, config.legend);
-    if (config.infoTabs) installInfoTabs(root, config.infoTabs === true ? {} : config.infoTabs);
+    applyLegend(root);
+    installInfoTabs(root);
     return dispose;
   } catch (error) {
     dispose();

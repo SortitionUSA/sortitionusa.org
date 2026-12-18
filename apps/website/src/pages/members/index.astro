@@ -1,33 +1,54 @@
 ---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
 import Base from "../../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
 import HandsDots from "../../assets/dots/hands.svg";
+import LecturingDot from "../../assets/dots/lecturing.svg";
+import VideocallDot from "../../assets/dots/videocall.svg";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { countInvited, listCheckedItems } from "@sortitionusa/accounts/db/memberProgress";
+import Callout from "../../components/Callout.astro";
+import ProgressBar from "../../components/ProgressBar.astro";
 import WhyJoin from "../../components/WhyJoin.astro";
-import { CALENDAR_EMBED, CALENDAR_SUBSCRIBE } from "../../lib/calendar";
+import { CALENDAR_EMBED, CALENDAR_SUBSCRIBE, MEETING } from "../../lib/calendar";
 import { nationalSignupUrl } from "../../lib/chapters";
+import { LEADERSHIP_TRAINING } from "../../lib/memberLinks";
+import { HOME_STEPS, INVITE_GOAL, INVITE_STEP } from "../../lib/memberChecklist";
 
 export const prerender = false;
 
 // Two pages at one address, as the old site's /members was: for a member, the members' home —
-// connecting, then the calendar; for anyone else, signed in or not, what membership is, and the
-// way to /join.
+// their first steps, a checklist kept with their account, then the calendar; for anyone else,
+// signed in or not, what membership is, and the way to /join.
 const member = Astro.locals.user !== null && isNationalMember(Astro.locals.roles);
 
-// The first steps from the Squarespace site's /member-welcome, without its progress tracker,
-// each linking what it asks you to do to where it is done.
-const steps = [
-  { link: "View and add our calendar", rest: " to attend upcoming events", href: "#calendar" },
-  { link: "Join our Discord community", rest: "", href: "https://discord.gg/twuDZy257k" },
-  { link: "Follow and share our social media", rest: " to spread the word", href: "/subscribe" },
-  { link: "Become a volunteer or join a team", rest: "", href: "/members/volunteer" },
-  { link: "Become a recurring donor", rest: " and make our mission a reality", href: "/donate" },
-  { link: "Join or start a chapter", rest: " near you", href: "/chapters" },
-];
+// Without scripts, ticking a step sends its form here; once saved, the page loads afresh.
+const result = Astro.getActionResult(actions.members.checkItem);
+if (result && !result.error) return Astro.redirect("/members#steps", 303);
+
+// The first steps from the Squarespace site's /member-welcome, each linking what it asks you to do
+// to where it is done, with its progress tracker. Inviting counts as done once the invite page
+// has counted INVITE_GOAL people, whether or not it was ticked.
+let done = new Set<string>();
+if (member) {
+  const me = Astro.locals.user!;
+  const [checked, invited] = await Promise.all([
+    listCheckedItems(
+      env.DB,
+      me.id,
+      HOME_STEPS.map(({ id }) => id),
+    ),
+    countInvited(env.DB, me.id),
+  ]);
+  done = checked;
+  if (invited >= INVITE_GOAL) done.add(INVITE_STEP);
+}
 ---
 
 {
@@ -39,16 +60,67 @@ const steps = [
         </div>
         <Heading level={1}>Welcome Members</Heading>
 
-        <ol class="member-steps lotty-clear">
-          {steps.map(({ link, rest, href }, i) => (
-            <li style={dotColor(i)}>
-              <p>
-                <Link href={href}>{link}</Link>
-                {rest}.
-              </p>
-            </li>
-          ))}
-        </ol>
+        <ProgressBar
+          class="member-progress lotty-clear"
+          value={done.size}
+          goal={HOME_STEPS.length}
+          unit="steps done"
+        />
+        <div id="steps" data-checklist=".member-progress">
+          <ol class="member-steps checklist">
+            {HOME_STEPS.map(({ id, link, rest, href }, i) => (
+              <li style={dotColor(i)} class:list={{ done: done.has(id) }} data-item>
+                <form method="POST" action={actions.members.checkItem} class="checklist-item">
+                  <input type="hidden" name="item" value={id} />
+                  <label>
+                    <input
+                      type="checkbox"
+                      name="checked"
+                      value="true"
+                      checked={done.has(id)}
+                      data-checklist-item
+                      aria-label={`Done: ${link}`}
+                    />
+                  </label>
+                  <p>
+                    <Link href={href}>{link}</Link>
+                    {rest}.
+                  </p>
+                  <noscript>
+                    <Button type="submit" variant="link">
+                      Save
+                    </Button>
+                  </noscript>
+                </form>
+              </li>
+            ))}
+          </ol>
+          <FormError class="checklist-error" hidden>
+            That didn’t save. Check your connection and try again.
+          </FormError>
+        </div>
+        {result?.error && <FormError>{result.error.message}</FormError>}
+      </Band>
+
+      <Band>
+        <div class="member-callouts">
+          <Callout heading="Apply to our Leadership Training Program">
+            <LecturingDot slot="dot" />
+            <p>Next session TBA, Fall 2026.</p>
+            <p class="actions">
+              <Button href={LEADERSHIP_TRAINING}>Click here to apply</Button>
+            </p>
+          </Callout>
+          <Callout heading="Let’s get in touch">
+            <VideocallDot slot="dot" />
+            <p>Have a question, or want to talk through how to get involved? Book a meeting with us.</p>
+            <p class="actions">
+              <Button href={MEETING} variant="secondary">
+                Set up a meeting
+              </Button>
+            </p>
+          </Callout>
+        </div>
       </Band>
 
       <Band ground="surface">
@@ -76,3 +148,16 @@ const steps = [
     </Base>
   )
 }
+
+<script>
+  import { mountChecklists } from "../../components/checklist.client";
+
+  mountChecklists();
+</script>
+
+<style>
+  .member-callouts {
+    display: grid;
+    gap: var(--space-4);
+  }
+</style>

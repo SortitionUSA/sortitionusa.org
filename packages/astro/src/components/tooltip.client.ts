@@ -7,8 +7,8 @@
  *
  * One tooltip serves the whole page, a `popover` so it draws in the top layer,
  * above a modal dialog and outside any `overflow` that would clip it. Floating
- * UI places it: above the element, flipping below and sliding along to stay in
- * the window, fetched when a tooltip is about to open (./floating.client.ts).
+ * UI places it: above the element, or on the side its `data-tooltip-placement`
+ * names, flipping to the opposite side and sliding along to stay in the window, fetched when a tooltip is about to open (./floating.client.ts).
  *
  * It stays open while the pointer crosses onto it and closes on Escape, so it
  * can be read and dismissed without moving away (WCAG 1.4.13). A touch never
@@ -17,6 +17,11 @@
 
 import type { ComputePositionConfig } from "@floating-ui/dom";
 import { follow, loadFloatingUi } from "./floating.client";
+
+const PLACEMENTS = ["top", "right", "bottom", "left"] as const;
+type Placement = (typeof PLACEMENTS)[number];
+const placementOf = (target: HTMLElement): Placement =>
+  PLACEMENTS.find((side) => side === target.dataset.tooltipPlacement) ?? "top";
 
 /** As long as a browser's own title tooltip waits, near enough, so passing over a row of icons doesn't flash each one. */
 const SHOW_DELAY_MS = 400;
@@ -60,7 +65,7 @@ async function show(target: HTMLElement) {
   const space = parseFloat(getComputedStyle(tooltip).paddingInlineStart);
   const options = {
     strategy: "fixed",
-    placement: "top",
+    placement: placementOf(target),
     middleware: [offset(space), flip({ padding: space }), shift({ padding: space })],
   } satisfies ComputePositionConfig;
 

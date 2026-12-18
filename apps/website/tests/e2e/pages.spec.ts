@@ -247,3 +247,39 @@ for (const [width, library] of [
     }
   });
 }
+
+test("/chapters opens a chapter's social tooltips below, and its member count's to the right", async ({
+  page,
+}) => {
+  await sql("DELETE FROM chapters WHERE id = 'e2e-tooltips'");
+  await sql(
+    "INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, locality, chapter_level, links) " +
+      "VALUES ('e2e-tooltips', 'e2e-tooltips', 'Tooltip Placement Chapter', 'public', 'WY', 'state', '', 'starting', " +
+      `'[{"kind":"custom","url":"https://example.com/","label":"Example","membersOnly":false}]')`,
+  );
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/chapters#WY");
+    const entry = page.locator(".chapter-entry", { hasText: "Tooltip Placement Chapter" });
+    const tooltip = page.locator(".tooltip");
+    // Placed against its element once Floating UI has loaded, so polled rather than read once.
+    const sideOf = async (element: Locator) => {
+      const [box, tip] = [(await element.boundingBox())!, (await tooltip.boundingBox())!];
+      if (tip.x >= box.x + box.width) return "right";
+      if (tip.y >= box.y + box.height) return "bottom";
+      return "other";
+    };
+
+    const social = entry.locator(".chapter-socials a").first();
+    await social.hover();
+    await expect(tooltip).toHaveText("Example");
+    await expect.poll(() => sideOf(social)).toBe("bottom");
+
+    const count = entry.locator(".member-count");
+    await count.hover();
+    await expect(tooltip).toHaveText("Sortition USA members");
+    await expect.poll(() => sideOf(count)).toBe("right");
+  } finally {
+    await sql("DELETE FROM chapters WHERE id = 'e2e-tooltips'");
+  }
+});

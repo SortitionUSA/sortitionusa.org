@@ -23,9 +23,9 @@ async function addChapter(page: Page, slug: string, name: string) {
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters?added=1`);
 }
 
-/** A chapter in the list beside the map, where a new one with no state set is listed too. */
+/** A chapter in the list beside the map, on whichever of its pages, where a new one with no state set is listed too. */
 function listed(page: Page, name: string) {
-  return page.locator(".chapter-list").getByRole("link", { name: new RegExp(name) });
+  return page.locator(".chapter-list a", { hasText: name });
 }
 
 // The global admin is the main website's (apps/website's src/pages/admin), signed in to through the accounts host's handoff, as a chapter's admin is:

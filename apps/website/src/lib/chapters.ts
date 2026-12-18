@@ -170,7 +170,7 @@ export function chapterFromRow(row: ChapterRow): Chapter {
   };
 }
 
-// The color groups a series takes — the levels, the sponsorship levels and their split — in
+// The color groups a series takes — the levels, the chapter list's pages, the sponsorship levels and their split — in
 // order: never group 1, the primary, which is for what a visitor presses. A longer series wraps.
 export const SERIES_GROUPS = [2, 3, 4, 5] as const;
 export const seriesGroup = (index: number): number => SERIES_GROUPS[index % SERIES_GROUPS.length]!;
@@ -187,16 +187,20 @@ export function levelGroup(level: Level): number | null {
   return index < SERIES_GROUPS.length ? seriesGroup(index) : null;
 }
 
-// A level's colors, from the skin, as a style attribute: its color group's dark shade as --dot,
-// its faded version as --dot-faded, and the base shade as --dot-hover. A level with no group
-// takes UNGROUPED_GRAY the same way, faded as a group's dark shade is.
+// A color group's colors, from the skin, as a style attribute: its dark shade as --dot, its faded
+// version as --dot-faded, and the base shade as --dot-hover.
+export const groupDot = (group: number): string =>
+  `--dot: var(--color-${group}-dark); --dot-faded: var(--color-${group}-dark-faded); --dot-hover: var(--color-${group})`;
+
+// A level's colors: its group's (groupDot), or for a level with none UNGROUPED_GRAY the same way,
+// faded as a group's dark shade is.
 export function levelDot(level: Level): string {
   const group = levelGroup(level);
   if (group === null) {
     const gray = `var(--${UNGROUPED_GRAY})`;
     return `--dot: ${gray}; --dot-faded: color-mix(in srgb, ${gray} var(--opacity-faded), transparent); --dot-hover: var(--${UNGROUPED_HOVER})`;
   }
-  return `--dot: var(--color-${group}-dark); --dot-faded: var(--color-${group}-dark-faded); --dot-hover: var(--color-${group})`;
+  return groupDot(group);
 }
 
 export function stateLevel(list: Chapter[]): Level {

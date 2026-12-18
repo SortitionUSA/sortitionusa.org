@@ -8,7 +8,7 @@ its own directory.
 
 | Project                         | What it is                                                                                                                  |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| [apps/chapters](apps/chapters/) | Every local chapter's site (`<slug>.sortitionusa.org`) and the accounts host everyone signs in on (Astro, D1)               |
+| [apps/chapters](apps/chapters/) | Every chapter's site (`<slug>.sortitionusa.org`) and the accounts host everyone signs in on (Astro, D1)                     |
 | [apps/website](apps/website/)   | The main website at the bare domain, `sortitionusa.org`, with the global admin and becoming a member (Astro, mostly static) |
 | [apps/wiki](apps/wiki/)         | The wiki at `wiki.<domain>`: MediaWiki in a Cloudflare Container, MariaDB                                                   |
 

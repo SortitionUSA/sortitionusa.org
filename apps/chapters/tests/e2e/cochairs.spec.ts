@@ -52,12 +52,20 @@ test("a member is shown to others as they choose: to everyone, to members, or to
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
   await signupAs(page, "roster-check@example.com");
+  const save = async (form: string) => {
+    await page
+      .locator("form", { has: page.locator(form) })
+      .getByRole("button", { name: "Save", exact: true })
+      .click();
+    await expect(page.locator("p[role=status]")).toHaveText("Saved.");
+  };
+  await openAccount(page);
+  await page.fill("#displayName", "Roster Check");
+  await save("#displayName");
   const choose = async (handle: string) => {
     await openAccount(page);
-    await page.fill("#displayName", "Roster Check");
     await chooseInCombobox(page, "handleVisibility", handle);
-    await page.getByRole("button", { name: "Save", exact: true }).first().click();
-    await expect(page.locator("p[role=status]")).toHaveText("Saved.");
+    await save("#handleVisibility");
   };
   await choose("only to members");
 

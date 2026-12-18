@@ -7,8 +7,8 @@ import { VISIBILITIES } from "@sortitionusa/accounts/accounts/visibility";
 import {
   setUserNotifications,
   setUserPhotoKey,
+  setUserPrivacy,
   setUserProfile,
-  setUserShowOnLeadership,
 } from "@sortitionusa/accounts/db/users";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { db, defineUserAction } from "./_shared";
@@ -19,11 +19,7 @@ import { db, defineUserAction } from "./_shared";
 // A cleared field arrives as null, and clearing a name has to be allowed: otherwise the only way
 // out of a name you regret is asking an admin to edit the database.
 const namePart = z.string().nullish().transform(cleanNamePart);
-/** Absent, it keeps what is stored. */
-const visibility = z
-  .enum(VISIBILITIES)
-  .nullish()
-  .transform((v) => v ?? undefined);
+const visibility = z.enum(VISIBILITIES);
 
 const checkbox = z.coerce.boolean().optional().default(false);
 
@@ -37,9 +33,6 @@ export const updateProfile = defineUserAction({
       .nullish()
       .transform((v) => (v ?? "").trim()),
     bio: z.string().nullish().transform(cleanBio),
-    photoVisibility: visibility,
-    handleVisibility: visibility,
-    bioVisibility: visibility,
   }),
   handler: async (input, context, user) => {
     await setUserProfile(db(context), user.id, {
@@ -47,23 +40,30 @@ export const updateProfile = defineUserAction({
       lastName: input.lastName,
       displayName: input.displayName,
       bio: input.bio,
-      visibility: {
-        photo: input.photoVisibility,
-        handle: input.handleVisibility,
-        bio: input.bioVisibility,
-      },
     });
   },
 });
 
 /**
- * Whether you're on the leadership page. Its form always renders the checkbox, so an unticked one
- * is the answer no. What else it takes to be there is asked when the page is read
- * (packages/accounts' db/leadership.ts), so the choice can be made before or after the rest.
+ * Who sees your image, handle and bio, and whether you're on the leadership page. Its form leaves
+ * the checkbox out only for someone with no place there who hasn't said yes, so an absent one is
+ * the answer no. What else it takes to be there is asked when the page is read (packages/accounts'
+ * db/leadership.ts), so the choice can be made before or after the rest.
  */
-export const updateLeadership = defineUserAction({
-  input: z.object({ showOnLeadership: z.coerce.boolean().optional().default(false) }),
-  handler: (input, context, user) => setUserShowOnLeadership(db(context), user.id, input.showOnLeadership),
+export const updatePrivacy = defineUserAction({
+  input: z.object({
+    photoVisibility: visibility,
+    handleVisibility: visibility,
+    bioVisibility: visibility,
+    showOnLeadership: z.coerce.boolean().optional().default(false),
+  }),
+  handler: (input, context, user) =>
+    setUserPrivacy(db(context), user.id, {
+      photo: input.photoVisibility,
+      handle: input.handleVisibility,
+      bio: input.bioVisibility,
+      showOnLeadership: input.showOnLeadership,
+    }),
 });
 
 /**

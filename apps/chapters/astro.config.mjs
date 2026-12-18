@@ -36,9 +36,9 @@ export default defineConfig({
   },
   vite: {
     resolve: {
-      // The packages install their own astro and tom-select to typecheck themselves; this app's
-      // are the ones that run.
-      dedupe: ["astro", "tom-select"],
+      // The packages install their own astro, tom-select and Floating UI to typecheck themselves;
+      // this app's are the ones that run.
+      dedupe: ["astro", "tom-select", "@floating-ui/dom"],
     },
     // Vite's dev server reads only inside this project unless told otherwise, and every page
     // here is rendered on request, loading the packages' files through it.

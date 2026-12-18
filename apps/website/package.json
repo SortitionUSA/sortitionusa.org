@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.9",
+    "@floating-ui/dom": "^1.8.1",
     "astro": "^7.4.13",
     "tom-select": "^2.7.0"
   },

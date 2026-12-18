@@ -50,7 +50,7 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
               href={link.url}
               class="no-external-mark"
               aria-label={chapterLinkName(link)}
-              title={chapterLinkName(link)}
+              data-tooltip={chapterLinkName(link)}
             >
               <ChapterLinkIcon kind={link.kind} size={24} />
             </Link>

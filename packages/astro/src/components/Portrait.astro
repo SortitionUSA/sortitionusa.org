@@ -47,7 +47,7 @@ const src = photo ? portraitSrc(photo, size, crop) : null;
 <span
   class:list={["portrait", size, className]}
   style={dot}
-  title={name || undefined}
+  data-tooltip={name || undefined}
   aria-hidden="true"
   data-silhouette={silhouette ? "" : undefined}
 >

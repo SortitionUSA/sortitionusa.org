@@ -223,8 +223,16 @@ test("an icon link's tooltip opens on hover and keyboard focus, inside the windo
 
 // Where a header menu's panel lands depends on where the window wraps the menu, which only a
 // browser knows: whichever way it opens, it opens inside the window.
-for (const width of [360, 1280]) {
-  test(`the header's menus open inside a ${width}px window`, async ({ page }) => {
+// And without Floating UI, which a menu mustn't wait for: the stylesheet and a measurement place it.
+for (const [width, library] of [
+  [360, true],
+  [1280, true],
+  [360, false],
+] as const) {
+  test(`the header's menus open inside a ${width}px window${library ? "" : " without Floating UI"}`, async ({
+    page,
+  }) => {
+    if (!library) await page.route("**/_astro/floating-ui*.js", (route) => route.abort());
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     const menus = page.locator("header .dropdown-menu:visible");

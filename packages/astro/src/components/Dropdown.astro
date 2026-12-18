@@ -64,8 +64,7 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
     });
   }
 
-  // Captured, since a toggle doesn't bubble. Until the library loads, or if it can't, the panel
-  // sits where the stylesheet puts it, which is where it opens without a script.
+  // Captured, since a toggle doesn't bubble.
   document.addEventListener(
     "toggle",
     async (event) => {
@@ -75,15 +74,22 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
       placing.delete(details);
       if (!details.open) return;
 
+      // Measured at once, so a panel opens inside the window before the library loads, or if it
+      // can't; the library then keeps it there.
+      const panel = details.querySelector<HTMLElement>(":scope > .dropdown")!;
+      panel.classList.remove("flipped");
+      panel.removeAttribute("style");
+      const past = panel.getBoundingClientRect().right > document.documentElement.clientWidth;
+      panel.classList.toggle("flipped", past);
+
       const ui = await loadFloatingUi();
       if (!ui || !details.open || placing.has(details)) return;
       const trigger = details.querySelector<HTMLElement>(":scope > summary")!;
-      const panel = details.querySelector<HTMLElement>(":scope > .dropdown")!;
       const [placement, other] = panel.classList.contains("end")
         ? (["bottom-end", "bottom-start"] as const)
         : (["bottom-start", "bottom-end"] as const);
 
-      // `right` cleared, or an `.end` panel's would stretch it between the two.
+      // `right` cleared, or an `.end` or `.flipped` panel's would stretch it between the two.
       panel.style.right = "auto";
       placing.set(
         details,
@@ -125,7 +131,8 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
     color: var(--color-text);
   }
 
-  .dropdown.end {
+  .dropdown.end,
+  .dropdown.flipped {
     right: 0;
     left: auto;
   }

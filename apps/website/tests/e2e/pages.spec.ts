@@ -10,11 +10,12 @@ const PAGES = [
   "/",
   "/about",
   "/leadership",
-  "/advisors",
   "/chapters",
+  "/sponsor",
   "/subscribe",
   "/sortition",
   "/assemblies",
+  "/faq",
   "/library",
   "/ecosystem",
   "/donate",
@@ -59,9 +60,10 @@ for (const path of PAGES) {
 
 // Built from the database rather than from files in this project, so an empty
 // query renders a page that passes everything above.
-test("/advisors lists people", async ({ page }) => {
+test("/advisors goes to the advisors on the leadership page, which lists them", async ({ page }) => {
   await page.goto("/advisors");
-  await expect(page.locator(".profile").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/leadership#advisors$/);
+  await expect(page.locator("#advisors ~ .profile").first()).toBeVisible();
 });
 
 /** SQL run against the local database the suite's site reads. */
@@ -139,6 +141,7 @@ for (const path of [
   "/admin/donations",
   "/account",
   "/members/volunteer",
+  "/members/chapter-guide",
 ]) {
   test(`${path} sends someone signed out to sign in`, async ({ request }) => {
     const response = await request.get(path, { headers: { accept: "text/html" }, maxRedirects: 0 });

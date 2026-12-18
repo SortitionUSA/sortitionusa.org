@@ -34,6 +34,8 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
 </details>
 
 <script>
+  import { follow, loadFloatingUi } from "./floating.client";
+
   // Dropdowns of different names can be open together: the header's menu and its account menu.
   const open = () => document.querySelectorAll<HTMLDetailsElement>(".dropdown-menu[open]");
 
@@ -55,8 +57,15 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
 
   const placing = new WeakMap<HTMLElement, () => void>();
 
-  // Captured, since a toggle doesn't bubble. Until the library loads, the panel sits where the
-  // stylesheet puts it, which is where it opens without a script.
+  // Fetched as the pointer or the focus reaches a trigger, so a first open doesn't jump.
+  for (const type of ["pointerover", "focusin"]) {
+    document.addEventListener(type, (event) => {
+      if ((event.target as Element).closest?.(".dropdown-menu > summary")) void loadFloatingUi();
+    });
+  }
+
+  // Captured, since a toggle doesn't bubble. Until the library loads, or if it can't, the panel
+  // sits where the stylesheet puts it, which is where it opens without a script.
   document.addEventListener(
     "toggle",
     async (event) => {
@@ -66,24 +75,22 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
       placing.delete(details);
       if (!details.open) return;
 
-      const { autoUpdate, computePosition, flip, shift } = await import("@floating-ui/dom");
-      if (!details.open || placing.has(details)) return;
+      const ui = await loadFloatingUi();
+      if (!ui || !details.open || placing.has(details)) return;
       const trigger = details.querySelector<HTMLElement>(":scope > summary")!;
       const panel = details.querySelector<HTMLElement>(":scope > .dropdown")!;
       const [placement, other] = panel.classList.contains("end")
         ? (["bottom-end", "bottom-start"] as const)
         : (["bottom-start", "bottom-end"] as const);
 
+      // `right` cleared, or an `.end` panel's would stretch it between the two.
+      panel.style.right = "auto";
       placing.set(
         details,
-        autoUpdate(trigger, panel, async () => {
+        follow(ui, trigger, panel, {
+          placement,
           // Only sideways: the panel always opens below, the margin above it its gap.
-          const { x, y } = await computePosition(trigger, panel, {
-            placement,
-            middleware: [flip({ mainAxis: false, fallbackPlacements: [other] }), shift()],
-          });
-          // `right` cleared, or an `.end` panel's would stretch it between the two.
-          Object.assign(panel.style, { left: `${x}px`, top: `${y}px`, right: "auto" });
+          middleware: [ui.flip({ mainAxis: false, fallbackPlacements: [other] }), ui.shift()],
         }),
       );
     },

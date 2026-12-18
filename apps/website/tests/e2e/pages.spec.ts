@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { promisify } from "node:util";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { LOCAL_STATE } from "../../src/lib/database";
 
 // The content is static and checked by reading it; what can break unseen is
@@ -176,6 +176,16 @@ test("the actions read as absent to someone signed out", async ({ request }) => 
   expect(response.status()).toBe(404);
 });
 
+/** Placed is not the same as visible: Floating UI moves an element once it has loaded. */
+async function expectInsideWindow(element: Locator, width: number) {
+  await expect
+    .poll(async () => {
+      const box = (await element.boundingBox())!;
+      return box.x >= 0 && box.x + box.width <= width && box.y >= 0;
+    })
+    .toBe(true);
+}
+
 // Every page's footer, so any page shows it: a tooltip is the one thing on the
 // page placed by script, and only a browser can say where it lands.
 test("an icon link's tooltip opens on hover and keyboard focus, inside the window", async ({ page }) => {
@@ -190,13 +200,7 @@ test("an icon link's tooltip opens on hover and keyboard focus, inside the windo
     await link.hover();
     await expect(tooltip).toBeVisible();
     await expect(tooltip).toHaveText(label!);
-    // Placed is not the same as visible: the popover opens before Floating UI moves it.
-    await expect
-      .poll(async () => {
-        const box = (await tooltip.boundingBox())!;
-        return box.x >= 0 && box.x + box.width <= 360 && box.y >= 0;
-      })
-      .toBe(true);
+    await expectInsideWindow(tooltip, 360);
   }
 
   await page.mouse.move(0, 0);
@@ -230,13 +234,7 @@ for (const width of [360, 1280]) {
       await menu.locator(":scope > summary").click();
       const panel = menu.locator(":scope > .dropdown");
       await expect(panel).toBeVisible();
-      // Placed is not the same as visible: Floating UI moves the panel once it has loaded.
-      await expect
-        .poll(async () => {
-          const box = (await panel.boundingBox())!;
-          return box.x >= 0 && box.x + box.width <= width;
-        })
-        .toBe(true);
+      await expectInsideWindow(panel, width);
       await page.keyboard.press("Escape");
     }
   });

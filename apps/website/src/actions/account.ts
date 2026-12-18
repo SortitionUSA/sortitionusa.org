@@ -57,7 +57,7 @@ export const updateProfile = defineUserAction({
 });
 
 /**
- * Whether you're on the leadership page. Its form always renders the checkbox, so an unticked one
+ * Whether you're among the about page's leadership. Its form always renders the checkbox, so an unticked one
  * is the answer no. What else it takes to be there is asked when the page is read
  * (packages/accounts' db/leadership.ts), so the choice can be made before or after the rest.
  */

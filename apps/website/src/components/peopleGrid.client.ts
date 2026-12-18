@@ -1,28 +1,28 @@
 /**
- * Opens one advisor's bio at a time, under the row of the grid its tile is in (Advisors.astro).
+ * Opens one person's bio at a time, under the row of the grid their tile is in (PeopleGrid.astro).
  *
  * Which row that is depends on how many tiles fit across, so the bio is moved there when it
  * opens and again when the grid's width changes. Without this script each portrait stays a link
  * to its bio, which follows the grid.
  */
 
-interface Advisor {
+interface Tile {
   toggle: HTMLElement;
   tile: HTMLElement;
   bio: HTMLElement;
 }
 
-export function mountAdvisors(): void {
-  for (const grid of document.querySelectorAll<HTMLElement>("[data-advisors]")) {
-    const advisors: Advisor[] = [];
-    for (const toggle of grid.querySelectorAll<HTMLElement>("[data-advisor-toggle]")) {
+export function mountPeopleGrids(): void {
+  for (const grid of document.querySelectorAll<HTMLElement>("[data-people-grid]")) {
+    const tiles: Tile[] = [];
+    for (const toggle of grid.querySelectorAll<HTMLElement>("[data-people-toggle]")) {
       const bio = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
       if (!bio) continue;
       // A link in the markup, for a browser without the script; a button here.
       toggle.setAttribute("role", "button");
       toggle.setAttribute("aria-expanded", "false");
       bio.inert = true;
-      advisors.push({ toggle, tile: toggle.parentElement!, bio });
+      tiles.push({ toggle, tile: toggle.parentElement!, bio });
     }
 
     // Tiles fill the grid's columns in order, and bios span whole rows, so a tile's row and
@@ -39,8 +39,8 @@ export function mountAdvisors(): void {
     // the row, but never so far that the chosen tile stands past its edge: it shifts toward the
     // tile just enough to sit under all of it, and is squared off where their edges meet.
     const place = (index: number) => {
-      const { bio, tile } = advisors[index];
-      const last = advisors[Math.min((rowOf(index) + 1) * columns, advisors.length) - 1].tile;
+      const { bio, tile } = tiles[index];
+      const last = tiles[Math.min((rowOf(index) + 1) * columns, tiles.length) - 1].tile;
       if (bio.previousElementSibling !== last) {
         grid.insertBefore(bio, last.nextSibling);
         // A moved element has no style yet to transition from, so it would open in one jump:
@@ -60,7 +60,7 @@ export function mountAdvisors(): void {
     };
 
     const setOpen = (index: number, isOpen: boolean) => {
-      const { toggle, tile, bio } = advisors[index];
+      const { toggle, tile, bio } = tiles[index];
       toggle.setAttribute("aria-expanded", String(isOpen));
       tile.classList.toggle("is-open", isOpen);
       bio.classList.toggle("is-open", isOpen);
@@ -87,7 +87,7 @@ export function mountAdvisors(): void {
       }
     };
 
-    advisors.forEach(({ toggle }, index) => {
+    tiles.forEach(({ toggle }, index) => {
       toggle.addEventListener("click", (event) => {
         event.preventDefault();
         choose(index);
@@ -102,7 +102,7 @@ export function mountAdvisors(): void {
 
     grid.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || open === null) return;
-      const { toggle } = advisors[open];
+      const { toggle } = tiles[open];
       choose(open);
       toggle.focus();
     });
@@ -117,8 +117,8 @@ export function mountAdvisors(): void {
       if (open !== null) place(open);
     }).observe(grid);
 
-    // A link to one advisor's bio opens it.
-    const linked = advisors.findIndex(({ bio }) => `#${bio.id}` === location.hash);
+    // A link to one person's bio opens it.
+    const linked = tiles.findIndex(({ bio }) => `#${bio.id}` === location.hash);
     if (linked !== -1) choose(linked);
   }
 }

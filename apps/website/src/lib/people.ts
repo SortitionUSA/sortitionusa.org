@@ -2,7 +2,7 @@ import { seenBy } from "@sortitionusa/accounts/accounts/visibility";
 import { paragraphsOf } from "./paragraphs";
 
 // The about page's advisors, read on request, so a bio its writer stops showing everyone is gone
-// from the page at once. The leadership page's are accounts (packages/accounts' db/leadership.ts).
+// from the page at once. Its leaders are accounts (packages/accounts' db/leadership.ts).
 
 export interface Person {
   name: string;

@@ -23,15 +23,15 @@ Most of it is built ahead. These routes are rendered on request
 - **People's photos**, from the shared people-media bucket
   (`src/lib/peopleMedia.ts`): `/people/<photo>` for the about page's advisors, and
   `/photos/users/<photo>` for one an account uploaded (`users.photo_key`),
-  which the leadership and chapters pages show.
+  which the about page's leadership and the chapters page show.
 - **The subscribe page**, which shows each channel's latest post
   (`src/lib/socialLatest.ts`) and takes the newsletter form (README.md,
   "Joining").
 - **The contact form and the invite page** (`/contact`, `/invite`; README.md,
   "The contact form" and "The invite page").
-- **The leadership and about pages**: the first made from accounts
-  (README.md, "The leadership page"), the second's advisors from the `people`
-  table (`src/lib/people.ts`). `/advisors` redirects to them.
+- **The about page**: its leadership made from accounts (README.md, "The
+  leadership page"), its advisors from the `people` table
+  (`src/lib/people.ts`). `/leadership` and `/advisors` redirect to them.
 - **The store's old addresses** (`/shop`, `/store/…`), which redirect to the store
   (README.md, "The Squarespace pages").
 - **The account pages**: the global admin under `/admin`, `/account`, `/join`
@@ -92,6 +92,6 @@ and served at `/people/<photo>`; the ones the migrations name start in
 serves them from there. Nothing edits the table, so change it with a new
 migration, never by editing 0013.
 
-The leadership page's people are accounts, and write their own bios. Advisors'
+The about page's leaders are accounts, and write their own bios. Advisors'
 bios and chapter text are copied from published sources
 ([docs/writing.md](../../docs/writing.md#content-we-dont-write)).

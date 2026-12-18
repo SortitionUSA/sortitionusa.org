@@ -17,7 +17,6 @@ import { STORE } from "./store.ts";
 export function websiteMenu({ wiki, login }: { wiki?: string; login?: string }): NavItem[] {
   const pages = {
     Organization: "/about",
-    Leadership: "/leadership",
     Ecosystem: "/ecosystem",
     Chapters: "/chapters",
     Sortition: "/sortition",
@@ -36,7 +35,7 @@ export function websiteMenu({ wiki, login }: { wiki?: string; login?: string }):
   const links = (...labels: (keyof typeof pages)[]): NavItem[] =>
     labels.map((label) => ({ label, href: pages[label] }));
   const site: NavItem[] = [
-    { label: "About", items: links("Organization", "Leadership", "Ecosystem", "Chapters") },
+    { label: "About", items: links("Organization", "Ecosystem", "Chapters") },
     {
       label: "Learn",
       items: [

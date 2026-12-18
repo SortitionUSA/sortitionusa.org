@@ -6,20 +6,25 @@ import { dotColor } from "@sortitionusa/astro/components/portrait";
 import type { Person } from "../lib/people";
 
 /**
- * The advisors as a grid of portraits, each with a name. Choosing one grows its portrait a
- * Lotty Dot's arms and legs, which stand where the name was, and opens its bio under its row of
- * the grid, on a ground of its own that the chosen one's tile shares.
+ * People as a grid of portraits, each with a name: the about page's leadership and advisors.
+ * Choosing one grows its portrait a Lotty Dot's arms and legs, which stand where the name was,
+ * and opens its bio under its row of the grid, on a ground of its own that the chosen one's tile
+ * shares.
  *
  * Each portrait is a link to its bio, and the bios follow the grid: a browser running no script
  * gets every bio, in order, under the grid. The script moves each one into the grid as it
- * opens.
+ * opens. What they are to Sortition USA, their roles, heads their bio.
+ *
+ * `idPrefix` starts each bio's id, the anchor its portrait links to, so two grids on a page
+ * never share one.
  */
 interface Props {
-  advisors: Person[];
+  people: Person[];
+  idPrefix: string;
 }
 
 // Each limb from where it joins the ring, through its curve, to its hand or foot, in the box
-// laid over the portrait (see .advisor-limbs): an arm hanging and an arm waving, as waving.svg
+// laid over the portrait (see .people-limbs): an arm hanging and an arm waving, as waving.svg
 // draws them, and two legs.
 const LIMBS = [
   { from: [1, 60], curve: "-11 76, -13 92", to: [-5, 103], r: 5.5 },
@@ -28,10 +33,10 @@ const LIMBS = [
   { from: [60, 97], curve: "62 108, 65 117", to: [67, 124], r: 6.5 },
 ];
 
-const { advisors } = Astro.props;
+const { people, idPrefix } = Astro.props;
 const ids = new Set<string>();
-const items = advisors.map((person, index) => {
-  let id = `advisor-${person.name
+const items = people.map((person, index) => {
+  let id = `${idPrefix}-${person.name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")}`;
@@ -41,13 +46,13 @@ const items = advisors.map((person, index) => {
 });
 ---
 
-<div class="advisors" data-advisors>
+<div class="people-grid" data-people-grid>
   {
     items.map(({ person, index, id }) => (
-      <div class="advisor" style={dotColor(index)}>
-        <Link href={`#${id}`} class="advisor-toggle" aria-controls={id} data-advisor-toggle>
-          <span class="advisor-figure">
-            <svg class="advisor-limbs" viewBox="-25 -25 150 175" aria-hidden="true" focusable="false">
+      <div class="people-tile" style={dotColor(index)}>
+        <Link href={`#${id}`} class="people-toggle" aria-controls={id} data-people-toggle>
+          <span class="people-figure">
+            <svg class="people-limbs" viewBox="-25 -25 150 175" aria-hidden="true" focusable="false">
               {LIMBS.map(({ from, curve, to, r }) => (
                 <g class="limb" style={`transform-origin: ${from[0]}px ${from[1]}px`}>
                   <path d={`M${from} C ${curve}, ${to}`} />
@@ -57,16 +62,17 @@ const items = advisors.map((person, index) => {
             </svg>
             <Portrait name={person.name} photo={person.photo} crop={person.crop} index={index} />
           </span>
-          <span class="advisor-name">{person.name}</span>
+          <span class="people-name">{person.name}</span>
         </Link>
       </div>
     ))
   }
   {
     items.map(({ person, id }) => (
-      <section class="advisor-bio" id={id}>
-        <div class="advisor-bio-body">
+      <section class="people-bio" id={id}>
+        <div class="people-bio-body">
           <Heading level={3}>{person.name}</Heading>
+          {person.roles.length > 0 && <p class="people-roles">{person.roles.join(", ")}</p>}
           {person.bio.map((paragraph) => (
             <p>{paragraph}</p>
           ))}
@@ -77,15 +83,15 @@ const items = advisors.map((person, index) => {
 </div>
 
 <script>
-  import { mountAdvisors } from "./advisors.client";
+  import { mountPeopleGrids } from "./peopleGrid.client";
 
-  mountAdvisors();
+  mountPeopleGrids();
 </script>
 
 <style>
   /* One row of tiles to a band's width. Rows meet with no gap, so a chosen tile's ground runs
      straight into its bio's. */
-  .advisors {
+  .people-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
     column-gap: var(--space-2);
@@ -93,16 +99,16 @@ const items = advisors.map((person, index) => {
     interpolate-size: allow-keywords;
   }
 
-  .advisor {
+  .people-tile {
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     transition: background-color var(--transition);
   }
-  .advisor.is-open {
+  .people-tile.is-open {
     background: var(--color-background-alt);
   }
 
   /* Colored inside rather than as a link, so the name reads as a heading does. */
-  .advisor-toggle {
+  .people-toggle {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -113,7 +119,7 @@ const items = advisors.map((person, index) => {
     cursor: pointer;
   }
 
-  .advisor-figure {
+  .people-figure {
     position: relative;
     display: block;
     line-height: 0;
@@ -121,20 +127,20 @@ const items = advisors.map((person, index) => {
 
   /* On hover the dot's ring swells, by drawing more of it outside the portrait rather than by
      scaling it. Open, it stays swollen. */
-  .advisor-figure :global(.portrait) {
+  .people-figure :global(.portrait) {
     position: relative;
     box-shadow: 0 0 0 0 var(--dot);
     transition: box-shadow var(--transition);
   }
-  .advisor-toggle:is(:hover, :focus-visible) :global(.portrait),
-  .advisor.is-open :global(.portrait) {
+  .people-toggle:is(:hover, :focus-visible) :global(.portrait),
+  .people-tile.is-open :global(.portrait) {
     box-shadow: 0 0 0 calc(var(--size) * 0.04) var(--dot);
   }
 
   /* A Lotty Dot's limbs, drawn as the drawings draw them, on a box laid over the portrait whose
      units are its hundredths: the portrait is the circle 0–100 across. Behind the portrait, so
      each limb starts under its ring. Each grows out of where it joins. */
-  .advisor-limbs {
+  .people-limbs {
     position: absolute;
     top: -25%;
     left: -25%;
@@ -142,13 +148,13 @@ const items = advisors.map((person, index) => {
     height: 175%;
     overflow: visible;
   }
-  .advisor-limbs path {
+  .people-limbs path {
     fill: none;
     stroke: var(--color-heading);
     stroke-width: 3.4;
     stroke-linecap: round;
   }
-  .advisor-limbs circle {
+  .people-limbs circle {
     fill: var(--color-heading);
   }
   .limb {
@@ -156,35 +162,39 @@ const items = advisors.map((person, index) => {
     scale: 0;
     transition: scale var(--transition-unfold);
   }
-  .advisor.is-open .limb {
+  .people-tile.is-open .limb {
     scale: 1;
   }
 
   /* Open, the legs stand where the name was, so the tile keeps its height: the name goes
      unseen but stays its link's name. */
-  .advisor-name {
+  .people-name {
     margin-top: var(--space-3);
     color: var(--color-heading);
     font-size: var(--font-size-lg);
     font-weight: 700;
     transition: opacity var(--transition);
   }
-  .advisor.is-open .advisor-name {
+  .people-tile.is-open .people-name {
     opacity: 0;
   }
 
-  .advisor-bio-body {
+  .people-bio-body {
     padding: var(--space-4) var(--space-5);
   }
   @media (width <= 40rem) {
-    .advisor-bio-body {
+    .people-bio-body {
       padding: var(--space-3);
     }
   }
-  .advisor-bio-body > :global(:first-child) {
+  .people-bio-body :global(h3) + .people-roles {
+    margin-top: var(--space-1);
+    font-weight: 700;
+  }
+  .people-bio-body > :global(:first-child) {
     margin-top: 0;
   }
-  .advisor-bio-body > :global(:last-child) {
+  .people-bio-body > :global(:last-child) {
     margin-bottom: 0;
   }
 
@@ -193,14 +203,14 @@ const items = advisors.map((person, index) => {
      run, and each opens under the tiles of the one chosen, as a block a reader asked for does.
      Each is the text's width and centered, shifted by the script (--bio-shift) to stay under
      its tile. */
-  .advisor-bio {
+  .people-bio {
     grid-column: 1 / -1;
     justify-self: center;
     width: min(100%, var(--width-text));
     translate: var(--bio-shift, 0) 0;
   }
   @media (scripting: enabled) {
-    .advisor-bio {
+    .people-bio {
       border-radius: var(--radius-lg);
       background: var(--color-background-alt);
       block-size: 0;
@@ -210,7 +220,7 @@ const items = advisors.map((person, index) => {
         visibility var(--transition-unfold) allow-discrete;
       visibility: hidden;
     }
-    .advisor-bio.is-open {
+    .people-bio.is-open {
       /* Over the tile's edge by a pixel, so no seam shows at a fractional one. */
       margin-top: -1px;
       block-size: auto;
@@ -218,23 +228,23 @@ const items = advisors.map((person, index) => {
     }
   }
   /* Square where it meets a tile at the grid's edge, so the two grounds join without a notch. */
-  .advisor-bio.joins-start {
+  .people-bio.joins-start {
     border-start-start-radius: 0;
   }
-  .advisor-bio.joins-end {
+  .people-bio.joins-end {
     border-start-end-radius: 0;
   }
 
-  .advisors.is-swapping .advisor-bio {
+  .people-grid.is-swapping .people-bio {
     transition: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .advisor,
-    .advisor-figure :global(.portrait),
+    .people-tile,
+    .people-figure :global(.portrait),
     .limb,
-    .advisor-name,
-    .advisor-bio {
+    .people-name,
+    .people-bio {
       transition: none;
     }
   }

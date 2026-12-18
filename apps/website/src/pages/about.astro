@@ -3,25 +3,38 @@ import Base from "../layouts/Base.astro";
 import TogaDot from "../assets/dots/toga.svg";
 import PyramidDot from "../assets/dots/pyramid.svg";
 import MathDot from "../assets/dots/math.svg";
+import CaptainDot from "../assets/dots/captain.svg";
 import membersPhoto from "../assets/about/members.webp";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
-import Advisors from "../components/Advisors.astro";
+import PeopleGrid from "../components/PeopleGrid.astro";
 import { nationalSignupUrl } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
 import { getAdvisors } from "../lib/people";
+import { accountPhotoUrl } from "../lib/peopleMedia";
+import { paragraphsOf } from "../lib/paragraphs";
+import { env } from "cloudflare:workers";
+import { listLeadership } from "@sortitionusa/accounts/db/leadership";
 
 // The history timeline. A milestone's `todo` is a note on what still needs writing, shown as a
 // placeholder.
 import history from "../data/history.json";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
 
-// On request, for the advisors, so a bio its writer stops showing everyone is gone at once.
+// On request, for the leadership and advisors, so a title given, or a bio saved or no longer shown
+// to everyone, shows at once.
 export const prerender = false;
 
-const advisors = await getAdvisors(readLiveDatabase);
+const [leadership, advisors] = await Promise.all([listLeadership(env.DB), getAdvisors(readLiveDatabase)]);
+const leaders = leadership.map((leader) => ({
+  name: leader.name,
+  roles: leader.leads,
+  photo: accountPhotoUrl(leader.photo_key),
+  crop: null,
+  bio: paragraphsOf(leader.bio),
+}));
 ---
 
 <Base title="Organization | Sortition USA" bands>
@@ -73,8 +86,24 @@ const advisors = await getAdvisors(readLiveDatabase);
     </div>
   </Band>
 
-  <Band ground="page" width="page" id="advisors">
-    <div class="advisors-intro">
+  <Band ground="page" width="page">
+    <div class="people-intro" id="leadership">
+      <div class="lotty-aside"><CaptainDot /></div>
+      <Heading level={2}>Leadership</Heading>
+      <p>
+        Sortition USA is led by its members. While we are fortunate to have many brilliant <Link
+          href="#advisors">advisors</Link
+        > who are prominent leaders in their fields, the organization is governed by a lottery-selected board, and
+        teams and chapters are led by volunteering members.
+      </p>
+      <p>
+        The following is a partial list comprised of leaders who have opted into a public listing. Click for
+        bios.
+      </p>
+    </div>
+    <PeopleGrid people={leaders} idPrefix="leader" />
+
+    <div class="people-intro" id="advisors">
       <div class="lotty-aside"><MathDot /></div>
       <Heading level={2}>Advisors</Heading>
       <p>
@@ -82,7 +111,7 @@ const advisors = await getAdvisors(readLiveDatabase);
         bios.
       </p>
     </div>
-    <Advisors advisors={advisors} />
+    <PeopleGrid people={advisors} idPrefix="advisor" />
   </Band>
 
   <Band>
@@ -130,10 +159,17 @@ const advisors = await getAdvisors(readLiveDatabase);
     margin-top: 0;
   }
   /* In the text's column, as the bios are, though the portraits below take the band's width. */
-  .advisors-intro {
+  .people-intro {
     display: flow-root;
     max-width: var(--width-text);
     margin-inline: auto;
+  }
+  /* On a phone, a heading fits beside its drawing only without the gap; the drawing's own blank
+     edge keeps them apart. */
+  @media (width <= 30rem) {
+    .people-intro .lotty-aside {
+      margin-inline-start: 0;
+    }
   }
   @media (max-width: 40rem) {
     .members {

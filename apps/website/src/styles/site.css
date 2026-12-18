@@ -449,19 +449,6 @@
     }
   }
 
-  .purpose {
-    display: grid;
-    gap: var(--space-5);
-    margin-block: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .purpose h2,
-  .purpose p {
-    margin: 0;
-  }
-
   /* A form a visitor sends, as on Contact and Invite: its fields one under another. */
   .site-form {
     display: flex;

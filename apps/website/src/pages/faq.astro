@@ -1,0 +1,213 @@
+---
+import Base from "../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import ThinkingDot from "../assets/dots/thinking.svg";
+import DisclosureIcon from "../assets/icons/disclosure.svg";
+import NewsletterSignup from "../components/NewsletterSignup.astro";
+import { dotColor } from "@sortitionusa/astro/components/portrait";
+import faq from "../data/faq.json";
+
+// The frequently asked questions, carried over from the Squarespace site's FAQ page. Each question
+// opens to its answer; numbers in brackets point to the references at the end.
+type Entry = { question: string; answer: string[]; list?: string[] };
+
+const steps = [
+  {
+    title: "Select",
+    text: "A democratic lottery selects a representative sample of the community. Many of the people selected may never have considered getting involved in democracy before being chosen.",
+  },
+  {
+    title: "Convene",
+    text: "The people selected come together in an assembly at small tables, with a neutral facilitator at each table.",
+  },
+  {
+    title: "Investigate",
+    text: "The assembly calls on experts and public testimony to ensure that everyone is aware of all facts, viewpoints, and proposed options.",
+  },
+  { title: "Decide", text: "The assembly makes a decision on the path forward." },
+];
+---
+
+<Base title="FAQ | Sortition USA" bands>
+  <Band>
+    <div class="lotty-intro end">
+      <ThinkingDot />
+      <Heading level={1}>Frequently asked questions</Heading>
+    </div>
+
+    <Heading level={2}>What is a democratic lottery?</Heading>
+    <p>
+      A democratic lottery is a method to construct a democratic governing body. This method of democracy has
+      been practiced historically all over the world, including in Ancient Athens and Renaissance era Italy.
+      Today, many world governments now use democratic lotteries to assemble <Link href="/assemblies"
+        >citizens’ assemblies</Link
+      >
+      to help decide on the toughest decisions government must make. Topics debated include climate change, abortion,
+      gay marriage, election reform, and others. These citizens’ assemblies have gained a reputation of being able
+      to cut through partisan divides and come to consensus on future-focused decisions.
+    </p>
+    <p>
+      The most familiar example of democratic lotteries is found in American jury duty, where everyday
+      Americans are tasked with decision making in our justice system.
+    </p>
+    <p>Democratic lotteries are otherwise known as <Link href="/sortition">sortition</Link> or lottocracy.</p>
+
+    <Heading level={2}>Why lotteries?</Heading>
+    <p>
+      Imagine a Congress that actually looks like America. It’s filled with nurses, farmers, engineers,
+      waitresses, teachers, accountants, pastors, soldiers, stay-at-home parents, and retirees. They are
+      conservatives, liberals, and moderates from all parts of the country and all walks of life. Democratic
+      lotteries are the only way to achieve such a Congress. Democratic lotteries guarantee a Congress that is
+      descriptively representative of the American public.
+    </p>
+  </Band>
+
+  <Band>
+    <Heading level={2}>How does a democratic lottery work?</Heading>
+    <ol class="faq-steps">
+      {
+        steps.map(({ title, text }, i) => (
+          <li style={dotColor(i)}>
+            <Heading level={3}>{title}</Heading>
+            <p>{text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </Band>
+
+  {
+    [
+      { heading: "The basics", entries: faq.basics as Entry[] },
+      { heading: "More questions", entries: faq.more as Entry[] },
+    ].map(({ heading, entries }) => (
+      <Band>
+        <Heading level={2}>{heading}</Heading>
+        <div class="faq-list">
+          {entries.map(({ question, answer, list }) => (
+            <details class="faq-item">
+              <summary>
+                <DisclosureIcon class="faq-triangle" />
+                {question}
+              </summary>
+              <div class="faq-answer">
+                {answer.map((paragraph) => (
+                  <p>{paragraph}</p>
+                ))}
+                {list && (
+                  <ul>
+                    {list.map((item) => (
+                      <li>{item}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </details>
+          ))}
+        </div>
+      </Band>
+    ))
+  }
+
+  <Band>
+    <Heading level={2}>References</Heading>
+    <ol class="faq-references">
+      {faq.references.map((reference) => <li>{reference}</li>)}
+    </ol>
+  </Band>
+
+  <Band>
+    <NewsletterSignup />
+  </Band>
+</Base>
+
+<style>
+  /* The four steps, each numbered in a dot of its color. */
+  .faq-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  .faq-steps li {
+    counter-increment: step;
+  }
+
+  .faq-steps li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-bottom: var(--space-2);
+    border-radius: 50%;
+    background: var(--dot);
+    color: var(--white);
+    font-family: var(--font-head);
+    font-size: var(--font-size-lg);
+  }
+
+  .faq-steps p {
+    margin: 0;
+  }
+
+  .faq-list {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .faq-item {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .faq-item summary {
+    display: flex;
+    gap: var(--space-2);
+    align-items: baseline;
+    padding: var(--space-3);
+    color: var(--color-heading);
+    font-weight: bold;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-triangle {
+    flex: none;
+    width: 0.75em;
+    height: 0.75em;
+    transition: rotate var(--transition-unfold);
+  }
+
+  .faq-item[open] .faq-triangle {
+    rotate: 90deg;
+  }
+
+  .faq-answer {
+    padding: 0 var(--space-3) var(--space-3);
+  }
+
+  .faq-answer > :first-child {
+    margin-top: 0;
+  }
+
+  .faq-answer > :last-child {
+    margin-bottom: 0;
+  }
+
+  .faq-references {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+</style>

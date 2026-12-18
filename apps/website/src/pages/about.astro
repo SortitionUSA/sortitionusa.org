@@ -81,11 +81,14 @@ const advisors = await getAdvisors(readLiveDatabase);
   </Band>
 
   <Band ground="page" width="page" id="advisors">
-    <div class="lotty-aside"><MathDot /></div>
-    <Heading level={2}>Advisors</Heading>
-    <p>
-      Sortition USA is extremely grateful for the counsel of its deep bench of wise advisors. Click for bios.
-    </p>
+    <div class="advisors-intro">
+      <div class="lotty-aside"><MathDot /></div>
+      <Heading level={2}>Advisors</Heading>
+      <p>
+        Sortition USA is extremely grateful for the counsel of its deep bench of wise advisors. Click for
+        bios.
+      </p>
+    </div>
     <Advisors advisors={advisors} />
   </Band>
 
@@ -132,6 +135,12 @@ const advisors = await getAdvisors(readLiveDatabase);
   }
   .members > div > :first-child {
     margin-top: 0;
+  }
+  /* In the text's column, as the bios are, though the portraits below take the band's width. */
+  .advisors-intro {
+    display: flow-root;
+    max-width: var(--width-text);
+    margin-inline: auto;
   }
   @media (max-width: 40rem) {
     .members {

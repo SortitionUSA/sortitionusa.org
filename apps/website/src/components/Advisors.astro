@@ -190,9 +190,14 @@ const items = advisors.map((person, index) => {
 
   /* Each bio is a row of the grid of its own: without a script, all of them in order after the
      tiles. With one, they start closed, from the first paint rather than once the script has
-     run, and each opens under the tiles of the one chosen, as a block a reader asked for does. */
+     run, and each opens under the tiles of the one chosen, as a block a reader asked for does.
+     Each is the text's width and centered, shifted by the script (--bio-shift) to stay under
+     its tile. */
   .advisor-bio {
     grid-column: 1 / -1;
+    justify-self: center;
+    width: min(100%, var(--width-text));
+    translate: var(--bio-shift, 0) 0;
   }
   @media (scripting: enabled) {
     .advisor-bio {

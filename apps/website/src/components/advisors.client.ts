@@ -34,11 +34,12 @@ export function mountAdvisors(): void {
 
     let open: number | null = null;
 
-    // The bio goes after the last tile in the chosen one's row, and is squared off where it
-    // meets that tile at the grid's edge. Only moved when it isn't there already, since a move
-    // restarts its opening.
+    // The bio goes after the last tile in the chosen one's row, only moved when it isn't there
+    // already, since a move restarts its opening. Narrower than the grid, it is centered under
+    // the row, but never so far that the chosen tile stands past its edge: it shifts toward the
+    // tile just enough to sit under all of it, and is squared off where their edges meet.
     const place = (index: number) => {
-      const { bio } = advisors[index];
+      const { bio, tile } = advisors[index];
       const last = advisors[Math.min((rowOf(index) + 1) * columns, advisors.length) - 1].tile;
       if (bio.previousElementSibling !== last) {
         grid.insertBefore(bio, last.nextSibling);
@@ -46,8 +47,16 @@ export function mountAdvisors(): void {
         // giving it its closed one first lets it unfold.
         void bio.offsetHeight;
       }
-      bio.classList.toggle("joins-start", index % columns === 0);
-      bio.classList.toggle("joins-end", index % columns === columns - 1);
+      const area = grid.getBoundingClientRect();
+      const under = tile.getBoundingClientRect();
+      const width = bio.offsetWidth;
+      const centered = (area.width - width) / 2;
+      const from = under.left - area.left;
+      const to = under.right - area.left;
+      const left = Math.min(Math.max(centered, to - width), from);
+      bio.style.setProperty("--bio-shift", `${left - centered}px`);
+      bio.classList.toggle("joins-start", Math.abs(left - from) < 1);
+      bio.classList.toggle("joins-end", Math.abs(left + width - to) < 1);
     };
 
     const setOpen = (index: number, isOpen: boolean) => {

@@ -130,7 +130,7 @@ is one, so the two agree. An account made by a grant, or by `/join` for
 someone signed out, is 0 until its owner follows a link.
 
 `bio` is plain text the person writes on `/account`, shown on the main
-website's leadership page, and on its advisors page in place of the linked
+website's leadership page, and among the advisors on its about page in place of the linked
 `people` row's when it is public.
 
 `photo_key` is the account's photo in the people-media bucket, or NULL: an

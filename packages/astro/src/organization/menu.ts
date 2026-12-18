@@ -18,7 +18,6 @@ export function websiteMenu({ wiki, login }: { wiki?: string; login?: string }):
   const pages = {
     Organization: "/about",
     Leadership: "/leadership",
-    Advisors: "/advisors",
     Ecosystem: "/ecosystem",
     Chapters: "/chapters",
     Sortition: "/sortition",
@@ -37,7 +36,7 @@ export function websiteMenu({ wiki, login }: { wiki?: string; login?: string }):
   const links = (...labels: (keyof typeof pages)[]): NavItem[] =>
     labels.map((label) => ({ label, href: pages[label] }));
   const site: NavItem[] = [
-    { label: "About", items: links("Organization", "Leadership", "Advisors", "Ecosystem", "Chapters") },
+    { label: "About", items: links("Organization", "Leadership", "Ecosystem", "Chapters") },
     {
       label: "Learn",
       items: [

@@ -1,0 +1,236 @@
+---
+import Portrait from "@sortitionusa/astro/components/Portrait.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import { dotColor } from "@sortitionusa/astro/components/portrait";
+import type { Person } from "../lib/people";
+
+/**
+ * The advisors as a grid of portraits, each with a name. Choosing one grows its portrait a
+ * Lotty Dot's arms and legs, which stand where the name was, and opens its bio under its row of
+ * the grid, on a ground of its own that the chosen one's tile shares.
+ *
+ * Each portrait is a link to its bio, and the bios follow the grid: a browser running no script
+ * gets every bio, in order, under the grid. The script moves each one into the grid as it
+ * opens.
+ */
+interface Props {
+  advisors: Person[];
+}
+
+// Each limb from where it joins the ring, through its curve, to its hand or foot, in the box
+// laid over the portrait (see .advisor-limbs): an arm hanging and an arm waving, as waving.svg
+// draws them, and two legs.
+const LIMBS = [
+  { from: [1, 60], curve: "-11 76, -13 92", to: [-5, 103], r: 5.5 },
+  { from: [99, 40], curve: "114 28, 121 14", to: [117, 1], r: 5.5 },
+  { from: [40, 97], curve: "38 108, 35 117", to: [33, 124], r: 6.5 },
+  { from: [60, 97], curve: "62 108, 65 117", to: [67, 124], r: 6.5 },
+];
+
+const { advisors } = Astro.props;
+const ids = new Set<string>();
+const items = advisors.map((person, index) => {
+  let id = `advisor-${person.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")}`;
+  if (ids.has(id)) id = `${id}-${index}`;
+  ids.add(id);
+  return { person, index, id };
+});
+---
+
+<div class="advisors" data-advisors>
+  {
+    items.map(({ person, index, id }) => (
+      <div class="advisor" style={dotColor(index)}>
+        <Link href={`#${id}`} class="advisor-toggle" aria-controls={id} data-advisor-toggle>
+          <span class="advisor-figure">
+            <svg class="advisor-limbs" viewBox="-25 -25 150 175" aria-hidden="true" focusable="false">
+              {LIMBS.map(({ from, curve, to, r }) => (
+                <g class="limb" style={`transform-origin: ${from[0]}px ${from[1]}px`}>
+                  <path d={`M${from} C ${curve}, ${to}`} />
+                  <circle cx={to[0]} cy={to[1]} r={r} />
+                </g>
+              ))}
+            </svg>
+            <Portrait name={person.name} photo={person.photo} crop={person.crop} index={index} />
+          </span>
+          <span class="advisor-name">{person.name}</span>
+        </Link>
+      </div>
+    ))
+  }
+  {
+    items.map(({ person, id }) => (
+      <section class="advisor-bio" id={id}>
+        <div class="advisor-bio-body">
+          <Heading level={3}>{person.name}</Heading>
+          {person.bio.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+</div>
+
+<script>
+  import { mountAdvisors } from "./advisors.client";
+
+  mountAdvisors();
+</script>
+
+<style>
+  /* One row of tiles to a band's width. Rows meet with no gap, so a chosen tile's ground runs
+     straight into its bio's. */
+  .advisors {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    column-gap: var(--space-2);
+    margin-block: var(--space-5);
+    interpolate-size: allow-keywords;
+  }
+
+  .advisor {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    transition: background-color var(--transition);
+  }
+  .advisor.is-open {
+    background: var(--color-background-alt);
+  }
+
+  /* Colored inside rather than as a link, so the name reads as a heading does. */
+  .advisor-toggle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--space-4) var(--space-3) var(--space-3);
+    color: var(--color-text);
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .advisor-figure {
+    position: relative;
+    display: block;
+    line-height: 0;
+  }
+
+  /* On hover the dot's ring swells, by drawing more of it outside the portrait rather than by
+     scaling it. Open, it stays swollen. */
+  .advisor-figure :global(.portrait) {
+    position: relative;
+    box-shadow: 0 0 0 0 var(--dot);
+    transition: box-shadow var(--transition);
+  }
+  .advisor-toggle:is(:hover, :focus-visible) :global(.portrait),
+  .advisor.is-open :global(.portrait) {
+    box-shadow: 0 0 0 calc(var(--size) * 0.04) var(--dot);
+  }
+
+  /* A Lotty Dot's limbs, drawn as the drawings draw them, on a box laid over the portrait whose
+     units are its hundredths: the portrait is the circle 0–100 across. Behind the portrait, so
+     each limb starts under its ring. Each grows out of where it joins. */
+  .advisor-limbs {
+    position: absolute;
+    top: -25%;
+    left: -25%;
+    width: 150%;
+    height: 175%;
+    overflow: visible;
+  }
+  .advisor-limbs path {
+    fill: none;
+    stroke: var(--color-heading);
+    stroke-width: 3.4;
+    stroke-linecap: round;
+  }
+  .advisor-limbs circle {
+    fill: var(--color-heading);
+  }
+  .limb {
+    transform-box: view-box;
+    scale: 0;
+    transition: scale var(--transition-unfold);
+  }
+  .advisor.is-open .limb {
+    scale: 1;
+  }
+
+  /* Open, the legs stand where the name was, so the tile keeps its height: the name goes
+     unseen but stays its link's name. */
+  .advisor-name {
+    margin-top: var(--space-3);
+    color: var(--color-heading);
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    transition: opacity var(--transition);
+  }
+  .advisor.is-open .advisor-name {
+    opacity: 0;
+  }
+
+  .advisor-bio-body {
+    padding: var(--space-4) var(--space-5);
+  }
+  @media (width <= 40rem) {
+    .advisor-bio-body {
+      padding: var(--space-3);
+    }
+  }
+  .advisor-bio-body > :global(:first-child) {
+    margin-top: 0;
+  }
+  .advisor-bio-body > :global(:last-child) {
+    margin-bottom: 0;
+  }
+
+  /* Each bio is a row of the grid of its own: without a script, all of them in order after the
+     tiles. With one, they start closed, from the first paint rather than once the script has
+     run, and each opens under the tiles of the one chosen, as a block a reader asked for does. */
+  .advisor-bio {
+    grid-column: 1 / -1;
+  }
+  @media (scripting: enabled) {
+    .advisor-bio {
+      border-radius: var(--radius-lg);
+      background: var(--color-background-alt);
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size var(--transition-unfold),
+        visibility var(--transition-unfold) allow-discrete;
+      visibility: hidden;
+    }
+    .advisor-bio.is-open {
+      /* Over the tile's edge by a pixel, so no seam shows at a fractional one. */
+      margin-top: -1px;
+      block-size: auto;
+      visibility: visible;
+    }
+  }
+  /* Square where it meets a tile at the grid's edge, so the two grounds join without a notch. */
+  .advisor-bio.joins-start {
+    border-start-start-radius: 0;
+  }
+  .advisor-bio.joins-end {
+    border-start-end-radius: 0;
+  }
+
+  .advisors.is-swapping .advisor-bio {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .advisor,
+    .advisor-figure :global(.portrait),
+    .limb,
+    .advisor-name,
+    .advisor-bio {
+      transition: none;
+    }
+  }
+</style>

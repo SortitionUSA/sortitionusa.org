@@ -10,7 +10,6 @@ const PAGES = [
   "/",
   "/about",
   "/leadership",
-  "/advisors",
   "/chapters",
   "/subscribe",
   "/sortition",
@@ -59,9 +58,9 @@ for (const path of PAGES) {
 
 // Built from the database rather than from files in this project, so an empty
 // query renders a page that passes everything above.
-test("/advisors lists people", async ({ page }) => {
-  await page.goto("/advisors");
-  await expect(page.locator(".profile").first()).toBeVisible();
+test("/about lists the advisors", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page.locator(".advisor").first()).toBeVisible();
 });
 
 /** SQL run against the local database the suite's site reads. */

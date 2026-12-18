@@ -77,8 +77,9 @@ const sections = [
                       <span class="chapter-list-name">{chapter.name}</span>
                       {where && <small>{where}</small>}
                     </span>
+                    {/* The level is its dot alone here, named for a screen reader; the map's key says what each color is. */}
                     <span class="level" style={levelDot(chapter.level)}>
-                      {chapter.level}
+                      <span class="visually-hidden">{chapter.level}</span>
                       <i />
                     </span>
                   </Link>

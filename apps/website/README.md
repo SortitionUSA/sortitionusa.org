@@ -129,7 +129,8 @@ deleted first.
 
 ## The leadership page
 
-`/leadership` is made from accounts, read as it's asked for
+The about page's leadership (`/about#leadership`, where `/leadership` redirects) is made from
+accounts, read as it's asked for
 (packages/accounts' `db/leadership.ts`). Someone is on it when they hold a
 title, lead a team or chair a public chapter; have a photo, a handle and a bio; and
 chose to be, on `/account`. Titles are rows in `titles`, and a global admin
@@ -139,7 +140,7 @@ permission: what someone may do is their roles'.
 On `/account` each person also chooses who sees their photo, handle and bio
 elsewhere ([chapters' data
 model](../chapters/docs/data-model.md#who-sees-what-of-a-person)).
-The leadership page shows all three to everyone, as its checkbox says. The
+The leadership shows all three to everyone, as its checkbox says. The
 chapters page reads no session, so it shows a chair only what they make
 public: a Lotty Dot for their photo and no name otherwise.
 

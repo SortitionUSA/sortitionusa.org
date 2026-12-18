@@ -9,7 +9,6 @@ import { LOCAL_STATE } from "../../src/lib/database";
 const PAGES = [
   "/",
   "/about",
-  "/leadership",
   "/chapters",
   "/sponsor",
   "/subscribe",
@@ -60,10 +59,9 @@ for (const path of PAGES) {
 
 // Built from the database rather than from files in this project, so an empty
 // query renders a page that passes everything above.
-test("/advisors goes to the advisors on the leadership page, which lists them", async ({ page }) => {
-  await page.goto("/advisors");
-  await expect(page).toHaveURL(/\/leadership#advisors$/);
-  await expect(page.locator("#advisors ~ .profile").first()).toBeVisible();
+test("/about lists the advisors", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page.locator("#advisors ~ .people-grid .people-tile").first()).toBeVisible();
 });
 
 /** SQL run against the local database the suite's site reads. */
@@ -73,7 +71,7 @@ const sql = (command: string) =>
     ...["--config", "../../packages/database/wrangler.jsonc", "--command", command],
   ]);
 
-test("/leadership shows an account that chose to be there, with its title", async ({ page }) => {
+test("/about's leadership shows an account that chose to be there, with its title", async ({ page }) => {
   const remove = "DELETE FROM users WHERE id = 'pages-leader'";
   await sql(
     `${remove}; INSERT INTO users (id, email, display_name, bio, photo_key, show_on_leadership)
@@ -82,8 +80,10 @@ test("/leadership shows an account that chose to be there, with its title", asyn
      INSERT INTO user_titles (user_id, title_id) VALUES ('pages-leader', 'board-chair')`,
   );
   try {
-    await page.goto("/leadership");
-    const profile = page.locator(".profile", { hasText: "Lee Leader" });
+    await page.goto("/about");
+    await expect(page.locator(".people-tile", { hasText: "Lee Leader" })).toBeVisible();
+    // Its bio, closed until its portrait is chosen, holds the rest.
+    const profile = page.locator("#leader-lee-leader");
     await expect(profile).toContainText("Board Chair");
     await expect(profile).toContainText("About Lee.");
   } finally {

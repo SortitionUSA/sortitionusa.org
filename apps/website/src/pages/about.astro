@@ -1,89 +1,98 @@
 ---
-import { env } from "cloudflare:workers";
 import Base from "../layouts/Base.astro";
-import Portrait from "@sortitionusa/astro/components/Portrait.astro";
-import { listLeadership } from "@sortitionusa/accounts/db/leadership";
-import { accountPhotoUrl } from "../lib/peopleMedia";
-import NewsletterSignup from "../components/NewsletterSignup.astro";
 import PyramidDot from "../assets/dots/pyramid.svg";
+import MathDot from "../assets/dots/math.svg";
+import CaptainDot from "../assets/dots/captain.svg";
+import membersPhoto from "../assets/about/members.webp";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
+import Figure from "@sortitionusa/astro/components/Figure.astro";
+import PeopleGrid from "../components/PeopleGrid.astro";
+import NewsletterSignup from "../components/NewsletterSignup.astro";
 import { nationalSignupUrl } from "../lib/chapters";
+import { readLiveDatabase } from "../lib/liveDatabase";
+import { getAdvisors, getLeaders } from "../lib/people";
+import { env } from "cloudflare:workers";
 
-// On request, for the leadership preview: the first few people the leadership page lists, as it
-// lists them, so a title given there shows here at once too.
+// On request, for the leadership and advisors, so a title given, or a bio saved or no longer shown
+// to everyone, shows at once.
 export const prerender = false;
 
-const LEADERS_SHOWN = 4;
-const leaders = (await listLeadership(env.DB)).slice(0, LEADERS_SHOWN);
+const [leaders, advisors] = await Promise.all([getLeaders(env.DB), getAdvisors(readLiveDatabase)]);
 ---
 
 <Base title="Organization | Sortition USA" bands>
   <Band>
     <div class="lotty-aside"><PyramidDot /></div>
-    <Heading level={1} class="visually-hidden">Organization</Heading>
-
-    <ul class="purpose">
-      <li>
-        <Heading level={2}>Vision</Heading>
-        <p>A democracy led by people from all walks of life who are selected by lot</p>
-      </li>
-      <li>
-        <Heading level={2}>Mission</Heading>
-        <p>To engage, inform, and support people who share our vision of a better democracy.</p>
-      </li>
-    </ul>
-  </Band>
-
-  <Band>
-    <Heading level={2}>Members, teams, and chapters</Heading>
+    <Heading level={1}>Our organization</Heading>
+    <p><strong>Vision:</strong> a democracy led by people from all walks of life who are selected by lot</p>
     <p>
-      Sortition USA is powered by brilliant, energetic, resourceful members who are eager to build a movement
-      and, eventually, a better democracy.
-    </p>
-    <p>
-      We organize into teams and <Link href="/chapters"><strong>chapters</strong></Link>. Our Outreach and
-      Education team, for example, creates <Link href="/subscribe#socials"><strong>web content</strong></Link> and
-      educational materials to help spread the word. Another team, Model Legislation, develops frameworks for <Link
-        href="/sortition"><strong>sortition</strong></Link
-      > solutions. Our chapters, meanwhile, work to bring sortition to their cities and states.
-    </p>
-    <p>And, practicing what we preach, our board is chosen by lottery from among our members.</p>
-    <p>
-      Membership is free. <Link href={nationalSignupUrl()}><strong>Join us</strong></Link> and find a team and chapter
-      where you can get involved.
-    </p>
-    <p class="actions centered">
-      <Button href={nationalSignupUrl()}>Become a member</Button>
-      <Button href="/subscribe" variant="secondary">Keep me posted</Button>
+      <strong>Mission:</strong> to engage, inform, and support people who share our vision of a better democracy
     </p>
   </Band>
 
-  {
-    leaders.length > 0 && (
-      <Band>
-        <Heading level={2}>Our leadership</Heading>
-        <ul class="leader-preview">
-          {leaders.map((leader, index) => (
-            <li>
-              <Link href="/leadership" class="leader-link">
-                <Portrait name={leader.name} photo={accountPhotoUrl(leader.photo_key)} index={index} />
-                <span class="leader-name">{leader.name}</span>
-                <span class="leader-role">{leader.leads[0]}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <p class="actions centered">
-          <Button href="/leadership" variant="secondary">
-            Meet our leadership and advisors
-          </Button>
+  <Band width="page">
+    <div class="members">
+      <Figure
+        src={membersPhoto.src}
+        width={membersPhoto.width}
+        height={membersPhoto.height}
+        alt="Sortition USA members around barrel tables in a beer garden, raising their drinks to the camera."
+      />
+      <div>
+        <Heading level={2}>Members, teams, and chapters</Heading>
+        <p>
+          Sortition USA is powered by brilliant, energetic, resourceful members who are eager to build a
+          movement and, eventually, a better democracy.
         </p>
-      </Band>
-    )
-  }
+        <p>
+          {/* Someone signed in can join a team; the header's script shows which "teams" they get. */}
+          We organize into{" "}<span data-show="signed-in" hidden
+            ><Link href="/members/volunteer"><strong>teams</strong></Link></span
+          ><span data-show="signed-out">teams</span> and <Link href="/chapters"
+            ><strong>chapters</strong></Link
+          >. Our Outreach and Education team, for example, creates <Link href="/subscribe#socials"
+            ><strong>web content</strong></Link
+          > and educational materials to help spread the word. Another team, Model Legislation, develops frameworks
+          for <Link href="/sortition"><strong>sortition</strong></Link> solutions. Our chapters, meanwhile, work
+          to bring sortition to their cities and states.
+        </p>
+        <p>
+          Membership is free. <Link href={nationalSignupUrl()}><strong>Join us</strong></Link> and find a team and
+          chapter where you can get involved.
+        </p>
+        <p class="actions centered">
+          <Button href={nationalSignupUrl()}>Become a member</Button>
+          <Button href="/subscribe" variant="secondary">Keep me posted</Button>
+        </p>
+      </div>
+    </div>
+  </Band>
+
+  <Band width="page">
+    <PeopleGrid people={advisors} id="advisors" idPrefix="advisor">
+      <div class="lotty-aside"><MathDot /></div>
+      <Heading level={2}>Advisors</Heading>
+      <p>
+        Sortition USA is extremely grateful for the counsel of its deep bench of wise advisors. Click for
+        bios.
+      </p>
+    </PeopleGrid>
+  </Band>
+
+  <Band width="page">
+    <PeopleGrid people={leaders} id="leadership" idPrefix="leader">
+      <div class="lotty-aside"><CaptainDot /></div>
+      <Heading level={2}>Leadership</Heading>
+      <p>
+        Sortition USA is entirely member-run. Our board of directors is selected by lot from our members, and
+        our teams and chapters are led by volunteers. The following is a partial list comprised of leaders who
+        have opted into a public listing. Click for bios.
+      </p>
+    </PeopleGrid>
+  </Band>
 
   <Band>
     <NewsletterSignup />
@@ -91,36 +100,19 @@ const leaders = (await listLeadership(env.DB)).slice(0, LEADERS_SHOWN);
 </Base>
 
 <style>
-  /* The first few leaders, each a portrait over a name and title, linking to the leadership page. */
-  .leader-preview {
+  /* The members' photo beside what they do, above it on a phone. */
+  .members {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
-    gap: var(--space-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    text-align: center;
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-5);
   }
-
-  .leader-preview :global(.leader-link) {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-1);
-    color: inherit;
-    text-decoration: none;
+  .members > div > :first-child {
+    margin-top: 0;
   }
-
-  .leader-preview :global(.leader-link:hover) .leader-name {
-    color: var(--color-accent);
-  }
-
-  .leader-name {
-    color: var(--color-heading);
-    font-weight: bold;
-  }
-
-  .leader-role {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
+  @media (max-width: 40rem) {
+    .members {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

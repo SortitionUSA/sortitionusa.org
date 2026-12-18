@@ -34,9 +34,9 @@ website ([apps/website](../../website/)); see the route patterns in
 its branch's own website preview, not its root domain), so every link to it
 reads `WEBSITE_ORIGIN` through `locals.origins.website()`.
 
-Adding a chapter is two steps and no deploy: create it as a global admin (Add a
-chapter, on the main website's `/admin/chapters`), then add a proxied DNS record
-for its subdomain ([environments.md](environments.md#5-dns)).
+Adding a chapter is one step and no deploy: create it as a global admin (Add a
+chapter, on the main website's `/admin/chapters`). The zone's proxied wildcard
+DNS record already covers its subdomain ([environments.md](environments.md#5-dns)).
 
 The website signs in through this Worker too. It holds a session of its own,
 host-only, in the same `sessions` table, made by the same handoff a chapter

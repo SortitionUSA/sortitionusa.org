@@ -208,17 +208,23 @@ it is the same command.
 ## 5. DNS
 
 The Worker route covers the whole wildcard, but a hostname with no DNS record
-does not resolve. Add a **proxied** record (CNAME or AAAA) in the environment's
-zone for:
+does not resolve. Add two **proxied** records in the environment's zone:
 
-- `accounts.<root domain>` — the accounts host, where everyone signs in
-- one per chapter subdomain, e.g. `dc.<root domain>`
-- the bare root domain, which the website serves (apps/website/README.md)
+- a wildcard, `*`, for the accounts host (`accounts.<root domain>`) and every
+  chapter subdomain at once: an AAAA record of `100::`, the discard prefix,
+  since the Worker answers and nothing is ever sent to the address
+- the bare root domain, which the website serves (apps/website/README.md), and
+  which a wildcard never covers
 
-Bootstrap adds `www` and its redirect itself. Then log in at
-`https://accounts.<root domain>` as the admin you seeded, and add chapters on
-the main website's `/admin/chapters`. A new chapter is always two steps —
-create it there, then add its DNS record — and needs no redeploy.
+Both must be proxied: a DNS-only record hands browsers the address itself, and
+they time out. A name with a record of its own is answered by that record, not
+the wildcard, so `www`, which bootstrap adds with its redirect, and the mail
+records Resend asks for are unaffected. A subdomain that is not a chapter
+reaches the Worker too, which answers it with a 404.
+
+Then log in at `https://accounts.<root domain>` as the admin you seeded, and
+add chapters on the main website's `/admin/chapters`. With the wildcard, a new
+chapter is live once it is created there, with no DNS change or redeploy.
 
 ## Branch previews
 

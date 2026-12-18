@@ -16,11 +16,13 @@ import type { Person } from "../lib/people";
  * opens. What they are to Sortition USA, their roles, heads their bio.
  *
  * `idPrefix` starts each bio's id, the anchor its portrait links to, so two grids on a page
- * never share one.
+ * never share one. `ground` is the band's the grid sits on, `page` by default: a chosen tile and
+ * its bio take the other.
  */
 interface Props {
   people: Person[];
   idPrefix: string;
+  ground?: "page" | "alt";
 }
 
 // Each limb from where it joins the ring, through its curve, to its hand or foot, in the box
@@ -33,7 +35,7 @@ const LIMBS = [
   { from: [60, 97], curve: "62 108, 65 117", to: [67, 124], r: 6.5 },
 ];
 
-const { people, idPrefix } = Astro.props;
+const { people, idPrefix, ground = "page" } = Astro.props;
 const ids = new Set<string>();
 const items = people.map((person, index) => {
   let id = `${idPrefix}-${person.name
@@ -46,7 +48,7 @@ const items = people.map((person, index) => {
 });
 ---
 
-<div class="people-grid" data-people-grid>
+<div class:list={["people-grid", `on-${ground}`]} data-people-grid>
   {
     items.map(({ person, index, id }) => (
       <div class="people-tile" style={dotColor(index)}>
@@ -92,6 +94,7 @@ const items = people.map((person, index) => {
   /* One row of tiles to a band's width. Rows meet with no gap, so a chosen tile's ground runs
      straight into its bio's. */
   .people-grid {
+    --open-ground: var(--color-background-alt);
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
     column-gap: var(--space-2);
@@ -99,12 +102,16 @@ const items = people.map((person, index) => {
     interpolate-size: allow-keywords;
   }
 
+  .people-grid.on-alt {
+    --open-ground: var(--color-background);
+  }
+
   .people-tile {
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     transition: background-color var(--transition);
   }
   .people-tile.is-open {
-    background: var(--color-background-alt);
+    background: var(--open-ground);
   }
 
   /* Colored inside rather than as a link, so the name reads as a heading does. */
@@ -212,7 +219,7 @@ const items = people.map((person, index) => {
   @media (scripting: enabled) {
     .people-bio {
       border-radius: var(--radius-lg);
-      background: var(--color-background-alt);
+      background: var(--open-ground);
       block-size: 0;
       overflow: clip;
       transition:

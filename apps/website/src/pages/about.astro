@@ -87,22 +87,6 @@ const leaders = leadership.map((leader) => ({
   </Band>
 
   <Band ground="page" width="page">
-    <div class="people-intro" id="leadership">
-      <div class="lotty-aside"><CaptainDot /></div>
-      <Heading level={2}>Leadership</Heading>
-      <p>
-        Sortition USA is led by its members. While we are fortunate to have many brilliant <Link
-          href="#advisors">advisors</Link
-        > who are prominent leaders in their fields, the organization is governed by a lottery-selected board, and
-        teams and chapters are led by volunteering members.
-      </p>
-      <p>
-        The following is a partial list comprised of leaders who have opted into a public listing. Click for
-        bios.
-      </p>
-    </div>
-    <PeopleGrid people={leaders} idPrefix="leader" />
-
     <div class="people-intro" id="advisors">
       <div class="lotty-aside"><MathDot /></div>
       <Heading level={2}>Advisors</Heading>
@@ -112,6 +96,19 @@ const leaders = leadership.map((leader) => ({
       </p>
     </div>
     <PeopleGrid people={advisors} idPrefix="advisor" />
+  </Band>
+
+  <Band ground="alt" width="page">
+    <div class="people-intro" id="leadership">
+      <div class="lotty-aside"><CaptainDot /></div>
+      <Heading level={2}>Leadership</Heading>
+      <p>
+        Sortition USA is entirely member-run. Our board of directors is selected by lot from our members, and
+        our teams and chapters are led by volunteers. The following is a partial list comprised of leaders who
+        have opted into a public listing. Click for bios.
+      </p>
+    </div>
+    <PeopleGrid people={leaders} idPrefix="leader" ground="alt" />
   </Band>
 
   <Band>

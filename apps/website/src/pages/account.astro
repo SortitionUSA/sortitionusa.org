@@ -38,7 +38,7 @@ const results = [
   Astro.getActionResult(actions.account.updateProfile),
   Astro.getActionResult(actions.account.updatePhoto),
   Astro.getActionResult(actions.account.removePhoto),
-  Astro.getActionResult(actions.account.updateLeadership),
+  Astro.getActionResult(actions.account.updatePrivacy),
   Astro.getActionResult(actions.account.updateNotifications),
 ];
 // `user` was read before the action ran, so a save is answered by the page read afresh.
@@ -156,7 +156,14 @@ const notices = [
         <Field label="Bio" for="bio">
           <TextArea id="bio" name="bio" value={user.bio} rows={5} maxlength={MAX_BIO_LENGTH} />
         </Field>
-        <FieldRow>
+        <Button type="submit">Save</Button>
+      </form>
+    </Card>
+
+    <Card>
+      <Heading level={2}>Privacy</Heading>
+      <form method="POST" action={actions.account.updatePrivacy} class="stack">
+        <div class="choices">
           {
             choices.map(({ of, name, value }) => (
               <Field label={`Show my ${of}`} for={name}>
@@ -164,33 +171,26 @@ const notices = [
               </Field>
             ))
           }
-        </FieldRow>
+        </div>
+        {
+          (leads.length > 0 || user.show_on_leadership === 1) && (
+            <>
+              <label>
+                <input
+                  type="checkbox"
+                  name="showOnLeadership"
+                  value="true"
+                  checked={user.show_on_leadership === 1}
+                />
+                Show all three on the public <Link href="/about#leadership">leadership page</Link>
+              </label>
+              {missing.length > 0 && <p class="hint">Still needed to appear there: {missing.join(", ")}.</p>}
+            </>
+          )
+        }
         <Button type="submit">Save</Button>
       </form>
     </Card>
-
-    {
-      (leads.length > 0 || user.show_on_leadership === 1) && (
-        <Card>
-          <Heading level={2}>Leadership page</Heading>
-          {leads.length > 0 && <p>{leads.join(", ")}</p>}
-          <form method="POST" action={actions.account.updateLeadership} class="stack">
-            <label>
-              <input
-                type="checkbox"
-                name="showOnLeadership"
-                value="true"
-                checked={user.show_on_leadership === 1}
-              />
-              Show me on the <Link href="/about#leadership">leadership page</Link>, with my image, handle and
-              bio, to everyone
-            </label>
-            {missing.length > 0 && <p class="hint">Still needed to appear there: {missing.join(", ")}.</p>}
-            <Button type="submit">Save</Button>
-          </form>
-        </Card>
-      )
-    }
 
     {
       isAdmin && (
@@ -244,6 +244,25 @@ const notices = [
   .profile-form > :global(.field-row) {
     justify-self: stretch;
     margin: 0;
+  }
+
+  /* Each label beside its dropdown, the dropdowns lined up; on a phone, above it. */
+  .choices {
+    display: grid;
+    gap: var(--space-2) var(--space-3);
+    width: 100%;
+  }
+  @media (width > 30rem) {
+    .choices {
+      grid-template-columns: max-content minmax(0, 1fr);
+    }
+    .choices > :global(.field-group) {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
+      gap: inherit;
+      align-items: center;
+    }
   }
 
   .hint {

@@ -135,6 +135,10 @@ import TableDots from "../assets/dots/table.svg";
   .assemblies-map :global(.case-panel) {
     background: var(--color-surface);
   }
+  /* A lit card, clicked or under the pointer, stays on the panel's ground. */
+  .assemblies-map :global(#cases > .case:is(.scroll-map-focus, .sidebar-selected)) {
+    background: var(--color-surface);
+  }
   .assemblies-map :global(.page-scroll-gutter) {
     color: var(--color-text-muted);
     opacity: 0.35;

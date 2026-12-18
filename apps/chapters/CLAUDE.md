@@ -6,7 +6,7 @@ first, and [README.md](README.md) for what the project is.
 ## What this is, in one paragraph
 
 A single Astro app deployed as one Cloudflare Worker, serving every Sortition USA
-local chapter from its own subdomain (`dc.sortitionusa.org`) plus the accounts
+chapter from its own subdomain (`dc.sortitionusa.org`) plus the accounts
 host (`accounts.sortitionusa.org`), where everyone signs in, for the chapters,
 the main website and the wiki. D1 for data, R2 for uploads, Resend for email,
 magic links for login. Tenancy is derived from the `Host` header on every

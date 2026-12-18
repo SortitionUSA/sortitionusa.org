@@ -12,7 +12,7 @@ import type { DocumentProps } from "./document";
 
 type Props = DocumentProps;
 
-const { title, skin, style, icon, skinTester = true, skinPicker = true, skinGallery } = Astro.props;
+const { title, skin, style, icon, image, skinTester = true, skinPicker = true, skinGallery } = Astro.props;
 ---
 
 <!doctype html>
@@ -22,6 +22,15 @@ const { title, skin, style, icon, skinTester = true, skinPicker = true, skinGall
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <SkinHead skin={skin} icon={icon} picker={skinPicker} />
+    {
+      image && (
+        <Fragment>
+          <meta property="og:title" content={title} />
+          <meta property="og:image" content={image} />
+          <meta name="twitter:card" content="summary" />
+        </Fragment>
+      )
+    }
     <slot name="head" />
   </head>
   <body>

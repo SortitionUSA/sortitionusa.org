@@ -1,0 +1,67 @@
+---
+import Button from "@sortitionusa/astro/components/Button.astro";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
+import PreviousIcon from "../assets/icons/previous.svg";
+import NextIcon from "../assets/icons/next.svg";
+
+/**
+ * Pages through its parent's [data-page] elements one at a time: a dot for each, between arrows
+ * that wrap around. Hidden until the script runs, since without it there is nothing to press.
+ */
+interface Props {
+  /** What it pages through, to a screen reader. */
+  label: string;
+  /** What one page is, in the arrows' names. */
+  unit: string;
+  /** Each page's name, and its colors as `groupDot` in ../lib/chapters.ts gives them. */
+  dots: { label: string; style: string }[];
+}
+
+const { label, unit, dots } = Astro.props;
+---
+
+<div class="chapter-pager" role="group" aria-label={label} hidden>
+  <IconButton type="button" variant="link" label={`Previous ${unit}`} data-step="-1">
+    <PreviousIcon />
+  </IconButton>
+  <ul>
+    {
+      dots.map((dot, i) => (
+        <li>
+          <Button
+            variant="link"
+            class="chapter-pager-dot"
+            data-to={i}
+            aria-label={dot.label}
+            style={dot.style}
+          />
+        </li>
+      ))
+    }
+  </ul>
+  <IconButton type="button" variant="link" label={`Next ${unit}`} data-step="1">
+    <NextIcon />
+  </IconButton>
+</div>
+
+<script>
+  for (const pager of document.querySelectorAll<HTMLElement>(".chapter-pager")) {
+    const pages = [...pager.parentElement!.querySelectorAll<HTMLElement>("[data-page]")];
+    const dots = [...pager.querySelectorAll<HTMLButtonElement>("[data-to]")];
+    let current = 0;
+    const show = (index: number) => {
+      current = (index + pages.length) % pages.length;
+      pages.forEach((page, i) => (page.hidden = i !== current));
+      dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === current)));
+    };
+    pager.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest<HTMLElement>("[data-step], [data-to]");
+      if (!button) return;
+      show(
+        button.dataset.to !== undefined ? Number(button.dataset.to) : current + Number(button.dataset.step),
+      );
+    });
+    pager.hidden = false;
+    show(0);
+  }
+</script>

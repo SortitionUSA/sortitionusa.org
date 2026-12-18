@@ -1,0 +1,64 @@
+---
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+
+/**
+ * A banner that asks for something: a Lotty Dot (the `dot` slot) beside a heading, a line or two
+ * and the way to do it (the default slot), on the accent's soft tint so it stands out from the
+ * page around it. For a call to action at the top of a page, not for ordinary content.
+ */
+interface Props {
+  heading: string;
+  /** The heading's level, for where the banner sits in the page's outline. */
+  level?: 2 | 3;
+  class?: string;
+}
+
+const { heading, level = 2, class: className } = Astro.props;
+---
+
+<aside class:list={["callout", className]}>
+  <div class="callout-dot"><slot name="dot" /></div>
+  <div class="callout-body">
+    <Heading level={level} class="callout-heading">{heading}</Heading>
+    <slot />
+  </div>
+</aside>
+
+<style>
+  .callout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-4);
+    align-items: center;
+    padding: var(--space-4);
+    border: 2px solid var(--color-accent);
+    border-radius: var(--radius-lg);
+    background: var(--color-accent-soft);
+  }
+
+  .callout-dot {
+    flex: none;
+    width: 6rem;
+  }
+
+  .callout-dot :global(.lotty-dot) {
+    width: 100%;
+    height: auto;
+  }
+
+  .callout-body {
+    flex: 1 1 16rem;
+  }
+
+  .callout-body :global(.callout-heading) {
+    margin: 0 0 var(--space-2);
+  }
+
+  .callout-body :global(p) {
+    margin: 0 0 var(--space-2);
+  }
+
+  .callout-body :global(p:last-child) {
+    margin-bottom: 0;
+  }
+</style>

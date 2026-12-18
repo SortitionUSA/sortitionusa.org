@@ -6,6 +6,8 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import DiceDot from "../assets/dots/dice.svg";
+import AssemblyDots from "../assets/dots/assembly.svg";
+import YouTube from "../components/YouTube.astro";
 import citizensAssemblies from "../assets/sortition/citizens-assemblies.webp";
 import organizations from "../assets/sortition/organizations.webp";
 import commissions from "../assets/sortition/commissions.webp";
@@ -83,6 +85,45 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
       Sortition, sometimes called <em>democratic lotteries</em> or <em>civic lotteries</em>, involves using
       random selection to assign government roles.
     </p>
+  </Band>
+
+  <Band>
+    <div class="lotty-intro">
+      <AssemblyDots />
+      <p>
+        Sortition has three main advantages: impartiality, anti-elitism, and statistical representativeness.
+        This allows them to play many different roles, helping democratize politics from top to bottom.
+      </p>
+    </div>
+    <p>
+      This method of democracy has been practiced historically all over the world, including in Ancient Athens
+      and Renaissance era Italy. Today, many world governments now use democratic lotteries to assemble <Link
+        href="/assemblies">citizens’ or civic assemblies</Link
+      > to help decide on the toughest decisions government must make. Topics debated include climate change, abortion,
+      gay marriage, election reform, and others. These assemblies have gained a reputation of being able to cut
+      through partisan divides and come to consensus on future-focused decisions.
+    </p>
+    <p>
+      The most familiar example of sortition is found in American jury duty, where everyday Americans are
+      tasked with decision making in our justice system.
+    </p>
+    <p>
+      Democratic lotteries are otherwise known as <Link href="https://en.wikipedia.org/wiki/Sortition"
+        >sortition</Link
+      > or lottocracy.
+    </p>
+
+    <Heading level={2}>Why lotteries?</Heading>
+    <p>
+      Imagine a government that actually looks like America. It’s filled with nurses, farmers, engineers,
+      waitresses, teachers, accountants, pastors, soldiers, stay-at-home parents, and retirees. They are
+      conservatives, liberals, and moderates from all parts of the country and all walks of life. Sortition
+      guarantees governance that is descriptively representative of the American public.
+    </p>
+  </Band>
+
+  <Band>
+    <YouTube id="cUee1I69nFs" title="Sortition explained" />
   </Band>
 
   <Band>

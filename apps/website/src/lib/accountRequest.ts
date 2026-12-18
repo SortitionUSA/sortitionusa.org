@@ -68,9 +68,9 @@ export async function accountRequest(
     // The site's header asks the accounts host whether anyone is signed in, to pick its menu
     // (src/components/Header.astro), on /join as on every other page.
     connect: accountsOrigin(),
-    // Joining is checked by Turnstile (packages/accounts' http/securityHeaders.ts, `script`), and
-    // the members' home embeds the organization's Google calendar.
-    ...(path === "/join" && { script: TURNSTILE_ORIGIN, frame: TURNSTILE_ORIGIN }),
+    // Joining and inviting are checked by Turnstile (packages/accounts' http/securityHeaders.ts,
+    // `script`), and the members' home embeds the organization's Google calendar.
+    ...((path === "/join" || path === "/invite") && { script: TURNSTILE_ORIGIN, frame: TURNSTILE_ORIGIN }),
     ...(path === "/members" && { frame: GOOGLE_CALENDAR_ORIGIN }),
   });
   // What someone signed in is shown is theirs alone.

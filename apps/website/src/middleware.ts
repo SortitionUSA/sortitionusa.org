@@ -2,8 +2,9 @@ import { defineMiddleware } from "astro:middleware";
 import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 
 /**
- * The pages someone is signed in on: the global admin, becoming a member, their account, the members' home and
- * volunteer page, and the routes that sign them in and out. Everything else on the site is public, mostly built ahead, and reads
+ * The pages someone is signed in on: the global admin, becoming a member, their account, the members' home,
+ * volunteer page and chapter start guide, the invite page (which counts a member's invites), and the routes
+ * that sign them in and out. Everything else on the site is public, mostly built ahead, and reads
  * no session — so it is left exactly as it was, and only these load one.
  */
 function isAccountPath(path: string): boolean {
@@ -12,6 +13,8 @@ function isAccountPath(path: string): boolean {
     path === "/account" ||
     path === "/members" ||
     path === "/members/volunteer" ||
+    path === "/members/chapter-guide" ||
+    path === "/invite" ||
     path === "/admin" ||
     path.startsWith("/admin/") ||
     path.startsWith("/api/auth/") ||

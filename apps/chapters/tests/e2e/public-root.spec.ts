@@ -33,7 +33,7 @@ test("the accounts host's root sends a member to the members' home, and they are
 
   await page.goto(`${originFor("accounts")}/`);
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
-  await expect(page.locator("h1")).toHaveText("Members");
+  await expect(page.locator("h1")).toHaveText("Welcome Members");
 
   const response = await page.goto(`${WEBSITE_ORIGIN}/admin`);
   expect(response!.status()).toBe(403);

@@ -1,0 +1,103 @@
+---
+import { actions } from "astro:actions";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import { dotColor } from "@sortitionusa/astro/components/portrait";
+
+/**
+ * One step of a long checklist, like the chapter start guide's: a card numbered in a dot of its
+ * color, with what the step asks (the default slot) and a box to tick it off, which saves to the
+ * member's account (src/components/checklist.client.ts; without scripts, its Save button).
+ */
+interface Props {
+  id: string;
+  title: string;
+  /** Its place in the list, from 0. */
+  index: number;
+  done: boolean;
+}
+
+const { id, title, index, done } = Astro.props;
+---
+
+<li class:list={["checklist-step", { done }]} style={dotColor(index)} data-item>
+  <Card>
+    <div class="checklist-step-head">
+      <span class="checklist-step-number" aria-hidden="true"
+        ><span class="number">{index + 1}</span><span class="tick">✓</span></span
+      >
+      <Heading level={2}>{title}</Heading>
+    </div>
+    <slot />
+    <form method="POST" action={actions.members.checkItem} class="checklist-step-done">
+      <input type="hidden" name="item" value={id} />
+      <label>
+        <input type="checkbox" name="checked" value="true" checked={done} data-checklist-item />
+        I’ve done this step
+      </label>
+      <noscript>
+        <Button type="submit" variant="link">Save</Button>
+      </noscript>
+    </form>
+  </Card>
+</li>
+
+<style>
+  .checklist-step-head {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    margin-bottom: var(--space-3);
+  }
+
+  .checklist-step-head :global(h2) {
+    margin: 0;
+  }
+
+  .checklist-step-number {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: var(--dot);
+    color: var(--white);
+    font-weight: bold;
+  }
+
+  /* The number, or once the step is done (the checklist's script toggles `done`), a check. */
+  .checklist-step .tick,
+  .checklist-step.done .number {
+    display: none;
+  }
+
+  .checklist-step.done .tick {
+    display: inline;
+  }
+
+  .checklist-step-done {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .checklist-step-done label {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .checklist-step-done input {
+    width: var(--control-check-size);
+    height: var(--control-check-size);
+    margin: 0;
+    accent-color: var(--color-accent);
+  }
+</style>

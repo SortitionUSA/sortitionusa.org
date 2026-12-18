@@ -48,6 +48,13 @@
     "vitest": "^4.1.12",
     "wrangler": "^4.168.0"
   },
+  "//overrides": "svgo (through astro) depends on css-what ^7 and css-select ^6, and every css-what before 8.1.0 has security advisories, even at svgo's latest release (4.1.0). These raise both for svgo, whose calls (parse, isTraversal, selectAll, selectOne, is) are unchanged in them. Remove them once svgo depends on css-what ^8.1.0.",
+  "overrides": {
+    "svgo": {
+      "css-what": "^8.1.0",
+      "css-select": "^7.0.0"
+    }
+  },
   "allowScripts": {
     "esbuild@0.28.2": true,
     "fsevents@2.3.3": true,

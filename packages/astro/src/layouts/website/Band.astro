@@ -30,9 +30,11 @@ const { class: className, ground, width = "text", ...rest } = Astro.props;
 <style>
   /* Each band after the first meets the one above on the page's wave (Page.astro): a
      layer painted in the ground above, clipped to its side of the curve, reaching 1px
-     past the band so no hairline shows at a fractional pixel. */
+     past the band so no hairline shows at a fractional pixel. `--ground-other` is the
+     ground the band isn't on, for its contents to set something apart on. */
   .band {
     --ground-above: var(--color-background-alt);
+    --ground-other: var(--color-background-alt);
     position: relative;
     padding: calc(var(--wave-height) + var(--space-4)) var(--space-3) var(--space-5);
     background: var(--color-background);
@@ -40,18 +42,22 @@ const { class: className, ground, width = "text", ...rest } = Astro.props;
 
   .band:nth-child(even) {
     --ground-above: var(--color-background);
+    --ground-other: var(--color-background);
     background: var(--color-background-alt);
   }
 
   /* A ground set rather than taken in turn, and the wave of the band after it. A band in
      its turn knows the ground above from its own place, as the one above took its turn too. */
   .band.ground-page {
+    --ground-other: var(--color-background-alt);
     background: var(--color-background);
   }
   .band.ground-alt {
+    --ground-other: var(--color-background);
     background: var(--color-background-alt);
   }
   .band.ground-surface {
+    --ground-other: var(--color-background-alt);
     background: var(--color-surface);
   }
   .band.ground-page + .band {

@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { createCookieJar } from "../helpers/fakeContext";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { getUserRoles, grantRole, revokeRole } from "@sortitionusa/accounts/db/roles";
 import {
@@ -8,6 +9,7 @@ import {
   isGlobalAdmin,
   isNationalMember,
 } from "@sortitionusa/accounts/rbac/authorize";
+import { SESSION_COOKIE_NAME, establishSession, loadSession } from "@sortitionusa/accounts/auth/session";
 import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 import { createSessionRecord, getValidSession } from "@sortitionusa/accounts/db/sessions";
 
@@ -132,5 +134,60 @@ describe("sessions are host-scoped in D1", () => {
 
     const invalidOnOtherHost = await getValidSession(env.DB, hashed, "nyc.sortitionusa.org");
     expect(invalidOnOtherHost).toBeNull();
+  });
+});
+
+describe("sessions slide", () => {
+  const HOST = "dc.sortitionusa.org";
+  const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60;
+
+  /** Loads a session last seen `hoursAgo` and due to expire in a day. */
+  async function loadLastSeen(hoursAgo: number) {
+    const user = await seedUser(env.DB, `seen-${hoursAgo}h-ago@example.com`);
+    const signIn = createCookieJar();
+    await establishSession(env.DB, signIn, user.id, HOST);
+    const raw = signIn.get(SESSION_COOKIE_NAME)!.value;
+    const id = await hashToken(raw);
+    await env.DB.prepare(
+      `UPDATE sessions SET last_seen_at = datetime('now', ?), expires_at = datetime('now', '+1 day')
+       WHERE id = ?`,
+    )
+      .bind(`-${hoursAgo} hours`, id)
+      .run();
+
+    const cookies = createCookieJar({ [SESSION_COOKIE_NAME]: raw });
+    const pending: Promise<unknown>[] = [];
+    const loaded = await loadSession(env.DB, cookies, HOST, { waitUntil: (p) => pending.push(p) });
+    await Promise.all(pending);
+    expect(loaded?.user.id).toBe(user.id);
+
+    const row = await env.DB.prepare(
+      "SELECT expires_at > datetime('now', '+29 days') AS renewed FROM sessions WHERE id = ?",
+    )
+      .bind(id)
+      .first<{ renewed: number }>();
+    return { raw, signIn, cookies, rowRenewed: row?.renewed === 1 };
+  }
+
+  it("renews the cookie along with the row, as the sign-in set it", async () => {
+    const { raw, signIn, cookies, rowRenewed } = await loadLastSeen(25);
+
+    expect(rowRenewed).toBe(true);
+    expect(cookies.writes).toEqual([
+      expect.objectContaining({
+        name: SESSION_COOKIE_NAME,
+        value: raw,
+        deleted: false,
+        options: expect.objectContaining({ maxAge: THIRTY_DAYS_SECONDS }) as unknown,
+      }),
+    ]);
+    expect(cookies.writes[0]).toEqual(signIn.writes.find((w) => w.name === SESSION_COOKIE_NAME));
+  });
+
+  it("leaves both alone within a day of the last renewal", async () => {
+    const { cookies, rowRenewed } = await loadLastSeen(23);
+
+    expect(rowRenewed).toBe(false);
+    expect(cookies.writes).toEqual([]);
   });
 });

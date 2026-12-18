@@ -5,6 +5,7 @@ import {
   getValidSession,
   needsSlidingRefresh,
   refreshSession,
+  SESSION_TTL_DAYS,
 } from "../db/sessions";
 import { getUserById } from "../db/users";
 import type { SessionRow, UserRow } from "../db/types";
@@ -18,8 +19,12 @@ export const SESSION_COOKIE_NAME = "__Host-session";
  * subdomain that issued it. This is deliberate — see the SSO handoff flow in
  * ./sso.ts for how cross-subdomain access is granted instead of widening this
  * cookie's scope. */
-function sessionCookieOptions(maxAgeSeconds: number) {
-  return hostOnlyCookie({ path: "/", maxAgeSeconds });
+function setSessionCookie(cookies: Cookies, rawToken: string): void {
+  cookies.set(
+    SESSION_COOKIE_NAME,
+    rawToken,
+    hostOnlyCookie({ path: "/", maxAgeSeconds: SESSION_TTL_DAYS * 24 * 60 * 60 }),
+  );
 }
 
 /**
@@ -53,7 +58,7 @@ export async function establishSession(
   const rawToken = generateToken();
   const hashed = await hashToken(rawToken);
   await createSessionRecord(db, userId, host, hashed);
-  cookies.set(SESSION_COOKIE_NAME, rawToken, sessionCookieOptions(30 * 24 * 60 * 60));
+  setSessionCookie(cookies, rawToken);
   await rememberBrowser(db, cookies, userId);
 }
 
@@ -86,6 +91,8 @@ export async function loadSession(
 
   if (needsSlidingRefresh(session)) {
     ctx.waitUntil(refreshSession(db, session.id));
+    // The browser drops the cookie at its own Max-Age, whatever the row says.
+    setSessionCookie(cookies, raw);
   }
 
   return { session, user };

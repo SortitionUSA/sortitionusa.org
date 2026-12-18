@@ -7,5 +7,8 @@ export const CALENDAR_EMBED = `${GOOGLE_CALENDAR_ORIGIN}/calendar/embed?src=c_ou
 
 export const CALENDAR_SUBSCRIBE = `${GOOGLE_CALENDAR_ORIGIN}/calendar?cid=Y19vdWRjcHNmcThkdjE1c2hxdXY3OG9oazA4a0Bncm91cC5jYWxlbmRhci5nb29nbGUuY29t`;
 
-/** Booking a meeting with the organization: an intro meeting, or one about starting a chapter. */
-export const MEETING = "https://calendly.com/leonorasc/meeting";
+/**
+ * Booking a meeting with the organization: an intro meeting, or one about starting a chapter. The
+ * address is packages/astro's, which the members' menu links to as well.
+ */
+export { INTRO_MEETING as MEETING } from "@sortitionusa/astro/organization/meeting";

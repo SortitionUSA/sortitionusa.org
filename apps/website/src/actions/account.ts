@@ -45,10 +45,10 @@ export const updateProfile = defineUserAction({
 });
 
 /**
- * Who sees your image, handle and bio, and whether you're on the leadership page. Its form leaves
- * the checkbox out only for someone with no place there who hasn't said yes, so an absent one is
- * the answer no. What else it takes to be there is asked when the page is read (packages/accounts'
- * db/leadership.ts), so the choice can be made before or after the rest.
+ * Who sees your image, handle and bio, and whether you're among the about page's leadership. Its
+ * form leaves the checkbox out only for someone with no place there who hasn't said yes, so an
+ * absent one is the answer no. What else it takes to be there is asked when the page is read
+ * (packages/accounts' db/leadership.ts), so the choice can be made before or after the rest.
  */
 export const updatePrivacy = defineUserAction({
   input: z.object({

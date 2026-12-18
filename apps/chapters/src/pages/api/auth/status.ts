@@ -37,7 +37,7 @@ export const GET: APIRoute = ({ locals, request }) => {
 
   const { user } = locals;
   // The photo's path on the website, which serves uploads at the same /photos/ but the
-  // leadership page's photos at /people/ alone.
+  // about page's advisors' photos at /people/ alone.
   const body = user
     ? {
         signedIn: true,

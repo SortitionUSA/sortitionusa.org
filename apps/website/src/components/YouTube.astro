@@ -1,0 +1,40 @@
+---
+/**
+ * A YouTube video, played in place from YouTube's privacy-enhanced domain, as the library's are:
+ * widescreen, or `vertical` for a Short. It fills the width it's given, a Short no wider than a
+ * phone's screen.
+ */
+interface Props {
+  id: string;
+  title: string;
+  vertical?: boolean;
+  class?: string;
+}
+
+const { id, title, vertical = false, class: className } = Astro.props;
+---
+
+<iframe
+  class:list={["youtube", { vertical }, className]}
+  src={`https://www.youtube-nocookie.com/embed/${id}`}
+  title={title}
+  loading="lazy"
+  allow="encrypted-media; picture-in-picture; fullscreen"
+  referrerpolicy="strict-origin-when-cross-origin"></iframe>
+
+<style>
+  .youtube {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: var(--radius-lg);
+    /* Dark, as YouTube's player is, until the video loads. */
+    background: var(--color-chrome);
+  }
+
+  .youtube.vertical {
+    max-width: 20rem;
+    aspect-ratio: 9 / 16;
+  }
+</style>

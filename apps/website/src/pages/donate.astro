@@ -4,6 +4,7 @@ import DonateForm from "../components/DonateForm.astro";
 import GiftDot from "../assets/dots/gift.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 // A draft of the donation form for the Squarespace site; DonateForm.astro says how it's built to move.
 ---
 
@@ -18,6 +19,11 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
           Donations go to support our mission-driven work and to help local leaders bring sortition to their
           area. Even small donations have led to major civic assemblies! Please donate today to let your loose
           change let loose change.
+        </p>
+        <p>
+          Want to fund a chapter for a year? See our <Link href="/sponsor"
+            ><strong>chapter sponsorships</strong></Link
+          >.
         </p>
       </div>
     </div>

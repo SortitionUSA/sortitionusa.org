@@ -12,6 +12,8 @@ import WelcomeDots from "../assets/dots/welcome.svg";
 import chaptersCollage from "../assets/home/chapters.webp";
 import WheelDots from "../assets/dots/wheel.svg";
 import DisclosureIcon from "../assets/icons/disclosure.svg";
+import NewsletterSignup from "../components/NewsletterSignup.astro";
+import YouTube from "../components/YouTube.astro";
 import { nationalSignupUrl } from "../lib/chapters";
 import { assemblyHref } from "../lib/assembliesMap";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
@@ -54,7 +56,11 @@ const advantages = [
       <div class="home-cloud">
         <Heading level={1} class="home-name">Sortition <span class="home-name-usa">USA</span></Heading>
         <p class="home-tagline">for by-the-people people</p>
+        <div class="home-signup">
+          <NewsletterSignup />
+        </div>
       </div>
+      <YouTube id="ES-C3m__tY8" title="Sortition USA chapters" vertical class="home-video" />
     </div>
   </Band>
 
@@ -68,6 +74,11 @@ const advantages = [
     <p>
       <Link href="/about"><strong>Sortition USA</strong></Link> is a welcoming group of thinkers and doers who believe
       sortition can help solve many problems in America. And together we’re building a movement to prove it.
+    </p>
+    <p>
+      Looking for Sortition Foundation? <Link href="https://www.sortitionfoundation.org/"
+        >Visit the page here</Link
+      >
     </p>
     {/* For someone signed out: the header's script hides it once it knows someone is signed in. */}
     <div data-show="signed-out">
@@ -320,6 +331,17 @@ const advantages = [
     color: var(--color-accent);
     font-size: var(--font-size-h2);
     font-weight: 700;
+  }
+
+  /* The sign-up, under the tagline, left-aligned with it. */
+  .home-signup {
+    margin-top: var(--space-4);
+    text-align: start;
+  }
+
+  /* The chapters' short video at the banner's far end, phone-shaped. */
+  .home-hero-inner :global(.home-video) {
+    flex: 0 0 13rem;
   }
 
   /* The Where band: the words, a small chapter map beside them, the chapters' snapshots under

@@ -1,6 +1,10 @@
 ---
+import { env } from "cloudflare:workers";
 import Base from "../layouts/Base.astro";
-import TogaDot from "../assets/dots/toga.svg";
+import Portrait from "@sortitionusa/astro/components/Portrait.astro";
+import { listLeadership } from "@sortitionusa/accounts/db/leadership";
+import { accountPhotoUrl } from "../lib/peopleMedia";
+import NewsletterSignup from "../components/NewsletterSignup.astro";
 import PyramidDot from "../assets/dots/pyramid.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
@@ -8,10 +12,12 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import { nationalSignupUrl } from "../lib/chapters";
 
-// The history timeline. A milestone's `todo` is a note on what still needs writing, shown as a
-// placeholder.
-import history from "../data/history.json";
-import { dotColor } from "@sortitionusa/astro/components/portrait";
+// On request, for the leadership preview: the first few people the leadership page lists, as it
+// lists them, so a title given there shows here at once too.
+export const prerender = false;
+
+const LEADERS_SHOWN = 4;
+const leaders = (await listLeadership(env.DB)).slice(0, LEADERS_SHOWN);
 ---
 
 <Base title="Organization | Sortition USA" bands>
@@ -55,29 +61,66 @@ import { dotColor } from "@sortitionusa/astro/components/portrait";
     </p>
   </Band>
 
+  {
+    leaders.length > 0 && (
+      <Band>
+        <Heading level={2}>Our leadership</Heading>
+        <ul class="leader-preview">
+          {leaders.map((leader, index) => (
+            <li>
+              <Link href="/leadership" class="leader-link">
+                <Portrait name={leader.name} photo={accountPhotoUrl(leader.photo_key)} index={index} />
+                <span class="leader-name">{leader.name}</span>
+                <span class="leader-role">{leader.leads[0]}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p class="actions centered">
+          <Button href="/leadership" variant="secondary">
+            Meet our leadership and advisors
+          </Button>
+        </p>
+      </Band>
+    )
+  }
+
   <Band>
-    <div class="lotty-intro end">
-      <TogaDot />
-      <Heading level={2}>History</Heading>
-    </div>
-    <ol class="history">
-      {
-        history.map(({ year, milestones }, i) => (
-          <li>
-            <span class="year" style={dotColor(i)}>
-              {year}
-            </span>
-            <ul>
-              {milestones.map(({ title, text, todo }: { title?: string; text?: string; todo?: string }) => (
-                <li>
-                  {title && <b>{title}.</b>} {text}
-                  {todo && <span class="placeholder">({todo})</span>}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))
-      }
-    </ol>
+    <NewsletterSignup />
   </Band>
 </Base>
+
+<style>
+  /* The first few leaders, each a portrait over a name and title, linking to the leadership page. */
+  .leader-preview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: center;
+  }
+
+  .leader-preview :global(.leader-link) {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .leader-preview :global(.leader-link:hover) .leader-name {
+    color: var(--color-accent);
+  }
+
+  .leader-name {
+    color: var(--color-heading);
+    font-weight: bold;
+  }
+
+  .leader-role {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+</style>

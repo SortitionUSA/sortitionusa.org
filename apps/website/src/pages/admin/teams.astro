@@ -22,6 +22,7 @@ import {
   type TeamPerson,
   listTeamRoles,
   listTeams,
+  shownRoleName,
   MAX_TEAM_DESCRIPTION_LENGTH,
   MAX_TEAM_NAME_LENGTH,
   MAX_TEAM_ROLE_HOLDERS,
@@ -84,7 +85,8 @@ function membersOf(teamId: string): Member[] {
     const role = roles.find((r) => r.id === holding.role_id)!;
     memberFor(holding.user_id, holding).roles.push({
       id: role.id,
-      name: role.name,
+      // An offer is named as it would be once assigned.
+      name: shownRoleName(role, holdersOf(role.id) - (holding.assigned_at ? 1 : 0)),
       assigned: Boolean(holding.assigned_at),
     });
   }
@@ -125,7 +127,7 @@ const limitOf = (max: number | null) => (max === null ? "No limit" : String(max)
               maxlength={MAX_TEAM_DESCRIPTION_LENGTH}
             />
           </Field>
-          <p>Every team has a lead and volunteers. Add its other roles once it's made.</p>
+          <p>Every team has leads and volunteers. Add its other roles once it's made.</p>
           <div class="actions end">
             <Button variant="secondary" commandfor="add-team" command="close">
               Cancel
@@ -145,6 +147,7 @@ const limitOf = (max: number | null) => (max === null ? "No limit" : String(max)
       teams.map((team) => {
         const members = membersOf(team.id);
         const teamRoles = roles.filter((role) => role.team_id === team.id);
+        const offerCount = holdings.filter((h) => h.team_id === team.id && !h.assigned_at).length;
         const volunteerCount = volunteers.filter((v) => v.team_id === team.id).length;
         return (
           <Card id={`team-${team.id}`}>
@@ -154,6 +157,11 @@ const limitOf = (max: number | null) => (max === null ? "No limit" : String(max)
                 <span class="summary-detail">
                   {members.length} {members.length === 1 ? "person" : "people"}
                 </span>
+                {offerCount > 0 && (
+                  <span class="summary-offers">
+                    {offerCount} {offerCount === 1 ? "offer" : "offers"} waiting
+                  </span>
+                )}
               </summary>
 
               <div class="team-body">
@@ -398,6 +406,11 @@ const limitOf = (max: number | null) => (max === null ? "No limit" : String(max)
   }
   .summary-detail {
     color: var(--color-text-muted);
+  }
+
+  .summary-offers {
+    color: var(--color-accent);
+    font-weight: 700;
   }
 
   .team-body {

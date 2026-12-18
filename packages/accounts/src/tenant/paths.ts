@@ -7,17 +7,9 @@
  * set therefore sees two paths where the router sees one, and gets the second
  * one wrong.
  *
- * Which way it is wrong depends on which way the rule points, and both
- * failures are live in this app's history:
- *
- *  - The members-only gate used to be an allowlist of public pages, so the
- *    unlisted spelling /about/ was *public* on a closed chapter.
- *  - It is now a denylist of anonymous pages, so the unlisted spelling
- *    /login/ would be *private*, and the gate would redirect a visitor to a
- *    /login it had itself closed.
- *  - The accounts host's rewrite table has the third version: /admin/ misses
- *    the table, falls through to the chapter route of the same name, and
- *    404s at a URL a global admin reasonably typed.
+ * On the accounts host, /admin/ would miss the rewrite table, fall through to
+ * the chapter route of the same name, and 404 at a URL a global admin
+ * reasonably typed.
  *
  * So the canonicalizing belongs with the matching rather than with any one
  * rule, and every path-matching decision in apps/chapters' src/middleware.ts goes through

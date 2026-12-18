@@ -112,11 +112,7 @@ export type Capability =
   // private group's invite is published to every visitor.
   | "chapter.links.edit"
   // -- A chapter's settings -------------------------------------------------
-  // Whether the page is public at all is its own capability: it is the only
-  // setting that decides who may read the chapter, rather than how the
-  // chapter reads.
   | "chapter.membership.settings.edit"
-  | "chapter.visibility.edit"
   | "chapter.timezone.edit"
   // A chapter's level is the organization's judgement of it, and its location
   // is its place on the organization's map, so both are named apart from the
@@ -189,12 +185,11 @@ const PUBLIC_PAGE_EDITING = [
 ] as const satisfies readonly Capability[];
 
 /**
- * How the chapter behaves rather than how it reads: who may join it, who may
- * read it at all, and what clock its events keep.
+ * How the chapter behaves rather than how it reads: who may join it, and
+ * what clock its events keep.
  */
 const CHAPTER_SETTINGS = [
   "chapter.membership.settings.edit",
-  "chapter.visibility.edit",
   "chapter.timezone.edit",
 ] as const satisfies readonly Capability[];
 
@@ -298,7 +293,7 @@ const CHAPTER_ROLES = {
     ...BELONGING,
   ],
   // `member` administers nothing in its own chapter. Belonging is what it
-  // records — what opens a members-only chapter (hasChapterAccess).
+  // records (hasChapterAccess).
   member: [...BELONGING],
 } satisfies Record<Role, readonly Capability[]>;
 

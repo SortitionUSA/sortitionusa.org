@@ -43,9 +43,7 @@ export const GET: APIRoute = async ({ locals, params }) => {
   const row = await getCalendarFeedToken(env.DB, hashed);
   if (!row || row.chapter_id !== chapter.id) return new Response("Not found", { status: 404 });
 
-  // The live check. `hasChapterAccess` is the same question the middleware
-  // asks to let someone past a members-only chapter's front page, so a feed
-  // can never outlive the membership that justified it.
+  // The live check, so a feed can never outlive the membership that justified it.
   const roles = await getUserRoles(env.DB, row.user_id);
   if (!hasChapterAccess(roles, chapter.id)) return new Response("Not found", { status: 404 });
 
@@ -72,8 +70,7 @@ export const GET: APIRoute = async ({ locals, params }) => {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Content-Disposition": `inline; filename="${chapter.slug}.ics"`,
-      // Never shared or stored: this body is one member's view of a chapter
-      // that may have closed itself to everyone else.
+      // Never shared or stored: the URL is one member's own.
       "Cache-Control": "private, no-store",
     },
   });

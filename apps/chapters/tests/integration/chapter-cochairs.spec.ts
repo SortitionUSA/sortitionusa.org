@@ -166,6 +166,7 @@ describe("what someone lets others see of them", () => {
     const chapter = await seedChapter(env.DB, { slug: "visible", displayName: "Visible" });
     const hana = await seedUser(env.DB, "hana@example.com");
     await seedChairs(env.DB, chapter.id, [hana.id]);
+    // On two teams: Tech, and Chapters as a chair.
     await setVolunteering(env.DB, hana.id, "tech", true);
     await setUserPhotoKey(env.DB, hana.id, "users/hana.png");
 
@@ -190,7 +191,7 @@ describe("what someone lets others see of them", () => {
           ...(await list()).members,
           ...(await listTeamPeople(env.DB, { viewer, userIds: [hana.id] })).volunteers,
         ];
-        expect(rows).toHaveLength(4);
+        expect(rows).toHaveLength(5);
         for (const row of rows) {
           expect(row, `${visibility} to a ${viewer}`).toMatchObject({
             display_name: seen ? "Hana Hidden" : "",

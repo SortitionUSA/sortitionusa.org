@@ -3,7 +3,8 @@
  * A dropdown: a trigger that opens a panel below it. It is a <details>, so it
  * opens without a script; the script only closes it again on a click
  * elsewhere, a click on a link in it, or Escape, which hands focus back to the
- * trigger.
+ * trigger, and turns a panel that would run past the window's right edge to
+ * open leftward instead.
  *
  * The trigger is the `trigger` slot, and the panel is the default slot: links,
  * a list of them, or a form's button drawn as one (<Button variant="link">),
@@ -50,6 +51,21 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
       if (hadFocus) details.querySelector("summary")?.focus();
     }
   });
+
+  // Measured afresh each time, as where a wrapped menu puts its labels depends on the window.
+  // Captured, since a toggle doesn't bubble.
+  document.addEventListener(
+    "toggle",
+    (event) => {
+      const details = event.target as HTMLElement;
+      if (!details.matches(".dropdown-menu[open]")) return;
+      const panel = details.querySelector<HTMLElement>(":scope > .dropdown")!;
+      panel.classList.remove("flipped");
+      const past = panel.getBoundingClientRect().right > document.documentElement.clientWidth;
+      panel.classList.toggle("flipped", past);
+    },
+    true,
+  );
 </script>
 
 <style>
@@ -79,7 +95,8 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
     color: var(--color-text);
   }
 
-  .dropdown.end {
+  .dropdown.end,
+  .dropdown.flipped {
     right: 0;
     left: auto;
   }

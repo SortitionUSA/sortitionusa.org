@@ -87,7 +87,9 @@ test("Your account renders the email setting it just saved, and offers it only t
   await loginAs(page, "admin@example.com");
 
   await openAccount(page);
-  const setting = page.getByRole("checkbox", { name: /Email me when someone joins/ });
+  const setting = page
+    .getByRole("group", { name: "Notify me when someone" })
+    .getByRole("checkbox", { name: "joins my chapter" });
   await expect(setting).toBeChecked();
   await setting.uncheck();
   await page.locator("form", { has: setting }).getByRole("button", { name: "Save" }).click();
@@ -104,7 +106,7 @@ test("Your account renders the email setting it just saved, and offers it only t
   const memberPage = await memberContext.newPage();
   await loginAs(memberPage, "member-nyc@example.com");
   await openAccount(memberPage);
-  await expect(memberPage.getByRole("checkbox", { name: /Email me when someone joins/ })).toHaveCount(0);
+  await expect(memberPage.getByRole("group", { name: "Notify me when someone" })).toHaveCount(0);
   await memberContext.close();
 });
 

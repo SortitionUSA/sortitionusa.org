@@ -58,7 +58,6 @@ describe("importing chapters from the sheet", () => {
       locality: "",
       chapter_level: "starting",
       timezone: "America/Denver",
-      visibility: "public",
       status: "active",
     });
     expect(readChapterLinks(await chapter("wy"))).toEqual([

@@ -26,10 +26,11 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `membership`                  | Why to join; `''` shows the default (`packages/accounts/src/chapters/membershipText.ts`) |
 | `resources`                   | JSON list of links and what they are, for the members' page                              |
 | `google_calendar_id`          | The Google Calendar the public page shows, or NULL                                       |
+| `luma_calendar_id`            | The Luma calendar shown under it, or NULL                                                |
 | `timezone`                    | IANA zone; events are wall-clock in it (see below)                                       |
-| `accepting_members`           | Gates `/signup` entirely (404s when off)                                                 |
+| `accepting_members`           | Whether anyone may sign up; off, the chapter is invitation-only                          |
 | `requires_approval`           | Sign-ups become `membership_requests` instead of members                                 |
-| `visibility`                  | `public` \| `members_only` — gates every page and `content/` media                       |
+| `visibility`                  | Unused, to be dropped once no deployed code reads it                                     |
 | `theme_accent_key`            | Key into `src/theme/palette.ts`                                                          |
 | `state_code`                  | USPS code, or `''` for "not on the chapter map"                                          |
 | `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map                          |
@@ -58,11 +59,12 @@ account's public name alone (below), never from the address. Becoming a chair
 gives someone with no public name one, "First L.", from the names on their
 account (also `setPositionStatements`).
 
-`accepting_members` and `visibility` have no control on the admin page: a new
-chapter is created public and taking members, and the save leaves both
-columns alone. `requires_approval` is on the page, off by default. So
-`chapter.visibility.edit` is granted but never exercised — `designChanges`
-still checks it, and no request reaches it.
+Every chapter has a public page. One with `accepting_members` off is
+**invitation-only**: `/signup` is a 404, no page offers to join it, and its
+admins and chairs add people by email address on its Members page
+(`roles.grant`). It's the "Invitation only" checkbox on `/settings`; a new
+chapter is created open. `requires_approval` is beside it, off by default, and
+means nothing while the chapter is invitation-only.
 
 `links` is one JSON column rather than a table because the admin page saves
 it, and that page's per-field authorization diffs the submission against the
@@ -107,7 +109,7 @@ throwing mid-render.
 
 `id`, unique `email`, `display_name`, `first_name`, `last_name`, `photo_key`,
 `photo_visibility`, `handle_visibility`, `bio_visibility`, `show_on_leadership`,
-`notify_chapter_changes`, `bio`, `squarespace_contact_id`,
+`notify_chapter_changes`, `notify_chapter_roles`, `notify_team_offers`, `bio`, `squarespace_contact_id`,
 `created_at`, `last_login_at`, `email_verified`. No password. Rows are created
 on demand: when someone joins on the main website's `/join` (`createUserIfNew`,
 for an address nobody has), confirms a sign-up, or is granted a role by email
@@ -158,9 +160,11 @@ Lotty Dot for the photo and no name, and a search doesn't find them by it.
 `show_on_about` is read by nothing; these replaced it, and
 `packages/database/future-migrations/` holds the migration that drops it.
 
-`notify_chapter_changes` is whether an admin is emailed when a chapter they
-administer gains a member, a request or a role
-(`packages/accounts/src/accounts/chapterNotice.ts`); opt-out, on `/account`.
+`notify_chapter_changes` and `notify_chapter_roles` are whether an admin is
+emailed when a chapter they administer gains a member or a request, and when
+someone is given a role in it (`packages/accounts/src/accounts/chapterNotice.ts`);
+`notify_team_offers` is whether a global admin is when someone offers to take a
+team role (`teamNotice.ts`). Each is opt-out, on `/account`.
 
 `squarespace_contact_id` is the person's contact on the Squarespace site,
 the mailing list (`packages/accounts/src/squarespace/contacts.ts`), or NULL
@@ -172,14 +176,20 @@ The national volunteer teams, which the global admin adds, names and describes
 on the main website's `/admin/teams`. `user_teams` is who volunteers for which,
 the role every team has and anyone may take, from the website's
 `/members/volunteer` a team at a time, or set as a whole by a global admin on
-`/admin/people` (`setUserTeams`).
+`/admin/people` (`setUserTeams`). An active chapter's chairs are on the
+Chapters team too, without a row there: `team_volunteers` (migration 0043) is
+the view of everyone on each team, and what every query about who is on one
+reads. Ceasing to be a chair takes them off it, and gives up any role they hold
+on it, unless they also volunteered or chair another chapter.
 
-`team_roles` are each team's other roles: its lead, which migration 0040's
-trigger gives every team, and any the global admin adds, each with how many may
+`team_roles` are each team's other roles: its lead, which a trigger gives every
+team with room for two (migration 0045), and any the global admin adds, each with how many may
 hold it (`max_holders`, NULL for no limit). `user_team_roles` is who holds
 which: a member's offer from `/members/volunteer` until a global admin assigns
 it (`assigned_at`), and only assignments count toward the limit, which the
-assigning statement holds (`assignTeamRole`).
+assigning statement holds (`assignTeamRole`). Global admins are emailed of an
+offer. One lead is named "Lead" and each of two "Co-lead" (`shownRoleName`),
+except that `/members/volunteer` asks for co-leads whatever the number.
 
 ### `member_surveys`
 

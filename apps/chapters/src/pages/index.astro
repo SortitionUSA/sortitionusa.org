@@ -23,6 +23,7 @@ import { can, hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astro";
 import GoogleCalendarSubscribe from "../theme/components/GoogleCalendarSubscribe.astro";
 import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
+import { lumaCalendarEmbedUrl } from "../lib/events/luma";
 import { sponsorHref } from "../lib/chapters/links";
 import { resolveChapterTimezone } from "../lib/time/timezones";
 
@@ -42,7 +43,10 @@ const website = normalizeLinkUrl(chapter.website);
 
 // Holding a role here, not having access, which a global admin has everywhere.
 const belongs = roles.some((role) => role.chapter_id === chapter.id);
-const joinable = chapter.accepting_members === 1 && !belongs;
+const inviteOnly = chapter.accepting_members === 0;
+const joinable = !inviteOnly && !belongs;
+// The words every chapter starts with ask for a sign-up, which an invitation-only one has none of.
+const whyJoin = !inviteOnly || chapter.membership.trim() ? membershipText(chapter) : null;
 const sponsor = sponsorHref(origins.website(), chapter);
 // Asked as the header asks it before offering the Members page.
 const seesMembers = can(roles, "chapter.roster.view", { chapterId: chapter.id });
@@ -56,8 +60,7 @@ const agendaUrl = chapter.google_calendar_id
     )
   : null;
 
-// The same question the members-only gate in src/middleware.ts asks, so a members-only link is
-// shown to exactly the people a closed chapter would let in.
+// A link marked members-only is for anyone with a role here.
 const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(roles, chapter.id));
 ---
 
@@ -113,20 +116,30 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
   </Band>
 
   {
-    agendaUrl && (
+    (agendaUrl || chapter.luma_calendar_id) && (
       <Band>
         <Heading level={2} id="events">
           Public events
         </Heading>
-        <iframe class="agenda-embed" src={agendaUrl} title={`Upcoming events at ${chapter.display_name}`} />
+        {agendaUrl && (
+          <iframe class="agenda-embed" src={agendaUrl} title={`Upcoming events at ${chapter.display_name}`} />
+        )}
         <GoogleCalendarSubscribe googleCalendarId={chapter.google_calendar_id} />
+        {chapter.luma_calendar_id && (
+          <iframe
+            class="luma-embed"
+            src={lumaCalendarEmbedUrl(chapter.luma_calendar_id)}
+            title={`${chapter.display_name} on Luma`}
+            loading="lazy"
+          />
+        )}
       </Band>
     )
   }
 
   <Band>
     <Heading level={2} id="get-involved"> Get involved </Heading>
-    <p class="chapter-text">{membershipText(chapter)}</p>
+    {whyJoin && <p class="chapter-text">{whyJoin}</p>}
     {
       (joinable || sponsor) && (
         <p class="actions">
@@ -140,9 +153,9 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
       )
     }
     {
-      chapter.accepting_members === 0 && (
+      inviteOnly && (
         <p>
-          <em>Not currently accepting new members.</em>
+          <em>Membership is by invitation only.</em>
         </p>
       )
     }
@@ -235,6 +248,18 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
     min-height: 360px;
     frame-sizing: content-height;
     border: 0;
+  }
+
+  /* Luma's own list, which scrolls inside its frame. */
+  .luma-embed {
+    display: block;
+    width: 100%;
+    height: 450px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+  .luma-embed:not(:first-child) {
+    margin-block-start: var(--space-5);
   }
 
   .channels {

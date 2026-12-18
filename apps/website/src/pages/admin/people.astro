@@ -228,8 +228,11 @@ const editingHoldings = new Map(
     ? onTeams.holdings.filter((h) => h.user_id === editing.user_id).map((h) => [h.role_id, h.assigned_at])
     : [],
 );
-const editingVolunteers = new Set(
-  editing ? onTeams.volunteers.filter((v) => v.user_id === editing.user_id).map((v) => v.team_id) : [],
+// Each team they're on, and whether by volunteering or only as a chapter's chair.
+const editingTeams = new Map(
+  editing
+    ? onTeams.volunteers.filter((v) => v.user_id === editing.user_id).map((v) => [v.team_id, v.volunteered])
+    : [],
 );
 const editingTitles = new Set(
   editing ? heldTitles.filter((title) => title.user_id === editing.user_id).map((title) => title.id) : [],
@@ -435,9 +438,10 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
                       type="checkbox"
                       name="volunteer"
                       value={team.id}
-                      checked={editingVolunteers.has(team.id)}
+                      checked={editingTeams.get(team.id) === 1}
                     />
                     Volunteer
+                    {editingTeams.get(team.id) === 0 && <span class="offered"> (as chair)</span>}
                   </label>
                   {teamRoles
                     .filter((teamRole) => teamRole.team_id === team.id)

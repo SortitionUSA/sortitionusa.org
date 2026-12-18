@@ -6,6 +6,7 @@ import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
 import { isOfferedDuration } from "../lib/events/durations";
 import { isOfferedPattern, recurrenceFromPattern } from "../lib/events/recurrencePattern";
 import { parseGoogleCalendarInput, verifyGoogleCalendarReachable } from "../lib/events/googleCalendar";
+import { parseLumaCalendarInput } from "../lib/events/luma";
 
 export const create = defineChapterAction("chapter.events.create", {
   input: z.object({
@@ -93,16 +94,18 @@ export const cancel = defineChapterAction("chapter.events.cancel", {
 });
 
 /**
- * Sets, or clears, the Google Calendar this chapter's events live on.
+ * Sets, or clears, the Google Calendar and the Luma calendar this chapter's events live on.
  *
- * An empty submission clears it — the field doubles as its own "disconnect"
+ * An empty field clears its calendar — the field doubles as its own "disconnect"
  * control, which is why the schema accepts "" rather than requiring a
  * non-empty link. A non-empty one is believed only once two things are both
  * true: it parses to a calendar id at all (parseGoogleCalendarInput), and
  * that id's feed is actually fetchable with no credentials
  * (verifyGoogleCalendarReachable) — the live check that stands in for "is
  * this calendar usable," since there is no ownership to verify with no OAuth
- * involved, only reachability.
+ * involved, only reachability. That check is made only of a changed id, so Google
+ * being unreachable doesn't stop the Luma calendar being saved. Luma has no such
+ * check: its embed answers the same for a calendar that doesn't exist.
  */
 export const setCalendar = defineChapterAction("chapter.events.calendar.edit", {
   input: z.object({
@@ -111,21 +114,32 @@ export const setCalendar = defineChapterAction("chapter.events.calendar.edit", {
       .max(2000)
       .nullish()
       .transform((v) => (v ?? "").trim()),
+    lumaCalendar: z
+      .string()
+      .max(2000)
+      .nullish()
+      .transform((v) => (v ?? "").trim()),
   }),
   handler: async (input, context, chapter) => {
-    if (input.googleCalendarUrl === "") {
-      await updateChapterDesign(db(context), chapter.id, { googleCalendarId: null });
-      return { success: true as const };
-    }
-
-    const parsed = parseGoogleCalendarInput(input.googleCalendarUrl);
-    if (!parsed) {
+    const googleCalendarId = parseGoogleCalendarInput(input.googleCalendarUrl);
+    if (input.googleCalendarUrl && !googleCalendarId) {
       throw new ActionError({
         code: "BAD_REQUEST",
         message: "That doesn't look like a Google Calendar link or id.",
       });
     }
-    if (!(await verifyGoogleCalendarReachable(parsed))) {
+    const lumaCalendarId = parseLumaCalendarInput(input.lumaCalendar);
+    if (input.lumaCalendar && !lumaCalendarId) {
+      throw new ActionError({
+        code: "BAD_REQUEST",
+        message: "That doesn't look like a Luma calendar's embed code, link or id.",
+      });
+    }
+    if (
+      googleCalendarId &&
+      googleCalendarId !== chapter.google_calendar_id &&
+      !(await verifyGoogleCalendarReachable(googleCalendarId))
+    ) {
       throw new ActionError({
         code: "BAD_REQUEST",
         message:
@@ -134,7 +148,7 @@ export const setCalendar = defineChapterAction("chapter.events.calendar.edit", {
       });
     }
 
-    await updateChapterDesign(db(context), chapter.id, { googleCalendarId: parsed });
+    await updateChapterDesign(db(context), chapter.id, { googleCalendarId, lumaCalendarId });
     return { success: true as const };
   },
 });

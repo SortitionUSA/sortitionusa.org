@@ -76,7 +76,7 @@ async function seedSubscriber(chapter: ChapterRow, email: string): Promise<{ use
 }
 
 describe("the anonymous feed", () => {
-  it("serves a public chapter's calendar to anyone", async () => {
+  it("serves a chapter's calendar to anyone", async () => {
     const chapter = await seedChapter(env.DB, { slug: "feed-pub", displayName: "Public" });
     await addEvent(chapter, "Monthly meetup");
 
@@ -88,47 +88,11 @@ describe("the anonymous feed", () => {
     expect(body).toContain("BEGIN:VCALENDAR");
     expect(body).toContain("SUMMARY:Monthly meetup");
   });
-
-  /*
-   * The whole reason the personal feed exists. Google fetches with no cookie,
-   * so an anonymous feed on a closed chapter would publish exactly what
-   * `visibility` was set to withhold — through /api, which the page gate in
-   * src/middleware.ts does not cover.
-   */
-  it("does not exist on a members-only chapter", async () => {
-    const chapter = await seedChapter(
-      env.DB,
-      { slug: "feed-closed", displayName: "Closed" },
-      { visibility: "members_only" },
-    );
-    await addEvent(chapter, "Members only meetup");
-
-    const response = await fetchPublic(chapter);
-
-    expect(response.status).toBe(404);
-    expect(await response.text()).not.toContain("Members only meetup");
-  });
-
-  it("stops being public the moment the chapter closes", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "feed-closing", displayName: "Closing" });
-    expect((await fetchPublic(chapter)).status).toBe(200);
-
-    await env.DB.prepare("UPDATE chapters SET visibility = 'members_only' WHERE id = ?")
-      .bind(chapter.id)
-      .run();
-    const closed = { ...chapter, visibility: "members_only" as const };
-
-    expect((await fetchPublic(closed)).status).toBe(404);
-  });
 });
 
 describe("a personal feed", () => {
-  it("serves a members-only chapter's calendar to the member who minted it", async () => {
-    const chapter = await seedChapter(
-      env.DB,
-      { slug: "feed-personal", displayName: "Closed" },
-      { visibility: "members_only" },
-    );
+  it("serves the chapter's calendar to the member who minted it", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "feed-personal", displayName: "Closed" });
     await addEvent(chapter, "Members only meetup");
     const { token } = await seedSubscriber(chapter, "subscriber@example.com");
 
@@ -136,8 +100,7 @@ describe("a personal feed", () => {
 
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("SUMMARY:Members only meetup");
-    // Never cached or shared: this body is one member's view of a chapter
-    // that is closed to everyone else.
+    // Never cached or shared: the URL is one member's own.
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
@@ -165,11 +128,7 @@ describe("a personal feed", () => {
    */
   it("refuses a valid token presented on a different chapter", async () => {
     const mine = await seedChapter(env.DB, { slug: "feed-mine", displayName: "Mine" });
-    const theirs = await seedChapter(
-      env.DB,
-      { slug: "feed-theirs", displayName: "Theirs" },
-      { visibility: "members_only" },
-    );
+    const theirs = await seedChapter(env.DB, { slug: "feed-theirs", displayName: "Theirs" });
     await addEvent(theirs, "Not yours");
     const { token } = await seedSubscriber(mine, "crosstenant@example.com");
 
@@ -186,11 +145,7 @@ describe("a personal feed", () => {
    * authorization lives in the roles and the token only says who is asking.
    */
   it("stops working when the member loses their role", async () => {
-    const chapter = await seedChapter(
-      env.DB,
-      { slug: "feed-revoked", displayName: "Revoked" },
-      { visibility: "members_only" },
-    );
+    const chapter = await seedChapter(env.DB, { slug: "feed-revoked", displayName: "Revoked" });
     await addEvent(chapter, "Members only meetup");
     const { user, token } = await seedSubscriber(chapter, "leaving@example.com");
 

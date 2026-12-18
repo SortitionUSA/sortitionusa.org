@@ -1,0 +1,145 @@
+---
+import { MEETING } from "../lib/calendar";
+import Base from "../layouts/Base.astro";
+import { getChapters, groupDot, seriesGroup } from "../lib/chapters";
+import { readLiveDatabase } from "../lib/liveDatabase";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Grid from "@sortitionusa/astro/components/Grid.astro";
+import GiftDot from "../assets/dots/gift.svg";
+
+// Sponsoring a chapter, or the whole organization: once a section of the chapters page, now its
+// own page, which the chapters page and the donate page link to. On request, so a chapter's
+// Sponsor button (?sponsor=<name>) names a chapter as the chapters page has it now, and the
+// chapter levels' gifts go to it. A local partner, its own organization, can't be sponsored.
+export const prerender = false;
+
+const chapters = await getChapters(readLiveDatabase);
+const sponsored = chapters.find(
+  ({ name, level }) => name === Astro.url.searchParams.get("sponsor") && level !== "Local Partner",
+);
+
+// The sponsorship page's levels and where a chapter's sponsorship goes, as it publishes them. Each
+// level opens the donate form with its gift chosen, and each level and share is drawn in a series
+// group of its own (seriesGroup).
+const donate = (gift: Record<string, string>) => `/donate?${new URLSearchParams(gift)}`;
+const forChapter: Record<string, string> = sponsored
+  ? { fund: "chapter", chapter: sponsored.name }
+  : { fund: "chapter" };
+const sponsorships = [
+  {
+    name: "Full chapter sponsorship",
+    amounts: ["$5,000/year"],
+    description: "Fully fund Sortition USA's support of a single chapter for a year.",
+    footnote: 1,
+    href: donate({ ...forChapter, amount: "5000", frequency: "once" }),
+  },
+  {
+    name: "Partial chapter sponsorship",
+    amounts: ["$500/year,", "$42/month"],
+    note: "(or any amount)",
+    description: "Go in with others on chapter support.",
+    href: donate({ ...forChapter, amount: "42", frequency: "monthly" }),
+  },
+  {
+    name: "Chapter launch sponsorship",
+    amounts: ["$10,000"],
+    description:
+      "Fund recruitment and training of founding leaders and the first year of support for a new chapter.",
+    href: donate({ amount: "10000", frequency: "once" }),
+  },
+  {
+    name: "National sponsorship",
+    amounts: ["$25,000"],
+    description: "Support our national volunteer efforts to advance sortition.",
+    href: donate({ amount: "25000", frequency: "once" }),
+  },
+];
+// A full sponsorship, and the share of it each part takes.
+const FULL_SPONSORSHIP = 5000;
+const split = [
+  { amount: 2500, label: "chapter events and outreach" },
+  { amount: 1500, label: "leadership training" },
+  { amount: 1000, label: "insurance, compliance and admin" },
+];
+---
+
+<Base title="Sponsor a chapter | Sortition USA" bands>
+  {/* Copied from the Squarespace site's sponsorship page (sortitionusa.org/sponsorchapter). */}
+  <Band id="sponsor" width="wide">
+    <div class="lotty-intro end">
+      <GiftDot />
+      <Heading level={1}>{sponsored ? `Sponsor ${sponsored.name}` : "Sponsor a chapter"}</Heading>
+    </div>
+    <p>
+      Our volunteer chapters organize, advocate for sortition, and make citizens' assemblies happen. In Los
+      Angeles, our chapter's small pilot assemblies led to major assemblies and made them a lasting part of
+      how Culver City governs.
+    </p>
+    <p>
+      Sponsorships fund a chapter's events and outreach, our leadership training, and the insurance and
+      compliance that keep every chapter running.
+    </p>
+
+    <Heading level={2}>Levels</Heading>
+    <Grid min="12rem" class="sponsorships">
+      {
+        sponsorships.map(({ name, amounts, note, description, footnote, href }, i) => (
+          <Link href={href} class="sponsorship" style={groupDot(seriesGroup(i))}>
+            <p class="eyebrow">{name}</p>
+            {amounts.map((amount) => (
+              <p class="sponsorship-amount">{amount}</p>
+            ))}
+            {note && (
+              <p>
+                <em>{note}</em>
+              </p>
+            )}
+            <p>
+              {description}
+              {footnote && <sup class="footnote-ref">{footnote}</sup>}
+            </p>
+          </Link>
+        ))
+      }
+    </Grid>
+
+    <Heading level={2}>
+      Where a chapter sponsorship goes<sup class="footnote-ref">2</sup>
+    </Heading>
+    <ul class="sponsorship-split">
+      {
+        split.map(({ label, amount }, i) => (
+          <li>
+            <span class="share" style={groupDot(seriesGroup(i))}>
+              {`${Math.round((amount / FULL_SPONSORSHIP) * 100)}%`}
+            </span>
+            <span>
+              <strong>{`$${amount.toLocaleString("en-US")}`}</strong> {label}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+    <ol class="sponsorship-footnotes">
+      <li>
+        Chapters may apply for additional mini-grants from Sortition USA and may seek funds from other
+        sources.
+      </li>
+      <li>
+        Any chapter funds that go unused return to a shared pool for chapter projects and leadership training.
+      </li>
+    </ol>
+
+    <Heading level={2}>Let's talk!</Heading>
+    <p class="actions centered">
+      <Button href={MEETING}>Book a meeting</Button>
+      <Button href={sponsored ? donate(forChapter) : "/donate"} variant="secondary">Make your gift</Button>
+    </p>
+    <p class="sponsorship-fine">
+      Sortition USA is a 501(c)(3) public charity. Gifts are tax-deductible to the extent allowed by law.
+    </p>
+  </Band>
+</Base>

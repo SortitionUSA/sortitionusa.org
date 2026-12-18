@@ -219,7 +219,8 @@ export function websiteBands({
           {},
           h(
             "a",
-            // A title, where the sites' own footer has data-tooltip: neither page loads its script.
+            // `title` rather than `data-tooltip`: the wiki and Squarespace pages this footer is
+            // drawn for don't run the script that shows a `data-tooltip`.
             { href: address(link.href), "aria-label": link.label, title: link.label },
             h(
               "span",

@@ -7,7 +7,8 @@ import type { UserRow } from "./types";
  *    members-only one is for its members): leadershipOf;
  *  - have a photo, a handle and a bio to show there: missingForLeadership; and
  *  - chose to be, on /account (users.show_on_leadership), which shows all three there to
- *    anyone, whoever they let see each elsewhere (../accounts/visibility.ts).
+ *    anyone, whoever they let see each elsewhere (../accounts/visibility.ts), and so is offered
+ *    only to someone who shows each publicly already: offeredLeadership.
  */
 
 /**
@@ -51,6 +52,14 @@ export function missingForLeadership(
     ...(user.display_name.trim() ? [] : (["handle"] as const)),
     ...(user.bio.trim() ? [] : (["bio"] as const)),
   ];
+}
+
+/**
+ * Whether /account offers the leadership page to someone who shows their photo, handle and bio
+ * as these say, in any order: only when all three are public. Plain strings, for a form's.
+ */
+export function offeredLeadership(shown: readonly string[]): boolean {
+  return shown.every((each) => each === "public");
 }
 
 /** Someone on the leadership page. */

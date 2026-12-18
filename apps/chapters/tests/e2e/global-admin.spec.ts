@@ -409,7 +409,7 @@ test("a global admin can find a member and revoke their membership, chapters and
   const memberCtx = await chapterContext(browser, "dc");
   const memberPage = await memberCtx.newPage();
   await signupAs(memberPage, email);
-  await expect(memberPage).toHaveURL(/step=next/);
+  await expect(memberPage).toHaveURL(`${WEBSITE_ORIGIN}/members`);
 
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();

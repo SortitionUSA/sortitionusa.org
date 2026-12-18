@@ -19,7 +19,7 @@ import {
   grantRole,
   isChapterMember,
 } from "@sortitionusa/accounts/db/roles";
-import { isChapterAdminRole, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { can, isChapterAdminRole, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
 import { approveMembershipRequest, denyMembershipRequest } from "@sortitionusa/accounts/db/membership";
 import { tellChapterAdminsLater, tellOfGrantLater } from "@sortitionusa/accounts/accounts/chapterNotice";
@@ -116,7 +116,9 @@ export const setPositions = defineChapterAction(["chapter.roles.grant", "chapter
  * Takes someone out of the chapter: every role they hold in it, from the
  * Members page. Leaving a chapter isn't leaving Sortition USA, so their
  * national membership stays; ending that is the global admin's. Not your
- * own: an admin removing themselves can't come back to undo it.
+ * own: an admin removing themselves can't come back to undo it. Removing a
+ * chair ends their being one, so it takes `chapter.cochairs.assign` too, as
+ * setPositions asks for it.
  */
 export const removeMember = defineChapterAction("chapter.roles.revoke", {
   input: z.object({ userId: z.string() }),
@@ -126,6 +128,13 @@ export const removeMember = defineChapterAction("chapter.roles.revoke", {
         code: "FORBIDDEN",
         message: "You can't remove yourself from the chapter. Another admin can.",
       });
+    }
+    // Read only for a caller who may not assign chairs, which is nobody yet.
+    if (!can(context.locals.roles, "chapter.cochairs.assign", { chapterId: chapter.id })) {
+      const positions = await getChapterPositions(db(context), chapter.id, [input.userId]);
+      if (positions.get(input.userId) === "chair") {
+        requireChapterCapability(context, "chapter.cochairs.assign");
+      }
     }
     await removeFromChapterEndingSessions(logoutScope(context), input.userId, chapter.id);
     return { success: true as const };

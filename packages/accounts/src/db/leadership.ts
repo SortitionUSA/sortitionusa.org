@@ -3,8 +3,7 @@ import type { UserRow } from "./types";
 /**
  * The main website's leadership page, made from accounts. Someone is on it when they
  *
- *  - hold a title (./titles.ts), lead a team, or chair an active, public chapter (who chairs a
- *    members-only one is for its members): leadershipOf;
+ *  - hold a title (./titles.ts), lead a team, or chair an active chapter: leadershipOf;
  *  - have a photo, a handle and a bio to show there: missingForLeadership; and
  *  - chose to be, on /account (users.show_on_leadership), which shows all three there to
  *    anyone, whoever they let see each elsewhere (../accounts/visibility.ts).

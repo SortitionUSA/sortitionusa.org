@@ -140,3 +140,28 @@ it("keep a public chapter's chair named to everyone, unless they opted out of be
     "shy-chair": "admins",
   });
 });
+
+it("make a members-only chapter one nobody can sign up to, and leave the rest alone", () => {
+  const db = migratedAround(
+    "0046_invitation_only.sql",
+    `INSERT INTO chapters (id, slug, display_name, visibility, accepting_members) VALUES
+       ('open', 'open', 'Open', 'public', 1), ('closed', 'closed', 'Closed', 'members_only', 1);`,
+  );
+  const rows = db.prepare("SELECT id, accepting_members FROM chapters ORDER BY id").all();
+  assert.deepEqual(Object.fromEntries(rows.map((row) => [row.id, row.accepting_members])), {
+    closed: 0,
+    open: 1,
+  });
+});
+
+it("keep every email off for whoever had turned off the one choice that covered them", () => {
+  const db = migratedAround(
+    "0047_notification_choices.sql",
+    `INSERT INTO users (id, email, notify_chapter_changes) VALUES
+       ('off', 'off@example.org', 0), ('on', 'on@example.org', 1);`,
+  );
+  const rows = db
+    .prepare("SELECT id, notify_chapter_changes + notify_chapter_roles + notify_team_offers AS n FROM users")
+    .all();
+  assert.deepEqual(Object.fromEntries(rows.map(({ id, n }) => [id, n])), { off: 0, on: 3 });
+});

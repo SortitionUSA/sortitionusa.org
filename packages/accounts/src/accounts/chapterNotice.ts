@@ -1,17 +1,18 @@
-import { emailHtml } from "@sortitionusa/astro/email/layout";
-import { senderOf, sendEmail, type Email, type ResendEnv } from "@sortitionusa/astro/email/send";
+import type { Email } from "@sortitionusa/astro/email/send";
 import { getChapterById } from "../db/chapters";
 import { listChapterNoticeRecipients, type ChapterGrant, type ChapterPosition } from "../db/roles";
 import { getUserById } from "../db/users";
 import type { Role, UserRow } from "../db/types";
 import { CHAPTER_ROLE_CAPABILITIES, GLOBAL_ROLE_CAPABILITIES } from "../rbac/capabilities";
+import { noticeEmail, sendNoticesLater, type NoticeEnv } from "./notices";
 import { displayNameOf, memberLabel, type PublicNames } from "./profile";
 
 /**
  * Telling a chapter's admins its people changed: someone joined it, asked to
  * join it, or was given a role beyond membership. Each of its admins, and each
- * global admin, gets an email — except whoever made the change and the person
- * it is about, who both know, and anyone who turned these off on /account.
+ * global admin, gets an email — except whoever made the change, the person it
+ * is about, and anyone who turned these off on /account. Someone an admin added
+ * or approved gets one of their own, since it happened without them.
  */
 
 /** The account that made the change: the signed-in user doing it. */
@@ -45,7 +46,7 @@ export interface ChapterNews {
  */
 export interface NoticeScope {
   waitUntil: (promise: Promise<unknown>) => void;
-  env: Omit<ResendEnv, "RESEND_API_KEY"> & { RESEND_API_KEY?: string; DB: D1Database };
+  env: NoticeEnv;
   chapterOrigin: (chapterSlug: string) => string;
   accountUrl: string;
 }
@@ -80,9 +81,17 @@ const RECIPIENTS_SEE_ADDRESSES = [
   GLOBAL_ROLE_CAPABILITIES.admin ?? [],
 ].every((held) => held.includes("chapter.emails.view"));
 
+/** Which of /account's choices a change falls under; someone added with a role beyond membership, both. */
+function whatHappened(change: ChapterChange): { joined: boolean; givenRole: boolean } {
+  return {
+    joined: change.kind !== "promoted",
+    givenRole: change.kind === "promoted" || (change.kind === "added" && change.role !== "member"),
+  };
+}
+
 const article = (role: ChapterPosition) => (/^[aeiou]/.test(role) ? "an" : "a");
 
-/** The emails, one per admin to tell, of a change to a chapter's people. */
+/** The emails of a change to a chapter's people: one per admin to tell, and one to someone added or approved. */
 export async function chapterNotices(
   db: D1Database,
   news: ChapterNews,
@@ -93,30 +102,50 @@ export async function chapterNotices(
   const [chapter, member, admins] = await Promise.all([
     getChapterById(db, news.chapterId),
     getUserById(db, news.memberId),
-    listChapterNoticeRecipients(db, news.chapterId),
+    listChapterNoticeRecipients(db, news.chapterId, whatHappened(change)),
   ]);
   if (!chapter || !member) return [];
   const recipients = admins.filter((admin) => admin.id !== news.memberId && admin.id !== actor?.id);
-  if (recipients.length === 0) return [];
 
   const name = chapter.display_name;
   const who = memberLabel(member, { withEmail: RECIPIENTS_SEE_ADDRESSES });
   // An actor's address is not a chapter member's to disclose: a global admin's needn't be one.
   const by = (actor && displayNameOf(actor)) ?? "An admin";
   const origin = chapterOrigin(chapter.slug);
-  const { heading, sentence, button } = describe(change, { name, who, by, origin });
+  const said = describe(change, { name, who, by, origin });
 
-  return recipients.map((admin) => {
+  const toAdmins = recipients.map((admin) => {
     const footer = `You're getting this because you're ${
       admin.global ? "a global admin of Sortition USA" : `an admin of ${name}`
     }. To stop these emails, turn them off on your account page: ${accountUrl}`;
-    return {
-      to: admin.email,
-      subject: heading,
-      html: emailHtml({ heading, paragraphs: [sentence], button, footer }),
-      text: [heading, "", sentence, "", `${button.label}: ${button.href}`, "", footer, ""].join("\n"),
-    };
+    return noticeEmail(admin.email, said, footer);
   });
+  if ((change.kind !== "added" && change.kind !== "approved") || member.id === actor?.id) return toAdmins;
+  return [memberNotice(member.email, change, name, origin), ...toAdmins];
+}
+
+/** To someone an admin added or approved. It doesn't name the admin, who may keep their name from members. */
+function memberNotice(
+  to: string,
+  change: Extract<ChapterChange, { kind: "added" | "approved" }>,
+  name: string,
+  origin: string,
+): Omit<Email, "from"> {
+  const role = change.kind === "added" ? change.role : "member";
+  const as = role === "member" ? "" : ` as ${article(role)} ${role}`;
+  const [happened, why] =
+    change.kind === "added"
+      ? [`An admin added you to ${name}${as}.`, `an admin added ${to} to ${name}`]
+      : [`Your request to join ${name} was approved.`, `${to} asked to join ${name}`];
+  return noticeEmail(
+    to,
+    {
+      heading: `You're ${article(role)} ${role} of ${name}`,
+      sentence: `${happened} Log in with this email address to see the chapter's members, resources and gallery.`,
+      button: { label: "Go to the chapter", href: `${origin}/members` },
+    },
+    `You're getting this because ${why}, a chapter of Sortition USA.`,
+  );
 }
 
 /** What an email says of `change`: its heading, its one sentence, and where its button goes. */
@@ -162,26 +191,7 @@ function describe(
   }
 }
 
-/** Sends chapterNotices after the response, so the change never waits on Resend or fails for it. */
+/** Sends chapterNotices after the response. */
 export function tellChapterAdminsLater(scope: NoticeScope, news: ChapterNews): void {
-  scope.waitUntil(
-    tellChapterAdmins(scope, news).catch((error) => console.error("Couldn't tell a chapter's admins", error)),
-  );
-}
-
-async function tellChapterAdmins(scope: NoticeScope, news: ChapterNews): Promise<void> {
-  const { env } = scope;
-  const notices = await chapterNotices(env.DB, news, scope);
-  if (notices.length === 0) return;
-  const apiKey = env.RESEND_API_KEY;
-  if (!apiKey) {
-    console.info(`No RESEND_API_KEY: not telling ${notices.length} admin(s) of a chapter change`);
-    return;
-  }
-  const sent = await Promise.allSettled(
-    notices.map((notice) => sendEmail(apiKey, { ...senderOf(env), ...notice })),
-  );
-  for (const result of sent) {
-    if (result.status === "rejected") console.error("Couldn't tell a chapter admin", result.reason);
-  }
+  sendNoticesLater(scope, () => chapterNotices(scope.env.DB, news, scope));
 }

@@ -78,9 +78,8 @@ test.skip("a month that isn't one renders this month rather than an error", asyn
 test("a trailing slash redirects to the one canonical URL", async ({ browser }) => {
   /*
    * `trailingSlash: "never"` (astro.config.mjs). Left at Astro's default,
-   * /members and /members/ are one route and two strings — which is how a
-   * members-only chapter came to serve a page to anyone who appended a
-   * slash. Only this tier can see it: the redirect is Astro's router, above
+   * /members and /members/ are one route and two strings to anything matching
+   * a path. Only this tier can see it: the redirect is Astro's router, above
    * the middleware the integration tests call directly.
    */
   const context = await chapterContext(browser, "dc");
@@ -96,13 +95,11 @@ test("a trailing slash redirects to the one canonical URL", async ({ browser }) 
   await context.close();
 });
 
-test("a members-only chapter refuses the slashed spelling too", async ({ browser }) => {
-  // The regression itself, end to end: a closed chapter's page, slashed, lands an
-  // anonymous visitor on the login page, not on the page.
+test("a chapter's members' pages refuse a visitor, slashed or not", async ({ browser }) => {
   const context = await chapterContext(browser, "nyc");
   const page = await context.newPage();
 
-  for (const path of ["/members/", "/settings/", "/account/"]) {
+  for (const path of ["/members", "/members/", "/settings/"]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/login/);
   }

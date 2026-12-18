@@ -1,7 +1,6 @@
 import type { WEBSITE_SITE } from "../auth/sso";
 import type { Visibility } from "../accounts/visibility";
 
-export type ChapterVisibility = "public" | "members_only";
 export type ChapterStatus = "active" | "removed";
 
 export interface ChapterRow {
@@ -19,9 +18,9 @@ export interface ChapterRow {
   /** JSON list for the members' page. Read it through ../chapters/resources.ts. */
   resources: string;
   timezone: string;
+  /** Whether anyone may sign up; 0 for an invitation-only chapter, whose admins add its people. */
   accepting_members: 0 | 1;
   requires_approval: 0 | 1;
-  visibility: ChapterVisibility;
   theme_accent_key: string;
   /**
    * USPS two-letter code, or "" for a chapter that isn't on the chapter map
@@ -50,6 +49,8 @@ export interface ChapterRow {
    * it's ever written here — never the raw link someone pasted.
    */
   google_calendar_id: string | null;
+  /** The Luma calendar its page embeds, or null: an id from apps/chapters' src/lib/events/luma.ts. */
+  luma_calendar_id: string | null;
   /**
    * JSON list of the chapter's links elsewhere. Read it through
    * ../chapters/links.ts, which re-validates every URL — never render
@@ -99,8 +100,12 @@ export interface UserRow {
   bio_visibility: Visibility;
   /** Whether they chose to be on the leadership page — see ./leadership.ts (migration 0042). */
   show_on_leadership: 0 | 1;
-  /** Whether they're emailed of changes to the people of chapters they administer; 1 until they say otherwise on /account (migration 0030). */
+  /** What an admin is emailed of, each 1 until they say otherwise on /account: someone joining or asking to join a chapter they administer (migration 0030). */
   notify_chapter_changes: 0 | 1;
+  /** Someone given a role in such a chapter (migration 0047). */
+  notify_chapter_roles: 0 | 1;
+  /** For a global admin, someone offering to take a team role (migration 0047). */
+  notify_team_offers: 0 | 1;
   /** A short bio they write on /account, plain text; empty until they do (migration 0032). */
   bio: string;
   created_at: string;

@@ -363,10 +363,11 @@ function memberFilters(filters: MemberFilters): { sql: string; binds: string[] }
     clauses.push(`EXISTS (SELECT 1 FROM user_roles held WHERE held.user_id = users.id${inChapter})`);
     binds.push(filters.chapterId);
   }
-  // On a team is volunteering for it or holding one of its roles; an offer isn't either yet.
+  // On a team is volunteering for it, chairing a chapter for the Chapters team, or holding one of
+  // its roles; an offer isn't any of them yet.
   if (filters.teamId) {
     clauses.push(
-      `(EXISTS (SELECT 1 FROM user_teams volunteered
+      `(EXISTS (SELECT 1 FROM team_volunteers volunteered
                 WHERE volunteered.user_id = users.id AND volunteered.team_id = ?)
         OR EXISTS (SELECT 1 FROM user_team_roles held JOIN team_roles ON team_roles.id = held.role_id
                    WHERE held.user_id = users.id AND team_roles.team_id = ? AND held.assigned_at IS NOT NULL))`,
@@ -382,7 +383,7 @@ export interface PeopleCounts {
   members: number;
   /** Members holding a role in at least one chapter. */
   inChapters: number;
-  /** Members who have offered to help on at least one team. */
+  /** Members on at least one team, a chapter's chairs among them. */
   volunteers: number;
   globalAdmins: number;
   /** Addresses blocked by a revoked membership and not yet unblocked. */
@@ -400,7 +401,7 @@ export async function countPeople(db: D1Database): Promise<PeopleCounts> {
                           WHERE held.user_id = national.user_id AND held.chapter_id IS NOT NULL)) AS inChapters,
          (SELECT COUNT(*) FROM user_roles national
             WHERE national.chapter_id IS NULL AND national.role = 'member'
-              AND EXISTS (SELECT 1 FROM user_teams WHERE user_teams.user_id = national.user_id)) AS volunteers,
+              AND EXISTS (SELECT 1 FROM team_volunteers WHERE team_volunteers.user_id = national.user_id)) AS volunteers,
          (SELECT COUNT(*) FROM user_roles WHERE chapter_id IS NULL AND role = 'admin') AS globalAdmins,
          (SELECT COUNT(*) FROM membership_revocations WHERE lifted_at IS NULL) AS blocked`,
     )
@@ -695,23 +696,40 @@ export async function listChapterAdmins(
 /**
  * Who hears of a chapter's people changing (../accounts/chapterNotice.ts):
  * its admins and every global admin, who administers every chapter, less
- * anyone who turned these emails off (users.notify_chapter_changes). One row
- * each; `global` is 0 for anyone who is the chapter's own admin.
+ * anyone who turned off emails of all that happened: `joined`, someone joining
+ * or asking to (users.notify_chapter_changes), and `givenRole`
+ * (users.notify_chapter_roles). One row each; `global` is 0 for anyone who is
+ * the chapter's own admin.
  */
 export async function listChapterNoticeRecipients(
   db: D1Database,
   chapterId: string,
+  { joined, givenRole }: { joined: boolean; givenRole: boolean },
 ): Promise<(Pick<UserRow, "id" | "email"> & { global: 0 | 1 })[]> {
   const { results } = await db
     .prepare(
       `SELECT users.id, users.email, MIN(user_roles.chapter_id IS NULL) AS global
        FROM user_roles JOIN users ON users.id = user_roles.user_id
        WHERE (user_roles.chapter_id = ? OR user_roles.chapter_id IS NULL) AND user_roles.role IN ${ADMIN_ROLES}
-         AND users.notify_chapter_changes = 1
+         AND ((? AND users.notify_chapter_changes) OR (? AND users.notify_chapter_roles))
        GROUP BY users.id`,
     )
-    .bind(chapterId)
+    .bind(chapterId, joined ? 1 : 0, givenRole ? 1 : 0)
     .all<Pick<UserRow, "id" | "email"> & { global: 0 | 1 }>();
+  return results;
+}
+
+/**
+ * Who hears of an offer to take a team role (../accounts/teamNotice.ts): every global admin, less
+ * anyone who turned these emails off (users.notify_team_offers).
+ */
+export async function listTeamNoticeRecipients(db: D1Database): Promise<Pick<UserRow, "id" | "email">[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT users.id, users.email FROM user_roles JOIN users ON users.id = user_roles.user_id
+       WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'admin' AND users.notify_team_offers = 1`,
+    )
+    .all<Pick<UserRow, "id" | "email">>();
   return results;
 }
 

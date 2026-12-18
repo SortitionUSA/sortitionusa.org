@@ -13,18 +13,19 @@ DELETE FROM chapters;
 -- and the "nothing set up yet" state — are both reachable without a test
 -- having to write one first. The id is never fetched by a render, so it needs
 -- to be well-formed rather than real.
-INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, visibility, state_code, chapter_level, google_calendar_id)
-VALUES ('chapter-dc', 'dc', 'DC Chapter', 'The Washington DC chapter of Sortition USA.', 1, 0, 'public', 'DC', 'leading', 'dc-seed@group.calendar.google.com');
+INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, state_code, chapter_level, google_calendar_id)
+VALUES ('chapter-dc', 'dc', 'DC Chapter', 'The Washington DC chapter of Sortition USA.', 1, 0, 'DC', 'leading', 'dc-seed@group.calendar.google.com');
 
 -- NYC's calendar is the one a test may disconnect: setting one back requires
 -- reaching Google to re-verify it, which a browser test must not depend on,
--- so the destructive case needs a calendar nothing else reads. Only the
--- gating of NYC's events page is asserted elsewhere, never its contents.
-INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, visibility, state_code, chapter_level, google_calendar_id)
-VALUES ('chapter-nyc', 'nyc', 'NYC Chapter', 'The New York City chapter.', 0, 0, 'members_only', 'NY', 'established', 'nyc-seed@group.calendar.google.com');
+-- so the destructive case needs a calendar nothing else reads. Only
+-- NYC's page itself is asserted elsewhere, never its calendar's contents. It is
+-- the invitation-only chapter: nobody signs up to it.
+INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, state_code, chapter_level, google_calendar_id)
+VALUES ('chapter-nyc', 'nyc', 'NYC Chapter', 'The New York City chapter.', 0, 0, 'NY', 'established', 'nyc-seed@group.calendar.google.com');
 
-INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, visibility, state_code, chapter_level)
-VALUES ('chapter-sf', 'sf', 'SF Chapter', 'The San Francisco chapter.', 1, 1, 'public', 'CA', 'starting');
+INSERT INTO chapters (id, slug, display_name, description, accepting_members, requires_approval, state_code, chapter_level)
+VALUES ('chapter-sf', 'sf', 'SF Chapter', 'The San Francisco chapter.', 1, 1, 'CA', 'starting');
 
 INSERT INTO users (id, email) VALUES ('user-admin', 'admin@example.com');
 INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES ('role-admin-dc', 'user-admin', 'chapter-dc', 'admin');

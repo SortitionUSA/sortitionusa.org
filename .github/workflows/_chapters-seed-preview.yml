@@ -58,7 +58,7 @@ jobs:
       - run: npm ci
 
       # The same fixtures the browser suite runs against — three chapters
-      # covering public, members-only and approval-required, plus the roles
+      # covering open, invitation-only and approval-required, plus the roles
       # that exercise them. Deliberately not a second copy: a preview that
       # drifted from what the tests describe is a preview that agrees with
       # nothing.

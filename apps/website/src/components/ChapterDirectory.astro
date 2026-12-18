@@ -90,7 +90,7 @@ const sections = [
               <CloseIcon />
             </IconButton>
             {list.map((chapter) => {
-              const { name, level, membersOnly, cochairs, links, site, join, favicon, members } = chapter;
+              const { name, level, cochairs, links, site, join, favicon, members } = chapter;
               return (
                 <div class="chapter-entry" data-page>
                   <div class="chapter-heading">
@@ -125,14 +125,12 @@ const sections = [
                   )}
                   <div class="get-involved">
                     <Heading level={3}>Get involved</Heading>
-                    {members !== null && (
-                      <span class="member-count" title="Sortition USA members">
-                        {members}
-                        <span class="visually-hidden"> Sortition USA members</span>
-                      </span>
-                    )}
+                    <span class="member-count" title="Sortition USA members">
+                      {members}
+                      <span class="visually-hidden"> Sortition USA members</span>
+                    </span>
                   </div>
-                  {membersOnly && <p>This chapter shares its details with members only.</p>}
+                  {!join && <p>Membership is by invitation only.</p>}
                   <p class="actions">
                     {/* Each says which chapter, unseen, since a section can hold several. Join goes,
                         and Visit leads, for someone already in it (Header.astro's script). */}

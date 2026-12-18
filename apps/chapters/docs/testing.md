@@ -62,8 +62,8 @@ write that lands during the other's fails with `SQLITE_BUSY`, a race no
 deployment has.
 
 `tests/e2e/seed.sql` truncates and reseeds a fixed world: chapters `dc`
-(public, open), `nyc` (members-only, closed to sign-ups), `sf` (public,
-approval required), and users `admin@example.com`, `global@example.com`,
+(open to sign-up), `nyc` (invitation-only), `sf`
+(approval required), and users `admin@example.com`, `global@example.com`,
 `editor@example.com`, `member-nyc@example.com`.
 
 ### Every tenant has a real hostname

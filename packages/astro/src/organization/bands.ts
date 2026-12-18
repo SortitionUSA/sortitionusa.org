@@ -274,6 +274,12 @@ export function websiteBands({
   gap: ${value("--space-2")} ${value("--space-4")};
 }
 
+/* Kept to the far end when it wraps, as Header.astro's is. */
+.susa-header-content {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
 /* The dark logo has an 8-unit margin of its own on a 64-unit-high logo, so
    3.75rem draws the logo itself at 3rem. */
 .susa-logo img {
@@ -301,6 +307,7 @@ export function websiteBands({
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: ${value("--space-2")} ${value("--space-4")};
 }
 
@@ -370,7 +377,8 @@ export function websiteBands({
   color: ${value("--color-accent")};
 }
 
-.susa-nav > ul > li:last-child .susa-dropdown {
+.susa-nav > ul > li:last-child .susa-dropdown,
+.susa-header .susa-dropdown.susa-flipped {
   right: 0;
   left: auto;
 }
@@ -516,8 +524,9 @@ ${primaryButtonCss([".susa-footer .susa-button", ".susa-footer .susa-button:visi
 export const scriptString = (html: string) => JSON.stringify(html).replaceAll("<", "\\u003C");
 
 /**
- * Script that closes the header's open menu on a click elsewhere or Escape; a
- * menu opens without one. It reads the header from a `header` variable in
+ * Script that closes the header's open menu on a click elsewhere or Escape, and
+ * turns one that would run past the window's right edge leftward, as
+ * Dropdown.astro's does; a menu opens without one. It reads the header from a `header` variable in
  * scope. ES2017 at most, for the browsers MediaWiki supports.
  */
 export const MENU_SCRIPT = `function open() {
@@ -532,4 +541,12 @@ export const MENU_SCRIPT = `function open() {
     if (event.key !== "Escape" || !details) return;
     details.open = false;
     details.querySelector("summary").focus();
-  });`;
+  });
+  header.addEventListener("toggle", function (event) {
+    var panel = event.target.open && event.target.querySelector(".susa-dropdown");
+    if (!panel) return;
+    panel.classList.remove("susa-flipped");
+    if (panel.getBoundingClientRect().right > document.documentElement.clientWidth) {
+      panel.classList.add("susa-flipped");
+    }
+  }, true);`;

@@ -22,7 +22,7 @@ import {
 } from "@sortitionusa/accounts/accounts/profile";
 import type { Visibility } from "@sortitionusa/accounts/accounts/visibility";
 import { leadershipOf, missingForLeadership } from "@sortitionusa/accounts/db/leadership";
-import { isChapterAdminRole } from "@sortitionusa/accounts/rbac/authorize";
+import { isChapterAdminRole, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { refuseUnless } from "../lib/signedIn";
 import { personOf } from "../lib/peopleMedia";
 
@@ -67,6 +67,13 @@ const leads = await leadershipOf(env.DB, user.id);
 const missing = missingForLeadership(user).map((part) => (part === "photo" ? "image" : part));
 // Offered to whoever is told of chapter changes: a chapter's admin or a global admin.
 const isAdmin = Astro.locals.roles.some((role) => isChapterAdminRole(role.role));
+const notices = [
+  { name: "notifyJoined", on: user.notify_chapter_changes, when: "joins my chapter" },
+  { name: "notifyGivenRole", on: user.notify_chapter_roles, when: "is assigned a role in my chapter" },
+  ...(isGlobalAdmin(Astro.locals.roles)
+    ? [{ name: "notifyTeamOffers", on: user.notify_team_offers, when: "offers to take a role on a team" }]
+    : []),
+];
 ---
 
 <Base title="Your account | Sortition USA">
@@ -190,15 +197,15 @@ const isAdmin = Astro.locals.roles.some((role) => isChapterAdminRole(role.role))
         <Card>
           <Heading level={2}>Email notifications</Heading>
           <form method="POST" action={actions.account.updateNotifications} class="stack">
-            <label>
-              <input
-                type="checkbox"
-                name="notifyChapterChanges"
-                value="true"
-                checked={user.notify_chapter_changes === 1}
-              />
-              Email me when someone joins, asks to join, or is given a role in a chapter I administer
-            </label>
+            <fieldset>
+              <legend>Notify me when someone</legend>
+              {notices.map(({ name, on, when }) => (
+                <label>
+                  <input type="checkbox" name={name} value="true" checked={on === 1} />
+                  {when}
+                </label>
+              ))}
+            </fieldset>
             <Button type="submit">Save</Button>
           </form>
         </Card>
@@ -241,6 +248,18 @@ const isAdmin = Astro.locals.roles.some((role) => isChapterAdminRole(role.role))
 
   .hint {
     margin: 0;
+  }
+
+  fieldset {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
   }
 
   .photo {

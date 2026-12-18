@@ -172,7 +172,7 @@ test("logging in from a page of the website comes back to it", async ({ browser 
   await context.close();
 });
 
-test("a member logging in from a chapter they aren't in goes back to it, or past one that is closed", async ({
+test("a member logging in from a chapter they aren't in goes back to it, invitation-only or not", async ({
   browser,
 }) => {
   const context = await chapterContext(browser, "sf");
@@ -182,11 +182,9 @@ test("a member logging in from a chapter they aren't in goes back to it, or past
   await expect(page).toHaveURL(`${originFor("sf")}/`);
   await expect(page.getByRole("link", { name: "Join", exact: true })).toBeVisible();
 
-  // Signed in by now: a members-only chapter, taking no members, sends them to log in, and the
-  // accounts host on from there rather than back to it.
-  await page.goto(`${originFor("nyc")}/`);
-  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
-  // And a public one's closed page, to its home.
+  // Signed in by now: a chapter's members' page sends them to its home.
+  await page.goto(`${originFor("nyc")}/members`);
+  await expect(page).toHaveURL(`${originFor("nyc")}/`);
   await page.goto(`${originFor("sf")}/members`);
   await expect(page).toHaveURL(`${originFor("sf")}/`);
 

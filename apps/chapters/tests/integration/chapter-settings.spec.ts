@@ -6,6 +6,7 @@ import { readChapterLinks } from "@sortitionusa/accounts/chapters/links";
 import { readChapterResources } from "@sortitionusa/accounts/chapters/resources";
 import { getChapterById } from "@sortitionusa/accounts/db/chapters";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import { joinableChapter } from "@sortitionusa/accounts/accounts/join";
 import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
 import { listActiveEvents, createEvent } from "../../src/lib/db/events";
 import { expandOccurrences } from "../../src/lib/events/occurrences";
@@ -135,6 +136,26 @@ describe("chapter.google_calendar_id", () => {
   });
 });
 
+describe("chapter.luma_calendar_id", () => {
+  it("is kept beside the Google Calendar, and cleared by null", async () => {
+    const chapter = await seedChapter(
+      env.DB,
+      { slug: "cal-luma", displayName: "Luma" },
+      { googleCalendarId: "abc123@group.calendar.google.com" },
+    );
+    expect(chapter.luma_calendar_id).toBeNull();
+
+    await updateChapterDesign(env.DB, chapter.id, { lumaCalendarId: "cal-abc123" });
+    expect(await getChapterById(env.DB, chapter.id)).toMatchObject({
+      google_calendar_id: "abc123@group.calendar.google.com",
+      luma_calendar_id: "cal-abc123",
+    });
+
+    await updateChapterDesign(env.DB, chapter.id, { lumaCalendarId: null });
+    expect((await getChapterById(env.DB, chapter.id))!.luma_calendar_id).toBeNull();
+  });
+});
+
 /** Every section's form as rendered off this row, with nothing edited. */
 function asRendered(chapter: ChapterRow, overrides: Partial<DesignIntent> = {}): DesignIntent {
   return {
@@ -145,7 +166,6 @@ function asRendered(chapter: ChapterRow, overrides: Partial<DesignIntent> = {}):
     resources: readChapterResources(chapter),
     acceptingMembers: chapter.accepting_members === 1,
     requiresApproval: chapter.requires_approval === 1,
-    visibility: chapter.visibility,
     themeAccentKey: chapter.theme_accent_key,
     timezone: chapter.timezone,
     scope: chapter.scope,
@@ -201,7 +221,6 @@ describe("what a save changes decides what it needs", () => {
     expect(after.theme_accent_key).toBe("amber");
     // Everything else untouched — the fields the save never asked to write.
     expect(after.description).toBe(chapter.description);
-    expect(after.visibility).toBe(chapter.visibility);
     expect(after.timezone).toBe(chapter.timezone);
     expect(after.accepting_members).toBe(chapter.accepting_members);
   });
@@ -295,32 +314,19 @@ describe("what a chapter writes about itself", () => {
   });
 });
 
-describe("settings no form offers", () => {
-  it("are accepting members and public on a new chapter", async () => {
-    const chapter = await seedChapter(env.DB, { slug: "hidden-defaults", displayName: "Defaults" });
+describe("an invitation-only chapter", () => {
+  it("is what a chapter open to sign-up, as each starts, becomes and stops being", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "invite-only", displayName: "Invite" });
     expect(chapter.accepting_members).toBe(1);
-    expect(chapter.visibility).toBe("public");
     expect(chapter.requires_approval).toBe(0);
-  });
 
-  it("are left as they are by a save, on a chapter that set them otherwise", async () => {
-    const chapter = await seedChapter(
-      env.DB,
-      { slug: "hidden-kept", displayName: "Kept" },
-      { acceptingMembers: false, visibility: "members_only" },
-    );
-
-    const { capabilities, update } = designChanges(chapter, {
-      ...asRendered(chapter),
-      description: "Edited",
-      acceptingMembers: undefined,
-      visibility: undefined,
-    }).pending();
-    expect(capabilities).toEqual(["chapter.content.edit"]);
-
-    await updateChapterDesign(env.DB, chapter.id, update);
-    const after = (await getChapterById(env.DB, chapter.id))!;
-    expect(after.accepting_members).toBe(0);
-    expect(after.visibility).toBe("members_only");
+    for (const acceptingMembers of [false, true]) {
+      const now = (await getChapterById(env.DB, chapter.id))!;
+      const { capabilities, update } = designChanges(now, asRendered(now, { acceptingMembers })).pending();
+      expect(capabilities).toEqual(["chapter.membership.settings.edit"]);
+      await updateChapterDesign(env.DB, chapter.id, update);
+      const joinable = await joinableChapter(env.DB, chapter.slug);
+      expect(joinable?.id ?? null).toBe(acceptingMembers ? chapter.id : null);
+    }
   });
 });

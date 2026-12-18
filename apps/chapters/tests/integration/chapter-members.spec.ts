@@ -12,7 +12,7 @@ import {
 import {
   getUsersByIds,
   setUserDisplayName,
-  setUserNotifyChapterChanges,
+  setUserNotifications,
   setUserProfile,
 } from "@sortitionusa/accounts/db/users";
 import { chapterNotices, grantNews } from "@sortitionusa/accounts/accounts/chapterNotice";
@@ -357,8 +357,8 @@ describe("telling a chapter's admins of a change to its people", () => {
       change: { kind: "added", by: { ...admins[0]!, display_name: "Acting Admin" }, role: "member" },
     });
 
-    expect(to(sent)).toEqual([admins[1]!.email, global.email].sort());
-    expect(sent[0]!.text).toContain(
+    expect(to(sent)).toEqual([admins[1]!.email, global.email, member.email].sort());
+    expect(sent.find((n) => n.to === global.email)!.text).toContain(
       "Acting Admin added New Person (notice-actor-new@example.com) to notice-actor <Chapter>.",
     );
   });
@@ -372,10 +372,25 @@ describe("telling a chapter's admins of a change to its people", () => {
       change: { kind: "added", by: { ...global, display_name: "Global Gale" }, role: "editor" },
     });
 
-    expect(to(sent)).toEqual(admins.map((a) => a.email).sort());
-    expect(sent[0]!.subject).toBe("New editor of notice-global <Chapter>");
-    expect(sent[0]!.text).toContain("Global Gale added New Person");
-    expect(sent[0]!.text).toContain("to notice-global <Chapter> as an editor.");
+    expect(to(sent)).toEqual([...admins.map((a) => a.email), member.email].sort());
+    const toAdmin = sent.find((n) => n.to === admins[0]!.email)!;
+    expect(toAdmin.subject).toBe("New editor of notice-global <Chapter>");
+    expect(toAdmin.text).toContain("Global Gale added New Person");
+    expect(toAdmin.text).toContain("to notice-global <Chapter> as an editor.");
+  });
+
+  it("tells someone an admin added, without naming the admin, but not an admin who added themselves", async () => {
+    const { chapter, global, member } = await chapterWithAdmins("notice-added");
+    const by = { ...global, display_name: "Global Gale" };
+    const added = (memberId: string, role: "member" | "editor") =>
+      notices("notice-added", { chapterId: chapter.id, memberId, change: { kind: "added", by, role } });
+
+    const toMember = (await added(member.id, "editor")).find((n) => n.to === member.email)!;
+    expect(toMember.subject).toBe("You're an editor of notice-added <Chapter>");
+    expect(toMember.text).toContain("An admin added you to notice-added <Chapter> as an editor.");
+    expect(toMember.text).toContain("https://notice-added.example/members");
+    expect(toMember.text).not.toContain("Global Gale");
+    expect(to(await added(global.id, "member"))).not.toContain(global.email);
   });
 
   it("tells of a promotion", async () => {
@@ -391,7 +406,7 @@ describe("telling a chapter's admins of a change to its people", () => {
     expect(sent!.text).toContain("Acting Admin made New Person (notice-promote-new@example.com) an admin");
   });
 
-  it("leaves out the admin who approved the request", async () => {
+  it("leaves out the admin who approved the request, and tells whoever made it", async () => {
     const { chapter, admins, global, member } = await chapterWithAdmins("notice-approver");
 
     const sent = await notices("notice-approver", {
@@ -400,8 +415,13 @@ describe("telling a chapter's admins of a change to its people", () => {
       change: { kind: "approved", by: admins[1]! },
     });
 
-    expect(to(sent)).toEqual([admins[0]!.email, global.email].sort());
-    expect(sent[0]!.text).toContain("request to join notice-approver <Chapter>.");
+    expect(to(sent)).toEqual([admins[0]!.email, global.email, member.email].sort());
+    expect(sent.find((n) => n.to === global.email)!.text).toContain(
+      "request to join notice-approver <Chapter>.",
+    );
+    const toMember = sent.find((n) => n.to === member.email)!;
+    expect(toMember.subject).toBe("You're a member of notice-approver <Chapter>");
+    expect(toMember.text).toContain("Your request to join notice-approver <Chapter> was approved.");
   });
 
   it("doesn't tell someone about themselves", async () => {
@@ -416,17 +436,25 @@ describe("telling a chapter's admins of a change to its people", () => {
     expect(to(sent)).toEqual([admins[1]!.email, global.email].sort());
   });
 
-  it("doesn't write to an admin who turned these off", async () => {
+  it("writes to an admin only of what they chose to hear of", async () => {
     const { chapter, admins, global, member } = await chapterWithAdmins("notice-off");
-    await setUserNotifyChapterChanges(env.DB, admins[0]!.id, false);
-    await setUserNotifyChapterChanges(env.DB, global.id, false);
+    const [joins, roles] = admins;
+    await setUserNotifications(env.DB, joins!.id, { joined: true, givenRole: false });
+    await setUserNotifications(env.DB, roles!.id, { joined: false, givenRole: true });
+    await setUserNotifications(env.DB, global.id, { joined: false, givenRole: false });
 
-    const sent = await notices("notice-off", {
-      chapterId: chapter.id,
-      memberId: member.id,
-      change: { kind: "signed-up" },
-    });
+    const by = { ...global, display_name: "Global Gale" };
+    const told = async (change: Parameters<typeof chapterNotices>[1]["change"]) =>
+      to(await notices("notice-off", { chapterId: chapter.id, memberId: member.id, change })).filter(
+        (address) => address !== member.email,
+      );
 
-    expect(to(sent)).toEqual([admins[1]!.email]);
+    expect(await told({ kind: "signed-up" })).toEqual([joins!.email]);
+    expect(await told({ kind: "requested" })).toEqual([joins!.email]);
+    expect(await told({ kind: "approved", by })).toEqual([joins!.email]);
+    expect(await told({ kind: "added", by, role: "member" })).toEqual([joins!.email]);
+    expect(await told({ kind: "promoted", by, role: "admin" })).toEqual([roles!.email]);
+    // Someone new with a role is news of both.
+    expect(await told({ kind: "added", by, role: "editor" })).toEqual([joins!.email, roles!.email].sort());
   });
 });

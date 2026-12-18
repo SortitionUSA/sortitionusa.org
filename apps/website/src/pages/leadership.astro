@@ -5,14 +5,19 @@ import CaptainDot from "../assets/dots/captain.svg";
 import Person from "../components/Person.astro";
 import { listLeadership } from "@sortitionusa/accounts/db/leadership";
 import { accountPhotoUrl } from "../lib/peopleMedia";
+import { readLiveDatabase } from "../lib/liveDatabase";
+import { getAdvisors } from "../lib/people";
+import NewsletterSignup from "../components/NewsletterSignup.astro";
 import { paragraphsOf } from "../lib/paragraphs";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 
-// On request, so a title given or a bio saved shows at once.
+// On request, so a title given or a bio saved shows at once. The advisors come first, then the
+// members who lead; /advisors, their own page once, redirects here.
 export const prerender = false;
 
+const advisors = await getAdvisors(readLiveDatabase);
 const leaders = (await listLeadership(env.DB)).map((leader) => ({
   name: leader.name,
   roles: leader.leads,
@@ -28,15 +33,22 @@ const leaders = (await listLeadership(env.DB)).map((leader) => ({
     <Heading level={1}>Leadership</Heading>
     <p>
       Sortition USA is led by its members. While we are fortunate to have many brilliant <Link
-        href="/advisors">advisors</Link
+        href="#advisors">advisors</Link
       > who are prominent leaders in their fields, the organization is governed by a lottery-selected board, and
       teams and chapters are led by volunteering members.
     </p>
   </Band>
   <Band>
+    <Heading level={2} id="advisors">Advisory board</Heading>
+    {advisors.map((person, index) => <Person person={person} index={index} />)}
+  </Band>
+  <Band>
     <Heading level={2}>Staff, Team Leaders, Chapter Chairs, and Board Members</Heading>
     <p>The following is a partial list comprised of leaders who have opted into a public listing.</p>
     {leaders.map((person, index) => <Person person={person} index={index} />)}
+  </Band>
+  <Band>
+    <NewsletterSignup />
   </Band>
 </Base>
 

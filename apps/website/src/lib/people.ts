@@ -1,8 +1,11 @@
 import { seenBy } from "@sortitionusa/accounts/accounts/visibility";
+import { listLeadership } from "@sortitionusa/accounts/db/leadership";
+import { accountPhotoUrl } from "./peopleMedia";
 import { paragraphsOf } from "./paragraphs";
 
-// The about page's advisors, read on request, so a bio its writer stops showing everyone is gone
-// from the page at once. Its leaders are accounts (packages/accounts' db/leadership.ts).
+// The about page's people, read on request, so a title given, or a bio saved or no longer shown to
+// everyone, shows at once: its advisors, from the `people` table, and its leaders, who are accounts
+// (packages/accounts' db/leadership.ts).
 
 export interface Person {
   name: string;
@@ -41,4 +44,14 @@ const QUERY = `SELECT people.name, people.role, people.photo, people.photo_posit
 
 export async function getAdvisors(read: (sql: string) => Promise<PersonRow[]>): Promise<Person[]> {
   return (await read(QUERY)).map(personFromRow);
+}
+
+export async function getLeaders(db: D1Database): Promise<Person[]> {
+  return (await listLeadership(db)).map((leader) => ({
+    name: leader.name,
+    roles: leader.leads,
+    photo: accountPhotoUrl(leader.photo_key),
+    crop: null,
+    bio: paragraphsOf(leader.bio),
+  }));
 }

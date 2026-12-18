@@ -15,14 +15,15 @@ import type { Person } from "../lib/people";
  * gets every bio, in order, under the grid. The script moves each one into the grid as it
  * opens. What they are to Sortition USA, their roles, heads their bio.
  *
- * `idPrefix` starts each bio's id, the anchor its portrait links to, so two grids on a page
- * never share one. `ground` is the band's the grid sits on, `page` by default: a chosen tile and
- * its bio take the other.
+ * Its default slot introduces it, in the text's column above the grid, which takes the band's
+ * width; `id` is that introduction's, the section's anchor. `idPrefix` starts each bio's id, the
+ * anchor its portrait links to, so two grids on a page never share one. A chosen tile and its
+ * bio take the ground the band isn't on (Band's `--ground-other`).
  */
 interface Props {
   people: Person[];
+  id: string;
   idPrefix: string;
-  ground?: "page" | "alt";
 }
 
 // Each limb from where it joins the ring, through its curve, to its hand or foot, in the box
@@ -35,7 +36,7 @@ const LIMBS = [
   { from: [60, 97], curve: "62 108, 65 117", to: [67, 124], r: 6.5 },
 ];
 
-const { people, idPrefix, ground = "page" } = Astro.props;
+const { people, id: introId, idPrefix } = Astro.props;
 const ids = new Set<string>();
 const items = people.map((person, index) => {
   let id = `${idPrefix}-${person.name
@@ -48,7 +49,8 @@ const items = people.map((person, index) => {
 });
 ---
 
-<div class:list={["people-grid", `on-${ground}`]} data-people-grid>
+<div class="people-intro" id={introId}><slot /></div>
+<div class="people-grid" data-people-grid>
   {
     items.map(({ person, index, id }) => (
       <div class="people-tile" style={dotColor(index)}>
@@ -91,19 +93,29 @@ const items = people.map((person, index) => {
 </script>
 
 <style>
+  /* In the text's column, as the bios are, though the portraits below take the band's width. */
+  .people-intro {
+    display: flow-root;
+    max-width: var(--width-text);
+    margin-inline: auto;
+  }
+  /* On a phone, a heading fits beside its drawing only without the gap; the drawing's own blank
+     edge keeps them apart. */
+  @media (width <= 30rem) {
+    .people-intro :global(.lotty-aside) {
+      margin-inline-start: 0;
+    }
+  }
+
   /* One row of tiles to a band's width. Rows meet with no gap, so a chosen tile's ground runs
      straight into its bio's. */
   .people-grid {
-    --open-ground: var(--color-background-alt);
+    --open-ground: var(--ground-other, var(--color-background-alt));
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
     column-gap: var(--space-2);
     margin-block: var(--space-5);
     interpolate-size: allow-keywords;
-  }
-
-  .people-grid.on-alt {
-    --open-ground: var(--color-background);
   }
 
   .people-tile {
@@ -194,7 +206,7 @@ const items = people.map((person, index) => {
       padding: var(--space-3);
     }
   }
-  .people-bio-body :global(h3) + .people-roles {
+  .people-roles {
     margin-top: var(--space-1);
     font-weight: 700;
   }

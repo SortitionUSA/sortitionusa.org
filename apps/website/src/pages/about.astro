@@ -9,14 +9,12 @@ import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
+import Figure from "@sortitionusa/astro/components/Figure.astro";
 import PeopleGrid from "../components/PeopleGrid.astro";
 import { nationalSignupUrl } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
-import { getAdvisors } from "../lib/people";
-import { accountPhotoUrl } from "../lib/peopleMedia";
-import { paragraphsOf } from "../lib/paragraphs";
+import { getAdvisors, getLeaders } from "../lib/people";
 import { env } from "cloudflare:workers";
-import { listLeadership } from "@sortitionusa/accounts/db/leadership";
 
 // The history timeline. A milestone's `todo` is a note on what still needs writing, shown as a
 // placeholder.
@@ -27,14 +25,7 @@ import { dotColor } from "@sortitionusa/astro/components/portrait";
 // to everyone, shows at once.
 export const prerender = false;
 
-const [leadership, advisors] = await Promise.all([listLeadership(env.DB), getAdvisors(readLiveDatabase)]);
-const leaders = leadership.map((leader) => ({
-  name: leader.name,
-  roles: leader.leads,
-  photo: accountPhotoUrl(leader.photo_key),
-  crop: null,
-  bio: paragraphsOf(leader.bio),
-}));
+const [leaders, advisors] = await Promise.all([getLeaders(env.DB), getAdvisors(readLiveDatabase)]);
 ---
 
 <Base title="Organization | Sortition USA" bands>
@@ -49,12 +40,11 @@ const leaders = leadership.map((leader) => ({
 
   <Band width="page">
     <div class="members">
-      <img
+      <Figure
         src={membersPhoto.src}
         width={membersPhoto.width}
         height={membersPhoto.height}
         alt="Sortition USA members around barrel tables in a beer garden, raising their drinks to the camera."
-        loading="lazy"
       />
       <div>
         <Heading level={2}>Members, teams, and chapters</Heading>
@@ -86,20 +76,19 @@ const leaders = leadership.map((leader) => ({
     </div>
   </Band>
 
-  <Band ground="page" width="page">
-    <div class="people-intro" id="advisors">
+  <Band width="page">
+    <PeopleGrid people={advisors} id="advisors" idPrefix="advisor">
       <div class="lotty-aside"><MathDot /></div>
       <Heading level={2}>Advisors</Heading>
       <p>
         Sortition USA is extremely grateful for the counsel of its deep bench of wise advisors. Click for
         bios.
       </p>
-    </div>
-    <PeopleGrid people={advisors} idPrefix="advisor" />
+    </PeopleGrid>
   </Band>
 
-  <Band ground="alt" width="page">
-    <div class="people-intro" id="leadership">
+  <Band width="page">
+    <PeopleGrid people={leaders} id="leadership" idPrefix="leader">
       <div class="lotty-aside"><CaptainDot /></div>
       <Heading level={2}>Leadership</Heading>
       <p>
@@ -107,8 +96,7 @@ const leaders = leadership.map((leader) => ({
         our teams and chapters are led by volunteers. The following is a partial list comprised of leaders who
         have opted into a public listing. Click for bios.
       </p>
-    </div>
-    <PeopleGrid people={leaders} idPrefix="leader" ground="alt" />
+    </PeopleGrid>
   </Band>
 
   <Band>
@@ -146,27 +134,8 @@ const leaders = leadership.map((leader) => ({
     align-items: center;
     gap: var(--space-5);
   }
-  .members img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: var(--radius-lg);
-  }
   .members > div > :first-child {
     margin-top: 0;
-  }
-  /* In the text's column, as the bios are, though the portraits below take the band's width. */
-  .people-intro {
-    display: flow-root;
-    max-width: var(--width-text);
-    margin-inline: auto;
-  }
-  /* On a phone, a heading fits beside its drawing only without the gap; the drawing's own blank
-     edge keeps them apart. */
-  @media (width <= 30rem) {
-    .people-intro .lotty-aside {
-      margin-inline-start: 0;
-    }
   }
   @media (max-width: 40rem) {
     .members {

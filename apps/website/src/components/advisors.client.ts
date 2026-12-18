@@ -40,7 +40,12 @@ export function mountAdvisors(): void {
     const place = (index: number) => {
       const { bio } = advisors[index];
       const last = advisors[Math.min((rowOf(index) + 1) * columns, advisors.length) - 1].tile;
-      if (bio.previousElementSibling !== last) grid.insertBefore(bio, last.nextSibling);
+      if (bio.previousElementSibling !== last) {
+        grid.insertBefore(bio, last.nextSibling);
+        // A moved element has no style yet to transition from, so it would open in one jump:
+        // giving it its closed one first lets it unfold.
+        void bio.offsetHeight;
+      }
       bio.classList.toggle("joins-start", index % columns === 0);
       bio.classList.toggle("joins-end", index % columns === columns - 1);
     };

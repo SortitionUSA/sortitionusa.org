@@ -3,6 +3,8 @@ import Base from "../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import TableDots from "../assets/dots/table.svg";
+import NewsletterSignup from "../components/NewsletterSignup.astro";
+import YouTube from "../components/YouTube.astro";
 ---
 
 <Base title="Civic assemblies | Sortition USA" bands>
@@ -22,6 +24,7 @@ import TableDots from "../assets/dots/table.svg";
       propose policies. Civic assemblies all around the world have found supermajority agreement around policy
       proposals addressing highly politicized issues.
     </p>
+    <YouTube id="gISaMEg-18k" title="What is a citizens’ assembly?" class="assemblies-video" />
   </Band>
 
   <Band width="page">
@@ -31,7 +34,17 @@ import TableDots from "../assets/dots/table.svg";
        lib/assembliesMap.ts links to one. -->
     <div class="assemblies-map" data-dwp-map data-dwp-embedded aria-label="Assemblies map"></div>
   </Band>
+
+  <Band>
+    <NewsletterSignup />
+  </Band>
 </Base>
+
+<style>
+  .assemblies-video {
+    margin-top: var(--space-4);
+  }
+</style>
 
 <script>
   import { distinctMapGroups, type Rgb } from "../lib/assembliesMap";

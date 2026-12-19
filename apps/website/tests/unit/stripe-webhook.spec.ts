@@ -10,11 +10,12 @@ const { POST } = await import("../../src/pages/donate/stripe-webhook");
 const SECRET = "whsec_test";
 const event = {
   type: "invoice.paid",
+  created: 1_798_761_540,
   data: {
     object: {
       id: "in_1",
       amount_paid: 4200,
-      parent: { subscription_details: { metadata: { pledge_id: "7", source: SOURCE } } },
+      parent: { subscription_details: { metadata: { pledge: "ref-7", source: SOURCE } } },
     },
   },
 };
@@ -31,11 +32,16 @@ const webhook = (body = JSON.stringify(event), secret = SECRET) => {
 };
 const answer = (request: Request) => POST({ request } as Parameters<typeof POST>[0]) as Promise<Response>;
 
-// A stand-in for D1 that records what each statement run was bound to.
+// A stand-in for D1 that has pledge 7, and records what each statement run was bound to.
 const database = () => {
   const ran: unknown[][] = [];
   const db = {
-    prepare: () => ({ bind: (...values: unknown[]) => ({ run: async () => void ran.push(values) }) }),
+    prepare: () => ({
+      bind: (...values: unknown[]) => ({
+        first: async () => ({ id: 7 }),
+        run: async () => void ran.push(values),
+      }),
+    }),
   } as unknown as D1Database;
   return { db, ran };
 };
@@ -61,7 +67,7 @@ describe("the Stripe webhook", () => {
     const { db, ran } = database();
     Object.assign(env, { STRIPE_WEBHOOK_SECRET: SECRET, DB: db });
     expect((await answer(webhook())).status).toBe(204);
-    expect(ran).toEqual([["in_1", 4200, 7]]);
+    expect(ran).toEqual([[7, "in_1", 4200, 1_798_761_540]]);
   });
 
   it("answers, recording nothing, for a payment this site didn't start", async () => {

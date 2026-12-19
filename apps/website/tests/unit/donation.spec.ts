@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   EMPTY_PLEDGE,
@@ -10,6 +12,7 @@ import {
   pledgeFromLink,
   readPledge,
   recordStripeEvent,
+  savePledge,
   sendPledge,
   type Pledge,
 } from "../../src/lib/donation";
@@ -114,57 +117,71 @@ describe("checkoutParams", () => {
   const pledge: Pledge = { ...EMPTY_PLEDGE, frequency: "once" };
 
   it("asks for a one-time payment of the amount, marked as this site's", () => {
-    const params = checkoutParams(7, pledge, 2500, "https://sortitionusa.org");
+    const params = checkoutParams("ref-7", pledge, 2500, "https://sortitionusa.org");
     expect(params).toMatchObject({
       mode: "payment",
       submit_type: "donate",
       "line_items[0][price_data][unit_amount]": "2500",
-      "metadata[pledge_id]": "7",
+      "metadata[pledge]": "ref-7",
       "metadata[source]": SOURCE,
-      "payment_intent_data[metadata][pledge_id]": "7",
+      "payment_intent_data[metadata][pledge]": "ref-7",
       success_url: "https://sortitionusa.org/donate?thanks",
     });
     expect(params["line_items[0][price_data][recurring][interval]"]).toBeUndefined();
   });
 
   it("asks for a monthly subscription whose invoices carry the pledge", () => {
-    const params = checkoutParams(7, { ...pledge, frequency: "monthly" }, 2500, "https://x.test", "Michigan");
+    const params = checkoutParams(
+      "ref-7",
+      { ...pledge, frequency: "monthly" },
+      2500,
+      "https://x.test",
+      "Michigan",
+    );
     expect(params).toMatchObject({
       mode: "subscription",
       "line_items[0][price_data][recurring][interval]": "month",
       "line_items[0][price_data][product_data][description]": "Michigan",
-      "subscription_data[metadata][pledge_id]": "7",
+      "subscription_data[metadata][pledge]": "ref-7",
       "subscription_data[metadata][source]": SOURCE,
     });
     expect(params.submit_type).toBeUndefined();
   });
 });
 
-// A stand-in for D1 that records each statement run, alone or in a batch, and what was bound to it.
+// The pledge tables themselves, in SQLite, behind the little of D1's API that reads and writes them.
 function database() {
-  const statements: { sql: string; values: unknown[] }[] = [];
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec("CREATE TABLE chapters (id TEXT PRIMARY KEY, slug TEXT)");
+  sqlite.exec(readFileSync("../../packages/database/migrations/0048_donation_pledges.sql", "utf8"));
+  sqlite.exec(
+    `INSERT INTO donation_pledges (id, reference, fund, listing, amount_cents, frequency)
+     VALUES (7, 'ref-7', 'general', 'named', 2500, 'once')`,
+  );
   const db = {
     prepare: (sql: string) => ({
-      bind: (...values: unknown[]) => {
-        const statement = { sql, values };
-        return {
-          statement,
-          run: async () => {
-            statements.push(statement);
-            return {};
-          },
-        };
-      },
+      bind: (...values: SQLInputValue[]) => ({
+        first: async () => sqlite.prepare(sql).get(...values) ?? null,
+        run: async () => sqlite.prepare(sql).run(...values),
+      }),
     }),
-    batch: async (batched: { statement: { sql: string; values: unknown[] } }[]) => {
-      statements.push(...batched.map(({ statement }) => statement));
-      return [];
+    batch: async (batched: { run: () => Promise<unknown> }[]) => {
+      for (const statement of batched) await statement.run();
     },
   } as unknown as D1Database;
-  return { db, statements };
+  const payments = () =>
+    sqlite
+      .prepare("SELECT pledge_id, stripe_id, amount_cents, paid_at FROM donation_payments")
+      .all()
+      .map((row) => Object.values(row));
+  const pledge = () =>
+    sqlite.prepare("SELECT checkout_session_id, subscription_id, email, name FROM donation_pledges").get();
+  return { db, sqlite, payments, pledge };
 }
 
-const metadata = { pledge_id: "7", source: SOURCE };
+const created = Date.UTC(2026, 11, 31, 23, 59) / 1000;
+const PAID_AT = "2026-12-31 23:59:00";
+const metadata = { pledge: "ref-7", source: SOURCE };
 const session = {
   id: "cs_1",
   mode: "payment",
@@ -175,53 +192,81 @@ const session = {
   customer_details: { email: "ada@example.com", name: "Ada Lovelace" },
   metadata,
 };
+const completed = (object: object) => ({ type: "checkout.session.completed", created, data: { object } });
+const invoicePaid = (object: object) => ({ type: "invoice.paid", created, data: { object } });
+
+describe("savePledge", () => {
+  it("keeps what the donor chose, under the reference it returns", async () => {
+    const { db, sqlite } = database();
+    sqlite.exec("INSERT INTO chapters (id, slug) VALUES ('mi', 'michigan')");
+    const { values, cents } = readPledge(form(filled), CHAPTERS);
+    const reference = await savePledge(db, values, cents);
+    expect(sqlite.prepare("SELECT * FROM donation_pledges WHERE reference = ?").get(reference)).toMatchObject(
+      {
+        fund: "chapter",
+        chapter_id: "mi",
+        listing: values.listing,
+        display_name: "Ada",
+        tribute_name: null,
+        amount_cents: cents,
+        frequency: values.frequency,
+      },
+    );
+  });
+});
 
 describe("recordStripeEvent", () => {
-  it("records who paid a one-time gift, and its payment", async () => {
-    const { db, statements } = database();
-    await recordStripeEvent(db, { type: "checkout.session.completed", data: { object: session } });
-    expect(statements[0]!.values).toEqual(["cs_1", null, "ada@example.com", "Ada Lovelace", 7]);
-    expect(statements[1]!.values).toEqual(["pi_1", 2500, 7]);
+  afterEach(() => void vi.restoreAllMocks());
+
+  it("records who paid a one-time gift, and its payment once, when Stripe says it was paid", async () => {
+    const { db, payments, pledge } = database();
+    await recordStripeEvent(db, completed(session));
+    await recordStripeEvent(db, completed(session));
+    expect(pledge()).toMatchObject({
+      checkout_session_id: "cs_1",
+      subscription_id: null,
+      email: "ada@example.com",
+      name: "Ada Lovelace",
+    });
+    expect(payments()).toEqual([[7, "pi_1", 2500, PAID_AT]]);
   });
 
   it("records a monthly gift's subscription, leaving its payments to its invoices", async () => {
-    const { db, statements } = database();
+    const { db, payments, pledge } = database();
     const monthly = { ...session, mode: "subscription", payment_intent: null, subscription: "sub_1" };
-    await recordStripeEvent(db, { type: "checkout.session.completed", data: { object: monthly } });
-    expect(statements).toHaveLength(1);
-    expect(statements[0]!.values[1]).toBe("sub_1");
+    await recordStripeEvent(db, completed(monthly));
+    expect(pledge()).toMatchObject({ subscription_id: "sub_1" });
+    expect(payments()).toEqual([]);
   });
 
   it("records each invoice's payment, in either API version's shape", async () => {
-    const { db, statements } = database();
+    const { db, payments } = database();
     const invoice = { id: "in_1", amount_paid: 2500 };
-    await recordStripeEvent(db, {
-      type: "invoice.paid",
-      data: { object: { ...invoice, parent: { subscription_details: { metadata } } } },
-    });
-    await recordStripeEvent(db, {
-      type: "invoice.paid",
-      data: { object: { ...invoice, id: "in_2", subscription_details: { metadata } } },
-    });
-    expect(statements.map(({ values }) => values)).toEqual([
-      ["in_1", 2500, 7],
-      ["in_2", 2500, 7],
+    await recordStripeEvent(db, invoicePaid({ ...invoice, parent: { subscription_details: { metadata } } }));
+    await recordStripeEvent(db, invoicePaid({ ...invoice, id: "in_2", subscription_details: { metadata } }));
+    expect(payments()).toEqual([
+      [7, "in_1", 2500, PAID_AT],
+      [7, "in_2", 2500, PAID_AT],
     ]);
   });
 
   it("ignores payments this site didn't start, and a session not yet paid", async () => {
-    const { db, statements } = database();
-    await recordStripeEvent(db, {
-      type: "checkout.session.completed",
-      data: { object: { ...session, metadata: { pledge_id: "7" } } },
-    });
-    await recordStripeEvent(db, { type: "invoice.paid", data: { object: { id: "in_1", amount_paid: 500 } } });
-    expect(statements).toHaveLength(0);
-    await recordStripeEvent(db, {
-      type: "checkout.session.completed",
-      data: { object: { ...session, payment_status: "unpaid" } },
-    });
-    expect(statements).toHaveLength(1);
+    const { db, payments, pledge } = database();
+    await recordStripeEvent(db, completed({ ...session, metadata: { pledge: "ref-7" } }));
+    await recordStripeEvent(db, invoicePaid({ id: "in_1", amount_paid: 500 }));
+    expect(pledge()).toMatchObject({ checkout_session_id: null });
+    await recordStripeEvent(db, completed({ ...session, payment_status: "unpaid" }));
+    expect(pledge()).toMatchObject({ checkout_session_id: "cs_1" });
+    expect(payments()).toEqual([]);
+  });
+
+  it("logs, and records nowhere, a payment for a pledge the database doesn't have", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { db, payments } = database();
+    const gone = { pledge: "from-before-a-reset", source: SOURCE };
+    await recordStripeEvent(db, completed({ ...session, metadata: gone }));
+    expect(payments()).toEqual([]);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("from-before-a-reset"));
   });
 });
 
@@ -279,16 +324,13 @@ describe("sendPledge", () => {
     vi.stubGlobal("fetch", fetch);
     return fetch;
   };
-  // A stand-in for D1 that keeps each pledge as pledge 7.
+  // A stand-in for D1 that keeps what each pledge was bound to, its reference first.
   const pledges = () => {
     const kept: unknown[][] = [];
     const db = {
       prepare: () => ({
         bind: (...values: unknown[]) => ({
-          first: async () => {
-            kept.push(values);
-            return { id: 7 };
-          },
+          run: async () => void kept.push(values),
         }),
       }),
     } as unknown as D1Database;
@@ -308,7 +350,11 @@ describe("sendPledge", () => {
     });
     expect(kept).toHaveLength(1);
     const body = new URLSearchParams(String(fetch.mock.calls[1]![1]!.body));
-    expect(body.get("client_reference_id")).toBe("7");
+    expect(kept[0]![0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(body.get("client_reference_id")).toBe(kept[0]![0]);
+    expect(
+      body.get("payment_intent_data[metadata][pledge]") ?? body.get("subscription_data[metadata][pledge]"),
+    ).toBe(kept[0]![0]);
     expect(body.get("success_url")).toBe("https://sortitionusa.org/donate?thanks");
     expect(body.get("line_items[0][price_data][product_data][description]")).toBe("Michigan");
   });
@@ -320,6 +366,8 @@ describe("sendPledge", () => {
     expect(wrong).toMatchObject({
       problem: "Check the fields marked below.",
       errors: { chapter: "Choose a chapter." },
+      // Not the one sent, which the form's list lacks: a browser would show its first chapter.
+      values: { chapter: "" },
     });
     const robot = await sendPledge(post({}), chapters, db, secrets);
     expect(robot).toMatchObject({ problem: expect.stringContaining("person"), errors: {} });

@@ -400,9 +400,9 @@ receive the webhook, run the Stripe CLI's
 `whsec_…` it prints there as `STRIPE_WEBHOOK_SECRET`.
 
 Staging and previews each use a Stripe sandbox of their own, and production the
-live account. They can't share one: a payment names its pledge by number, so
-staging's webhook would record a preview's payment against its own pledge of
-that number.
+live account. Each endpoint hears of every payment in its account, so in a
+shared sandbox staging's webhook would log a preview's payments as pledges it
+doesn't have.
 
 Staging and production each need, once:
 

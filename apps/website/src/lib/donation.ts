@@ -107,7 +107,8 @@ export function readPledge(
   const amount = oneOf([...AMOUNTS.map(String), "other"], text("amount"));
   const values: Pledge = {
     fund,
-    chapter: fund === "chapter" ? text("chapter") : "",
+    // One no longer offered is dropped, so the form asks again rather than choosing another.
+    chapter: fund === "chapter" && chapters.includes(text("chapter")) ? text("chapter") : "",
     listing,
     display: listing === "named" ? text("display") : "",
     tributeType: oneOf(TRIBUTE_TYPES, text("tributeType")),
@@ -117,7 +118,7 @@ export function readPledge(
     frequency: oneOf(FREQUENCIES, text("frequency")),
   };
   const errors: Partial<Record<PledgeField, string>> = {};
-  if (fund === "chapter" && !chapters.includes(values.chapter)) errors.chapter = "Choose a chapter.";
+  if (fund === "chapter" && !values.chapter) errors.chapter = "Choose a chapter.";
   for (const field of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) {
     if (values[field].length > LIMITS[field]) errors[field] = `Keep this under ${LIMITS[field]} characters.`;
   }
@@ -137,16 +138,18 @@ export function readPledge(
   return { values, cents, errors };
 }
 
-/** Keeps a pledge, returning its id, before the donor pays. */
-export async function savePledge(db: D1Database, pledge: Pledge, cents: number): Promise<number> {
+/** Keeps a pledge, returning its reference, before the donor pays. */
+export async function savePledge(db: D1Database, pledge: Pledge, cents: number): Promise<string> {
+  const reference = crypto.randomUUID();
   const tribute = pledge.listing === "tribute";
-  const row = await db
+  await db
     .prepare(
       `INSERT INTO donation_pledges
-         (fund, chapter_id, listing, display_name, tribute_type, tribute_name, amount_cents, frequency)
-       VALUES (?, (SELECT id FROM chapters WHERE slug = ?), ?, ?, ?, ?, ?, ?) RETURNING id`,
+         (reference, fund, chapter_id, listing, display_name, tribute_type, tribute_name, amount_cents, frequency)
+       VALUES (?, ?, (SELECT id FROM chapters WHERE slug = ?), ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
+      reference,
       pledge.fund,
       pledge.fund === "chapter" ? pledge.chapter : null,
       pledge.listing,
@@ -156,8 +159,8 @@ export async function savePledge(db: D1Database, pledge: Pledge, cents: number):
       cents,
       pledge.frequency,
     )
-    .first<{ id: number }>();
-  return row!.id;
+    .run();
+  return reference;
 }
 
 // Marks what this site sends to Stripe, as the account takes other payments too (Substack's):
@@ -170,17 +173,17 @@ export const SOURCE = "sortitionusa-website";
  * to; `chapterName` is the chapter's name, shown on Stripe's page, when the gift is for one.
  */
 export function checkoutParams(
-  pledgeId: number,
+  reference: string,
   pledge: Pledge,
   cents: number,
   origin: string,
   chapterName?: string,
 ): Record<string, string> {
   const monthly = pledge.frequency === "monthly";
-  const metadata = { pledge_id: String(pledgeId), source: SOURCE };
+  const metadata = { pledge: reference, source: SOURCE };
   const params: Record<string, string> = {
     mode: monthly ? "subscription" : "payment",
-    client_reference_id: String(pledgeId),
+    client_reference_id: reference,
     success_url: `${origin}/donate?thanks`,
     cancel_url: `${origin}/donate`,
     "line_items[0][quantity]": "1",
@@ -224,12 +227,12 @@ export async function sendPledge(
   if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, request))) return again(NOT_A_PERSON);
   if (!secrets.STRIPE_SECRET_KEY) return again("Payments aren't set up here.");
   try {
-    const id = await savePledge(db, values, cents);
+    const reference = await savePledge(db, values, cents);
     const chapterName = chapters.find(({ slug }) => slug === values.chapter)?.name;
     const origin = new URL(request.url).origin;
     const session = await createCheckoutSession(
       secrets.STRIPE_SECRET_KEY,
-      checkoutParams(id, values, cents, origin, chapterName),
+      checkoutParams(reference, values, cents, origin, chapterName),
     );
     return { pay: session.url };
   } catch (error) {
@@ -240,7 +243,7 @@ export async function sendPledge(
 
 // The parts of Stripe's events this reads.
 interface Metadata {
-  pledge_id?: string;
+  pledge?: string;
   source?: string;
 }
 interface CheckoutSession {
@@ -262,24 +265,33 @@ interface Invoice {
 }
 export interface StripeEvent {
   type: string;
+  /** When it happened, in seconds, the same however late or often Stripe sends it. */
+  created: number;
   data: { object: unknown };
 }
 
-/** The pledge an event's metadata names, if this site sent it. */
-const pledgeOf = (metadata: Metadata | null | undefined): number | null => {
+/** The id of the pledge an event's metadata names, or null if this site didn't send it or has no such pledge. */
+async function pledgeOf(db: D1Database, metadata: Metadata | null | undefined): Promise<number | null> {
   if (metadata?.source !== SOURCE) return null;
-  const id = Number(metadata.pledge_id);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-};
+  const reference = metadata.pledge ?? "";
+  const row = await db
+    .prepare("SELECT id FROM donation_pledges WHERE reference = ?")
+    .bind(reference)
+    .first<{ id: number }>();
+  // Expected once a database is reset, whose monthly gifts Stripe still bills; otherwise money
+  // the site has lost track of.
+  if (!row) console.error(`Stripe paid a pledge this database doesn't have: ${reference}`);
+  return row?.id ?? null;
+}
 
-const payment = (db: D1Database, pledgeId: number, stripeId: string, cents: number) =>
+const payment = (db: D1Database, pledgeId: number, stripeId: string, cents: number, paidAt: number) =>
   db
     .prepare(
-      `INSERT INTO donation_payments (pledge_id, stripe_id, amount_cents)
-       SELECT id, ?, ? FROM donation_pledges WHERE id = ?
+      `INSERT INTO donation_payments (pledge_id, stripe_id, amount_cents, paid_at)
+       VALUES (?, ?, ?, datetime(?, 'unixepoch'))
        ON CONFLICT (stripe_id) DO NOTHING`,
     )
-    .bind(stripeId, cents, pledgeId);
+    .bind(pledgeId, stripeId, cents, paidAt);
 
 /**
  * Records what a Stripe event says of a pledge: who paid it, and each payment. Ignores events
@@ -291,7 +303,7 @@ export async function recordStripeEvent(db: D1Database, event: StripeEvent): Pro
     event.type === "checkout.session.async_payment_succeeded"
   ) {
     const session = event.data.object as CheckoutSession;
-    const pledgeId = pledgeOf(session.metadata);
+    const pledgeId = await pledgeOf(db, session.metadata);
     if (pledgeId === null) return;
     const paidBy = db
       .prepare(
@@ -311,15 +323,18 @@ export async function recordStripeEvent(db: D1Database, event: StripeEvent): Pro
     // go in one batch, which D1 runs as one transaction.
     const statements = [paidBy];
     if (session.mode === "payment" && session.payment_status === "paid" && session.payment_intent) {
-      statements.push(payment(db, pledgeId, session.payment_intent, session.amount_total ?? 0));
+      statements.push(
+        payment(db, pledgeId, session.payment_intent, session.amount_total ?? 0, event.created),
+      );
     }
     await db.batch(statements);
   } else if (event.type === "invoice.paid") {
     const invoice = event.data.object as Invoice;
-    const pledgeId = pledgeOf(
+    const pledgeId = await pledgeOf(
+      db,
       invoice.parent?.subscription_details?.metadata ?? invoice.subscription_details?.metadata,
     );
     if (pledgeId === null) return;
-    await payment(db, pledgeId, invoice.id, invoice.amount_paid).run();
+    await payment(db, pledgeId, invoice.id, invoice.amount_paid, event.created).run();
   }
 }

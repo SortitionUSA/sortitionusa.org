@@ -15,6 +15,11 @@
 -- `frequency` 'monthly' or 'once'. Every text is what the donor typed,
 -- trimmed; what reads it renders text, never markup.
 --
+-- `reference` is the pledge's name to Stripe, a random UUID rather than `id`:
+-- a reset or restored database gives out the same ids again, while Stripe goes
+-- on billing the subscriptions it already has, and their payments must never
+-- land on whichever pledge has that id now.
+--
 -- What Stripe says fills in the rest. `checkout_session_id` is the Checkout
 -- Session the donor completed; `subscription_id` a monthly gift's
 -- subscription, once it starts; `email` and `name` what the donor paid with.
@@ -22,12 +27,15 @@
 -- `donation_payments` is one row per payment Stripe confirms: a one-time
 -- gift's single payment, or each month of a monthly one. `stripe_id` is the
 -- PaymentIntent or Invoice it came from, so a repeated webhook adds nothing.
+-- `paid_at` is when Stripe says it was paid, which a retried webhook can be
+-- days behind.
 -- A pledge with no payment was never paid.
 --
 -- Nothing else reads or writes these tables, so they change no other project.
 
 CREATE TABLE donation_pledges (
   id INTEGER PRIMARY KEY,
+  reference TEXT NOT NULL UNIQUE,
   fund TEXT NOT NULL CHECK (fund IN ('general', 'chapter')),
   chapter_id TEXT REFERENCES chapters(id) ON DELETE SET NULL,
   listing TEXT NOT NULL CHECK (listing IN ('named', 'anonymous', 'tribute')),
@@ -51,7 +59,7 @@ CREATE TABLE donation_payments (
   pledge_id INTEGER NOT NULL REFERENCES donation_pledges(id) ON DELETE CASCADE,
   stripe_id TEXT NOT NULL UNIQUE,
   amount_cents INTEGER NOT NULL,
-  paid_at TEXT NOT NULL DEFAULT (datetime('now'))
+  paid_at TEXT NOT NULL
 );
 
 CREATE INDEX idx_donation_payments_pledge ON donation_payments(pledge_id);

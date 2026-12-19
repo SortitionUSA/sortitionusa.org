@@ -2,6 +2,20 @@
 // which opens the record with that id. Ids are the feed's own, which DWP keeps stable.
 export const assemblyHref = (eventId: string) => `/assemblies#dwp=1&event=${encodeURIComponent(eventId)}`;
 
+// This site's settings for DWP's map renderer, over its own defaults, which name DWP's feed.
+export const MAP_OPTIONS = {
+  title: "Assemblies map",
+  // The page has its own heading over the map, so the map leaves out its h1.
+  showTitle: false,
+  home: "/",
+  homeLabel: "Sortition USA",
+  // DWP hasn't cleared the feed's photos for reuse.
+  showPhotos: false,
+  // Dots with a thin white rim, the selected one's three times as wide.
+  markerOutlines: "white",
+  selectedOutline: 3,
+};
+
 export type Rgb = readonly [number, number, number];
 export interface MapGroups {
   local: number;

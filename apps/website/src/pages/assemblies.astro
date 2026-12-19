@@ -8,7 +8,7 @@ import TableDots from "../assets/dots/table.svg";
 <Base title="Civic assemblies | Sortition USA" bands>
   <Fragment slot="head">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.11.0/ol.css" />
-    <link rel="stylesheet" href="/assemblies/map/dwp-map.css" />
+    <link rel="stylesheet" href="/vendor/dwp-map/dwp-map.css" />
     <script is:inline src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js"></script>
   </Fragment>
 
@@ -26,7 +26,7 @@ import TableDots from "../assets/dots/table.svg";
 
   <Band width="page">
     <Heading level={2}>Map</Heading>
-    <!-- Democracy Without Politicians' map (public/assemblies/map/, README.md "The assemblies
+    <!-- Democracy Without Politicians' map (public/vendor/dwp-map/, README.md "The assemblies
        map"), mounted here. It opens the assembly a `#dwp=1&event=…` hash names, which is how
        lib/assembliesMap.ts links to one. -->
     <div class="assemblies-map" data-dwp-map data-dwp-embedded aria-label="Assemblies map"></div>
@@ -34,11 +34,11 @@ import TableDots from "../assets/dots/table.svg";
 </Base>
 
 <script>
-  import { distinctMapGroups, type Rgb } from "../lib/assembliesMap";
+  import { distinctMapGroups, MAP_OPTIONS, type Rgb } from "../lib/assembliesMap";
 
   // The renderer is served from public/ rather than bundled, so it's imported by its full
   // address, which the dev server leaves alone.
-  const EMBED = new URL("/assemblies/map/dwp-map-embed.mjs", location.origin).href;
+  const EMBED = new URL("/vendor/dwp-map/dwp-map-embed.mjs", location.origin).href;
   const { mountDwpMap } = await import(/* @vite-ignore */ EMBED);
   const root = document.querySelector<HTMLElement>("[data-dwp-map]")!;
 
@@ -77,7 +77,7 @@ import TableDots from "../assets/dots/table.svg";
     (mounting = mounting.then(async () => {
       dispose?.();
       setDotColors();
-      dispose = await mountDwpMap(root).catch((error: unknown) => {
+      dispose = await mountDwpMap(root, MAP_OPTIONS).catch((error: unknown) => {
         console.error("Could not start the assemblies map:", error);
         return null;
       });
@@ -113,8 +113,8 @@ import TableDots from "../assets/dots/table.svg";
     --dwp-map-labels: var(--graphite);
     --dwp-map-selection: var(--color-text);
   }
-  /* The map's link home, which the site's header has already. (Its title is left out in
-     dwp-map-config.mjs.) The site marks a link that opens a new tab itself, so the
+  /* The map's link home, which the site's header has already. (Its title is left out by
+     MAP_OPTIONS.) The site marks a link that opens a new tab itself, so the
      renderer's own arrow goes. */
   .assemblies-map :global(.info-tabs .map-suggest > [aria-hidden]),
   .assemblies-map :global(#map-return-link) {
@@ -146,7 +146,8 @@ import TableDots from "../assets/dots/table.svg";
 
   /* Its fields and buttons rounded as the site's buttons are, and its two menus on the
      fields' white. A menu and its on-off switch join as one control, so each keeps its
-     square inner side. Pills, chips and round markers keep their own shapes. */
+     square inner side. Pills, chips, round markers and the
+     square zoom buttons keep their own shapes. */
   .assemblies-map
     :global(
       :is(input, select, button, summary, .map-suggest):not(
@@ -158,10 +159,6 @@ import TableDots from "../assets/dots/table.svg";
       )
     ) {
     border-radius: var(--button-radius);
-  }
-  .assemblies-map :global(.ol-zoom) {
-    border-radius: var(--button-radius);
-    overflow: hidden;
   }
   /* The map's own corner for its on-map buttons (Surprise me, Reset map). */
   .assemblies-map {

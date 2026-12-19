@@ -146,7 +146,8 @@ import TableDots from "../assets/dots/table.svg";
 
   /* Its fields and buttons rounded as the site's buttons are, and its two menus on the
      fields' white. A menu and its on-off switch join as one control, so each keeps its
-     square inner side. Pills, chips and round markers keep their own shapes. */
+     square inner side. Pills, chips, round markers and the
+     square zoom buttons keep their own shapes. */
   .assemblies-map
     :global(
       :is(input, select, button, summary, .map-suggest):not(
@@ -158,10 +159,6 @@ import TableDots from "../assets/dots/table.svg";
       )
     ) {
     border-radius: var(--button-radius);
-  }
-  .assemblies-map :global(.ol-zoom) {
-    border-radius: var(--button-radius);
-    overflow: hidden;
   }
   /* The map's own corner for its on-map buttons (Surprise me, Reset map). */
   .assemblies-map {

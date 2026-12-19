@@ -219,6 +219,7 @@ export function websiteBands({
           {},
           h(
             "a",
+            // A title, where the sites' own footer has data-tooltip: neither page loads its script.
             { href: address(link.href), "aria-label": link.label, title: link.label },
             h(
               "span",

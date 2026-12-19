@@ -1,0 +1,10 @@
+---
+import Error from "../layouts/Error.astro";
+
+// Rendered on request because src/lib/accountRequest.ts rewrites to it, which a page built ahead can't take.
+export const prerender = false;
+
+Astro.response.status = 403;
+---
+
+<Error status={403} />

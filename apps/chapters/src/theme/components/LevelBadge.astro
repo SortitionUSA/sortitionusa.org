@@ -15,7 +15,7 @@ const { label } = getChapterLevel(level);
   The reference's `.level-badge`: a pill in a pale wash of the level's own
   hue, with a dot of the full-strength colour. The colours ride on a `style`
   attribute rather than a class per level — same reasoning as the per-chapter
-  accent in BaseLayout, since `style-src 'self'` refuses an inline <style>
+  accent in src/layouts, since `style-src 'self'` refuses an inline <style>
   element and a build-time hash can't cover a value that varies per row.
 
   The reference's own badge pairings are not carried over: `#5A9A8D` on

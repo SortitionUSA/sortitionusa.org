@@ -1,0 +1,38 @@
+---
+/** What an error page says, for the status it answers with, under a Lotty Dot. */
+import "../styles/lotty-dot.css";
+import CursingDot from "../dots/cursing.svg";
+import DetectiveDot from "../dots/detective.svg";
+import Heading from "./Heading.astro";
+import { ERROR_TITLES, type ErrorStatus } from "./errorMessage";
+
+interface Props {
+  status: ErrorStatus;
+}
+
+const { status } = Astro.props;
+const Dot = status === 404 ? DetectiveDot : CursingDot;
+---
+
+<div class="error-message">
+  <Dot />
+  <Heading level={1}>{ERROR_TITLES[status]}</Heading>
+</div>
+
+<style>
+  .error-message {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .error-message :global(.lotty-dot) {
+    width: 14rem;
+    max-width: 100%;
+  }
+
+  .error-message :global(h1) {
+    margin: 0;
+  }
+</style>

@@ -18,7 +18,7 @@ const body = (accentKey?: string) =>
 
 /**
  * This page is built outside Astro's pipeline, so it never passes through
- * BaseLayout — which is where a chapter's accent is normally applied. It has
+ * a layout — which is where a chapter's accent is normally applied. It has
  * to resolve the accent itself or a themed chapter shows the default blue in
  * the middle of signing in.
  */

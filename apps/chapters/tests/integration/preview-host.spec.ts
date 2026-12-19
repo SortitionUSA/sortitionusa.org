@@ -43,7 +43,7 @@ describe("a deployment with no preview prefix", () => {
 
     const { rewrittenTo } = await through("https://pr42--ph1.sortitionusa.org/");
 
-    expect(rewrittenTo).toBe("/tenant-unavailable");
+    expect(rewrittenTo).toBe("/404");
   });
 
   it("builds sibling origins without one", async () => {
@@ -89,7 +89,7 @@ describe("a branch preview", () => {
 
     const { rewrittenTo } = await through("https://ph3.sortitionusa.org/");
 
-    expect(rewrittenTo).toBe("/tenant-unavailable");
+    expect(rewrittenTo).toBe("/404");
   });
 
   it("serves nothing under another preview's prefix", async () => {
@@ -98,6 +98,6 @@ describe("a branch preview", () => {
 
     const { rewrittenTo } = await through("https://pr7--ph4.sortitionusa.org/");
 
-    expect(rewrittenTo).toBe("/tenant-unavailable");
+    expect(rewrittenTo).toBe("/404");
   });
 });

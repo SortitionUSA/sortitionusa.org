@@ -175,3 +175,9 @@ test("the actions read as absent to someone signed out", async ({ request }) => 
   const response = await request.post("/_actions/globalAdmin.reactivateChapter", { maxRedirects: 0 });
   expect(response.status()).toBe(404);
 });
+
+test("an address with no page shows the not-found page", async ({ page }) => {
+  const response = await page.goto("/no-such-page");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Not found");
+});

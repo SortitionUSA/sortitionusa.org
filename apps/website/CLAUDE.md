@@ -40,6 +40,9 @@ Most of it is built ahead. These routes are rendered on request
   chapters' accounts host and hold a session of their own here
   (`src/lib/accountRequest.ts`, which `src/middleware.ts` loads only for them).
 
+The error pages (`src/pages/404.astro`, `403.astro`, `500.astro`) share
+`src/layouts/Error.astro`.
+
 `/embed/squarespace.css` and `.js`, built ahead, draw this site's bands and
 default skin on the Squarespace pages that load them (README.md, "The
 Squarespace pages").

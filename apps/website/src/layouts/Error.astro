@@ -1,0 +1,25 @@
+---
+/**
+ * An error page: the logo above, an empty footer below, as on the accounts host's log-in page, and
+ * nothing read from the request, so it can be built ahead and shown whatever failed.
+ */
+import "../styles/site.css";
+import Page from "@sortitionusa/astro/layouts/website/Page.astro";
+import Header from "@sortitionusa/astro/layouts/website/Header.astro";
+import Footer from "@sortitionusa/astro/layouts/website/Footer.astro";
+import ErrorMessage from "@sortitionusa/astro/components/ErrorMessage.astro";
+import { ERROR_TITLES, type ErrorStatus } from "@sortitionusa/astro/components/errorMessage";
+import { defaultSkin } from "../lib/skins";
+
+interface Props {
+  status: ErrorStatus;
+}
+
+const { status } = Astro.props;
+---
+
+<Page title={`${ERROR_TITLES[status]} · Sortition USA`} skin={defaultSkin} skinGallery="/skins">
+  <Header slot="header" skin={defaultSkin} />
+  <ErrorMessage status={status} />
+  <Footer slot="footer" />
+</Page>

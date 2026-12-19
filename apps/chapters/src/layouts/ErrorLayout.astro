@@ -1,0 +1,23 @@
+---
+import AccountLayout from "./AccountLayout.astro";
+import ErrorMessage from "@sortitionusa/astro/components/ErrorMessage.astro";
+import { ERROR_TITLES, type ErrorStatus } from "@sortitionusa/astro/components/errorMessage";
+
+/**
+ * An error page, in the log-in pages' header and footer: the chapter's on its own site, and
+ * otherwise Sortition USA's. The middleware may be what failed, so `tenant` may be unset.
+ */
+interface Props {
+  status: ErrorStatus;
+}
+
+const { status } = Astro.props;
+const { tenant } = Astro.locals;
+const chapter = tenant?.kind === "chapter" ? tenant.chapter : null;
+
+Astro.response.status = status;
+---
+
+<AccountLayout title={ERROR_TITLES[status]} chapter={chapter}>
+  <ErrorMessage status={status} />
+</AccountLayout>

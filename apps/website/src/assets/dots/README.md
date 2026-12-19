@@ -4,7 +4,7 @@ The Lotty Dots drawn on the website's pages, one SVG each. A page imports one as
 (`import TogaDot from "../assets/dots/toga.svg"`), which Astro renders inline, so the page's
 styles reach inside it.
 
-Every drawing is in the same few classes, which `src/styles/site.css` colors from the skin
+Every drawing is in the same few classes, which `packages/astro`'s `src/styles/lotty-dot.css` colors from the skin
 under `.lotty-dot`: `body` (the dot, in `--lotty-color`), `ink` (eyes, hands, feet), `line`
 (arms, legs, marks), `prop` (anything held or worn, white with an ink outline), `furniture`
 (a table or chair, gray with an ink outline) and `mark` (white over ink, like the lines on a book's cover).
@@ -13,6 +13,8 @@ drawing of several sets it on each body. Opened on its own, outside the site, a 
 none of that and shows in plain black.
 
 Lotty Dots have no mouths.
+
+The two on the error pages, which the chapter sites show too, are in `packages/astro`'s `src/dots`.
 
 | File               | What it shows                                                                                                                                                                                                                                                                                                                                   | Page                                             |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |

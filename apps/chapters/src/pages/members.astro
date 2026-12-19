@@ -50,6 +50,7 @@ const may = (requirement: CapabilityRequirement) => can(locals.roles, requiremen
 if (!may("chapter.roster.view")) return Astro.redirect("/");
 const withEmails = may("chapter.emails.view");
 const withNames = may("chapter.names.view");
+const seesRoles = may("chapter.roles.view");
 const canGrant = may("chapter.roles.grant");
 const canRemove = may("chapter.roles.revoke");
 const canSetPosition = may(["chapter.roles.grant", "chapter.roles.revoke"]);
@@ -121,16 +122,18 @@ const members = listed.members.map((member) =>
 const resources = readChapterResources(chapter);
 
 const nameOf = (person: ListedPerson) => listedNameOf(person) ?? person.email ?? UNNAMED_MEMBER_LABEL;
+// A chair's role, and their place in the chapter, are changed only by whoever may assign chairs, as
+// the actions ask.
+const mayTouch = (member: (typeof members)[number]) => canAssignChairs || member.position !== "chair";
 // The rows' role controls belong to one form, saved by the one button under the table.
-const rolesEditable =
-  canSetPosition && members.some((member) => canAssignChairs || member.position !== "chair");
+const rolesEditable = seesRoles && canSetPosition && members.some(mayTouch);
 const positions = CHAPTER_POSITIONS.filter((position) => position !== "chair" || canAssignChairs);
 
 // Removing takes a confirmation: the icon only asks, by linking here with ?remove=, which opens a
 // dialog saying what goes. Only someone on the page as listed can be asked about.
-const removing = canRemove
-  ? members.find((member) => member.user_id === query.get("remove") && member.user_id !== user.id)
-  : undefined;
+const removable = (member: (typeof members)[number]) =>
+  canRemove && member.user_id !== user.id && mayTouch(member);
+const removing = members.find((member) => member.user_id === query.get("remove") && removable(member));
 // Removing the chapter's last admin is allowed — a global admin may be doing it on purpose — but
 // it leaves nobody to run the chapter or be told of its new members, so the dialog says so.
 const lastAdmin =
@@ -193,7 +196,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Role</th>
+                {seesRoles && <th>Role</th>}
                 <th>Member since</th>
                 {canRemove && <th />}
               </tr>
@@ -204,7 +207,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
                   <td>
                     <Person {...personOf(request)} {...listedPerson(request)} />
                   </td>
-                  <td>applicant</td>
+                  {seesRoles && <td>applicant</td>}
                   <td colspan={canRemove ? 2 : 1}>
                     {canDecide && (
                       <form method="POST" action={actions.roles.decideMembership} class="actions">
@@ -227,26 +230,32 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
                   <td>
                     <Person {...personOf(member)} {...listedPerson(member)} />
                   </td>
-                  <td>
-                    {canSetPosition && (canAssignChairs || member.position !== "chair") ? (
-                      <Field label={`Role of ${nameOf(member)}`} for={`position-${member.user_id}`} hideLabel>
-                        <input type="hidden" name="userId" value={member.user_id} form="roles" />
-                        <Combobox
-                          id={`position-${member.user_id}`}
-                          name="position"
-                          form="roles"
-                          value={member.position}
-                          options={positions.map((position) => ({ value: position, label: position }))}
-                        />
-                      </Field>
-                    ) : (
-                      member.position
-                    )}
-                  </td>
+                  {seesRoles && (
+                    <td>
+                      {rolesEditable && mayTouch(member) ? (
+                        <Field
+                          label={`Role of ${nameOf(member)}`}
+                          for={`position-${member.user_id}`}
+                          hideLabel
+                        >
+                          <input type="hidden" name="userId" value={member.user_id} form="roles" />
+                          <Combobox
+                            id={`position-${member.user_id}`}
+                            name="position"
+                            form="roles"
+                            value={member.position}
+                            options={positions.map((position) => ({ value: position, label: position }))}
+                          />
+                        </Field>
+                      ) : (
+                        member.position
+                      )}
+                    </td>
+                  )}
                   <td>{formatStoredDay(member.joined_at)}</td>
                   {canRemove && (
                     <td class="row-action">
-                      {member.user_id !== user.id && (
+                      {removable(member) && (
                         <IconButton
                           href={here({ remove: member.user_id })}
                           variant="link"

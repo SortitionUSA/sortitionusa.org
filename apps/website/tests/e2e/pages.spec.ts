@@ -20,8 +20,6 @@ const PAGES = [
   "/privacy-policy",
   "/contact",
   "/invite",
-  "/members/resources",
-  "/members/governance",
   "/skins",
   "/guides/mushroom-forest",
 ];
@@ -139,6 +137,8 @@ for (const path of [
   "/admin/donations",
   "/account",
   "/members/volunteer",
+  "/members/resources",
+  "/members/governance",
 ]) {
   test(`${path} sends someone signed out to sign in`, async ({ request }) => {
     const response = await request.get(path, { headers: { accept: "text/html" }, maxRedirects: 0 });

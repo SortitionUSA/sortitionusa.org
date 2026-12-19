@@ -15,8 +15,8 @@ export default tseslint.config(
       "playwright-report/**",
       "test-results/**",
       "worker-configuration.d.ts",
-      // DWP's map renderer, copied in by scripts/fetch-dwp-map.mjs.
-      "public/assemblies/map/dwp-map-{embed,host,feed,layout,runtime}.*",
+      // Other projects' code, as git subtree brings it in (README.md, "The assemblies map").
+      "public/vendor/**",
     ],
   },
   js.configs.recommended,

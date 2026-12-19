@@ -364,17 +364,38 @@ too (`src/components/ThanksIntro.astro`).
 ## The assemblies map
 
 `/assemblies` mounts Democracy Without Politicians' world map of assemblies,
-served from `public/assemblies/map/`. The renderer is DWP's, from their
-private `smash1gordon/sortition-map-code` repository, and DWP permits
-Sortition USA to use, modify and publish it, including later updates, under
-GPL-3.0 here. That covers the renderer only: not their repository's history,
-their data, or the feed's photos, which aren't cleared for reuse and stay off
-(`showPhotos` in `dwp-map-config.mjs`, the one file there that is this site's
-own). The page sets the map's colors and fonts from the skin through its
-`--dwp-map-*` variables. The data is DWP's live feed, so it updates without a
-deploy here.
+served from `public/vendor/dwp-map/`. The renderer is DWP's, from their private
+`smash1gordon/sortition-map-code` repository, and DWP permits Sortition USA to
+use, modify and publish it, including later updates, under GPL-3.0 here. That
+covers the renderer only: not their repository's history or other files, their
+data, or the feed's photos, which aren't cleared for reuse and stay off. This
+site's own settings are `MAP_OPTIONS` in `src/lib/assembliesMap.ts`, and the
+page sets the map's colors and fonts from the skin through its `--dwp-map-*`
+variables. Links to one assembly are `/assemblies#dwp=1&event=<id>`
+(`assemblyHref`, in the same file); DWP keeps published event IDs stable.
 
-To take a later renderer, bump `COMMIT` in `scripts/fetch-dwp-map.mjs`, run it
-(it reads through the gh CLI, or from a checkout given as its argument), and
-commit what changed. Links to one assembly are `/assemblies#dwp=1&event=<id>`
-(`src/lib/assembliesMap.ts`); DWP keeps published event IDs stable.
+### Updating the renderer
+
+`public/vendor/dwp-map/` is a git subtree of that repository's `release` branch,
+which holds only the files DWP lets us publish. Never vendor another of its
+branches: this repository is public, and theirs isn't. To take the latest
+release, on a branch with nothing uncommitted, run from the repository's root
+(it needs access to DWP's repository):
+
+```sh
+git subtree pull --squash --prefix=apps/website/public/vendor/dwp-map git@github.com:smash1gordon/sortition-map-code.git release
+```
+
+Then look at `/assemblies` before merging. Merge the pull request with a merge
+commit: squashing or rebasing it loses the record of which release is vendored,
+and the next pull fails or conflicts.
+
+Don't edit the vendored files. Fix the renderer in DWP's repository, whose
+`RELEASING.md` says how a change reaches `release`, and pull it from there.
+
+### When the map doesn't load
+
+The data is DWP's live feed, read from their server by the visitor's browser, so
+it updates without a deploy here and can fail without one. If the browser's
+console names CORS, a file in DWP's `dwp-feed/` directory has lost its
+`Access-Control-Allow-Origin: *` header, which only DWP can restore.

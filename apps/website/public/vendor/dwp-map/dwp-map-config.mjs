@@ -1,6 +1,6 @@
 // Change the title and CSS per host; point both hosts at DWP's same JSON feed.
 export default {
-  manifestURL: 'https://democracywithoutpoliticians.org/democracy-without-politicians/dwp-feed/manifest.json',
+  manifestURL: 'https://democracywithoutpoliticians.org/map/dwp-feed/manifest.json',
   // Optional when embedded. Omit both to retain ordinary standalone shares.
   // shareBaseURL: '/assemblies',
   // parentOrigin: 'https://your-site.example',

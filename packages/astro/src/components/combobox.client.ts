@@ -51,9 +51,18 @@ export function mountComboboxes(): void {
     // name a labelable element, so take it off rather than leave it dangling.
     // Nothing is lost: the library binds its own click handler to the label,
     // and the control is named by the aria-labelledby it set alongside.
-    const focusNode: { tagName: string; id: string } = combobox.focus_node;
+    const focusNode: {
+      tagName: string;
+      id: string;
+      setAttribute(name: string, value: string): void;
+    } = combobox.focus_node;
     if (focusNode.tagName !== "INPUT") {
       document.querySelector(`label[for="${focusNode.id}"]`)?.removeAttribute("for");
+    }
+    // Tom Select leaves these on the <select> it hides, where no one focusing the control hears them.
+    for (const name of ["aria-invalid", "aria-describedby"]) {
+      const value = select.getAttribute(name);
+      if (value !== null) focusNode.setAttribute(name, value);
     }
   }
 }

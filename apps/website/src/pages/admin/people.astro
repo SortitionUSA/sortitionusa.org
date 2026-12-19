@@ -554,10 +554,15 @@ const label = (user: PublicNames & { email: string }) => memberLabel(user, { wit
                     {tags.map((tag) => (
                       <span
                         class:list={["tag", { offered: tag.offered }]}
-                        title={tag.offered ? "Offered" : undefined}
+                        data-tooltip={tag.offered ? "Offered" : undefined}
                       >
                         {tag.text}
-                        {tag.offered && "?"}
+                        {tag.offered && (
+                          <Fragment>
+                            <span aria-hidden="true">?</span>
+                            <span class="visually-hidden"> (offered)</span>
+                          </Fragment>
+                        )}
                       </span>
                     ))}
                     {canEdit[area as Area] && (

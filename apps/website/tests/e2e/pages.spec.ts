@@ -175,3 +175,44 @@ test("the actions read as absent to someone signed out", async ({ request }) => 
   const response = await request.post("/_actions/globalAdmin.reactivateChapter", { maxRedirects: 0 });
   expect(response.status()).toBe(404);
 });
+
+// Every page's footer, so any page shows it: a tooltip is the one thing on the
+// page placed by script, and only a browser can say where it lands.
+test("an icon link's tooltip opens on hover and keyboard focus, inside the window", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  const links = page.locator("footer .social a");
+  const tooltip = page.locator(".tooltip");
+
+  for (const link of [links.first(), links.last()]) {
+    const label = await link.getAttribute("aria-label");
+    await link.scrollIntoViewIfNeeded();
+    await link.hover();
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toHaveText(label!);
+    // Placed is not the same as visible: the popover opens before Floating UI moves it.
+    await expect
+      .poll(async () => {
+        const box = (await tooltip.boundingBox())!;
+        return box.x >= 0 && box.x + box.width <= 360 && box.y >= 0;
+      })
+      .toBe(true);
+  }
+
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
+
+  // A focus after a click is the page's, as a dialog's autofocus is, not the reader's.
+  await page.mouse.click(0, 0);
+  await links.first().focus();
+  // Long enough for a tooltip that was going to open to have opened.
+  await page.waitForTimeout(500);
+  await expect(tooltip).toBeHidden();
+
+  // Tab first, so the focus that follows is keyboard focus.
+  await page.keyboard.press("Tab");
+  await links.first().focus();
+  await expect(tooltip).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toBeHidden();
+});

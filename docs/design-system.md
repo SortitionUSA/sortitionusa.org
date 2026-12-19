@@ -87,6 +87,15 @@ A link that opens in a new tab carries an arrow after its text, drawn from the
 so does a link with the `no-external-mark` class: give it to any link without
 words, such as an icon.
 
+An element that needs words on hover — an icon link, a portrait, a count — takes
+them in `data-tooltip`, never `title`: ESLint refuses `title` on any element
+written in markup but an `<iframe>`, and a script building an element sets
+`dataset.tooltip`. Every page's document shows them in one tooltip, drawn in the
+chrome's colors and placed by Floating UI to stay in the window
+(`packages/astro/src/components/tooltip.client.ts`). It is for sighted readers
+only, so the element gives assistive technology the same words another way: an
+`aria-label`, or visually hidden text.
+
 Something only one skin should look like is a new field in `skin.schema.json`
 — the way heading weight and button radius are — never a branch in a
 stylesheet.

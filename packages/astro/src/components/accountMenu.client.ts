@@ -27,7 +27,7 @@ export function fillAccountMenu(menu: HTMLElement, account: SignedInAccount): vo
   const portrait = menu.querySelector<HTMLElement>(".portrait");
   if (portrait) {
     portrait.setAttribute("style", dotColor(dotIndexOf(account.name ?? "")));
-    if (account.name) portrait.title = account.name;
+    if (account.name) portrait.dataset.tooltip = account.name;
     const initials = account.name ? initialsOf(account.name) : "";
     let picture: HTMLElement | null = null;
     if (account.photo) {

@@ -1,5 +1,7 @@
 import { escapeHtml } from "@sortitionusa/astro/html";
 import { TOKENS } from "@sortitionusa/astro/skins/tokens";
+import { defaultLogoSvg } from "@sortitionusa/astro/skins/logos";
+import { WAVE_HEIGHT, WAVE_SHAPES_SVG } from "@sortitionusa/astro/layouts/website/waves";
 
 export interface AccountSwitchPrompt {
   /**
@@ -53,7 +55,10 @@ export interface AccountSwitchPrompt {
  *
  * Rendered as a standalone document rather than through BaseLayout because
  * these are API endpoints, not Astro pages; it deliberately pulls in no
- * scripts or external assets.
+ * scripts or external assets. It still wears the account pages' frame
+ * (apps/chapters' AccountLayout): a dark band with the logo alone, inlined,
+ * and an empty one below, each meeting the page on the website's wave. The
+ * logo links nowhere, as the only ways on are the two this page offers.
  */
 export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
   // A <style> block, so TOKENS goes in directly — styleValue() is only needed
@@ -69,6 +74,9 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
     <title>Confirm sign-in</title>
     <style>
       body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
         margin: 0;
         background: ${TOKENS["--color-background"]};
         color: ${TOKENS["--color-text"]};
@@ -76,7 +84,31 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
         line-height: ${TOKENS["--line-height-body"]};
         -webkit-font-smoothing: antialiased;
       }
-      main { max-width: 420px; margin: 0 auto; padding: ${TOKENS["--space-6"]} ${TOKENS["--space-3"]}; }
+      .wave-shapes { position: absolute; width: 0; height: 0; }
+      .band {
+        background: ${TOKENS["--color-chrome"]};
+        color: ${TOKENS["--color-chrome-text"]};
+        padding-inline: max(${TOKENS["--space-3"]}, calc((100% - ${TOKENS["--width-page"]}) / 2 + ${TOKENS["--space-3"]}));
+      }
+      header.band { padding-top: ${TOKENS["--space-2"]}; }
+      header.band svg { display: block; width: auto; height: 4.5rem; }
+      footer.band { padding-block: ${TOKENS["--space-3"]} ${TOKENS["--space-5"]}; }
+      .page-body { position: relative; flex: 1 0 auto; }
+      .page-body::before,
+      .page-body::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        height: calc(${WAVE_HEIGHT} + 1px);
+        background: ${TOKENS["--color-chrome"]};
+      }
+      .page-body::before { top: -1px; clip-path: url(#wave-above); }
+      .page-body::after { bottom: -1px; clip-path: url(#wave-below); }
+      main {
+        max-width: 420px;
+        margin: 0 auto;
+        padding: calc(${WAVE_HEIGHT} + ${TOKENS["--space-5"]}) ${TOKENS["--space-3"]};
+      }
       h1 {
         color: ${TOKENS["--color-heading"]};
         font-family: ${TOKENS["--font-head"]};
@@ -106,6 +138,9 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
     </style>
   </head>
   <body>
+    ${WAVE_SHAPES_SVG}
+    <header class="band">${defaultLogoSvg("logo-horizontal-dark.svg")}</header>
+    <div class="page-body">
     <main>
       <h1>Confirm sign-in</h1>
       <div class="card">
@@ -141,6 +176,8 @@ export function accountSwitchPrompt(prompt: AccountSwitchPrompt): Response {
         ${prompt.currentEmail === null ? "Cancel" : `Stay signed in as ${escapeHtml(prompt.currentEmail)}`}
       </a>
     </main>
+    </div>
+    <footer class="band"></footer>
   </body>
 </html>
 `;

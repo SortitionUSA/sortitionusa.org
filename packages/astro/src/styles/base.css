@@ -46,22 +46,13 @@
     color: var(--color-accent);
   }
 
-  /* A link that leaves Sortition USA's own sites carries an arrow. Matched here rather than in
-     Link.astro so plain links the rich-text renderer emits get it too. Our sites are
-     sortitionusa.org, staging's sortitionusa.dev and local dev's localhost, each with its
-     subdomains. A button, or a link marked .no-external-mark (an icon-only one, say), goes
-     without: the arrow belongs after words. Inline-block keeps the link's underline off it, and
-     the empty alternative text keeps screen readers from reading it out. */
-  a[href^="http"]:not(
-      [href^="https://sortitionusa.org"],
-      [href*=".sortitionusa.org"],
-      [href^="https://sortitionusa.dev"],
-      [href*=".sortitionusa.dev"],
-      [href^="http://localhost"],
-      [href*=".localhost"],
-      .button,
-      .no-external-mark
-    )::after {
+  /* A link that opens in a new tab carries an arrow, so the reader knows before they click.
+     Keyed on the target rather than the href: Link.astro decides which links those are
+     (../links.ts), and a link in markup built as a string that sets target gets it too. A
+     button, or a link marked .no-external-mark (an icon-only one, say), goes without: the arrow
+     belongs after words. Inline-block keeps the link's underline off it, and the empty
+     alternative text keeps screen readers from reading it out. */
+  a[target="_blank"]:not(.button, .no-external-mark)::after {
     content: var(--link-external-mark) / "";
     display: inline-block;
     margin-inline-start: var(--link-external-mark-gap);
@@ -139,6 +130,28 @@
   .icon-button svg {
     width: var(--control-icon-size);
     height: var(--control-icon-size);
+  }
+
+  /* A checkbox large enough to see and hit, where browsers draw one about 13px square. */
+  input[type="checkbox"] {
+    flex: none;
+    width: var(--control-check-size);
+    height: var(--control-check-size);
+  }
+
+  /* A row of buttons; centered, or at the end of the line for a form's, as a confirmation's
+     Cancel and its action. */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .actions.centered {
+    justify-content: center;
+  }
+  .actions.end {
+    justify-content: flex-end;
   }
 
   /* Off the screen, still read by assistive technology: for a label or heading

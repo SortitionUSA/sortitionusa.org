@@ -1,12 +1,23 @@
-import type { UserRoleRow } from "../db/types";
+import type { Role, UserRoleRow } from "../db/types";
 import {
-  ADMIN_NAV_CAPABILITIES,
-  ANONYMOUS_ROLE_CAPABILITIES,
+  CHAPTER_ADMIN_CAPABILITIES,
   CHAPTER_ROLE_CAPABILITIES,
   GLOBAL_ROLE_CAPABILITIES,
   type Capability,
   type CapabilityRequirement,
 } from "./capabilities";
+
+/** The chapter roles that administer it: a chair is an admin the chapter names as one. */
+export const CHAPTER_ADMIN_ROLES = ["chair", "admin"] as const satisfies readonly Role[];
+
+export function isChapterAdminRole(role: Role): boolean {
+  return (CHAPTER_ADMIN_ROLES as readonly Role[]).includes(role);
+}
+
+/** The chapters someone holds any role in, once each. */
+export function chapterIdsOf(roles: UserRoleRow[]): string[] {
+  return [...new Set(roles.flatMap((r) => (r.chapter_id === null ? [] : [r.chapter_id])))];
+}
 
 export function isGlobalAdmin(roles: UserRoleRow[]): boolean {
   return roles.some((r) => r.chapter_id === null && r.role === "admin");
@@ -30,10 +41,6 @@ interface Scope {
 }
 
 function holds(roles: UserRoleRow[], capability: Capability, scope: Scope): boolean {
-  // The anonymous role, which every caller holds — see ANONYMOUS_ROLE_CAPABILITIES.
-  // Only for a question naming its chapter, like any chapter-scoped grant
-  // (see Scope): it answers what a reader of that chapter may see.
-  if (scope.chapterId && ANONYMOUS_ROLE_CAPABILITIES.includes(capability)) return true;
   for (const r of roles) {
     if (r.chapter_id === null) {
       const globalCaps = GLOBAL_ROLE_CAPABILITIES[r.role] ?? [];
@@ -53,14 +60,13 @@ function holds(roles: UserRoleRow[], capability: Capability, scope: Scope): bool
  *
  * "All" is the only safe reading: a request that does several things needs
  * permission for each of them, and a caller who may edit the description but
- * not the visibility must not be able to save a form that sets both. A caller
+ * not who may join must not be able to save a form that sets both. A caller
  * who genuinely may proceed on either of two grounds is two separate checks,
  * written out, so the alternative is visible at the call site.
  *
- * A requirement is spread across roles, not matched by one: the capabilities
- * come from every grant the user holds on the chapter, so someone who is an
- * editor and a coordinator here satisfies a requirement neither role covers
- * alone.
+ * A requirement is met by the user's grants together, not by one of them:
+ * the capabilities are those of every grant that applies to the chapter, its
+ * own and any global one.
  *
  * Nobody is exempt, including the global admin: their grant carries every
  * chapter capability (see GLOBAL_ROLE_CAPABILITIES) and is scoped to no
@@ -112,15 +118,12 @@ export function requireCapability(
 }
 
 /**
- * The admin sections of a chapter this caller may open.
+ * Whether the caller has an admin page on this chapter.
  *
- * The one definition of "has an admin area here", so the sidebar, the /admin
- * index and the link in the public header can't disagree about who gets one —
- * a header offering a page that answers 403 is worse than no header.
+ * The one definition of it, so the page and the link in the chapter's header
+ * can't disagree about who gets one — a header offering a page that answers
+ * 403 is worse than no header.
  */
-export function accessibleAdminNav(
-  roles: UserRoleRow[],
-  chapterId: string,
-): (typeof ADMIN_NAV_CAPABILITIES)[number][] {
-  return ADMIN_NAV_CAPABILITIES.filter((item) => can(roles, item.capability, { chapterId }));
+export function hasChapterAdmin(roles: UserRoleRow[], chapterId: string): boolean {
+  return CHAPTER_ADMIN_CAPABILITIES.some((capability) => can(roles, capability, { chapterId }));
 }

@@ -1,8 +1,6 @@
 import { env } from "cloudflare:workers";
 import { WEBSITE_DESTINATION } from "@sortitionusa/accounts/auth/sso";
-import { displayNameOf, type PublicNames } from "@sortitionusa/accounts/accounts/profile";
 import { ACCOUNTS_SUBDOMAIN } from "./chapters";
-import { accountPhotoUrl } from "./peopleMedia";
 
 // What the account pages (/admin, /join) need to know about where things are, read on request
 // from the Worker's vars rather than baked in at build time (./chapters.ts), since only pages
@@ -16,6 +14,14 @@ export function chapterOrigin(slug: string): string {
 /** The accounts host (apps/chapters' global tenant), where everyone signs in. */
 export function accountsOrigin(): string {
   return chapterOrigin(ACCOUNTS_SUBDOMAIN);
+}
+
+/**
+ * Someone's account page, as an email links to it: the accounts host's address, which sends them
+ * to this site's /account, since this site has no var naming its own origin.
+ */
+export function accountUrl(): string {
+  return `${accountsOrigin()}/account`;
 }
 
 /**
@@ -40,9 +46,4 @@ export function siblingCspSource(): string {
   const chapter = new URL(chapterOrigin("x"));
   const parent = chapter.host.slice(chapter.host.indexOf(".") + 1);
   return `${chapter.protocol}//*.${parent}`;
-}
-
-/** What <Person> draws for an account: its public name and photo, as this site serves it. */
-export function personOf(user: PublicNames & { photo_key: string | null }) {
-  return { name: displayNameOf(user), photo: accountPhotoUrl(user.photo_key) };
 }

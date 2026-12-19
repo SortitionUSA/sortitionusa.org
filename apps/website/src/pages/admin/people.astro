@@ -1,0 +1,805 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import Admin from "../../layouts/Admin.astro";
+import { refuseUnless } from "../../lib/signedIn";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Combobox from "@sortitionusa/astro/components/Combobox.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import Grid from "@sortitionusa/astro/components/Grid.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import Table from "@sortitionusa/astro/components/Table.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import { can } from "@sortitionusa/accounts/rbac/authorize";
+import {
+  CHAPTER_POSITIONS,
+  countPeople,
+  listNationalMembers,
+  listRolesOf,
+  MEMBER_PAGE_SIZE,
+  MEMBER_ROLE_FILTERS,
+  type MemberRoleFilter,
+} from "@sortitionusa/accounts/db/roles";
+import { listChapters } from "@sortitionusa/accounts/db/chapters";
+import { listTeamPeople, listTeamRoles, listTeams, teamRoleTag } from "@sortitionusa/accounts/db/teams";
+import { listTitles, listTitlesOf } from "@sortitionusa/accounts/db/titles";
+import { listStandingRevocations } from "@sortitionusa/accounts/db/revocations";
+import { planRevocation } from "@sortitionusa/accounts/accounts/revoke";
+import {
+  displayNameOf,
+  listedNameOf,
+  listedPerson,
+  memberLabel,
+  UNNAMED_MEMBER_LABEL,
+  type PublicNames,
+} from "@sortitionusa/accounts/accounts/profile";
+import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
+import { counted } from "@sortitionusa/accounts/words";
+import { rowsPhrase } from "@sortitionusa/accounts/csv";
+import Person from "@sortitionusa/astro/components/Person.astro";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
+import RemovePersonIcon from "@sortitionusa/astro/icons/remove-person.svg";
+import AddIcon from "../../assets/icons/add.svg";
+import EditIcon from "../../assets/icons/edit.svg";
+import { personOf } from "../../lib/peopleMedia";
+
+export const prerender = false;
+
+const { locals } = Astro;
+const refused = refuseUnless(Astro, (roles) => can(roles, "global.members.view"));
+if (refused) return refused;
+
+// global.members.view opens the page; the addresses, the first and last names, the revoke control and
+// the unblock control are each their own capability, checked here so that a
+// reader holding some and not others sees the part they may see. Each write is still authorized by its action —
+// this is only what to show.
+const withEmails = can(locals.roles, "global.members.emails.view");
+const withNames = can(locals.roles, "global.members.names.view");
+const canRevoke = can(locals.roles, "global.members.revoke");
+const canUnblock = can(locals.roles, "global.members.unblock");
+const canImport = can(locals.roles, "global.members.import");
+// Each column of roles has its own pencil, shown to whoever may save what its dialog sets.
+const canEdit = {
+  chapters: can(locals.roles, [
+    "global.chapters.roles.grant",
+    "global.chapters.roles.revoke",
+    "chapter.cochairs.assign",
+  ]),
+  teams: can(locals.roles, "global.teams.roles.assign"),
+  roles: can(locals.roles, ["global.admins.grant", "global.admins.revoke", "global.titles.assign"]),
+};
+type Area = keyof typeof canEdit;
+
+const query = Astro.url.searchParams;
+const search = (query.get("q") ?? "").trim();
+// A role that isn't one of the list's is no filter, rather than a filter matching nobody.
+const role = MEMBER_ROLE_FILTERS.find((filter) => filter === query.get("role")) ?? null;
+const chapterId = query.get("chapter") || null;
+const teamId = query.get("team") || null;
+const narrowing = Boolean(search || role || chapterId || teamId);
+
+const ROLE_LABELS: Record<MemberRoleFilter, string> = {
+  "global-admin": "Global admin",
+  chair: "Chapter chair",
+  admin: "Chapter admin",
+  editor: "Chapter editor",
+  member: "Chapter member",
+};
+
+/** The search and filters, as a query every link and form on the page keeps. */
+const kept = new URLSearchParams(
+  Object.entries({ q: search, role, chapter: chapterId, team: teamId }).filter(
+    (entry): entry is [string, string] => Boolean(entry[1]),
+  ),
+);
+/** This page, keeping the search and filters, with `extra` in its query. */
+function here(extra: Record<string, string> = {}): string {
+  const params = new URLSearchParams([...kept, ...Object.entries(extra)]);
+  return params.size ? `/admin/people?${params}` : "/admin/people";
+}
+/** An action's address, posting back to this page with its search and filters kept. */
+function withKept(action: string): string {
+  return kept.size ? `${action}&${kept}` : action;
+}
+
+const result = Astro.getActionResult(actions.globalAdmin.revokeMembership);
+if (result && !result.error) return Astro.redirect(here({ revoked: "1" }));
+const unblockResult = Astro.getActionResult(actions.globalAdmin.unblockAddress);
+if (unblockResult && !unblockResult.error) return Astro.redirect(here({ unblocked: "1" }));
+const actionError = result?.error ?? unblockResult?.error;
+
+// Importing contacts is two posts: the upload answers with a preview, rendered here from the
+// action's result, whose confirmation sends the contacts back to be written. What was written
+// comes back by a redirect saying how much, so reloading doesn't post it twice.
+const previewed = Astro.getActionResult(actions.globalAdmin.previewContacts);
+const importResult = Astro.getActionResult(actions.globalAdmin.importContacts);
+if (importResult?.data) {
+  const { membersMade, accountsMade, datesMoved, blocked } = importResult.data;
+  return Astro.redirect(
+    here({
+      imported: String(membersMade),
+      accounts: String(accountsMade),
+      dated: String(datesMoved),
+      skipped: String(blocked),
+    }),
+  );
+}
+const importError = previewed?.error ?? importResult?.error;
+const [membersImported, accountsImported, datesMoved, contactsSkipped] = [
+  "imported",
+  "accounts",
+  "dated",
+  "skipped",
+].map((key) => Math.max(0, Number(Astro.url.searchParams.get(key)) || 0)) as [number, number, number, number];
+const imported = Astro.url.searchParams.has("imported")
+  ? [
+      `Contacts imported: ${counted(membersImported, "new member", "new members")}, ${counted(accountsImported, "of them a new account", "of them new accounts")}.`,
+      datesMoved > 0 && `${counted(datesMoved, "member's", "members'")} joining date moved earlier.`,
+      contactsSkipped > 0 &&
+        `${counted(contactsSkipped, "contact", "contacts")} skipped, their address blocked.`,
+    ]
+      .filter(Boolean)
+      .join(" ")
+  : null;
+const preview = previewed?.data;
+const revoked = Astro.url.searchParams.get("revoked") === "1";
+const unblocked = Astro.url.searchParams.get("unblocked") === "1";
+
+// Editing someone's roles is a dialog a row's pencil opens, by linking here with ?edit= and
+// ?area=, so only the one being edited is rendered. Its form posts back here with both, so a
+// refusal opens it again beside its reason.
+const editResults = {
+  chapters: Astro.getActionResult(actions.globalAdmin.setMemberChapters),
+  teams: Astro.getActionResult(actions.globalAdmin.setMemberTeams),
+  roles: Astro.getActionResult(actions.globalAdmin.setMemberRoles),
+};
+if (Object.values(editResults).some((r) => r && !r.error)) return Astro.redirect(here({ saved: "1" }));
+const saved = Astro.url.searchParams.get("saved") === "1";
+const editArea = (["chapters", "teams", "roles"] as const).find(
+  (area) => area === Astro.url.searchParams.get("area") && canEdit[area],
+);
+const editId = editArea ? Astro.url.searchParams.get("edit") : null;
+const editError = editArea ? editResults[editArea]?.error : undefined;
+
+// Revoking takes a confirmation, because it takes everything and blocks the
+// address: the icon in a row only asks, by linking here with ?revoke=, which
+// opens a dialog naming what goes — every account the block covers (the
+// same inbox under any +tag), every chapter role each loses, and any chapter
+// left without an admin.
+const revokeId = canRevoke ? Astro.url.searchParams.get("revoke") : null;
+const [listed, plan, blocks, counts, chapters, teams, teamRoles, titles] = await Promise.all([
+  listNationalMembers(env.DB, { search, withEmails, withNames, role, chapterId, teamId }),
+  revokeId ? planRevocation(env.DB, revokeId) : null,
+  listStandingRevocations(env.DB, { withEmails }),
+  countPeople(env.DB),
+  listChapters(env.DB),
+  listTeams(env.DB),
+  listTeamRoles(env.DB),
+  editArea === "roles" ? listTitles(env.DB) : [],
+]);
+const listedIds = listed.members.map((member) => member.user_id);
+const [held, onTeams, heldTitles] = await Promise.all([
+  listRolesOf(env.DB, listedIds),
+  listTeamPeople(env.DB, { viewer: "admin", userIds: listedIds }),
+  listTitlesOf(env.DB, listedIds),
+]);
+const roleById = new Map(teamRoles.map((teamRole) => [teamRole.id, teamRole]));
+
+interface Tag {
+  text: string;
+  /** An offer to take a team role, not yet assigned. */
+  offered?: boolean;
+}
+/** Each member's roles, as short tags: `nyc:chair`, `tech:lead`, `admin`; a title is its name. */
+function tagsOf(userId: string): Record<Area, Tag[]> {
+  return {
+    chapters: held.positions
+      .filter((position) => position.user_id === userId)
+      .map((position) => ({ text: `${position.chapter_slug}:${position.position}` })),
+    teams: [
+      ...onTeams.holdings
+        .filter((holding) => holding.user_id === userId && roleById.has(holding.role_id))
+        .map((holding) => ({
+          text: teamRoleTag(holding.team_id, roleById.get(holding.role_id)!.name),
+          offered: !holding.assigned_at,
+        })),
+      ...onTeams.volunteers
+        .filter((volunteer) => volunteer.user_id === userId)
+        .map((volunteer) => ({ text: teamRoleTag(volunteer.team_id, "volunteer") })),
+    ],
+    roles: [
+      ...(held.globalAdmins.has(userId) ? [{ text: "admin" }] : []),
+      ...heldTitles.filter((title) => title.user_id === userId).map((title) => ({ text: title.name })),
+    ],
+  };
+}
+const AREA_LABELS: Record<Area, string> = { chapters: "chapters", teams: "teams", roles: "roles" };
+
+const editing = editId ? listed.members.find((member) => member.user_id === editId) : undefined;
+const editingName = editing ? (listedNameOf(editing) ?? editing.email ?? UNNAMED_MEMBER_LABEL) : "";
+const editingPositions = editing ? held.positions.filter((p) => p.user_id === editing.user_id) : [];
+const editingHoldings = new Map(
+  editing
+    ? onTeams.holdings.filter((h) => h.user_id === editing.user_id).map((h) => [h.role_id, h.assigned_at])
+    : [],
+);
+// Each team they're on, and whether by volunteering or only as a chapter's chair.
+const editingTeams = new Map(
+  editing
+    ? onTeams.volunteers.filter((v) => v.user_id === editing.user_id).map((v) => [v.team_id, v.volunteered])
+    : [],
+);
+const editingTitles = new Set(
+  editing ? heldTitles.filter((title) => title.user_id === editing.user_id).map((title) => title.id) : [],
+);
+const editAction = (action: string) =>
+  `${action}&${new URLSearchParams([...kept, ["edit", editId ?? ""], ["area", editArea ?? ""]])}`;
+const filters = [
+  {
+    name: "role",
+    label: "Role",
+    value: role,
+    options: [
+      { value: "", label: "Any role" },
+      ...MEMBER_ROLE_FILTERS.map((value) => ({ value, label: ROLE_LABELS[value] })),
+    ],
+  },
+  {
+    name: "chapter",
+    label: "Chapter",
+    value: chapterId,
+    options: [
+      { value: "", label: "Any chapter" },
+      ...chapters.map((chapter) => ({ value: chapter.id, label: chapter.display_name })),
+    ],
+  },
+  {
+    name: "team",
+    label: "Team",
+    value: teamId,
+    options: [
+      { value: "", label: "Any team" },
+      ...teams.map((team) => ({ value: team.id, label: team.name })),
+    ],
+  },
+];
+const tallies = [
+  { label: "Members", count: counts.members },
+  { label: "In a chapter", count: counts.inChapters },
+  { label: "Volunteers", count: counts.volunteers },
+  { label: "Global admins", count: counts.globalAdmins },
+  { label: "Blocked", count: counts.blocked },
+];
+const label = (user: PublicNames & { email: string }) => memberLabel(user, { withEmail: withEmails });
+---
+
+<Admin title="People" full>
+  <Heading level={1}>People</Heading>
+
+  <Grid min="10rem" as="ul" class="tallies">
+    {
+      tallies.map(({ label, count }) => (
+        <li>
+          <Card>
+            <span class="tally">{count.toLocaleString("en-US")}</span>
+            {label}
+          </Card>
+        </li>
+      ))
+    }
+  </Grid>
+
+  {actionError && <FormError>{actionError.message}</FormError>}
+  {revoked && <p role="status">Membership revoked, and the address blocked.</p>}
+  {unblocked && <p role="status">Address unblocked.</p>}
+  {imported && <p role="status">{imported}</p>}
+
+  {
+    plan && (
+      <Dialog
+        id="revoke"
+        title={
+          withEmails || displayNameOf(plan.target)
+            ? `Revoke ${label(plan.target)}'s membership?`
+            : "Revoke this member's membership?"
+        }
+        open
+        closeHref={here()}
+      >
+        <p>
+          They'll no longer be a member of Sortition USA, any request they have waiting on a chapter will be
+          denied, and their address will be blocked: it can't sign up, log in or be given a role again until
+          it's unblocked.
+        </p>
+        {plan.accounts.length > 1 && (
+          <p>The block covers the same inbox under any +tag, so this revokes each of these accounts:</p>
+        )}
+        <ul class="revoked-accounts">
+          {plan.accounts.map(({ user, grants }) => (
+            <li>
+              <Person {...personOf(user)} label={label(user)} />
+              {grants.length === 0 ? (
+                " — no chapter roles"
+              ) : (
+                <ul>
+                  {grants.map((grant) => (
+                    <li>
+                      loses {grant.role} in {grant.chapter_name}
+                      {grant.sole_admin === 1 && (
+                        <>
+                          {" — "}
+                          <span class="no-admin">no other admin is set</span>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+        {plan.refusal ? (
+          <>
+            <FormError>{plan.refusal}</FormError>
+            <div class="actions end">
+              <Button variant="secondary" commandfor="revoke" command="close">
+                Close
+              </Button>
+            </div>
+          </>
+        ) : (
+          <form method="POST" action={withKept(actions.globalAdmin.revokeMembership)}>
+            <input type="hidden" name="userId" value={plan.target.id} />
+            <div class="actions end">
+              <Button variant="secondary" commandfor="revoke" command="close">
+                Cancel
+              </Button>
+              <Button type="submit">Revoke membership</Button>
+            </div>
+          </form>
+        )}
+      </Dialog>
+    )
+  }
+
+  {saved && <p role="status">Saved.</p>}
+
+  {
+    editing && editArea === "chapters" && (
+      <Dialog id="edit-roles" title={`${editingName}'s chapters`} open closeHref={here()}>
+        {editError && <FormError>{editError.message}</FormError>}
+        <form method="POST" action={editAction(actions.globalAdmin.setMemberChapters)} class="site-form">
+          <input type="hidden" name="userId" value={editing.user_id} />
+          {editingPositions.map((position, i) => (
+            <Field label={position.chapter_name} for={`position-${i}`}>
+              <input type="hidden" name="chapterId" value={position.chapter_id} />
+              <Combobox
+                id={`position-${i}`}
+                name="position"
+                value={position.position}
+                options={[
+                  ...CHAPTER_POSITIONS.map((value) => ({ value, label: value })),
+                  { value: "none", label: "Remove from chapter" },
+                ]}
+              />
+            </Field>
+          ))}
+          <FieldRow>
+            <Field label="Add to a chapter" for="addChapterId">
+              <Combobox
+                id="addChapterId"
+                name="addChapterId"
+                options={[
+                  { value: "", label: "None" },
+                  ...chapters
+                    .filter((chapter) => !editingPositions.some((p) => p.chapter_id === chapter.id))
+                    .map((chapter) => ({ value: chapter.id, label: chapter.display_name })),
+                ]}
+              />
+            </Field>
+            <Field label="As" for="addPosition">
+              <Combobox
+                id="addPosition"
+                name="addPosition"
+                value="member"
+                options={CHAPTER_POSITIONS.map((value) => ({ value, label: value }))}
+              />
+            </Field>
+          </FieldRow>
+          <div class="actions end">
+            <Button variant="secondary" commandfor="edit-roles" command="close">
+              Cancel
+            </Button>
+            <Button type="submit">Save</Button>
+          </div>
+        </form>
+      </Dialog>
+    )
+  }
+
+  {
+    editing && editArea === "teams" && (
+      <Dialog id="edit-roles" title={`${editingName}'s teams`} open closeHref={here()}>
+        {editError && <FormError>{editError.message}</FormError>}
+        <form method="POST" action={editAction(actions.globalAdmin.setMemberTeams)} class="site-form">
+          <input type="hidden" name="userId" value={editing.user_id} />
+          <ul class="team-choices">
+            {teams.map((team) => (
+              <li>
+                <strong>{team.name}</strong>
+                <span class="choices">
+                  <label>
+                    <input
+                      type="checkbox"
+                      name="volunteer"
+                      value={team.id}
+                      checked={editingTeams.get(team.id) === 1}
+                    />
+                    Volunteer
+                    {editingTeams.get(team.id) === 0 && <span class="offered"> (as chair)</span>}
+                  </label>
+                  {teamRoles
+                    .filter((teamRole) => teamRole.team_id === team.id)
+                    .map((teamRole) => (
+                      <label>
+                        <input
+                          type="checkbox"
+                          name="role"
+                          value={teamRole.id}
+                          checked={Boolean(editingHoldings.get(teamRole.id))}
+                        />
+                        {teamRole.name}
+                        {editingHoldings.has(teamRole.id) && !editingHoldings.get(teamRole.id) && (
+                          <span class="offered"> (offered)</span>
+                        )}
+                      </label>
+                    ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div class="actions end">
+            <Button variant="secondary" commandfor="edit-roles" command="close">
+              Cancel
+            </Button>
+            <Button type="submit">Save</Button>
+          </div>
+        </form>
+      </Dialog>
+    )
+  }
+
+  {
+    editing && editArea === "roles" && (
+      <Dialog id="edit-roles" title={`${editingName}'s roles`} open closeHref={here()}>
+        {editError && <FormError>{editError.message}</FormError>}
+        <form method="POST" action={editAction(actions.globalAdmin.setMemberRoles)} class="site-form">
+          <input type="hidden" name="userId" value={editing.user_id} />
+          <label>
+            <input
+              type="checkbox"
+              name="admin"
+              value="true"
+              checked={held.globalAdmins.has(editing.user_id)}
+            />
+            Global admin: manages Sortition USA's chapters, teams, roles and members
+          </label>
+          <fieldset class="titles">
+            <legend>Titles</legend>
+            {titles.map((title) => (
+              <label>
+                <input type="checkbox" name="title" value={title.id} checked={editingTitles.has(title.id)} />
+                {title.name}
+              </label>
+            ))}
+          </fieldset>
+          <div class="actions end">
+            <Button variant="secondary" commandfor="edit-roles" command="close">
+              Cancel
+            </Button>
+            <Button type="submit">Save</Button>
+          </div>
+        </form>
+      </Dialog>
+    )
+  }
+
+  <form method="GET" class="filters">
+    <FieldRow>
+      <Field label={withEmails ? "Search by name or email" : "Search by name"} for="q">
+        <TextInput id="q" name="q" type="search" value={search} />
+      </Field>
+    </FieldRow>
+    <FieldRow>
+      {
+        filters.map(({ name, label, value, options }) => (
+          <Field label={label} for={name}>
+            <Combobox id={name} name={name} value={value ?? ""} options={options} />
+          </Field>
+        ))
+      }
+      <Button type="submit">Filter</Button>
+    </FieldRow>
+  </form>
+
+  {
+    listed.members.length === 0 ? (
+      <p>{narrowing ? "No members match that search." : "No members yet."}</p>
+    ) : (
+      <Table align="middle">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Chapters</th>
+            <th>Teams</th>
+            <th>Roles</th>
+            <th>Member since</th>
+            {canRevoke && <th />}
+          </tr>
+        </thead>
+        <tbody>
+          {listed.members.map((member) => (
+            <tr>
+              <td>
+                <Person {...personOf(member)} {...listedPerson(member)} />
+              </td>
+              {Object.entries(tagsOf(member.user_id)).map(([area, tags]) => (
+                <td>
+                  <span class="tags">
+                    {tags.map((tag) => (
+                      <span
+                        class:list={["tag", { offered: tag.offered }]}
+                        title={tag.offered ? "Offered" : undefined}
+                      >
+                        {tag.text}
+                        {tag.offered && "?"}
+                      </span>
+                    ))}
+                    {canEdit[area as Area] && (
+                      <IconButton
+                        href={here({ edit: member.user_id, area })}
+                        variant="link"
+                        class="edit-tags"
+                        label={`${tags.length ? "Edit" : "Add"} ${AREA_LABELS[area as Area]} for ${member.email ?? listedNameOf(member) ?? UNNAMED_MEMBER_LABEL}`}
+                      >
+                        {tags.length ? <EditIcon /> : <AddIcon />}
+                      </IconButton>
+                    )}
+                  </span>
+                </td>
+              ))}
+              <td>{formatStoredDay(member.joined_at)}</td>
+              {canRevoke && (
+                <td class="row-action">
+                  {/* Only asks: the confirmation above says what goes before anything does. */}
+                  <IconButton
+                    href={here({ revoke: member.user_id })}
+                    variant="link"
+                    label={`Revoke membership for ${member.email ?? listedNameOf(member) ?? UNNAMED_MEMBER_LABEL}`}
+                  >
+                    <RemovePersonIcon />
+                  </IconButton>
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    )
+  }
+
+  {
+    listed.more && (
+      <p>
+        Showing the {MEMBER_PAGE_SIZE} most recent{narrowing ? " matches" : ""}. Search or filter to narrow
+        the list.
+      </p>
+    )
+  }
+  {
+    narrowing && (
+      <p>
+        <Link href="/admin/people">Show everyone</Link>
+      </p>
+    )
+  }
+
+  {
+    canImport && (
+      <section style="margin-top: var(--space-5);" aria-labelledby="import-contacts">
+        <Heading level={2} id="import-contacts">
+          Import contacts
+        </Heading>
+        {importError && <FormError>{importError.message}</FormError>}
+        {preview ? (
+          <>
+            <div role="status">
+              <p>Importing this file will:</p>
+              <ul>
+                <li>
+                  make {counted(preview.plan.newAccounts, "new account", "new accounts")}, each a member
+                </li>
+                <li>
+                  make {counted(preview.plan.newMembers, "existing account", "existing accounts")} a member
+                </li>
+                <li>
+                  give {counted(preview.plan.alreadyMembers, "member", "members")} only the names and earlier
+                  joining date they lack
+                </li>
+                {preview.plan.blockedLines.length > 0 && (
+                  <li>
+                    skip {counted(preview.plan.blockedLines.length, "contact", "contacts")} whose address is
+                    blocked: {rowsPhrase(preview.plan.blockedLines)}
+                  </li>
+                )}
+              </ul>
+              {preview.warnings.length > 0 && (
+                <ul>
+                  {preview.warnings.map((warning) => (
+                    <li>{warning}</li>
+                  ))}
+                </ul>
+              )}
+              <p>Nobody is emailed. Each new account signs in by the address it was imported with.</p>
+            </div>
+            <form method="POST" action={withKept(actions.globalAdmin.importContacts)} class="admin-form">
+              <input type="hidden" name="contacts" value={preview.contacts} />
+              <div class="actions end">
+                <Button href={here()} variant="secondary">
+                  Cancel
+                </Button>
+                <Button type="submit">Import</Button>
+              </div>
+            </form>
+          </>
+        ) : (
+          <form
+            method="POST"
+            action={withKept(actions.globalAdmin.previewContacts)}
+            enctype="multipart/form-data"
+            class="admin-form"
+          >
+            <Field label="Squarespace contacts export" for="contacts-file">
+              <input id="contacts-file" name="file" type="file" accept=".csv,text/csv" required />
+              <Fragment slot="hint">
+                Every contact with an email address becomes a member. You'll see what the file will do before
+                anything changes.
+              </Fragment>
+            </Field>
+            <p>
+              <Button type="submit">Preview</Button>
+            </p>
+          </form>
+        )}
+      </section>
+    )
+  }
+
+  <section style="margin-top: var(--space-5);">
+    <Heading level={2}>Blocked addresses</Heading>
+    {
+      blocks.length === 0 ? (
+        <p>No addresses are blocked.</p>
+      ) : (
+        <Table align="middle">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Revoked</th>
+              <th>By</th>
+              {canUnblock && <th />}
+            </tr>
+          </thead>
+          <tbody>
+            {blocks.map((block) => (
+              <tr>
+                <td>
+                  <Person
+                    {...personOf(block)}
+                    label={displayNameOf(block) ?? UNNAMED_MEMBER_LABEL}
+                    unnamed={!displayNameOf(block)}
+                    detail={block.email}
+                  />
+                </td>
+                <td>{formatStoredDay(block.revoked_at)}</td>
+                <td>
+                  {displayNameOf({
+                    display_name: block.revoked_by_name,
+                    person_name: block.revoked_by_person,
+                  }) ?? <em>{UNNAMED_MEMBER_LABEL}</em>}
+                </td>
+                {canUnblock && (
+                  <td class="row-action">
+                    <form method="POST" action={withKept(actions.globalAdmin.unblockAddress)}>
+                      <input type="hidden" name="revocationId" value={block.id} />
+                      <Button type="submit" variant="secondary">
+                        Unblock
+                      </Button>
+                    </form>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )
+    }
+  </section>
+</Admin>
+
+<style>
+  .tallies {
+    margin-bottom: var(--space-5);
+    list-style: none;
+  }
+  .tallies :global(.card) {
+    height: 100%;
+  }
+
+  .tally {
+    display: block;
+    color: var(--color-heading);
+    font-size: var(--font-size-h2);
+    font-weight: var(--heading-weight);
+  }
+
+  .filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+  }
+
+  /* Each account the confirmation names is its portrait, not a bullet; its roles are bulleted. */
+  .revoked-accounts {
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A member's roles, short: `nyc:chair`, then the pencil or plus that edits them. */
+  .tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--font-size-sm);
+  }
+  .tag {
+    white-space: nowrap;
+  }
+  .tag:not(:last-of-type)::after {
+    content: ",";
+  }
+  .offered {
+    color: var(--color-text-muted);
+    font-style: italic;
+  }
+
+  .team-choices {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .titles {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  /* A chapter left with no admin is the part of revoking most worth stopping for. */
+  .no-admin {
+    color: var(--color-error-text);
+  }
+</style>

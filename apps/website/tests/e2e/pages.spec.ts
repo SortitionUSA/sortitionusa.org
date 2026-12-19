@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
 import { LOCAL_STATE } from "../../src/lib/database";
@@ -8,24 +9,21 @@ import { LOCAL_STATE } from "../../src/lib/database";
 const PAGES = [
   "/",
   "/about",
-  "/leadership",
-  "/advisors",
   "/chapters",
   "/subscribe",
   "/sortition",
+  "/assemblies",
+  "/library",
+  "/ecosystem",
   "/donate",
   "/code-of-conduct",
   "/privacy-policy",
   "/contact",
   "/invite",
-  "/members/connect",
-  "/members/calendar",
   "/members/resources",
   "/members/governance",
   "/skins",
   "/guides/mushroom-forest",
-  "/act",
-  "/coming-soon",
 ];
 
 for (const path of PAGES) {
@@ -59,21 +57,41 @@ for (const path of PAGES) {
 
 // Built from the database rather than from files in this project, so an empty
 // query renders a page that passes everything above.
-for (const path of ["/leadership", "/advisors"]) {
-  test(`${path} lists people`, async ({ page }) => {
-    await page.goto(path);
-    await expect(page.locator(".profile").first()).toBeVisible();
-  });
-}
+test("/about lists the advisors", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page.locator("#advisors ~ .people-grid .people-tile").first()).toBeVisible();
+});
 
-// The one page read from the database on request rather than at build time, so a chapter saved
+/** SQL run against the local database the suite's site reads. */
+const sql = (command: string) =>
+  promisify(execFile)("node_modules/.bin/wrangler", [
+    ...["d1", "execute", "DB", "--local", "--persist-to", LOCAL_STATE],
+    ...["--config", "../../packages/database/wrangler.jsonc", "--command", command],
+  ]);
+
+test("/about's leadership shows an account that chose to be there, with its title", async ({ page }) => {
+  const remove = "DELETE FROM users WHERE id = 'pages-leader'";
+  await sql(
+    `${remove}; INSERT INTO users (id, email, display_name, bio, photo_key, show_on_leadership)
+     VALUES ('pages-leader', 'pages-leader@example.org', 'Lee Leader', 'About Lee.', 'users/lee.png', 1);
+     INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES ('pages-leader', 'pages-leader', NULL, 'member');
+     INSERT INTO user_titles (user_id, title_id) VALUES ('pages-leader', 'board-chair')`,
+  );
+  try {
+    await page.goto("/about");
+    await expect(page.locator(".people-tile", { hasText: "Lee Leader" })).toBeVisible();
+    // Its bio, closed until its portrait is chosen, holds the rest.
+    const profile = page.locator("#leader-lee-leader");
+    await expect(profile).toContainText("Board Chair");
+    await expect(profile).toContainText("About Lee.");
+  } finally {
+    await sql(remove);
+  }
+});
+
+// Read from the database on request rather than at build time, so a chapter saved
 // after the build shows without a deploy: what lets an import on the chapter sites reach the map.
 test("/chapters shows a chapter saved after the build", async ({ page }) => {
-  const sql = (command: string) =>
-    promisify(execFile)("node_modules/.bin/wrangler", [
-      ...["d1", "execute", "DB", "--local", "--persist-to", LOCAL_STATE],
-      ...["--config", "../../packages/database/wrangler.jsonc", "--command", command],
-    ]);
   await sql("DELETE FROM chapters WHERE id = 'e2e-live'");
   await sql(
     "INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, locality, chapter_level) " +
@@ -87,10 +105,41 @@ test("/chapters shows a chapter saved after the build", async ({ page }) => {
   }
 });
 
+// Only the emailed link's owner subscribes an address, and the link does it once, by its button.
+test("a newsletter confirmation link subscribes once", async ({ page }) => {
+  const token = `e2e-${Date.now()}`;
+  const hash = createHash("sha256").update(token).digest("base64url");
+  await sql(
+    "INSERT INTO newsletter_confirmations (token_hash, email, expires_at) " +
+      `VALUES ('${hash}', 'e2e-subscriber@example.com', datetime('now', '+1 day'))`,
+  );
+  try {
+    await page.goto(`/subscribe?confirm=${token}`);
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page).toHaveURL(/\/subscribe\?confirmed$/);
+    await expect(page.getByRole("status")).toContainText("Thank you for subscribing!");
+
+    await page.goto(`/subscribe?confirm=${token}`);
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByRole("alert")).toContainText("That link has expired or was already used.");
+  } finally {
+    await sql(`DELETE FROM newsletter_confirmations WHERE token_hash = '${hash}'`);
+  }
+});
+
 // The account pages sign in on the accounts host, which this suite doesn't run: apps/chapters'
 // e2e suite runs both and signs in through them. Here, only that someone signed out is sent there,
 // and that the action routes behind them read as absent.
-for (const path of ["/admin", "/admin/chapters", "/admin/roles", "/admin/members", "/join"]) {
+for (const path of [
+  "/admin",
+  "/admin/people",
+  "/admin/chapters",
+  "/admin/roles",
+  "/admin/teams",
+  "/admin/donations",
+  "/account",
+  "/members/volunteer",
+]) {
   test(`${path} sends someone signed out to sign in`, async ({ request }) => {
     const response = await request.get(path, { headers: { accept: "text/html" }, maxRedirects: 0 });
     expect(response.status()).toBe(302);
@@ -101,7 +150,28 @@ for (const path of ["/admin", "/admin/chapters", "/admin/roles", "/admin/members
   });
 }
 
+// Joining is for someone signed out too, and /members shows anyone who isn't a member the way to it.
+test("/join asks someone signed out to sign up", async ({ page }) => {
+  await page.goto("/join");
+  await expect(page.getByRole("heading", { name: "Sign up" })).toBeVisible();
+  await expect(page.getByLabel("Email (required)")).toBeVisible();
+});
+
+test("/join goes past signing up only for a member", async ({ page }) => {
+  for (const step of ["welcome", "next"]) {
+    await page.goto(`/join?step=${step}`);
+    await expect(page).toHaveURL(/\/join\?$/);
+  }
+});
+
+test("/members shows someone signed out what membership is, and the way to join", async ({ page }) => {
+  await page.goto("/members");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sortition USA membership");
+  await expect(page.getByRole("link", { name: "Sign me up" })).toHaveAttribute("href", "/join");
+  await expect(page.getByRole("link", { name: "Keep me posted" })).toHaveAttribute("href", "/subscribe");
+});
+
 test("the actions read as absent to someone signed out", async ({ request }) => {
-  const response = await request.post("/_actions/globalAdmin.removeChapter", { maxRedirects: 0 });
+  const response = await request.post("/_actions/globalAdmin.reactivateChapter", { maxRedirects: 0 });
   expect(response.status()).toBe(404);
 });

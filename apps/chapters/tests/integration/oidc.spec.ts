@@ -8,11 +8,12 @@ import { POST as verifyRoute } from "../../src/pages/api/auth/verify";
 import { handleOidcProviderRequest } from "../../src/lib/oidc/provider";
 import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
 import { verifiedClaims } from "../helpers/jwt";
-import { createMagicLinkToken } from "../../src/lib/db/magicLinks";
+import { createMagicLinkToken } from "@sortitionusa/accounts/db/magicLinks";
 import { filterSignedInTo } from "@sortitionusa/accounts/db/oidc";
 import { getUserRoles, revokeRole } from "@sortitionusa/accounts/db/roles";
 import { revokeMembership } from "@sortitionusa/accounts/accounts/revoke";
 import type { UserRow } from "@sortitionusa/accounts/db/types";
+import { markUserLoggedIn } from "@sortitionusa/accounts/db/users";
 
 /**
  * Chapters as the wiki's OpenID Connect provider (src/lib/oidc,
@@ -205,6 +206,8 @@ describe("the token endpoint", () => {
       aud: "wiki",
       nonce: "wiki-nonce",
       email: "oidc-admin@example.com",
+      // Seeded, so never signed in by a link mailed to the address.
+      email_verified: false,
       wiki_groups: ["sysop", "interface-admin", "editor"],
     });
     // No display name set: a neutral stand-in, never the address.
@@ -217,6 +220,7 @@ describe("the token endpoint", () => {
     const admin = await seedUser(env.DB, "oidc-chapter-admin@example.com");
     await seedRole(env.DB, admin.id, chapter.id, "admin");
     await env.DB.prepare("UPDATE users SET display_name = 'Pat Example' WHERE id = ?").bind(admin.id).run();
+    await markUserLoggedIn(env.DB, admin.id);
     const { verifier, challenge } = await pkce();
 
     const body = (await (await exchange(await codeFor(admin, challenge), verifier)).json()) as {
@@ -226,6 +230,7 @@ describe("the token endpoint", () => {
     expect(claims.wiki_groups).toEqual(["editor"]);
     expect(claims.wiki_chapters).toEqual(["oidc-dc"]);
     expect(claims.preferred_username).toBe("Pat Example");
+    expect(claims.email_verified).toBe(true);
   });
 
   it("records that the person has signed in to the wiki, so a logout can reach them there", async () => {
@@ -296,11 +301,11 @@ describe("the token endpoint", () => {
   });
 
   it("asks the roles again: one revoked after the code was issued gets nothing", async () => {
-    const admin = await seedUser(env.DB, "oidc-revoked@example.com");
-    await seedRole(env.DB, admin.id, null, "admin");
+    const member = await seedUser(env.DB, "oidc-revoked@example.com");
+    await seedRole(env.DB, member.id, null, "member");
     const { verifier, challenge } = await pkce();
-    const code = await codeFor(admin, challenge);
-    await revokeRole(env.DB, admin.id, null, "admin");
+    const code = await codeFor(member, challenge);
+    await revokeRole(env.DB, member.id, null, "member");
 
     expect(await (await exchange(code, verifier)).json()).toEqual({ error: "invalid_grant" });
   });
@@ -345,7 +350,6 @@ describe("coming back to the accounts host after logging in", () => {
     const user = await seedUser(env.DB, "oidc-return@example.com");
     const form = new FormData();
     form.set("email", user.email);
-    form.set("purpose", "login");
     form.set("return", RETURN);
     const sent = await magicLinkRoute(
       fakeContext({
@@ -367,16 +371,7 @@ describe("coming back to the accounts host after logging in", () => {
   it("follows nothing but a path of ours, whatever the row says", async () => {
     const user = await seedUser(env.DB, "oidc-return-unsafe@example.com");
     const raw = generateToken();
-    await createMagicLinkToken(
-      env.DB,
-      await hashToken(raw),
-      user.email,
-      "login",
-      null,
-      null,
-      null,
-      "//evil.example/x",
-    );
+    await createMagicLinkToken(env.DB, await hashToken(raw), user.email, null, null, "//evil.example/x");
     expect((await verify(raw)).headers.get("location")).toBe("/");
   });
 

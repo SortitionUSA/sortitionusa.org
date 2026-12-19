@@ -11,20 +11,7 @@
     --logo-height: 16.6rem;
   }
 
-  .cochairs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3) var(--space-4);
-    padding: 0;
-    list-style: none;
-  }
-
-  .cochairs li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
+  /* A portrait beside what it stands for, as on Subscribe; one above the other on a phone. */
   .profile {
     display: flex;
     gap: var(--space-5);
@@ -36,9 +23,11 @@
   .profile h3 + p {
     margin-top: var(--space-2);
   }
-  .profile .role {
-    margin: var(--space-1) 0 0;
-    font-weight: 700;
+  @media (max-width: 40rem) {
+    .profile {
+      flex-direction: column;
+      gap: var(--space-3);
+    }
   }
 
   /* The chapter map. States with chapters are active and set --dot-faded and --dot-hover. Every
@@ -131,25 +120,40 @@
     grid-area: 1 / 1;
   }
   .chapter-panel:has(.chapter:target) .chapter-list {
-    visibility: hidden;
+    display: none;
   }
 
-  /* Every chapter. Each links to its state's section. */
-  .chapter-list {
+  /* Every chapter, a page at a time (ChapterPager). Each links to its state's section. */
+  .chapter-list-pages {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--space-2);
+  }
+  .chapter-list-pages ul {
+    display: grid;
+    /* Every page in one cell, so a short last page leaves the pager where it was. */
+    grid-area: 1 / 1;
     align-content: start;
     gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  .chapter-list-pages ul[hidden] {
+    visibility: hidden;
+  }
+  /* With no script to page through them, every page shows, one under the last. */
+  @media (scripting: none) {
+    .chapter-list-pages ul {
+      grid-area: auto;
+    }
+    .chapter-list-pages ul[hidden] {
+      visibility: visible;
+    }
+  }
   .chapter-list a {
-    display: grid;
-    grid-template-columns: 1fr auto;
+    display: flex;
     align-items: center;
-    gap: 0 var(--space-3);
-    height: 100%;
+    gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
@@ -162,13 +166,28 @@
     background: var(--color-accent-soft);
   }
   /* On the spans because the skin's link color would override them on the link. */
-  .chapter-list a span {
-    color: var(--color-text);
+  .chapter-list-text {
+    flex: 1;
+  }
+  .chapter-list-name {
+    display: block;
+    color: var(--color-heading);
+    font-family: var(--font-head);
+    font-size: var(--font-size-h3);
+    font-weight: var(--heading-weight);
+    letter-spacing: var(--letter-spacing-heading);
+    line-height: var(--line-height-heading);
   }
   .chapter-list small {
-    grid-column: 1 / -1;
+    display: block;
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+  }
+  .chapter-total {
+    margin-block: var(--space-2) 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    text-align: center;
   }
   /* A chapter's level, its dot after it, in the list and beside a section's heading. */
   .chapter-list .level,
@@ -187,19 +206,15 @@
     background: var(--dot);
   }
 
-  .chapter {
+  .chapter-card {
     position: relative;
+  }
+  .chapter {
     outline: none;
     scroll-margin-top: var(--space-3);
   }
   .chapter:not(:target) {
     display: none;
-  }
-  /* Each chapter in a section on a ground of its own, so a state's chapters read apart. */
-  .chapter-entry {
-    padding: var(--space-3);
-    border-radius: var(--radius);
-    background: var(--color-background-alt);
   }
   .chapter-entry + .chapter-entry {
     margin-block-start: var(--space-3);
@@ -210,19 +225,109 @@
   .chapter-entry > :last-child {
     margin-block-end: 0;
   }
+  /* A chapter's Join, once the header's script finds the visitor is already in it. */
+  .chapter-entry .button[hidden] {
+    display: none;
+  }
+  /* As its own page leads: its favicon, its name and level, then where it is, its chairs, and
+     how to get involved, its count of members in a pill beside it. */
   .chapter-heading {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-1) var(--space-3);
     /* Clear of the close button. */
     padding-right: var(--space-5);
   }
   .chapter-heading h2 {
-    margin-block-end: 0;
+    margin: 0;
   }
-  .chapter-heading + p {
-    margin-block-start: var(--space-1);
+  .chapter-favicon {
+    width: var(--space-5);
+    height: var(--space-5);
+    object-fit: contain;
+  }
+  .chapter-location {
+    margin-block: var(--space-2) 0;
+    font-family: var(--font-head);
+    font-weight: var(--heading-weight);
+  }
+  .chapter-subheading {
+    margin-block: var(--space-4) var(--space-2);
+  }
+  .chapter-cochairs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chapter-cochairs li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .get-involved {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-4);
+  }
+  .get-involved h3 {
+    margin: 0;
+  }
+  .member-count {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-background-alt);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--heading-weight);
+    cursor: default;
+  }
+  /* Each of its own links by the service's mark, named on hover and to a screen reader. */
+  .chapter-socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chapter-socials a {
+    display: flex;
+    color: var(--color-text);
+  }
+  /* Paging through the list or a state's chapters (ChapterPager): a dot for each page, the one
+     shown filled, between its arrows. */
+  .chapter-pager:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+  .chapter-pager ul {
+    display: flex;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Each in its own color (groupDot), faded but for the one shown. */
+  .chapter-pager-dot {
+    display: block;
+    width: 0.75rem;
+    height: 0.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--dot-faded);
+    cursor: pointer;
+  }
+  .chapter-pager-dot[aria-current="true"] {
+    background: var(--dot);
   }
   .chapter-close {
     position: absolute;
@@ -230,46 +335,18 @@
     right: var(--space-2);
   }
 
-  /* A page's tools for the list (ChapterDirectory's `tools`): above it, out of its scrolling. */
-  .chapter-directory-tools {
-    margin-top: var(--space-5);
-  }
-  .chapter-directory-tools + .chapter-panel {
-    margin-top: var(--space-3);
-  }
-
-  /* The map with the list of chapters beside it, given the room (ChapterDirectory), the tools
-     above the list. Where a state's section covers the list (`sections`, the visitor's), the
-     panel is no taller than the map: a height of its own of nothing, so the map alone sets the
-     rows, which the panel grows to fill, scrolling what runs past. The global admin's chapters
-     open as dialogs instead, so its list runs its full length. */
+  /* The map with the list of chapters beside it, given the room (ChapterDirectory). */
   @media (width > 60rem) {
     .chapter-directory {
       display: grid;
       grid-template-columns: 3fr 2fr;
-      grid-template-rows: auto 1fr;
       column-gap: var(--space-5);
     }
     .chapter-directory .chapter-map {
-      grid-row: 1 / span 2;
       align-self: start;
     }
-    .chapter-directory-tools {
-      grid-column: 2;
-      margin-top: 0;
-    }
     .chapter-directory .chapter-panel {
-      grid-column: 2;
-      grid-row: 2;
       margin-block: 0;
-    }
-    .chapter-directory.sections .chapter-panel {
-      height: 0;
-      min-height: 100%;
-      overflow-y: auto;
-    }
-    .chapter-directory-tools + .chapter-panel {
-      margin-top: var(--space-3);
     }
   }
 
@@ -326,11 +403,85 @@
     font-weight: bold;
   }
 
+  /* What each chapter status means, after its level's dot. */
+  .chapter-levels {
+    display: grid;
+    gap: var(--space-3);
+    margin-block: var(--space-4) var(--space-5);
+  }
+  .chapter-levels dt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: bold;
+  }
+  .chapter-levels i {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--dot);
+  }
+  .chapter-levels dd {
+    margin: 0;
+  }
+  .chapter-levels ol {
+    margin-block: var(--space-1) 0;
+  }
+
   /* A footnote's number, in the body's font at its weight even in a heading, whose display font
      reads heavy at any weight. */
   .footnote-ref {
     font-family: var(--font-body);
     font-weight: normal;
+  }
+
+  /* The global admin's chapter tools (admin/chapters.astro). */
+  .import-result {
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+  .import-result p,
+  .import-result ul {
+    margin: 0;
+  }
+  .deactivated {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+  .deactivated li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .deactivated small,
+  .hint {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+  .admin-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  /* The domain is part of the answer, so it stays on the field's line, unbroken; the field is
+     sized for a word, and gives way before the hostname does. */
+  .subdomain {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .subdomain-suffix {
+    white-space: nowrap;
+    color: var(--color-text-muted);
+  }
+  .subdomain > .field {
+    flex: 0 1 7rem;
   }
 
   .sponsorship-footnotes,
@@ -340,74 +491,6 @@
   }
   .sponsorship-footnotes {
     padding-inline-start: var(--space-4);
-  }
-
-  @media (max-width: 40rem) {
-    .profile {
-      flex-direction: column;
-      gap: var(--space-3);
-    }
-  }
-
-  /* The vision and mission icons. Each skin sets --vision-color and --mission-color. */
-  .icon {
-    --icon-pupil: var(--color-heading);
-    /* The glint and the gap are holes in the shape, so they're the page's own color. */
-    --icon-ground: var(--color-background);
-    flex: none;
-    width: 4rem;
-    height: 4rem;
-  }
-
-  .vision-icon .iris {
-    fill: var(--vision-color);
-  }
-
-  .vision-icon .pupil {
-    fill: var(--icon-pupil);
-  }
-
-  .vision-icon .glint,
-  .mission-icon .gap {
-    fill: var(--icon-ground);
-  }
-
-  .mission-icon .ring {
-    fill: var(--mission-color);
-  }
-
-  .purpose {
-    display: grid;
-    gap: var(--space-5);
-    margin-block: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .purpose li {
-    display: flex;
-    gap: var(--space-4);
-    align-items: center;
-  }
-
-  .purpose h2,
-  .purpose p {
-    margin: 0;
-  }
-
-  /* A row of buttons, as under the homepage's Who and Organization's members; at the end of the
-     line for a form's, as a confirmation's Cancel and its action. */
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .actions.centered {
-    justify-content: center;
-  }
-  .actions.end {
-    justify-content: flex-end;
   }
 
   /* A form a visitor sends, as on Contact and Invite: its fields one under another. */
@@ -521,22 +604,6 @@
   .lotty-clear {
     clear: both;
   }
-  /* The first entry beside such a dot (Leadership, Advisors): its text runs on under the dot
-     once past it, so the entry is a block with its photo set in the space at its start, not a
-     row (which would stay narrow its whole height). 10rem is a large portrait's size. */
-  @media (width > 40rem) {
-    .lotty-aside ~ .profile:first-of-type {
-      display: block;
-      position: relative;
-      min-height: 10rem;
-      padding-inline-start: calc(10rem + var(--space-5));
-    }
-    .lotty-aside ~ .profile:first-of-type > .portrait {
-      position: absolute;
-      inset-block-start: 0;
-      inset-inline-start: 0;
-    }
-  }
 
   /* A Lotty Dot (src/assets/dots): a dot in a group's color (--lotty-color),
      drawn in the heading's ink, its props filled white. */
@@ -556,7 +623,8 @@
     fill: var(--color-heading);
   }
   .lotty-dot .line,
-  .lotty-dot .prop {
+  .lotty-dot .prop,
+  .lotty-dot .furniture {
     stroke: var(--color-heading);
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -566,6 +634,11 @@
   }
   .lotty-dot .prop {
     fill: var(--color-surface);
+    stroke-width: 2.4;
+  }
+  /* A table or chair the dots sit at, gray so the white props on it stand out. */
+  .lotty-dot .furniture {
+    fill: var(--color-border-strong);
     stroke-width: 2.4;
   }
   /* A white mark drawn over ink, like the lines of text on a book's cover. */
@@ -580,13 +653,31 @@
       flex-direction: column;
       align-items: flex-start;
     }
-    /* Only the heading beside it: a narrow screen has no room for more. */
-    .lotty-aside ~ .profile {
-      clear: both;
-    }
   }
 
-  /* The member steps on /members/connect: each numbered in a dot of its color (--dot). */
+  /* A list whose bullets are dots, each of its own color (--dot), as on /join. */
+  .dot-list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+  .dot-list > li {
+    display: grid;
+    grid-template-columns: var(--space-3) 1fr;
+    gap: var(--space-3);
+    align-items: center;
+  }
+  .dot-list > li::before {
+    content: "";
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: 50%;
+    background: var(--dot);
+  }
+
+  /* The member steps on the members' home: each numbered in a dot of its color (--dot). */
   .member-steps {
     display: grid;
     gap: var(--space-4);
@@ -822,5 +913,100 @@
   .slideshow-dot[aria-current="true"] {
     width: var(--space-3);
     height: var(--space-3);
+  }
+
+  /* The Library's videos, two to a row, each played in place, and its books, each beside its
+     cover. Each list stands a little clear of the drawing above it. */
+  .videos,
+  .books {
+    margin: var(--space-5) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* The two drawings, the cinema wider than the reader, drawn the same height. */
+  .library-intro .lotty-dot {
+    width: auto;
+    height: 8rem;
+  }
+  .videos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-6) var(--space-5);
+  }
+  .video iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: var(--radius-lg);
+  }
+  .video h3 {
+    margin-block: var(--space-3) var(--space-1);
+  }
+  .video p {
+    margin: 0;
+  }
+  .books {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .book {
+    display: grid;
+    grid-template-columns: 8rem 1fr;
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .book img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-card);
+  }
+  .book h3 {
+    margin-block-start: 0;
+  }
+  .book-author {
+    color: var(--color-text-muted);
+  }
+  /* A narrow screen has no room beside the cover, so the text goes under it. */
+  @media (max-width: 40rem) {
+    .videos {
+      grid-template-columns: 1fr;
+    }
+    .book {
+      grid-template-columns: 1fr;
+    }
+    .book > a {
+      width: 8rem;
+    }
+  }
+
+  /* The Ecosystem page's organizations: cards a row tall, their logos in a strip of one height so
+     the names line up. */
+  .organization-region ~ .organization-region {
+    margin-block-start: var(--space-6);
+  }
+  .organization {
+    height: 100%;
+  }
+  .organization-logo {
+    display: flex;
+    align-items: center;
+    height: 6rem;
+    margin-block-end: var(--space-3);
+  }
+  .organization-logo img {
+    width: auto;
+    height: auto;
+    max-width: min(100%, 14rem);
+    max-height: 100%;
+  }
+  .organization p {
+    margin-block: 0;
+  }
+  .organization .organization-name {
+    margin-block-end: var(--space-2);
+    font-weight: 700;
   }
 }

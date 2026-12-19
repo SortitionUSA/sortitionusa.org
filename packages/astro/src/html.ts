@@ -1,6 +1,6 @@
 /**
  * A value made safe to put inside HTML, as text or as a quoted attribute. For
- * markup built as a string — an email's body, the chapter sites' rich text —
+ * markup built as a string — an email's body, a page built in a route —
  * where Astro's own escaping doesn't reach.
  */
 const ESCAPES: Record<string, string> = {

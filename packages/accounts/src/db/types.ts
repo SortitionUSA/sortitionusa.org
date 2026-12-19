@@ -1,5 +1,6 @@
 import type { WEBSITE_SITE } from "../auth/sso";
-export type ChapterVisibility = "public" | "members_only";
+import type { Visibility } from "../accounts/visibility";
+
 export type ChapterStatus = "active" | "removed";
 
 export interface ChapterRow {
@@ -7,13 +8,19 @@ export interface ChapterRow {
   slug: string;
   display_name: string;
   description: string;
-  group_photo_key: string | null;
+  /** Its logo's key in the chapter-media bucket, or null — see apps/chapters' src/lib/r2/keys.ts. */
+  logo_key: string | null;
+  favicon_key: string | null;
+  /** Its own site elsewhere, an https URL, or "". Read through ../chapters/links.ts's normalizeLinkUrl. */
+  website: string;
+  /** Why to join, or "" for the default — see ../chapters/membershipText.ts. */
+  membership: string;
+  /** JSON list for the members' page. Read it through ../chapters/resources.ts. */
+  resources: string;
   timezone: string;
+  /** Whether anyone may sign up; 0 for an invitation-only chapter, whose admins add its people. */
   accepting_members: 0 | 1;
   requires_approval: 0 | 1;
-  visibility: ChapterVisibility;
-  /** Serialized rich-text document JSON — see apps/chapters' src/lib/richtext/. Never HTML. */
-  meeting_location_doc: string;
   theme_accent_key: string;
   /**
    * USPS two-letter code, or "" for a chapter that isn't on the chapter map
@@ -36,24 +43,14 @@ export interface ChapterRow {
    * a real member of the list, not an absent value.
    */
   chapter_level: string;
-  /** Free text, e.g. "Local Meet Ups". Shown under the hero on the home page. */
-  goal: string;
   /**
    * The Google Calendar this chapter's events now live on, or null if none
    * is configured yet. Normalized by apps/chapters' src/lib/events/googleCalendar.ts before
    * it's ever written here — never the raw link someone pasted.
    */
   google_calendar_id: string | null;
-  /**
-   * Two co-chair slots. Each is *either* a member of this chapter
-   * (`_user_id`, rendered from that user's display_name) or a plain name for
-   * someone with no account (`_name`) — a CHECK constraint keeps both halves
-   * from being set at once. See ../chapters/cochairs.ts.
-   */
-  cochair_1_user_id: string | null;
-  cochair_1_name: string;
-  cochair_2_user_id: string | null;
-  cochair_2_name: string;
+  /** The Luma calendar its page embeds, or null: an id from apps/chapters' src/lib/events/luma.ts. */
+  luma_calendar_id: string | null;
   /**
    * JSON list of the chapter's links elsewhere. Read it through
    * ../chapters/links.ts, which re-validates every URL — never render
@@ -65,13 +62,23 @@ export interface ChapterRow {
   updated_at: string;
 }
 
+/** One photo in a chapter's gallery — migration 0031. */
+export interface ChapterPhotoRow {
+  id: string;
+  chapter_id: string;
+  key: string;
+  uploaded_by: string | null;
+  created_at: string;
+}
+
 export interface UserRow {
   id: string;
   email: string;
   /**
-   * Set by the person themselves on /account; empty until they do. It is the
-   * only identity we may show publicly — email addresses are never rendered
-   * to visitors. See ../chapters/cochairs.ts.
+   * Their handle: set by the person themselves on /account; empty until they
+   * do. It is the only name we may show others, to whoever
+   * `handle_visibility` says — email addresses are never rendered to
+   * visitors.
    */
   display_name: string;
   /**
@@ -85,10 +92,26 @@ export interface UserRow {
   squarespace_contact_id: string | null;
   /** Their photo's key in the people-media bucket, or null for none — see ../accounts/photos.ts. */
   photo_key: string | null;
-  /** Whether they're shown among their chapter's members on About, rather than counted; 1 until they say otherwise on /account (migration 0026). */
+  /** Nothing reads it: the three below replaced it (migration 0042). */
   show_on_about: 0 | 1;
+  /** Who may see each, as they choose on /account — see ../accounts/visibility.ts (migration 0042). */
+  photo_visibility: Visibility;
+  handle_visibility: Visibility;
+  bio_visibility: Visibility;
+  /** Whether they chose to be on the leadership page — see ./leadership.ts (migration 0042). */
+  show_on_leadership: 0 | 1;
+  /** What an admin is emailed of, each 1 until they say otherwise on /account: someone joining or asking to join a chapter they administer (migration 0030). */
+  notify_chapter_changes: 0 | 1;
+  /** Someone given a role in such a chapter (migration 0047). */
+  notify_chapter_roles: 0 | 1;
+  /** For a global admin, someone offering to take a team role (migration 0047). */
+  notify_team_offers: 0 | 1;
+  /** A short bio they write on /account, plain text; empty until they do (migration 0032). */
+  bio: string;
   created_at: string;
   last_login_at: string | null;
+  /** Whether they've followed a magic link mailed to `email`; set with last_login_at — see docs/data-model.md (migration 0035). */
+  email_verified: 0 | 1;
   /**
    * Not a column: the name of the leadership-page person linked to the
    * account (people.user_id), or null. Every query reading accounts joins it
@@ -98,8 +121,20 @@ export interface UserRow {
   person_name: string | null;
 }
 
-/** What a listing joins in from `users` to show a person: their address (for those who may see it), names and photo. */
-export type PersonColumns = Pick<UserRow, "email" | "display_name" | "person_name" | "photo_key">;
+/**
+ * What a listing may disclose of a person beyond their public names, each
+ * null for a reader not entitled to it: the address (`*.emails.view`) and the
+ * first and last name they gave (`*.names.view`). See ./roles.ts,
+ * disclosedColumns.
+ */
+export interface DisclosedColumns {
+  email: string | null;
+  first_name: string | null;
+  last_name: string | null;
+}
+
+/** A listing's person, their names and photo, with only what the reader may see of DisclosedColumns. */
+export type DisclosedPerson = Pick<UserRow, "display_name" | "person_name" | "photo_key"> & DisclosedColumns;
 
 export interface SessionRow {
   id: string;
@@ -109,8 +144,6 @@ export interface SessionRow {
   last_seen_at: string;
   expires_at: string;
 }
-
-export type MagicLinkPurpose = "login" | "signup";
 
 /** See migration 0018 and ../oidc. */
 export interface OidcAuthorizationCodeRow {
@@ -129,8 +162,9 @@ export interface OidcAuthorizationCodeRow {
 export interface MagicLinkTokenRow {
   id: string;
   email: string;
-  purpose: MagicLinkPurpose;
-  /** For a signup, the chapter being joined. */
+  /** Only `login` is made or redeemed; the column's CHECK still allows `signup`. */
+  purpose: "login" | "signup";
+  /** Unused: made only by `signup` links. */
   chapter_id: string | null;
   /** Where to hand the browser back to after verifying — see migration 0005. */
   return_chapter_id: string | null;
@@ -138,14 +172,18 @@ export interface MagicLinkTokenRow {
   return_site: typeof WEBSITE_SITE | null;
   /** The page to come back to, on whichever site the two above name, else the accounts host's — see migrations 0017 and 0029. */
   return_path: string | null;
-  /** For a signup, whether its form asked to be sent news — see migration 0024. */
+  /** Whether /join asked for news, which following the link consents to — see migration 0024. */
   accepts_marketing: 0 | 1;
   consumed_at: string | null;
   expires_at: string;
   created_at: string;
 }
 
-export type Role = "admin" | "coordinator" | "editor" | "member";
+/**
+ * `chair` is a chapter's only: an admin it names as one of its
+ * chairs. See db/roles.ts' CHAPTER_POSITIONS.
+ */
+export type Role = "chair" | "admin" | "editor" | "member";
 
 export interface UserRoleRow {
   id: string;
@@ -222,4 +260,27 @@ export interface SsoHandoffTokenRow {
   created_at: string;
   /** sha256(nonce cookie) — binds the token to the browser that minted it. */
   browser_nonce: string | null;
+}
+
+/** An office of the organization (migration 0042), which names its holder and grants nothing. */
+export interface TitleRow {
+  id: string;
+  name: string;
+}
+
+/** A national volunteer team (migration 0032), the global admin's to add, name and describe. */
+export interface TeamRow {
+  id: string;
+  name: string;
+  description: string;
+}
+
+/** A role on a team (migration 0040): its lead, or one of its own. Volunteering isn't one. */
+export interface TeamRoleRow {
+  id: string;
+  team_id: string;
+  name: string;
+  /** How many may hold it at once; null is no limit. */
+  max_holders: number | null;
+  is_lead: 0 | 1;
 }

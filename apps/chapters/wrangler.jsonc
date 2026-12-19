@@ -64,6 +64,9 @@
     // (tests/unit/database.spec.ts holds the copy to it): account photos.
     { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" },
   ],
+  // Wrangler's local stand-in for /cdn-cgi/image/, which portraits load photos through; deployed,
+  // each zone's own setting switches them on (apps/chapters' docs/architecture.md).
+  "images": { "url_transformations": { "enabled": true } },
   "vars": {
     // Which deployment this is, for anything a person reads that must not pass
     // for production when it isn't — a subscribed calendar called "DC ·
@@ -110,7 +113,8 @@
       "name": "chapters-staging",
       // A separate zone from production, so the two route patterns cannot
       // overlap and nothing here depends on Cloudflare's longest-match
-      // ordering. Needs a proxied wildcard DNS record for *.sortitionusa.dev.
+      // ordering. Each hostname needs a proxied DNS record of its own
+      // (docs/environments.md, step 5).
       // Chapter hostnames are one label deep (dc.sortitionusa.dev), which is
       // what Cloudflare's Universal SSL covers — nesting staging under the
       // production zone would have put them two deep and needed an advanced
@@ -154,7 +158,7 @@
         "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
         "WEBSITE_ORIGIN": "https://sortitionusa.dev",
         // The wiki (apps/wiki), the one client chapters signs people in to
-        // (src/lib/oidc/clients.ts). With WIKI_OIDC_CLIENT_SECRET, a Worker
+        // (packages/accounts' oidc/clients.ts). With WIKI_OIDC_CLIENT_SECRET, a Worker
         // secret it shares with the wiki, it makes the wiki a client; an
         // environment without both has none. Local and preview have none.
         "WIKI_ORIGIN": "https://wiki.sortitionusa.dev",
@@ -219,21 +223,23 @@
     },
     "production": {
       "name": "chapters",
-      // The bare apex (sortitionusa.org) is intentionally excluded — it is
+      // On sortition.us for now, until the organization settles its domain;
+      // moving it signs everyone out, since sessions are the root domain's.
+      // The bare apex (sortition.us) is intentionally excluded — it is
       // the main website (apps/website) and must not be captured by
-      // this Worker. Each chapter subdomain plus accounts.sortitionusa.org
+      // this Worker. Each chapter subdomain plus accounts.sortition.us
       // still needs its own proxied DNS record before it resolves.
       "routes": [
         {
-          "pattern": "*.sortitionusa.org/*",
-          "zone_name": "sortitionusa.org",
+          "pattern": "*.sortition.us/*",
+          "zone_name": "sortition.us",
         },
       ],
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "database",
-          "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
+          "database_id": "1c96753c-fff2-4040-b404-89165e6423d7",
         },
       ],
       "r2_buckets": [
@@ -245,15 +251,16 @@
       ],
       "vars": {
         "DEPLOYMENT": "production",
-        "RESEND_FROM_EMAIL": "no-reply@sortitionusa.org",
+        "RESEND_FROM_EMAIL": "no-reply@sortition.us",
         "RESEND_FROM_NAME": "Sortition USA",
-        "ROOT_DOMAIN": "sortitionusa.org",
+        "ROOT_DOMAIN": "sortition.us",
         "GLOBAL_ADMIN_SUBDOMAIN": "accounts",
-        // The bare domain, where the website is meant to be, though until it
-        // takes it from the Squarespace site (apps/website's wrangler.jsonc,
-        // env.production, says how) these links reach Squarespace.
-        "WEBSITE_ORIGIN": "https://sortitionusa.org",
-        "WIKI_ORIGIN": "https://wiki.sortitionusa.org",
+        // The bare domain, where the website is.
+        "WEBSITE_ORIGIN": "https://sortition.us",
+        // No wiki in production yet (wiki-deploy-production.yml deploys only
+        // when run by hand), so no sign-in client for it: without
+        // WIKI_ORIGIN the accounts host offers the wiki nothing.
+        // "WIKI_ORIGIN": "https://wiki.sortition.us",
       },
     },
   },

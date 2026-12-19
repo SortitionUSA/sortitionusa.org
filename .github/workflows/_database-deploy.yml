@@ -55,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: packages/database/.nvmrc
           cache: npm
@@ -80,19 +80,9 @@ jobs:
       # data.
       - name: Back up D1 before migrating
         if: inputs.backup
-        run: |
-          set -euo pipefail
-          npx wrangler d1 export DB --remote --env "$ENVIRONMENT" \
-            --skip-confirmation --output "d1-backup-$ENVIRONMENT.sql"
-
-      - name: Store the D1 backup in R2
-        if: inputs.backup
-        uses: ./.github/actions/store-backup
+        uses: ./.github/actions/back-up-d1
         with:
-          file: d1-backup-${{ inputs.environment }}.sql
-          key: ${{ inputs.environment }}/${{ github.run_id }}-${{ github.run_attempt }}.sql
-          content-type: application/sql
-          working-directory: packages/database
+          environment: ${{ inputs.environment }}
 
       # The step db-events.mjs lists as a moment the database changed.
       # Wrangler no-ops when nothing is pending.

@@ -5,34 +5,29 @@
  * the `header` and `footer` slots, each meeting the page on a wave. A direct
  * child with class="wide" takes the full page width instead of the text column.
  * With `bands`, the page is ./Band.astro sections instead, running edge to edge
- * from wave to wave.
+ * from wave to wave. With `full`, the page's content runs the window's width rather than the
+ * page's, for a table with many columns, like the global admin's people.
  *
  * The footer sits at the bottom of the window on a short page rather than
- * halfway up it. A page with no footer, an admin screen's, still ends on the
- * wave, so its content stops a step further above it.
+ * halfway up it.
  */
 import Document from "../Document.astro";
 import type { DocumentProps } from "../document";
+import { WAVE_HEIGHT, WAVE_SHAPES_SVG } from "./waves";
 
 interface Props extends DocumentProps {
   bands?: boolean;
+  full?: boolean;
 }
 
-const { bands = false, ...document } = Astro.props;
-const footerless = !Astro.slots.has("footer");
+const { bands = false, full = false, ...document } = Astro.props;
 ---
 
 <Document {...document}>
   <slot name="head" slot="head" />
-  <div class:list={["page", { bands, footerless }]}>
-    <svg class="wave-shapes" aria-hidden="true" focusable="false">
-      <clipPath id="wave-above" clipPathUnits="objectBoundingBox">
-        <path d="M0,0 H1 V0.24 C0.6667,1 0.3333,0.04 0,0.72 Z"></path>
-      </clipPath>
-      <clipPath id="wave-below" clipPathUnits="objectBoundingBox">
-        <path d="M0,0.72 C0.3333,0.04 0.6667,1 1,0.24 V1 H0 Z"></path>
-      </clipPath>
-    </svg>
+  <slot name="dev" slot="dev" />
+  <div class:list={["page", { bands, full }]} style={`--wave-height: ${WAVE_HEIGHT}`}>
+    <Fragment set:html={WAVE_SHAPES_SVG} />
     <slot name="header" />
     <div class="page-body">
       <main class="page-main">
@@ -45,20 +40,21 @@ const footerless = !Astro.slots.has("footer");
 
 <style>
   .page {
-    --wave-height: clamp(2rem, 6vw, 5rem);
     display: flex;
     flex-direction: column;
     min-height: 100vh;
   }
 
   /*
-    Every wave on a page is one curve, so they run parallel: #wave-above clips a layer
-    to the side above it, #wave-below to the side below, both in the layer's own
-    proportions, so a wide window flattens the curve rather than repeating it.
+    Every wave on a page is one curve (./waves.ts), so they run parallel: #wave-above
+    clips a layer to the side above it, #wave-below to the side below, both in the
+    layer's own proportions, so a wide window flattens the curve rather than repeating it.
     Band.astro clips to these too. They're in the page rather than a data: URL, which
-    chapters' CSP (`img-src 'self'`) would refuse.
+    chapters' CSP (`img-src 'self'`) would refuse. :global, since set:html content
+    doesn't carry the scope attribute: unmatched, the <svg> takes its default 300×150 and
+    pushes the header down.
   */
-  .wave-shapes {
+  .page > :global(.wave-shapes) {
     position: absolute;
     width: 0;
     height: 0;
@@ -100,10 +96,6 @@ const footerless = !Astro.slots.has("footer");
     padding: calc(var(--wave-height) + var(--space-5)) var(--space-3);
   }
 
-  .footerless .page-main {
-    padding-bottom: calc(var(--wave-height) + var(--space-6));
-  }
-
   .page-main > :global(*) {
     margin-inline: max(0px, calc((100% - var(--width-text)) / 2));
   }
@@ -112,6 +104,10 @@ const footerless = !Astro.slots.has("footer");
   }
   .page-main :global(p) {
     max-width: var(--width-text);
+  }
+
+  .full .page-main {
+    max-width: none;
   }
 
   .bands .page-main {

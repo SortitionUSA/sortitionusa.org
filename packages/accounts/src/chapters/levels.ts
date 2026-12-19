@@ -1,7 +1,7 @@
 /**
  * A chapter's level: Sortition USA's assessment of how far along it is.
  *
- * This is the one thing on the Design form that a chapter does not say about
+ * This is the one thing on the admin page that a chapter does not say about
  * itself. `chapter.level.edit` is held by the global admin row and by no
  * chapter role (../rbac/capabilities.ts), so a chapter admin sees their
  * level and cannot change it — a chapter promoting itself to Leading would be
@@ -14,13 +14,13 @@
  * honest: every option the form can submit has a non-empty value, so a `null`
  * arriving at the action unambiguously means "the control wasn't rendered" —
  * which is exactly what happens for the readers who may not edit it. See
- * src/actions/design.ts.
+ * apps/chapters' src/actions/chapter.ts.
  */
 export interface ChapterLevel {
   key: string;
   /** What the badge says. */
   label: string;
-  /** One line under the option in the Design form. */
+  /** One line under the option in the admin page. */
   description: string;
   /**
    * The badge's dot. These four tiers are the reference's own scale from the
@@ -34,7 +34,7 @@ export interface ChapterLevel {
 }
 
 /**
- * In order. The order is the scale — the Design form renders this list as-is,
+ * In order. The order is the scale — the admin page renders this list as-is,
  * so it reads from "not looked at" through the three tiers, with the one
  * non-tier standing last.
  *

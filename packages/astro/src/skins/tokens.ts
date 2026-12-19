@@ -21,11 +21,14 @@ const theme = literalTheme(skinNamed(DEFAULT_SKIN).skin, tokens);
  */
 const USED = [
   "--color-background",
+  "--color-background-alt",
   "--color-surface",
   "--color-text",
   "--color-heading",
   "--color-text-muted",
   "--color-border",
+  "--color-chrome",
+  "--color-chrome-text",
   "--color-accent",
   "--color-accent-hover",
   "--color-accent-soft",
@@ -41,9 +44,12 @@ const USED = [
   "--letter-spacing-heading",
   "--radius",
   "--radius-lg",
+  "--space-2",
   "--space-3",
   "--space-4",
+  "--space-5",
   "--space-6",
+  "--width-page",
 ] as const;
 
 export type TokenName = (typeof USED)[number];

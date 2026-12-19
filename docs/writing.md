@@ -14,16 +14,15 @@ rather than as an organization.
 The closed-up spelling survives only where a space is illegal or meaningless,
 and none of those are prose:
 
-| Closed-up form is correct                       | Because                   |
-| ----------------------------------------------- | ------------------------- |
-| `sortitionusa.org`                              | it's a hostname           |
-| `sortitionusa.test`                             | chapters' e2e root domain |
-| repo, package, CSS class, and database id names | identifiers, not language |
+| Closed-up form is correct                                                                          | Because                   |
+| -------------------------------------------------------------------------------------------------- | ------------------------- |
+| `sortitionusa.org`, `sortitionusa.dev`, `sortitionusa-previews.dev`, `sortitionusa-test.localhost` | they're hostnames         |
+| repo, package, CSS class, and database id names                                                    | identifiers, not language |
 
 `apps/chapters/tests/unit/brand-name.spec.ts` scans chapters' sources, docs and
-e2e fixtures, and this folder, for the closed-up spelling outside a hostname
-and fails on it. A naming rule nothing checks is a naming rule that drifts back
-one PR at a time.
+e2e tests, this folder, and the root README and CLAUDE.md, for the closed-up
+spelling outside a hostname and fails on it. A naming rule nothing checks is a
+naming rule that drifts back one PR at a time.
 
 ## Sentence case, always
 
@@ -35,7 +34,7 @@ readable form.
 
 Proper nouns keep their capitals inside a sentence-cased string — a chapter's
 `display_name` and `Sortition USA` itself, as in `Log in to DC Chapter` and
-`Sortition USA — Global Admin`. Sentence case governs the words we choose, not
+`Log in to Sortition USA`. Sentence case governs the words we choose, not
 the names we're printing.
 
 ## Auth verbs are two words; the nouns are hyphenated
@@ -56,6 +55,10 @@ only two words for it.
 settings`. It's only capitalized as part of a chapter's own `display_name`
 (`DC Chapter`), which is the chapter's to choose and ours to render verbatim.
 Never invent a chapter's name in copy; read `display_name` and print it.
+
+It's `chapter`, not `local chapter`: a local chapter is one that covers a
+locality, like Los Angeles, as against a state's, so the phrase is only for
+telling the two apart.
 
 ## Content we don't write
 

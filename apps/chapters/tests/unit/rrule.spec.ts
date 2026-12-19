@@ -3,7 +3,8 @@ import ICAL from "ical.js";
 import { buildIcsFeed } from "../../src/lib/events/icsFeed";
 import { expandOccurrences } from "../../src/lib/events/occurrences";
 import { recurrenceRule } from "../../src/lib/events/rrule";
-import type { ChapterRow, EventRow } from "@sortitionusa/accounts/db/types";
+import type { EventRow } from "@sortitionusa/accounts/db/types";
+import { chapterRow } from "../helpers/rows";
 
 /**
  * The feed publishes a rule now, not a list of dates, so the thing worth
@@ -14,37 +15,6 @@ import type { ChapterRow, EventRow } from "@sortitionusa/accounts/db/types";
  */
 
 const NOW = new Date("2026-09-15T12:00:00Z");
-
-function chapter(overrides: Partial<ChapterRow> = {}): ChapterRow {
-  return {
-    id: "chapter-dc",
-    slug: "dc",
-    display_name: "DC Chapter",
-    description: "",
-    group_photo_key: null,
-    timezone: "America/New_York",
-    accepting_members: 1,
-    requires_approval: 0,
-    visibility: "public",
-    meeting_location_doc: "",
-    theme_accent_key: "default",
-    state_code: "DC",
-    scope: "local",
-    locality: "",
-    chapter_level: "leading",
-    goal: "",
-    google_calendar_id: null,
-    cochair_1_user_id: null,
-    cochair_1_name: "",
-    cochair_2_user_id: null,
-    cochair_2_name: "",
-    links: "[]",
-    status: "active",
-    created_at: "2026-01-01 00:00:00",
-    updated_at: "2026-01-01 00:00:00",
-    ...overrides,
-  };
-}
 
 function event(overrides: Partial<EventRow> = {}): EventRow {
   return {
@@ -76,7 +46,7 @@ function event(overrides: Partial<EventRow> = {}): EventRow {
  */
 function instantsFromFeed(row: EventRow, timezone: string, count: number): string[] {
   const ics = buildIcsFeed({
-    chapter: chapter({ timezone }),
+    chapter: chapterRow({ timezone }),
     events: [row],
     timezone,
     origin: "https://dc.sortitionusa.org",

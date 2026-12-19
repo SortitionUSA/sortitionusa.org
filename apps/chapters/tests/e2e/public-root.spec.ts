@@ -18,13 +18,13 @@ test("the accounts host's root sends a global admin to the global admin, on the 
 
   const response = await page.goto("/");
   expect(response!.status()).toBe(200);
-  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters`);
-  await expect(page.locator("h1")).toHaveText("Chapters");
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/people`);
+  await expect(page.locator("h1")).toHaveText("People");
 
   await context.close();
 });
 
-test("a member is welcomed at the accounts host's root and turned away from the global admin", async ({
+test("the accounts host's root sends a member to the members' home, and they are turned away from the global admin", async ({
   browser,
 }) => {
   const context = await chapterContext(browser, "nyc");
@@ -32,7 +32,8 @@ test("a member is welcomed at the accounts host's root and turned away from the 
   await loginAs(page, "member-nyc@example.com");
 
   await page.goto(`${originFor("accounts")}/`);
-  await expect(page.locator("h1")).toHaveText("Welcome to Sortition USA");
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
+  await expect(page.locator("h1")).toHaveText("Welcome Members");
 
   const response = await page.goto(`${WEBSITE_ORIGIN}/admin`);
   expect(response!.status()).toBe(403);
@@ -46,23 +47,24 @@ test("a chapter admin gets one from their own public home page", async ({ browse
   await loginAs(page, "admin@example.com");
 
   await page.goto("/");
-  await page.click("header.site-header a:has-text('Admin')");
+  await page.click("header.site-header a:has-text('Settings')");
 
-  await expect(page).toHaveURL(`${originFor("dc")}/admin`);
+  await expect(page).toHaveURL(`${originFor("dc")}/settings`);
 
   await context.close();
 });
 
-test("an anonymous visitor to a chapter gets the nav and no way into admin", async ({ browser }) => {
+test("an anonymous visitor to a chapter gets its public page and no way into the others", async ({
+  browser,
+}) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();
 
   await page.goto("/");
   await expect(page.locator("h1")).toHaveText("DC Chapter");
-  await expect(page.locator("header.site-header nav a")).toHaveText(["About", "Events", "Location"]);
-  await expect(page.locator("header.site-header a:has-text('Admin')")).toHaveCount(0);
-  // The bar says whose site this is; the home page's hero doesn't repeat it.
-  await expect(page.locator("header.site-header .site-title")).toHaveText("DC Chapter");
+  for (const label of ["Members", "Settings"]) {
+    await expect(page.locator(`header.site-header a:has-text("${label}")`)).toHaveCount(0);
+  }
   await expect(page).toHaveTitle("DC Chapter · Sortition USA");
 
   await context.close();
@@ -74,8 +76,10 @@ test("the global admin's pages live under the main website's /admin", async ({ b
   await loginAs(page, "global@example.com");
 
   for (const [path, heading] of [
-    ["/admin/chapters", "Chapters"],
+    ["/admin/people", "People"],
     ["/admin/roles", "Roles"],
+    ["/admin/teams", "Teams"],
+    ["/admin/donations", "Donations"],
   ] as const) {
     const response = await page.goto(`${WEBSITE_ORIGIN}${path}`);
     expect(response!.status(), path).toBe(200);

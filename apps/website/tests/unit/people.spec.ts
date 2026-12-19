@@ -5,7 +5,6 @@ import { personFromRow, type PersonRow } from "../../src/lib/people";
 const row: PersonRow = {
   name: "Ada Example",
   role: null,
-  section: "advisor",
   photo: null,
   photo_position: null,
   bio: "",

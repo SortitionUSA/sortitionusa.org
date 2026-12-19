@@ -1,67 +1,102 @@
 ---
 import Base from "../layouts/Base.astro";
-import MissionIcon from "../components/MissionIcon.astro";
-import VisionIcon from "../components/VisionIcon.astro";
 import TogaDot from "../assets/dots/toga.svg";
 import PyramidDot from "../assets/dots/pyramid.svg";
+import MathDot from "../assets/dots/math.svg";
+import CaptainDot from "../assets/dots/captain.svg";
+import membersPhoto from "../assets/about/members.webp";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
+import Figure from "@sortitionusa/astro/components/Figure.astro";
+import PeopleGrid from "../components/PeopleGrid.astro";
 import { nationalSignupUrl } from "../lib/chapters";
+import { readLiveDatabase } from "../lib/liveDatabase";
+import { getAdvisors, getLeaders } from "../lib/people";
+import { env } from "cloudflare:workers";
 
 // The history timeline. A milestone's `todo` is a note on what still needs writing, shown as a
 // placeholder.
 import history from "../data/history.json";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
+
+// On request, for the leadership and advisors, so a title given, or a bio saved or no longer shown
+// to everyone, shows at once.
+export const prerender = false;
+
+const [leaders, advisors] = await Promise.all([getLeaders(env.DB), getAdvisors(readLiveDatabase)]);
 ---
 
 <Base title="Organization | Sortition USA" bands>
   <Band>
     <div class="lotty-aside"><PyramidDot /></div>
-    <Heading level={1}>Organization</Heading>
-
-    <ul class="purpose">
-      <li>
-        <VisionIcon />
-        <div>
-          <Heading level={2}>Vision</Heading>
-          <p>A democracy led by people from all walks of life who are selected by lot</p>
-        </div>
-      </li>
-      <li>
-        <MissionIcon />
-        <div>
-          <Heading level={2}>Mission</Heading>
-          <p>To engage, inform, and support people who share our vision of a better democracy.</p>
-        </div>
-      </li>
-    </ul>
+    <Heading level={1}>Our organization</Heading>
+    <p><strong>Vision:</strong> a democracy led by people from all walks of life who are selected by lot</p>
+    <p>
+      <strong>Mission:</strong> to engage, inform, and support people who share our vision of a better democracy
+    </p>
   </Band>
 
-  <Band>
-    <Heading level={2}>Members, teams, and chapters</Heading>
-    <p>
-      Sortition USA has great <Link href="/leadership"><strong>leaders</strong></Link> and <Link
-        href="/advisors"><strong>advisors</strong></Link
-      > but is ultimately powered by its brilliant, energetic, resourceful members who are eager to build a movement
-      and, eventually, a better democracy.
-    </p>
-    <p>
-      We organize into teams and <Link href="/chapters"><strong>chapters</strong></Link>. Our Outreach and
-      Education team, for example, creates <Link href="/subscribe#socials"><strong>web content</strong></Link> and
-      educational materials to help spread the word. Another team, Model Legislation, develops frameworks for <Link
-        href="/sortition"><strong>sortition</strong></Link
-      > solutions. Our chapters, meanwhile, work to bring sortition to their cities and states.
-    </p>
-    <p>
-      Membership is free. <Link href={nationalSignupUrl()}><strong>Join us</strong></Link> and find a team and chapter
-      where you can get involved.
-    </p>
-    <p class="actions centered">
-      <Button href={nationalSignupUrl()}>Become a member</Button>
-      <Button href="/subscribe" variant="secondary">Keep me posted</Button>
-    </p>
+  <Band width="page">
+    <div class="members">
+      <Figure
+        src={membersPhoto.src}
+        width={membersPhoto.width}
+        height={membersPhoto.height}
+        alt="Sortition USA members around barrel tables in a beer garden, raising their drinks to the camera."
+      />
+      <div>
+        <Heading level={2}>Members, teams, and chapters</Heading>
+        <p>
+          Sortition USA is powered by brilliant, energetic, resourceful members who are eager to build a
+          movement and, eventually, a better democracy.
+        </p>
+        <p>
+          {/* Someone signed in can join a team; the header's script shows which "teams" they get. */}
+          We organize into{" "}<span data-show="signed-in" hidden
+            ><Link href="/members/volunteer"><strong>teams</strong></Link></span
+          ><span data-show="signed-out">teams</span> and <Link href="/chapters"
+            ><strong>chapters</strong></Link
+          >. Our Outreach and Education team, for example, creates <Link href="/subscribe#socials"
+            ><strong>web content</strong></Link
+          > and educational materials to help spread the word. Another team, Model Legislation, develops frameworks
+          for <Link href="/sortition"><strong>sortition</strong></Link> solutions. Our chapters, meanwhile, work
+          to bring sortition to their cities and states.
+        </p>
+        <p>
+          Membership is free. <Link href={nationalSignupUrl()}><strong>Join us</strong></Link> and find a team and
+          chapter where you can get involved.
+        </p>
+        <p class="actions centered">
+          <Button href={nationalSignupUrl()}>Become a member</Button>
+          <Button href="/subscribe" variant="secondary">Keep me posted</Button>
+        </p>
+      </div>
+    </div>
+  </Band>
+
+  <Band width="page">
+    <PeopleGrid people={advisors} id="advisors" idPrefix="advisor">
+      <div class="lotty-aside"><MathDot /></div>
+      <Heading level={2}>Advisors</Heading>
+      <p>
+        Sortition USA is extremely grateful for the counsel of its deep bench of wise advisors. Click for
+        bios.
+      </p>
+    </PeopleGrid>
+  </Band>
+
+  <Band width="page">
+    <PeopleGrid people={leaders} id="leadership" idPrefix="leader">
+      <div class="lotty-aside"><CaptainDot /></div>
+      <Heading level={2}>Leadership</Heading>
+      <p>
+        Sortition USA is entirely member-run. Our board of directors is selected by lot from our members, and
+        our teams and chapters are led by volunteers. The following is a partial list comprised of leaders who
+        have opted into a public listing. Click for bios.
+      </p>
+    </PeopleGrid>
   </Band>
 
   <Band>
@@ -90,3 +125,21 @@ import { dotColor } from "@sortitionusa/astro/components/portrait";
     </ol>
   </Band>
 </Base>
+
+<style>
+  /* The members' photo beside what they do, above it on a phone. */
+  .members {
+    display: grid;
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-5);
+  }
+  .members > div > :first-child {
+    margin-top: 0;
+  }
+  @media (max-width: 40rem) {
+    .members {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

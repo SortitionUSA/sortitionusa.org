@@ -45,6 +45,14 @@ export function destinationOrigin(destination: Destination, origins: TenantOrigi
   return destination.kind === "website" ? origins.website() : origins.chapter(destination.chapter.slug);
 }
 
+/**
+ * Where someone signed in goes when the chapter they were logging in to isn't theirs to enter:
+ * its home page, signed out there, with the way to join it if anyone may.
+ */
+export function refusedLocation(chapter: ChapterRow, origins: TenantOrigins): string {
+  return `${origins.chapter(chapter.slug)}/`;
+}
+
 export function handoffTargetOf(destination: Destination): HandoffTarget {
   return destination.kind === "website"
     ? { kind: "website" }

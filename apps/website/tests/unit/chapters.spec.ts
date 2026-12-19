@@ -17,28 +17,26 @@ const row: ChapterRow = {
   scope: "state",
   locality: "",
   chapter_level: "leading",
-  visibility: "public",
-  goal: " Local meetups ",
+  accepting_members: 0,
+  favicon_key: null,
+  member_count: 3,
   links: "[]",
-  cochair_1_user_id: null,
-  cochair_1_name: "",
-  cochair_1_member: null,
-  cochair_1_person: null,
-  cochair_1_photo: null,
-  cochair_2_user_id: null,
-  cochair_2_name: "",
-  cochair_2_member: null,
-  cochair_2_person: null,
-  cochair_2_photo: null,
+  chairs: "[]",
 };
 
 describe("a chapter read from the database", () => {
+  it("is joined on its own site, and only while it takes members", () => {
+    expect(chapterFromRow(row).join).toBeNull();
+    expect(chapterFromRow({ ...row, accepting_members: 1 }).join).toBe(
+      "http://dc.sortitionusa.localhost:4321/signup",
+    );
+  });
+
   it("names its level, state and site", () => {
     const chapter = chapterFromRow(row);
     expect(chapter.level).toBe("Leading");
     expect(chapter.state).toBe("DC");
     expect(chapter.site).toBe("http://dc.sortitionusa.localhost:4321");
-    expect(chapter.goal).toBe("Local meetups");
   });
 
   it("says whether it is a state or a local chapter, and where a local one is", () => {
@@ -54,60 +52,22 @@ describe("a chapter read from the database", () => {
     expect(chapterFromRow({ ...row, chapter_level: "something-new" }).level).toBe("Not assessed");
   });
 
-  it("shows a member co-chair by the name they set, and a typed one as typed", () => {
+  // What of each chair a visitor may see is the query's (QUERY).
+  it("shows its chairs in the order the query gives, each with what they show everyone", () => {
+    const chair = { display_name: "", person_name: null, photo_key: null, photo_hidden: 0 };
     const chapter = chapterFromRow({
       ...row,
-      cochair_1_user_id: "user-1",
-      cochair_1_name: "ignored, since the slot names a member",
-      cochair_1_member: "Ada Example",
-      cochair_2_name: " Grace H ",
+      chairs: JSON.stringify([
+        { ...chair, person_name: "Ada Example", photo_key: "people/ada-example.jpg" },
+        { ...chair, display_name: "Grace Hopper Example", photo_key: "users/0a1b-2c.webp" },
+        { ...chair, photo_hidden: 1 },
+      ]),
     });
     expect(chapter.cochairs).toEqual([
-      { name: "Ada Example", photo: null },
-      { name: "Grace H", photo: null },
+      { name: "Ada Example", photo: "/people/ada-example.jpg", silhouette: false },
+      { name: "Grace Hopper Example", photo: "/photos/users/0a1b-2c.webp", silhouette: false },
+      { name: null, photo: null, silhouette: true },
     ]);
-  });
-
-  it("gives a member co-chair their account's photo, and their linked person's name if the account has none", () => {
-    const chapter = chapterFromRow({
-      ...row,
-      cochair_1_user_id: "user-1",
-      cochair_1_member: "Ada Example",
-      cochair_1_person: "Ada Lovelace Example",
-      cochair_1_photo: "people/ada-example.jpg",
-      cochair_2_user_id: "user-2",
-      cochair_2_member: "",
-      cochair_2_person: "Grace Hopper Example",
-      cochair_2_photo: null,
-    });
-    expect(chapter.cochairs).toEqual([
-      { name: "Ada Example", photo: "/people/ada-example.jpg" },
-      { name: "Grace Hopper Example", photo: null },
-    ]);
-  });
-
-  it("shows a photo a co-chair uploaded on chapters where chapters does", () => {
-    const chapter = chapterFromRow({
-      ...row,
-      cochair_1_user_id: "user-1",
-      cochair_1_member: "Ada Example",
-      cochair_1_photo: "users/0a1b-2c.webp",
-    });
-    expect(chapter.cochairs).toEqual([{ name: "Ada Example", photo: "/photos/users/0a1b-2c.webp" }]);
-  });
-
-  it("never gives a typed co-chair a photo", () => {
-    const chapter = chapterFromRow({
-      ...row,
-      cochair_1_name: "Grace H",
-      cochair_1_photo: "people/stray.jpg",
-    });
-    expect(chapter.cochairs).toEqual([{ name: "Grace H", photo: null }]);
-  });
-
-  it("leaves out a member co-chair with no name set and no linked person", () => {
-    const chapter = chapterFromRow({ ...row, cochair_1_user_id: "user-1", cochair_1_member: "  " });
-    expect(chapter.cochairs).toEqual([]);
   });
 
   it("shows only links marked public, and only https ones", () => {
@@ -119,20 +79,18 @@ describe("a chapter read from the database", () => {
       { kind: "telegram", url: "javascript:alert(1)", label: "", membersOnly: false },
     ]);
     expect(chapterFromRow({ ...row, links }).links).toEqual([
-      { label: "Signal", url: "https://signal.group/#public" },
-      { label: "Sign-up form", url: "https://example.org/form" },
+      { kind: "signal", label: "Signal", url: "https://signal.group/#public" },
+      { kind: "custom", label: "Sign-up form", url: "https://example.org/form" },
     ]);
   });
 
-  it("keeps a members-only chapter's goal, co-chairs and links private", () => {
-    const chapter = chapterFromRow({
-      ...row,
-      visibility: "members_only",
-      cochair_2_name: "Grace H",
-      links: JSON.stringify([{ kind: "signal", url: "https://signal.group/#x", membersOnly: false }]),
-    });
-    expect(chapter).toMatchObject({ membersOnly: true, goal: "", cochairs: [], links: [] });
-    expect(chapter.site).toBe("http://dc.sortitionusa.localhost:4321");
+  it("counts its members, and finds its favicon on its own site", () => {
+    const chapter = chapterFromRow({ ...row, favicon_key: "chapters/dc/public/favicons/a.png" });
+    expect(chapter.members).toBe(3);
+    expect(chapter.favicon).toBe(
+      "http://dc.sortitionusa.localhost:4321/media/chapters/dc/public/favicons/a.png",
+    );
+    expect(chapterFromRow(row).favicon).toBeNull();
   });
 });
 
@@ -158,8 +116,8 @@ describe("the level a state is shaded with", () => {
 });
 
 describe("joining Sortition USA from the menu", () => {
-  it("goes to the sign-up on chapters' accounts host", () => {
-    expect(nationalSignupUrl()).toBe("http://accounts.sortitionusa.localhost:4321/signup");
+  it("goes to this site's /join", () => {
+    expect(nationalSignupUrl()).toBe("/join");
   });
 
   it("names the subdomain chapters actually serves it on, in every environment", () => {

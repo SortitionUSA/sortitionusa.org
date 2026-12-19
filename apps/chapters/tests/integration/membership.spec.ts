@@ -10,8 +10,8 @@ import {
 import { getUserRoles } from "@sortitionusa/accounts/db/roles";
 import { recordRevocationStatement } from "@sortitionusa/accounts/db/revocations";
 import { BlockedEmailError } from "@sortitionusa/accounts/accounts/blocks";
-import { setUserDisplayName } from "@sortitionusa/accounts/db/users";
-import { memberLabel } from "@sortitionusa/accounts/accounts/profile";
+import { setUserProfile } from "@sortitionusa/accounts/db/users";
+import { adminLabelFor } from "@sortitionusa/accounts/accounts/profile";
 
 describe("membership request decisions are chapter-scoped", () => {
   it("approves a request belonging to the deciding chapter", async () => {
@@ -20,12 +20,18 @@ describe("membership request decisions are chapter-scoped", () => {
     const admin = await seedUser(env.DB, "decider@example.com");
     await createMembershipRequest(env.DB, applicant.id, chapter.id);
 
-    const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
+    const [pending] = await listPendingMembershipRequests(env.DB, chapter.id, {
+      withEmails: false,
+      withNames: false,
+    });
     const decided = await approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id);
 
-    expect(decided?.user_id).toBe(applicant.id);
-    expect(decided?.status).toBe("approved");
-    expect(await listPendingMembershipRequests(env.DB, chapter.id)).toHaveLength(0);
+    expect(decided?.request.user_id).toBe(applicant.id);
+    expect(decided?.request.status).toBe("approved");
+    expect(decided?.chapterGrant).toBe("new-member");
+    expect(
+      await listPendingMembershipRequests(env.DB, chapter.id, { withEmails: false, withNames: false }),
+    ).toHaveLength(0);
     // Approved with the role behind it, national membership included.
     const roles = (await getUserRoles(env.DB, applicant.id)).map((r) => [r.chapter_id, r.role]);
     expect(roles).toEqual(
@@ -43,14 +49,19 @@ describe("membership request decisions are chapter-scoped", () => {
     const attackerAdmin = await seedUser(env.DB, "attacker-admin@example.com");
     await createMembershipRequest(env.DB, applicant.id, victimChapter.id);
 
-    const [pending] = await listPendingMembershipRequests(env.DB, victimChapter.id);
+    const [pending] = await listPendingMembershipRequests(env.DB, victimChapter.id, {
+      withEmails: false,
+      withNames: false,
+    });
     expect(await denyMembershipRequest(env.DB, pending!.id, attackerChapter.id, attackerAdmin.id)).toBeNull();
     expect(
       await approveMembershipRequest(env.DB, pending!.id, attackerChapter.id, attackerAdmin.id),
     ).toBeNull();
 
     // The victim chapter's queue is untouched, and nobody was granted anything.
-    expect(await listPendingMembershipRequests(env.DB, victimChapter.id)).toHaveLength(1);
+    expect(
+      await listPendingMembershipRequests(env.DB, victimChapter.id, { withEmails: false, withNames: false }),
+    ).toHaveLength(1);
     expect(await getUserRoles(env.DB, applicant.id)).toEqual([]);
   });
 
@@ -59,10 +70,13 @@ describe("membership request decisions are chapter-scoped", () => {
     const applicant = await seedUser(env.DB, "race-applicant@example.com");
     const admin = await seedUser(env.DB, "race-admin@example.com");
     await createMembershipRequest(env.DB, applicant.id, chapter.id);
-    const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
+    const [pending] = await listPendingMembershipRequests(env.DB, chapter.id, {
+      withEmails: false,
+      withNames: false,
+    });
 
     const results = await Promise.all([
-      approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id),
+      approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id).then((r) => r?.request ?? null),
       denyMembershipRequest(env.DB, pending!.id, chapter.id, admin.id),
     ]);
 
@@ -78,7 +92,10 @@ describe("membership request decisions are chapter-scoped", () => {
     const applicant = await seedUser(env.DB, "decided-applicant@example.com");
     const admin = await seedUser(env.DB, "decided-admin@example.com");
     await createMembershipRequest(env.DB, applicant.id, chapter.id);
-    const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
+    const [pending] = await listPendingMembershipRequests(env.DB, chapter.id, {
+      withEmails: false,
+      withNames: false,
+    });
     await denyMembershipRequest(env.DB, pending!.id, chapter.id, admin.id);
 
     expect(await approveMembershipRequest(env.DB, pending!.id, chapter.id, admin.id)).toBeNull();
@@ -90,7 +107,10 @@ describe("membership request decisions are chapter-scoped", () => {
     const applicant = await seedUser(env.DB, "blocked-applicant@example.com");
     const admin = await seedUser(env.DB, "blocked-admin@example.com");
     await createMembershipRequest(env.DB, applicant.id, chapter.id);
-    const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
+    const [pending] = await listPendingMembershipRequests(env.DB, chapter.id, {
+      withEmails: false,
+      withNames: false,
+    });
     // The block alone, without the revocation's denial of open requests: a
     // revocation of the same inbox under another +tag, racing the request.
     await recordRevocationStatement(
@@ -103,7 +123,9 @@ describe("membership request decisions are chapter-scoped", () => {
       BlockedEmailError,
     );
     expect(await getUserRoles(env.DB, applicant.id)).toEqual([]);
-    expect(await listPendingMembershipRequests(env.DB, chapter.id)).toHaveLength(0);
+    expect(
+      await listPendingMembershipRequests(env.DB, chapter.id, { withEmails: false, withNames: false }),
+    ).toHaveLength(0);
   });
 });
 
@@ -118,23 +140,42 @@ describe("asking to join", () => {
     ]);
     await createMembershipRequest(env.DB, applicant.id, chapter.id);
 
-    expect(await listPendingMembershipRequests(env.DB, chapter.id)).toHaveLength(1);
+    expect(
+      await listPendingMembershipRequests(env.DB, chapter.id, { withEmails: false, withNames: false }),
+    ).toHaveLength(1);
   });
 });
 
 describe("what a pending request discloses", () => {
-  it("carries the display name, so the list has a label without the address", async () => {
-    // The Roles page renders pending requests through memberLabel, which only
-    // reaches for the address when the reader holds chapter.emails.view. That
-    // needs a name to fall back to, so the join has to carry one.
+  it("carries the public name, and the address and first and last names only when asked for them", async () => {
+    // The page labels an applicant by their public name for a reader who may see neither of the
+    // others, so the join has to carry it; what the reader may not see, the query doesn't return.
     const chapter = await seedChapter(env.DB, { slug: "pending-label", displayName: "Pending" });
     const applicant = await seedUser(env.DB, "pending-applicant@example.com");
-    await setUserDisplayName(env.DB, applicant.id, "Dana Ruiz");
+    await setUserProfile(env.DB, applicant.id, {
+      firstName: "Dana",
+      lastName: "Ruiz-Ortega",
+      displayName: "Dana Ruiz",
+    });
     await createMembershipRequest(env.DB, applicant.id, chapter.id);
 
-    const [pending] = await listPendingMembershipRequests(env.DB, chapter.id);
+    const [hidden] = await listPendingMembershipRequests(env.DB, chapter.id, {
+      withEmails: false,
+      withNames: false,
+    });
+    expect(hidden).toMatchObject({
+      display_name: "Dana Ruiz",
+      email: null,
+      first_name: null,
+      last_name: null,
+    });
+    expect(adminLabelFor(hidden!)).toBe("Dana Ruiz");
 
-    expect(memberLabel(pending!, { withEmail: false })).toBe("Dana Ruiz");
-    expect(memberLabel(pending!, { withEmail: true })).toBe("Dana Ruiz (pending-applicant@example.com)");
+    const [shown] = await listPendingMembershipRequests(env.DB, chapter.id, {
+      withEmails: true,
+      withNames: true,
+    });
+    expect(shown).toMatchObject({ first_name: "Dana", last_name: "Ruiz-Ortega" });
+    expect(adminLabelFor(shown!)).toBe("Dana Ruiz (pending-applicant@example.com)");
   });
 });

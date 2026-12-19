@@ -3,10 +3,8 @@
  * website's account pages serve.
  *
  * Every directive here is enforceable because the app has nothing to grant an
- * exception to: no inline `<script>` (the one that existed passed its data
- * through a `data-` attribute instead — see apps/chapters'
- * apps/chapters' src/lib/richtext/editor.client.ts),
- * no inline event handlers, no third-party origin but the one chapter pages
+ * exception to: no inline `<script>` (client code takes its data from `data-`
+ * attributes), no inline event handlers, no third-party origin but the one chapter pages
  * frame (see frame-src below), and no `<style>` blocks in the served HTML
  * (`build.inlineStylesheets: "never"` keeps Astro's CSS in
  * files under /_astro/). So `script-src 'self'` is the real thing rather than
@@ -20,9 +18,8 @@
  * tag, which can't cover a script whose contents vary per request.
  *
  * `style-src-attr 'unsafe-inline'` is the one concession: the pages use
- * `style="..."` attributes and ProseMirror sets more at runtime, and no nonce
- * or hash can cover a style *attribute*. It's scoped to attributes so
- * `style-src` still refuses inline `<style>` elements, and style injection
+ * `style="..."` attributes, and no nonce or hash can cover a style
+ * *attribute*. It's scoped to attributes so `style-src` still refuses inline `<style>` elements, and style injection
  * without script injection is a defacement/exfil-by-CSS risk, not code
  * execution — the directive that matters for XSS is script-src.
  *
@@ -47,30 +44,40 @@
  * host and font-src the one host it serves the files from. Neither can run
  * script, so script-src stays 'self' alone.
  *
- * frame-src names the one thing a chapter page embeds, when the caller passes
- * it: its own linked Google Calendar (apps/chapters'
- * apps/chapters' src/lib/events/googleCalendar.ts). Scoped to that exact host rather than
+ * frame-src names the only things a chapter page embeds, when the caller passes
+ * them: its own linked Google Calendar and Luma calendar (apps/chapters'
+ * src/lib/events/googleCalendar.ts and luma.ts). Scoped to those exact hosts rather than
  * widened generally, the same way form-action is widened only to our own
  * hosts and no further.
+ *
+ * `script` is the one widening of script-src, and only the main website's
+ * /join passes it: Cloudflare Turnstile, whose script and frame check that a
+ * person, not a bot, is joining, since joining makes an account before any
+ * address is proven. One exact host, on the one page a stranger's form makes
+ * an account from; every other page keeps script-src 'self' alone.
  */
 const DEV_STYLE_SOURCE = import.meta.env.DEV ? " 'unsafe-inline'" : "";
 
 export interface SecurityHeaderSources {
   /** Our own other hosts, which a form here may answer with a redirect to. */
   formAction: string;
+  /** Our own other hosts whose images a page here shows, if any. */
+  images?: string;
   /** What a page here may frame, if anything. */
   frame?: string;
   /** Another origin a page's script may fetch from, if any. */
   connect?: string;
+  /** Another origin a page may load script from, if any (see `script` above). */
+  script?: string;
 }
 
 function contentSecurityPolicy(sources: SecurityHeaderSources): string {
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    `script-src 'self'${sources.script ? ` ${sources.script}` : ""}`,
     `style-src 'self' https://fonts.googleapis.com${DEV_STYLE_SOURCE}`,
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self'",
+    `img-src 'self'${sources.images ? ` ${sources.images}` : ""}`,
     "font-src 'self' https://fonts.gstatic.com",
     `connect-src 'self'${sources.connect ? ` ${sources.connect}` : ""}`,
     ...(sources.frame ? [`frame-src ${sources.frame}`] : []),

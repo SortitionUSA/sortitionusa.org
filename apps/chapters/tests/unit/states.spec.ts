@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CHAPTER_STATE_CODES, US_STATES, stateName } from "@sortitionusa/accounts/chapters/states";
+import {
+  CHAPTER_STATE_CODES,
+  US_STATES,
+  stateName,
+  stateTimezone,
+} from "@sortitionusa/accounts/chapters/states";
+import { CHAPTER_TIMEZONE_IDS } from "../../src/lib/time/timezones";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 const migrationPath = `${repoRoot}../../packages/database/migrations/0007_chapter_state.sql`;
@@ -29,12 +35,16 @@ describe("the states a chapter can be in", () => {
     expect(stateName("")).toBeNull();
     expect(stateName("PR")).toBeNull();
   });
+
+  it("gives every state a time zone a chapter can be set to", () => {
+    for (const { code } of US_STATES) expect(CHAPTER_TIMEZONE_IDS, code).toContain(stateTimezone(code));
+  });
 });
 
 describe("the state list the database enforces", () => {
   /**
    * The CHECK in migration 0007 is a second copy of the list in
-   * src/lib/chapters/states.ts. Two copies is the right shape — the column has to
+   * packages/accounts' chapters/states.ts. Two copies is the right shape — the column has to
    * refuse a code the app doesn't know, and SQLite can't read a TypeScript
    * module — but only if they can't drift apart, which is what this checks.
    */

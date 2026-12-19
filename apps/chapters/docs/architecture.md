@@ -1,14 +1,13 @@
 # Architecture
 
 One Astro app, one Worker, many sites. This document covers how a request
-becomes a tenant-scoped page, how the code is layered, and how content, media
-and events work. Auth has its own document ([auth.md](auth.md)), as does the
+becomes a tenant-scoped page, how the code is layered, and how media and
+events work. Auth has its own documents ([auth.md](auth.md), [rbac.md](rbac.md)), as does the
 schema ([data-model.md](data-model.md)).
 
 ## Multi-tenancy
 
-There are exactly two kinds of tenant, decided by the request's `Host` header
-in `src/lib/tenant/resolve.ts`:
+The request's `Host` header decides the tenant (`src/lib/tenant/resolve.ts`):
 
 | Tenant      | Host                                  | Meaning                             |
 | ----------- | ------------------------------------- | ----------------------------------- |
@@ -16,39 +15,34 @@ in `src/lib/tenant/resolve.ts`:
 | `chapter`   | `<slug>.<root domain>`                | One chapter, loaded from `chapters` |
 | `not_found` | an unknown slug under the root domain | Renders `/tenant-unavailable`       |
 
-A host that isn't under the root domain at all never gets that far. The
+A host that isn't under the root domain at all never gets that far: the
 middleware asks `isServableHost()` first and answers a flat **404** — "not our
-site", as distinct from `not_found`'s "no chapter by that name". This is what
-keeps the app off hostnames nobody routed to it: Cloudflare mints a preview URL
-for every deployed version (`<hash>-<worker>.<subdomain>.workers.dev`), and on
-one of those `ROOT_DOMAIN` still names production, so anything served there
-would build its cross-tenant redirects and cookie scopes for a domain the
-visitor isn't on. The resolver used to read the leftmost label of any hostname
-as a slug, which meant `dc.<anything>` served the DC chapter.
+site", as distinct from `not_found`'s "no chapter by that name". On any other
+hostname — a `workers.dev` preview URL, say — `ROOT_DOMAIN` still names the
+real domain, so the app would build its cross-tenant redirects and cookie
+scopes for a domain the visitor isn't on.
 
-`ROOT_DOMAIN` and `GLOBAL_ADMIN_SUBDOMAIN` are wrangler vars, so the same code
-serves `sortitionusa.org`, `sortitionusa.dev` and, in development,
-`sortitionusa.localhost`. `localhost` is the one carve-out from the rule above —
-off the root domain, the leftmost label still stands in for a subdomain there,
-which is what makes `dc.localhost:4321` work too, and no deployed hostname can
-end in `.localhost`.
+`ROOT_DOMAIN`, `GLOBAL_ADMIN_SUBDOMAIN` and, on a branch preview,
+`PREVIEW_HOST_PREFIX` are wrangler vars, so the same code serves every
+environment. `localhost` is the one carve-out: off the root domain, its
+leftmost label still stands in for a subdomain (`dc.localhost:4321`), and no
+deployed hostname can end in `.localhost`.
 
-The apex (`sortitionusa.org`) is deliberately **not** routed to this Worker —
-it is the main website ([apps/website](../../website/)). See the route patterns in
-`wrangler.jsonc`. Where the website is differs by environment — a preview's is
-its branch's own website preview, `<prefix>www` on the previews zone, not its
-root domain — so every link to it reads `WEBSITE_ORIGIN`, set per environment
-in `wrangler.jsonc`, through `locals.origins.website()`.
+The apex (`sortitionusa.org`) is **not** routed to this Worker — it is the main
+website ([apps/website](../../website/)); see the route patterns in
+`wrangler.jsonc`. Where the website is differs by environment (a preview's is
+its branch's own website preview, not its root domain), so every link to it
+reads `WEBSITE_ORIGIN` through `locals.origins.website()`.
 
-Adding a chapter is two steps and no deploy: create it in the global admin (the
-main website's `/admin/chapters`), then add a proxied DNS record for its
-subdomain.
+Adding a chapter is two steps and no deploy: create it as a global admin (Add a
+chapter, on the main website's `/admin/chapters`), then add a proxied DNS record
+for its subdomain ([environments.md](environments.md#5-dns)).
 
 The website signs in through this Worker too. It holds a session of its own,
 host-only, in the same `sessions` table, made by the same handoff a chapter
 redeems and kept in step by the same alignment ([auth.md](auth.md)); the code
-both run is `packages/accounts`. So the global admin and `/join` are the
-website's pages, and the accounts host is left only signing people in.
+both run is `packages/accounts`. The global admin and `/join` are the website's
+pages, and the accounts host only signs people in.
 
 ### Isolation
 
@@ -65,7 +59,7 @@ edge:
 - **Actions resolve the chapter from `locals.tenant`**, never from input.
   `requireChapterCapability` returns the chapter row, so handlers can't
   accidentally operate cross-tenant.
-- **Chapter-scoped lookups take the chapter id in the WHERE clause** — e.g.
+- **Chapter-scoped lookups take the chapter id in the `WHERE` clause** — e.g.
   cancelling an event or deciding a membership request — so guessing another
   chapter's row id achieves nothing.
 
@@ -74,56 +68,45 @@ edge:
 `src/middleware.ts` runs on every request and is the only place that populates
 `Astro.locals`:
 
-1. **Resolve the tenant** from `Host` (or, in dev/e2e only, the
-   `X-Dev-Chapter-Slug` header behind `ENABLE_DEV_TENANT_HEADER`) →
-   `locals.tenant`.
-2. **Load the session** from the `session` cookie, validated against the
-   current host, with a sliding refresh performed in `waitUntil` →
-   `locals.user`.
-3. **Load the user's role grants** → `locals.roles`.
+1. **Resolve the tenant** from `Host` → `locals.tenant`, and the origins of
+   the other sites → `locals.origins`.
+2. **Load the session** from the session cookie, validated against the current
+   host, with a sliding refresh in `waitUntil` → `locals.user`.
+3. **Load the user's role grants** → `locals.roles`. An anonymous request to
+   `/_actions/` gets a 404 here, so a validation error can't confirm an
+   action's name.
 4. **Route by tenant kind:**
    - `not_found` → `next("/tenant-unavailable")`
-   - `global` → the global page paths (`/`, `/login`, `/signup`) are
-     rewritten to their `src/pages/global/*` counterparts; `/join`, `/admin`
-     and everything under it, the main website's now, redirect there; and
-     everything else (API routes, media, actions) passes through and branches
-     on `locals.tenant` itself.
-   - `chapter` → first, **session alignment**: if the accounts host has logged
-     in or out since this chapter last checked, the request is bounced there
-     and back (see [auth.md](auth.md#crossing-subdomains-session-alignment)).
-     Then a members-only chapter redirects visitors with no role there to
-     `/login`. The rule is **default-deny**: every page is closed except the
-     handful in `ANONYMOUS_CHAPTER_PAGES`
-     ([`src/lib/chapters/publicPages.ts`](../src/lib/chapters/publicPages.ts)),
-     which are the ways a visitor stops being anonymous — `/login`,
-     `/signup`, `/signup/pending`, `/tenant-unavailable`. Requests that
-     aren't pages (`/api/`, `/media/`, `/_actions/`, `/_astro/`, `/_image`)
-     answer for themselves and are left alone.
+   - `global` → `/`, `/login` and `/signup` are rewritten to their
+     `src/pages/global/*` counterparts; `/join` and `/admin…` redirect to the
+     main website; everything else (API routes, media, actions) passes through
+     and branches on `locals.tenant` itself.
+   - `chapter` → **session alignment**: if the accounts host has logged in or out since this chapter
+     last checked, the request is bounced there and back (see
+     [auth.md](auth.md#crossing-subdomains-session-alignment)).
 
-     The inverse — listing the pages to close — reads as the same rule and
-     behaves as its opposite, because a page nobody listed is public. That is
-     how `/about/` came to serve a closed chapter's About page to anyone who
-     appended a slash.
-     Two paths under `/api/events/` deliberately sit outside every session
-     check, because the client is Google rather than a browser:
-     `feed.ics` (a `public` chapter only; 404 on a members-only one) and
-     `feed/<token>.ics` (one person's own, authorized by the token and
-     re-checked against their role on every fetch). See migration 0009.
+     Every chapter's home is public; its other pages each check who may read
+     them. Requests that aren't pages (`/api/`, `/media/`, `/photos/`,
+     `/_actions/`, `/_astro/`, `/_image`) answer for themselves. Two of those
+     sit outside every session check because the client is Google rather than
+     a browser: `/api/events/feed.ics` (anyone's) and
+     `/api/events/feed/<token>.ics` (one person's own, re-checked against
+     their roles on every fetch).
 
 5. **Apply the security headers** to whatever comes back — the app-wide CSP,
    `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and
-   `Cross-Origin-Opener-Policy` (HSTS is set at the Cloudflare edge, not here).
-   Applied per header, and only where the response didn't set it itself. See
+   `Cross-Origin-Opener-Policy` (HSTS is set at the Cloudflare edge). Applied
+   per header, only where the response didn't set it itself. See
    [auth.md](auth.md#framing-and-headers).
 
 Two details worth knowing before editing it:
 
 - Rewrites use `next(path)`, not `context.rewrite(path)`. `rewrite()` restarts
-  the pipeline and skips Astro's action middleware, which would make every
-  global-admin form POST silently re-render the page instead of running its
-  action. The query string must be carried across too, or `?_action=` is lost.
+  the pipeline and skips Astro's action middleware, so a form POST to a
+  rewritten page would re-render it without running its action. The query
+  string must be carried across too, or `?_action=` is lost.
 - Every branch funnels through one wrapper in `onRequest`, so a new early
-  return can't ship without the framing policy. Responses Astro produces
+  return can't ship without the security headers. Responses Astro produces
   _ahead_ of user middleware (its origin-check 403, framework error pages) are
   outside that guarantee; they carry no authenticated content.
 
@@ -132,8 +115,8 @@ Two details worth knowing before editing it:
 ```
 pages/ + actions/     request handling, capability checks, redirects
    ↓
-lib/{auth,events,richtext,r2,tenant}/, packages/accounts' {auth,rbac,accounts}/
-                      domain logic, no D1 access of its own
+lib/<area>/, packages/accounts' {auth,rbac,accounts,chapters,oidc}/
+                      domain logic
    ↓
 lib/db/*, packages/accounts' db/*
                       one module per table, hand-written SQL, returns typed rows
@@ -143,33 +126,31 @@ D1
 
 Rules that hold throughout:
 
-- `db/*` is the only place SQL lives: packages/accounts' for every table the
-  main website shares, `lib/db/*` for the few only chapters reads (events,
-  calendar feeds, magic links). Row types are in
-  `packages/accounts/src/db/types.ts`.
+- `db/*` is where SQL lives: packages/accounts' for every table the main
+  website shares, `src/lib/db/` for the two only chapters reads (events and
+  calendar feeds). Row types are in `packages/accounts/src/db/types.ts`.
 - Bindings are read via `import { env } from "cloudflare:workers"`, not from
-  `locals` — that's what this adapter version supports. Actions go through the
-  `db()` / `bucket()` helpers in `src/actions/_shared.ts`.
-- Ids are `crypto.randomUUID()` (`packages/accounts/src/ids.ts`). Timestamps are SQLite
-  `datetime('now')` strings, computed SQL-side so they compare correctly
-  against each other — a JS `toISOString()` value sorts _above_ every stored
-  timestamp, which would quietly make expired tokens look valid.
+  `locals`. Actions go through the `db()` / `bucket()` helpers in
+  `src/actions/_shared.ts`.
+- Ids are `crypto.randomUUID()` (`packages/accounts/src/ids.ts`). Timestamps
+  are SQLite `datetime('now')` strings, computed SQL-side — a JS
+  `toISOString()` value sorts _above_ every stored timestamp, which would
+  quietly make expired tokens look valid.
 
 ## Mutations: Astro actions
 
-Every write goes through an action in `src/actions/` and every action starts
-with a capability check:
+Every write goes through an action in `src/actions/`, built with a wrapper from
+`_shared.ts` that takes the capability as a required argument:
 
 ```ts
-const chapter = requireChapterCapability(context, "chapter.events.create");
+export const cancel = defineChapterAction("chapter.events.cancel", { … });
 ```
 
 Capabilities are narrow — one names one action — so a handler that does several
-separable things names each one, and the check is _and_:
-
-```ts
-requireChapterCapability(context, ["chapter.membership.requests.decide", "chapter.roles.grant"]);
-```
+separable things names each one, and a list means _and_
+(`defineChapterAction(["chapter.roles.grant", "chapter.roles.revoke"], …)`). A
+capability needed on only one branch is checked there:
+`decideMembership` asks `chapter.roles.grant` on approval and not on denial.
 
 A form is the awkward case: it posts every field it renders, so checking it as
 one thing charges the widest of its capabilities for touching any of it.
@@ -178,162 +159,156 @@ with the capability changing it needs, checks the ones the submission actually
 changes before the handler runs, and hands the handler the authorized update:
 
 ```ts
-export const updateSettings = defineChapterUpdateAction("chapter.design.view", {
+export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
   input: FORM,
-  changes: (input, chapter) => designChanges(chapter /* … */),
+  changes: (input, chapter) => designChanges(chapter, { … }),
   handler: async (input, context, chapter, update) => {
     await updateChapterDesign(db(context), chapter.id, update);
   },
 });
 ```
 
-See [auth.md](auth.md#change-scoped-checks).
+See [rbac.md](rbac.md#change-scoped-checks).
 
-`defineUserAction` is the one wrapper without a capability, used by
-`account.updateProfile`. There is no permission that would describe "may edit
-your own name" — every signed-in user has it, on every host, role or no role —
-so the guard is structural instead: the authenticated user arrives as a handler
-argument the same way the authorized chapter does, and nothing in the input can
-name a different account.
+Someone's own account is edited on the main website's `/account`, whose actions
+use that app's `defineUserAction`, the one wrapper without a capability. No
+permission describes "may edit your own name" — every signed-in user
+has it, on every host — so the guard is structural: the authenticated user
+arrives as a handler argument, and nothing in the input can name a different
+account.
 
 All actions are `accept: "form"` because they're driven by plain
-`<form method="POST">` elements — without it, `defineAction` builds a JSON-only
-handler that rejects `FormData` outright. Two form-handling gotchas the code
-works around:
+`<form method="POST">` elements; without it, Astro builds a JSON-only handler
+that rejects `FormData`. Two form-handling gotchas the code works around:
 
 - A blank form field arrives as `null` unless the _outermost_ validator is
   `.optional()`, so text fields use `.nullish().transform(v => v ?? "")`.
-  Without this, clearing a field fails validation and the whole save silently
-  does nothing.
+  Without this, clearing a field fails validation and the save does nothing.
 - Astro only coerces a field to a number when the unwrapped validator is a
   `ZodNumber`. A union of numeric literals receives the raw string and always
-  fails, so `recurrenceOrdinal` is a plain number schema with its allowed
-  values checked in the handler.
+  fails, so `durationMinutes` is a plain number schema with its allowed values
+  checked in the handler.
 
 `security.checkOrigin` is on (`astro.config.mjs`), so POSTs are origin-checked.
 GET routes are not, which is why the login flows have their own confirmation
 step — see [auth.md](auth.md).
 
-## Content: rich text
+## Stored text
 
-Chapter meeting-location content is stored as a **validated JSON document**,
-not HTML (`chapters.meeting_location_doc`). Migration `0002` replaced the old
-raw-HTML column precisely because anyone with `chapter.content.edit` could
-inject script into every visitor's page.
-
-- `lib/richtext/schema.ts` defines the allow-list — paragraphs, headings,
-  bullet/ordered lists, blockquotes, hard breaks, and `strong` / `em` / `link`
-  marks, with an href scheme allow-list and a 32 KB document cap.
-- `lib/richtext/render.ts` builds the HTML itself and escapes every text value.
-  Nothing from the database is ever passed through as markup.
-- Documents are **re-validated on read**, not just on write, so a row written
-  by an older build or edited directly in the database still can't inject
-  markup.
-- `lib/richtext/editor.client.ts` mounts the ProseMirror editor over a
-  textarea. Without JS, the textarea is a plain-text fallback: the server
-  converts it to a document (escaping any markup it contains) and — crucially —
-  only writes it back when it differs from the flattened rendering it was
-  seeded with, so saving an unrelated setting doesn't destroy every heading and
-  link on the page.
+Everything a chapter or a person writes is stored and rendered as plain text,
+escaped by Astro; links are re-validated on read
+([data-model.md](data-model.md#chapters)).
 
 ## Media
 
-Every object in R2 lives under `chapters/<slug>/`, and the segment after the
-slug is its **placement** — the thing that decides who may read it
-(`lib/r2/keys.ts`):
+Every object in the chapter-media bucket (`CHAPTER_MEDIA`) lives under
+`chapters/<slug>/`, and the segment after the slug is its **placement** — the
+thing that decides who may read it (`src/lib/r2/keys.ts`):
 
-| Placement                  | Read by                            | Cache-Control                         |
-| -------------------------- | ---------------------------------- | ------------------------------------- |
-| `chapters/<slug>/public/`  | anyone, always                     | `public, max-age=3600`                |
-| `chapters/<slug>/content/` | follows the chapter's `visibility` | `private, no-store` when members-only |
+| Placement                  | Read by                           | Cache-Control          |
+| -------------------------- | --------------------------------- | ---------------------- |
+| `chapters/<slug>/public/`  | anyone, always                    | `public, max-age=3600` |
+| `chapters/<slug>/content/` | anyone, always                    | `public, max-age=3600` |
+| `chapters/<slug>/members/` | anyone with a role in the chapter | `private, no-store`    |
 
-The split exists because a `members_only` chapter still has to render its own
-login page to someone who isn't a member yet. Gating a logo, favicon or
-link-preview image on membership makes the chapter unrenderable to exactly the
-person it is asking to sign in — so identity assets go under `public/` and
-everything that reveals what the chapter does or who is in it goes under
-`content/`. A key under the chapter prefix but outside both placements is
-refused: an object whose access rules we can't name is one we don't serve.
+What is a chapter's members' alone goes under `members/`. A key under the
+chapter prefix but outside these placements is refused: an object whose access
+rules we can't name is one we don't serve.
 
-Group photos are content, and land at
-`chapters/<slug>/content/photos/<uuid>.<ext>`. Nothing writes to `public/`
-yet — the first chapter logo or favicon will.
+The logo is at `public/logos/<uuid>.<ext>`, the favicon at
+`public/favicons/<uuid>.<ext>`, and gallery photos at
+`members/gallery/<uuid>.<ext>`, listed in `chapter_photos`. Nothing new is
+written under `content/`.
 
 - The extension comes from **server-side magic-byte detection**
-  (`lib/r2/imageType.ts`), never the uploaded filename. PNG, JPEG, WebP and GIF
-  only, 5 MB cap.
-- Reads go through `src/pages/media/[...key].ts`, which enforces the chapter
-  prefix and the placement, hides members-only content from non-members (404,
-  not 403), serves only the validated content types inline and forces anything
-  else to download, sets `X-Content-Type-Options: nosniff`, and marks private
+  (packages/accounts' `accounts/imageType.ts`), never the uploaded filename:
+  PNG, JPEG, WebP and
+  GIF only. The server refuses a logo over 512 KB, a favicon over 128 KB or a
+  gallery photo over 960 KB (`src/lib/r2/upload.ts`).
+- Reads go through `src/pages/media/[...key].ts`, which enforces the prefix
+  and the placement, hides members-only content from non-members (404, not
+  403), and builds its response with `src/lib/r2/serve.ts`: only the validated
+  image types inline, anything else forced to download, `nosniff`, and private
   assets `no-store` so no shared cache holds them. Placement decides _who_ may
-  read an object, never _how_ it is served: a `public/` asset gets exactly the
-  same hardening.
+  read an object, never _how_ it is served.
 
 ### Account photos
 
 A person's photo is not a chapter's: it lives in the shared people-media
 bucket (`PEOPLE_MEDIA`), named by `users.photo_key`, and is served at
-`/photos/<key>` on every host, since the same avatar shows everywhere. The
-two key shapes, which of them chapters may delete, and why serving them on
-every host is safe are in `packages/accounts/src/accounts/photos.ts` and
-`src/pages/photos/[...key].ts`. Both routes build their response with
-`lib/r2/serve.ts`, so an image is served one way whoever may read it.
+`/photos/<key>` on every host, since the same avatar shows everywhere. The two
+key shapes, which of them chapters may delete, and why serving them on every
+host is safe are in `packages/accounts/src/accounts/photos.ts` and
+`src/pages/photos/[...key].ts`, which serves through the same
+`src/lib/r2/serve.ts`.
 
 An upload is unlisted rather than private — anyone with the URL can see it,
-which `/account` says — because a co-chair's photo is on a public page.
-`<Portrait>` (packages/astro, the same one the website's people and co-chairs
-use) draws the photo on a logo dot, else the public name's initials, else a
-plain figure, and `theme/components/Person.astro` puts one beside a
-name. Initials come from the public name alone (`displayNameOf`): never the
+which `/account` says — because a portrait is an `<img>` on pages anyone may
+open. Who a page shows it to is the person's choice
+([data-model.md](data-model.md#who-sees-what-of-a-person)). `<Portrait>` and
+`<Person>` (packages/astro, shared with the website) draw the photo, else the
+handle's initials, else a Lotty Dot, which also stands for a photo the reader
+may not see. Initials come from the handle alone (`displayNameOf`): never the
 private first and last name, never the address.
 
-With no image service to resize one, `/account` shrinks a photo in the
-browser before it is sent, to 512 pixels on its longer side
-(`lib/accounts/photoResize.client.ts`), and the server refuses an account
-photo over 512 KB, which is all a browser without JavaScript gets.
+The main website's `/account` shrinks a photo in the browser to 512 pixels on
+its longer side before sending it (packages/astro's
+`components/photoResize.client.ts`), and the server
+refuses an account photo over 512 KB, which is all a browser without JavaScript
+gets. That is what is stored; a portrait doesn't show it as it is. It loads it
+through Cloudflare's image transformations, `/cdn-cgi/image/<options>/<path>`,
+cropped square and shrunk to about twice the size it's drawn at (`portraitSrc`
+in packages/astro's `components/portrait.ts`), because a browser shrinking a
+512-pixel photo to 40 does it poorly — Chrome under `object-fit: cover` all but
+drops its smoothing. Every zone we serve from has them switched
+on, and the top level of `wrangler.jsonc` switches on wrangler's local stand-in,
+which answers `/cdn-cgi/` only on `localhost` and `*.localhost` — where the dev
+servers and the e2e suite both are.
 
-Astro's `<Image />` is not used and the adapter's image service is set to
-`passthrough`, deliberately: Cloudflare Images is a paid product and there's no
-reason to provision a binding for it.
+Astro's `<Image />` is not used and the adapter's image service is
+`passthrough`: nothing is resized at build, and the Images binding is not
+provisioned.
 
 ## Events and recurrence
 
 Events store **wall-clock** date and time plus the chapter's IANA timezone;
-nothing is stored in UTC. `lib/events/occurrences.ts` expands a stored event
-into concrete occurrences at read time (no materialised occurrence rows),
-supporting:
+nothing is stored in UTC. `src/lib/events/occurrences.ts` expands a stored
+event into occurrences at read time (no materialised occurrence rows):
 
-- `none`, `monthly`, `quarterly` recurrence,
-- anchored either to the day-of-month (clamped at month end) or to the Nth /
-  last weekday of the month,
+- `none`, `monthly` or `quarterly` recurrence,
+- on the start date's day of the month (1–28), the Nth or last weekday, or the
+  last day of the month,
 - an optional end date, capped at 24 expanded occurrences.
 
 Conversion to UTC uses `Intl.DateTimeFormat` to find the zone offset _at that
 instant_, so occurrences either side of a DST boundary keep their wall-clock
-time. The zone is the chapter's, set on the Design form from the allow-list in
-`lib/time/timezones.ts` — which is also what the pages format occurrences
+time. The zone is the chapter's, chosen on `/settings` from the allow-list in
+`src/lib/time/timezones.ts` — which is also what the pages format occurrences
 with, since a `Date` rendered without an explicit zone comes out in the
 Worker's, i.e. UTC.
 
-`lib/events/ics.ts` builds a single-occurrence `.ics`; the route widens its
-search window by a day on each side, since a wall-clock occurrence converted
-to UTC can land outside the matching UTC calendar day.
+`src/lib/events/ics.ts` builds a single-occurrence `.ics`; its route widens
+the search window by a day on each side, since a wall-clock occurrence
+converted to UTC can land outside the matching UTC calendar day. The calendar
+feeds (`src/lib/events/icsFeed.ts`) publish one VEVENT per event with its
+RRULE (`src/lib/events/rrule.ts`); the rules that keep those honest are in
+[CLAUDE.md](../CLAUDE.md#rules-that-are-load-bearing).
 
 ## Theming
 
 Every visual value is a token from a skin in `packages/skins`, rendered into
 `/skins/<skin>/skin.css` (prerendered from `src/pages/skins/`); the
-[design system](../../../docs/design-system.md) says how.
-`src/theme/components/` holds the primitives. Chapters choose one accent from
-`src/theme/palette.ts` (`chapters.theme_accent_key`) — one of the skin's color
-groups — which `BaseLayout` applies by repointing `--color-accent` and its
-companions on `<html>`. See [design-system.md](design-system.md).
+[design system](../../../docs/design-system.md) says how. The primitives are
+`packages/astro/src/components/`; `src/theme/components/` holds what only
+chapters draws. A chapter chooses one accent from `src/theme/palette.ts`
+(`chapters.theme_accent_key`), which `src/layouts/document.ts` applies by
+repointing `--color-accent` and its companions on `<html>`. See
+[design-system.md](design-system.md).
 
 ## Environments
 
-`wrangler.jsonc` defines `staging` and `production`; its top level is the local
-environment and deploys nothing. `vars`, `d1_databases` and `r2_buckets` are
-non-inheritable in Wrangler and must be restated in full per environment. The
-build (not the deploy) selects the environment via `CLOUDFLARE_ENV`. Full setup
-lives in [environments.md](environments.md).
+`wrangler.jsonc` defines `staging`, `preview` and `production`; its top level
+is the local environment and deploys nothing. `vars`, `d1_databases` and
+`r2_buckets` are non-inheritable in Wrangler and must be restated in full per
+environment. The build (not the deploy) selects the environment via
+`CLOUDFLARE_ENV`. Full setup is in [environments.md](environments.md).

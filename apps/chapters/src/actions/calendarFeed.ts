@@ -9,8 +9,7 @@ import { personalFeedPath } from "../lib/events/subscribe";
  *
  * Both take no input beyond the form's own submission: whose feed this is
  * comes from the session and the chapter from the host, never from a field.
- * A `userId` input here would be the same defeat `defineUserAction`'s doc
- * warns about — a form field naming whose calendar to hand out.
+ * A `userId` input here would be a form field naming whose calendar to hand out.
  */
 const noInput = z.object({});
 

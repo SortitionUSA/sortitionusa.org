@@ -27,6 +27,14 @@ const peopleMedia = {
 
 // https://astro.build/config
 export default defineConfig({
+  // Pages folded into others — the members' into the members' home, the leadership and
+  // advisors pages into the about page — keep their addresses, for what links to them.
+  redirects: {
+    "/members/connect": "/members",
+    "/members/calendar": "/members",
+    "/leadership": "/about#leadership",
+    "/advisors": "/about#advisors",
+  },
   // Static, but for the pages that opt out with `prerender = false`: the chapters page, which
   // reads the shared database on request, and the people's photos.
   adapter: cloudflare({
@@ -45,7 +53,11 @@ export default defineConfig({
   session: false,
   // The account pages' forms are origin-checked, as chapters' are. GET carries no check, which is
   // why a handoff has its own guards (src/pages/api/auth/sso.ts).
-  security: { checkOrigin: true },
+  // Actions' bodies are capped, by default at 1 MiB, before any handler or session check; the
+  // cap is raised for the one upload that can be larger, Squarespace's contacts export (packages/
+  // accounts' MAX_CONTACT_IMPORT_BYTES, held under this by tests/unit/action-body-limit.spec.ts),
+  // and its confirmation, which posts the contacts back URL-encoded.
+  security: { checkOrigin: true, actionBodySizeLimit: 12 * 1024 * 1024 },
   build: {
     // The account pages are served under a CSP with no inline styles (src/middleware.ts), so
     // Astro's CSS stays in files under /_astro/ rather than <style> blocks.

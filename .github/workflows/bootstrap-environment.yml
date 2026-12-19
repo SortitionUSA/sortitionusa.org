@@ -1,7 +1,7 @@
 # Adds whatever an environment's infrastructure lacks: the shared database,
 # migrated, and the people-media bucket with media/'s photos; then each
-# project's — for chapters, its R2 bucket, its Worker, RESEND_API_KEY and a
-# first global admin (nothing in the UI can create one from an empty
+# project's — for chapters, its R2 bucket, its Worker and a first global
+# admin (nothing in the UI can create one from an empty
 # database); for the website, its Worker and, on staging, the `www` redirect.
 #
 # Additive only, so it is safe to run again against an environment it has
@@ -15,8 +15,10 @@
 #
 # A run that dies partway is recovered by running it again.
 #
-# What it deliberately does NOT do, because none of it has a CLI:
-#   * verify sortitionusa.org as a Resend sending domain and add DKIM/SPF
+# What it deliberately does NOT do:
+#   * verify the root domain as a Resend sending domain and add DKIM/SPF
+#   * store chapters' RESEND_API_KEY, which stays out of GitHub: a person
+#     creates it in Resend and puts it on the Worker with `wrangler secret put`
 #   * create the proxied DNS records for accounts.<root domain>, each chapter
 #     subdomain, and on staging and production the bare domain the website serves (the Worker
 #     *routes* are in each wrangler.jsonc and are deployed, but a hostname
@@ -122,7 +124,7 @@ jobs:
     with:
       environment: ${{ inputs.environment }}
       create_only: true
-      url: ${{ fromJSON('{"staging":"https://sortitionusa.dev","production":"https://sortitionusa.org","preview":"https://website-preview.sortition-usa.workers.dev"}')[inputs.environment] }}
+      url: ${{ fromJSON('{"staging":"https://sortitionusa.dev","production":"https://sortition.us","preview":"https://website-preview.sortition-usa.workers.dev"}')[inputs.environment] }}
     secrets: inherit
 
   # Not on previews, whose website is on workers.dev. After chapters, whose
@@ -172,19 +174,20 @@ jobs:
             if [ "${NEEDS_COMMIT:-false}" = "true" ]; then
               echo "#### ⚠️ Commit this before the next deploy"
               echo
-              echo "In \`packages/database/wrangler.jsonc\` and \`apps/chapters/wrangler.jsonc\`, under \`env.$ENVIRONMENT\`, set:"
+              echo "In \`packages/database/wrangler.jsonc\`, \`apps/chapters/wrangler.jsonc\` and \`apps/website/wrangler.jsonc\`, under \`env.$ENVIRONMENT\`, set:"
               echo
               echo '```jsonc'
               echo "\"database_id\": \"$DATABASE_ID\","
               echo '```'
               echo
-              echo "This run patched both files in its own checkouts only. Deploys will fail until the id is committed."
+              echo "This run patched the first two in its own checkouts only. Deploys will fail until the id is committed."
               echo
             fi
             if [ -n "${ROOT_DOMAIN:-}" ]; then
-              echo "#### Still manual (no CLI for these)"
+              echo "#### Still manual"
               echo
               echo "1. **Resend** — verify \`$ROOT_DOMAIN\` as a sending domain and add the DKIM/SPF records it gives you. The Worker sends as \`RESEND_FROM_EMAIL\` in apps/chapters/wrangler.jsonc."
+              echo "   Then create an API key there and give it to the Worker, from apps/chapters: \`npx wrangler $([ "$ENVIRONMENT" = preview ] && echo 'versions ')secret put RESEND_API_KEY --env $ENVIRONMENT\`. Until then no magic link is sent, and nobody can sign in."
               echo "2. **DMARC** — add \`_dmarc.$ROOT_DOMAIN TXT \"v=DMARC1; p=none; rua=mailto:<inbox>\"\`. Resend does not ask for this, and without it a magic link that passes SPF and DKIM still reads as unauthenticated and goes to spam. See apps/chapters/docs/environments.md."
               echo "3. **DNS** — add a proxied record for \`$ADMIN_SUBDOMAIN.$ROOT_DOMAIN\`, and one per chapter subdomain. The Worker route already covers the whole wildcard, but a hostname with no DNS record does not resolve."
               if [ "$ENVIRONMENT" != "preview" ]; then

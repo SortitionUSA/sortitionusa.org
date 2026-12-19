@@ -1,17 +1,19 @@
 import { env } from "cloudflare:workers";
 import type { APIContext, APIRoute } from "astro";
-import { peekMagicLink, verifyMagicLink } from "../../../lib/auth/magicLink";
+import { peekMagicLink, verifyMagicLink } from "@sortitionusa/accounts/auth/magicLink";
 import { accountSwitchPrompt } from "@sortitionusa/accounts/auth/accountSwitch";
 import { rememberedEmail } from "@sortitionusa/accounts/auth/rememberedBrowser";
 import { establishSession } from "@sortitionusa/accounts/auth/session";
 import { stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
 import { handoffUrl, type HandoffFrom } from "@sortitionusa/accounts/auth/chapterHandoff";
-import { getChapterById } from "@sortitionusa/accounts/db/chapters";
+import { getUnfinishedJoin } from "@sortitionusa/accounts/db/joinProgress";
+import { resumeJoinPath } from "@sortitionusa/accounts/accounts/join";
 import { safeReturnPath, tenantCspSource } from "../../../lib/tenant/urls";
 import {
   destinationOrigin,
   handoffTargetOf,
   recordedDestination,
+  refusedLocation,
   type Destination,
 } from "../../../lib/tenant/destination";
 import { syncContactLater } from "@sortitionusa/accounts/squarespace/contacts";
@@ -50,20 +52,23 @@ async function completeVerification(context: APIContext, token: string): Promise
       path,
     );
 
-  // A sign-up proves an address and nothing more: becoming a member is the
-  // next step, on the main website, with the chapter it started from. Handed
-  // over signed in, rather than left to the website's alignment, which would
-  // take another round trip through here to get there.
-  if (result.outcome === "signed_up") {
-    // A confirmed address joins the mailing list, named or not.
-    syncContactLater(context.locals.cfContext, env, result.user.id, {
-      acceptsMarketing: result.acceptsMarketing,
-    });
-    const chapter = result.chapterId ? await getChapterById(db, result.chapterId) : null;
-    const join = `/join${chapter ? `?${new URLSearchParams({ chapter: chapter.slug })}` : ""}`;
-    return redirectTo(
-      (await handOff({ kind: "website" }, join)) ?? `${context.locals.origins.website()}${join}`,
-    );
+  // News asked for by whoever filled in /join, which only the inbox's owner,
+  // following this one link, consents to.
+  if (result.acceptsMarketing) {
+    syncContactLater(context.locals.cfContext, env, result.user.id, { acceptsMarketing: true });
+  }
+
+  // A join left before the end of its questionnaire carries on there, from a
+  // login for any chapter or the website. One for a page here is left to
+  // finish what it started: the wiki's sign-in request, say.
+  if (result.returnSite || result.returnChapterId) {
+    const unfinished = await getUnfinishedJoin(db, result.user.id);
+    if (unfinished) {
+      const resume = resumeJoinPath(unfinished);
+      return redirectTo(
+        (await handOff({ kind: "website" }, resume)) ?? `${context.locals.origins.website()}${resume}`,
+      );
+    }
   }
 
   // A login comes back to the page that started it, on the site that started
@@ -73,8 +78,11 @@ async function completeVerification(context: APIContext, token: string): Promise
   const destination = await recordedDestination(db, result);
   const handoff = destination && (await handOff(destination, returnPath));
   if (handoff) return redirectTo(handoff);
-  // A chapter's or the website's path means nothing here; one that has gone
-  // away, or that this account may not enter, leaves the visitor at home.
+  if (destination?.kind === "chapter") {
+    return redirectTo(refusedLocation(destination.chapter, context.locals.origins));
+  }
+  // A chapter's path means nothing here; one that has gone away leaves it to
+  // the root, which sends each visitor on (src/pages/global/index.astro).
   return redirectTo(result.returnSite || result.returnChapterId ? "/" : returnPath);
 }
 

@@ -25,7 +25,9 @@ import IconButton from "./IconButton.astro";
  *
  * `open` shows it as the page loads, for a form whose submission came back
  * refused: the reason belongs beside the fields it is about, not behind the
- * button that opened them.
+ * button that opened them. A dialog a link opened, by a query naming it, takes
+ * `closeHref`: closing it puts that address back, so reloading doesn't ask
+ * again.
  */
 interface Props {
   id: string;
@@ -33,12 +35,22 @@ interface Props {
   label?: string;
   closeButton?: boolean;
   open?: boolean;
+  closeHref?: string;
   class?: string;
   /** Any other attribute, onto the <dialog> — a `data-` one a page's script finds it by. */
   [key: string]: unknown;
 }
 
-const { id, title, label, closeButton = false, open = false, class: className, ...rest } = Astro.props;
+const {
+  id,
+  title,
+  label,
+  closeButton = false,
+  open = false,
+  closeHref,
+  class: className,
+  ...rest
+} = Astro.props;
 ---
 
 <dialog
@@ -47,6 +59,7 @@ const { id, title, label, closeButton = false, open = false, class: className, .
   aria-labelledby={title ? `${id}-title` : undefined}
   aria-label={title ? undefined : label}
   data-open-on-load={open ? "" : undefined}
+  data-close-href={closeHref}
   {...rest}
 >
   <Card>
@@ -81,6 +94,9 @@ const { id, title, label, closeButton = false, open = false, class: className, .
   }
   for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog[data-open-on-load]")) {
     dialog.showModal();
+  }
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog[data-close-href]")) {
+    dialog.addEventListener("close", () => history.replaceState(null, "", dialog.dataset.closeHref));
   }
 
   // The dialog a button opening another sits in closes, so the new one takes its place.

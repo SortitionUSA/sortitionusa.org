@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-4)" viewBox="76 80 88 134" aria-hidden="true">
+  <path
+    class="line"
+    stroke-width="2.6"
+    d="M112 160 C 110 180, 106 194, 103 206 M128 160 C 130 180, 134 194, 137 206"></path>
+  <circle class="ink" cx="103" cy="206" r="5"></circle>
+  <circle class="ink" cx="137" cy="206" r="5"></circle>
+  <circle class="body" cx="120" cy="124" r="38"></circle>
+  <path class="line" stroke-width="2.6" d="M103 112 q5 -6 10 0 M125 112 q5 -6 10 0"></path>
+  <path
+    class="line"
+    stroke-width="2.6"
+    d="M83 132 C 88 152, 106 158, 117 148 M157 132 C 152 152, 134 158, 123 148"></path>
+  <circle class="ink" cx="117" cy="148" r="4.2"></circle>
+  <circle class="ink" cx="123" cy="148" r="4.2"></circle>
+</svg>

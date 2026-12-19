@@ -2,6 +2,9 @@
 // src/pages/people/[photo].ts answers every /people/ request with, and
 // src/pages/photos/users/[photo].ts every uploaded account photo's.
 
+import { isAllowedImageType } from "@sortitionusa/accounts/accounts/imageType";
+import { personOf as accountPersonOf } from "@sortitionusa/accounts/accounts/photos";
+
 export interface Env {
   PEOPLE_MEDIA: R2Bucket;
 }
@@ -10,7 +13,7 @@ export interface Env {
 // no row's photo is refused before it costs a bucket read.
 const PHOTO = /^\/people\/[a-z0-9][a-z0-9.-]*\.[a-z]+$/;
 
-// A photo someone uploaded to their account on chapters, at users/<name> in the
+// A photo someone uploaded to their account, at users/<name> in the
 // same bucket: the shape users.photo_key's CHECK (migration 0025) admits for one,
 // served here at /photos/users/<name>, the path chapters serves it at.
 const UPLOAD = /^\/photos\/users\/[a-z0-9][a-z0-9.-]*\.[a-z][a-z0-9.-]*$/;
@@ -25,7 +28,7 @@ function keyFor(pathname: string): string | null {
 
 /**
  * Where this site shows an account's photo, from its users.photo_key: a
- * leadership photo (`people/…`) where the leadership page shows it, an upload
+ * photo of the `people` table's (`people/…`) where the about page's advisors show those, an upload
  * (`users/…`) under /photos. Null for none, or a key of neither shape.
  */
 export function accountPhotoUrl(key: string | null): string | null {
@@ -34,9 +37,10 @@ export function accountPhotoUrl(key: string | null): string | null {
   return keyFor(path) ? path : null;
 }
 
-// Only the types the seed and any upload are allowed to store. Anything else
-// in the bucket is downloaded, never rendered from this origin.
-const INLINE_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+/** packages/accounts' personOf, with the photo where this site serves it. */
+export function personOf(user: Parameters<typeof accountPersonOf>[0]) {
+  return { ...accountPersonOf(user), photo: accountPhotoUrl(user.photo_key) };
+}
 
 const notFound = () => new Response("Not found", { status: 404 });
 
@@ -52,7 +56,9 @@ export async function servePhoto(request: Request, env: Env): Promise<Response> 
   if (!object) return notFound();
 
   const storedType = object.httpMetadata?.contentType ?? "";
-  const isInline = INLINE_TYPES.has(storedType);
+  // Only the types an upload may store. Anything else in the bucket is downloaded, never
+  // rendered from this origin.
+  const isInline = isAllowedImageType(storedType);
   return new Response(request.method === "HEAD" ? null : object.body, {
     headers: {
       "Content-Type": isInline ? storedType : "application/octet-stream",

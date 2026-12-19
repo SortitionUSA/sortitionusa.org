@@ -48,11 +48,11 @@ describe("changeSet", () => {
 
   it("records an effect as a capability with nothing to write", () => {
     const changes = changeSet<Update>();
-    changes.effect("chapter.photo.manage", true);
+    changes.effect("chapter.logo.edit", true);
     changes.effect("chapter.theme.edit", false);
 
     expect(changes.pending()).toEqual({
-      capabilities: ["chapter.photo.manage"],
+      capabilities: ["chapter.logo.edit"],
       update: {},
     });
   });

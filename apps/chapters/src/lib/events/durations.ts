@@ -6,7 +6,7 @@
  * someone type 90000 and describe a meeting lasting two months, and offered
  * no hint that half an hour was the usual answer. Thirty-minute steps to six
  * hours covers a chapter meeting, a workshop and a day-long training, and
- * nothing a local chapter does needs the minute between them.
+ * nothing a chapter does needs the minute between them.
  *
  * The list is the one definition: the form renders it and
  * src/actions/events.ts checks membership against it. A select that offers

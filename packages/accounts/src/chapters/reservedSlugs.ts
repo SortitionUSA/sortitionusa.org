@@ -1,3 +1,67 @@
+import { stateName, US_STATE_CODES, USPS_CODES } from "./states";
+
+/**
+ * What a chapter's subdomain may be: a lowercase letter, then letters,
+ * numbers and hyphens, 2 to 31 in all. Adding a chapter and importing one
+ * both hold a slug to it. It permits `new--york`, which is why a preview's
+ * prefix is configuration (apps/chapters' src/lib/tenant/resolve.ts).
+ */
+export const CHAPTER_SLUG_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
+
+/**
+ * Why a chapter of this scope can't have this subdomain, or null if it can.
+ *
+ * The USPS codes (USPS_CODES) are kept for state chapters: a state chapter's
+ * subdomain is its own state's code, `ca` for California, and a local
+ * chapter's is never any of them — so `ca.` is always California's chapter,
+ * and a local one is told apart by a name of its own. Said in words the form
+ * that refuses it can show as they are.
+ */
+export function locationSlugProblem(
+  slug: string,
+  location: { scope: "state" | "local"; stateCode: string },
+): string | null {
+  const normalized = slug.toLowerCase();
+  if (location.scope === "state") {
+    if (!US_STATE_CODES.includes(location.stateCode)) return "A state chapter needs a state.";
+    const code = location.stateCode.toLowerCase();
+    return normalized === code
+      ? null
+      : `A state chapter's subdomain is its state's two-letter USPS code: "${code}".`;
+  }
+  return USPS_CODES.includes(normalized.toUpperCase())
+    ? `"${normalized}" is a USPS state code, and those are kept for state chapters. Give a local chapter a longer subdomain, like its city's name.`
+    : null;
+}
+
+/**
+ * Why a chapter already at `slug`, which can't change, can't move to this
+ * location, or null if it can. Asked only of a location being changed (the
+ * chapter's settings), so a chapter placed before the rule can still save.
+ */
+export function relocationProblem(
+  slug: string,
+  location: { scope: "state" | "local"; stateCode: string },
+): string | null {
+  if (!locationSlugProblem(slug, location)) return null;
+  if (location.scope === "state") {
+    if (!US_STATE_CODES.includes(location.stateCode)) return "A state chapter needs a state.";
+    return `Only the chapter at "${location.stateCode.toLowerCase()}" can be ${stateName(location.stateCode)}'s state chapter. This one's subdomain is "${slug}", which can't change.`;
+  }
+  const held = stateName(slug.toUpperCase());
+  return `This chapter's subdomain, "${slug}", is a USPS code, and those are kept for state chapters${held ? `, so it can only be ${held}'s state chapter` : ""}.`;
+}
+
+/** What a chapter at `slug` can be, in words for the form that places it. */
+export function slugLocationRule(slug: string): string {
+  const held = stateName(slug.toUpperCase());
+  if (held)
+    return `Its subdomain, ${slug}, is ${held}'s USPS code, so it can only be ${held}'s state chapter.`;
+  if (USPS_CODES.includes(slug.toUpperCase()))
+    return `Its subdomain, ${slug}, is a USPS code kept for state chapters.`;
+  return `Its subdomain, ${slug}, isn't a USPS state code, so it's a local chapter: the codes are kept for state chapters.`;
+}
+
 /**
  * Subdomains no chapter may take.
  *

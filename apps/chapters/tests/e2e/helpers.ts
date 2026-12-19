@@ -1,13 +1,18 @@
-import type { APIRequestContext, Browser, BrowserContext, Page } from "@playwright/test";
+import {
+  expect,
+  type APIRequestContext,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 
 export const PORT = 8787;
-export const ROOT_DOMAIN = "sortitionusa.test";
+export const ROOT_DOMAIN = "sortitionusa-test.localhost";
 
 /**
  * Cookie names as the browser sees them, spelled out rather than imported:
- * src/lib/auth/* pulls in `cloudflare:workers`, which plain Node can't load.
- * The `__Host-` / `__Secure-` prefixes are load-bearing — a browser enforces
- * them — so pinning them at this tier is the point, not an inconvenience.
+ * the `__Host-` / `__Secure-` prefixes are load-bearing — a browser enforces
+ * them — so pinning them at this tier is the point.
  */
 export const SESSION_COOKIE = "__Host-session";
 export const ALIGNMENT_STAMP_COOKIE = "__Host-sso_aligned";
@@ -16,7 +21,7 @@ export const HANDOFF_NONCE_PREFIX = "__Secure-sso_handoff_nonce_";
 
 /** The origin a tenant answers on under `wrangler dev` — see playwright.config.ts. */
 export function originFor(slug: string): string {
-  return `https://${slug}.${ROOT_DOMAIN}:${PORT}`;
+  return `http://${slug}.${ROOT_DOMAIN}:${PORT}`;
 }
 
 /** The accounts host, which owns every login, signup and logout. */
@@ -26,15 +31,16 @@ export const GLOBAL_ORIGIN = originFor("accounts");
  * The main website, where /join and the global admin are: on the bare test domain, a port of its
  * own (playwright.config.ts).
  */
-export const WEBSITE_ORIGIN = `https://${ROOT_DOMAIN}:8789`;
+export const WEBSITE_PORT = 8789;
+export const WEBSITE_ORIGIN = `http://${ROOT_DOMAIN}:${WEBSITE_PORT}`;
 
 /**
- * Playwright's request contexts run in Node, which has no equivalent of the
- * browser's --host-resolver-rules and so can't resolve the test hostnames.
+ * Playwright's request contexts run in Node, which, unlike the browser, may not
+ * resolve names under `.localhost` — that's the system resolver's choice.
  * Node-side calls therefore go to loopback and name the tenant in a Host
  * header, exactly as the browser's own requests arrive at the Worker.
  */
-export const LOOPBACK_ORIGIN = `https://127.0.0.1:${PORT}`;
+export const LOOPBACK_ORIGIN = `http://127.0.0.1:${PORT}`;
 
 export function hostHeaderFor(slug: string): Record<string, string> {
   return { Host: `${slug}.${ROOT_DOMAIN}:${PORT}` };
@@ -58,7 +64,7 @@ export async function fetchAsTenant(
   const target = new URL(url, originFor(slug));
   return context.request.get(`${LOOPBACK_ORIGIN}${target.pathname}${target.search}`, {
     ...init,
-    headers: { Host: target.host, Cookie: await cookieHeader(context), ...init.headers },
+    headers: { Host: target.host, Cookie: await cookieHeader(context, target.origin), ...init.headers },
   });
 }
 
@@ -69,12 +75,7 @@ export async function fetchAsTenant(
  * cross-host flows get exercised.
  */
 export function chapterContext(browser: Browser, slug: string): Promise<BrowserContext> {
-  // ignoreHTTPSErrors belongs on every context we build by hand: `use` in
-  // playwright.config.ts only reaches contexts the fixtures create, and the
-  // dev server's certificate is self-signed. Chromium still treats the origin
-  // as secure for cookie purposes, which is what the `__Host-` / `__Secure-`
-  // prefixes need.
-  return browser.newContext({ baseURL: originFor(slug), ignoreHTTPSErrors: true });
+  return browser.newContext({ baseURL: originFor(slug) });
 }
 
 /**
@@ -95,19 +96,24 @@ export async function cookiesOn(context: BrowserContext, slug: string) {
  * baseURL) — build a Cookie header explicitly from the context's stored
  * cookies for API-style requests that need the session.
  */
-export async function cookieHeader(context: BrowserContext): Promise<string> {
-  const cookies = await context.cookies();
+export async function cookieHeader(context: BrowserContext, origin?: string): Promise<string> {
+  // Given an origin, only the cookies a browser would send there: every host's session cookie
+  // has the same name, and the server reads the first. Playwright's own lookup by URL also
+  // returns the bare domain's host-only cookies for a subdomain, so the host is matched here.
+  const host = origin && new URL(origin).hostname;
+  const cookies = (await context.cookies()).filter(
+    (c) => !host || c.domain === host || (c.domain.startsWith(".") && host.endsWith(c.domain)),
+  );
   return cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 
-async function fetchDebugToken(request: APIRequestContext, email: string, purpose: "login" | "signup") {
+async function fetchDebugToken(request: APIRequestContext, email: string) {
   // Links are issued on the accounts host, and the caller may be pinned to a
   // chapter — so this is addressed there explicitly.
-  const res = await request.get(
-    `${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}&purpose=${purpose}`,
-    { headers: hostHeaderFor("accounts") },
-  );
-  if (!res.ok()) throw new Error(`No debug token found for ${email}/${purpose}`);
+  const res = await request.get(`${LOOPBACK_ORIGIN}/api/test/last-token?email=${encodeURIComponent(email)}`, {
+    headers: hostHeaderFor("accounts"),
+  });
+  if (!res.ok()) throw new Error(`No debug token found for ${email}`);
   const body = (await res.json()) as { token: string };
   return body.token;
 }
@@ -140,32 +146,53 @@ export async function loginFromHere(page: Page, email: string): Promise<void> {
   await page.fill("#email", email);
   await page.click('button[type="submit"]:not(.site-header *)');
   await page.waitForURL(/sent=1/);
-  const token = await fetchDebugToken(page.request, email, "login");
+  const token = await fetchDebugToken(page.request, email);
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
 }
 
 /**
- * Signs up and becomes a member: confirms the address, then fills in /join,
- * which is where confirming lands. Ends wherever joining sends the browser.
+ * Fills in the main website's /join from `from` — a chapter's /signup, or the accounts host's,
+ * both of which lead there — and sends it. Someone signed in joins as their account, so the
+ * address is left as it is for them.
  */
-export async function signupAs(page: Page, email: string, from = "/signup"): Promise<void> {
-  await confirmSignup(page, email, from);
-  await page.fill("#firstName", "Sam");
-  await page.fill("#lastName", "Signup");
-  await page.click('button[type="submit"]:not(.site-header *)');
+export async function submitSignup(
+  page: Page,
+  email: string,
+  from = "/signup",
+  { firstName = "Sam", lastName = "Signup", news = false } = {},
+): Promise<void> {
+  await page.goto(from);
+  await page.waitForURL(/\/join/);
+  await page.fill("#firstName", firstName);
+  await page.fill("#lastName", lastName);
+  // A bare `readonly` reads as "", so test for the attribute, not its value.
+  if ((await page.locator("#email").getAttribute("readonly")) === null) await page.fill("#email", email);
+  if (news) await page.check('input[name="news"]');
+  await page.check('input[name="mission"]');
+  await page.check('input[name="conduct"]');
+  await page.getByRole("button", { name: "Sign up" }).click();
 }
 
-/** Signs up as far as confirming the address, which lands on /join. */
-export async function confirmSignup(page: Page, email: string, from = "/signup"): Promise<void> {
-  await page.goto(from);
-  await page.fill("#email", email);
-  await page.click('button[type="submit"]:not(.site-header *)');
-  await page.waitForURL(/sent=1/);
-  const token = await fetchDebugToken(page.request, email, "signup");
+/** Follows the sign-in link /join mailed `email`, and lands wherever it returns to. */
+export async function followSignInLink(page: Page, email: string): Promise<void> {
+  const token = await fetchDebugToken(page.request, email);
   await page.goto(`${GLOBAL_ORIGIN}/api/auth/verify?token=${encodeURIComponent(token)}`);
   await confirmSignInIfPrompted(page);
-  await page.waitForURL(/\/join/);
+}
+
+/**
+ * Joins as a new member, follows the emailed link that confirms the address, and skips the
+ * questionnaire, as a person would: ends on the website's next steps, signed in there, and signed
+ * in on any chapter as soon as it is opened (it aligns).
+ */
+export async function signupAs(page: Page, email: string, from = "/signup"): Promise<void> {
+  await submitSignup(page, email, from);
+  await page.waitForURL(/step=confirm/);
+  await followSignInLink(page, email);
+  await page.waitForURL(/step=welcome/);
+  await page.getByRole("button", { name: "Skip" }).click();
+  await page.waitForURL(/step=next/);
 }
 
 /**
@@ -181,6 +208,12 @@ export async function chooseInCombobox(page: Page, selectId: string, label: stri
   const wrapper = page.locator(`#${selectId} + .ts-wrapper`);
   await wrapper.locator(".ts-control").click();
   await wrapper.locator(".ts-dropdown .option", { hasText: label }).first().click();
+}
+
+/** Your account, on the main website, which signs you in by the accounts host's session. */
+export async function openAccount(page: Page): Promise<void> {
+  await page.goto(`${WEBSITE_ORIGIN}/account`);
+  await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
 }
 
 /** The header's account menu: who is signed in, by name or address, and Log out. */

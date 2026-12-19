@@ -17,9 +17,9 @@ function isLoopbackHost(hostname: string): boolean {
  *
  * A deployed Worker is reachable on more names than the ones routed to it.
  * Cloudflare mints a preview URL for every version it deploys
- * (`<hash>-<worker>.<subdomain>.workers.dev`), and `wrangler.jsonc` sets no
- * `preview_urls`, so whether one is live is an account-level default rather
- * than something this repo decides. On such a host the app is not merely
+ * (`<hash>-<worker>.<subdomain>.workers.dev`). `wrangler.jsonc` turns them
+ * off but for the preview environment, which needs them, and that is one
+ * setting away from changing. On such a host the app is not merely
  * unrouted, it is wrong: `ROOT_DOMAIN` still names the production domain, so
  * every cross-tenant redirect (../auth/alignment.ts) would send the browser
  * from the preview back to production, and the cookies the SSO round trip
@@ -46,8 +46,8 @@ export function isServableHost(host: string, rootDomain: string): boolean {
  * `pr42--dc.<ROOT_DOMAIN>` where `PREVIEW_HOST_PREFIX` is `pr42--`.
  *
  * The prefix is configuration, never something found by searching the label
- * for a separator. A slug may itself contain `--` (SLUG_PATTERN in
- * src/actions/globalAdmin.ts is `/^[a-z][a-z0-9-]{1,30}$/`), so a search has
+ * for a separator. A slug may itself contain `--` (CHAPTER_SLUG_PATTERN in
+ * packages/accounts' src/chapters/reservedSlugs.ts is `/^[a-z][a-z0-9-]{1,30}$/`), so a search has
  * two readings of `new--york` and picks the wrong one: the chapter `york`
  * behind a prefix of `new--`. Stripping a prefix the deployment already knows
  * has one reading, which is what keeps a hostname from naming a tenant other
@@ -102,10 +102,7 @@ export function isGlobalHost(
 /**
  * Which tenant a slug means. `globalSubdomain` comes from a wrangler var, so
  * the same code serves production, staging, a preview and a local dev server
- * without knowing which it is on.
- *
- * The slug comes from tenantSlug() above, or — in dev and test only — from the
- * override header the middleware gates behind ENABLE_DEV_TENANT_HEADER.
+ * without knowing which it is on. The slug comes from tenantSlug() above.
  */
 export async function resolveTenant(db: D1Database, slug: string, globalSubdomain: string): Promise<Tenant> {
   const wanted = slug.toLowerCase();

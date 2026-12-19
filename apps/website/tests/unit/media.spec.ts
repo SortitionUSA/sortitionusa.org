@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parse } from "jsonc-parser";
 import { describe, expect, it } from "vitest";
-import { chapterOrigin, wikiOrigin } from "../../build-vars.mjs";
+import { chapterOrigin, WITHOUT_WIKI, wikiOrigin } from "../../build-vars.mjs";
 
 // The people's photos live in a bucket shared through packages/database, which
 // says which one each environment uses. Wrangler can't import that, so the
@@ -59,8 +59,15 @@ describe("CHAPTER_ORIGIN", () => {
 
 describe("WIKI_ORIGIN", () => {
   // Read into the build like CHAPTER_ORIGIN, so it is just as easy to leave out of one.
-  it.each(["local", ...Object.keys(site.env)])("is set in %s", (name) => {
-    expect(() => wikiOrigin(name === "local" ? undefined : name)).not.toThrow();
+  it.each(["local", ...Object.keys(site.env).filter((name) => !WITHOUT_WIKI.includes(name))])(
+    "is set in %s",
+    (name) => {
+      expect(wikiOrigin(name === "local" ? undefined : name)).toMatch(/^http/);
+    },
+  );
+
+  it.each(WITHOUT_WIKI)("is left out of %s, which has no wiki", (name) => {
+    expect(wikiOrigin(name)).toBeNull();
   });
 });
 

@@ -27,6 +27,7 @@ on:
       - .github/workflows/*website-*
       - .github/workflows/deploy-production.yml
       - .github/actions/store-backup/**
+      - .github/actions/back-up-d1/**
   # Lets you redeploy the current env/production without an empty commit.
   workflow_dispatch:
 
@@ -70,7 +71,7 @@ jobs:
     uses: ./.github/workflows/_chapters-deploy.yml
     with:
       environment: production
-      url: https://accounts.sortitionusa.org
+      url: https://accounts.sortition.us
     secrets: inherit
 
   # Beside chapters rather than after it: neither reads the other, only the
@@ -81,5 +82,5 @@ jobs:
     uses: ./.github/workflows/_website-deploy.yml
     with:
       environment: production
-      url: https://sortitionusa.org
+      url: https://sortition.us
     secrets: inherit

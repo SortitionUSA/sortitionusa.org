@@ -24,9 +24,8 @@ const cookieOptions = () => hostOnlyCookie({ path: "/" });
  * The email this browser last completed a login as, or null if it holds no
  * (or a stale) marker.
  *
- * Returns an email rather than an id so callers can compare against a magic
- * link's target before the corresponding user necessarily exists — a signup
- * link has an address but no row yet.
+ * Returns an email rather than an id so callers can compare it with a magic
+ * link's target, which the token row names by address.
  */
 export async function rememberedEmail(db: D1Database, cookies: Cookies): Promise<string | null> {
   const raw = cookies.get(REMEMBERED_BROWSER_COOKIE_NAME)?.value;

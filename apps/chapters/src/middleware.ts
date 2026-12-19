@@ -2,12 +2,14 @@ import { env } from "cloudflare:workers";
 import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
 import { getUserRoles } from "@sortitionusa/accounts/db/roles";
+import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
+import { DEV_VIEW_AS_COOKIE, DEV_VIEWER_EMAIL, readDevView, viewAs } from "./lib/auth/devViewAs";
 import { loadSession } from "@sortitionusa/accounts/auth/session";
 import { isServableHost, resolveTenant, tenantSlug } from "./lib/tenant/resolve";
-import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import { alignmentRedirect } from "@sortitionusa/accounts/auth/alignment";
 import { originsFor, tenantCspSource } from "./lib/tenant/urls";
-import { isNonPageRequest, requiresChapterAccess } from "./lib/chapters/publicPages";
+import { LUMA_ORIGIN } from "./lib/events/luma";
+import { isNonPageRequest } from "./lib/chapters/publicPages";
 import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 import { withSecurityHeaders } from "@sortitionusa/accounts/http/securityHeaders";
 
@@ -70,17 +72,11 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     return new Response("Not found", { status: 404 });
   }
 
-  // Dev/test-only escape hatch so Playwright can exercise different chapters
-  // and the global tenant without real DNS. `ENABLE_DEV_TENANT_HEADER` is
-  // never set in the deployed Worker's config — only passed via `--var` when
-  // launching `wrangler dev` for e2e tests — so this header is inert (and
-  // therefore not a host-header spoofing vector) in production.
-  const devOverrideSlug =
-    env.ENABLE_DEV_TENANT_HEADER === "true"
-      ? (request.headers.get("x-dev-chapter-slug") ?? undefined)
-      : undefined;
-  const slug = devOverrideSlug ?? tenantSlug(host, env.ROOT_DOMAIN, env.PREVIEW_HOST_PREFIX);
-  const tenant = await resolveTenant(db, slug, env.GLOBAL_ADMIN_SUBDOMAIN);
+  const tenant = await resolveTenant(
+    db,
+    tenantSlug(host, env.ROOT_DOMAIN, env.PREVIEW_HOST_PREFIX),
+    env.GLOBAL_ADMIN_SUBDOMAIN,
+  );
   locals.tenant = tenant;
   locals.origins = originsFor(url, env);
 
@@ -119,7 +115,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     // table isn't a hole here — the path falls through to the chapter route of
     // the same name, which 404s on a host that has no chapter, and a
     // capability asked with no chapter in scope admits only a global admin
-    // (src/lib/rbac/authorize.ts). It is someone typing a URL with a trailing
+    // (packages/accounts' rbac/authorize.ts). It is someone typing a URL with a trailing
     // slash and being told it doesn't exist.
     const globalPath = canonicalPath(url.pathname);
     if (isWebsitePage(globalPath)) {
@@ -141,7 +137,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     const location = alignmentRedirect({
       cookies,
       hasSession: locals.user !== null,
-      admin: url.pathname.startsWith("/admin"),
+      admin: url.pathname.startsWith("/settings"),
       accountsOrigin: locals.origins.global(),
       destination: { chapter: tenant.chapter.slug },
       returnTo: `${url.pathname}${url.search}`,
@@ -149,15 +145,13 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     if (location) return context.redirect(location, 302);
   }
 
-  // Default-deny: on a members-only chapter every page is closed to a
-  // non-member except the handful that are how someone stops being anonymous.
-  // Asked the other way round — a list of pages to close — the rule reads the
-  // same and behaves as its opposite, because a page nobody listed is public.
-  // See src/lib/chapters/publicPages.ts.
-  if (tenant.chapter.visibility === "members_only" && requiresChapterAccess(url.pathname)) {
-    if (!hasChapterAccess(locals.roles, tenant.chapter.id)) {
-      return context.redirect("/login");
-    }
+  // Local development only: see the chapter as the testing banner's switcher picked
+  // (lib/auth/devViewAs.ts). After alignment, which must see the real session.
+  const devView = env.DEPLOYMENT === "local" ? readDevView(cookies.get(DEV_VIEW_AS_COOKIE)?.value) : null;
+  if (devView) {
+    const viewer =
+      locals.user ?? (devView === "logged-out" ? null : await findOrCreateUser(db, DEV_VIEWER_EMAIL));
+    Object.assign(locals, viewAs(devView, viewer, tenant.chapter.id));
   }
 
   return next();
@@ -173,6 +167,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const response = await route(context, next);
   return withSecurityHeaders(response, {
     formAction: tenantSource,
-    frame: "https://calendar.google.com",
+    // Logging in to a chapter shows its logo, which only its own host serves.
+    images: context.locals.tenant?.kind === "global" ? tenantSource : undefined,
+    frame: `https://calendar.google.com ${LUMA_ORIGIN}`,
   });
 });

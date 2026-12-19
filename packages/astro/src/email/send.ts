@@ -3,6 +3,29 @@
  * the headers and the request are built here, once.
  */
 
+/** What sending needs from the environment (each app's wrangler.jsonc vars and secrets). */
+export interface ResendEnv {
+  RESEND_API_KEY: string;
+  RESEND_FROM_EMAIL: string;
+  RESEND_FROM_NAME: string;
+  /**
+   * Optional: set where an environment names a mailbox someone reads (staging
+   * does), left unset elsewhere rather than pointed at an address that bounces.
+   * The From address is a no-reply on a domain that need not accept mail at
+   * all (sortitionusa.dev publishes no MX), so replying to it fails silently
+   * from the sender's point of view.
+   */
+  RESEND_REPLY_TO_EMAIL?: string;
+}
+
+/** Who an email from this environment comes from, and where a reply to it goes. */
+export function senderOf(env: Omit<ResendEnv, "RESEND_API_KEY">): Pick<Email, "from" | "replyTo"> {
+  return {
+    from: { name: env.RESEND_FROM_NAME, address: env.RESEND_FROM_EMAIL },
+    replyTo: env.RESEND_REPLY_TO_EMAIL,
+  };
+}
+
 export interface Email {
   /** The display name and address the email comes from. */
   from: { name: string; address: string };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitWithin } from "../../src/lib/accounts/photoResize.client";
+import { fitWithin } from "@sortitionusa/astro/components/photoResize.client";
 
 describe("fitWithin", () => {
   it.each([

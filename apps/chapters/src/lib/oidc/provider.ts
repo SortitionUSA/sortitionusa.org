@@ -236,7 +236,8 @@ async function tokenResponse(request: Request, url: URL, env: ProviderEnv): Prom
       exp: now + ID_TOKEN_TTL_SECONDS,
       ...(row.nonce ? { nonce: row.nonce } : {}),
       email: user.email,
-      email_verified: true,
+      // Set by following a link mailed to the address, which a sign-in here is.
+      email_verified: user.email_verified === 1,
       name,
       preferred_username: name,
       wiki_groups: grant.groups,

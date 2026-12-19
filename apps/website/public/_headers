@@ -1,0 +1,5 @@
+# The Squarespace pages load these in their <head>, before drawing anything (README.md, "The
+# Squarespace pages"): kept briefly, and refreshed behind the page after that, rather than
+# checked first.
+/embed/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400

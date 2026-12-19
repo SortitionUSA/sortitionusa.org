@@ -2,11 +2,12 @@ import { env } from "cloudflare:workers";
 import { ActionError, defineAction, type ActionAPIContext } from "astro:actions";
 // The same import Astro types its own ActionHandler against; see apps/chapters' src/actions/_shared.ts.
 import type * as z from "zod/v4/core";
-import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { can, isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { Refusal } from "@sortitionusa/accounts/refusal";
 import type { LogoutScope } from "@sortitionusa/accounts/oidc/backchannelLogout";
+import type { NoticeScope } from "@sortitionusa/accounts/accounts/chapterNotice";
 import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabilities";
-import { accountsOrigin } from "../lib/accounts";
+import { accountsOrigin, accountUrl, chapterOrigin } from "../lib/accounts";
 
 /**
  * The wrappers every action here is built with, as chapters builds its own
@@ -55,6 +56,16 @@ export function logoutScope(context: ActionAPIContext): LogoutScope {
   };
 }
 
+/** What emailing admins a notice needs (packages/accounts' chapterNotice.ts and teamNotice.ts). */
+export function noticeScope(context: ActionAPIContext): NoticeScope {
+  return {
+    env,
+    waitUntil: (promise) => context.locals.cfContext.waitUntil(promise),
+    chapterOrigin,
+    accountUrl: accountUrl(),
+  };
+}
+
 export function db(_context: ActionAPIContext): D1Database {
   return env.DB;
 }
@@ -73,6 +84,21 @@ export function defineGlobalAction<TInput, TOutput>(
     handler: (input, context) => {
       requireGlobalCapability(context, requirement);
       return answeringRefusals(() => config.handler(input, context));
+    },
+  });
+}
+
+/** defineUserAction for a national member alone: what members' pages, such as /members/volunteer, do. */
+export function defineMemberAction<TInput, TOutput>(
+  config: Parameters<typeof defineUserAction<TInput, TOutput>>[0],
+) {
+  return defineUserAction<TInput, TOutput>({
+    input: config.input,
+    handler: (input, context, user) => {
+      if (!isNationalMember(context.locals.roles)) {
+        throw new ActionError({ code: "FORBIDDEN", message: "Join Sortition USA first." });
+      }
+      return config.handler(input, context, user);
     },
   });
 }

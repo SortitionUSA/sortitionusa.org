@@ -3,7 +3,7 @@
 Sortition USA's wiki: MediaWiki 1.43 (the long-term-support release), in a
 [Cloudflare Container](https://developers.cloudflare.com/containers/) behind a
 small Worker, with its database on MariaDB Cloud. Staging is at
-`wiki.sortitionusa.dev` and production at `wiki.sortitionusa.org`.
+`wiki.sortitionusa.dev`. Production, at `wiki.sortition.us`, isn't deployed yet.
 
 Needs Docker, and Node 26.8.1 (see `.nvmrc`) for the Worker. Run commands from
 this directory.
@@ -18,8 +18,8 @@ npm run lint:fix    # Prettier --write
 
 Locally there is no chapters to sign in through, so the install's
 administrator logs in with a password: `Admin`, `local-only-password`
-(`compose.yaml`). Deployed, nobody has a password. `docker compose down -v` forgets the local database, and the
-next `npm run dev` installs a fresh one.
+(`compose.yaml`). Deployed, nobody has a password. `docker compose down -v`
+forgets the local database, and the next `npm run dev` installs a fresh one.
 
 ## How it fits together
 
@@ -97,21 +97,20 @@ provider (apps/chapters, `docs/auth.md`, "Signing in to the wiki"), through
 MediaWiki's PluggableAuth and OpenIDConnect extensions. There are no
 passwords and no sign-up: the login page sends a visitor straight to chapters,
 and chapters lets in only people it gives rights here. A first sign-in makes
-the wiki account, under the person's chapters display name or `Member <id>`.
+the wiki account, under the person's public name or `Member <id>`.
 
 Anyone can read. Writing belongs to groups, not to having an account, and each
 login's groups are made exactly what chapters says:
 
-| Group             | May                      | From chapters' capability |
-| ----------------- | ------------------------ | ------------------------- |
-| `editor`          | edit the general pages   | `global.wiki.edit`        |
-| `sysop`           | administer the wiki      | `global.wiki.administer`  |
-| `interface-admin` | edit sitewide CSS and JS | `global.wiki.administer`  |
+| Group             | May                      | From chapters' capability | Held by                         |
+| ----------------- | ------------------------ | ------------------------- | ------------------------------- |
+| `editor`          | edit the general pages   | `global.wiki.edit`        | every national member and admin |
+| `sysop`           | administer the wiki      | `global.wiki.administer`  | global admins                   |
+| `interface-admin` | edit sitewide CSS and JS | `global.wiki.administer`  | global admins                   |
 
-Both of those belong to chapters' global admins today. A login also says which
-chapters' sections someone may edit (`wiki_chapters`, from
-`chapter.wiki.edit`, which chapter admins hold), for when the wiki has chapter
-sections; until then a chapter admin can sign in and edit nothing.
+A login also says which chapters' sections someone may edit (`wiki_chapters`,
+from `chapter.wiki.edit`, which chapter admins and editors hold), which the
+wiki ignores until it has chapter sections.
 
 A login's groups are synced as it signs in. When chapters takes something
 away, it ends the person's wiki sessions through back-channel logout: it POSTs
@@ -133,11 +132,13 @@ not at all until then.
 Every page carries the main website's header band and menu above it and its
 footer band below, after Vector's own footer, and Vector 2022 is restyled in
 the default skin. `scripts/site-skin.mjs` makes them of what the sites
-themselves draw from — the skin in `packages/skins`, and the menu, footer, dot
-colors, HTML escaping and skin rendering in `packages/astro`
-(`src/organization/menu.ts`, `src/organization/footer.ts`,
-`src/components/portrait.ts`, `src/html.ts`, `src/skins/files.ts`,
-`src/skins/default.ts`). The Dockerfile runs it, and
+themselves draw from — the skin in `packages/skins`, and in `packages/astro` the
+bands, which the website's Squarespace pages share (`src/organization/bands.ts`),
+and what they're drawn with: the menu, footer, waves, dot colors, HTML escaping,
+which links open in a new tab and skin rendering (`src/organization/`,
+`src/layouts/website/waves.ts`, `src/components/portrait.ts`, `src/html.ts`,
+`src/links.ts`, `src/skins/files.ts`, `src/skins/default.ts`). The Dockerfile
+runs it, and
 `container/LocalSettings.php` puts what it writes in every page, sign-in pages
 included:
 
@@ -151,9 +152,8 @@ included:
 
 Both bands' links to the website go to the environment's `WEBSITE_ORIGIN`,
 which `LocalSettings.php` puts in place of `{website}` as it serves a page,
-but for the menu's Wiki item, which stays on the wiki, and Join, which goes to
-sign-up on chapters' accounts host (the environment's `WIKI_OIDC_ISSUER`, in
-place of `{chapters}`). So one image serves both environments.
+but for the menu's Wiki item, which stays on the wiki. So one image serves
+both environments.
 
 A change to the skin, the default skin, the menu or the footer reaches the
 wiki with its next deploy, and nothing about the look is edited on the wiki
@@ -161,23 +161,25 @@ itself. The image is built from the repository's root to read `packages/`,
 and the root's `.dockerignore` lets in only the files it reads: one more file
 the script imports goes there.
 
-The bands' styles and markup copy `packages/astro`'s
-`layouts/website/Header.astro`, `Footer.astro` and `OrganizationFooter.astro`,
-`components/NavMenu.astro` and `Portrait.astro`, and `styles/base.css`'s
-`.button`, which MediaWiki can't render, so a change to how those look is made
-in the script too. One thing is the wiki's own, on purpose: space under the
-header, between it and Vector's.
+The bands copy the website's own header and footer, which MediaWiki can't
+render, so a change to how those look is made in `bands.ts` too (its comment
+says which). One thing is the wiki's own, on purpose, in the script: space
+under the header, between it and Vector's.
 
 ## CI and deploys
 
 `wiki-pull-request.yml` runs `npm run ci` and the smoke test on every pull
 request that touches this directory, `packages/astro`, `packages/skins`, the
-root's `.dockerignore` or a `wiki-` workflow. There is no
-preview: it would need a database of its own.
+root's `.dockerignore` or a `wiki-` workflow. There is no preview: it would
+need a database of its own.
 
 `wiki-deploy-staging.yml` deploys staging on every push to `main` that touches
-the same paths, and `wiki-deploy-production.yml` production on every push to
-`env/production`, each after the same checks. Both run
+the same paths, after the same checks. `wiki-deploy-production.yml` deploys
+production only when run by hand for now, while production has no wiki: its
+push trigger on `env/production` is commented out, as is `WIKI_ORIGIN` in
+chapters' and the website's production vars, and production is named in the
+website's `WITHOUT_WIKI` (`build-vars.mjs`). All four come back together once
+production's wiki is set up. Both run
 `_wiki-deploy.yml`: it backs the database up, then `wrangler deploy` builds
 the image on the runner, pushes it to Cloudflare's registry and rolls the
 container out. The wiki isn't part of `deploy-staging.yml` or
@@ -220,7 +222,7 @@ Once per environment, staging or production, before its first deploy.
    Containers:Edit, and Workers R2 Storage:Edit for the backups, beside the
    account's `CLOUDFLARE_ACCOUNT_ID` variable.
 3. **DNS.** A proxied record for the wiki's host (`wiki.sortitionusa.dev`,
-   `wiki.sortitionusa.org`). The route in `wrangler.jsonc` catches it before
+   `wiki.sortition.us`). The route in `wrangler.jsonc` catches it before
    chapters' wildcard does.
 4. **The database.** A MariaDB Cloud server comes with an admin login and no
    database, so the wiki's is made by hand: a database, and a user with
@@ -260,32 +262,27 @@ Once per environment, staging or production, before its first deploy.
    No `REQUIRE SSL`, though it reads as the safe choice. On Serverless a
    connection reaches the server through MariaDB Cloud's proxy, and the server
    refuses a `REQUIRE SSL` user over the proxy's own connection: the login
-   hangs for a while, then fails with "Lost connection to server during
-   query" (2013). Only the admin login, which has no such requirement, gets
-   through. The connection over the internet is still encrypted, because the
-   clients insist on it: the wiki (`$wgDBssl`), the backup's `--ssl-ca`, and
-   `scripts/create-backup-user.sh`.
+   hangs, then fails with "Lost connection to server during query" (2013).
 
-   Nothing on the server side can require it. The proxy accepts unencrypted
-   connections, and Serverless's configuration has no `require_secure_transport`.
-   So every client has to insist on TLS and check the certificate itself, as
-   these three do: never connect with `--skip-ssl`, or with a tool that
-   doesn't verify the server.
+   Nothing on the server side can require TLS, then: the proxy accepts
+   unencrypted connections, and Serverless has no `require_secure_transport`.
+   So every client insists on TLS and checks the certificate itself — the wiki
+   (`$wgDBssl`), the backup's `--ssl-ca`, and `scripts/create-backup-user.sh`.
+   Never connect with `--skip-ssl`, or with a tool that doesn't verify the
+   server.
 
    Leave the server's allowlist unset. One that is set has to admit any
    address, because Cloudflare's containers have no fixed outbound addresses
    and the backup runs on GitHub's runners, so it would guard nothing; the
    password and TLS are what guard the server.
 
-   The wiki, the backup and `scripts/create-backup-user.sh` all check the
-   server's certificate against the images' public certificate authorities.
-   MariaDB Cloud's chains to Google Trust Services' GTS Root R1, which they
-   trust, so the CA file MariaDB Cloud offers to download isn't needed. If a
-   server ever presents a certificate those authorities don't cover, the
-   connection above fails with a certificate error; the wiki would then need
-   that CA's PEM in the image and named in `sslCAFile` (`LocalSettings.php`),
-   and the backup (`_wiki-deploy.yml`) and the script the same file as their
-   `--ssl-ca`.
+   Those three check the server's certificate against the system's public
+   certificate authorities. MariaDB Cloud's chains to Google Trust Services'
+   GTS Root R1, which they trust, so the CA file MariaDB Cloud offers to
+   download isn't needed. A server whose certificate they don't cover fails
+   the connection above with a certificate error; its CA's PEM would then go
+   in the image, named in `sslCAFile` (`LocalSettings.php`), and be the
+   backup's (`_wiki-deploy.yml`) and the script's `--ssl-ca`.
 
 5. **The backup user.** `scripts/create-backup-user.sh staging` asks for the
    database's address, its name (`wiki`, from step 4) and the admin login, makes

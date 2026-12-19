@@ -7,6 +7,7 @@
   },
   "scripts": {
     "db:events": "node scripts/db-events.mjs",
+    "backup:verify": "node scripts/verify-backup.mjs",
     "lint": "prettier --check .",
     "lint:fix": "prettier --write .",
     "test": "node --test",

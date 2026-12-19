@@ -2,7 +2,9 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { seedChapter, seedRole, seedUser } from "../helpers/seed";
 import { fakeContext, createCookieJar } from "../helpers/fakeContext";
-import { GET as handoffRoute } from "../../src/pages/api/handoff/[chapterId]";
+import type { ChapterRow, UserRow } from "@sortitionusa/accounts/db/types";
+import type { Tenant } from "../../src/lib/tenant/resolve";
+import { GET as alignRoute } from "../../src/pages/api/auth/align";
 import { GET as ssoRoute } from "../../src/pages/api/auth/sso";
 import { handoffNonceCookieName } from "@sortitionusa/accounts/auth/handoffNonce";
 import { generateToken, hashToken } from "@sortitionusa/accounts/auth/tokens";
@@ -26,35 +28,31 @@ async function nonceJarFor(
   return createCookieJar({ [name]: write.value });
 }
 
+/** Mints a handoff as the accounts host does for `user`, signed in there and
+ * opening `chapter`: alignment's answer (src/pages/api/auth/align.ts). */
+async function mint(user: UserRow, chapter: ChapterRow, tenant: Tenant = { kind: "global" }) {
+  const minting = createCookieJar();
+  const res = await alignRoute(
+    fakeContext({
+      request: new Request(`https://accounts.sortitionusa.org/api/auth/align?chapter=${chapter.slug}`),
+      tenant,
+      user,
+      cookies: minting,
+    }) as never,
+  );
+  return { res, minting };
+}
+
 describe("cross-subdomain SSO handoff", () => {
   it("lets a global admin obtain a chapter-scoped session via a handoff token", async () => {
     const chapter = await seedChapter(env.DB, { slug: "dc", displayName: "DC Chapter" });
     const globalAdmin = await seedUser(env.DB, "global@example.com");
     await seedRole(env.DB, globalAdmin.id, null, "admin");
 
-    const minting = createCookieJar();
-    const handoffRes = await handoffRoute(
-      fakeContext({
-        request: new Request(`https://accounts.sortitionusa.org/api/handoff/${chapter.id}`),
-        tenant: { kind: "global" },
-        user: globalAdmin,
-        roles: [
-          {
-            id: "r",
-            user_id: globalAdmin.id,
-            chapter_id: null,
-            role: "admin",
-            granted_by: null,
-            created_at: "now",
-          },
-        ],
-        params: { chapterId: chapter.id },
-        cookies: minting,
-      }) as never,
-    );
+    const { res: handoffRes, minting } = await mint(globalAdmin, chapter);
     expect(handoffRes.status).toBe(302);
     const location = handoffRes.headers.get("location")!;
-    expect(location.startsWith("https://dc.sortitionusa.org/api/auth/sso?token=")).toBe(true);
+    expect(location.startsWith("https://dc.sortitionusa.org/api/auth/sso?")).toBe(true);
     const token = new URL(location).searchParams.get("token")!;
     expect(token).toBeTruthy();
 
@@ -75,14 +73,7 @@ describe("cross-subdomain SSO handoff", () => {
     const chapter = await seedChapter(env.DB, { slug: "dc2", displayName: "DC Chapter" });
     const globalAdmin = await seedUser(env.DB, "global2@example.com");
 
-    const res = await handoffRoute(
-      fakeContext({
-        request: new Request(`https://dc2.sortitionusa.org/api/handoff/${chapter.id}`),
-        tenant: { kind: "chapter", chapter },
-        user: globalAdmin,
-        params: { chapterId: chapter.id },
-      }) as never,
-    );
+    const { res } = await mint(globalAdmin, chapter, { kind: "chapter", chapter });
     expect(res.status).toBe(404);
   });
 
@@ -90,16 +81,11 @@ describe("cross-subdomain SSO handoff", () => {
     const chapter = await seedChapter(env.DB, { slug: "dc3", displayName: "DC Chapter" });
     const randomUser = await seedUser(env.DB, "random@example.com");
 
-    const res = await handoffRoute(
-      fakeContext({
-        request: new Request(`https://accounts.sortitionusa.org/api/handoff/${chapter.id}`),
-        tenant: { kind: "global" },
-        user: randomUser,
-        roles: [],
-        params: { chapterId: chapter.id },
-      }) as never,
-    );
-    expect(res.status).toBe(403);
+    const { res, minting } = await mint(randomUser, chapter);
+    const location = new URL(res.headers.get("location")!);
+    expect(location.searchParams.get("state")).toBe("denied");
+    expect(location.searchParams.has("token")).toBe(false);
+    expect(minting.writes).toEqual([]);
   });
 
   it("rejects a handoff token used twice", async () => {
@@ -107,26 +93,7 @@ describe("cross-subdomain SSO handoff", () => {
     const globalAdmin = await seedUser(env.DB, "global3@example.com");
     await seedRole(env.DB, globalAdmin.id, null, "admin");
 
-    const minting = createCookieJar();
-    const handoffRes = await handoffRoute(
-      fakeContext({
-        request: new Request(`https://accounts.sortitionusa.org/api/handoff/${chapter.id}`),
-        tenant: { kind: "global" },
-        user: globalAdmin,
-        roles: [
-          {
-            id: "r",
-            user_id: globalAdmin.id,
-            chapter_id: null,
-            role: "admin",
-            granted_by: null,
-            created_at: "now",
-          },
-        ],
-        params: { chapterId: chapter.id },
-        cookies: minting,
-      }) as never,
-    );
+    const { res: handoffRes, minting } = await mint(globalAdmin, chapter);
     const location = handoffRes.headers.get("location")!;
     const token = new URL(location).searchParams.get("token")!;
     const first = await ssoRoute(
@@ -159,26 +126,7 @@ describe("cross-subdomain SSO handoff", () => {
     const arriving = await seedUser(env.DB, "bob@example.com");
     await seedRole(env.DB, arriving.id, null, "admin");
 
-    const minting = createCookieJar();
-    const handoffRes = await handoffRoute(
-      fakeContext({
-        request: new Request(`https://accounts.sortitionusa.org/api/handoff/${chapter.id}`),
-        tenant: { kind: "global" },
-        user: arriving,
-        roles: [
-          {
-            id: "r",
-            user_id: arriving.id,
-            chapter_id: null,
-            role: "admin",
-            granted_by: null,
-            created_at: "now",
-          },
-        ],
-        params: { chapterId: chapter.id },
-        cookies: minting,
-      }) as never,
-    );
+    const { res: handoffRes, minting } = await mint(arriving, chapter);
     const token = new URL(handoffRes.headers.get("location")!).searchParams.get("token")!;
 
     // The browser carries Alice's marker from a previous login on this

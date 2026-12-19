@@ -1,62 +1,121 @@
-import { env } from "cloudflare:workers";
+import { ActionError, type ActionAPIContext } from "astro:actions";
 import { z } from "astro:schema";
+import { env } from "cloudflare:workers";
+import { MAX_DISPLAY_NAME_LENGTH, cleanBio, cleanNamePart } from "@sortitionusa/accounts/accounts/profile";
+import { discardUserPhoto, storeUserPhoto } from "@sortitionusa/accounts/accounts/storePhoto";
+import { VISIBILITIES } from "@sortitionusa/accounts/accounts/visibility";
+import {
+  setUserNotifications,
+  setUserPhotoKey,
+  setUserPrivacy,
+  setUserProfile,
+} from "@sortitionusa/accounts/db/users";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { db, defineUserAction } from "./_shared";
-import { MAX_DISPLAY_NAME_LENGTH, cleanNamePart, fullName } from "@sortitionusa/accounts/accounts/profile";
-import { setUserProfile } from "@sortitionusa/accounts/db/users";
-import { joinAsMember, joinableChapter } from "@sortitionusa/accounts/accounts/join";
-import { syncContactLater } from "@sortitionusa/accounts/squarespace/contacts";
 
-// Cleared fields arrive as null (Astro maps a blank form field to null), as on chapters' /account.
+// What /account's forms do, each to the caller's own account: `user.id` is the session's, and
+// no input names another.
+
+// A cleared field arrives as null, and clearing a name has to be allowed: otherwise the only way
+// out of a name you regret is asking an admin to edit the database.
 const namePart = z.string().nullish().transform(cleanNamePart);
-const displayName = z
-  .string()
-  .max(MAX_DISPLAY_NAME_LENGTH)
-  .nullish()
-  .transform((v) => (v ?? "").trim());
+const visibility = z.enum(VISIBILITIES);
 
-/**
- * Becoming a member, from /join: the person's names, then national
- * membership and the chapter they signed up from, if it can still be joined.
- * First and last name are required; the public name, left blank, is made
- * from them — the page's script does the same as they type.
- */
-export const becomeMember = defineUserAction({
+const checkbox = z.coerce.boolean().optional().default(false);
+
+export const updateProfile = defineUserAction({
   input: z.object({
     firstName: namePart,
     lastName: namePart,
-    displayName,
-    chapter: z
+    displayName: z
       .string()
+      .max(MAX_DISPLAY_NAME_LENGTH)
       .nullish()
-      .transform((v) => v ?? ""),
+      .transform((v) => (v ?? "").trim()),
+    bio: z.string().nullish().transform(cleanBio),
   }),
   handler: async (input, context, user) => {
-    // Refused here rather than by the schema, so the page gets back what was
-    // typed to show again: a blank name passes the browser's `required` as
-    // spaces.
-    const missing = !input.firstName
-      ? "Enter your first name."
-      : !input.lastName
-        ? "Enter your last name."
-        : null;
-    if (missing) return { joined: false as const, message: missing, values: input };
-
-    const database = db(context);
-    const chapter = await joinableChapter(database, input.chapter);
-    const name = { firstName: input.firstName, lastName: input.lastName };
-    const displayName = (input.displayName || fullName(name.firstName, name.lastName)).slice(
-      0,
-      MAX_DISPLAY_NAME_LENGTH,
-    );
-    await setUserProfile(database, user.id, { ...name, displayName });
-    const { awaitingApproval } = await joinAsMember(database, user.id, chapter);
-    // Their mailing-list contact gets the names it was made without.
-    syncContactLater(context.locals.cfContext, env, user.id);
-    return {
-      joined: true as const,
-      chapterId: chapter?.id ?? null,
-      chapterSlug: chapter?.slug ?? null,
-      awaitingApproval,
-    };
+    await setUserProfile(db(context), user.id, {
+      firstName: input.firstName,
+      lastName: input.lastName,
+      displayName: input.displayName,
+      bio: input.bio,
+    });
   },
 });
+
+/**
+ * Who sees your image, handle and bio, and whether you're among the about page's leadership. Its
+ * form leaves the checkbox out only for someone with no place there who hasn't said yes, so an
+ * absent one is the answer no. What else it takes to be there is asked when the page is read
+ * (packages/accounts' db/leadership.ts), so the choice can be made before or after the rest.
+ */
+export const updatePrivacy = defineUserAction({
+  input: z.object({
+    photoVisibility: visibility,
+    handleVisibility: visibility,
+    bioVisibility: visibility,
+    showOnLeadership: z.coerce.boolean().optional().default(false),
+  }),
+  handler: (input, context, user) =>
+    setUserPrivacy(db(context), user.id, {
+      photo: input.photoVisibility,
+      handle: input.handleVisibility,
+      bio: input.bioVisibility,
+      showOnLeadership: input.showOnLeadership,
+    }),
+});
+
+/**
+ * What you're emailed of: someone joining a chapter you administer or being given a role in it
+ * (chapterNotice.ts), and, for a global admin, who alone is asked, an offer to take a team role
+ * (teamNotice.ts). An unticked checkbox is absent, and the answer no.
+ */
+export const updateNotifications = defineUserAction({
+  input: z.object({
+    notifyJoined: checkbox,
+    notifyGivenRole: checkbox,
+    notifyTeamOffers: checkbox,
+  }),
+  handler: (input, context, user) =>
+    setUserNotifications(db(context), user.id, {
+      joined: input.notifyJoined,
+      givenRole: input.notifyGivenRole,
+      teamOffers: isGlobalAdmin(context.locals.roles) ? input.notifyTeamOffers : undefined,
+    }),
+});
+
+/**
+ * Your photo: stored under a fresh key and recorded, and only then is the one it replaces
+ * discarded — after the response, since nobody waits on it — so a failed write never leaves the
+ * account pointing at a deleted photo.
+ */
+export const updatePhoto = defineUserAction({
+  input: z.object({ photo: z.instanceof(File) }),
+  handler: async (input, context, user) => {
+    if (input.photo.size === 0) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "Choose an image to upload." });
+    }
+    const stored = await storeUserPhoto(env.PEOPLE_MEDIA, input.photo);
+    if (!stored.ok) throw new ActionError({ code: "BAD_REQUEST", message: stored.error });
+    try {
+      await replacePhoto(context, user.id, stored.key);
+    } catch (error) {
+      // Unrecorded, it is nobody's photo, and would be served to anyone with its URL.
+      await discardUserPhoto(env.PEOPLE_MEDIA, stored.key);
+      throw error;
+    }
+  },
+});
+
+/** Removing your photo. */
+export const removePhoto = defineUserAction({
+  input: z.object({}),
+  handler: (_input, context, user) => replacePhoto(context, user.id, null),
+});
+
+/** Records the account's new photo key, and discards the one it replaced. */
+async function replacePhoto(context: ActionAPIContext, userId: string, key: string | null): Promise<void> {
+  const previous = await setUserPhotoKey(db(context), userId, key);
+  context.locals.cfContext.waitUntil(discardUserPhoto(env.PEOPLE_MEDIA, previous));
+}

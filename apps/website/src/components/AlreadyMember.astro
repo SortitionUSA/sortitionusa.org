@@ -1,0 +1,16 @@
+---
+import Button from "@sortitionusa/astro/components/Button.astro";
+
+/** The way past /join's form for someone who is a member: README.md, "Joining". */
+interface Props {
+  /** /join, for the chapter being joined if any. */
+  action: string;
+}
+
+const { action } = Astro.props;
+---
+
+<form method="post" action={action}>
+  <input type="hidden" name="form" value="member" />
+  <Button type="submit" variant="secondary">I’m already a member</Button>
+</form>

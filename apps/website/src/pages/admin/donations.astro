@@ -1,0 +1,26 @@
+---
+import Admin from "../../layouts/Admin.astro";
+import { refuseUnless } from "../../lib/signedIn";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+
+export const prerender = false;
+
+// Gifts are kept in donation_pledges and donation_payments, which nothing lists yet (README.md, "The
+// donation form"). Stripe has them all, refunds included, so this page links there.
+const refused = refuseUnless(Astro, isGlobalAdmin);
+if (refused) return refused;
+---
+
+<Admin title="Donations">
+  <Heading level={1}>Donations</Heading>
+  <ul>
+    <li>
+      <Link href="https://dashboard.stripe.com/">Stripe dashboard</Link>
+    </li>
+    <li>
+      <Link href="/donate">The donation form</Link>
+    </li>
+  </ul>
+</Admin>

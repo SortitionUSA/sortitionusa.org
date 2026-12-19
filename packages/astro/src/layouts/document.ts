@@ -4,6 +4,10 @@ export interface DocumentProps {
   skin: string;
   /** Custom properties for <html>'s style attribute, like a page's own accent. */
   style?: string;
+  /** The page's own favicon, in place of the skin's. */
+  icon?: string;
+  /** What a link to the page previews with elsewhere, as an absolute URL; without it, a site falls back to the icon. */
+  image?: string;
   /** False for a page framed inside another site, which shouldn't carry the testing banner. */
   skinTester?: boolean;
   /** False for a page drawn in its own skin whatever was picked last, like that skin's style guide. */

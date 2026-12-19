@@ -178,6 +178,15 @@ export function literalTheme(skin: Skin, tokens: Tokens, accentGroup = 1): Recor
   );
 }
 
+/** A lookup into literalTheme()'s values, which refuses a name the skin doesn't define. */
+export const themeValue =
+  (theme: Record<string, string>) =>
+  (name: string): string => {
+    const value = theme[name];
+    if (value === undefined) throw new Error(`The skin defines no ${name}`);
+    return value;
+  };
+
 export function fontsUrl({ head, body }: Skin["fonts"]): string {
   const weights = new Map<string, Set<number>>();
   for (const { family, weights: own } of [head, body]) {
@@ -190,44 +199,6 @@ export function fontsUrl({ head, body }: Skin["fonts"]): string {
   return `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f}`).join("&")}&display=swap`;
 }
 
-// The hue of a #rrggbb color in degrees, and its chroma: how far its strongest channel is from
-// its weakest, 0 (gray) to 1.
-function hueOf(color: string): { hue: number; chroma: number } {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255) as [
-    number,
-    number,
-    number,
-  ];
-  const max = Math.max(r, g, b);
-  const chroma = max - Math.min(r, g, b);
-  let hue = 0;
-  if (chroma) {
-    if (max === r) hue = ((g - b) / chroma) % 6;
-    else if (max === g) hue = (b - r) / chroma + 2;
-    else hue = (r - g) / chroma + 4;
-  }
-  return { hue: (hue * 60 + 360) % 360, chroma };
-}
-
-// The color group that most reads as a hue, judged by its dark shade (the logo's dot color): of the
-// groups within 30 degrees of it, the most colorful, so a skin's vivid blue beats its gray-blue;
-// with none that close, the nearest. 1-based, as the --color-N variables are.
-export function nearestGroup(skin: Skin, targetHue: number): number {
-  const groups = skin.colors.map((group, i) => {
-    const { hue, chroma } = hueOf(group.dark);
-    const away = Math.abs(hue - targetHue);
-    return { i: i + 1, chroma, distance: chroma ? Math.min(away, 360 - away) : 180 };
-  });
-  const close = groups.filter(({ distance }) => distance <= 30);
-  const best = close.length
-    ? close.reduce((a, b) => (b.chroma > a.chroma ? b : a))
-    : groups.reduce((a, b) => (b.distance < a.distance ? b : a));
-  return best.i;
-}
-
-// The hues the vision and mission icons are drawn in: the skin's bluest and reddest dot colors.
-export const ICON_HUES = { vision: 215, mission: 5 };
-
 const groupValues = (group: Skin["colors"][number], i: number): [name: string, value: string][] =>
   SHADES.map((shade) => [groupVariable(i + 1, shade), group[shade]]);
 
@@ -237,18 +208,12 @@ const grayValues = (skin: Skin): [name: string, value: string][] =>
 const declarations = (entries: [string, string][]) =>
   entries.map(([name, value]) => `  ${name}: ${value};`).join("\n");
 
-const iconVariables = (skin: Skin): [name: string, value: string][] => [
-  ["--vision-color", `var(${groupVariable(nearestGroup(skin, ICON_HUES.vision), "dark")})`],
-  ["--mission-color", `var(${groupVariable(nearestGroup(skin, ICON_HUES.mission), "dark")})`],
-];
-
 // Every custom property whose value differs between skins. The rest of a skin's stylesheet —
 // the faded shades, roles and tokens — is written over these names, so setting these on <html>
 // over another skin's stylesheet shows this skin: how the skin tester previews an edited one.
 export const skinValues = (skin: Skin): [name: string, value: string][] => [
   ...skin.colors.flatMap(groupValues),
   ...grayValues(skin),
-  ...iconVariables(skin),
   ...skinVariables(skin),
 ];
 
@@ -272,9 +237,6 @@ ${groups.join("\n\n")}
   /* Grayscale */
 ${declarations(grayValues(skin))}
 
-  /* Icons: the skin's bluest and reddest dot colors, for the vision and mission icons */
-${declarations(iconVariables(skin))}
-
   /* Type and shape */
 ${declarations(skinVariables(skin))}
 
@@ -297,7 +259,7 @@ export const LOGO_FILES = [
 ] as const;
 export type LogoFile = (typeof LOGO_FILES)[number];
 
-// SVG fills are written in uppercase hex, as the files these replaced were.
+// SVG fills are written in uppercase hex.
 export const hex = (color: string) => color.toUpperCase();
 
 // A dark logo sits on the skin's charcoal, so its dots take each group's lighter base shade and

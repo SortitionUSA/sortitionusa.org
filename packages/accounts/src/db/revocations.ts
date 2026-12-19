@@ -2,6 +2,26 @@ import { newId } from "../ids";
 import { emailBlockKey } from "../accounts/blocks";
 
 /** Whether a standing revocation blocks this address, or any +tag of the same inbox. */
+/**
+ * SQL true while the key `keySql` evaluates to is blocked, as a condition of
+ * the write it guards rather than a read before it, so that a revocation
+ * landing between the two can't be slipped past.
+ * `keySql` is read inside a subquery on membership_revocations, so it must
+ * not name a column that table has unqualified: `email_key` would be its own.
+ */
+export function standingBlockOn(keySql: string): string {
+  return `EXISTS (SELECT 1 FROM membership_revocations WHERE email_key = ${keySql} AND lifted_at IS NULL)`;
+}
+
+/** The keys among `keys` (emailBlockKey's) that are blocked, read in one query. */
+export async function blockedKeysAmong(db: D1Database, keys: readonly string[]): Promise<Set<string>> {
+  const { results } = await db
+    .prepare(`SELECT DISTINCT value AS email_key FROM json_each(?) WHERE ${standingBlockOn("value")}`)
+    .bind(JSON.stringify(keys))
+    .all<{ email_key: string }>();
+  return new Set(results.map((row) => row.email_key));
+}
+
 export async function isEmailBlocked(db: D1Database, email: string): Promise<boolean> {
   const row = await db
     .prepare(

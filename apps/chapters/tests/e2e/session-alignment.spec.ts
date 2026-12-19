@@ -7,6 +7,7 @@ import {
   SSO_HINT_COOKIE,
   chapterContext,
   loginAs,
+  openAccount,
   originFor,
   cookiesOn,
   accountMenu,
@@ -21,7 +22,7 @@ import {
  * Chapters take their sessions from the accounts host without anyone clicking
  * anything: each one compares its own stamp against the hint the accounts host
  * writes on every login and logout, and goes to ask when it's behind. See
- * src/lib/auth/alignment.ts and docs/auth.md.
+ * packages/accounts' auth/alignment.ts and docs/auth.md.
  */
 
 async function cookieNames(context: BrowserContext, slug: string): Promise<string[]> {
@@ -29,9 +30,9 @@ async function cookieNames(context: BrowserContext, slug: string): Promise<strin
 }
 
 async function isSignedInOn(page: Page, slug: string, email: string): Promise<boolean> {
-  await page.goto(`${originFor(slug)}/admin`);
+  await page.goto(`${originFor(slug)}/settings`);
   return (
-    page.url().startsWith(`${originFor(slug)}/admin`) &&
+    page.url().startsWith(`${originFor(slug)}/settings`) &&
     (await accountMenu(page).allTextContents()).join(" ").includes(email)
   );
 }
@@ -42,9 +43,9 @@ test("a chapter you've never visited signs you in from the accounts host", async
   await loginAs(page, "global@example.com");
 
   // No handoff link, no click: just the chapter's own URL.
-  await page.goto(`${originFor("nyc")}/admin`);
+  await page.goto(`${originFor("nyc")}/settings`);
 
-  await expect(page).toHaveURL(`${originFor("nyc")}/admin`);
+  await expect(page).toHaveURL(`${originFor("nyc")}/settings`);
   await expect(page.locator("body")).toContainText("global@example.com");
   expect(await cookieNames(context, "nyc")).toContain(SESSION_COOKIE);
 
@@ -102,12 +103,12 @@ test("logging out of one chapter logs you out of all of them", async ({ browser 
   expect(await isSignedInOn(page, "dc", "global@example.com")).toBe(true);
   expect(await isSignedInOn(page, "nyc", "global@example.com")).toBe(true);
 
-  await page.goto(`${originFor("dc")}/admin`);
+  await page.goto(`${originFor("dc")}/settings`);
   await logOut(page);
 
   // The other chapter's cookie still exists, but the row behind it is gone —
   // so the next visit finds nothing, and alignment confirms it.
-  await page.goto(`${originFor("nyc")}/admin`);
+  await page.goto(`${originFor("nyc")}/settings`);
   await expect(page).toHaveURL(new RegExp(`^${GLOBAL_ORIGIN}/login`));
 
   // And so is the accounts host's own session.
@@ -162,7 +163,9 @@ test("a page on the website can end the accounts host's session, as its static p
  */
 async function pageElsewhere(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
-  await page.goto(`https://elsewhere.${ROOT_DOMAIN}:${new URL(WEBSITE_ORIGIN).port}/about`);
+  const elsewhere = new URL("/about", WEBSITE_ORIGIN);
+  elsewhere.hostname = `elsewhere.${ROOT_DOMAIN}`;
+  await page.goto(elsewhere.href);
   return page;
 }
 
@@ -222,8 +225,8 @@ test("only the website can end the accounts host's session from a page", async (
 
   expect(await postLogout(await pageElsewhere(context))).toBe("refused");
 
-  await page.goto(`${GLOBAL_ORIGIN}/account`);
-  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/account`);
+  // Still signed in there, so the website's account page opens.
+  await openAccount(page);
 
   await context.close();
 });
@@ -247,8 +250,8 @@ test("a form posted to the accounts host's logout from another site ends nothing
   });
   expect(res.status()).toBe(403);
 
-  await page.goto(`${GLOBAL_ORIGIN}/account`);
-  await expect(page).toHaveURL(`${GLOBAL_ORIGIN}/account`);
+  // Still signed in there, so the website's account page opens.
+  await openAccount(page);
 
   await context.close();
 });
@@ -261,16 +264,16 @@ test("alignment asks before handing a chapter to a different account", async ({ 
   const page = await context.newPage();
 
   await loginAs(page, "admin@example.com");
-  await page.goto(`${originFor("dc")}/admin`);
+  await page.goto(`${originFor("dc")}/settings`);
   await logOut(page);
 
   // A different person signs in on the accounts host.
   await page.goto(`${GLOBAL_ORIGIN}/login`);
-  await loginAs(page, "coordinator@example.com");
+  await loginAs(page, "editor@example.com");
 
-  await page.goto(`${originFor("dc")}/admin`);
+  await page.goto(`${originFor("dc")}/settings`);
   await expect(page.locator("h1")).toHaveText("Confirm sign-in");
-  await expect(page.locator(".card")).toContainText("coordinator@example.com");
+  await expect(page.locator(".card")).toContainText("editor@example.com");
   // The prompt has no session to name here, and must not fall back to the
   // remembered browser's owner: on a shared machine that hands whoever is
   // holding it the address of the person who used it last. Mirrors the
@@ -282,8 +285,8 @@ test("alignment asks before handing a chapter to a different account", async ({ 
   // Confirming completes the same handoff, and the chapter is now theirs.
   await page.click('form[action="/api/auth/sso"] button[type="submit"]');
   expect(await cookieNames(context, "dc")).toContain(SESSION_COOKIE);
-  await page.goto(`${originFor("dc")}/admin`);
-  await expect(page.locator("body")).toContainText("coordinator@example.com");
+  await page.goto(`${originFor("dc")}/settings`);
+  await expect(page.locator("body")).toContainText("editor@example.com");
 
   await context.close();
 });

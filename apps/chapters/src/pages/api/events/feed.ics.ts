@@ -5,28 +5,18 @@ import { buildIcsFeed } from "../../../lib/events/icsFeed";
 import { resolveChapterTimezone } from "../../../lib/time/timezones";
 
 /**
- * A public chapter's calendar, as a feed anyone may subscribe to.
+ * A chapter's calendar, as a feed anyone may subscribe to.
  *
  * No session is read, and that is the point rather than an oversight: Google
  * fetches a subscribed calendar from its own servers with no cookie, so a
  * feed that required one would sync exactly once — at the moment a browser
  * followed the link — and never again.
- *
- * Which is precisely why this answers for public chapters only. On a
- * members-only chapter the same URL would hand the calendar to anyone who
- * asked, undoing the visibility setting through a door the middleware's gate
- * doesn't cover (it guards the four page paths, not /api). Members of such a
- * chapter get a personal URL instead — see ./feed/[token].ics.ts.
- *
- * The 404 is deliberate over a 403: a chapter that has closed itself should
- * not confirm to an anonymous caller that it has a calendar to ask about.
  */
 export const GET: APIRoute = async ({ locals }) => {
   const tenant = locals.tenant;
   if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 
   const { chapter } = tenant;
-  if (chapter.visibility !== "public") return new Response("Not found", { status: 404 });
 
   const events = await listActiveEvents(env.DB, chapter.id);
   const ics = buildIcsFeed({

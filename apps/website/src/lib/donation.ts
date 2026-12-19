@@ -9,6 +9,7 @@ import { NOT_A_PERSON, isPerson } from "./turnstile";
 
 // The amounts offered as buttons, in dollars; "other" takes any amount within the limits below.
 export const AMOUNTS = [10, 25, 42, 100] as const;
+export const FUNDS = ["general", "chapter"] as const;
 export const FREQUENCIES = ["monthly", "once"] as const;
 export const LISTINGS = ["named", "anonymous", "tribute"] as const;
 export const TRIBUTE_TYPES = ["In honor of", "In memory of", "On behalf of"] as const;
@@ -20,7 +21,7 @@ export const MIN_AMOUNT = 5;
 export const MAX_AMOUNT = 50_000;
 
 export interface Pledge {
-  fund: "general" | "chapter";
+  fund: (typeof FUNDS)[number];
   /** The chapter's slug, when `fund` is "chapter"; otherwise "". */
   chapter: string;
   listing: (typeof LISTINGS)[number];
@@ -35,6 +36,9 @@ export interface Pledge {
 }
 
 export type PledgeField = keyof Pledge;
+
+/** What's wrong with a sent form, by field; none wrong is `{}`. */
+export type PledgeErrors = Partial<Record<PledgeField, string>>;
 
 /** A pledge as the form starts, before the donor chooses. */
 export const EMPTY_PLEDGE: Pledge = {
@@ -52,10 +56,10 @@ export const EMPTY_PLEDGE: Pledge = {
 // The most each text takes, as the form's maxlength says too.
 export const LIMITS = { display: 100, tributeName: 100, otherAmount: 12 } as const;
 
-// One of a fixed set of choices, or the first if the form sent anything else; a choice can only
-// be off by someone writing the request themselves.
-const oneOf = <T extends string>(choices: readonly T[], sent: string): T =>
-  choices.find((choice) => choice === sent) ?? choices[0]!;
+// One of a fixed set of choices, or `otherwise`, the first unless given, if it was sent anything
+// else: from the form, only by someone writing the request themselves.
+const oneOf = <T extends string>(choices: readonly T[], sent: string | null, otherwise = choices[0]!): T =>
+  choices.find((choice) => choice === sent) ?? otherwise;
 
 /** Dollars as a donor might type them — "50", "$1,000", "12.50" — in cents, or null if they aren't. */
 export function parseDollars(text: string): number | null {
@@ -74,9 +78,11 @@ export function pledgeFromLink(
   params: URLSearchParams,
   chapters: readonly { slug: string; name: string }[],
 ): Pledge {
-  const pledge: Pledge = { ...EMPTY_PLEDGE };
-  const fund = params.get("fund");
-  if (fund === "general" || fund === "chapter") pledge.fund = fund;
+  const pledge: Pledge = {
+    ...EMPTY_PLEDGE,
+    fund: oneOf(FUNDS, params.get("fund"), EMPTY_PLEDGE.fund),
+    frequency: oneOf(FREQUENCIES, params.get("frequency"), EMPTY_PLEDGE.frequency),
+  };
   const chapter = chapters.find(({ name }) => name === params.get("chapter"));
   if (chapter) Object.assign(pledge, { fund: "chapter", chapter: chapter.slug });
   const amount = params.get("amount") ?? "";
@@ -88,8 +94,6 @@ export function pledgeFromLink(
       otherAmount: preset ? "" : String(dollars),
     });
   }
-  const frequency = params.get("frequency");
-  if (frequency === "monthly" || frequency === "once") pledge.frequency = frequency;
   return pledge;
 }
 
@@ -100,9 +104,9 @@ export function pledgeFromLink(
 export function readPledge(
   form: FormData,
   chapters: readonly string[],
-): { values: Pledge; cents: number; errors: Partial<Record<PledgeField, string>> } {
+): { values: Pledge; cents: number; errors: PledgeErrors } {
   const text = (name: PledgeField) => formText(form, name);
-  const fund = oneOf(["general", "chapter"] as const, text("fund"));
+  const fund = oneOf(FUNDS, text("fund"));
   const listing = oneOf(LISTINGS, text("listing"));
   const amount = oneOf([...AMOUNTS.map(String), "other"], text("amount"));
   const values: Pledge = {
@@ -117,7 +121,7 @@ export function readPledge(
     otherAmount: amount === "other" ? text("otherAmount") : "",
     frequency: oneOf(FREQUENCIES, text("frequency")),
   };
-  const errors: Partial<Record<PledgeField, string>> = {};
+  const errors: PledgeErrors = {};
   if (fund === "chapter" && !values.chapter) errors.chapter = "Choose a chapter.";
   for (const field of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) {
     if (values[field].length > LIMITS[field]) errors[field] = `Keep this under ${LIMITS[field]} characters.`;
@@ -203,8 +207,7 @@ export function checkoutParams(
 }
 
 /** What a sent form comes to: Stripe's page to pay on, or the form again, with what's wrong. */
-export type Sent =
-  { pay: string } | { values: Pledge; errors: Partial<Record<PledgeField, string>>; problem: string };
+export type Sent = { pay: string } | { values: Pledge; errors: PledgeErrors; problem: string };
 
 /**
  * Takes a sent form: checks it and that a person sent it, keeps it as a pledge, and starts the

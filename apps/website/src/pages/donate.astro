@@ -6,7 +6,7 @@ import GiftDot from "../assets/dots/gift.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import { getChapters } from "../lib/chapters";
-import { pledgeFromLink, sendPledge, type Pledge, type PledgeField } from "../lib/donation";
+import { pledgeFromLink, sendPledge, type Pledge, type PledgeErrors } from "../lib/donation";
 import { readLiveDatabase } from "../lib/liveDatabase";
 
 // The donation form: on request, since it takes the form it sends and lists chapters as they are
@@ -30,7 +30,7 @@ const chapters = thanks
 
 // A link can choose the gift, as the chapters page's Sponsor buttons and sponsorship levels do.
 let values: Pledge = pledgeFromLink(Astro.url.searchParams, chapters);
-let errors: Partial<Record<PledgeField, string>> = {};
+let errors: PledgeErrors = {};
 let problem: string | undefined;
 
 if (Astro.request.method === "POST") {

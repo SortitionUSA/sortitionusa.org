@@ -11,6 +11,7 @@ import {
   MIN_AMOUNT,
   TRIBUTE_TYPES,
   type Pledge,
+  type PledgeErrors,
   type PledgeField,
 } from "../lib/donation";
 import Turnstile from "./Turnstile.astro";
@@ -18,7 +19,7 @@ import Turnstile from "./Turnstile.astro";
 interface Props {
   chapters: Chapter[];
   values: Pledge;
-  errors: Partial<Record<PledgeField, string>>;
+  errors: PledgeErrors;
   problem?: string | undefined;
 }
 
@@ -164,8 +165,8 @@ const invalid = (field: PledgeField) =>
             inputmode="decimal"
             maxlength={LIMITS.otherAmount}
             autocomplete="off"
-            aria-describedby={errors.otherAmount ? "donate-otherAmount-error" : "donate-otherAmount-range"}
-            aria-invalid={errors.otherAmount ? "true" : undefined}
+            aria-describedby="donate-otherAmount-range"
+            {...invalid("otherAmount")}
           />
           <small id="donate-otherAmount-range">
             ${MIN_AMOUNT} to ${MAX_AMOUNT.toLocaleString("en-US")}
@@ -380,10 +381,6 @@ const invalid = (field: PledgeField) =>
     display: grid;
     grid-template-columns: auto 1fr;
     gap: var(--space-3);
-  }
-
-  .donate-form [hidden] {
-    display: none;
   }
 
   /* A follow-up field, while its choice isn't made. */

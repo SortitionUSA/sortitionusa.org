@@ -123,7 +123,7 @@ test("what's typed in a combobox takes the place of what's chosen", async ({ bro
   await context.close();
 });
 
-test("a combobox's empty option is its placeholder, listed only as the way back to it", async ({
+test("a combobox's empty option can be gone back to, and Backspace leaves what's chosen", async ({
   browser,
 }) => {
   const context = await chapterContext(browser, "sf");
@@ -132,41 +132,29 @@ test("a combobox's empty option is its placeholder, listed only as the way back 
 
   await page.goto("/settings");
   const state = page.locator("#stateCode + .ts-wrapper");
-  const option = (label: string) => state.locator(".ts-dropdown .option", { hasText: label });
+  const ohio = state.locator(".ts-dropdown .option", { hasText: "Ohio" });
   await chooseInCombobox(page, "stateCode", "Ohio");
   await expect(page.locator("#stateCode")).toHaveValue("OH");
+  await state.locator(".ts-control").click();
+  await expect(ohio).toBeVisible();
+  await page.keyboard.press("Backspace");
+  // Shift and an arrow key selects what's chosen.
+  await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.press("Backspace");
+  await expect(page.locator("#stateCode")).toHaveValue("OH");
+  await page.keyboard.press("Escape");
+  await expect(ohio).toBeHidden();
 
   await chooseInCombobox(page, "stateCode", "Not on the map");
   await expect(page.locator("#stateCode")).toHaveValue("");
   await expect(state.locator(".ts-control .item")).toHaveText("Not on the map");
-  await state.locator(".ts-control").click();
-  await expect(option("Ohio")).toBeVisible();
-  await expect(option("Not on the map")).toBeHidden();
-  // Enter keeps it, rather than choosing the first state.
-  await page.keyboard.press("Enter");
-  await expect(option("Ohio")).toBeHidden();
-  await expect(page.locator("#stateCode")).toHaveValue("");
 
-  // Deleting what's chosen leaves the placeholder, not a blank control, and the list open.
-  await chooseInCombobox(page, "stateCode", "Ohio");
+  // Enter on a list just opened keeps it, rather than choosing the first state.
   await state.locator(".ts-control").click();
-  await expect(option("Ohio")).toBeVisible();
-  await page.keyboard.press("Backspace");
-  await expect(option("Ohio")).toBeVisible();
+  await expect(ohio).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(option("Ohio")).toBeHidden();
+  await expect(ohio).toBeHidden();
   await expect(page.locator("#stateCode")).toHaveValue("");
-  await expect(state.locator(".ts-control .item")).toHaveText("Not on the map");
-
-  // Backspace before what's typed takes away neither that nor what's chosen.
-  await chooseInCombobox(page, "stateCode", "Ohio");
-  await state.locator(".ts-control").click();
-  await expect(option("Ohio")).toBeVisible();
-  await page.keyboard.type("tex");
-  await page.keyboard.press("Home");
-  await page.keyboard.press("Backspace");
-  await expect(state.locator(".ts-control input")).toHaveValue("tex");
-  await expect(page.locator("#stateCode")).toHaveValue("OH");
 
   await context.close();
 });

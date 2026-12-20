@@ -34,6 +34,8 @@ export function mountComboboxes(): void {
       allowEmptyOption: true,
       maxOptions: null,
       create: false,
+      // Backspace edits what's typed. It would otherwise take away what's chosen, leaving a blank.
+      onDelete: () => false,
       // A table scrolls sideways (Table.astro), which would cut off a list opening inside it.
       dropdownParent: select.closest(".table-scroll") ? "body" : undefined,
       onDropdownOpen(dropdown: HTMLElement) {
@@ -45,28 +47,6 @@ export function mountComboboxes(): void {
       // input off, and the ternary silently disabled it for every list.
       ...(select.dataset.search === "1" ? {} : { controlInput: null }),
     });
-
-    // An empty option stands as the control's placeholder, which the stylesheet hides in the list
-    // while it's the one chosen. It stays there for the arrow keys to start from, and so that Enter
-    // keeps it rather than choosing the first of the others. A search never finds it.
-    if (combobox.options[""]) {
-      const searchOptions = combobox.search.bind(combobox);
-      combobox.search = (query) => {
-        const result = searchOptions(query);
-        return query ? { ...result, items: result.items.filter(({ id }) => id !== "") } : result;
-      };
-      // Backspace goes back to it, where Tom Select would leave the control blank.
-      combobox.settings.onDelete = () => {
-        // Before what's typed, it has nothing to take away.
-        if (combobox.inputValue() !== "") return false;
-        const { closeAfterSelect } = combobox.settings;
-        combobox.settings.closeAfterSelect = false;
-        if (combobox.getValue() !== "") combobox.addItem("");
-        combobox.settings.closeAfterSelect = closeAfterSelect;
-        combobox.setActiveOption(combobox.getOption(""));
-        return false;
-      };
-    }
 
     // What's typed stands in for what's chosen. "update" is Tom Select's own, for when it clears the
     // input itself.

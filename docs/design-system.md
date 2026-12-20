@@ -175,8 +175,8 @@ identical, down to the value sitting in the middle of the control (measured in
 `apps/chapters/tests/e2e/form-controls.spec.ts`).
 
 An option whose value is empty — "Choose a chapter", "None", "Any role" — stands
-as the control's placeholder: muted, gone as soon as someone types, and in the
-list only once something else is chosen, as the way back to it.
+as the control's placeholder while it's chosen: muted, and gone as soon as
+someone types. It's listed with the others, as the way back to it.
 
 ### A label, and a row of them
 

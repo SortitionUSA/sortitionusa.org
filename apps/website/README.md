@@ -100,9 +100,9 @@ from a fork's run.
 `deploy-staging.yml` (on a push to `main`) and `deploy-production.yml` (on a
 push to `env/production`) deploy every project per environment: they validate
 each, migrate the shared database, and then deploy chapters and this site side
-by side. `_website-deploy.yml` builds against the environment's database, which
-the donate form's chapters come from, and runs `wrangler deploy`. The
-"Bootstrap environment" workflow makes the first deploy the same way.
+by side. `_website-deploy.yml` builds for the environment and runs
+`wrangler deploy`. The "Bootstrap environment" workflow makes the first deploy
+the same way.
 
 | Environment | Worker            | Served at                  |
 | ----------- | ----------------- | -------------------------- |
@@ -360,6 +360,70 @@ never emails a stranger's words to a list a stranger typed, and it keeps
 nothing of an invite. Turnstile checks a person sent it, with the contact
 form's keys (above); the envelope dot and its thanks are the contact form's
 too (`src/components/ThanksIntro.astro`).
+
+## The donation form
+
+`/donate` asks what a gift is for (where it's needed most, or a chapter),
+how it's listed (by name, anonymously, or in someone else's name), the amount
+(one of four, or another from $5 to $50,000, `MIN_AMOUNT` and `MAX_AMOUNT` in
+`src/lib/donation.ts`) and how often. Turnstile checks a person sent it, with
+the contact form's keys (above). The site then sends the donor to a Stripe
+Checkout page for that amount: a one-time payment, or a subscription billed
+monthly. Stripe sends them back to `/donate?thanks`.
+
+Stripe is the only record of a gift: who paid, each payment, refunds and
+cancellations, and, as metadata on the payment or subscription, what the donor chose. An empty one is left out:
+
+| Metadata       | Holds                                                             |
+| -------------- | ----------------------------------------------------------------- |
+| `source`       | `sortitionusa-website`, as the account takes Substack's too       |
+| `fund`         | `general`, where it's needed most, or `chapter`                   |
+| `chapter`      | The chapter's slug                                                |
+| `listing`      | `named`, `anonymous` or `tribute`                                 |
+| `display_name` | The name to list; without one, a `named` gift goes by the payer's |
+| `tribute_type` | `In honor of`, `In memory of` or `On behalf of`                   |
+| `tribute_name` | Whose name a `tribute` is in                                      |
+
+A monthly gift's are on its subscription, not on each month's payment. The
+texts are what the donor typed: whatever shows them renders text, never
+markup. Payments taken before a key was added don't have it, so add one here
+before anything needs it.
+
+The chapters it lists are the database's on request, as the chapters page
+reads them. A link can choose the gift, as that page's Sponsor buttons and
+sponsorship levels do (`pledgeFromLink` in `src/lib/donation.ts`):
+`?chapter=<name>` a chapter, `?fund=general` or `chapter`, `?amount=<dollars>`
+one of the four or another within the limits, and `?frequency=monthly` or
+`once`. A chapter is never chosen unless the link or the donor chooses it.
+
+Locally there's no Stripe key, so the form refuses to go on to pay. To try
+it, put a test-mode `STRIPE_SECRET_KEY` (`sk_test_…`) in `.dev.vars`.
+
+Staging and previews each use a Stripe sandbox of their own, and production the
+live account. Staging and production each need, once:
+
+1. The account's secret key, as a secret:
+
+   ```sh
+   npx wrangler secret put STRIPE_SECRET_KEY --env staging
+   ```
+
+   with its sandbox's key for staging, and the same with `--env production`
+   and the live one. Without it the form refuses to go on to pay.
+
+2. In Stripe's settings, its customer emails: a receipt for each payment,
+   and a link in them to the customer portal, where a monthly donor changes
+   their card or stops giving.
+
+Previews share one Worker's secrets, so they need their sandbox's key once:
+
+```sh
+npx wrangler versions secret put STRIPE_SECRET_KEY --env preview
+```
+
+`versions secret put`, for the reason chapters' previews use it
+([its docs](../chapters/docs/environments.md#branch-previews), step 6);
+a preview already uploaded has the key from its next upload.
 
 ## The assemblies map
 

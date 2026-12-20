@@ -74,8 +74,7 @@ export default tseslint.config(
   },
   {
     // Raw elements go through packages/astro's components (packages/astro/eslint/primitives.js).
-    // The donation form is the exception: it is copied into a Squarespace code block, where
-    // none of the components exist (DonateForm.astro says how it's built to move).
+    // The donation form is the exception: it draws its own controls, not yet the components'.
     files: ["**/*.astro"],
     ignores: ["src/components/DonateForm.astro"],
     rules: { "no-restricted-syntax": ["error", ...PRIMITIVES] },

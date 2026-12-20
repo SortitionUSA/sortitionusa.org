@@ -116,7 +116,10 @@ function anchorId(entry: Entry): string {
         {
           WEEKDAY_NAMES.map((name) => (
             <th scope="col">
-              <abbr title={name}>{name.slice(0, 3)}</abbr>
+              <span aria-hidden="true" data-tooltip={name}>
+                {name.slice(0, 3)}
+              </span>
+              <span class="visually-hidden">{name}</span>
             </th>
           ))
         }
@@ -234,10 +237,6 @@ function anchorId(entry: Entry): string {
     text-transform: uppercase;
     letter-spacing: var(--letter-spacing-eyebrow);
     color: var(--color-text-muted);
-  }
-
-  .calendar-grid th abbr {
-    text-decoration: none;
   }
 
   .calendar-grid td {

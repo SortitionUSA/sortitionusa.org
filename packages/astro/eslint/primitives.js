@@ -62,4 +62,12 @@ export const PRIMITIVES = [
     selector: 'JSXOpeningElement[name.name="label"] > JSXAttribute[name.name="for"]',
     message: use("Field", "a <label for> of your own"),
   },
+  {
+    // A browser's own title tooltip is unstyled, waits, and never shows to a keyboard or a
+    // touch. An iframe's title is something else, its accessible name, and stays.
+    selector:
+      'JSXOpeningElement[name.name=/^[a-z]/]:not([name.name="iframe"]) > JSXAttribute[name.name="title"]',
+    message:
+      "Use data-tooltip rather than title (@sortitionusa/astro/components/tooltip.client.ts), with the same words given to assistive technology another way.",
+  },
 ];

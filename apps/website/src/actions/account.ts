@@ -4,6 +4,7 @@ import { env } from "cloudflare:workers";
 import { MAX_DISPLAY_NAME_LENGTH, cleanBio, cleanNamePart } from "@sortitionusa/accounts/accounts/profile";
 import { discardUserPhoto, storeUserPhoto } from "@sortitionusa/accounts/accounts/storePhoto";
 import { VISIBILITIES } from "@sortitionusa/accounts/accounts/visibility";
+import { offeredLeadership } from "@sortitionusa/accounts/db/leadership";
 import {
   setUserNotifications,
   setUserPhotoKey,
@@ -47,22 +48,25 @@ export const updateProfile = defineUserAction({
 /**
  * Who sees your image, handle and bio, and whether you're among the about page's leadership. Its
  * form leaves the checkbox out only for someone with no place there who hasn't said yes, so an
- * absent one is the answer no. What else it takes to be there is asked when the page is read
- * (packages/accounts' db/leadership.ts), so the choice can be made before or after the rest.
+ * absent one is the answer no, as it is unless all three are public (offeredLeadership), when the
+ * form disables it. What else it takes to be there is asked when the page is read (packages/
+ * accounts' db/leadership.ts), so the choice can be made before or after the rest.
  */
 export const updatePrivacy = defineUserAction({
   input: z.object({
     photoVisibility: visibility,
     handleVisibility: visibility,
     bioVisibility: visibility,
-    showOnLeadership: z.coerce.boolean().optional().default(false),
+    showOnLeadership: checkbox,
   }),
   handler: (input, context, user) =>
     setUserPrivacy(db(context), user.id, {
       photo: input.photoVisibility,
       handle: input.handleVisibility,
       bio: input.bioVisibility,
-      showOnLeadership: input.showOnLeadership,
+      showOnLeadership:
+        input.showOnLeadership &&
+        offeredLeadership([input.photoVisibility, input.handleVisibility, input.bioVisibility]),
     }),
 });
 

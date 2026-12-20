@@ -88,3 +88,45 @@ test("the global admin's pages live under the main website's /admin", async ({ b
 
   await context.close();
 });
+
+test("an address with no chapter, and one with no page, show the not-found page", async ({ browser }) => {
+  for (const [slug, path] of [
+    ["nosuchchapter", "/"],
+    ["dc", "/no-such-page"],
+    // A page of a chapter's, on a host that isn't one.
+    ["accounts", "/members"],
+  ] as const) {
+    const context = await chapterContext(browser, slug);
+    const page = await context.newPage();
+    const response = await page.goto(path);
+    expect(response!.status(), `${slug}${path}`).toBe(404);
+    await expect(page.locator("h1")).toHaveText("Not found");
+    await expect(page.getByRole("link", { name: "the home page" })).toHaveAttribute(
+      "href",
+      slug === "dc" ? "/" : `${WEBSITE_ORIGIN}/`,
+    );
+    // Only where there is no chapter at all.
+    await expect(page.getByRole("link", { name: "See all our chapters" })).toHaveCount(
+      slug === "nosuchchapter" ? 1 : 0,
+    );
+    await context.close();
+  }
+});
+
+test("a member opening the chapter's settings is shown the not-allowed page", async ({ browser }) => {
+  const context = await chapterContext(browser, "nyc");
+  const page = await context.newPage();
+  await loginAs(page, "member-nyc@example.com");
+
+  const response = await page.goto(`${originFor("nyc")}/settings`);
+  expect(response!.status()).toBe(403);
+  await expect(page.locator("h1")).toHaveText("Not allowed");
+  const logIn = page.getByRole("main").getByRole("link", { name: "Log in" });
+  await expect(logIn).toHaveCount(0);
+
+  // Opened by its own address, with nobody logged in.
+  await context.clearCookies();
+  await page.goto(`${originFor("nyc")}/403`);
+  await expect(logIn).toHaveAttribute("href", "/login?return=%2F");
+  await context.close();
+});

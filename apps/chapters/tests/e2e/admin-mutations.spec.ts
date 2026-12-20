@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { test, expect } from "@playwright/test";
 import { chapterContext, fetchAsTenant, loginAs, signupAs } from "./helpers";
 
@@ -165,3 +167,32 @@ test("a link that isn't a calendar is refused before anything is stored", async 
 // the assertion that matters is made without navigating away first. Only one
 // spec can do it: NYC's seeded calendar is the one chapter's nothing else
 // reads, and setting one back would have to reach Google.
+
+// Run as the e2e servers' own setup runs its seed: through wrangler, against the local database.
+const sql = (command: string) =>
+  promisify(execFile)("npx", ["wrangler", "d1", "execute", "DB", "--local", "--command", command]);
+
+test("the Members page's portraits have no tooltip, as each name is beside its portrait", async ({
+  browser,
+}) => {
+  // A member with a name: an unnamed one's portrait never has a tooltip to leave out.
+  await sql(
+    "INSERT INTO users (id, email, display_name) VALUES ('user-named-dc', 'named-dc@example.com', 'Dana Ruiz'); " +
+      "INSERT INTO user_roles (id, user_id, chapter_id, role) VALUES ('role-named-dc', 'user-named-dc', 'chapter-dc', 'member');",
+  );
+  const context = await chapterContext(browser, "dc");
+  try {
+    const page = await context.newPage();
+    await loginAs(page, "admin@example.com");
+
+    await page.goto("/members?q=named-dc@example.com");
+    const row = page.locator("tbody tr", { hasText: "Dana Ruiz" });
+    await expect(row.locator(".portrait")).toBeVisible();
+    await expect(row.locator(".portrait")).not.toHaveAttribute("data-tooltip");
+  } finally {
+    await context.close();
+    await sql(
+      "DELETE FROM user_roles WHERE id = 'role-named-dc'; DELETE FROM users WHERE id = 'user-named-dc';",
+    );
+  }
+});

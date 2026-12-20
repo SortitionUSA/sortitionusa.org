@@ -6,7 +6,7 @@ const sources = (dir: URL): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory()
       ? sources(new URL(`${entry.name}/`, dir))
-      : /\.(css|astro|ts)$/.test(entry.name)
+      : /\.(css|astro|ts|svg)$/.test(entry.name)
         ? [readFileSync(new URL(entry.name, dir), "utf8")]
         : [],
   );
@@ -18,7 +18,8 @@ const names = (text: string, pattern: RegExp) =>
  * A variable the app reads and the skin doesn't define renders as nothing at
  * all, with no error anywhere — a renamed role would quietly uncolor every
  * component still using the old name. So every var() read here, and in the
- * shared base stylesheet, has to be defined by every skin or by the app itself.
+ * shared base stylesheet, has to be defined by every skin or by the app itself —
+ * a Lotty Dot's drawing sets its own color, so the SVGs are read too.
  */
 describe("every skin defines every variable the chapter sites read", () => {
   const code = [

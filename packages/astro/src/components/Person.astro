@@ -19,7 +19,7 @@ import Portrait from "./Portrait.astro";
  *
  * `size` is the portrait's (see Portrait): "inline" by default, scaled to the
  * text it sits in, or "small" to stand beside the chapter's members, whose
- * portraits are that size.
+ * portraits are that size. `tooltip` is the portrait's too.
  */
 interface Props {
   name: string | null;
@@ -29,13 +29,14 @@ interface Props {
   unnamed?: boolean;
   detail?: string | null;
   size?: "inline" | "small";
+  tooltip?: boolean;
 }
 
-const { name, photo, silhouette, label, unnamed = false, detail, size = "inline" } = Astro.props;
+const { name, photo, silhouette, label, unnamed = false, detail, size = "inline", tooltip } = Astro.props;
 ---
 
 <span class="person">
-  <Portrait name={name} photo={photo} silhouette={silhouette} size={size} />
+  <Portrait name={name} photo={photo} silhouette={silhouette} size={size} tooltip={tooltip} />
   {
     label && (
       <span class="person-text">

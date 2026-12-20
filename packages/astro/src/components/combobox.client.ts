@@ -34,6 +34,8 @@ export function mountComboboxes(): void {
       allowEmptyOption: true,
       maxOptions: null,
       create: false,
+      // Backspace edits what's typed. It would otherwise take away what's chosen, leaving a blank.
+      onDelete: () => false,
       // A table scrolls sideways (Table.astro), which would cut off a list opening inside it.
       dropdownParent: select.closest(".table-scroll") ? "body" : undefined,
       onDropdownOpen(dropdown: HTMLElement) {
@@ -46,14 +48,25 @@ export function mountComboboxes(): void {
       ...(select.dataset.search === "1" ? {} : { controlInput: null }),
     });
 
+    // What's typed stands in for what's chosen. "update" is Tom Select's own, for when it clears the
+    // input itself.
+    const search = combobox.control_input;
+    const showTyping = () => combobox.wrapper.classList.toggle("is-typing", combobox.inputValue() !== "");
+    for (const type of ["input", "update"]) search.addEventListener(type, showTyping);
+
     // Tom Select repoints the field's <label for> at whatever it focuses, and
     // with the search input off that is the control <div> — a `for` may only
     // name a labelable element, so take it off rather than leave it dangling.
     // Nothing is lost: the library binds its own click handler to the label,
     // and the control is named by the aria-labelledby it set alongside.
-    const focusNode: { tagName: string; id: string } = combobox.focus_node;
+    const focusNode: Pick<ComboboxSelect, "tagName" | "id" | "setAttribute"> = combobox.focus_node;
     if (focusNode.tagName !== "INPUT") {
       document.querySelector(`label[for="${focusNode.id}"]`)?.removeAttribute("for");
+    }
+    // Tom Select leaves these on the <select> it hides, where no one focusing the control hears them.
+    for (const name of ["aria-invalid", "aria-describedby"]) {
+      const value = select.getAttribute(name);
+      if (value !== null) focusNode.setAttribute(name, value);
     }
   }
 }

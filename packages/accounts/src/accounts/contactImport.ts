@@ -1,3 +1,4 @@
+import { chunks } from "../chunks";
 import { newId } from "../ids";
 import { blockedKeysAmong } from "../db/revocations";
 import { nationalGrantStatements } from "../db/roles";
@@ -64,17 +65,11 @@ export interface AppliedContactImport {
  */
 const CHUNK = 1000;
 
-function chunks<T>(items: readonly T[]): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += CHUNK) out.push(items.slice(i, i + CHUNK));
-  return out;
-}
-
 /** The contacts whose address is blocked, matched by the key a block matches (./blocks.ts). */
 async function blockedOf(db: D1Database, contacts: readonly ImportedContact[]): Promise<Set<string>> {
   const keyed = contacts.map((contact) => ({ email: contact.email, key: emailBlockKey(contact.email) }));
   const found = await Promise.all(
-    chunks(keyed).map((chunk) =>
+    chunks(keyed, CHUNK).map((chunk) =>
       blockedKeysAmong(
         db,
         chunk.map((c) => c.key),
@@ -92,7 +87,7 @@ export async function planContactImport(
 ): Promise<ContactImportPlan> {
   const [found, blocked] = await Promise.all([
     Promise.all(
-      chunks(contacts).map((chunk) =>
+      chunks(contacts, CHUNK).map((chunk) =>
         nationalMembershipOf(
           db,
           chunk.map((c) => c.email),
@@ -133,7 +128,7 @@ export async function applyContactImport(
   // Every chunk's accounts first, then the names of accounts made before, then
   // the grants and their dates, which find the accounts by address: four
   // groups of one statement a chunk.
-  const parts = chunks(admitted);
+  const parts = chunks(admitted, CHUNK);
   const grants = parts.map((chunk) =>
     nationalGrantStatements(
       db,

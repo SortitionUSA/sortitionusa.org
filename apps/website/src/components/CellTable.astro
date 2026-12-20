@@ -1,0 +1,119 @@
+---
+import Table from "@sortitionusa/astro/components/Table.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import {
+  cellLabels,
+  cellsListed,
+  featuresNamed,
+  FEWEST_SHOWN,
+  isShown,
+  shownCounts,
+} from "@sortitionusa/accounts/selections/features";
+import { featureKeysOf, sharesOf } from "@sortitionusa/accounts/db/selections";
+import type { SelectionRow } from "@sortitionusa/accounts/db/types";
+import { SHARE_FIELD } from "../lib/selections";
+
+/**
+ * How many members are in each of a selection's cells, with each one's percentage of the seats if
+ * it sets them. A group too small to choose from well is in red, and a small number is never
+ * given exactly (packages/accounts' features.ts, shownCounts).
+ */
+interface Props {
+  selection: Pick<SelectionRow, "features" | "shares">;
+  counts: ReadonlyMap<string, number>;
+  /** The percentages are fields, in a form the page puts this in. */
+  editable?: boolean;
+  /**
+   * For members, who are told less (features.ts, shownCounts): not which groups are empty, nor, by
+   * a row only someone's being in it would put there, which aren't. `yours` is the reader's own.
+   */
+  forMembers?: { yours?: string };
+}
+
+const { selection, counts, editable = false, forMembers } = Astro.props;
+const features = featuresNamed(featureKeysOf(selection));
+const shares = sharesOf(selection);
+const yours = forMembers?.yours;
+const told = forMembers ? new Map([...counts].filter(([cell, n]) => isShown(n) || cell === yours)) : counts;
+const { cells, complete } = cellsListed(features, told, shares?.keys());
+const shown = shownCounts(cells, counts, { zeros: !forMembers });
+const unlisted = forMembers && [...counts.keys()].some((cell) => !cells.includes(cell));
+---
+
+<Table>
+  <thead>
+    <tr>
+      {
+        features.length > 0 ? (
+          features.map(({ label }) => <th scope="col">{label}</th>)
+        ) : (
+          <th scope="col">Group</th>
+        )
+      }
+      <th scope="col">Members</th>
+      {shares && <th scope="col">Percentage of seats</th>}
+    </tr>
+  </thead>
+  <tbody>
+    {
+      cells.map((cell) => {
+        const labels = features.length > 0 ? cellLabels(features, cell) : ["Everyone"];
+        const { text, few } = shown.get(cell)!;
+        return (
+          <tr data-cell={cell}>
+            {labels.map((label, i) => (
+              <td>
+                {label}
+                {i === labels.length - 1 && cell === yours && " (you)"}
+              </td>
+            ))}
+            <td class:list={{ few }}>{text}</td>
+            {shares &&
+              (editable ? (
+                <td>
+                  <TextInput
+                    name={`${SHARE_FIELD}${cell}`}
+                    value={shares.get(cell) ?? ""}
+                    inputmode="decimal"
+                    class="share"
+                    data-share
+                    aria-label={`Percentage of seats: ${labels.join(", ")}`}
+                  />
+                </td>
+              ) : (
+                <td>{shares.get(cell) ?? 0}%</td>
+              ))}
+          </tr>
+        );
+      })
+    }
+  </tbody>
+</Table>
+{
+  forMembers
+    ? (!complete || unlisted) && (
+        <p class="hint">Some groups of under {FEWEST_SHOWN} members aren't listed.</p>
+      )
+    : !complete && (
+        <p class="hint">
+          Only groups with members are listed: there are too many combinations to list them all.
+        </p>
+      )
+}
+{
+  shares && editable && (
+    <p role="status">
+      Total: <span data-shares-total />
+    </p>
+  )
+}
+
+<style>
+  .few {
+    color: var(--color-error-text);
+    font-weight: 700;
+  }
+  td :global(.share) {
+    max-width: 7rem;
+  }
+</style>

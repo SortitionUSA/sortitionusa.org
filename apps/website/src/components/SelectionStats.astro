@@ -1,0 +1,48 @@
+---
+import { countCells, sharesOf, type Candidate } from "@sortitionusa/accounts/db/selections";
+import type { SelectionRow } from "@sortitionusa/accounts/db/types";
+import { isWillingness } from "@sortitionusa/accounts/selections/eligibility";
+import CellTable from "./CellTable.astro";
+
+/**
+ * A selection's pool as it stands, for its admins, before it is frozen: how many members meet its
+ * rules and, once they can answer, how many of those are in it, then each cell. A draft's follow its form
+ * as it is changed (src/pages/members/selections/[id]/stats.astro).
+ */
+interface Props {
+  selection: SelectionRow;
+  candidates: readonly Candidate[];
+  editable?: boolean;
+}
+
+const { selection, candidates, editable } = Astro.props;
+const eligible = candidates.filter(({ exclusion }) => !exclusion || isWillingness(exclusion));
+const inPool = candidates.filter(({ exclusion }) => !exclusion);
+const draft = selection.status === "draft";
+const counted = draft ? eligible : inPool;
+const counts = countCells(counted);
+const shares = sharesOf(selection);
+const leftOut = shares !== null && [...counts.keys()].some((cell) => !shares.get(cell));
+---
+
+<p class:list={["total", { few: counted.length < selection.seats }]}>
+  Eligible members: <strong data-eligible>{eligible.length}</strong>
+</p>
+{
+  !draft && (
+    <p class:list={["total", { few: inPool.length < selection.seats }]}>
+      In the pool now: <strong>{inPool.length}</strong>
+    </p>
+  )
+}
+<CellTable selection={selection} counts={counts} editable={editable} />
+{leftOut && <p class="few">Members in a group with no percentage can't be selected.</p>}
+
+<style>
+  .few {
+    color: var(--color-error-text);
+  }
+  .total {
+    margin-block: var(--space-2);
+  }
+</style>

@@ -7,6 +7,9 @@ import { Refusal } from "@sortitionusa/accounts/refusal";
 import type { LogoutScope } from "@sortitionusa/accounts/oidc/backchannelLogout";
 import type { NoticeScope } from "@sortitionusa/accounts/accounts/chapterNotice";
 import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabilities";
+import { getSelection } from "@sortitionusa/accounts/db/selections";
+import type { SelectionRow } from "@sortitionusa/accounts/db/types";
+import { maySee, maySelection, type SelectionCapability } from "../lib/selections";
 import { accountsOrigin, accountUrl, chapterOrigin } from "../lib/accounts";
 
 /**
@@ -120,5 +123,37 @@ export function defineUserAction<TInput, TOutput>(config: {
     input: config.input,
     handler: (input, context) =>
       answeringRefusals(() => config.handler(input, context, requireUser(context))),
+  });
+}
+
+/**
+ * An action on one selection, national or a chapter's. Whose it is comes from its row, never from
+ * the form, and the capability is asked of that: one the caller may not see reads as missing.
+ */
+export function defineSelectionAction<TInput extends { selectionId: string }, TOutput>(
+  capability: SelectionCapability,
+  config: {
+    input: z.$ZodType<TInput>;
+    handler: (
+      input: TInput,
+      context: ActionAPIContext,
+      selection: SelectionRow,
+      user: NonNullable<ActionAPIContext["locals"]["user"]>,
+    ) => Promise<TOutput>;
+  },
+) {
+  return defineUserAction<TInput, TOutput>({
+    input: config.input,
+    handler: async (input, context, user) => {
+      const selection = await getSelection(env.DB, input.selectionId);
+      const { roles } = context.locals;
+      if (!selection || !maySee(roles, selection)) {
+        throw new ActionError({ code: "NOT_FOUND", message: "There's no such selection." });
+      }
+      if (!maySelection(roles, selection, capability)) {
+        throw new ActionError({ code: "FORBIDDEN", message: "You don't have permission to do that." });
+      }
+      return config.handler(input, context, selection, user);
+    },
   });
 }

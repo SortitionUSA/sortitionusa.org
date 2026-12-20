@@ -1,0 +1,68 @@
+---
+import { featureKeysOf, ownerOf } from "@sortitionusa/accounts/db/selections";
+import type { SelectionRow } from "@sortitionusa/accounts/db/types";
+import { rulesShown } from "@sortitionusa/accounts/selections/eligibility";
+import { featuresNamed } from "@sortitionusa/accounts/selections/features";
+import { STATUS_LABELS } from "../lib/selections";
+
+/** How a selection is made, as everyone who may see it is told: every setting that affects who is chosen. */
+interface Props {
+  selection: SelectionRow;
+}
+
+const { selection } = Astro.props;
+const features = featuresNamed(featureKeysOf(selection)).map(({ label }) => label);
+const facts = [
+  ["Status", STATUS_LABELS[selection.status]],
+  ["Members of", ownerOf(selection)],
+  ["Members to select", String(selection.seats)],
+  ["Alternates", String(selection.alternates)],
+  ["Grouped by", features.join(", ") || "Nothing"],
+  ["Seats for each group", selection.shares ? "Set percentages" : "Match the pool"],
+];
+---
+
+<dl class="facts">
+  {
+    facts.map(([name, value]) => (
+      <div>
+        <dt>{name}</dt>
+        <dd>{value}</dd>
+      </div>
+    ))
+  }
+  <div>
+    <dt>Who can be selected</dt>
+    <dd>
+      <ul>
+        {rulesShown(selection).map((rule) => <li>{rule}</li>)}
+      </ul>
+    </dd>
+  </div>
+</dl>
+
+<style>
+  .facts {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .facts > div {
+    display: grid;
+    gap: 0 var(--space-3);
+  }
+  dt {
+    font-weight: 700;
+  }
+  dd {
+    margin: 0;
+  }
+  ul {
+    margin: 0;
+    padding-inline-start: var(--space-4);
+  }
+  @media (width > 30rem) {
+    .facts > div {
+      grid-template-columns: 1fr 2fr;
+    }
+  }
+</style>

@@ -145,6 +145,7 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
 <ChapterLayout chapter={chapter} title="Members" bands>
   <Band>
     <Heading level={1}>Members</Heading>
+    <p><Link href={`${locals.origins.website()}/members/selections`}>Selections</Link></p>
 
     {peopleError && <FormError>{peopleError.message}</FormError>}
     {saved && !peopleError && !galleryError && <p role="status">{saved}</p>}

@@ -18,16 +18,17 @@ area reaches every role that holds it.
 | Role     | Chapter-scoped capabilities                                                                                                                                                                                                                                                                                                                                                   |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `chair`  | everything `admin` holds: a chair is an admin the chapter names as one of its co-chairs                                                                                                                                                                                                                                                                                       |
-| `admin`  | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.names.view`, `chapter.name.edit`                                                                                                             |
+| `admin`  | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.names.view`, `chapter.name.edit`, `chapter.selections.draft`, `chapter.selections.conduct`, `chapter.selections.results.view`                |
 | `editor` | `chapter.design.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.timezone.edit`, `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, `chapter.wiki.edit`, and `member`'s |
-| `member` | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload`                                                                                                                                                                                                                                                                                                 |
+| `member` | `chapter.roster.view`, `chapter.selections.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload`                                                                                                                                                                                                                                                                      |
 
 Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.remove`, `global.chapters.reactivate`,
 `global.chapters.import`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
 `global.members.view`, `global.members.emails.view`, `global.members.names.view`, `global.members.revoke`,
-`global.members.unblock`, `global.members.import`, `global.teams.edit`, `global.teams.roles.assign`, `global.wiki.edit`,
+`global.members.unblock`, `global.members.import`, `global.teams.edit`, `global.teams.roles.assign`, `global.selections.view`,
+`global.selections.draft`, `global.selections.conduct`, `global.selections.results.view`, `global.wiki.edit`,
 `global.wiki.administer` — **and every chapter capability**, written out in
 `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant is
 scoped to no chapter, which is what makes it global: `can` answers a
@@ -97,6 +98,26 @@ checked in the page rather than folded into the gate, so a reader given one and
 not the other sees the half they may see instead of a 403. The form adding
 someone by email accepts an address the admin already knows rather than
 disclosing one, so there is nothing to gate.
+
+## Selections
+
+A selection of members at random ([data-model.md](data-model.md#selections))
+belongs to a chapter or, with no chapter, to Sortition USA, and the same four
+capabilities exist for each, `chapter.selections.*` and `global.selections.*`:
+
+- `view`, every member's: one that is published, and how many are in each of
+  its groups once its pool is frozen.
+- `draft`: one that isn't published yet, which nobody else learns exists.
+- `conduct`: publishing it, inviting, freezing, drawing, removing and
+  cancelling, none of which can be taken back.
+- `results.view`: who was drawn. Everyone else knows only whether they were.
+  Addresses and first and last names in it need the capabilities that show
+  them on the Members page too.
+
+An admin is shown how many share each group, never whose answers they are, and
+never a group's number when it is under five. That isn't a guarantee: the group
+of someone they remove is published, and a draft's eligible total can be
+compared as its rules change.
 
 ## Changing a chapter's people
 
@@ -178,7 +199,7 @@ the same batch as any chapter role or global admin. The one other is the
 contact import's, below, which grants only national membership, under the
 same block. Revoking a role leaves it:
 leaving a chapter, or the global admins, isn't leaving Sortition USA. It holds
-`global.wiki.edit` and nothing else — no chapter capability, since a global
+`global.wiki.edit` and `global.selections.view` and nothing else — no chapter capability, since a global
 grant answers chapter questions for every chapter; a national member is in no
 chapter until they join one.
 

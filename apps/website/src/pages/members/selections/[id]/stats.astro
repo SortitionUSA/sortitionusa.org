@@ -1,0 +1,24 @@
+---
+import { env } from "cloudflare:workers";
+import { getSelection, listCandidates } from "@sortitionusa/accounts/db/selections";
+import SelectionStats from "../../../../components/SelectionStats.astro";
+import { maySelection, readDraft } from "../../../../lib/selections";
+
+export const prerender = false;
+export const partial = true;
+
+// A draft's statistics for its form as it is now, unsaved: what manage.astro shows as fields change.
+// It is the form's own fields, so it is a POST, which Astro takes only from this site's pages.
+const selection = await getSelection(env.DB, Astro.params.id!);
+if (
+  Astro.request.method !== "POST" ||
+  selection?.status !== "draft" ||
+  !maySelection(Astro.locals.roles, selection, "draft")
+) {
+  return new Response("Not found", { status: 404 });
+}
+const { draft } = readDraft(await Astro.request.formData());
+const typed = { ...selection, ...draft };
+---
+
+<SelectionStats selection={typed} candidates={await listCandidates(env.DB, typed)} editable />

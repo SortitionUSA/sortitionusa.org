@@ -35,7 +35,8 @@ Most of it is built ahead. These routes are rendered on request
 - **The store's old addresses** (`/shop`, `/store/…`), which redirect to the store
   (README.md, "The Squarespace pages").
 - **The account pages**: the global admin under `/admin`, `/account`, `/join`
-  and `/members` (README.md, "Signing in" and "Joining"). They sign in on
+  and `/members` with its selections (README.md, "Signing in", "Joining" and
+  "Selections"). They sign in on
   chapters' accounts host and hold a session of their own here
   (`src/lib/accountRequest.ts`, which `src/middleware.ts` loads only for them).
 

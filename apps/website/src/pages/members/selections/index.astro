@@ -1,0 +1,115 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import Base from "../../../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Combobox from "@sortitionusa/astro/components/Combobox.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import Table from "@sortitionusa/astro/components/Table.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { listChapters } from "@sortitionusa/accounts/db/chapters";
+import { listSelections, ownerOf } from "@sortitionusa/accounts/db/selections";
+import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { refuseUnless } from "../../../lib/signedIn";
+import {
+  MAX_TITLE_LENGTH,
+  STATUS_LABELS,
+  managePath,
+  maySee,
+  maySelections,
+  selectionPath,
+  selectionScope,
+} from "../../../lib/selections";
+
+export const prerender = false;
+
+// The selections a member may see: Sortition USA's and those of their own chapters, with the drafts
+// of any they administer, who start one here.
+const refused = refuseUnless(Astro, () => true);
+if (refused) return refused;
+const { roles } = Astro.locals;
+if (!isNationalMember(roles)) return Astro.redirect("/members");
+
+const created = Astro.getActionResult(actions.selections.create);
+if (created?.data) return Astro.redirect(managePath(created.data.id), 303);
+const removed = Astro.getActionResult(actions.selections.removeDraft);
+if (removed?.data) return Astro.redirect("/members/selections?deleted=1", 303);
+
+const scope = selectionScope(roles);
+const administers =
+  scope.chapterIds === "all" || scope.chapterIds.some((id) => maySelections(roles, id, "draft"));
+const [listed, chapters] = await Promise.all([
+  listSelections(env.DB, scope),
+  administers ? listChapters(env.DB) : [],
+]);
+const selections = listed.filter((selection) => maySee(roles, selection));
+const owners = [
+  ...(maySelections(roles, null, "draft") ? [{ value: "", label: "Sortition USA" }] : []),
+  ...chapters
+    .filter(({ id }) => maySelections(roles, id, "draft"))
+    .map(({ id, display_name }) => ({ value: id, label: display_name })),
+];
+const error = created?.error ?? removed?.error;
+---
+
+<Base title="Selections | Sortition USA" bands>
+  <Band>
+    <Heading level={1}>Selections</Heading>
+    {error && <FormError>{error.message}</FormError>}
+    {Astro.url.searchParams.has("deleted") && <p role="status">Draft deleted.</p>}
+    {
+      selections.length > 0 ? (
+        <Table>
+          <thead>
+            <tr>
+              <th scope="col">Selection</th>
+              <th scope="col">Members of</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {selections.map((selection) => (
+              <tr>
+                <td>
+                  <Link
+                    href={
+                      selection.status === "draft" ? managePath(selection.id) : selectionPath(selection.id)
+                    }
+                  >
+                    {selection.title}
+                  </Link>
+                </td>
+                <td>{ownerOf(selection)}</td>
+                <td>{STATUS_LABELS[selection.status]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      ) : (
+        <p>No selections yet.</p>
+      )
+    }
+  </Band>
+  {
+    owners.length > 0 && (
+      <Band>
+        <Heading level={2}>New selection</Heading>
+        <form method="POST" action={actions.selections.create} class="site-form">
+          <Field label="Title" for="title">
+            <TextInput id="title" name="title" maxlength={MAX_TITLE_LENGTH} required />
+          </Field>
+          <Field label="Select from the members of" for="chapterId">
+            <Combobox id="chapterId" name="chapterId" options={owners} value={owners[0]!.value} />
+          </Field>
+          <p>
+            <Button type="submit">Create draft</Button>
+          </p>
+        </form>
+      </Band>
+    )
+  }
+</Base>

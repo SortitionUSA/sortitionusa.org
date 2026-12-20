@@ -68,6 +68,15 @@ export type Capability =
   // Who holds each of the organization's offices. A title grants nothing; it
   // names its holder on the leadership page, if they choose to be there.
   | "global.titles.assign"
+  // -- Selections, of national members (../db/selections.ts) ------------------
+  // Seeing one once it is published, as every member may; writing one while it
+  // is a draft; taking it through its steps, which can't be taken back; and
+  // reading who was drawn, whom everyone else knows only as a number. A
+  // chapter's own selections have the same four, below.
+  | "global.selections.view"
+  | "global.selections.draft"
+  | "global.selections.conduct"
+  | "global.selections.results.view"
   // -- The wiki (apps/wiki) ---------------------------------------------------
   // Asked when the wiki logs someone in through chapters (../oidc), and
   // carried to it as the groups that person gets there. Editing the wiki's
@@ -91,6 +100,11 @@ export type Capability =
   | "chapter.membership.requests.view"
   | "chapter.membership.requests.decide"
   | "chapter.cochairs.assign"
+  // -- A chapter's selections -----------------------------------------------
+  | "chapter.selections.view"
+  | "chapter.selections.draft"
+  | "chapter.selections.conduct"
+  | "chapter.selections.results.view"
   // -- A chapter's events ---------------------------------------------------
   | "chapter.events.view"
   | "chapter.events.create"
@@ -237,8 +251,9 @@ const ORGANIZATION_SETTINGS = [
 ] as const satisfies readonly Capability[];
 
 /**
- * What belonging to a chapter lets you do: see who else does, put its meetings
- * in your own calendar, and add to its gallery.
+ * What belonging to a chapter lets you do: see who else does and the
+ * selections made of them, put its meetings in your own calendar, and add to
+ * its gallery.
  *
  * Its own group because every chapter role holds it, including `member`, so
  * it can't live in a group built for the people who administer something. It
@@ -247,8 +262,16 @@ const ORGANIZATION_SETTINGS = [
  */
 const BELONGING = [
   "chapter.roster.view",
+  "chapter.selections.view",
   "chapter.calendar.subscribe",
   "chapter.gallery.upload",
+] as const satisfies readonly Capability[];
+
+/** Choosing some of the chapter's people at random, and knowing who. */
+const SELECTION_ADMINISTRATION = [
+  "chapter.selections.draft",
+  "chapter.selections.conduct",
+  "chapter.selections.results.view",
 ] as const satisfies readonly Capability[];
 
 /** The chapter's own section of the wiki. */
@@ -271,6 +294,7 @@ const ALL_CHAPTER_CAPABILITIES = [
   ...PUBLIC_PAGE_EDITING,
   ...CHAPTER_NAMING,
   ...CHAPTER_SETTINGS,
+  ...SELECTION_ADMINISTRATION,
   ...WIKI_SECTION_EDITING,
 ] as const satisfies readonly Capability[];
 
@@ -337,6 +361,16 @@ const TEAM_ADMINISTRATION = [
 /** The organization's offices, and who holds them. */
 const TITLE_ADMINISTRATION = ["global.titles.assign"] as const satisfies readonly Capability[];
 
+/** SELECTION_ADMINISTRATION, of national members. */
+const NATIONAL_SELECTION_ADMINISTRATION = [
+  "global.selections.draft",
+  "global.selections.conduct",
+  "global.selections.results.view",
+] as const satisfies readonly Capability[];
+
+/** What belonging to Sortition USA lets you see of the selections made of its members. */
+const NATIONAL_SELECTION_VIEWING = ["global.selections.view"] as const satisfies readonly Capability[];
+
 /** Reading national members' addresses; see ADDRESS_DISCLOSURE for why it stands apart. */
 const MEMBER_ADDRESS_DISCLOSURE = ["global.members.emails.view"] as const satisfies readonly Capability[];
 
@@ -379,6 +413,8 @@ const GLOBAL_ROLES = {
     ...MEMBER_NAME_DISCLOSURE,
     ...TEAM_ADMINISTRATION,
     ...TITLE_ADMINISTRATION,
+    ...NATIONAL_SELECTION_ADMINISTRATION,
+    ...NATIONAL_SELECTION_VIEWING,
     ...WIKI_EDITING,
     ...WIKI_ADMINISTRATION,
     ...ALL_CHAPTER_CAPABILITIES,
@@ -389,7 +425,7 @@ const GLOBAL_ROLES = {
   // chapter or not. Every chapter grant carries one (grantRole), so every
   // chapter member holds this row too. It answers no chapter question — a
   // national member is in no chapter until they join one.
-  member: [...WIKI_EDITING],
+  member: [...WIKI_EDITING, ...NATIONAL_SELECTION_VIEWING],
 } satisfies Partial<Record<Role, readonly Capability[]>>;
 
 export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[]>> = GLOBAL_ROLES;

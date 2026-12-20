@@ -1,0 +1,543 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import Base from "../../../../layouts/Base.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
+import Combobox from "@sortitionusa/astro/components/Combobox.astro";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import Person from "@sortitionusa/astro/components/Person.astro";
+import Table from "@sortitionusa/astro/components/Table.astro";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { listedPerson } from "@sortitionusa/accounts/accounts/profile";
+import {
+  countFrozenCells,
+  countInvited,
+  featureKeysOf,
+  getSelection,
+  listCandidates,
+  listDrawn,
+} from "@sortitionusa/accounts/db/selections";
+import { can } from "@sortitionusa/accounts/rbac/authorize";
+import { REMOVAL_REASONS } from "@sortitionusa/accounts/selections/eligibility";
+import { FEATURES } from "@sortitionusa/accounts/selections/features";
+import CellTable from "../../../../components/CellTable.astro";
+import ConfirmStep from "../../../../components/ConfirmStep.astro";
+import SelectionFacts from "../../../../components/SelectionFacts.astro";
+import SelectionStats from "../../../../components/SelectionStats.astro";
+import { personOf } from "../../../../lib/peopleMedia";
+import { refuseUnless } from "../../../../lib/signedIn";
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_SEATS,
+  MAX_TITLE_LENGTH,
+  managePath,
+  maySee,
+  maySelection,
+  selectionPath,
+} from "../../../../lib/selections";
+
+export const prerender = false;
+
+// Taking a selection from a draft to its draw, one step at a time (README.md, "Selections"). Each step
+// that can't be taken back asks first.
+const refused = refuseUnless(Astro, () => true);
+if (refused) return refused;
+const { roles } = Astro.locals;
+
+const selection = await getSelection(env.DB, Astro.params.id!);
+if (!selection || !maySee(roles, selection)) {
+  return new Response("Not found", { status: 404 });
+}
+const { id, status } = selection;
+const draft = status === "draft";
+if (!draft && !maySelection(roles, selection, "conduct")) return Astro.redirect(selectionPath(id));
+
+const results = [
+  Astro.getActionResult(actions.selections.saveDraft),
+  Astro.getActionResult(actions.selections.invite),
+  Astro.getActionResult(actions.selections.saveShares),
+  Astro.getActionResult(actions.selections.freeze),
+  Astro.getActionResult(actions.selections.draw),
+  Astro.getActionResult(actions.selections.remove),
+  Astro.getActionResult(actions.selections.cancel),
+];
+const done = results.find((result) => result?.data)?.data;
+if (done) return Astro.redirect(`${managePath(id)}?done=${done.done}`, 303);
+const error = results.find((result) => result?.error)?.error;
+
+const DONE: Record<string, string> = {
+  saved: "Saved.",
+  published: "Published.",
+  inviting: "Sending invitations.",
+  frozen: "Pool frozen.",
+  drawn: "Members selected.",
+  removed: "Removed.",
+  cancelled: "Cancelled.",
+};
+const said = !error && DONE[Astro.url.searchParams.get("done") ?? ""];
+
+const scope = selection.chapter_id ? { chapterId: selection.chapter_id } : undefined;
+const [candidates, invited, counts, drawn] = await Promise.all([
+  draft || status === "published" ? listCandidates(env.DB, selection) : [],
+  status === "published" ? countInvited(env.DB, selection) : null,
+  selection.frozen_at ? countFrozenCells(env.DB, id) : null,
+  status === "drawn" && maySelection(roles, selection, "results.view")
+    ? listDrawn(env.DB, id, {
+        withEmails: can(roles, scope ? "chapter.emails.view" : "global.members.emails.view", scope),
+        withNames: can(roles, scope ? "chapter.names.view" : "global.members.names.view", scope),
+      })
+    : [],
+]);
+const chosen = featureKeysOf(selection);
+---
+
+<Base title={`${selection.title} | Sortition USA`}>
+  <div class="manage">
+    <Heading level={1}>{selection.title}</Heading>
+    <p>
+      <Link href="/members/selections">All selections</Link>
+      {
+        !draft && (
+          <Fragment>
+            {" · "}
+            <Link href={selectionPath(id)}>As members see it</Link>
+          </Fragment>
+        )
+      }
+    </p>
+    {error && <FormError>{error.message}</FormError>}
+    {said && <p role="status">{said}</p>}
+
+    {
+      draft ? (
+        <Fragment>
+          <form
+            method="POST"
+            action={actions.selections.saveDraft}
+            id="draft"
+            class="site-form"
+            data-stats-url={`${selectionPath(id)}/stats`}
+          >
+            <input type="hidden" name="selectionId" value={id} />
+            <Field label="Title" for="title">
+              <TextInput
+                id="title"
+                name="title"
+                value={selection.title}
+                maxlength={MAX_TITLE_LENGTH}
+                required
+              />
+            </Field>
+            <Field label="Description" for="description">
+              <TextArea
+                id="description"
+                name="description"
+                value={selection.description}
+                maxlength={MAX_DESCRIPTION_LENGTH}
+              />
+            </Field>
+            <FieldRow>
+              <Field label="Members to select" for="seats">
+                <TextInput
+                  id="seats"
+                  name="seats"
+                  type="number"
+                  min="1"
+                  max={MAX_SEATS}
+                  value={selection.seats}
+                  required
+                />
+              </Field>
+              <Field label="Alternates (blank for the same number)" for="alternates">
+                <TextInput
+                  id="alternates"
+                  name="alternates"
+                  type="number"
+                  min="0"
+                  max={MAX_SEATS}
+                  value={selection.alternates === selection.seats ? "" : selection.alternates}
+                />
+              </Field>
+            </FieldRow>
+
+            <fieldset>
+              <legend>Group by</legend>
+              {FEATURES.map(({ key, label }) => (
+                <label>
+                  <input type="checkbox" name="features" value={key} checked={chosen.includes(key)} /> {label}
+                </label>
+              ))}
+            </fieldset>
+            <Field label="Seats for each group" for="weighting">
+              <Combobox
+                id="weighting"
+                name="weighting"
+                value={selection.shares ? "custom" : "members"}
+                options={[
+                  { value: "members", label: "Match the pool" },
+                  { value: "custom", label: "Set percentages" },
+                ]}
+              />
+            </Field>
+
+            <fieldset>
+              <legend>Who can be selected</legend>
+              <label>
+                <input
+                  type="radio"
+                  name="participation"
+                  value="opt_in"
+                  checked={selection.participation === "opt_in"}
+                />{" "}
+                Only members who say they want to take part
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="participation"
+                  value="opt_out"
+                  checked={selection.participation === "opt_out"}
+                />{" "}
+                Everyone but members who say they don't
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  name="confirmed_email_only"
+                  value="1"
+                  checked={selection.confirmed_email_only === 1}
+                />{" "}
+                Only members who have logged in, which confirms their email address
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  name="exclude_board"
+                  value="1"
+                  checked={selection.exclude_board === 1}
+                />{" "}
+                Leave out current board members
+              </label>
+              <FieldRow>
+                <Field label="Minimum age" for="min_age">
+                  <TextInput
+                    id="min_age"
+                    name="min_age"
+                    type="number"
+                    min="1"
+                    max="120"
+                    value={selection.min_age ?? ""}
+                  />
+                </Field>
+                <Field label="Minimum days as a member" for="min_days_member">
+                  <TextInput
+                    id="min_days_member"
+                    name="min_days_member"
+                    type="number"
+                    min="1"
+                    value={selection.min_days_member ?? ""}
+                  />
+                </Field>
+              </FieldRow>
+            </fieldset>
+
+            <section aria-label="Statistics" data-stats>
+              <SelectionStats selection={selection} candidates={candidates} editable />
+            </section>
+
+            <div class="actions">
+              <Button type="submit">Save</Button>
+              {maySelection(roles, selection, "conduct") && (
+                <Button variant="secondary" commandfor="publish" command="show-modal">
+                  Publish
+                </Button>
+              )}
+              <Button variant="link" commandfor="delete" command="show-modal">
+                Delete draft
+              </Button>
+            </div>
+          </form>
+          <Dialog id="publish" title="Publish this selection?">
+            <p>Members will see it, and you can't change it after.</p>
+            <div class="actions">
+              <Button type="submit" form="draft" name="publish" value="1">
+                Publish
+              </Button>
+              <Button variant="secondary" commandfor="publish" command="close">
+                Back
+              </Button>
+            </div>
+          </Dialog>
+          <ConfirmStep
+            id="delete"
+            title="Delete this draft?"
+            label="Delete"
+            action={`/members/selections${actions.selections.removeDraft}`}
+            selectionId={id}
+          >
+            <p>It can't be brought back.</p>
+          </ConfirmStep>
+        </Fragment>
+      ) : (
+        <SelectionFacts selection={selection} />
+      )
+    }
+
+    {
+      status === "published" && (
+        <Fragment>
+          <Card>
+            <Heading level={2}>Invitations</Heading>
+            <p>
+              Invited: {invited!.invited} of {invited!.members} members
+            </p>
+            {invited!.invited < invited!.members && (
+              <form method="POST" action={actions.selections.invite}>
+                <input type="hidden" name="selectionId" value={id} />
+                <Button type="submit">Email everyone not yet invited</Button>
+              </form>
+            )}
+          </Card>
+          <Card>
+            <Heading level={2}>Pool</Heading>
+            <p class="hint">Members don't see this until the pool is frozen.</p>
+            {selection.shares ? (
+              <form method="POST" action={actions.selections.saveShares} id="shares">
+                <input type="hidden" name="selectionId" value={id} />
+                <SelectionStats selection={selection} candidates={candidates} editable />
+                <Button type="submit" variant="secondary">
+                  Save percentages
+                </Button>
+              </form>
+            ) : (
+              <SelectionStats selection={selection} candidates={candidates} />
+            )}
+            <div class="actions">
+              <Button commandfor="freeze" command="show-modal">
+                Freeze pool
+              </Button>
+            </div>
+          </Card>
+          <ConfirmStep
+            id="freeze"
+            title="Freeze the pool?"
+            label="Freeze pool"
+            action={actions.selections.freeze}
+            selectionId={id}
+          >
+            <p>Nobody can join, leave or change groups after, and members will see how many are in each.</p>
+          </ConfirmStep>
+        </Fragment>
+      )
+    }
+
+    {
+      counts && (
+        <Card>
+          <Heading level={2}>Pool</Heading>
+          <CellTable selection={selection} counts={counts} />
+          {status === "frozen" && (
+            <div class="actions">
+              <Button commandfor="draw" command="show-modal">
+                Select
+              </Button>
+            </div>
+          )}
+        </Card>
+      )
+    }
+    {
+      status === "frozen" && (
+        <ConfirmStep
+          id="draw"
+          title="Select members now?"
+          label="Select"
+          action={actions.selections.draw}
+          selectionId={id}
+        >
+          <p>This is done once. Those selected are emailed.</p>
+        </ConfirmStep>
+      )
+    }
+
+    {
+      drawn.length > 0 && (
+        <Card id="results">
+          <Heading level={2}>Selected</Heading>
+          <form method="POST" action={actions.selections.remove} class="results">
+            <input type="hidden" name="selectionId" value={id} />
+            <Table>
+              <thead>
+                <tr>
+                  <th scope="col">Remove</th>
+                  <th scope="col">Member</th>
+                  <th scope="col">Place</th>
+                </tr>
+              </thead>
+              <tbody>
+                {drawn.map((person) => {
+                  const shown = listedPerson(person);
+                  return (
+                    <tr>
+                      <td>
+                        <input
+                          type="checkbox"
+                          name="people"
+                          value={person.pool_id}
+                          aria-label={`Remove ${person.user_id ? (shown.detail ?? shown.label) : "deleted account"}`}
+                        />
+                      </td>
+                      <td>
+                        {person.user_id ? <Person {...personOf(person)} {...shown} /> : "Account deleted"}
+                      </td>
+                      <td>
+                        {person.outcome === "selected" ? "Selected" : `Alternate ${person.alternate_rank}`}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+            <FieldRow>
+              <Field label="Reason, which members see" for="reason">
+                <Combobox
+                  id="reason"
+                  name="reason"
+                  value={REMOVAL_REASONS[0]}
+                  options={REMOVAL_REASONS.map((reason) => ({ value: reason, label: reason }))}
+                />
+              </Field>
+              <Button type="submit">Remove</Button>
+            </FieldRow>
+            <p class="hint">An alternate takes each seat left empty, from the same group if there is one.</p>
+          </form>
+        </Card>
+      )
+    }
+
+    {
+      !draft && status !== "cancelled" && (
+        <Fragment>
+          <p>
+            <Button variant="link" commandfor="cancel" command="show-modal">
+              Cancel this selection
+            </Button>
+          </p>
+          <ConfirmStep
+            id="cancel"
+            title="Cancel this selection?"
+            label="Cancel selection"
+            action={actions.selections.cancel}
+            selectionId={id}
+          >
+            <Field label="Reason, which members see" for="cancel-reason">
+              <TextInput id="cancel-reason" name="reason" maxlength="500" required />
+            </Field>
+          </ConfirmStep>
+        </Fragment>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  import { sharesTotal } from "@sortitionusa/accounts/selections/eligibility";
+
+  // A draft's statistics follow its form: each change sends the form as it is and shows what comes
+  // back. A percentage changes only the total, which is added up here, so typing one never replaces
+  // the field being typed in.
+  const SHARE = "[data-share]";
+  const form = document.querySelector<HTMLFormElement>("#draft, #shares");
+
+  const shareFields = () => [...(form?.querySelectorAll<HTMLInputElement>(SHARE) ?? [])];
+
+  function addUp() {
+    const total = form?.querySelector<HTMLElement>("[data-shares-total]");
+    if (!form || !total) return;
+    const sum = sharesTotal(shareFields().map(({ value }) => Number(value) || 0));
+    total.textContent = `${sum}%`;
+    total.toggleAttribute("data-wrong", sum !== 100);
+  }
+
+  const stats = form?.querySelector<HTMLElement>("[data-stats]");
+  let asking: AbortController | undefined;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+
+  async function refresh(url: string) {
+    asking?.abort();
+    asking = new AbortController();
+    try {
+      const response = await fetch(url, { method: "POST", body: new FormData(form!), signal: asking.signal });
+      if (!response.ok) return;
+      const html = await response.text();
+      // Percentages typed since it was asked for, and the field being typed in, outlast the old table.
+      const typed = new Map(shareFields().map(({ name, value }) => [name, value]));
+      const { activeElement } = document;
+      const typing = activeElement instanceof HTMLInputElement && activeElement.matches(SHARE);
+      const focused = typing ? activeElement.name : null;
+      stats!.innerHTML = html;
+      for (const field of shareFields()) {
+        field.value = typed.get(field.name) ?? field.value;
+        if (field.name === focused) field.focus();
+      }
+      addUp();
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) throw error;
+    }
+  }
+
+  const changed = (event: Event) => {
+    if (event.target instanceof Element) {
+      if (event.target.matches(SHARE)) return addUp();
+      if (event.target.matches("#title, #description")) return;
+    }
+    const url = form?.dataset.statsUrl;
+    if (!url || !stats) return;
+    clearTimeout(waiting);
+    waiting = setTimeout(() => void refresh(url), 250);
+  };
+  form?.addEventListener("input", changed);
+  form?.addEventListener("change", changed);
+  addUp();
+</script>
+
+<style>
+  .manage {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .manage > :global(*) {
+    min-width: 0;
+    margin-block: 0;
+  }
+
+  fieldset {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
+    font-weight: var(--heading-weight);
+  }
+
+  .results {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .manage :global([data-wrong]) {
+    color: var(--color-error-text);
+  }
+</style>

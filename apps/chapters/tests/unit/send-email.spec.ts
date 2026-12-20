@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatFromHeader, sendEmail } from "@sortitionusa/astro/email/send";
+import { formatFromHeader, sendEmail, sendEmails } from "@sortitionusa/astro/email/send";
 
 /** Captures the JSON body of the single request sendEmail() makes. */
 function stubResend(response = new Response("{}", { status: 200 })) {
@@ -105,5 +105,31 @@ describe("formatFromHeader", () => {
     expect(formatFromHeader("Name", "no-reply@sortitionusa.dev\r\nX: y")).toBe(
       '"Name" <no-reply@sortitionusa.devX: y>',
     );
+  });
+});
+
+describe("sendEmails", () => {
+  it("asks Resend to send the rest when it refuses one, and logs that one", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ data: [{ id: "1" }], errors: [{ index: 1, message: "Invalid `to` field" }] }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await sendEmails("re_test", [message, { ...message, to: "not-an-address" }]);
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("https://api.resend.com/emails/batch");
+    expect(new Headers(init.headers).get("x-batch-validation")).toBe("permissive");
+    expect(JSON.parse(String(init.body))).toHaveLength(2);
+    expect(logged).toHaveBeenCalledWith("Resend refused an email", "Invalid `to` field");
+    logged.mockRestore();
+  });
+
+  it("throws when none were sent", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("no", { status: 500 })),
+    );
+    await expect(sendEmails("re_test", [message])).rejects.toThrow("500");
   });
 });

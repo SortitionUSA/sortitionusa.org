@@ -249,6 +249,45 @@ but without mailing anyone and with no public name; an existing account
 keeps its own (packages/accounts' `accounts/contactImport.ts`;
 apps/chapters' docs/rbac.md, "National members").
 
+## Selections
+
+`/members/selections` chooses members at random, in proportion to the groups
+they belong to: for a board, say, or an assembly. Every chapter's are here
+beside Sortition USA's own, so there is one of each page. Who may do what is
+apps/chapters' docs/rbac.md, "Selections"; the tables are in its
+docs/data-model.md.
+
+1. **Draft** (`/manage`), seen only by those who administer it. The size of
+   each group follows the form as it changes (`/stats` answers it).
+2. **Published.** Members see how the selection is made, whether they're in the
+   pool and their own groups, and say whether they'll take part. Its settings
+   can't change after this, except percentages already set by hand, which its admin may
+   correct until the pool is frozen. An admin emails the invitations, in
+   batches (`accounts/selectionNotice.ts`); a large membership takes more than
+   one press, and each carries on from the last.
+3. **Pool frozen.** Who is in it, and each one's group, are copied
+   (`selection_pool`). Only now do members see how many each group has: shown
+   sooner, it would tell them which answers have the best odds.
+4. **Selected.** Seats are divided among the groups, then filled at random
+   within each (`src/selections/draw.ts`), and alternates are ranked. Those
+   selected are emailed. Nobody's name is published. An admin may remove people, giving a
+   reason; an alternate takes each seat, from the same group if there is one,
+   and members see the group and the reason.
+
+A group's size is shown exactly only from five up, to admins too, and a larger
+one is blurred where subtracting the rest from the total would give a small
+one away (`src/selections/features.ts`, `shownCounts`). Admins are told which
+groups are empty and members aren't: "0" beside "Under 5" could say which
+group someone they know is in. An admin could still learn someone's answers, by
+trying rules one after another, or by removing them and reading the group that
+is published. A removed member's groups
+are withheld when fewer than five share them. Someone of several races counts
+as one of them, picked at random but always the same for that selection.
+Answers count only once their owner has saved them on a form saying they inform
+selection (`member_surveys.confirmed_at`).
+
+The paths in parentheses are packages/accounts'.
+
 ## The Squarespace pages
 
 The shop stays on Squarespace, which has the products, the cart, checkout and

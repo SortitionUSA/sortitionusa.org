@@ -284,3 +284,33 @@ export interface TeamRoleRow {
   max_holders: number | null;
   is_lead: 0 | 1;
 }
+
+/** A random selection of members — migration 0049, which says what each step and setting is. */
+export interface SelectionRow {
+  id: string;
+  /** Null for a national one. */
+  chapter_id: string | null;
+  /** The chapter's name, as every query reading selections gives it. */
+  chapter_name: string | null;
+  title: string;
+  description: string;
+  status: "draft" | "published" | "frozen" | "drawn" | "cancelled";
+  seats: number;
+  alternates: number;
+  /** JSON list of feature keys (../selections/features.ts). */
+  features: string;
+  /** JSON object of percentages by cell, or null to follow the pool. */
+  shares: string | null;
+  participation: "opt_in" | "opt_out";
+  min_age: number | null;
+  min_days_member: number | null;
+  exclude_board: 0 | 1;
+  confirmed_email_only: 0 | 1;
+  created_by: string | null;
+  created_at: string;
+  published_at: string | null;
+  frozen_at: string | null;
+  drawn_at: string | null;
+  cancelled_at: string | null;
+  cancel_reason: string;
+}

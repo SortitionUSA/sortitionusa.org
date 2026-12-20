@@ -12,6 +12,7 @@ caller passes in, and nothing reads a Worker's bindings itself.
 | `src/accounts/`    | A person's profile, photo and who sees them (`visibility.ts`), becoming a member, revoking, admin notices           |
 | `src/rbac/`        | Capabilities and the checks against them                                                                            |
 | `src/db/`          | The queries, by table                                                                                               |
+| `src/selections/`  | Choosing members at random: the groups, who can be selected, and the draw                                           |
 | `src/oidc/`        | What the wiki's sign-in needs: its client, ID tokens, back-channel logout                                           |
 | `src/chapters/`    | Chapters: their levels, states, links, co-chairs, resources, reserved subdomains, the import                        |
 | `src/squarespace/` | Keeping a member's mailing-list contact in step                                                                     |

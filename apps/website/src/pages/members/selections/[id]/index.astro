@@ -1,0 +1,162 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import Base from "../../../../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import {
+  countFrozenCells,
+  featureKeysOf,
+  getCandidate,
+  getPoolEntry,
+  getSelection,
+} from "@sortitionusa/accounts/db/selections";
+import { EXCLUSION_TEXT } from "@sortitionusa/accounts/selections/eligibility";
+import { cellLabels, featuresNamed } from "@sortitionusa/accounts/selections/features";
+import CellTable from "../../../../components/CellTable.astro";
+import SelectionFacts from "../../../../components/SelectionFacts.astro";
+import SelectionRemovals from "../../../../components/SelectionRemovals.astro";
+import { refuseUnless } from "../../../../lib/signedIn";
+import { managePath, maySelection, selectionPath } from "../../../../lib/selections";
+
+export const prerender = false;
+
+// A selection as its members see it once published: what it is, whether they're in it, and, only
+// from the moment the pool is frozen, how many members each group has. Before that the groups'
+// sizes would tell someone which answers to change to for a better chance.
+const refused = refuseUnless(Astro, () => true);
+if (refused) return refused;
+const { roles } = Astro.locals;
+const user = Astro.locals.user!;
+
+const selection = await getSelection(env.DB, Astro.params.id!);
+if (!selection || selection.status === "draft" || !maySelection(roles, selection, "view")) {
+  return new Response("Not found", { status: 404 });
+}
+const here = selectionPath(selection.id);
+const answered = Astro.getActionResult(actions.selections.respond);
+if (answered?.data) return Astro.redirect(`${here}?answered=1`, 303);
+
+const features = featuresNamed(featureKeysOf(selection));
+const open = selection.status === "published";
+// A global admin may see a chapter's selection without being one of those it is for.
+const me = open ? await getCandidate(env.DB, selection, user) : null;
+const [entry, counts] = selection.frozen_at
+  ? await Promise.all([getPoolEntry(env.DB, selection.id, user.id), countFrozenCells(env.DB, selection.id)])
+  : [null, null];
+const total = counts ? [...counts.values()].reduce((sum, n) => sum + n, 0) : 0;
+const myGroups = me ? cellLabels(features, me.cell) : [];
+---
+
+<Base title={`${selection.title} | Sortition USA`} bands>
+  <Band>
+    <Heading level={1}>{selection.title}</Heading>
+    {
+      maySelection(roles, selection, "conduct") && (
+        <p>
+          <Button href={managePath(selection.id)} variant="secondary">
+            Manage
+          </Button>
+        </p>
+      )
+    }
+    {selection.status === "cancelled" && <p role="status">Cancelled: {selection.cancel_reason}</p>}
+    {
+      selection.status === "drawn" && entry?.outcome === "selected" && (
+        <p role="status">
+          <strong>You were selected.</strong>
+        </p>
+      )
+    }
+    {selection.description && <p class="description">{selection.description}</p>}
+    <SelectionFacts selection={selection} />
+  </Band>
+
+  {
+    me && (
+      <Band id="you">
+        <Heading level={2}>You</Heading>
+        {answered?.error && <FormError>{answered.error.message}</FormError>}
+        {Astro.url.searchParams.has("answered") && <p role="status">Saved.</p>}
+        <p data-my-place>
+          {me.exclusion ? `You aren't in the pool. ${EXCLUSION_TEXT[me.exclusion]}` : "You're in the pool."}
+        </p>
+        <form method="POST" action={actions.selections.respond} class="actions">
+          <input type="hidden" name="selectionId" value={selection.id} />
+          <Button
+            type="submit"
+            name="takingPart"
+            value="yes"
+            variant={me.takingPart === 1 ? "primary" : "secondary"}
+          >
+            Take part
+          </Button>
+          <Button
+            type="submit"
+            name="takingPart"
+            value="no"
+            variant={me.takingPart === 0 ? "primary" : "secondary"}
+          >
+            Don't take part
+          </Button>
+        </form>
+        {features.length > 0 && (
+          <Fragment>
+            <dl class="groups">
+              {features.map(({ label }, i) => (
+                <div>
+                  <dt>{label}</dt>
+                  <dd>{myGroups[i]}</dd>
+                </div>
+              ))}
+            </dl>
+            <p class="hint">
+              If these aren't right, change them on <Link href="/account#about-you">your account</Link>.
+            </p>
+          </Fragment>
+        )}
+      </Band>
+    )
+  }
+
+  {
+    counts && (
+      <Band>
+        <Heading level={2}>Pool</Heading>
+        <p>
+          Members in the pool: <strong>{total}</strong>.{" "}
+          {entry ? "You're in the pool." : "You aren't in the pool."}
+        </p>
+        <CellTable selection={selection} counts={counts} forMembers={{ yours: entry?.cell }} />
+      </Band>
+    )
+  }
+
+  {selection.drawn_at && counts && <SelectionRemovals selection={selection} counts={counts} />}
+</Base>
+
+<style>
+  /* As its admin typed it, line breaks included: it is plain text. */
+  .description {
+    white-space: pre-line;
+  }
+
+  .groups {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .groups dt {
+    display: inline;
+    font-weight: 700;
+  }
+  .groups dt::after {
+    content: ": ";
+  }
+  .groups dd {
+    display: inline;
+    margin: 0;
+  }
+</style>

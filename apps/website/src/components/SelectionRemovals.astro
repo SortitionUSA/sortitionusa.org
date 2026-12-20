@@ -1,0 +1,72 @@
+---
+import { env } from "cloudflare:workers";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
+import HelpIcon from "@sortitionusa/astro/icons/help.svg";
+import { viewerOf } from "@sortitionusa/accounts/accounts/visibility";
+import { featureKeysOf, listRemovals } from "@sortitionusa/accounts/db/selections";
+import type { SelectionRow } from "@sortitionusa/accounts/db/types";
+import { cellLabels, featuresNamed, isShown } from "@sortitionusa/accounts/selections/features";
+
+/**
+ * Who was removed after the draw, by whom and why, named by their groups alone, and not by those
+ * where too few share them for that to name nobody. The reader's own row says it is theirs.
+ */
+interface Props {
+  selection: SelectionRow;
+  /** The frozen pool's cells. */
+  counts: ReadonlyMap<string, number>;
+}
+
+const { selection, counts } = Astro.props;
+const features = featuresNamed(featureKeysOf(selection));
+const removals = await listRemovals(env.DB, selection.id, {
+  userId: Astro.locals.user!.id,
+  viewer: viewerOf(Astro.locals.roles, selection.chapter_id ?? undefined),
+});
+const byAdmin = [...Map.groupBy(removals, ({ by }) => by ?? "An admin")];
+
+function described(cell: string): string {
+  if (features.length === 0) return "A member";
+  return isShown(counts.get(cell) ?? 0) ? cellLabels(features, cell).join(", ") : "Details withheld";
+}
+---
+
+{
+  byAdmin.length > 0 && (
+    <Band id="removed">
+      <div class="heading">
+        <Heading level={2}>Removed</Heading>
+        <IconButton
+          variant="link"
+          label="Member identities are private. If you were removed, you will see “(you)” in the list."
+        >
+          <HelpIcon />
+        </IconButton>
+      </div>
+      {byAdmin.map(([admin, removed]) => (
+        <Fragment>
+          <p>{admin} removed selected members:</p>
+          <ul>
+            {removed.map(({ cell, reason, from, you }) => (
+              <li>
+                {described(cell)}
+                {you === 1 && " (you)"}
+                {from === "alternate" && ", an alternate"}: {reason}
+              </li>
+            ))}
+          </ul>
+        </Fragment>
+      ))}
+    </Band>
+  )
+}
+
+<style>
+  .heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+</style>

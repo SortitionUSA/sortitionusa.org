@@ -175,3 +175,11 @@ test("the actions read as absent to someone signed out", async ({ request }) => 
   const response = await request.post("/_actions/globalAdmin.reactivateChapter", { maxRedirects: 0 });
   expect(response.status()).toBe(404);
 });
+
+for (const path of ["/members/selections", "/members/selections/any", "/members/selections/any/manage"]) {
+  test(`${path} sends someone signed out to sign in`, async ({ request }) => {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(302);
+    expect(response.headers().location).toContain("/login");
+  });
+}

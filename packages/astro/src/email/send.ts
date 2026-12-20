@@ -61,33 +61,63 @@ export function formatFromHeader(name: string, address: string): string {
   return `"${strip(name).replace(/[\\"]/g, (char) => `\\${char}`)}" <${strip(address)}>`;
 }
 
-/** Sends `email`, throwing on anything but a 2xx so a misconfigured sender surfaces. */
-export async function sendEmail(apiKey: string, email: Email): Promise<void> {
-  const response = await fetch("https://api.resend.com/emails", {
+/** An email as Resend takes it. */
+function payloadOf(email: Email) {
+  return {
+    from: formatFromHeader(email.from.name, email.from.address),
+    to: email.to,
+    subject: strip(email.subject),
+    html: email.html,
+    // Resend turns this into the multipart/alternative text part. An
+    // HTML-only body is a spam signal by itself, and the two bodies each have
+    // to stand alone: this is what a text-only client shows.
+    text: email.text,
+    // Absent rather than empty when there's none: an empty reply_to would set
+    // a Reply-To header to nothing, worse than having none.
+    ...(email.replyTo ? { reply_to: strip(email.replyTo) } : {}),
+  };
+}
+
+async function post(
+  apiKey: string,
+  path: string,
+  body: unknown,
+  headers?: Record<string, string>,
+): Promise<Response> {
+  const response = await fetch(`https://api.resend.com${path}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
+      ...headers,
     },
-    body: JSON.stringify({
-      from: formatFromHeader(email.from.name, email.from.address),
-      to: email.to,
-      subject: strip(email.subject),
-      html: email.html,
-      // Resend turns this into the multipart/alternative text part. An
-      // HTML-only body is a spam signal by itself, and the two bodies each have
-      // to stand alone: this is what a text-only client shows.
-      text: email.text,
-      // Absent rather than empty when there's none: an empty reply_to would set
-      // a Reply-To header to nothing, worse than having none.
-      ...(email.replyTo ? { reply_to: strip(email.replyTo) } : {}),
-    }),
+    body: JSON.stringify(body),
     // The request that sends it waits on this, so a stalled Resend can't hold it long.
     signal: AbortSignal.timeout(10_000),
   });
 
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Resend API error (${response.status}): ${body}`);
+    throw new Error(`Resend API error (${response.status}): ${await response.text()}`);
   }
+  return response;
+}
+
+/** Sends `email`, throwing on anything but a 2xx so a misconfigured sender surfaces. */
+export async function sendEmail(apiKey: string, email: Email): Promise<void> {
+  await post(apiKey, "/emails", payloadOf(email));
+}
+
+/** The most emails Resend takes in one request. */
+export const MAX_EMAILS_AT_ONCE = 100;
+
+/**
+ * Sends up to MAX_EMAILS_AT_ONCE emails in one request, throwing if none were sent. One Resend won't
+ * take, its address malformed, say, is logged and left out, where its default is to refuse them all.
+ */
+export async function sendEmails(apiKey: string, emails: readonly Email[]): Promise<void> {
+  const response = await post(apiKey, "/emails/batch", emails.map(payloadOf), {
+    "x-batch-validation": "permissive",
+  });
+  const { errors = [] } = (await response.json()) as { errors?: { message: string }[] };
+  for (const { message } of errors) console.error("Resend refused an email", message);
 }

@@ -209,6 +209,27 @@ form saying they inform selection. Answers without one were given for another
 purpose, or guessed from words by migration 0048, so nothing but the form they
 fill in may use them.
 
+### `selections`
+
+Members chosen at random, of one chapter or, with `chapter_id` NULL, of all
+national members. `status` goes one way, `draft` → `published` → `frozen` →
+`drawn`, and to `cancelled` from any step but the first; a draft is deleted
+instead. Each step is a conditional `UPDATE`
+(`packages/accounts/src/db/selections.ts`), so it is taken once however many
+ask. `features` is the JSON list of what members are grouped by
+(`packages/accounts/src/selections/features.ts`), and `shares` the percentage
+of seats for each cell, NULL to match the pool. A cell is one value of each
+feature, joined by `|`; a missing answer is empty.
+
+- `selection_responses`: a member's yes or no to taking part.
+- `selection_invites`: who has been sent the invitation, so nobody gets it
+  twice. A row is made before the email is sent and deleted if it fails.
+- `selection_pool`: who was in the pool when it was frozen and in which cell,
+  which nothing changes after, then what became of them: `selected`,
+  `alternate` or `removed`. `replaces` names the row whose seat an alternate
+  took; it is unique, so a seat is filled once. Deleting an account clears its
+  `user_id` and leaves the row, so the published counts still add up.
+
 ### `join_progress`
 
 A first sign-up on the main website's `/join` whose questionnaire isn't

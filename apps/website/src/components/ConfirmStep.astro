@@ -1,0 +1,27 @@
+---
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
+
+/** Asks before a step of a selection that can't be taken back: what it does, or a field it needs, goes inside. */
+interface Props {
+  id: string;
+  title: string;
+  /** The button that does it. */
+  label: string;
+  action: string;
+  selectionId: string;
+}
+
+const { id, title, label, action, selectionId } = Astro.props;
+---
+
+<Dialog id={id} title={title}>
+  <form method="POST" action={action} class="site-form">
+    <input type="hidden" name="selectionId" value={selectionId} />
+    <slot />
+    <div class="actions end">
+      <Button variant="secondary" commandfor={id} command="close">Back</Button>
+      <Button type="submit">{label}</Button>
+    </div>
+  </form>
+</Dialog>

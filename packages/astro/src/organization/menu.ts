@@ -31,6 +31,7 @@ export function websiteMenu({ wiki, login }: { wiki?: string; login?: string }):
     Resources: "/members/resources",
     Governance: "/members/governance",
     Volunteer: "/members/volunteer",
+    Selections: "/members/selections",
   };
   const links = (...labels: (keyof typeof pages)[]): NavItem[] =>
     labels.map((label) => ({ label, href: pages[label] }));
@@ -51,7 +52,7 @@ export function websiteMenu({ wiki, login }: { wiki?: string; login?: string }):
     ...site,
     {
       label: "Members",
-      items: links("Home", "Volunteer", "Resources", "Governance"),
+      items: links("Home", "Volunteer", "Selections", "Resources", "Governance"),
       show: "signed-in",
     },
     { label: "Login", href: login, show: "signed-out" },

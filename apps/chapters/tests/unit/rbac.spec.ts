@@ -84,6 +84,28 @@ describe("can", () => {
     }
   });
 
+  it("lets every member see their own selections, and only admins run one or read who was drawn", () => {
+    const administering = ["draft", "conduct", "results.view"] as const;
+    for (const name of ["chair", "admin", "editor", "member"] as const) {
+      const runs = name === "chair" || name === "admin";
+      const roles = [role({ chapter_id: "c1", role: name })];
+      expect(can(roles, "chapter.selections.view", { chapterId: "c1" }), name).toBe(true);
+      expect(can(roles, "chapter.selections.view", { chapterId: "c2" }), name).toBe(false);
+      for (const what of administering) {
+        expect(can(roles, `chapter.selections.${what}`, { chapterId: "c1" }), name).toBe(runs);
+        expect(can(roles, `chapter.selections.${what}`, { chapterId: "c2" }), name).toBe(false);
+        expect(can(roles, `global.selections.${what}`), name).toBe(false);
+      }
+    }
+    const national = [role({ chapter_id: null, role: "member" })];
+    expect(can(national, "global.selections.view")).toBe(true);
+    expect(can(national, "chapter.selections.view", { chapterId: "c1" })).toBe(false);
+    for (const what of administering) {
+      expect(can(national, `global.selections.${what}`)).toBe(false);
+      expect(can([role({ chapter_id: null, role: "admin" })], `global.selections.${what}`)).toBe(true);
+    }
+  });
+
   it("shows first and last names to a chapter's admins and chairs, in their own chapter, and global admins'", () => {
     for (const name of ["chair", "admin"] as const) {
       const roles = [role({ chapter_id: "c1", role: name })];

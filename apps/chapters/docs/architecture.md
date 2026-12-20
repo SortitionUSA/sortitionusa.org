@@ -13,7 +13,7 @@ The request's `Host` header decides the tenant (`src/lib/tenant/resolve.ts`):
 | ----------- | ------------------------------------- | ----------------------------------- |
 | `global`    | `accounts.<root domain>`              | The accounts host: sign-in for all  |
 | `chapter`   | `<slug>.<root domain>`                | One chapter, loaded from `chapters` |
-| `not_found` | an unknown slug under the root domain | Renders `/tenant-unavailable`       |
+| `not_found` | an unknown slug under the root domain | Renders the not-found page (404)    |
 
 A host that isn't under the root domain at all never gets that far: the
 middleware asks `isServableHost()` first and answers a flat **404** — "not our
@@ -76,7 +76,7 @@ edge:
    `/_actions/` gets a 404 here, so a validation error can't confirm an
    action's name.
 4. **Route by tenant kind:**
-   - `not_found` → `next("/tenant-unavailable")`
+   - `not_found` → `next("/404")`
    - `global` → `/`, `/login` and `/signup` are rewritten to their
      `src/pages/global/*` counterparts; `/join` and `/admin…` redirect to the
      main website; everything else (API routes, media, actions) passes through
@@ -93,6 +93,11 @@ edge:
      `/api/events/feed/<token>.ics` (one person's own, re-checked against
      their roles on every fetch).
 
+   A page refused with a 403 is answered by `next("/403")` instead of its plain
+   text. A page that doesn't exist for this visitor returns a 404 with no body,
+   which Astro answers with `src/pages/404.astro`, and one that throws gets
+   `500.astro`. API routes, media and actions keep their plain-text errors.
+
 5. **Apply the security headers** to whatever comes back — the app-wide CSP,
    `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and
    `Cross-Origin-Opener-Policy` (HSTS is set at the Cloudflare edge). Applied
@@ -107,8 +112,8 @@ Two details worth knowing before editing it:
   string must be carried across too, or `?_action=` is lost.
 - Every branch funnels through one wrapper in `onRequest`, so a new early
   return can't ship without the security headers. Responses Astro produces
-  _ahead_ of user middleware (its origin-check 403, framework error pages) are
-  outside that guarantee; they carry no authenticated content.
+  _ahead_ of user middleware (its origin-check 403), and the 500 page when
+  the middleware itself throws, are outside that guarantee; they carry no authenticated content.
 
 ## Layering
 

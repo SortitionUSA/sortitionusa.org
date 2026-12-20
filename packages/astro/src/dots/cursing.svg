@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lotty-dot" style="--lotty-color: var(--color-4)" viewBox="50 82 144 130" aria-hidden="true">
+  <text
+    class="ink"
+    x="62"
+    y="112"
+    font-family="'Arial Black', Arial, sans-serif"
+    font-weight="900"
+    font-size="20"
+    transform="rotate(-6 94 106)">#@$%!</text>
+  <path
+    class="line"
+    stroke-width="2.6"
+    d="M92 188 C 100 196, 110 201, 120 204 L 76 199 M106 190 C 114 197, 124 201, 134 204 L 90 201"></path>
+  <circle class="ink" cx="76" cy="199" r="5"></circle>
+  <circle class="ink" cx="90" cy="201" r="5"></circle>
+  <circle class="body" cx="100" cy="160" r="32"></circle>
+  <path
+    class="line"
+    stroke-width="2.6"
+    d="M108 148 l6 4 l-6 4 M130 148 l-6 4 l6 4 M126 144 C 142 132, 156 124, 166 112 M128 170 C 142 176, 152 188, 160 197"
+  ></path>
+  <circle class="ink" cx="166" cy="112" r="6"></circle>
+  <circle class="ink" cx="162" cy="199" r="6"></circle>
+  <path class="line" stroke-width="2.4" d="M148 203 L 139 197 M176 203 L 185 197 M168 188 L 172 180"></path>
+</svg>

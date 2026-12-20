@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { DEFAULT_SKIN } from "../../packages/astro/src/skins/default";
 import { PORT, ROOT_DOMAIN, WEBSITE_ORIGIN, WEBSITE_PORT, originFor } from "./tests/e2e/helpers";
 
 // The sandbox this runs in points every process at an HTTP proxy, which can't
@@ -59,15 +60,10 @@ export default defineConfig({
   webServer: [
     {
       command: SETUP_AND_SERVE,
-      // `localhost`, not `127.0.0.1`: Playwright treats a readiness probe as
-      // "not up yet" until the URL answers with a status below 404, and the
-      // middleware's host guard flatly 404s any hostname it doesn't serve. The
-      // bare loopback IP is one of those — isServableHost() carves out
-      // `localhost` and deliberately not `127.0.0.1`, which has no label to name
-      // a tenant with — so probing it never succeeds and the suite dies waiting
-      // for a server that is already listening. `localhost` resolves to the
-      // tenant-unavailable page, a 200, which is all the probe needs.
-      url: `http://localhost:${PORT}`,
+      // A static file, because Playwright treats a readiness probe as "not up
+      // yet" until the URL answers with a status below 404, and `localhost`
+      // names no chapter, so every page on it is a 404.
+      url: `http://localhost:${PORT}/skins/${DEFAULT_SKIN}/skin.css`,
       reuseExistingServer: false,
       timeout: 180_000,
     },

@@ -39,7 +39,7 @@ import { GALLERY_EDGE, MAX_GALLERY_BYTES } from "../lib/r2/upload";
 // What belonging to the chapter opens: its people, its resources and its gallery. Whoever
 // administers its people does it here too, in the same list.
 const { locals } = Astro;
-if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
+if (locals.tenant.kind !== "chapter") return new Response(null, { status: 404 });
 const chapter = locals.tenant.chapter;
 if (!locals.user) return Astro.redirect("/login?return=/members");
 const user = locals.user;

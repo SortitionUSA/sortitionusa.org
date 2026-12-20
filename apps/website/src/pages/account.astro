@@ -54,7 +54,9 @@ const errorMessage =
 const saved = !error && Astro.url.searchParams.has("saved");
 
 const person = personOf(user);
-const about = await getAboutAnswers(env.DB, user.id);
+// The leadership page is offered to whoever has a place on it, and to anyone who said yes while
+// they had one, who may still say no.
+const [about, leads] = await Promise.all([getAboutAnswers(env.DB, user.id), leadershipOf(env.DB, user.id)]);
 const SHOWN_TO: { value: Visibility; label: string }[] = [
   { value: "public", label: "publicly" },
   { value: "members", label: "only to members" },
@@ -66,9 +68,6 @@ const choices = [
   { of: "bio", name: "bioVisibility", value: user.bio_visibility },
 ];
 
-// The leadership page is offered to whoever has a place on it, and to anyone who said yes while
-// they had one, who may still say no.
-const leads = await leadershipOf(env.DB, user.id);
 const missing = missingForLeadership(user).map((part) => (part === "photo" ? "image" : part));
 // Offered to whoever is told of chapter changes: a chapter's admin or a global admin.
 const isAdmin = Astro.locals.roles.some((role) => isChapterAdminRole(role.role));

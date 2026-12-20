@@ -35,6 +35,11 @@ export const RACES: readonly Option[] = [
   ...OTHER_OPTIONS,
 ];
 
+/** The races stored, as a list. */
+export function racesOf(answers: { races: string | null }): string[] {
+  return answers.races ? (JSON.parse(answers.races) as string[]) : [];
+}
+
 export const POLITICAL_ORIENTATIONS: readonly Option[] = [
   { value: "very_liberal", label: "Very liberal" },
   { value: "liberal", label: "Liberal" },

@@ -131,11 +131,6 @@ export function readSurvey(form: FormData): SurveyAnswers {
   };
 }
 
-/** The races stored, as a list. */
-export function racesOf(answers: Pick<SurveyAnswers, "races">): string[] {
-  return answers.races ? (JSON.parse(answers.races) as string[]) : [];
-}
-
 /**
  * Keeps a signed-in member's answers, replacing any they gave before to the same questions. Scoped
  * to one user id from the session. `confirmed_at` is what lets a selection group them by these:

@@ -1,5 +1,11 @@
 ---
+import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 import ErrorLayout from "../layouts/ErrorLayout.astro";
+
+// Back to the page that was refused, unless this one was opened by its own address.
+const path = canonicalPath(Astro.originPathname);
+const refused = path === "/403" ? "/" : path;
+const login = Astro.locals.user ? undefined : `/login?${new URLSearchParams({ return: refused })}`;
 ---
 
-<ErrorLayout status={403} />
+<ErrorLayout status={403} login={login} />

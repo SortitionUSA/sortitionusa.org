@@ -4,6 +4,7 @@ import "../styles/lotty-dot.css";
 import CursingDot from "../dots/cursing.svg";
 import DetectiveDot from "../dots/detective.svg";
 import SentryDot from "../dots/sentry.svg";
+import Button from "./Button.astro";
 import Heading from "./Heading.astro";
 import Link from "./Link.astro";
 import { ERROR_TITLES, errorDetails, type ErrorStatus } from "./errorMessage";
@@ -16,9 +17,11 @@ interface Props {
   home?: string;
   /** The main website's origin, where the contact page is: none on the website itself. */
   website?: string;
+  /** Where to log in, for a visitor who is refused a page and hasn't. */
+  login?: string;
 }
 
-const { status, error, home = "/", website = "" } = Astro.props;
+const { status, error, home = "/", website = "", login } = Astro.props;
 const Dot = { 403: SentryDot, 404: DetectiveDot, 500: CursingDot }[status];
 const contact = `${website}/contact`;
 const details = errorDetails(error);
@@ -50,6 +53,7 @@ const details = errorDetails(error);
       </p>
     )
   }
+  {login && <Button href={login}>Log in</Button>}
   <slot />
   {details && <p class="details">{details}</p>}
 </div>

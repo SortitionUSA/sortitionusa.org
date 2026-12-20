@@ -121,5 +121,12 @@ test("a member opening the chapter's settings is shown the not-allowed page", as
   const response = await page.goto(`${originFor("nyc")}/settings`);
   expect(response!.status()).toBe(403);
   await expect(page.locator("h1")).toHaveText("Not allowed");
+  const logIn = page.getByRole("main").getByRole("link", { name: "Log in" });
+  await expect(logIn).toHaveCount(0);
+
+  // Opened by its own address, with nobody logged in.
+  await context.clearCookies();
+  await page.goto(`${originFor("nyc")}/403`);
+  await expect(logIn).toHaveAttribute("href", "/login?return=%2F");
   await context.close();
 });

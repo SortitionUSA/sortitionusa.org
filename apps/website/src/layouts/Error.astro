@@ -15,13 +15,15 @@ interface Props {
   status: ErrorStatus;
   /** What was thrown, for the 500 page. */
   error?: unknown;
+  /** Where to log in, for the 403 page. */
+  login?: string;
 }
 
-const { status, error } = Astro.props;
+const { status, error, login } = Astro.props;
 ---
 
 <Page title={`${ERROR_TITLES[status]} · Sortition USA`} skin={defaultSkin} skinGallery="/skins">
   <Header slot="header" skin={defaultSkin} />
-  <ErrorMessage status={status} error={error} />
+  <ErrorMessage status={status} error={error} login={login} />
   <Footer slot="footer" />
 </Page>

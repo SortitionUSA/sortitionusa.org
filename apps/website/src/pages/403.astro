@@ -1,10 +1,17 @@
 ---
+import { canonicalPath } from "@sortitionusa/accounts/tenant/paths";
 import Error from "../layouts/Error.astro";
+import { loginUrl } from "../lib/accounts";
 
 // Rendered on request because src/lib/accountRequest.ts rewrites to it, which a page built ahead can't take.
 export const prerender = false;
 
 Astro.response.status = 403;
+
+// Back to the page that was refused, unless this one was opened by its own address.
+const path = canonicalPath(Astro.originPathname);
+const refused = path === "/403" ? "/" : path;
+const login = Astro.locals.user ? undefined : loginUrl(refused);
 ---
 
-<Error status={403} />
+<Error status={403} login={login} />

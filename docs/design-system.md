@@ -132,9 +132,9 @@ is written once.
 
 An error page is the logo alone above, an empty footer below, and between them
 `ErrorMessage`, which picks the heading, the Lotty Dot and the copy for the
-status, and shows the message of the error behind a 500. An address with no
-chapter gets the same not-found page as a missing page, with a link to all the
-chapters.
+status, and shows the message of the error behind a 500. The not-allowed page
+has a log-in button for someone who isn't logged in. An address with no chapter
+gets the same not-found page as a missing page, with a link to all the chapters.
 
 A generic building block belongs here even while one site uses it, so the
 other reaches for it rather than writing its own. A component that knows about

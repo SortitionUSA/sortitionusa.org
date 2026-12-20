@@ -57,9 +57,12 @@ export function mountComboboxes(): void {
       };
       // Backspace goes back to it, where Tom Select would leave the control blank.
       combobox.settings.onDelete = () => {
-        const wasOpen = combobox.isOpen;
+        // Before what's typed, it has nothing to take away.
+        if (combobox.inputValue() !== "") return false;
+        const { closeAfterSelect } = combobox.settings;
+        combobox.settings.closeAfterSelect = false;
         if (combobox.getValue() !== "") combobox.addItem("");
-        if (wasOpen) combobox.open();
+        combobox.settings.closeAfterSelect = closeAfterSelect;
         combobox.setActiveOption(combobox.getOption(""));
         return false;
       };
@@ -68,7 +71,7 @@ export function mountComboboxes(): void {
     // What's typed stands in for what's chosen. "update" is Tom Select's own, for when it clears the
     // input itself.
     const search = combobox.control_input;
-    const showTyping = () => combobox.wrapper.classList.toggle("is-typing", search.value !== "");
+    const showTyping = () => combobox.wrapper.classList.toggle("is-typing", combobox.inputValue() !== "");
     for (const type of ["input", "update"]) search.addEventListener(type, showTyping);
 
     // Tom Select repoints the field's <label for> at whatever it focuses, and

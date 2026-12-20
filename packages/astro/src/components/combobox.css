@@ -108,8 +108,9 @@
     -0.03em 0 0 currentColor;
 }
 
-/* The empty option is the control's placeholder while it's chosen, so it isn't one to pick. */
-.ts-dropdown .option.selected[data-value=""] {
+/* The empty option is the control's placeholder while it's chosen, so it isn't one to pick. On its
+   own it's shown, or the list would open with nothing in it. */
+.ts-dropdown .option.selected[data-value=""]:not(:only-child) {
   display: none;
 }
 

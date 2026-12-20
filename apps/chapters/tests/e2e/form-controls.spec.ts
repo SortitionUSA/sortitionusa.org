@@ -110,6 +110,9 @@ test("what's typed in a combobox takes the place of what's chosen", async ({ bro
   await timezone.locator(".ts-control").click();
   await expect(timezone.locator(".ts-dropdown .option").first()).toBeVisible();
   await expect(chosen).toBeVisible();
+  // A space finds nothing, so it isn't typing yet.
+  await page.keyboard.press("Space");
+  await expect(chosen).toBeVisible();
   await page.keyboard.type("a");
   await expect(chosen).toBeHidden();
 
@@ -151,8 +154,19 @@ test("a combobox's empty option is its placeholder, listed only as the way back 
   await page.keyboard.press("Backspace");
   await expect(option("Ohio")).toBeVisible();
   await page.keyboard.press("Enter");
+  await expect(option("Ohio")).toBeHidden();
   await expect(page.locator("#stateCode")).toHaveValue("");
   await expect(state.locator(".ts-control .item")).toHaveText("Not on the map");
+
+  // Backspace before what's typed takes away neither that nor what's chosen.
+  await chooseInCombobox(page, "stateCode", "Ohio");
+  await state.locator(".ts-control").click();
+  await expect(option("Ohio")).toBeVisible();
+  await page.keyboard.type("tex");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Backspace");
+  await expect(state.locator(".ts-control input")).toHaveValue("tex");
+  await expect(page.locator("#stateCode")).toHaveValue("OH");
 
   await context.close();
 });

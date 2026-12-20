@@ -144,7 +144,11 @@ const sections = [
                   )}
                   <div class="get-involved">
                     <Heading level={3}>Get involved</Heading>
-                    <span class="member-count" data-tooltip="Sortition USA members">
+                    <span
+                      class="member-count"
+                      data-tooltip="Sortition USA members"
+                      data-tooltip-placement="right"
+                    >
                       {members}
                       <span class="visually-hidden"> Sortition USA members</span>
                     </span>
@@ -176,7 +180,13 @@ const sections = [
                     <ul class="chapter-socials" aria-label={`${name} elsewhere`}>
                       {links.map(({ kind, label, url }) => (
                         <li>
-                          <Link href={url} class="no-external-mark" aria-label={label} data-tooltip={label}>
+                          <Link
+                            href={url}
+                            class="no-external-mark"
+                            aria-label={label}
+                            data-tooltip={label}
+                            data-tooltip-placement="bottom"
+                          >
                             <ChapterLinkIcon kind={kind} size={24} />
                           </Link>
                         </li>

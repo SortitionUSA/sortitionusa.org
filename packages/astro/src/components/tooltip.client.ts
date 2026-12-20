@@ -7,9 +7,8 @@
  *
  * One tooltip serves the whole page, a `popover` so it draws in the top layer,
  * above a modal dialog and outside any `overflow` that would clip it. Floating
- * UI places it: above the element, flipping below and sliding along to stay in
- * the window. The library is fetched the first time a tooltip is about to open,
- * so a page nobody hovers over never loads it.
+ * UI places it: above the element, or on the side its `data-tooltip-placement`
+ * names, flipping to the opposite side and sliding along to stay in the window, fetched when a tooltip is about to open (./floating.client.ts).
  *
  * It stays open while the pointer crosses onto it and closes on Escape, so it
  * can be read and dismissed without moving away (WCAG 1.4.13). A touch never
@@ -17,13 +16,17 @@
  */
 
 import type { ComputePositionConfig } from "@floating-ui/dom";
+import { follow, loadFloatingUi } from "./floating.client";
+
+const PLACEMENTS = ["top", "right", "bottom", "left"] as const;
+type Placement = (typeof PLACEMENTS)[number];
+const placementOf = (target: HTMLElement): Placement =>
+  PLACEMENTS.find((side) => side === target.dataset.tooltipPlacement) ?? "top";
 
 /** As long as a browser's own title tooltip waits, near enough, so passing over a row of icons doesn't flash each one. */
 const SHOW_DELAY_MS = 400;
 /** Long enough for the pointer to cross the gap from the element onto the tooltip. */
 const HIDE_DELAY_MS = 100;
-
-const loadFloatingUi = () => import("@floating-ui/dom");
 
 let tooltip: HTMLElement;
 /** Whether the last thing the reader did was press a key, so a focus is theirs rather than a click's or an autofocus's. */
@@ -43,16 +46,14 @@ async function show(target: HTMLElement) {
   hide();
   anchor = target;
 
-  let library;
-  try {
-    library = await loadFloatingUi();
-  } catch {
-    if (anchor === target) anchor = null;
-    return;
-  }
-  const { autoUpdate, computePosition, flip, offset, shift } = library;
+  const ui = await loadFloatingUi();
   // Moved away, or onto another, while the library loaded.
   if (anchor !== target) return;
+  if (!ui) {
+    anchor = null;
+    return;
+  }
+  const { flip, offset, shift } = ui;
 
   // A modal dialog makes everything outside it inert, a tooltip in <body> included.
   const host = target.closest("dialog[open]") ?? document.body;
@@ -64,17 +65,11 @@ async function show(target: HTMLElement) {
   const space = parseFloat(getComputedStyle(tooltip).paddingInlineStart);
   const options = {
     strategy: "fixed",
-    placement: "top",
+    placement: placementOf(target),
     middleware: [offset(space), flip({ padding: space }), shift({ padding: space })],
   } satisfies ComputePositionConfig;
 
-  stopUpdating = autoUpdate(target, tooltip, async () => {
-    // Taken out of the page under the pointer or the focus, it sends neither pointerout nor focusout.
-    if (!target.isConnected) return hide();
-    const { x, y } = await computePosition(target, tooltip, options);
-    tooltip.style.left = `${x}px`;
-    tooltip.style.top = `${y}px`;
-  });
+  stopUpdating = follow(ui, target, tooltip, options, hide);
 }
 
 function hide() {
@@ -105,7 +100,7 @@ export function mountTooltips(): void {
       if (anchor) void show(trigger);
       else {
         // Fetched while the delay runs, so the first tooltip isn't late by a round trip.
-        loadFloatingUi().catch(() => undefined);
+        void loadFloatingUi();
         later(() => void show(trigger), SHOW_DELAY_MS);
       }
     } else if (onTooltip(event.target)) {

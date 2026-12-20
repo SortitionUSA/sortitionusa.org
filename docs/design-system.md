@@ -92,7 +92,9 @@ them in `data-tooltip`, never `title`: ESLint refuses `title` on any element
 written in markup but an `<iframe>`, and a script building an element sets
 `dataset.tooltip`. Every page's document shows them in one tooltip, drawn in the
 chrome's colors and placed by Floating UI to stay in the window
-(`packages/astro/src/components/tooltip.client.ts`). It is for sighted readers
+(`packages/astro/src/components/tooltip.client.ts`): above the element, or on
+the side `data-tooltip-placement` names (`right`, `bottom`, `left`), turning to
+the opposite side where that one has no room. It is for sighted readers
 only, so the element gives assistive technology the same words another way: an
 `aria-label`, or visually hidden text.
 

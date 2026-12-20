@@ -39,6 +39,42 @@
   pointer-events: none;
 }
 
+/* Typing to search reads as the control's own text, in place of what's chosen. */
+.ts-control > input {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* The search input takes the room the chosen text leaves, rather than a second line when there's
+   little: focusing the control would make it taller. */
+.ts-wrapper.single .ts-control {
+  flex-wrap: nowrap;
+}
+
+.ts-wrapper.has-items:not(.is-typing) .ts-control > input {
+  flex-basis: 0;
+  min-width: 0;
+}
+
+.ts-control > input::placeholder,
+.ts-wrapper:not(.has-items) .ts-control[data-placeholder]::before {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.ts-wrapper:not(.has-items) .ts-control[data-placeholder]::before {
+  content: attr(data-placeholder);
+}
+
+.ts-wrapper.is-typing .ts-control > .item {
+  display: none;
+}
+
+.ts-wrapper.is-typing .ts-control > input {
+  margin: 0 !important;
+}
+
 .ts-wrapper.single.dropdown-active .ts-control::after {
   transform: translateY(-20%) rotate(-135deg);
 }

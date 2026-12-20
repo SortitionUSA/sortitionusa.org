@@ -13,6 +13,8 @@ interface Props {
   name: string;
   options: { value: string; label: string }[];
   value?: string;
+  /** What it says while nothing is chosen. It isn't in the list, and an unanswered one posts "". */
+  placeholder?: string;
   id?: string;
   disabled?: boolean;
   searchable?: boolean;
@@ -23,7 +25,17 @@ interface Props {
   "aria-describedby"?: string;
 }
 
-const { name, options, value = "", id, disabled = false, searchable, form, ...aria } = Astro.props;
+const {
+  name,
+  options,
+  value = "",
+  placeholder,
+  id,
+  disabled = false,
+  searchable,
+  form,
+  ...aria
+} = Astro.props;
 
 // Typing to filter earns its place on the long lists — time zones, states,
 // every chapter — and gets in the way on the short ones, where pointing at one
@@ -38,8 +50,10 @@ const withSearch = searchable ?? options.length > 8;
   disabled={disabled}
   data-combobox
   data-search={withSearch ? "1" : undefined}
+  data-placeholder={placeholder}
   {...aria}
 >
+  {placeholder && <option value="">{placeholder}</option>}
   {
     options.map((option) => (
       <option value={option.value} selected={option.value === value}>

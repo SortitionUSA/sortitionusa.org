@@ -174,6 +174,9 @@ list from a text field: everything else about the two is deliberately
 identical, down to the value sitting in the middle of the control (measured in
 `apps/chapters/tests/e2e/form-controls.spec.ts`).
 
+A prompt such as "Choose a chapter" is its `placeholder`, muted and not in the
+list. An empty option is for an answer, such as "None".
+
 ### A label, and a row of them
 
 The skin settles what a control looks like;

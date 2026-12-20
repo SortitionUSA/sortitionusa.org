@@ -99,6 +99,27 @@ test("a long list filters as you type", async ({ browser }) => {
   await expect(page.locator("#timezone")).toHaveValue("America/Denver");
 });
 
+test("what's typed in a combobox takes the place of what's chosen", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  await page.goto("/settings");
+  const timezone = page.locator("#timezone + .ts-wrapper");
+  const chosen = timezone.locator(".ts-control .item");
+  await timezone.locator(".ts-control").click();
+  await expect(timezone.locator(".ts-dropdown .option").first()).toBeVisible();
+  await expect(chosen).toBeVisible();
+  await page.keyboard.type("a");
+  await expect(chosen).toBeHidden();
+
+  // Leaving without choosing puts it back.
+  await page.keyboard.press("Tab");
+  await expect(chosen).toBeVisible();
+
+  await context.close();
+});
+
 test("every label names a control the browser can follow", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();

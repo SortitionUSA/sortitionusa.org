@@ -31,7 +31,8 @@ export function mountComboboxes(): void {
     select.dataset.comboboxMounted = "1";
 
     const combobox = new TomSelect(select, {
-      allowEmptyOption: true,
+      // An empty option is an answer, such as "None", unless it's the placeholder.
+      allowEmptyOption: select.dataset.placeholder === undefined,
       maxOptions: null,
       create: false,
       // A table scrolls sideways (Table.astro), which would cut off a list opening inside it.
@@ -45,6 +46,17 @@ export function mountComboboxes(): void {
       // input off, and the ternary silently disabled it for every list.
       ...(select.dataset.search === "1" ? {} : { controlInput: null }),
     });
+
+    // Without a search input there's nothing to hold the placeholder, so the stylesheet draws it.
+    const control: Pick<ComboboxSelect, "dataset"> = combobox.control;
+    if (select.dataset.search !== "1" && select.dataset.placeholder) {
+      control.dataset.placeholder = select.dataset.placeholder;
+    }
+    // What's typed stands in for what's chosen. "update" is Tom Select's own, for when it clears the
+    // input itself.
+    const search = combobox.control_input;
+    const showTyping = () => combobox.wrapper.classList.toggle("is-typing", search.value !== "");
+    for (const type of ["input", "update"]) search.addEventListener(type, showTyping);
 
     // Tom Select repoints the field's <label for> at whatever it focuses, and
     // with the search input off that is the control <div> — a `for` may only

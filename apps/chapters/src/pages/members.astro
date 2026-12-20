@@ -419,11 +419,6 @@ const removingPhoto = photos.find((photo) => photo.id === query.get("removeImage
     margin: 0;
   }
 
-  /* Beside the email on a phone, the field's half of the row is narrower than a combobox's least. */
-  .people :global(.field-row .ts-wrapper) {
-    min-width: 0;
-  }
-
   /* A chapter left with no admin is the part of removing most worth stopping for. */
   .no-admin {
     color: var(--color-error-text);

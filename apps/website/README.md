@@ -397,23 +397,42 @@ one of the four or another within the limits, and `?frequency=monthly` or
 `once`. A chapter is never chosen unless the link or the donor chooses it.
 
 Locally there's no Stripe key, so the form refuses to go on to pay. To try
-it, put a test-mode `STRIPE_SECRET_KEY` (`sk_test_…`) in `.dev.vars`.
+it, put a sandbox's restricted key (`rk_test_…`, below) in `.dev.vars` as
+`STRIPE_SECRET_KEY`.
 
 Staging and previews each use a Stripe sandbox of their own, and production the
-live account. Staging and production each need, once:
+live account.
 
-1. The account's secret key, as a secret:
+`STRIPE_SECRET_KEY` is a restricted key (`rk_…`), one per environment, never the
+account's own secret key (`sk_…`), which could do anything to the account,
+Substack's payments included. In Stripe's dashboard (Developers → API keys),
+give it Checkout Sessions: Write, to start a payment, and leave the rest at
+None. That is worked out from the one call the site makes and not yet tried
+against Stripe: if a permission is missing, the form says the gift didn't go
+through, and Stripe's answer is in the Worker's logs.
+
+Staging and production each need, once:
+
+1. A restricted key, as a secret:
 
    ```sh
-   npx wrangler secret put STRIPE_SECRET_KEY --env staging
+   npx wrangler versions secret put STRIPE_SECRET_KEY --env staging
+   npx wrangler versions deploy --env staging
    ```
 
-   with its sandbox's key for staging, and the same with `--env production`
-   and the live one. Without it the form refuses to go on to pay.
+   `versions secret put` saves the secret in a new version of the Worker, and
+   nothing uses it until `versions deploy` puts that version live. Until then a
+   plain `wrangler secret put` refuses. These are staging's, with its sandbox's
+   key; production's are the same with `--env production` and the live
+   account's. Without the key the form refuses to go on to pay.
 
 2. In Stripe's settings, its customer emails: a receipt for each payment,
    and a link in them to the customer portal, where a monthly donor changes
    their card or stops giving.
+
+To check staging once it's deployed, give once and monthly at `/donate`, with
+Stripe's test card `4242 4242 4242 4242`, any future expiry and any CVC. In the
+sandbox, the payment and the subscription should each hold the metadata above.
 
 Previews share one Worker's secrets, so they need their sandbox's key once:
 
@@ -421,8 +440,8 @@ Previews share one Worker's secrets, so they need their sandbox's key once:
 npx wrangler versions secret put STRIPE_SECRET_KEY --env preview
 ```
 
-`versions secret put`, for the reason chapters' previews use it
-([its docs](../chapters/docs/environments.md#branch-previews), step 6);
+There's no `versions deploy` here: a preview is never deployed
+([chapters' docs](../chapters/docs/environments.md#branch-previews), step 6), and
 a preview already uploaded has the key from its next upload.
 
 ## The assemblies map

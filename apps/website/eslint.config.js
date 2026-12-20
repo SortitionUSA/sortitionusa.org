@@ -74,9 +74,7 @@ export default tseslint.config(
   },
   {
     // Raw elements go through packages/astro's components (packages/astro/eslint/primitives.js).
-    // The donation form is the exception: it draws its own controls, not yet the components'.
     files: ["**/*.astro"],
-    ignores: ["src/components/DonateForm.astro"],
     rules: { "no-restricted-syntax": ["error", ...PRIMITIVES] },
   },
   eslintConfigPrettier,

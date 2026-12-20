@@ -31,8 +31,7 @@ export function mountComboboxes(): void {
     select.dataset.comboboxMounted = "1";
 
     const combobox = new TomSelect(select, {
-      // An empty option is an answer, such as "None", unless it's the placeholder.
-      allowEmptyOption: select.dataset.placeholder === undefined,
+      allowEmptyOption: true,
       maxOptions: null,
       create: false,
       // A table scrolls sideways (Table.astro), which would cut off a list opening inside it.
@@ -47,11 +46,25 @@ export function mountComboboxes(): void {
       ...(select.dataset.search === "1" ? {} : { controlInput: null }),
     });
 
-    // Without a search input there's nothing to hold the placeholder, so the stylesheet draws it.
-    const control: Pick<ComboboxSelect, "dataset"> = combobox.control;
-    if (select.dataset.search !== "1" && select.dataset.placeholder) {
-      control.dataset.placeholder = select.dataset.placeholder;
+    // An empty option stands as the control's placeholder, which the stylesheet hides in the list
+    // while it's the one chosen. It stays there for the arrow keys to start from, and so that Enter
+    // keeps it rather than choosing the first of the others. A search never finds it.
+    if (combobox.options[""]) {
+      const searchOptions = combobox.search.bind(combobox);
+      combobox.search = (query) => {
+        const result = searchOptions(query);
+        return query ? { ...result, items: result.items.filter(({ id }) => id !== "") } : result;
+      };
+      // Backspace goes back to it, where Tom Select would leave the control blank.
+      combobox.settings.onDelete = () => {
+        const wasOpen = combobox.isOpen;
+        if (combobox.getValue() !== "") combobox.addItem("");
+        if (wasOpen) combobox.open();
+        combobox.setActiveOption(combobox.getOption(""));
+        return false;
+      };
     }
+
     // What's typed stands in for what's chosen. "update" is Tom Select's own, for when it clears the
     // input itself.
     const search = combobox.control_input;

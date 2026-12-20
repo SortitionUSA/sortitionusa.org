@@ -120,6 +120,43 @@ test("what's typed in a combobox takes the place of what's chosen", async ({ bro
   await context.close();
 });
 
+test("a combobox's empty option is its placeholder, listed only as the way back to it", async ({
+  browser,
+}) => {
+  const context = await chapterContext(browser, "sf");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/settings");
+  const state = page.locator("#stateCode + .ts-wrapper");
+  const option = (label: string) => state.locator(".ts-dropdown .option", { hasText: label });
+  await chooseInCombobox(page, "stateCode", "Ohio");
+  await expect(page.locator("#stateCode")).toHaveValue("OH");
+
+  await chooseInCombobox(page, "stateCode", "Not on the map");
+  await expect(page.locator("#stateCode")).toHaveValue("");
+  await expect(state.locator(".ts-control .item")).toHaveText("Not on the map");
+  await state.locator(".ts-control").click();
+  await expect(option("Ohio")).toBeVisible();
+  await expect(option("Not on the map")).toBeHidden();
+  // Enter keeps it, rather than choosing the first state.
+  await page.keyboard.press("Enter");
+  await expect(option("Ohio")).toBeHidden();
+  await expect(page.locator("#stateCode")).toHaveValue("");
+
+  // Deleting what's chosen leaves the placeholder, not a blank control, and the list open.
+  await chooseInCombobox(page, "stateCode", "Ohio");
+  await state.locator(".ts-control").click();
+  await expect(option("Ohio")).toBeVisible();
+  await page.keyboard.press("Backspace");
+  await expect(option("Ohio")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#stateCode")).toHaveValue("");
+  await expect(state.locator(".ts-control .item")).toHaveText("Not on the map");
+
+  await context.close();
+});
+
 test("every label names a control the browser can follow", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();

@@ -57,14 +57,9 @@
   min-width: 0;
 }
 
-.ts-control > input::placeholder,
-.ts-wrapper:not(.has-items) .ts-control[data-placeholder]::before {
+/* The empty option, as a text input's placeholder is (./field.css). */
+.ts-control > .item[data-value=""] {
   color: var(--color-text-muted);
-  opacity: 1;
-}
-
-.ts-wrapper:not(.has-items) .ts-control[data-placeholder]::before {
-  content: attr(data-placeholder);
 }
 
 .ts-wrapper.is-typing .ts-control > .item {
@@ -111,6 +106,11 @@
   text-shadow:
     0.03em 0 0 currentColor,
     -0.03em 0 0 currentColor;
+}
+
+/* The empty option is the control's placeholder while it's chosen, so it isn't one to pick. */
+.ts-dropdown .option.selected[data-value=""] {
+  display: none;
 }
 
 .ts-dropdown .no-results {

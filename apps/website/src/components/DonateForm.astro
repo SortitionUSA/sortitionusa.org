@@ -61,8 +61,10 @@ const invalid = (field: PledgeField) =>
                 id="chapter"
                 name="chapter"
                 value={values.chapter}
-                placeholder="Choose a chapter"
-                options={chapters.map(({ slug, name }) => ({ value: slug, label: name }))}
+                options={[
+                  { value: "", label: "Choose a chapter" },
+                  ...chapters.map(({ slug, name }) => ({ value: slug, label: name })),
+                ]}
                 {...invalid("chapter")}
               />
             </Field>

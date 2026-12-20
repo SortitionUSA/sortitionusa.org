@@ -174,8 +174,9 @@ list from a text field: everything else about the two is deliberately
 identical, down to the value sitting in the middle of the control (measured in
 `apps/chapters/tests/e2e/form-controls.spec.ts`).
 
-A prompt such as "Choose a chapter" is its `placeholder`, muted and not in the
-list. An empty option is for an answer, such as "None".
+An option whose value is empty — "Choose a chapter", "None", "Any role" — stands
+as the control's placeholder: muted, gone as soon as someone types, and in the
+list only once something else is chosen, as the way back to it.
 
 ### A label, and a row of them
 

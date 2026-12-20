@@ -180,4 +180,5 @@ test("an address with no page shows the not-found page", async ({ page }) => {
   const response = await page.goto("/no-such-page");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Not found");
+  await expect(page.getByRole("link", { name: "the home page" })).toHaveAttribute("href", "/");
 });

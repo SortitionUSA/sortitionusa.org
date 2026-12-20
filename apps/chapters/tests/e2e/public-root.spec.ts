@@ -101,6 +101,14 @@ test("an address with no chapter, and one with no page, show the not-found page"
     const response = await page.goto(path);
     expect(response!.status(), `${slug}${path}`).toBe(404);
     await expect(page.locator("h1")).toHaveText("Not found");
+    await expect(page.getByRole("link", { name: "the home page" })).toHaveAttribute(
+      "href",
+      slug === "dc" ? "/" : `${WEBSITE_ORIGIN}/`,
+    );
+    // Only where there is no chapter at all.
+    await expect(page.getByRole("link", { name: "See all our chapters" })).toHaveCount(
+      slug === "nosuchchapter" ? 1 : 0,
+    );
     await context.close();
   }
 });

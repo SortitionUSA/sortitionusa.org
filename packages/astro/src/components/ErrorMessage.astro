@@ -5,22 +5,52 @@ import CursingDot from "../dots/cursing.svg";
 import DetectiveDot from "../dots/detective.svg";
 import SentryDot from "../dots/sentry.svg";
 import Heading from "./Heading.astro";
+import Link from "./Link.astro";
 import { ERROR_TITLES, errorDetails, type ErrorStatus } from "./errorMessage";
 
 interface Props {
   status: ErrorStatus;
   /** What was thrown, whose message is shown under the heading. */
   error?: unknown;
+  /** The home page of the site it's shown on. */
+  home?: string;
+  /** The main website's origin, where the contact page is: none on the website itself. */
+  website?: string;
 }
 
-const { status, error } = Astro.props;
+const { status, error, home = "/", website = "" } = Astro.props;
 const Dot = { 403: SentryDot, 404: DetectiveDot, 500: CursingDot }[status];
+const contact = `${website}/contact`;
 const details = errorDetails(error);
 ---
 
 <div class="error-message">
   <Dot />
   <Heading level={1}>{ERROR_TITLES[status]}</Heading>
+  {
+    status === 403 && (
+      <p>
+        Halt! Your account doesn't have access to this page. If it should,{" "}
+        <Link href={contact}>let us know</Link>.
+      </p>
+    )
+  }
+  {
+    status === 404 && (
+      <p>
+        Our best detective is on the case. In the meantime, try <Link href={home}>the home page</Link>.
+      </p>
+    )
+  }
+  {
+    status === 500 && (
+      <p>
+        Pardon our language. Please try again, and <Link href={contact}>let us know</Link> if it happens
+        twice.
+      </p>
+    )
+  }
+  <slot />
   {details && <p class="details">{details}</p>}
 </div>
 
@@ -41,9 +71,12 @@ const details = errorDetails(error);
     margin: 0;
   }
 
-  .details {
+  .error-message > :global(p) {
     max-width: 100%;
     margin: 0;
+  }
+
+  .details {
     color: var(--color-text-muted);
     overflow-wrap: anywhere;
     white-space: pre-line;

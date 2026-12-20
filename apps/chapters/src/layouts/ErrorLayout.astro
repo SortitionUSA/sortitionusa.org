@@ -1,6 +1,7 @@
 ---
 import AccountLayout from "./AccountLayout.astro";
 import ErrorMessage from "@sortitionusa/astro/components/ErrorMessage.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 import { ERROR_TITLES, type ErrorStatus } from "@sortitionusa/astro/components/errorMessage";
 
 /**
@@ -14,12 +15,21 @@ interface Props {
 }
 
 const { status, error } = Astro.props;
-const { tenant } = Astro.locals;
+const { tenant, origins } = Astro.locals;
+const website = origins.website();
 const chapter = tenant?.kind === "chapter" ? tenant.chapter : null;
 
 Astro.response.status = status;
 ---
 
 <AccountLayout title={ERROR_TITLES[status]} chapter={chapter}>
-  <ErrorMessage status={status} error={error} />
+  <ErrorMessage status={status} error={error} home={chapter ? "/" : `${website}/`} website={website}>
+    {
+      tenant?.kind === "not_found" && (
+        <p>
+          Looking for a chapter? <Link href={`${website}/chapters`}>See all our chapters</Link>.
+        </p>
+      )
+    }
+  </ErrorMessage>
 </AccountLayout>

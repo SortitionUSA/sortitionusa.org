@@ -164,8 +164,27 @@ test("a new member answers the questionnaire once the address is confirmed", asy
   await submitSignup(page, "answers@example.com");
   await followSignInLink(page, "answers@example.com");
   await page.fill("#location", "Tucson");
+  // Words of one's own are asked for only beside "Other", for a list and for a checkbox.
+  const words = page.getByLabel("Race or ethnicity, in your own words");
+  await expect(words).toBeDisabled();
+  await page.getByLabel("White", { exact: true }).check();
+  await page.getByLabel("Other", { exact: true }).check();
+  await words.fill("Roma");
   await page.getByRole("button", { name: "Submit" }).click();
   await expect(page).toHaveURL(/step=next/);
+
+  // What they said is on their account, to change.
+  await page.goto(`${WEBSITE_ORIGIN}/account`);
+  const about = page.locator("#about-you");
+  await expect(about.getByLabel("City or town")).toHaveValue("Tucson");
+  await expect(about.getByLabel("White", { exact: true })).toBeChecked();
+  await expect(words).toHaveValue("Roma");
+  await about.getByLabel("Year of birth").fill("1980");
+  await about.getByLabel("Other", { exact: true }).uncheck();
+  await about.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await expect(about.getByLabel("Year of birth")).toHaveValue("1980");
+  await expect(about.getByLabel("Other", { exact: true })).not.toBeChecked();
 
   await context.close();
 });

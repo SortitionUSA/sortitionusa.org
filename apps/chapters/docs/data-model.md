@@ -193,12 +193,21 @@ except that `/members/volunteer` asks for co-leads whatever the number.
 
 ### `member_surveys`
 
-The optional questionnaire on `/join`'s second step, one row per account, each
-answer NULL when left blank, kept by `saveMemberSurvey`
-(`packages/accounts/src/db/memberSurveys.ts`). Only a member signed in answers
-it: someone who joins signed out reaches it through the link that confirms
+What a member says about themselves, one row per account, each answer NULL when
+left blank, kept by `saveMemberSurvey`
+(`packages/accounts/src/db/memberSurveys.ts`). `/join`'s second step asks, and
+the main website's `/account` changes it. Only a member signed in answers the
+first: someone who joins signed out reaches it through the link that confirms
 their address, or any sign-in after while their join is unfinished
 (`join_progress`).
+
+`gender_choice`, `races` (a JSON array) and `political_choice` each hold values
+from the lists in `packages/accounts/src/accounts/demographics.ts`; `gender`,
+`race_ethnicity` and `political_orientation` hold the words someone adds to a
+choice of "other". `confirmed_at` is when they last saved their answers on a
+form saying they inform selection. Answers without one were given for another
+purpose, or guessed from words by migration 0048, so nothing but the form they
+fill in may use them.
 
 ### `join_progress`
 

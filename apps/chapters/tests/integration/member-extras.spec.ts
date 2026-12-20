@@ -26,7 +26,13 @@ import {
   updateTeamRole,
 } from "@sortitionusa/accounts/db/teams";
 import { Refusal } from "@sortitionusa/accounts/refusal";
-import { SURVEY_FIELDS, saveMemberSurvey, type SurveyAnswers } from "@sortitionusa/accounts/db/memberSurveys";
+import {
+  getAboutAnswers,
+  readAbout,
+  SURVEY_FIELDS,
+  saveMemberSurvey,
+  type SurveyAnswers,
+} from "@sortitionusa/accounts/db/memberSurveys";
 
 /** What /account and /join keep beyond a member's names (migration 0032). */
 
@@ -272,5 +278,64 @@ describe("a signed-in member's answers", () => {
     expect(row?.phone).toBe("556");
     expect(row?.location).toBeNull();
     expect(row?.submitted_at).not.toBeNull();
+  });
+
+  const form = (fields: [string, string][]) => {
+    const data = new FormData();
+    for (const [name, value] of fields) data.append(name, value);
+    return data;
+  };
+
+  it("keeps words of their own only beside a choice of other", () => {
+    expect(
+      readAbout(
+        form([
+          ["gender_choice", "man"],
+          ["gender", "left over"],
+          ["races", "white"],
+          ["races", "black"],
+          ["races", "made up"],
+          ["political_choice", "other"],
+          ["political_orientation", " Georgist "],
+          ["state_code", "ZZ"],
+          ["birth_year", "1890"],
+        ]),
+      ),
+    ).toMatchObject({
+      gender_choice: "man",
+      gender: null,
+      races: '["black","white"]',
+      race_ethnicity: null,
+      political_choice: "other",
+      political_orientation: "Georgist",
+      state_code: null,
+      birth_year: null,
+    });
+  });
+
+  it("takes words without a choice as other, and preferring not to say over anything else", () => {
+    expect(
+      readAbout(
+        form([
+          ["gender", "agender"],
+          ["races", "asian"],
+          ["races", "prefer_not"],
+        ]),
+      ),
+    ).toMatchObject({ gender_choice: "other", gender: "agender", races: '["prefer_not"]' });
+  });
+
+  it("changed on /account, leave what only joining asked, and are confirmed", async () => {
+    const user = await seedUser(env.DB, "about-survey@example.com");
+    await saveMemberSurvey(env.DB, user.id, { ...blank, heard_from: "TikTok", phone: "555" });
+    await env.DB.prepare("UPDATE member_surveys SET confirmed_at = NULL WHERE user_id = ?")
+      .bind(user.id)
+      .run();
+    await saveMemberSurvey(env.DB, user.id, readAbout(form([["birth_year", "1980"]])));
+    expect(await survey(user.id)).toMatchObject({ heard_from: "TikTok", phone: null });
+    expect(await getAboutAnswers(env.DB, user.id)).toMatchObject({
+      birth_year: 1980,
+      confirmed_at: expect.any(String),
+    });
   });
 });

@@ -20,6 +20,7 @@ import { stampAlignment, stampGlobalAuthEvent } from "@sortitionusa/accounts/aut
 import {
   HEARD_FROM_OPTIONS,
   MAX_SURVEY_ANSWER_LENGTH,
+  getAboutAnswers,
   readSurvey,
   saveMemberSurvey,
 } from "@sortitionusa/accounts/db/memberSurveys";
@@ -29,6 +30,8 @@ import WelcomeDots from "../assets/dots/welcome.svg";
 import GiftDot from "../assets/dots/gift.svg";
 import HandsDots from "../assets/dots/hands.svg";
 import AlreadyMember from "../components/AlreadyMember.astro";
+import DemographicFields from "../components/DemographicFields.astro";
+import DemographicsUse from "../components/DemographicsUse.astro";
 import Turnstile from "../components/Turnstile.astro";
 import WhyJoin from "../components/WhyJoin.astro";
 import { chapterOrigin, loginUrl } from "../lib/accounts";
@@ -173,13 +176,6 @@ const heardFrom = [
   { value: "", label: "Select an option" },
   ...HEARD_FROM_OPTIONS.map((option) => ({ value: option, label: option })),
 ];
-const surveyFields: { name: string; label: string; type?: "text" | "tel"; autocomplete?: string }[] = [
-  { name: "location", label: "Location (optional)", autocomplete: "address-level2" },
-  { name: "political_orientation", label: "Political orientation (optional)" },
-  { name: "gender", label: "Gender (optional)" },
-  { name: "race_ethnicity", label: "Race or ethnicity (optional)" },
-  { name: "phone", label: "Phone (optional, for notifications)", type: "tel", autocomplete: "tel" },
-];
 const titles = { confirm: "Check your email", welcome: "Welcome", next: "Next steps" };
 const title = shown ? titles[shown] : "Join";
 ---
@@ -219,17 +215,7 @@ const title = shown ? titles[shown] : "Join";
             class="site-form"
           >
             <input type="hidden" name="form" value="survey" />
-            {surveyFields.map(({ name, label, type, autocomplete }) => (
-              <Field label={label} for={name}>
-                <TextInput
-                  id={name}
-                  name={name}
-                  type={type ?? "text"}
-                  maxlength={MAX_SURVEY_ANSWER_LENGTH}
-                  autocomplete={autocomplete ?? "off"}
-                />
-              </Field>
-            ))}
+            <DemographicFields answers={await getAboutAnswers(db, user!.id)} />
             <Field label="How did you hear about us? (optional)" for="heard_from">
               <Combobox id="heard_from" name="heard_from" options={heardFrom} />
             </Field>
@@ -255,8 +241,7 @@ const title = shown ? titles[shown] : "Join";
               </FieldRow>
             </fieldset>
             <p class="survey-note">
-              <strong>Note:</strong> We collect demographic data only to help us understand who is
-              participating in our movement. This information is used internally and never shared or sold.
+              <strong>Note:</strong> <DemographicsUse />
             </p>
             <p class="survey-actions">
               <Button type="submit">Submit</Button>

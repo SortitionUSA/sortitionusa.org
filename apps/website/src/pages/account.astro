@@ -25,6 +25,9 @@ import { leadershipOf, missingForLeadership } from "@sortitionusa/accounts/db/le
 import { isChapterAdminRole, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { refuseUnless } from "../lib/signedIn";
 import { personOf } from "../lib/peopleMedia";
+import { getAboutAnswers } from "@sortitionusa/accounts/db/memberSurveys";
+import DemographicFields from "../components/DemographicFields.astro";
+import DemographicsUse from "../components/DemographicsUse.astro";
 
 export const prerender = false;
 
@@ -38,6 +41,7 @@ const results = [
   Astro.getActionResult(actions.account.updateProfile),
   Astro.getActionResult(actions.account.updatePhoto),
   Astro.getActionResult(actions.account.removePhoto),
+  Astro.getActionResult(actions.account.updateAbout),
   Astro.getActionResult(actions.account.updatePrivacy),
   Astro.getActionResult(actions.account.updateNotifications),
 ];
@@ -50,6 +54,7 @@ const errorMessage =
 const saved = !error && Astro.url.searchParams.has("saved");
 
 const person = personOf(user);
+const about = await getAboutAnswers(env.DB, user.id);
 const SHOWN_TO: { value: Visibility; label: string }[] = [
   { value: "public", label: "publicly" },
   { value: "members", label: "only to members" },
@@ -160,6 +165,16 @@ const notices = [
       </form>
     </Card>
 
+    <Card id="about-you">
+      <Heading level={2}>About you</Heading>
+      <form method="POST" action={actions.account.updateAbout} class="about-form">
+        <DemographicFields answers={about} />
+        <p class="hint"><DemographicsUse /></p>
+        {about && !about.confirmed_at && <p class="hint">Save these to have them used in selections.</p>}
+        <Button type="submit">Save</Button>
+      </form>
+    </Card>
+
     <Card>
       <Heading level={2}>Privacy</Heading>
       <form method="POST" action={actions.account.updatePrivacy} class="stack">
@@ -234,14 +249,18 @@ const notices = [
     margin-block-start: 0;
   }
 
-  .profile-form {
+  .profile-form,
+  .about-form {
     display: grid;
     gap: var(--space-3);
     justify-items: start;
   }
   /* The fields take the column's width; the button keeps its own. */
   .profile-form > :global(.field-group),
-  .profile-form > :global(.field-row) {
+  .profile-form > :global(.field-row),
+  .about-form > :global(.field-group),
+  .about-form > :global(.field-row),
+  .about-form > :global(.reveal) {
     justify-self: stretch;
     margin: 0;
   }

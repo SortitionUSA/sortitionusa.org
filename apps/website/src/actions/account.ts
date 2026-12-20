@@ -10,6 +10,7 @@ import {
   setUserPrivacy,
   setUserProfile,
 } from "@sortitionusa/accounts/db/users";
+import { readAbout, saveMemberSurvey } from "@sortitionusa/accounts/db/memberSurveys";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { db, defineUserAction } from "./_shared";
 
@@ -42,6 +43,15 @@ export const updateProfile = defineUserAction({
       bio: input.bio,
     });
   },
+});
+
+/**
+ * What you say about yourself, as /join's welcome first asked it. Read as the welcome reads it, so
+ * one list decides what each answer may be.
+ */
+export const updateAbout = defineUserAction({
+  input: z.instanceof(FormData),
+  handler: (form, context, user) => saveMemberSurvey(db(context), user.id, readAbout(form)),
 });
 
 /**

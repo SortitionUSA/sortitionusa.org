@@ -367,18 +367,27 @@ too (`src/components/ThanksIntro.astro`).
 how it's listed (by name, anonymously, or in someone else's name), the amount
 (one of four, or another from $5 to $50,000, `MIN_AMOUNT` and `MAX_AMOUNT` in
 `src/lib/donation.ts`) and how often. Turnstile checks a person sent it, with
-the contact form's keys (above). The site keeps the form as a pledge in the
-shared database's `donation_pledges` table (migration `0048`), which replaces
-the sponsorship form's Google Sheet, then sends the donor to a Stripe
+the contact form's keys (above). The site then sends the donor to a Stripe
 Checkout page for that amount: a one-time payment, or a subscription billed
 monthly. Stripe sends them back to `/donate?thanks`.
 
-Stripe then tells the site, through a webhook at `/donate/stripe-webhook`,
-who paid and each payment, one-time or monthly, into `donation_payments`. A
-pledge with no payment was never paid. The webhook reads only requests signed
-with its secret, and acts only on payments this site started (each carries
-`source: sortitionusa-website` in its metadata), since the Stripe account
-takes Substack's payments too.
+Stripe is the only record of a gift: who paid, each payment, refunds and
+cancellations, and, as metadata on the payment or subscription, what the donor chose. An empty one is left out:
+
+| Metadata       | Holds                                                             |
+| -------------- | ----------------------------------------------------------------- |
+| `source`       | `sortitionusa-website`, as the account takes Substack's too       |
+| `fund`         | `general`, where it's needed most, or `chapter`                   |
+| `chapter`      | The chapter's slug                                                |
+| `listing`      | `named`, `anonymous` or `tribute`                                 |
+| `display_name` | The name to list; without one, a `named` gift goes by the payer's |
+| `tribute_type` | `In honor of`, `In memory of` or `On behalf of`                   |
+| `tribute_name` | Whose name a `tribute` is in                                      |
+
+A monthly gift's are on its subscription, not on each month's payment. The
+texts are what the donor typed: whatever shows them renders text, never
+markup. Payments taken before a key was added don't have it, so add one here
+before anything needs it.
 
 The chapters it lists are the database's on request, as the chapters page
 reads them. A link can choose the gift, as that page's Sponsor buttons and
@@ -387,42 +396,22 @@ sponsorship levels do (`pledgeFromLink` in `src/lib/donation.ts`):
 one of the four or another within the limits, and `?frequency=monthly` or
 `once`. A chapter is never chosen unless the link or the donor chooses it.
 
-Pledges and payments are read from the tables, or in Stripe's dashboard, for
-now; nothing shows them yet. The tables record only what was paid: a refund,
-a dispute or a cancelled monthly gift is Stripe's alone, so a total from
-`donation_payments` counts money that may have gone back. Count from Stripe
-until the webhook records those too.
-
 Locally there's no Stripe key, so the form refuses to go on to pay. To try
-it, put a test-mode `STRIPE_SECRET_KEY` (`sk_test_…`) in `.dev.vars`, and to
-receive the webhook, run the Stripe CLI's
-`stripe listen --forward-to localhost:4322/donate/stripe-webhook` and put the
-`whsec_…` it prints there as `STRIPE_WEBHOOK_SECRET`.
+it, put a test-mode `STRIPE_SECRET_KEY` (`sk_test_…`) in `.dev.vars`.
 
 Staging and previews each use a Stripe sandbox of their own, and production the
-live account. Each endpoint hears of every payment in its account, so in a
-shared sandbox staging's webhook would log a preview's payments as pledges it
-doesn't have.
+live account. Staging and production each need, once:
 
-Staging and production each need, once:
-
-1. A webhook endpoint in Stripe's dashboard (Developers → Webhooks), at
-   `https://<the site>/donate/stripe-webhook`, sending
-   `checkout.session.completed`, `checkout.session.async_payment_succeeded`
-   and `invoice.paid`. Staging's is in its sandbox, production's in the live
-   account.
-2. The account's secret key and the endpoint's signing secret, as secrets:
+1. The account's secret key, as a secret:
 
    ```sh
    npx wrangler secret put STRIPE_SECRET_KEY --env staging
-   npx wrangler secret put STRIPE_WEBHOOK_SECRET --env staging
    ```
 
-   with its sandbox's values for staging, and the same with `--env production`
-   and live ones. Without the key the form refuses to go on to pay; without
-   the webhook secret, gifts are paid but not recorded here.
+   with its sandbox's key for staging, and the same with `--env production`
+   and the live one. Without it the form refuses to go on to pay.
 
-3. In Stripe's settings, its customer emails: a receipt for each payment,
+2. In Stripe's settings, its customer emails: a receipt for each payment,
    and a link in them to the customer portal, where a monthly donor changes
    their card or stops giving.
 
@@ -434,13 +423,7 @@ npx wrangler versions secret put STRIPE_SECRET_KEY --env preview
 
 `versions secret put`, for the reason chapters' previews use it
 ([its docs](../chapters/docs/environments.md#branch-previews), step 6);
-a preview already uploaded has the key from its next upload. That is enough to
-pay from any preview. Recording the payment takes a webhook endpoint in that
-sandbox at one branch's address,
-`https://<alias>--www.sortitionusa-previews.dev/donate/stripe-webhook`, and its
-signing secret as `STRIPE_WEBHOOK_SECRET` the same way. Previews share one
-database, so that one endpoint records every preview's payments, until its
-branch's preview goes.
+a preview already uploaded has the key from its next upload.
 
 ## The assemblies map
 

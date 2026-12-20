@@ -1,7 +1,6 @@
-// The donation form's work, apart from its page (src/pages/donate.astro) and Stripe's webhook
-// (src/pages/donate/stripe-webhook.ts): reading what was sent, keeping it in the database, the
-// Stripe Checkout Session the donor pays through, and recording what Stripe says was paid
-// (packages/database, migration 0048; README.md, "The donation form").
+// The donation form's work, apart from its page (src/pages/donate.astro): reading what was sent,
+// and the Stripe Checkout Session the donor pays through, which carries what the gift is for.
+// Stripe is the only record of a gift (README.md, "The donation form").
 
 import { formText } from "./form";
 import { createCheckoutSession } from "./stripe";
@@ -142,34 +141,27 @@ export function readPledge(
   return { values, cents, errors };
 }
 
-/** Keeps a pledge, returning its reference, before the donor pays. */
-export async function savePledge(db: D1Database, pledge: Pledge, cents: number): Promise<string> {
-  const reference = crypto.randomUUID();
-  const tribute = pledge.listing === "tribute";
-  await db
-    .prepare(
-      `INSERT INTO donation_pledges
-         (reference, fund, chapter_id, listing, display_name, tribute_type, tribute_name, amount_cents, frequency)
-       VALUES (?, ?, (SELECT id FROM chapters WHERE slug = ?), ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      reference,
-      pledge.fund,
-      pledge.fund === "chapter" ? pledge.chapter : null,
-      pledge.listing,
-      pledge.display || null,
-      tribute ? pledge.tributeType : null,
-      tribute ? pledge.tributeName : null,
-      cents,
-      pledge.frequency,
-    )
-    .run();
-  return reference;
-}
-
-// Marks what this site sends to Stripe, as the account takes other payments too (Substack's):
-// the webhook acts only on events that carry it.
+// Marks what this site sends to Stripe, as the account takes other payments too (Substack's).
 export const SOURCE = "sortitionusa-website";
+
+/**
+ * What Stripe keeps of a pledge beside its amount and how often: what it's for and how it's
+ * listed, leaving out what the donor did. A `listing` of "named" without a `display_name` is
+ * listed by the name they pay with.
+ */
+function pledgeMetadata(pledge: Pledge): Record<string, string> {
+  const tribute = pledge.listing === "tribute";
+  const metadata = {
+    source: SOURCE,
+    fund: pledge.fund,
+    chapter: pledge.chapter,
+    listing: pledge.listing,
+    display_name: pledge.display,
+    tribute_type: tribute ? pledge.tributeType : "",
+    tribute_name: pledge.tributeName,
+  };
+  return Object.fromEntries(Object.entries(metadata).filter(([, value]) => value));
+}
 
 /**
  * The Checkout Session a pledge is paid through, as Stripe's API takes it: a one-time payment,
@@ -177,17 +169,14 @@ export const SOURCE = "sortitionusa-website";
  * to; `chapterName` is the chapter's name, shown on Stripe's page, when the gift is for one.
  */
 export function checkoutParams(
-  reference: string,
   pledge: Pledge,
   cents: number,
   origin: string,
   chapterName?: string,
 ): Record<string, string> {
   const monthly = pledge.frequency === "monthly";
-  const metadata = { pledge: reference, source: SOURCE };
   const params: Record<string, string> = {
     mode: monthly ? "subscription" : "payment",
-    client_reference_id: reference,
     success_url: `${origin}/donate?thanks`,
     cancel_url: `${origin}/donate`,
     "line_items[0][quantity]": "1",
@@ -196,9 +185,8 @@ export function checkoutParams(
     "line_items[0][price_data][product_data][name]": "Donation to Sortition USA",
   };
   if (chapterName) params["line_items[0][price_data][product_data][description]"] = chapterName;
-  for (const [key, value] of Object.entries(metadata)) {
-    params[`metadata[${key}]`] = value;
-    // On the subscription or payment too, so each month's invoice carries it.
+  for (const [key, value] of Object.entries(pledgeMetadata(pledge))) {
+    // Not on the session itself: the payment or subscription is what Stripe's dashboard lists.
     params[`${monthly ? "subscription_data" : "payment_intent_data"}[metadata][${key}]`] = value;
   }
   if (monthly) params["line_items[0][price_data][recurring][interval]"] = "month";
@@ -210,14 +198,12 @@ export function checkoutParams(
 export type Sent = { pay: string } | { values: Pledge; errors: PledgeErrors; problem: string };
 
 /**
- * Takes a sent form: checks it and that a person sent it, keeps it as a pledge, and starts the
- * Checkout Session its donor pays through. `chapters` are the ones a gift can go to; the secrets
- * are the environment's, and without Stripe's nothing is kept.
+ * Takes a sent form: checks it and that a person sent it, and starts the Checkout Session its
+ * donor pays through. `chapters` are the ones a gift can go to; the secrets are the environment's.
  */
 export async function sendPledge(
   request: Request,
   chapters: readonly { slug: string; name: string }[],
-  db: D1Database,
   secrets: { STRIPE_SECRET_KEY?: string | undefined; TURNSTILE_SECRET_KEY?: string | undefined },
 ): Promise<Sent> {
   const form = await request.formData();
@@ -230,114 +216,15 @@ export async function sendPledge(
   if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, request))) return again(NOT_A_PERSON);
   if (!secrets.STRIPE_SECRET_KEY) return again("Payments aren't set up here.");
   try {
-    const reference = await savePledge(db, values, cents);
     const chapterName = chapters.find(({ slug }) => slug === values.chapter)?.name;
     const origin = new URL(request.url).origin;
     const session = await createCheckoutSession(
       secrets.STRIPE_SECRET_KEY,
-      checkoutParams(reference, values, cents, origin, chapterName),
+      checkoutParams(values, cents, origin, chapterName),
     );
     return { pay: session.url };
   } catch (error) {
     console.error("Couldn't start paying a pledge", error);
     return again("Your gift didn't go through. Try again in a little while.");
-  }
-}
-
-// The parts of Stripe's events this reads.
-interface Metadata {
-  pledge?: string;
-  source?: string;
-}
-interface CheckoutSession {
-  id: string;
-  mode: "payment" | "subscription" | "setup";
-  payment_status: "paid" | "unpaid" | "no_payment_required";
-  amount_total: number | null;
-  payment_intent: string | null;
-  subscription: string | null;
-  customer_details: { email: string | null; name: string | null } | null;
-  metadata: Metadata | null;
-}
-interface Invoice {
-  id: string;
-  amount_paid: number;
-  // Where an invoice's subscription metadata is, in Stripe's API versions from 2025 and before.
-  parent?: { subscription_details?: { metadata?: Metadata | null } | null } | null;
-  subscription_details?: { metadata?: Metadata | null } | null;
-}
-export interface StripeEvent {
-  type: string;
-  /** When it happened, in seconds, the same however late or often Stripe sends it. */
-  created: number;
-  data: { object: unknown };
-}
-
-/** The id of the pledge an event's metadata names, or null if this site didn't send it or has no such pledge. */
-async function pledgeOf(db: D1Database, metadata: Metadata | null | undefined): Promise<number | null> {
-  if (metadata?.source !== SOURCE) return null;
-  const reference = metadata.pledge ?? "";
-  const row = await db
-    .prepare("SELECT id FROM donation_pledges WHERE reference = ?")
-    .bind(reference)
-    .first<{ id: number }>();
-  // Expected once a database is reset, whose monthly gifts Stripe still bills; otherwise money
-  // the site has lost track of.
-  if (!row) console.error(`Stripe paid a pledge this database doesn't have: ${reference}`);
-  return row?.id ?? null;
-}
-
-const payment = (db: D1Database, pledgeId: number, stripeId: string, cents: number, paidAt: number) =>
-  db
-    .prepare(
-      `INSERT INTO donation_payments (pledge_id, stripe_id, amount_cents, paid_at)
-       VALUES (?, ?, ?, datetime(?, 'unixepoch'))
-       ON CONFLICT (stripe_id) DO NOTHING`,
-    )
-    .bind(pledgeId, stripeId, cents, paidAt);
-
-/**
- * Records what a Stripe event says of a pledge: who paid it, and each payment. Ignores events
- * this site didn't start, and adds nothing for an event Stripe sends again.
- */
-export async function recordStripeEvent(db: D1Database, event: StripeEvent): Promise<void> {
-  if (
-    event.type === "checkout.session.completed" ||
-    event.type === "checkout.session.async_payment_succeeded"
-  ) {
-    const session = event.data.object as CheckoutSession;
-    const pledgeId = await pledgeOf(db, session.metadata);
-    if (pledgeId === null) return;
-    const paidBy = db
-      .prepare(
-        `UPDATE donation_pledges
-         SET checkout_session_id = ?, subscription_id = COALESCE(?, subscription_id),
-             email = COALESCE(?, email), name = COALESCE(?, name)
-         WHERE id = ?`,
-      )
-      .bind(
-        session.id,
-        session.subscription,
-        session.customer_details?.email ?? null,
-        session.customer_details?.name ?? null,
-        pledgeId,
-      );
-    // A monthly gift's payments, the first included, come as its invoices, below. Both writes
-    // go in one batch, which D1 runs as one transaction.
-    const statements = [paidBy];
-    if (session.mode === "payment" && session.payment_status === "paid" && session.payment_intent) {
-      statements.push(
-        payment(db, pledgeId, session.payment_intent, session.amount_total ?? 0, event.created),
-      );
-    }
-    await db.batch(statements);
-  } else if (event.type === "invoice.paid") {
-    const invoice = event.data.object as Invoice;
-    const pledgeId = await pledgeOf(
-      db,
-      invoice.parent?.subscription_details?.metadata ?? invoice.subscription_details?.metadata,
-    );
-    if (pledgeId === null) return;
-    await payment(db, pledgeId, invoice.id, invoice.amount_paid, event.created).run();
   }
 }

@@ -7,8 +7,7 @@ import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 
 export const prerender = false;
 
-// Gifts are kept in donation_pledges and donation_payments, which nothing lists yet (README.md, "The
-// donation form"). Stripe has them all, refunds included, so this page links there.
+// Stripe is the only record of gifts (README.md, "The donation form"), so this page links there.
 const refused = refuseUnless(Astro, isGlobalAdmin);
 if (refused) return refused;
 ---

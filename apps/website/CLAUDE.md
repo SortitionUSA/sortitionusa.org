@@ -29,10 +29,9 @@ Most of it is built ahead. These routes are rendered on request
   "Joining").
 - **The contact form and the invite page** (`/contact`, `/invite`; README.md,
   "The contact form" and "The invite page").
-- **The donation form** (`/donate`), which keeps what a gift is for in the same
-  database before the donor pays through Stripe Checkout, and Stripe's webhook
-  (`/donate/stripe-webhook`), which records the payments (README.md, "The
-  donation form").
+- **The donation form** (`/donate`), which lists the same database's chapters and
+  sends the donor to Stripe Checkout, the only record of a gift (README.md,
+  "The donation form").
 - **The about page**: its leadership made from accounts (README.md, "The
   leadership page"), its advisors from the `people` table
   (`src/lib/people.ts`). `/leadership` and `/advisors` redirect to them.

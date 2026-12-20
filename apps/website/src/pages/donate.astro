@@ -10,10 +10,9 @@ import { pledgeFromLink, sendPledge, type Pledge, type PledgeErrors } from "../l
 import { readLiveDatabase } from "../lib/liveDatabase";
 
 // The donation form: on request, since it takes the form it sends and lists chapters as they are
-// now. A sent form is kept as a pledge, then the donor pays it through Stripe Checkout, which
-// sends them back to /donate?thanks (src/lib/donation.ts; README.md, "The donation form").
-// Turnstile checks a person sent it. Without STRIPE_SECRET_KEY (locally, unless .dev.vars has
-// one) nothing is kept or paid.
+// now. The donor then pays through Stripe Checkout, which sends them back to /donate?thanks
+// (src/lib/donation.ts; README.md, "The donation form"). Turnstile checks a person sent it.
+// Without STRIPE_SECRET_KEY (locally, unless .dev.vars has one) nothing is paid.
 export const prerender = false;
 
 // The secrets aren't in wrangler.jsonc's vars outside local and previews, so the generated
@@ -34,7 +33,7 @@ let errors: PledgeErrors = {};
 let problem: string | undefined;
 
 if (Astro.request.method === "POST") {
-  const sent = await sendPledge(Astro.request, chapters, env.DB, secrets);
+  const sent = await sendPledge(Astro.request, chapters, secrets);
   if ("pay" in sent) return Astro.redirect(sent.pay, 303);
   ({ values, errors, problem } = sent);
   Astro.response.status = 400;

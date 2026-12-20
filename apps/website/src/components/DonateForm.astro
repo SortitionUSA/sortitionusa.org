@@ -20,6 +20,7 @@ import Combobox from "@sortitionusa/astro/components/Combobox.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Text from "@sortitionusa/astro/components/Text.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 
 interface Props {
@@ -170,8 +171,10 @@ const invalid = (field: PledgeField) =>
               inputmode="decimal"
               maxlength={LIMITS.otherAmount}
               autocomplete="off"
-              aria-describedby="otherAmount-range"
               {...invalid("otherAmount")}
+              aria-describedby={errors.otherAmount
+                ? "otherAmount-range otherAmount-error"
+                : "otherAmount-range"}
             />
             <span slot="hint" id="otherAmount-range">
               ${MIN_AMOUNT} to ${MAX_AMOUNT.toLocaleString("en-US")}
@@ -209,9 +212,9 @@ const invalid = (field: PledgeField) =>
   <p>
     <Button type="submit">Continue to payment</Button>
   </p>
-  <p class="donate-fine">
+  <Text size="sm">
     Sortition USA is a 501(c)(3) nonprofit. Your gift is tax-deductible to the extent allowed by law.
-  </p>
+  </Text>
 </form>
 
 <style>
@@ -240,8 +243,8 @@ const invalid = (field: PledgeField) =>
   /* The radio is a dot: an empty ring, filled with its step's color once chosen. */
   .choice input {
     appearance: none;
-    width: var(--control-icon-size);
-    height: var(--control-icon-size);
+    width: var(--control-check-size);
+    height: var(--control-check-size);
     margin: 0;
     border: 2px solid var(--color-border-strong);
     border-radius: var(--radius-pill);
@@ -308,9 +311,5 @@ const invalid = (field: PledgeField) =>
   .donate-form:not(:has([name="listing"][value="tribute"]:checked)) [data-show="listing=tribute"],
   .donate-form:not(:has([name="amount"][value="other"]:checked)) [data-show="amount=other"] {
     display: none;
-  }
-
-  .donate-fine {
-    font-size: var(--font-size-sm);
   }
 </style>

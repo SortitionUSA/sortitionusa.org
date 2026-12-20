@@ -145,7 +145,7 @@ builds the combobox's control at runtime — so they share one rule set instead:
 | Token                      | For                                                    |
 | -------------------------- | ------------------------------------------------------ |
 | `--control-padding-y`/`-x` | The space inside a control                             |
-| `--control-min-width`      | The narrowest a control in a row gets                  |
+| `--control-min-width`      | The narrowest a combobox outside a row gets            |
 | `--control-height`         | A control's height, stated rather than left to leading |
 | `--control-button-height`  | A button's height, for the same reason                 |
 | `--control-label-gap`      | A label to the control it names                        |

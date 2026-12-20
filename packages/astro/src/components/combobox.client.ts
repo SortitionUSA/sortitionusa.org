@@ -51,11 +51,7 @@ export function mountComboboxes(): void {
     // name a labelable element, so take it off rather than leave it dangling.
     // Nothing is lost: the library binds its own click handler to the label,
     // and the control is named by the aria-labelledby it set alongside.
-    const focusNode: {
-      tagName: string;
-      id: string;
-      setAttribute(name: string, value: string): void;
-    } = combobox.focus_node;
+    const focusNode: Pick<ComboboxSelect, "tagName" | "id" | "setAttribute"> = combobox.focus_node;
     if (focusNode.tagName !== "INPUT") {
       document.querySelector(`label[for="${focusNode.id}"]`)?.removeAttribute("for");
     }

@@ -493,7 +493,7 @@
     padding-inline-start: var(--space-4);
   }
 
-  /* A form a visitor sends, as on Contact and Invite: its fields one under another. */
+  /* A form a visitor sends, as on Contact, Invite and Donate: its fields one under another. */
   .site-form {
     display: flex;
     flex-direction: column;
@@ -509,9 +509,8 @@
     margin-top: calc(-1 * var(--space-3));
   }
 
-  /* A form's parts as numbered steps, each number in a dot of the next theme color, as the
-     donation form has them (src/components/DonateForm.astro). Each step is a fieldset, its
-     legend the step's heading. */
+  /* A form's parts as numbered steps, each number in a dot of the next theme color. Each
+     step is a fieldset, its legend the step's heading. */
   .form-steps {
     display: grid;
     gap: var(--space-5);

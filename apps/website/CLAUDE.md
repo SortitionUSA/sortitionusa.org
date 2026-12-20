@@ -29,6 +29,9 @@ Most of it is built ahead. These routes are rendered on request
   "Joining").
 - **The contact form and the invite page** (`/contact`, `/invite`; README.md,
   "The contact form" and "The invite page").
+- **The donation form** (`/donate`), which lists the same database's chapters and
+  sends the donor to Stripe Checkout, the only record of a gift (README.md,
+  "The donation form").
 - **The about page**: its leadership made from accounts (README.md, "The
   leadership page"), its advisors from the `people` table
   (`src/lib/people.ts`). `/leadership` and `/advisors` redirect to them.
@@ -47,10 +50,6 @@ show the message of what was thrown.
 `/embed/squarespace.css` and `.js`, built ahead, draw this site's bands and
 default skin on the Squarespace pages that load them (README.md, "The
 Squarespace pages").
-
-The donate form's list of chapters is read from the database at build time,
-through the wrangler CLI (`src/lib/database.ts`), so a new chapter is in it
-from the next deploy.
 
 chapters' route (`*.sortition.us/*`) never matches the bare domain, but it
 does match `www`, which a Single Redirect rule on the zone sends to the bare

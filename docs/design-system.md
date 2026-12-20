@@ -87,6 +87,17 @@ A link that opens in a new tab carries an arrow after its text, drawn from the
 so does a link with the `no-external-mark` class: give it to any link without
 words, such as an icon.
 
+An element that needs words on hover — an icon link, a portrait, a count — takes
+them in `data-tooltip`, never `title`: ESLint refuses `title` on any element
+written in markup but an `<iframe>`, and a script building an element sets
+`dataset.tooltip`. Every page's document shows them in one tooltip, drawn in the
+chrome's colors and placed by Floating UI to stay in the window
+(`packages/astro/src/components/tooltip.client.ts`): above the element, or on
+the side `data-tooltip-placement` names (`right`, `bottom`, `left`), turning to
+the opposite side where that one has no room. It is for sighted readers
+only, so the element gives assistive technology the same words another way: an
+`aria-label`, or visually hidden text.
+
 Something only one skin should look like is a new field in `skin.schema.json`
 — the way heading weight and button radius are — never a branch in a
 stylesheet.
@@ -151,7 +162,7 @@ builds the combobox's control at runtime — so they share one rule set instead:
 | Token                      | For                                                    |
 | -------------------------- | ------------------------------------------------------ |
 | `--control-padding-y`/`-x` | The space inside a control                             |
-| `--control-min-width`      | The narrowest a control in a row gets                  |
+| `--control-min-width`      | The narrowest a combobox outside a row gets            |
 | `--control-height`         | A control's height, stated rather than left to leading |
 | `--control-button-height`  | A button's height, for the same reason                 |
 | `--control-label-gap`      | A label to the control it names                        |
@@ -179,6 +190,10 @@ than an image the CSP would have to admit. It is the only mark separating a
 list from a text field: everything else about the two is deliberately
 identical, down to the value sitting in the middle of the control (measured in
 `apps/chapters/tests/e2e/form-controls.spec.ts`).
+
+An option whose value is empty — "Choose a chapter", "None", "Any role" — stands
+as the control's placeholder while it's chosen: muted, and gone as soon as
+someone types. It's listed with the others, as the way back to it.
 
 ### A label, and a row of them
 

@@ -11,6 +11,7 @@ import "./combobox.css";
  */
 interface Props {
   name: string;
+  /** One whose value is "" is what the control says until something is chosen, as a placeholder does. */
   options: { value: string; label: string }[];
   value?: string;
   id?: string;
@@ -18,9 +19,12 @@ interface Props {
   searchable?: boolean;
   /** The id of a form it belongs to elsewhere on the page. */
   form?: string;
+  "aria-invalid"?: "true";
+  /** The id of what says more about it, such as its error. */
+  "aria-describedby"?: string;
 }
 
-const { name, options, value = "", id, disabled = false, searchable, form } = Astro.props;
+const { name, options, value = "", id, disabled = false, searchable, form, ...aria } = Astro.props;
 
 // Typing to filter earns its place on the long lists — time zones, states,
 // every chapter — and gets in the way on the short ones, where pointing at one
@@ -35,6 +39,7 @@ const withSearch = searchable ?? options.length > 8;
   disabled={disabled}
   data-combobox
   data-search={withSearch ? "1" : undefined}
+  {...aria}
 >
   {
     options.map((option) => (

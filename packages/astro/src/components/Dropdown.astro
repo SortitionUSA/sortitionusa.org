@@ -3,8 +3,9 @@
  * A dropdown: a trigger that opens a panel below it. It is a <details>, so it
  * opens without a script; the script only closes it again on a click
  * elsewhere, a click on a link in it, or Escape, which hands focus back to the
- * trigger, and turns a panel that would run past the window's right edge to
- * open leftward instead.
+ * trigger, and has Floating UI turn a panel that would run past the window's
+ * edge to open the other way, keeping it in place while the page scrolls or
+ * reflows under it.
  *
  * The trigger is the `trigger` slot, and the panel is the default slot: links,
  * a list of them, or a form's button drawn as one (<Button variant="link">),
@@ -33,6 +34,8 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
 </details>
 
 <script>
+  import { follow, loadFloatingUi } from "./floating.client";
+
   // Dropdowns of different names can be open together: the header's menu and its account menu.
   const open = () => document.querySelectorAll<HTMLDetailsElement>(".dropdown-menu[open]");
 
@@ -52,17 +55,50 @@ const { name, align = "start", class: className, ...rest } = Astro.props;
     }
   });
 
-  // Measured afresh each time, as where a wrapped menu puts its labels depends on the window.
+  const placing = new WeakMap<HTMLElement, () => void>();
+
+  // Fetched as the pointer or the focus reaches a trigger, so a first open doesn't jump.
+  for (const type of ["pointerover", "focusin"]) {
+    document.addEventListener(type, (event) => {
+      if ((event.target as Element).closest?.(".dropdown-menu > summary")) void loadFloatingUi();
+    });
+  }
+
   // Captured, since a toggle doesn't bubble.
   document.addEventListener(
     "toggle",
-    (event) => {
-      const details = event.target as HTMLElement;
-      if (!details.matches(".dropdown-menu[open]")) return;
+    async (event) => {
+      const details = event.target as HTMLDetailsElement;
+      if (!details.matches(".dropdown-menu")) return;
+      placing.get(details)?.();
+      placing.delete(details);
+      if (!details.open) return;
+
+      // Measured at once, so a panel opens inside the window before the library loads, or if it
+      // can't; the library then keeps it there.
       const panel = details.querySelector<HTMLElement>(":scope > .dropdown")!;
       panel.classList.remove("flipped");
+      panel.removeAttribute("style");
       const past = panel.getBoundingClientRect().right > document.documentElement.clientWidth;
       panel.classList.toggle("flipped", past);
+
+      const ui = await loadFloatingUi();
+      if (!ui || !details.open || placing.has(details)) return;
+      const trigger = details.querySelector<HTMLElement>(":scope > summary")!;
+      const [placement, other] = panel.classList.contains("end")
+        ? (["bottom-end", "bottom-start"] as const)
+        : (["bottom-start", "bottom-end"] as const);
+
+      // `right` cleared, or an `.end` or `.flipped` panel's would stretch it between the two.
+      panel.style.right = "auto";
+      placing.set(
+        details,
+        follow(ui, trigger, panel, {
+          placement,
+          // Only sideways: the panel always opens below, the margin above it its gap.
+          middleware: [ui.flip({ mainAxis: false, fallbackPlacements: [other] }), ui.shift()],
+        }),
+      );
     },
     true,
   );

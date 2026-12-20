@@ -1,11 +1,13 @@
 ---
 /**
  * The HTML document every page is, in either style: the skin's stylesheet and
- * the base element styles, and (while skins are being tested) the testing
+ * the base element styles, the tooltip any element's `data-tooltip` shows
+ * (../components/tooltip.client.ts), and (while skins are being tested) the testing
  * banner, with any development tools the page puts in its `dev` slot. `style` sets custom properties on <html> — a page's own accent, say —
  * as an attribute, because a strict style-src refuses an inline <style>.
  */
 import "../styles/base.css";
+import "../components/tooltip.css";
 import SkinHead from "../skins/SkinHead.astro";
 import SkinTester from "../skins/SkinTester.astro";
 import type { DocumentProps } from "./document";
@@ -44,3 +46,9 @@ const { title, skin, style, icon, image, skinTester = true, skinPicker = true, s
     <slot />
   </body>
 </html>
+
+<script>
+  import { mountTooltips } from "../components/tooltip.client";
+
+  mountTooltips();
+</script>

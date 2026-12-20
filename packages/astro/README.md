@@ -29,9 +29,10 @@ how previews work, and its tests cover these files.
 
 A project imports from `@sortitionusa/astro/…`, a path alias onto `src/` set in
 both its `tsconfig.json` (`compilerOptions.paths`) and, for its tests, its
-Vitest config (`resolve.alias`). Its Astro config dedupes `astro`, and
-`tom-select` if it uses `Combobox` (the project lists it as a dependency of its
-own), so the project's copies are the ones that run. It also lists this package
+Vitest config (`resolve.alias`). Its Astro config dedupes `astro`,
+`@floating-ui/dom`, which every page's tooltip loads, and `tom-select` if it
+uses `Combobox` (the project lists both as dependencies of its own), so the
+project's copies are the ones that run. It also lists this package
 in `vite.server.fs.allow` beside the project itself, or Vite's dev server
 refuses the package's files to any page rendered on request. A project serving skins
 adds two prerendered routes, `src/pages/skins/[skin]/skin.css.ts` and

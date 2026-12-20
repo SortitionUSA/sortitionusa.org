@@ -7,18 +7,13 @@ import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 
 export const prerender = false;
 
-// No gift passes through this site yet: the donation form (/donate) is a draft for Squarespace, and
-// giving moves to Stripe after that. Until then this page says where gifts are, and no more.
+// Stripe is the only record of gifts (README.md, "The donation form"), so this page links there.
 const refused = refuseUnless(Astro, isGlobalAdmin);
 if (refused) return refused;
 ---
 
 <Admin title="Donations">
   <Heading level={1}>Donations</Heading>
-  <p>
-    Donations aren't recorded on this site yet. Once giving moves to Stripe, pledges and recurring gifts will
-    be listed here.
-  </p>
   <ul>
     <li>
       <Link href="https://dashboard.stripe.com/">Stripe dashboard</Link>

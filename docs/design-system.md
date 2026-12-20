@@ -131,8 +131,9 @@ which the wiki's footer reads too, so what the organization says about itself
 is written once.
 
 An error page is the logo alone above, an empty footer below, and between them
-`ErrorMessage`, which picks the heading and the Lotty Dot for the status. An
-address with no chapter gets the same not-found page as a missing page.
+`ErrorMessage`, which picks the heading and the Lotty Dot for the status, and
+shows the message of the error behind a 500. An address with no chapter gets the
+same not-found page as a missing page.
 
 A generic building block belongs here even while one site uses it, so the
 other reaches for it rather than writing its own. A component that knows about

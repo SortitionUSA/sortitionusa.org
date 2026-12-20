@@ -14,7 +14,7 @@ none of that and shows in plain black.
 
 Lotty Dots have no mouths.
 
-The two on the error pages, which the chapter sites show too, are in `packages/astro`'s `src/dots`.
+The three on the error pages, which the chapter sites show too, are in `packages/astro`'s `src/dots`.
 
 | File               | What it shows                                                                                                                                                                                                                                                                                                                                   | Page                                             |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |

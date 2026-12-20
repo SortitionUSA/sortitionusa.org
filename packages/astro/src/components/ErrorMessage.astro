@@ -3,20 +3,25 @@
 import "../styles/lotty-dot.css";
 import CursingDot from "../dots/cursing.svg";
 import DetectiveDot from "../dots/detective.svg";
+import SentryDot from "../dots/sentry.svg";
 import Heading from "./Heading.astro";
-import { ERROR_TITLES, type ErrorStatus } from "./errorMessage";
+import { ERROR_TITLES, errorDetails, type ErrorStatus } from "./errorMessage";
 
 interface Props {
   status: ErrorStatus;
+  /** What was thrown, whose message is shown under the heading. */
+  error?: unknown;
 }
 
-const { status } = Astro.props;
-const Dot = status === 404 ? DetectiveDot : CursingDot;
+const { status, error } = Astro.props;
+const Dot = { 403: SentryDot, 404: DetectiveDot, 500: CursingDot }[status];
+const details = errorDetails(error);
 ---
 
 <div class="error-message">
   <Dot />
   <Heading level={1}>{ERROR_TITLES[status]}</Heading>
+  {details && <p class="details">{details}</p>}
 </div>
 
 <style>
@@ -34,5 +39,13 @@ const Dot = status === 404 ? DetectiveDot : CursingDot;
 
   .error-message :global(h1) {
     margin: 0;
+  }
+
+  .details {
+    max-width: 100%;
+    margin: 0;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
   }
 </style>

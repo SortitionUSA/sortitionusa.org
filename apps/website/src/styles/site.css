@@ -130,8 +130,6 @@
   }
   .chapter-list-pages ul {
     display: grid;
-    /* Narrow: an entry is a name and a dot, so two fit side by side beside the map. */
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
     /* Every page in one cell, so a short last page leaves the pager where it was. */
     grid-area: 1 / 1;
     align-content: start;

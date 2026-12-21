@@ -14,6 +14,8 @@ project compiles it as part of its own build, the way it compiles its own
 | `src/email/`                 | Sending an email through Resend (`send.ts`), and the layout every email is drawn in (`layout.ts`)                                                                                                                                   |
 | `src/links.ts`               | Our own sites' domains, and whether a link leaves them                                                                                                                                                                              |
 | `src/html.ts`                | Escaping a value for HTML built as a string                                                                                                                                                                                         |
+| `src/dots/`                  | The Lotty Dots every site draws, on its error pages, in the classes the website's [dots README](../../apps/website/src/assets/dots/README.md) describes                                                                             |
+| `src/styles/lotty-dot.css`   | How every Lotty Dot is colored from the skin                                                                                                                                                                                        |
 | `src/styles/base.css`        | What every element looks like on every site                                                                                                                                                                                         |
 | `eslint/primitives.js`       | The raw elements a project writes only through the components, for its ESLint config                                                                                                                                                |
 | `preview/`                   | A branch preview on the previews zone: the branch's alias (`alias.mjs`), deleting what a closed branch left (`cleanup.mjs`), and the Worker entry a preview's build is wrapped in (`wrap-entry.mjs`, `entry/`)                      |
@@ -27,9 +29,10 @@ how previews work, and its tests cover these files.
 
 A project imports from `@sortitionusa/astro/…`, a path alias onto `src/` set in
 both its `tsconfig.json` (`compilerOptions.paths`) and, for its tests, its
-Vitest config (`resolve.alias`). Its Astro config dedupes `astro`, and
-`tom-select` if it uses `Combobox` (the project lists it as a dependency of its
-own), so the project's copies are the ones that run. It also lists this package
+Vitest config (`resolve.alias`). Its Astro config dedupes `astro`,
+`@floating-ui/dom`, which every page's tooltip loads, and `tom-select` if it
+uses `Combobox` (the project lists both as dependencies of its own), so the
+project's copies are the ones that run. It also lists this package
 in `vite.server.fs.allow` beside the project itself, or Vite's dev server
 refuses the package's files to any page rendered on request. A project serving skins
 adds two prerendered routes, `src/pages/skins/[skin]/skin.css.ts` and

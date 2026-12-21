@@ -99,6 +99,66 @@ test("a long list filters as you type", async ({ browser }) => {
   await expect(page.locator("#timezone")).toHaveValue("America/Denver");
 });
 
+test("what's typed in a combobox takes the place of what's chosen", async ({ browser }) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await loginAs(page, "admin@example.com");
+
+  await page.goto("/settings");
+  const timezone = page.locator("#timezone + .ts-wrapper");
+  const chosen = timezone.locator(".ts-control .item");
+  await timezone.locator(".ts-control").click();
+  await expect(timezone.locator(".ts-dropdown .option").first()).toBeVisible();
+  await expect(chosen).toBeVisible();
+  // A space finds nothing, so it isn't typing yet.
+  await page.keyboard.press("Space");
+  await expect(chosen).toBeVisible();
+  await page.keyboard.type("a");
+  await expect(chosen).toBeHidden();
+
+  // Leaving without choosing puts it back.
+  await page.keyboard.press("Tab");
+  await expect(chosen).toBeVisible();
+
+  await context.close();
+});
+
+test("a combobox's empty option can be gone back to, and Backspace leaves what's chosen", async ({
+  browser,
+}) => {
+  const context = await chapterContext(browser, "sf");
+  const page = await context.newPage();
+  await loginAs(page, "global@example.com");
+
+  await page.goto("/settings");
+  const state = page.locator("#stateCode + .ts-wrapper");
+  const ohio = state.locator(".ts-dropdown .option", { hasText: "Ohio" });
+  await chooseInCombobox(page, "stateCode", "Ohio");
+  await expect(page.locator("#stateCode")).toHaveValue("OH");
+  await state.locator(".ts-control").click();
+  await expect(ohio).toBeVisible();
+  await page.keyboard.press("Backspace");
+  // Shift and an arrow key selects what's chosen.
+  await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.press("Backspace");
+  await expect(page.locator("#stateCode")).toHaveValue("OH");
+  await page.keyboard.press("Escape");
+  await expect(ohio).toBeHidden();
+
+  await chooseInCombobox(page, "stateCode", "Not on the map");
+  await expect(page.locator("#stateCode")).toHaveValue("");
+  await expect(state.locator(".ts-control .item")).toHaveText("Not on the map");
+
+  // Enter on a list just opened keeps it, rather than choosing the first state.
+  await state.locator(".ts-control").click();
+  await expect(ohio).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(ohio).toBeHidden();
+  await expect(page.locator("#stateCode")).toHaveValue("");
+
+  await context.close();
+});
+
 test("every label names a control the browser can follow", async ({ browser }) => {
   const context = await chapterContext(browser, "dc");
   const page = await context.newPage();

@@ -113,8 +113,8 @@
       "name": "chapters-staging",
       // A separate zone from production, so the two route patterns cannot
       // overlap and nothing here depends on Cloudflare's longest-match
-      // ordering. Each hostname needs a proxied DNS record of its own
-      // (docs/environments.md, step 5).
+      // ordering. Each hostname needs a proxied DNS record; one wildcard
+      // record covers them all (docs/environments.md, step 5).
       // Chapter hostnames are one label deep (dc.sortitionusa.dev), which is
       // what Cloudflare's Universal SSL covers — nesting staging under the
       // production zone would have put them two deep and needed an advanced
@@ -227,8 +227,8 @@
       // moving it signs everyone out, since sessions are the root domain's.
       // The bare apex (sortition.us) is intentionally excluded — it is
       // the main website (apps/website) and must not be captured by
-      // this Worker. Each chapter subdomain plus accounts.sortition.us
-      // still needs its own proxied DNS record before it resolves.
+      // this Worker. A proxied wildcard DNS record (*.sortition.us) is what
+      // makes accounts.sortition.us and every chapter subdomain resolve.
       "routes": [
         {
           "pattern": "*.sortition.us/*",

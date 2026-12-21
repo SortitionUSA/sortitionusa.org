@@ -25,7 +25,7 @@ function handoff(context: APIContext): { from: HandoffRequest; site: HandoffSite
       invalidLocation: () => "/login?error=invalid_handoff",
       cspSource: tenantCspSource(url, env.ROOT_DOMAIN, env.WEBSITE_ORIGIN),
       // So the confirmation is themed like the chapter the visitor is being
-      // handed back to: it never goes through BaseLayout.
+      // handed back to: it never goes through a layout.
       accent: getBrandColor(locals.tenant.chapter.theme_accent_key).hex,
     },
   };

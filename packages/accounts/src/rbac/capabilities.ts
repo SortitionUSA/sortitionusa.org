@@ -30,8 +30,9 @@ export type Capability =
   | "global.chapters.create"
   | "global.chapters.remove"
   | "global.chapters.reactivate"
-  // Filling the registry from a spreadsheet: it opens chapters and sets what
-  // only the organization sets about them (state, level), in one request.
+  // Filling the registry from a spreadsheet. The import is its own name, and
+  // what it writes asks for the capabilities of each part as well: opening
+  // chapters, their level, place and links, and making their chairs.
   | "global.chapters.import"
   // -- Accounts host: handing out authority -----------------------------------
   // Granting global admin is the most consequential write in the system — it
@@ -87,8 +88,9 @@ export type Capability =
   // -- A chapter's people ---------------------------------------------------
   // Separate readings of the same roster, from least to most disclosing: who
   // is here, what they may do, and the address and the first and last name
-  // they never chose to publish. Every member holds the first, which opens the
-  // members' page; an editor lacks the last two. None of them decides who
+  // they never chose to publish. Every member holds the first two: the first
+  // opens the members' page, the second shows each person's role on it. An
+  // editor lacks the last two. None of them decides who
   // sees a photo, handle or bio kept to administrators: the reader's role does
   // (../accounts/visibility.ts).
   | "chapter.roster.view"
@@ -165,7 +167,6 @@ export type CapabilityRequirement = Capability | readonly [Capability, ...Capabi
 
 /** Deciding who belongs to a chapter, and what they may do once they do. */
 const PEOPLE_ADMINISTRATION = [
-  "chapter.roles.view",
   "chapter.roles.grant",
   "chapter.roles.revoke",
   "chapter.membership.requests.view",
@@ -251,9 +252,9 @@ const ORGANIZATION_SETTINGS = [
 ] as const satisfies readonly Capability[];
 
 /**
- * What belonging to a chapter lets you do: see who else does and the
- * selections made of them, put its meetings in your own calendar, and add to
- * its gallery.
+ * What belonging to a chapter lets you do: see who else does, what each of
+ * them does there and the selections made of them, put its meetings in your
+ * own calendar, and add to its gallery.
  *
  * Its own group because every chapter role holds it, including `member`, so
  * it can't live in a group built for the people who administer something. It
@@ -262,6 +263,7 @@ const ORGANIZATION_SETTINGS = [
  */
 const BELONGING = [
   "chapter.roster.view",
+  "chapter.roles.view",
   "chapter.selections.view",
   "chapter.calendar.subscribe",
   "chapter.gallery.upload",

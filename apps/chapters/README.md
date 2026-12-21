@@ -5,8 +5,8 @@ deployed as a single Cloudflare Worker, serving every chapter from its own
 subdomain — `dc.sortitionusa.org`, `nyc.sortitionusa.org` — plus the accounts
 host, `accounts.sortitionusa.org`, where everyone signs in.
 
-Adding a chapter is a row in the database and a DNS record. There is no
-per-chapter build, branch, or deploy.
+Adding a chapter is a row in the database: a wildcard DNS record covers every
+subdomain. There is no per-chapter build, branch, or deploy.
 
 ## What it does
 

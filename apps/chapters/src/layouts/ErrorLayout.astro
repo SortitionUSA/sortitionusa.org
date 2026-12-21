@@ -1,0 +1,43 @@
+---
+import AccountLayout from "./AccountLayout.astro";
+import ErrorMessage from "@sortitionusa/astro/components/ErrorMessage.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import { ERROR_TITLES, type ErrorStatus } from "@sortitionusa/astro/components/errorMessage";
+
+/**
+ * An error page, in the log-in pages' header and footer: the chapter's on its own site, and
+ * otherwise Sortition USA's. The middleware may be what failed, so `tenant` may be unset.
+ */
+interface Props {
+  status: ErrorStatus;
+  /** What was thrown, for the 500 page. */
+  error?: unknown;
+  /** Where to log in, for the 403 page. */
+  login?: string;
+}
+
+const { status, error, login } = Astro.props;
+const { tenant, origins } = Astro.locals;
+const website = origins.website();
+const chapter = tenant?.kind === "chapter" ? tenant.chapter : null;
+
+Astro.response.status = status;
+---
+
+<AccountLayout title={ERROR_TITLES[status]} chapter={chapter}>
+  <ErrorMessage
+    status={status}
+    error={error}
+    home={chapter ? "/" : `${website}/`}
+    website={website}
+    login={login}
+  >
+    {
+      tenant?.kind === "not_found" && (
+        <p>
+          Looking for a chapter? <Link href={`${website}/chapters`}>See all our chapters</Link>.
+        </p>
+      )
+    }
+  </ErrorMessage>
+</AccountLayout>

@@ -493,7 +493,7 @@
     padding-inline-start: var(--space-4);
   }
 
-  /* A form a visitor sends, as on Contact and Invite: its fields one under another. */
+  /* A form a visitor sends, as on Contact, Invite and Donate: its fields one under another. */
   .site-form {
     --reveal-gap: var(--space-4);
     display: flex;
@@ -510,9 +510,8 @@
     margin-top: calc(-1 * var(--space-3));
   }
 
-  /* A form's parts as numbered steps, each number in a dot of the next theme color, as the
-     donation form has them (src/components/DonateForm.astro). Each step is a fieldset, its
-     legend the step's heading. */
+  /* A form's parts as numbered steps, each number in a dot of the next theme color. Each
+     step is a fieldset, its legend the step's heading. */
   .form-steps {
     display: grid;
     gap: var(--space-5);
@@ -604,49 +603,6 @@
   /* What starts below the dot instead of beside it. */
   .lotty-clear {
     clear: both;
-  }
-
-  /* A Lotty Dot (src/assets/dots): a dot in a group's color (--lotty-color),
-     drawn in the heading's ink, its props filled white. */
-  .lotty-dot {
-    flex: none;
-    width: 8rem;
-    height: auto;
-  }
-  /* A scene of several dots, drawn wider. */
-  .lotty-dot.wide {
-    width: min(11rem, 35vw);
-  }
-  .lotty-dot .body {
-    fill: var(--lotty-color);
-  }
-  .lotty-dot .ink {
-    fill: var(--color-heading);
-  }
-  .lotty-dot .line,
-  .lotty-dot .prop,
-  .lotty-dot .furniture {
-    stroke: var(--color-heading);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .lotty-dot .line {
-    fill: none;
-  }
-  .lotty-dot .prop {
-    fill: var(--color-surface);
-    stroke-width: 2.4;
-  }
-  /* A table or chair the dots sit at, gray so the white props on it stand out. */
-  .lotty-dot .furniture {
-    fill: var(--color-border-strong);
-    stroke-width: 2.4;
-  }
-  /* A white mark drawn over ink, like the lines of text on a book's cover. */
-  .lotty-dot .mark {
-    fill: none;
-    stroke: var(--color-surface);
-    stroke-linecap: round;
   }
 
   @media (max-width: 40rem) {

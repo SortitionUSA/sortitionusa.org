@@ -125,18 +125,21 @@ describe("can", () => {
     expect(can(globalAdmin, "chapter.names.view", { chapterId: "c1" })).toBe(true);
   });
 
-  it("shows a chapter's members to its members, and to no one else", () => {
-    const here = { chapterId: "c1" };
-    const member = [role({ chapter_id: "c1", role: "member" })];
-    expect(can(member, "chapter.roster.view", here)).toBe(true);
-    for (const roles of [
-      [],
-      [role({ chapter_id: "c2", role: "admin" })],
-      [role({ chapter_id: null, role: "member" })],
-    ]) {
-      expect(can(roles, "chapter.roster.view", here)).toBe(false);
-    }
-  });
+  it.each(["chapter.roster.view", "chapter.roles.view"] as const)(
+    "gives %s to a chapter's members, and to no one else",
+    (capability) => {
+      const here = { chapterId: "c1" };
+      const member = [role({ chapter_id: "c1", role: "member" })];
+      expect(can(member, capability, here)).toBe(true);
+      for (const roles of [
+        [],
+        [role({ chapter_id: "c2", role: "admin" })],
+        [role({ chapter_id: null, role: "member" })],
+      ]) {
+        expect(can(roles, capability, here)).toBe(false);
+      }
+    },
+  );
 
   it("reads as an admin only who administers these people, an editor as a member, and a stranger as a visitor", () => {
     const grants = (grant: Parameters<typeof role>[0]) => [
@@ -158,7 +161,7 @@ describe("can", () => {
     const roles = [role({ chapter_id: "c1", role: "member" })];
     expect(can(roles, "chapter.content.edit", { chapterId: "c1" })).toBe(false);
     expect(can(roles, "chapter.events.create", { chapterId: "c1" })).toBe(false);
-    expect(can(roles, "chapter.roles.view", { chapterId: "c1" })).toBe(false);
+    expect(can(roles, "chapter.roles.grant", { chapterId: "c1" })).toBe(false);
   });
 
   it("gives a global admin every capability on every chapter", () => {

@@ -21,7 +21,7 @@ import {
   MAX_NAME_PART_LENGTH,
 } from "@sortitionusa/accounts/accounts/profile";
 import type { Visibility } from "@sortitionusa/accounts/accounts/visibility";
-import { leadershipOf, missingForLeadership } from "@sortitionusa/accounts/db/leadership";
+import { leadershipOf, missingForLeadership, offeredLeadership } from "@sortitionusa/accounts/db/leadership";
 import { isChapterAdminRole, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { refuseUnless } from "../lib/signedIn";
 import { personOf } from "../lib/peopleMedia";
@@ -68,6 +68,7 @@ const choices = [
   { of: "bio", name: "bioVisibility", value: user.bio_visibility },
 ];
 
+const offered = offeredLeadership(choices.map((choice) => choice.value));
 const missing = missingForLeadership(user).map((part) => (part === "photo" ? "image" : part));
 // Offered to whoever is told of chapter changes: a chapter's admin or a global admin.
 const isAdmin = Astro.locals.roles.some((role) => isChapterAdminRole(role.role));
@@ -191,13 +192,19 @@ const notices = [
             <>
               <label>
                 <input
+                  id="showOnLeadership"
                   type="checkbox"
                   name="showOnLeadership"
                   value="true"
                   checked={user.show_on_leadership === 1}
+                  disabled={!offered}
+                  aria-describedby="leadershipNeedsPublic"
                 />
                 Show all three on the public <Link href="/about#leadership">leadership page</Link>
               </label>
+              <p id="leadershipNeedsPublic" class="hint" hidden={offered}>
+                Show your image, handle and bio publicly to choose this.
+              </p>
               {missing.length > 0 && <p class="hint">Still needed to appear there: {missing.join(", ")}.</p>}
             </>
           )
@@ -229,9 +236,27 @@ const notices = [
 </Base>
 
 <script>
+  import { offeredLeadership } from "@sortitionusa/accounts/db/leadership";
   import { shrinkPhotoOnChoose } from "@sortitionusa/astro/components/photoResize.client";
 
   shrinkPhotoOnChoose("photo");
+
+  // The leadership checkbox follows the three dropdowns as they change, not only as last saved.
+  // Named by shape: this file is checked against the Worker's types too, whose Element clashes
+  // with the DOM's (packages/astro's combobox.client.ts).
+  const leadership = document.getElementById("showOnLeadership") as { disabled: boolean } | null;
+  const needsPublic = document.getElementById("leadershipNeedsPublic");
+  if (leadership && needsPublic) {
+    const shownTo = [...document.querySelectorAll(".choices select")] as unknown as (EventTarget & {
+      value: string;
+    })[];
+    const follow = () => {
+      const offered = offeredLeadership(shownTo.map((select) => select.value));
+      leadership.disabled = !offered;
+      needsPublic.hidden = offered;
+    };
+    for (const select of shownTo) select.addEventListener("change", follow);
+  }
 </script>
 
 <style>

@@ -1,0 +1,23 @@
+/* The tooltip that tooltip.client.ts shows for an element's `data-tooltip`. It is
+   built by the script, outside any component, so its rules can't be scoped. */
+
+@layer base {
+  .tooltip {
+    /* A popover is centred in the window by default; the script places it instead. */
+    position: fixed;
+    inset: auto;
+    width: max-content;
+    /* The script keeps it its inline padding's width from each of the window's edges. */
+    max-width: min(var(--width-tooltip), calc(100vw - 2 * var(--space-2)));
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    overflow: visible;
+    border: 1px solid var(--color-chrome-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-chrome);
+    box-shadow: var(--shadow-overlay);
+    color: var(--color-chrome-text);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-body);
+  }
+}

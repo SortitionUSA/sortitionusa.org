@@ -1,0 +1,10 @@
+---
+import ErrorLayout from "../layouts/ErrorLayout.astro";
+
+// Astro passes what was thrown; someone opening /500 itself has none.
+interface Props {
+  error?: unknown;
+}
+---
+
+<ErrorLayout status={500} error={Astro.props.error} />

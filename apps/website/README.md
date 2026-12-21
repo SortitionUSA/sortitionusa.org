@@ -100,9 +100,9 @@ from a fork's run.
 `deploy-staging.yml` (on a push to `main`) and `deploy-production.yml` (on a
 push to `env/production`) deploy every project per environment: they validate
 each, migrate the shared database, and then deploy chapters and this site side
-by side. `_website-deploy.yml` builds against the environment's database, which
-the donate form's chapters come from, and runs `wrangler deploy`. The
-"Bootstrap environment" workflow makes the first deploy the same way.
+by side. `_website-deploy.yml` builds for the environment and runs
+`wrangler deploy`. The "Bootstrap environment" workflow makes the first deploy
+the same way.
 
 | Environment | Worker            | Served at                  |
 | ----------- | ----------------- | -------------------------- |
@@ -400,20 +400,124 @@ nothing of an invite. Turnstile checks a person sent it, with the contact
 form's keys (above); the envelope dot and its thanks are the contact form's
 too (`src/components/ThanksIntro.astro`).
 
+## The donation form
+
+`/donate` asks what a gift is for (where it's needed most, or a chapter),
+how it's listed (by name, anonymously, or in someone else's name), the amount
+(one of four, or another from $5 to $50,000, `MIN_AMOUNT` and `MAX_AMOUNT` in
+`src/lib/donation.ts`) and how often. Turnstile checks a person sent it, with
+the contact form's keys (above). The site then sends the donor to a Stripe
+Checkout page for that amount: a one-time payment, or a subscription billed
+monthly. Stripe sends them back to `/donate?thanks`.
+
+Stripe is the only record of a gift: who paid, each payment, refunds and
+cancellations, and, as metadata on the payment or subscription, what the donor chose. An empty one is left out:
+
+| Metadata       | Holds                                                             |
+| -------------- | ----------------------------------------------------------------- |
+| `source`       | `sortitionusa-website`, as the account takes Substack's too       |
+| `fund`         | `general`, where it's needed most, or `chapter`                   |
+| `chapter`      | The chapter's slug                                                |
+| `listing`      | `named`, `anonymous` or `tribute`                                 |
+| `display_name` | The name to list; without one, a `named` gift goes by the payer's |
+| `tribute_type` | `In honor of`, `In memory of` or `On behalf of`                   |
+| `tribute_name` | Whose name a `tribute` is in                                      |
+
+A monthly gift's are on its subscription, not on each month's payment. The
+texts are what the donor typed: whatever shows them renders text, never
+markup. Payments taken before a key was added don't have it, so add one here
+before anything needs it.
+
+The chapters it lists are the database's on request, as the chapters page
+reads them. A link can choose the gift, as that page's Sponsor buttons and
+sponsorship levels do (`pledgeFromLink` in `src/lib/donation.ts`):
+`?chapter=<name>` a chapter, `?fund=general` or `chapter`, `?amount=<dollars>`
+one of the four or another within the limits, and `?frequency=monthly` or
+`once`. A chapter is never chosen unless the link or the donor chooses it.
+
+Locally there's no Stripe key, so the form refuses to go on to pay. To try
+it, put a sandbox's restricted key (`rk_test_…`, below) in `.dev.vars` as
+`STRIPE_SECRET_KEY`.
+
+Staging and previews each use a Stripe sandbox of their own, and production the
+live account.
+
+`STRIPE_SECRET_KEY` is a restricted key (`rk_…`), one per environment, never the
+account's own secret key (`sk_…`), which could do anything to the account,
+Substack's payments included. In Stripe's dashboard (Developers → API keys),
+give it Checkout Sessions: Write, to start a payment, and leave the rest at
+None. That is worked out from the one call the site makes and not yet tried
+against Stripe: if a permission is missing, the form says the gift didn't go
+through, and Stripe's answer is in the Worker's logs.
+
+Staging and production each need, once:
+
+1. A restricted key, as a secret:
+
+   ```sh
+   npx wrangler versions secret put STRIPE_SECRET_KEY --env staging
+   npx wrangler versions deploy --env staging
+   ```
+
+   `versions secret put` saves the secret in a new version of the Worker, and
+   nothing uses it until `versions deploy` puts that version live. Until then a
+   plain `wrangler secret put` refuses. These are staging's, with its sandbox's
+   key; production's are the same with `--env production` and the live
+   account's. Without the key the form refuses to go on to pay.
+
+2. In Stripe's settings, its customer emails: a receipt for each payment,
+   and a link in them to the customer portal, where a monthly donor changes
+   their card or stops giving.
+
+To check staging once it's deployed, give once and monthly at `/donate`, with
+Stripe's test card `4242 4242 4242 4242`, any future expiry and any CVC. In the
+sandbox, the payment and the subscription should each hold the metadata above.
+
+Previews share one Worker's secrets, so they need their sandbox's key once:
+
+```sh
+npx wrangler versions secret put STRIPE_SECRET_KEY --env preview
+```
+
+There's no `versions deploy` here: a preview is never deployed
+([chapters' docs](../chapters/docs/environments.md#branch-previews), step 6), and
+a preview already uploaded has the key from its next upload.
+
 ## The assemblies map
 
 `/assemblies` mounts Democracy Without Politicians' world map of assemblies,
-served from `public/assemblies/map/`. The renderer is DWP's, from their
-private `smash1gordon/sortition-map-code` repository, and DWP permits
-Sortition USA to use, modify and publish it, including later updates, under
-GPL-3.0 here. That covers the renderer only: not their repository's history,
-their data, or the feed's photos, which aren't cleared for reuse and stay off
-(`showPhotos` in `dwp-map-config.mjs`, the one file there that is this site's
-own). The page sets the map's colors and fonts from the skin through its
-`--dwp-map-*` variables. The data is DWP's live feed, so it updates without a
-deploy here.
+served from `public/vendor/dwp-map/`. The renderer is DWP's, from their private
+`smash1gordon/sortition-map-code` repository, and DWP permits Sortition USA to
+use, modify and publish it, including later updates, under GPL-3.0 here. That
+covers the renderer only: not their repository's history or other files, their
+data, or the feed's photos, which aren't cleared for reuse and stay off. This
+site's own settings are `MAP_OPTIONS` in `src/lib/assembliesMap.ts`, and the
+page sets the map's colors and fonts from the skin through its `--dwp-map-*`
+variables. Links to one assembly are `/assemblies#dwp=1&event=<id>`
+(`assemblyHref`, in the same file); DWP keeps published event IDs stable.
 
-To take a later renderer, bump `COMMIT` in `scripts/fetch-dwp-map.mjs`, run it
-(it reads through the gh CLI, or from a checkout given as its argument), and
-commit what changed. Links to one assembly are `/assemblies#dwp=1&event=<id>`
-(`src/lib/assembliesMap.ts`); DWP keeps published event IDs stable.
+### Updating the renderer
+
+`public/vendor/dwp-map/` is a git subtree of that repository's `release` branch,
+which holds only the files DWP lets us publish. Never vendor another of its
+branches: this repository is public, and theirs isn't. To take the latest
+release, on a branch with nothing uncommitted, run from the repository's root
+(it needs access to DWP's repository):
+
+```sh
+git subtree pull --squash --prefix=apps/website/public/vendor/dwp-map git@github.com:smash1gordon/sortition-map-code.git release
+```
+
+Then look at `/assemblies` before merging. Merge the pull request with a merge
+commit: squashing or rebasing it loses the record of which release is vendored,
+and the next pull fails or conflicts.
+
+Don't edit the vendored files. Fix the renderer in DWP's repository, whose
+`RELEASING.md` says how a change reaches `release`, and pull it from there.
+
+### When the map doesn't load
+
+The data is DWP's live feed, read from their server by the visitor's browser, so
+it updates without a deploy here and can fail without one. If the browser's
+console names CORS, a file in DWP's `dwp-feed/` directory has lost its
+`Access-Control-Allow-Origin: *` header, which only DWP can restore.

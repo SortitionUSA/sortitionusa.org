@@ -1723,8 +1723,6 @@ function syncSurprisePane(){
   surpriseCasePanel.setAttribute('aria-labelledby','case-heading');
  }
 }
-const foldedActivityGroups=new Set();
-let activityFoldContext='';
 // These cases actually reviewed a ballot question. Same organizer does not imply CIR.
 const ballotReviewIds=new Set(['e544767afac4','b8a7b3a752e1','134d038bcab9','5709fac5b9c0',
  'sfb-86','sfb-956','sfb-957','sfb-958','sfb-959','sfb-960','sfb-961','sfb-962','sfb-963',
@@ -1773,24 +1771,13 @@ rows.sort((a,b)=>((groupOrder[activityGroup(a)]||0)-(groupOrder[activityGroup(b)
   list.append(intro);
  }
  const only=relatedOnlyActive();
- const foldContext=JSON.stringify([active,eventTime.value,level.value,topic.value,q,powerEnabled,powerFilter,resultFilter,showRelated,relatedOnly,[...comparisonKinds],comparisonOnly,programmeFocus?.key]);
- if(foldContext!==activityFoldContext){activityFoldContext=foldContext;foldedActivityGroups.clear();}
  const page=sidebarTimelinePage(rows,limit);
  // Keep the chosen card accessible if the new view fills the first page with newer results.
  const retained=active==='view:extent'&&!selectedEvent&&sidebarFocus
   &&!page.cards.some(a=>a.id===sidebarFocus.id)?rows.find(a=>a.id===sidebarFocus.id):null;
  if(retained)page.cards.unshift(retained);
 
- let syncFoldedPaging=()=>{};
  const firstRelated=relatedCount?rows.findIndex(relatedRecord):-1;
- const groupForRow=a=>outsideWhen.length?'':activityGroup(a);
- const sectionCounts=new Map();
- if(!selectedEvent){
-  for(const row of rows){
-   const group=groupForRow(row);
-   if(group)sectionCounts.set(group,(sectionCounts.get(group)||0)+1);
-  }
- }
  if(only){
   const explainer=document.createElement('p');explainer.className='map-series-intro';
   explainer.textContent=released("value63");
@@ -1809,32 +1796,8 @@ rows.sort((a,b)=>((groupOrder[activityGroup(a)]||0)-(groupOrder[activityGroup(b)
   });
   toggle.id='related-only-switch';nav.append(toggle);list.append(nav);
  }
-heading.textContent=outsideWhen.length?'Search results':only?'World Wide Views on Climate and Energy':comparisonOnlyActive()&&!selectedEvent&&!active?'Other deliberations':selectionTitle();if(!only)linkSidebarGeographicHeading();renderAreaNav();if(!rows.length){const p=document.createElement('p');p.className='empty';p.textContent=comparisonOnlyActive()?'No other deliberations match this view. Try widening the filters.':only?'No related deliberations match this view.':powerEnabled?'No checked cases match this combination yet. Try clearing one filter.':eventTime.value==='proposed'?'No proposed initiatives match this selection. Try Reset or a broader search.':'No events match these filters. Try changing a filter or widening your search.';list.append(p)}let prevGroup='';for(const a of page.cards){
- const group=groupForRow(a);
- if(group&&group!==prevGroup&&!selectedEvent){
-  const section=document.createElement('h3');section.className='activity-group';
-  const n=sectionCounts.get(group),label=n?group+' ('+n+')':group;
-  {
-   const control=document.createElement('button'),arrow=document.createElement('span');
-   control.type='button';control.className='activity-group-toggle';
-   arrow.className='activity-group-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='▾';
-   control.append(arrow,label);control.setAttribute('aria-expanded',String(!foldedActivityGroups.has(group)));
-   control.onclick=()=>{
-    const fold=!foldedActivityGroups.has(group);
-    if(fold)foldedActivityGroups.add(group);else foldedActivityGroups.delete(group);
-    const members=[...list.querySelectorAll(':scope > .case[data-activity-group]')].filter(node=>node.dataset.activityGroup===group);
-    if(fold&&members.some(node=>node.querySelector('.case-toggle[aria-expanded=true]')))dismissCompactReading();
-    for(const node of members)node.hidden=fold;
-    control.setAttribute('aria-expanded',String(!fold));syncFoldedPaging();syncResetHint();
-   };
-   section.append(control);
-  }
-  list.append(section);prevGroup=group;
- }
+heading.textContent=outsideWhen.length?'Search results':only?'World Wide Views on Climate and Energy':comparisonOnlyActive()&&!selectedEvent&&!active?'Other deliberations':selectionTitle();if(!only)linkSidebarGeographicHeading();renderAreaNav();if(!rows.length){const p=document.createElement('p');p.className='empty';p.textContent=comparisonOnlyActive()?'No other deliberations match this view. Try widening the filters.':only?'No related deliberations match this view.':powerEnabled?'No checked cases match this combination yet. Try clearing one filter.':eventTime.value==='proposed'?'No proposed initiatives match this selection. Try Reset or a broader search.':'No events match these filters. Try changing a filter or widening your search.';list.append(p)}for(const a of page.cards){
  const card=document.createElement('section');card.className='case';
- if(group&&!selectedEvent){
-  card.dataset.activityGroup=group;card.hidden=foldedActivityGroups.has(group);
- }
  if(comparisonRecord(a))card.dataset.comparison=a.comparison_selection;const explicitlySelected=selectedEvent===a.id&&sidebarFocus?.id===a.id;const site=explicitlySelected?findLocalSite(a,sidebarFocus.key):!selectedEvent?(grandDebatSiteForCity(a,active)||(!programmeFocus?searchLocalSite(a,q.trim()):null)):null;if(site){appendLocalSiteCard(card,a,site,explicitlySelected);consolidateCardSources(card);list.append(card);continue;}const kind=document.createElement('div');kind.className='kind';const related=a.level==='location'?data.find(b=>b.country_code===a.country_code&&norm(b.name)===norm(a.name)&&['national','regional','local'].includes(b.level)&&b.evidence.includes('checked')):null;const levelLabel=released("levelLabel");const countrySelected=active==='country:'+a.country_code;
 const place=a.place||'',remit=recordRegionBoundary(a);
 const countryCode=countryCodesFor(a).length===1?a.country_code:null;
@@ -1948,16 +1911,7 @@ if(isEuWidePanel(a)){const scope=document.createElement('p');scope.className='lo
  const note=document.createElement('p');note.textContent='Showing '+(page.offset+1)+'–'+page.end+' of '+rows.length;
  const next=document.createElement('button');next.type='button';next.textContent='Show next '+Math.min(75,rows.length-page.end);next.addEventListener('click',()=>{const panel=list.closest('.case-panel'),top=panel?.scrollTop;limit+=75;render();if(panel)panel.scrollTop=top});
  const all=document.createElement('button');all.type='button';all.textContent='Show all';all.addEventListener('click',()=>{const panel=list.closest('.case-panel'),top=panel?.scrollTop;limit=rows.length-page.offset;render();if(panel)panel.scrollTop=top});
- const browsable=row=>!foldedActivityGroups.has(groupForRow(row));
- const nextRows=rows.slice(page.end,page.end+75);
- const remaining=rows.slice(page.end);
- syncFoldedPaging=()=>{
-  next.hidden=!nextRows.some(browsable);
-  all.hidden=!remaining.some(browsable);
-  paging.hidden=next.hidden&&all.hidden;
-  note.textContent=(foldedActivityGroups.size?'Loaded ':'Showing ')+(page.offset+1)+'–'+page.end+' of '+rows.length;
- };
- paging.append(note,next,all);list.append(paging);syncFoldedPaging();
+ paging.append(note,next,all);list.append(paging);
 }}const standingBodies=released("standingBodies");
 const standingFront=released("standingFront");
 // Standing includes recent operation or a newly reaffirmed institutional mandate, not necessarily a sitting cycle.
@@ -2898,6 +2852,7 @@ if(window.ol&&fullMapGeometry){try{
  }
  // Two cards can be lit, in the list and on the map: the last one clicked (sidebarFocus or
  // selectedEvent) and the one under the pointer (hoverRecord). Scroll position lights none.
+ // Off the list, one stays lit: the clicked card or, without one, the last under the pointer.
  let hoverRecord=null;
  const clickedId=()=>sidebarFocus?.id||selectedEvent;
  function hoverFocusStyle(f,res,row){
@@ -3908,9 +3863,24 @@ if(window.ol&&fullMapGeometry){try{
   };
   realMap.on('moveend',updateCountPills);updateCountPills();
  }
- let settleCompactReading=()=>{},dismissCompactReading=()=>{};
+ let settleCompactReading=()=>{},dismissCompactReading=()=>{},keepCompactReading=()=>{};
  {
   let readingKey=null;
+  // The card the arrow opened, and where the map went for the last title clicked. The title of
+  // a card opened by its arrow shows the event on the map first, and only then closes the card.
+  let arrowOpenedKey=null,lastLocated=null;
+  const cameraDestination=()=>{
+   const now=view.getState(),moving=view.getAnimating();
+   return {center:(moving&&now.nextCenter?.every(Number.isFinite)?now.nextCenter:now.center).slice(),
+    resolution:moving&&Number.isFinite(now.nextResolution)?now.nextResolution:now.resolution};
+  };
+  const stillLocated=key=>{
+   if(lastLocated?.key!==key)return false;
+   const {center,resolution}=cameraDestination();
+   return resolution<=lastLocated.resolution*1.005&&
+    Math.hypot(center[0]-lastLocated.center[0],center[1]-lastLocated.center[1])<=Math.max(resolution,lastLocated.resolution)*3;
+  };
+  const titleLocates=key=>arrowOpenedKey===key&&!stillLocated(key);
   // An explicit close must survive a rerender even when the list has only one case.
   let closedKey=null;
   const cardsNow=()=>[...list.querySelectorAll(':scope > section.case')].filter(card=>card.querySelector(':scope > h3 .sidebar-event-select'));
@@ -3921,13 +3891,18 @@ if(window.ol&&fullMapGeometry){try{
   const setReading=(card,open)=>{
    const key=keyFor(titleFor(card));
    if(open){readingKey=key;closedKey=null;}
-   else{if(readingKey===key)readingKey=null;closedKey=key;}
+   else{if(readingKey===key)readingKey=null;if(arrowOpenedKey===key)arrowOpenedKey=null;closedKey=key;}
    setters.get(card)?.(open);
   };
-  clearCompactReading=()=>{readingKey=null;closedKey=null;};
+  clearCompactReading=()=>{readingKey=null;closedKey=null;arrowOpenedKey=null;lastLocated=null;};
   dismissCompactReading=()=>{
    const card=openCard();
    if(card)setReading(card,false);
+  };
+  // Keeps the open card open through a rerender, even one opened only because it was selected.
+  keepCompactReading=()=>{
+   const card=openCard();
+   if(card)setReading(card,true);
   };
   const updateWithoutShift=(anchor,apply)=>{
    const pane=list.closest('.case-panel'),before=anchor?.getBoundingClientRect().top;
@@ -3962,7 +3937,7 @@ if(window.ol&&fullMapGeometry){try{
      card.classList.toggle('case-collapsed',!open);
      toggle.setAttribute('aria-expanded',String(open));
      title.setAttribute('aria-expanded',String(open));
-     title.title=open?'Close this case':'Open this case and show it on the map';
+     title.title=open?titleLocates(keyFor(title))?'Show this case on the map':'Close this case':'Open this case and show it on the map';
      toggle.setAttribute('aria-label',(open?'Hide details: ':'Show details: ')+title.textContent);
     };
     setters.set(card,set);
@@ -3981,7 +3956,7 @@ if(window.ol&&fullMapGeometry){try{
      sidebarFollowEnabled=false;clearScrollTravel();sidebarIntentUntil=-Infinity;
      const open=card.classList.contains('case-collapsed'),prior=openCard(),from=card.getBoundingClientRect().height;
      if(open){
-      updateWithoutShift(title,()=>{if(prior&&prior!==card)setReading(prior,false);setReading(card,true);});
+      updateWithoutShift(title,()=>{if(prior&&prior!==card)setReading(prior,false);arrowOpenedKey=centerOnOpen?keyFor(title):null;setReading(card,true);});
       disclosureScrollUntil=performance.now()+650;
       if(centerOnOpen)centerClickedSidebarTitle(title);
      }else{
@@ -4005,11 +3980,14 @@ if(window.ol&&fullMapGeometry){try{
     const locate=title.onclick;
     title.onclick=e=>{
      viewportCardAnchor=null;
-     if(!toggleReading(false))return;
+     if(!card.classList.contains('case-collapsed')&&titleLocates(keyFor(title))){
+      clearSidebarFilterFollow();arrowOpenedKey=null;setReading(card,true);
+     }else if(!toggleReading(false))return;
      const anchor=active==='view:extent'?{title,top:title.getBoundingClientRect().top-list.closest('.case-panel').getBoundingClientRect().top}:null;
      viewportCardAnchor=anchor;
      disclosureScrollUntil=performance.now()+650;
      locate?.call(title,e);
+     lastLocated={key:keyFor(title),...cameraDestination()};
      if(anchor)setTimeout(()=>{
       if(viewportCardAnchor!==anchor)return;
       viewportCardAnchor=null;finishSidebarLocation(anchor);
@@ -4281,13 +4259,14 @@ if(window.ol&&fullMapGeometry){try{
   if(!clickedId()){if(row)pulseReal(row.id,{scrollCue:true});else cancelPointPulse();}
   redrawScrollFocus();
  }
+ function leaveCards(){if(clickedId())setHoverCard(null,null);}
  // Lights the card at a point in the list. The gap between two cards keeps the last one lit.
  function hoverAt(target){
   if(target===list)return;
   const card=target?.closest?.('.case');
   const button=card&&list.contains(card)&&card.querySelector(':scope > h3 .sidebar-event-select');
   const row=button&&data.find(a=>a.id===button.dataset.eventId);
-  setHoverCard(row?card:null,row);
+  if(row)setHoverCard(card,row);else leaveCards();
  }
  panel.addEventListener('pointermove',e=>{
   if(e.pointerType!=='mouse'||e.buttons)return;
@@ -4299,7 +4278,7 @@ if(window.ol&&fullMapGeometry){try{
   hoverAt(e.target);
   if(hoverRecord!==before)clearScrollTravel();
  },{passive:true});
- panel.addEventListener('pointerleave',()=>{pointerAt=null;setHoverCard(null,null);},{passive:true});
+ panel.addEventListener('pointerleave',()=>{pointerAt=null;leaveCards();},{passive:true});
  // While the reader scrolls, the highlight stays with the pointer. Without one (touch) nothing
  // is lit until a card is tapped.
  function followSidebar(){
@@ -4309,6 +4288,22 @@ if(window.ol&&fullMapGeometry){try{
   // A clicked card keeps the map where it is.
   if(!clickedId())maybeReframeForSidebar(hoverRecord);
  }
+ // A closed card, and an open one's heading, work as its title does. The arrow and any other
+ // control keep their own click, and the date and status line has none.
+ function isCardHeading(card,e){
+  const title=card?.querySelector(':scope > h3 .sidebar-event-select');
+  if(!title||e.target.closest('a,button,summary,input,select,textarea,label,[contenteditable],[role="button"],[role="link"],.compact-status-line,.event-dates,.featured-case'))return false;
+  return card.classList.contains('case-collapsed')||e.clientY<=title.closest('h3').getBoundingClientRect().bottom;
+ }
+ list.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+  const card=e.target.closest('.case');
+  if(!isCardHeading(card,e))return;
+  const selection=window.getSelection();
+  if(selection&&!selection.isCollapsed&&selection.containsNode(card,true))return;
+  const title=card.querySelector(':scope > h3 .sidebar-event-select');
+  title.onclick.call(title,e);
+ });
  function inSidebarScrollbar(x,y){
   const b=panel.getBoundingClientRect(),strip=Math.max(14,panel.offsetWidth-panel.clientWidth);
   return panel.scrollHeight>panel.clientHeight+2&&x>=b.right-strip&&x<=b.right+1&&y>=b.top+panel.clientTop&&y<=b.bottom;
@@ -4377,11 +4372,11 @@ if(window.ol&&fullMapGeometry){try{
  }
  function currentSidebarCard(){
   return panel.querySelector('.case-toggle[aria-expanded=true]')?.closest('.case')||
-    panel.querySelector('.case.sidebar-selected');
+    panel.querySelector('.case.sidebar-selected')||panel.querySelector('.case.scroll-map-focus');
  }
- function dismissSidebarCard(){
+ function dismissSidebarCard({keepOpen=false}={}){
   // Drop reading/selection state, not the active place, filters or camera.
-  dismissCompactReading();
+  if(keepOpen)keepCompactReading();else dismissCompactReading();
   const showList=!!selectedEvent;
   selectedEvent=null;sidebarFocus=null;
   clearTimeout(readingScrollTimer);readingScrollTimer=0;
@@ -4392,13 +4387,17 @@ if(window.ol&&fullMapGeometry){try{
   if(showList)render();
   refreshBasemap();syncResetHint();
  }
+ // Page or list background: not a card, the map, or anything with a click of its own.
+ const isBlankSpace=el=>!!el?.closest&&!el.closest('.case,#map-stage,#detail-panel,.page-scroll-gutter,button,a,input,select,textarea,summary,label,[role="button"],[role="link"],[role="slider"],[contenteditable="true"]');
  scopedListen(document,'click',e=>{
   if(e.defaultPrevented||e.button!==0||e.target.closest?.('dialog, [role="dialog"], .map-trail, .map-surprise-control'))return;
   if(e.detail&&inSidebarScrollbar(e.clientX,e.clientY))return;
   const current=currentSidebarCard();
   if(!current||e.composedPath().includes(current))return;
   const another=e.target.closest?.('.case');
-  if(another&&panel.contains(another)&&e.target.closest?.('.case-toggle,.sidebar-event-select'))return;
+  if(another&&panel.contains(another)&&(e.target.closest('.case-toggle,.sidebar-event-select')||isCardHeading(another,e)))return;
+  // A blank space clears the highlight and leaves the open card open.
+  if(isBlankSpace(e.target)){dismissSidebarCard({keepOpen:true});return;}
   // Let toolbar/sidebar controls complete their own action before any rerender.
   if(panel.contains(e.target)&&e.target.closest?.('button,a,summary,input,select,label')){
    setTimeout(()=>{if(currentSidebarCard()===current)dismissSidebarCard();},0);
@@ -4430,7 +4429,7 @@ if(window.ol&&fullMapGeometry){try{
  const reset=pick('reset').onclick;pick('reset').onclick=()=>{
   clearTimeout(searchFocusTimer);cancelAnimationFrame(scrollFrame);scrollFrame=0;
   cancelAnimationFrame(resetScrollFrame);resetScrollFrame=0;hoverRecord=null;sidebarFollowEnabled=false;clearScrollTravel();
-  scrollbarPointer=false;thumbPressed=false;disclosureScrollUntil=0;lastOtherScroll=-Infinity;clearCompactReading();foldedActivityGroups.clear();
+  scrollbarPointer=false;thumbPressed=false;disclosureScrollUntil=0;lastOtherScroll=-Infinity;clearCompactReading();
   clearMapChooser();reset();const note=pick('sidebar-location-note');if(note)note.textContent='';refreshBasemap();world();
   // Both desktop and mobile use this independently scrolling results panel.
   // Reset its heading into view without jumping the surrounding document.

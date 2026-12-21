@@ -39,6 +39,7 @@ const step = (id: (typeof GUIDE_STEPS)[number]["id"]) => {
   const index = GUIDE_STEPS.findIndex((step) => step.id === id);
   return { ...GUIDE_STEPS[index]!, index, done: done.has(id) };
 };
+const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
 ---
 
 <Base title="Chapter start guide | Sortition USA" bands>
@@ -58,11 +59,10 @@ const step = (id: (typeof GUIDE_STEPS)[number]["id"]) => {
     {result?.error && <FormError>{result.error.message}</FormError>}
   </Band>
 
+  {/* Each stage a band of its own, its steps one checklist with the others (data-checklist). */}
   <Band>
     <div data-checklist=".guide-progress">
-      <FormError class="checklist-error" hidden
-        >That didn’t save. Check your connection and try again.</FormError
-      >
+      <FormError class="checklist-error" hidden>{SAVE_FAILED}</FormError>
       <Heading level={2}>Start</Heading>
       <ol class="guide-steps">
         <ChecklistStep {...step("guide:launch")}>
@@ -74,8 +74,21 @@ const step = (id: (typeof GUIDE_STEPS)[number]["id"]) => {
             <Button href={MEETING}>Book a meeting</Button>
           </p>
         </ChecklistStep>
-      </ol>
 
+        <ChecklistStep {...step("guide:page")}>
+          <p>
+            Once we’ve met, your chapter has a page of its own on our site, with you as its chair. Sign in to
+            it and fill in its settings: a description of your chapter, where it meets, a logo, and how people
+            join. It’s where people near you will find you, from the map on our chapters page.
+          </p>
+        </ChecklistStep>
+      </ol>
+    </div>
+  </Band>
+
+  <Band>
+    <div data-checklist=".guide-progress">
+      <FormError class="checklist-error" hidden>{SAVE_FAILED}</FormError>
       <Heading level={2}>Establish</Heading>
       <ol class="guide-steps">
         <ChecklistStep {...step("guide:platform")}>
@@ -110,7 +123,12 @@ const step = (id: (typeof GUIDE_STEPS)[number]["id"]) => {
           </details>
         </ChecklistStep>
       </ol>
+    </div>
+  </Band>
 
+  <Band>
+    <div data-checklist=".guide-progress">
+      <FormError class="checklist-error" hidden>{SAVE_FAILED}</FormError>
       <Heading level={2}>Lead</Heading>
       <ol class="guide-steps">
         <ChecklistStep {...step("guide:event")}>
@@ -210,7 +228,7 @@ const step = (id: (typeof GUIDE_STEPS)[number]["id"]) => {
   .guide-steps {
     display: grid;
     gap: var(--space-4);
-    margin: 0 0 var(--space-5);
+    margin: 0;
     padding: 0;
     list-style: none;
   }

@@ -49,6 +49,7 @@ export const INVITE_STEP = "home:invite";
  */
 export const GUIDE_STEPS = [
   { id: "guide:launch", title: "Meet with Sortition USA" },
+  { id: "guide:page", title: "Set up your chapter page" },
   { id: "guide:platform", title: "Choose a communication platform" },
   { id: "guide:meetups", title: "Schedule meet-ups" },
   { id: "guide:word", title: "Get the word out" },

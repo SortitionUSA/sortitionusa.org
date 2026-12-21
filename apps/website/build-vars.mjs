@@ -44,6 +44,16 @@ export function wikiOrigin(environment) {
   return origin;
 }
 
+// Which environment this is (local, preview, staging or production), for the sandbox bar atop
+// every page (packages/astro's layouts/sandboxBar.ts).
+export function deployment(environment) {
+  const name = buildVar(environment, "DEPLOYMENT");
+  if (!/^[a-z]+$/.test(name ?? "")) {
+    throw new Error(`wrangler.jsonc gives ${environment ?? "the local environment"} no DEPLOYMENT`);
+  }
+  return name;
+}
+
 // The organization's addresses the pages show, by the var naming each: built into the pages
 // that show them, so changing one is a deploy.
 export const EMAIL_VARS = ["BOARD_EMAIL", "EXECUTIVE_DIRECTOR_EMAIL", "PRIVACY_EMAIL"];
@@ -66,6 +76,7 @@ export function defines(environment) {
   const vars = {
     CHAPTER_ORIGIN: chapterOrigin(environment),
     WIKI_ORIGIN: wikiOrigin(environment),
+    DEPLOYMENT: deployment(environment),
     ...emails(environment),
   };
   return Object.fromEntries(

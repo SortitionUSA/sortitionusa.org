@@ -3,6 +3,8 @@ interface ImportMetaEnv {
   readonly CHAPTER_ORIGIN: string;
   /** Where the wiki is, or null in an environment without one (build-vars.mjs). */
   readonly WIKI_ORIGIN: string | null;
+  /** Which environment this is, for the sandbox bar (build-vars.mjs). */
+  readonly DEPLOYMENT: string;
   /** The board's address, as the governance page shows it (build-vars.mjs). */
   readonly BOARD_EMAIL: string;
   /** The executive director's address, as the governance page shows it (build-vars.mjs). */

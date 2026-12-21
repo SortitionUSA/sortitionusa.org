@@ -183,6 +183,14 @@ test("an address with no page shows the not-found page", async ({ page }) => {
   await expect(page.getByRole("link", { name: "the home page" })).toHaveAttribute("href", "/");
 });
 
+// The home page and the not-found page, as the environment each is served in names it.
+for (const path of ["/", "/no-such-page"]) {
+  test(`the sandbox bar on ${path} names the environment`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator(".sandbox-bar")).toContainText("This is the local sandbox.");
+  });
+}
+
 /** Placed is not the same as visible: Floating UI moves an element once it has loaded. */
 async function expectInsideWindow(element: Locator, width: number) {
   await expect

@@ -15,7 +15,17 @@ import type { DocumentProps } from "./document";
 
 type Props = DocumentProps;
 
-const { title, skin, style, icon, image, skinTester = true, skinPicker = true, skinGallery } = Astro.props;
+const {
+  title,
+  skin,
+  style,
+  icon,
+  image,
+  deployment,
+  skinTester = true,
+  skinPicker = true,
+  skinGallery,
+} = Astro.props;
 ---
 
 <!doctype html>
@@ -37,7 +47,7 @@ const { title, skin, style, icon, image, skinTester = true, skinPicker = true, s
     <slot name="head" />
   </head>
   <body>
-    {skinTester && <SandboxBar />}
+    {skinTester && <SandboxBar deployment={deployment} />}
     {
       skinTester && (
         <SkinTester skin={skin} gallery={skinGallery}>

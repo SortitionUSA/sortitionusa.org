@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parse } from "jsonc-parser";
 import { describe, expect, it } from "vitest";
+import { SANDBOX_BARS } from "@sortitionusa/astro/layouts/sandboxBar";
 
 /**
  * `DEPLOYMENT` is what keeps a non-production calendar from passing for the
@@ -36,6 +37,15 @@ describe("every environment says which deployment it is", () => {
       expect(vars.WEBSITE_ORIGIN, name).toMatch(/^https?:\/\/[a-z0-9.:_-]+$/i);
     });
   }
+
+  // The sandbox bar's color and name are its own (packages/astro's layouts/sandboxBar.ts); one the
+  // bar doesn't know would show as production's.
+  it("gives each a sandbox bar of its own", () => {
+    const deployments = [...new Set(environments.map(([, vars]) => vars.DEPLOYMENT!))];
+    for (const deployment of deployments) expect(Object.keys(SANDBOX_BARS)).toContain(deployment);
+    const backgrounds = deployments.map((deployment) => SANDBOX_BARS[deployment]!.background);
+    expect(new Set(backgrounds).size).toBe(deployments.length);
+  });
 
   it("calls exactly one of them production", () => {
     const production = environments

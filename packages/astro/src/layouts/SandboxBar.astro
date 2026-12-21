@@ -1,16 +1,25 @@
 ---
 /**
- * The bar atop every page saying this isn't the real site yet, and where that is.
+ * The bar atop every page saying this isn't the real site yet, and where that is. Each
+ * environment's bar is a color of its own and, but for production's, names it (./sandboxBar.ts).
  *
  * TEMPORARY: every environment shows it while production lives at sortition.us. Once production
  * moves to sortitionusa.org, production stops showing it; the others keep it.
  */
 import Link from "../components/Link.astro";
+import { sandboxBar } from "./sandboxBar";
+
+interface Props {
+  /** The environment's `DEPLOYMENT`: local, preview, staging or production. */
+  deployment?: string;
+}
+
+const { background, name } = sandboxBar(Astro.props.deployment);
 ---
 
-<p class="sandbox-bar">
-  This is a sandbox. Go to the real Sortition USA site at <Link href="https://sortitionusa.org"
-    >sortitionusa.org</Link
+<p class="sandbox-bar" style={`--sandbox-bar-background: ${background}`}>
+  {name ? `This is the ${name} sandbox.` : "This is a sandbox."} Go to the real Sortition USA site at <Link
+    href="https://sortitionusa.org">sortitionusa.org</Link
   >.
 </p>
 
@@ -21,7 +30,7 @@ import Link from "../components/Link.astro";
     margin: 0;
     padding: 0.5rem 1rem;
     border-bottom: 1px solid #000;
-    background: #ffef5c;
+    background: var(--sandbox-bar-background);
     color: #000;
     font:
       14px/1.4 system-ui,

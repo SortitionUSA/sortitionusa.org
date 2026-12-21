@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import type { DocumentProps } from "@sortitionusa/astro/layouts/document";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 import { accentStyle } from "../theme/palette";
@@ -5,13 +6,14 @@ import { DEFAULT_SKIN } from "@sortitionusa/astro/skins/tokens";
 
 /**
  * What every layout here hands packages/astro's document: the default skin,
- * and the title.
+ * the title, and the environment, for the sandbox bar.
  */
 export function documentProps(title: string): DocumentProps {
   return {
     // Every title ends with whose site this is: "Events · Arizona · Sortition USA".
     title: `${title} · Sortition USA`,
     skin: DEFAULT_SKIN,
+    deployment: env.DEPLOYMENT,
   };
 }
 

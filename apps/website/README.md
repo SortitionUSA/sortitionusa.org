@@ -306,6 +306,7 @@ zone to the same page.
 addresses while Squarespace had the bare domain, redirect to the same path on
 Squarespace (`src/lib/squarespaceRedirect.ts`), so an old link to the shop or a
 product still reaches it.
+`/store-1` and anything under it, the old site's second store, go to the shop.
 
 ## The contact form
 

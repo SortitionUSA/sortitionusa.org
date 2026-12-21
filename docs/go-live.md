@@ -49,26 +49,25 @@ need it on Cloudflare.
 
 ### The site
 
-- [ ] Redirect `/store-1` and what's under it, the old site's second store, to
-      the shop too. (The shop is on `main`, and this branch moves `STORE` to
-      `https://store.sortitionusa.org/shop`.)
 - [ ] Point production's Stripe webhook at
       `https://sortitionusa.org/donate/stripe-webhook`.
-- [ ] Decide what happens to what people pay Squarespace monthly: supporter
-      memberships (`/members-1`), chapter sponsorships and donations. They go
-      on being charged there, so Squarespace can't close until each has ended
-      or moved.
-- [ ] Decide where the old site's news, zines and list of other organizations
-      go. They redirect to Squarespace until then
+- [ ] Write to everyone paying Squarespace monthly (supporter memberships
+      from `/members-1`, chapter sponsorships and donations) asking them to
+      start again at `/donate`, and cancel each on Squarespace once they have.
+      Their cards can't be moved over, and they go on being charged there, so
+      Squarespace can't close until each has ended.
+- [ ] Decide where the old site's news and zines go. They redirect to
+      Squarespace until then
       ([README.md](../apps/website/README.md#the-old-sites-addresses)).
-- [ ] Read the old FAQ (`/faqs-4-1`) and chapter guide
-      (`/local-chapter-quick-start`) against `/sortition` and `/chapters`,
-      which they redirect to.
+- [ ] Read the old chapter guide (`/local-chapter-quick-start`) against
+      `/chapters`, which it redirects to.
 - [ ] Decide whether the skin testing banner goes first.
 - [ ] Stop production showing the sandbox bar (`packages/astro`'s
       `src/layouts/SandboxBar.astro`), which says the real site is
       `sortitionusa.org`; staging and previews keep it.
-- [ ] Replace `/act` and `/coming-soon`, and any `[add detail]` left.
+- [ ] Fill in what's left as `[add detail]`: the donation form's thank-you
+      (`/donate?thanks`) and the Luma calendar's hint in a chapter's settings;
+      and the about page's history, whose open notes show on the page.
 
 ## On the day
 
@@ -103,7 +102,7 @@ Then check, on a phone as well:
 - [ ] Joining, the contact form, and a donation.
 - [ ] A chapter's site, and its photos.
 - [ ] The shop: its header and footer, the cart, and a real order.
-- [ ] Old addresses: `/learn`, `/latestnews`, `/store`, `sortition.us`, a
+- [ ] Old addresses: `/learn`, `/latestnews`, `/store`, `/store-1`, `sortition.us`, a
       chapter's `sortition.us` address, and `www.sortitionusa.org`.
 - [ ] A `sortition.us` address with a query, such as `/contact?a=b`, arrives with
       it once, not lost or doubled: sign-in links already mailed depend on it.

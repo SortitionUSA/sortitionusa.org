@@ -1,6 +1,7 @@
 // Where the old Squarespace site's addresses go, as Astro's `redirects` (astro.config.mjs).
 // Addresses both sites use, such as /about and /donate, need no entry;
-// its news goes by src/pages/latestnews/[...post].ts.
+// its news goes by src/pages/latestnews/[...post].ts, and its second store (/store-1) by
+// src/pages/store-1/[...path].ts.
 import { SQUARESPACE } from "../../packages/astro/src/organization/squarespace.ts";
 
 // Temporary, so that a browser doesn't hold on to it once the page has a place here.
@@ -23,7 +24,7 @@ export const oldPages = {
   "/local-chapter-quick-start": "/chapters#new-chapter",
   "/sponsorchapter": "/chapters#sponsor",
   "/sponsorchapter-payment": "/chapters#sponsor",
+  "/more-sortition-organizations-1": "/ecosystem",
 
   "/zines": onSquarespace("/zines"),
-  "/more-sortition-organizations-1": onSquarespace("/more-sortition-organizations-1"),
 };

@@ -9,7 +9,6 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Callout from "../components/Callout.astro";
-import NewsletterSignup from "../components/NewsletterSignup.astro";
 import GiftDot from "../assets/dots/gift.svg";
 import FlyerDot from "../assets/dots/flyer.svg";
 import FlagDot from "../assets/dots/flag.svg";
@@ -23,22 +22,12 @@ const chapters = await getChapters(readLiveDatabase);
 // A chapter's Sponsor button goes to the sponsor page, naming the chapter (?sponsor=<name>), so
 // the chapter levels' gifts go to it.
 const sponsorHref = (name: string) => `/sponsor?${new URLSearchParams({ sponsor: name })}#sponsor`;
+
+// The chapter start guide, still on the Squarespace site.
+const CHAPTER_GUIDE = "https://sortitionusa.org/local-chapter-quick-start";
 ---
 
 <Base title="Chapters | Sortition USA" bands>
-  <Band width="wide">
-    <Callout heading="Sponsor a chapter">
-      <GiftDot slot="dot" />
-      <p>
-        A chapter sponsorship funds a year of local events and outreach, leadership training, and the
-        insurance that keeps a chapter running.
-      </p>
-      <p class="actions">
-        <Button href="/sponsor">Sponsor a chapter</Button>
-      </p>
-    </Callout>
-  </Band>
-
   <Band>
     <div class="lotty-intro end">
       <FlyerDot />
@@ -61,6 +50,19 @@ const sponsorHref = (name: string) => `/sponsor?${new URLSearchParams({ sponsor:
     <ChapterDirectory chapters={chapters} sponsor={sponsorHref} />
   </Band>
 
+  <Band width="wide">
+    <Callout heading="Sponsor a chapter">
+      <GiftDot slot="dot" />
+      <p>
+        A chapter sponsorship funds a year of local events and outreach, leadership training, and the
+        insurance that keeps a chapter running.
+      </p>
+      <p class="actions">
+        <Button href="/sponsor">Sponsor a chapter</Button>
+      </p>
+    </Callout>
+  </Band>
+
   <Band id="development">
     <Heading level={2}>Chapter development</Heading>
     {/* Copied from the Squarespace site's members-only chapter map (sortitionusa.org/chapter-map). */}
@@ -78,7 +80,7 @@ const sponsorHref = (name: string) => `/sponsor?${new URLSearchParams({ sponsor:
           Established chapters:
           <ol>
             <li>
-              Have completed the <Link href="/members/chapter-guide">chapter start guide</Link>
+              Have completed the <Link href={CHAPTER_GUIDE}>chapter start guide</Link>
             </li>
             <li>Have at least 2 co-chairs and 4 members</li>
             <li>Have created a chapter goal</li>
@@ -105,14 +107,11 @@ const sponsorHref = (name: string) => `/sponsor?${new URLSearchParams({ sponsor:
           meeting your elected officials.
         </p>
         <p class="actions centered">
-          <Button href="/members/chapter-guide">Open the chapter start guide</Button>
+          <Button href={CHAPTER_GUIDE}>Open the chapter start guide</Button>
           <Button href={MEETING} variant="secondary">Book a meeting</Button>
         </p>
       </div>
     </div>
-  </Band>
-  <Band>
-    <NewsletterSignup />
   </Band>
 </Base>
 

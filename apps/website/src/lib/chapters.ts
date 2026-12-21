@@ -203,16 +203,15 @@ export function levelDot(level: Level): string {
   return groupDot(group);
 }
 
+// How far along a level is, higher further: Leading, Established, Starting, then a local partner,
+// then a chapter not yet assessed.
+export const levelRank = (level: Level): number =>
+  level === "Not assessed" ? -2 : level === "Local Partner" ? -1 : levels.indexOf(level);
+
 export function stateLevel(list: Chapter[]): Level {
-  const rank = (chapter: Chapter) =>
-    chapter.level === "Not assessed"
-      ? -2
-      : chapter.level === "Local Partner"
-        ? -1
-        : levels.indexOf(chapter.level);
   return (
     list.find((chapter) => chapter.scope === "state") ??
-    list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best))
+    list.reduce((best, chapter) => (levelRank(chapter.level) > levelRank(best.level) ? chapter : best))
   ).level;
 }
 

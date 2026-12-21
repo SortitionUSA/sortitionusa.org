@@ -130,6 +130,8 @@
   }
   .chapter-list-pages ul {
     display: grid;
+    /* Narrow: an entry is a name and a dot, so two fit side by side beside the map. */
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
     /* Every page in one cell, so a short last page leaves the pager where it was. */
     grid-area: 1 / 1;
     align-content: start;
@@ -184,10 +186,25 @@
     font-size: var(--font-size-sm);
   }
   .chapter-total {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: center;
     margin-block: var(--space-2) 0;
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
-    text-align: center;
+  }
+  /* The count stands out in a dot of its own, in the dark of the header and footer. */
+  .chapter-count {
+    display: grid;
+    place-items: center;
+    min-width: 2em;
+    height: 2em;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-chrome);
+    color: var(--color-chrome-text);
+    font-weight: var(--heading-weight);
   }
   /* A chapter's level, its dot after it, in the list and beside a section's heading. */
   .chapter-list .level,

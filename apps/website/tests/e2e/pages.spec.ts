@@ -10,6 +10,7 @@ const PAGES = [
   "/",
   "/about",
   "/chapters",
+  "/sponsor",
   "/subscribe",
   "/sortition",
   "/assemblies",

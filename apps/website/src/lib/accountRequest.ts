@@ -8,6 +8,7 @@ import { getUserRoles } from "@sortitionusa/accounts/db/roles";
 import { accountsOrigin, siblingCspSource } from "./accounts";
 import { TURNSTILE_ORIGIN } from "./turnstile";
 import { GOOGLE_CALENDAR_ORIGIN } from "./calendar";
+import { SENDER_SOURCES } from "./invite";
 
 /**
  * Whether a request is one we can send to the accounts host and back without the visitor
@@ -58,7 +59,8 @@ async function route(context: APIContext, next: MiddlewareNext, path: string): P
  * An account page's request (src/middleware.ts): its session loaded, aligned with the accounts
  * host, and answered under the headers chapters' pages are (packages/accounts'
  * http/securityHeaders.ts). `form-action` admits the accounts host and the chapters, since
- * logging out and becoming a member answer a POST with a redirect to one.
+ * logging out and becoming a member answer a POST with a redirect to one, and on /invite the
+ * email services an invite opens, which its POST redirects to without a script.
  */
 export async function accountRequest(
   context: APIContext,
@@ -66,7 +68,7 @@ export async function accountRequest(
   path: string,
 ): Promise<Response> {
   const response = withSecurityHeaders(await route(context, next, path), {
-    formAction: siblingCspSource(),
+    formAction: path === "/invite" ? `${siblingCspSource()} ${SENDER_SOURCES}` : siblingCspSource(),
     // The site's header asks the accounts host whether anyone is signed in, to pick its menu
     // (src/components/Header.astro), on /join as on every other page.
     connect: accountsOrigin(),

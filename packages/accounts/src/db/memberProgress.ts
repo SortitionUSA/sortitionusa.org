@@ -112,7 +112,8 @@ export interface MemberMetrics {
 const MEMBER = `SELECT DISTINCT user_id FROM user_roles WHERE chapter_id IS NULL AND role = 'member'`;
 
 /**
- * The counts /admin/metrics shows, over national members. `inviteGoal` is how many people a member
+ * The counts /admin/metrics shows, over national members only, so a revoked account's rows don't
+ * count. `inviteGoal` is how many people a member
  * is asked to invite, as the members' home asks.
  */
 export async function memberMetrics(db: D1Database, inviteGoal: number): Promise<MemberMetrics> {
@@ -130,17 +131,18 @@ export async function memberMetrics(db: D1Database, inviteGoal: number): Promise
     db
       .prepare(
         `SELECT COUNT(*) AS sent, COALESCE(SUM(recipients), 0) AS people,
-           (SELECT COUNT(*) FROM (SELECT user_id FROM member_invites GROUP BY user_id)) AS members,
-           (SELECT COUNT(*) FROM (SELECT user_id FROM member_invites GROUP BY user_id
-              HAVING SUM(recipients) >= ?)) AS at_goal
-         FROM member_invites`,
+           (SELECT COUNT(*) FROM (SELECT user_id FROM member_invites WHERE user_id IN (${MEMBER})
+              GROUP BY user_id)) AS members,
+           (SELECT COUNT(*) FROM (SELECT user_id FROM member_invites WHERE user_id IN (${MEMBER})
+              GROUP BY user_id HAVING SUM(recipients) >= ?)) AS at_goal
+         FROM member_invites WHERE user_id IN (${MEMBER})`,
       )
       .bind(inviteGoal),
     db.prepare(
       `SELECT COUNT(*) AS answered, COALESCE(SUM(volunteering), 0) AS volunteering,
          COALESCE(SUM(recruiting), 0) AS recruiting, COALESCE(SUM(donating), 0) AS donating,
          COUNT(other) AS other
-       FROM member_contributions`,
+       FROM member_contributions WHERE user_id IN (${MEMBER})`,
     ),
     db.prepare(
       `SELECT COUNT(DISTINCT email) AS subscribers FROM newsletter_confirmations WHERE confirmed_at IS NOT NULL`,

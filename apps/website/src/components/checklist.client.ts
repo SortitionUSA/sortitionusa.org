@@ -13,17 +13,26 @@ export function mountChecklists(): void {
     const count = () => list.querySelectorAll<HTMLInputElement>("input[data-checklist-item]:checked").length;
 
     for (const box of list.querySelectorAll<HTMLInputElement>("input[data-checklist-item]")) {
-      box.addEventListener("change", async () => {
-        const item = box.closest<HTMLElement>("[data-item]");
+      const item = box.closest<HTMLElement>("[data-item]");
+      const show = () => {
         item?.classList.toggle("done", box.checked);
         progress?.dispatchEvent(new CustomEvent("progress:set", { detail: count() }));
+      };
+      // An item's saves go one after another, so a quick tick and untick are stored in the order
+      // they were made; a failed one is undone only if the box still shows it.
+      let saving: Promise<void> = Promise.resolve();
+      box.addEventListener("change", () => {
+        const wanted = box.checked;
+        const data = new FormData(box.form!);
+        show();
         if (error) error.hidden = true;
-        const { error: failed } = await actions.members.checkItem(new FormData(box.form!));
-        if (!failed) return;
-        box.checked = !box.checked;
-        item?.classList.toggle("done", box.checked);
-        progress?.dispatchEvent(new CustomEvent("progress:set", { detail: count() }));
-        if (error) error.hidden = false;
+        saving = saving.then(async () => {
+          const { error: failed } = await actions.members.checkItem(data);
+          if (!failed || box.checked !== wanted) return;
+          box.checked = !wanted;
+          show();
+          if (error) error.hidden = false;
+        });
       });
     }
   }

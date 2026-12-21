@@ -34,8 +34,10 @@ if (result && !result.error) return Astro.redirect("/members#steps", 303);
 
 // The first steps from the Squarespace site's /member-welcome, each linking what it asks you to do
 // to where it is done, with its progress tracker. Inviting counts as done once the invite page
-// has counted INVITE_GOAL people, whether or not it was ticked.
+// has counted INVITE_GOAL people, whether or not it was ticked, and its box is locked then: the
+// count isn't a tick, so unticking it wouldn't stick.
 let done = new Set<string>();
+let invitedEnough = false;
 if (member) {
   const me = Astro.locals.user!;
   const [checked, invited] = await Promise.all([
@@ -47,7 +49,8 @@ if (member) {
     countInvited(env.DB, me.id),
   ]);
   done = checked;
-  if (invited >= INVITE_GOAL) done.add(INVITE_STEP);
+  invitedEnough = invited >= INVITE_GOAL;
+  if (invitedEnough) done.add(INVITE_STEP);
 }
 ---
 
@@ -78,6 +81,7 @@ if (member) {
                       name="checked"
                       value="true"
                       checked={done.has(id)}
+                      disabled={invitedEnough && id === INVITE_STEP}
                       data-checklist-item
                       aria-label={`Done: ${link}`}
                     />

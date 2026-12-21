@@ -59,7 +59,9 @@ if (Astro.request.method === "POST") {
       problem = NOT_A_PERSON;
     } else {
       const url = composeUrl(via, emails, values.subject, values.message);
-      if (member) await recordInvite(env.DB, member.id, emails.length);
+      // Each address once, however often it's typed.
+      const people = new Set(emails.map((email) => email.toLowerCase())).size;
+      if (member) await recordInvite(env.DB, member.id, people);
       if (Astro.request.headers.get("accept") === "application/json") {
         return Response.json({ url, invited: member ? await countInvited(env.DB, member.id) : null });
       }

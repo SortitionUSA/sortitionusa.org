@@ -634,6 +634,11 @@
   }
 
   /* The member steps on the members' home: each numbered in a dot of its color (--dot). */
+  /* /members' note on why someone was sent there: the card's padding alone around its text. */
+  .members-only > p {
+    margin: 0;
+  }
+
   .member-steps {
     display: grid;
     gap: var(--space-4);

@@ -2,6 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
+import Card from "@sortitionusa/astro/components/Card.astro";
 import HandsDots from "../../assets/dots/hands.svg";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
@@ -11,6 +12,8 @@ import { env } from "cloudflare:workers";
 import WhyJoin from "../../components/WhyJoin.astro";
 import { CALENDAR_EMBED, CALENDAR_SUBSCRIBE } from "../../lib/calendar";
 import { nationalSignupUrl } from "../../lib/chapters";
+import { loginUrl } from "../../lib/accounts";
+import { isLibraryKind } from "../../lib/library";
 
 export const prerender = false;
 
@@ -18,6 +21,15 @@ export const prerender = false;
 // connecting, then the calendar; for anyone else, signed in or not, what membership is, and the
 // way to /join.
 const member = Astro.locals.user !== null && isNationalMember(Astro.locals.roles);
+
+// Someone sent here from a page only members may use (`?for=`), told why above the way to join.
+// For now only the library's suggestions; a member is never sent, so sees nothing of it. One who
+// isn't signed in may be a member already, so is offered to log in and go back to it.
+let sentFrom: string | null = null;
+if (!member && Astro.url.searchParams.get("for") === "library") {
+  const kind = Astro.url.searchParams.get("kind");
+  sentFrom = `/members/library/suggest${isLibraryKind(kind) ? `?kind=${kind}` : ""}`;
+}
 
 // A librarian has no link to the library's review in the account menu, which shows a global
 // admin's: it is here instead, with how much is waiting.
@@ -82,6 +94,20 @@ const steps = [
     <Base title="Membership | Sortition USA" bands>
       <Band>
         <Heading level={1}>Sortition USA membership</Heading>
+        {sentFrom && (
+          <Card class="members-only" role="status">
+            <p>
+              Only members can suggest items for the library. Join us below
+              {Astro.locals.user ? (
+                "."
+              ) : (
+                <>
+                  , or <Link href={loginUrl(sentFrom)}>log in</Link> if you're a member already.
+                </>
+              )}
+            </p>
+          </Card>
+        )}
         <WhyJoin level={2} />
         <p class="actions">
           <Button href={nationalSignupUrl()}>Sign me up</Button>

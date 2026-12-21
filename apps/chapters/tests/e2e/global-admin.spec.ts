@@ -245,7 +245,7 @@ test("a deleted chapter's site goes offline, and the global admin can reactivate
   const chapterCtx = await chapterContext(browser, "portland");
   const chapterPage = await chapterCtx.newPage();
   await chapterPage.goto("/");
-  await expect(chapterPage.locator("h1")).toContainText("This site isn't available");
+  await expect(chapterPage.locator("h1")).toHaveText("Not found");
 
   await deactivated.getByRole("button", { name: "Reactivate Portland Chapter" }).click();
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters?reactivated=1`);

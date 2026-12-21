@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
+    "@floating-ui/dom": "^1.8.1",
     "astro": "^7.4.14",
     "flatpickr": "^4.6.13",
     "tom-select": "^2.6.2"
@@ -49,7 +50,7 @@
     "vitest": "^4.1.11",
     "wrangler": "^4.126.0"
   },
-  "//overrides": "@cloudflare/vitest-pool-workers pins its own wrangler and miniflare exactly, even at its latest release (0.23.0), and they pull in undici, ws, sharp and zod with security advisories. These raise them for that test-only subtree, and give it the app's own wrangler, whose config schema knows wrangler.jsonc's `images.url_transformations` (4.124.0's refuses it, so the integration pool couldn't read the config); the pool keeps its own miniflare, which its code is built against. Drop that one once pool-workers pins a wrangler that accepts the key. undici is pinned to the version wrangler itself pins, so one copy serves both. Remove them once pool-workers depends on a wrangler npm audit no longer flags.",
+  "//overrides": "@cloudflare/vitest-pool-workers pins its own wrangler and miniflare exactly, even at its latest release (0.23.0), and they pull in undici, ws, sharp and zod with security advisories. These raise them for that test-only subtree, and give it the app's own wrangler, whose config schema knows wrangler.jsonc's `images.url_transformations` (4.124.0's refuses it, so the integration pool couldn't read the config); the pool keeps its own miniflare, which its code is built against. Drop that one once pool-workers pins a wrangler that accepts the key. undici is pinned to the version wrangler itself pins, so one copy serves both. Remove them once pool-workers depends on a wrangler npm audit no longer flags. svgo (through astro) depends on css-what ^7 and css-select ^6, and every css-what before 8.1.0 has security advisories, even at svgo's latest release (4.1.0). These raise both for svgo, whose calls (parse, isTraversal, selectAll, selectOne, is) are unchanged in them. Remove them once svgo depends on css-what ^8.1.0.",
   "overrides": {
     "@cloudflare/vitest-pool-workers": {
       "sharp": "^0.35.5",
@@ -57,6 +58,10 @@
       "ws": "^8.23.0",
       "zod": "^4.6.6",
       "wrangler": "$wrangler"
+    },
+    "svgo": {
+      "css-what": "^8.1.0",
+      "css-select": "^7.0.0"
     }
   },
   "allowScripts": {

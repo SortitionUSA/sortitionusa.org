@@ -6,6 +6,12 @@ import DotTiles from "../../components/DotTiles.astro";
 // The member resources from the Squarespace site's /general-2-2 and /member-welcome, sorted by
 // what they're for, each a tile with its Lotty Dot.
 import sections from "../../data/resources.json";
+import { refuseUnlessMember } from "../../lib/signedIn";
+
+// For members alone: on request, so it can ask who is reading.
+export const prerender = false;
+const refused = refuseUnlessMember(Astro);
+if (refused) return refused;
 ---
 
 <Base title="Resources | Sortition USA" bands>

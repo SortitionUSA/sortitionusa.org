@@ -219,6 +219,8 @@ export function websiteBands({
           {},
           h(
             "a",
+            // `title` rather than `data-tooltip`: the wiki and Squarespace pages this footer is
+            // drawn for don't run the script that shows a `data-tooltip`.
             { href: address(link.href), "aria-label": link.label, title: link.label },
             h(
               "span",

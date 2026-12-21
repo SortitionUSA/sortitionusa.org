@@ -18,9 +18,9 @@ area reaches every role that holds it.
 | Role     | Chapter-scoped capabilities                                                                                                                                                                                                                                                                                                                                                   |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `chair`  | everything `admin` holds: a chair is an admin the chapter names as one of its co-chairs                                                                                                                                                                                                                                                                                       |
-| `admin`  | everything below, plus `chapter.roles.view`, `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.names.view`, `chapter.name.edit`                                                                                                             |
+| `admin`  | everything below, plus `chapter.roles.grant`, `chapter.roles.revoke`, `chapter.cochairs.assign`, `chapter.membership.requests.view`, `chapter.membership.requests.decide`, `chapter.emails.view`, `chapter.names.view`, `chapter.name.edit`                                                                                                                                   |
 | `editor` | `chapter.design.view`, `chapter.logo.edit`, `chapter.content.edit`, `chapter.links.edit`, `chapter.resources.edit`, `chapter.gallery.manage`, `chapter.theme.edit`, `chapter.membership.settings.edit`, `chapter.timezone.edit`, `chapter.events.view`, `chapter.events.create`, `chapter.events.cancel`, `chapter.events.calendar.edit`, `chapter.wiki.edit`, and `member`'s |
-| `member` | `chapter.roster.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload`                                                                                                                                                                                                                                                                                                 |
+| `member` | `chapter.roster.view`, `chapter.roles.view`, `chapter.calendar.subscribe`, `chapter.gallery.upload`                                                                                                                                                                                                                                                                           |
 
 Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.remove`, `global.chapters.reactivate`,
@@ -77,7 +77,8 @@ follows, because what it renders is decided by the check.
 Reads are separated from writes, and from each other where they disclose
 different things. Four readings of who belongs to a chapter, least disclosing
 first: `chapter.roster.view` (everyone here, each as much as they show the
-reader; every member's), `chapter.roles.view` (what they may do),
+reader; every member's), `chapter.roles.view` (what they may do; every
+member's too),
 `chapter.emails.view` (the
 address they never chose to publish — separate from administering people for
 that reason; that one role holds both is a fact about the role) and
@@ -94,7 +95,10 @@ account's public name or a placeholder, and the list's query doesn't return
 what they may not see. How a row shows the names is `listedPerson`, in
 `packages/accounts/src/accounts/profile.ts`. Its requests to join are `chapter.membership.requests.view`,
 checked in the page rather than folded into the gate, so a reader given one and
-not the other sees the half they may see instead of a 403. The form adding
+not the other sees the half they may see instead of a 403. Its Role column is
+`chapter.roles.view`'s. Removing someone is `chapter.roles.revoke`, and
+removing a chair takes `chapter.cochairs.assign` too, as making or unmaking
+one in the list does. The form adding
 someone by email accepts an address the admin already knows rather than
 disclosing one, so there is nothing to gate.
 

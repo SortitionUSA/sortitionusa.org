@@ -28,7 +28,7 @@ import { sponsorHref } from "../lib/chapters/links";
 import { resolveChapterTimezone } from "../lib/time/timezones";
 
 const { tenant, user, roles, origins } = Astro.locals;
-if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
+if (tenant.kind !== "chapter") return new Response(null, { status: 404 });
 const { chapter } = tenant;
 
 // One line: the chairs, by name where they show one, then the rest of the members as a

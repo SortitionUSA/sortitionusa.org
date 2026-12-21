@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { promisify } from "node:util";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { LOCAL_STATE } from "../../src/lib/database";
 
 // The content is static and checked by reading it; what can break unseen is
@@ -20,8 +20,6 @@ const PAGES = [
   "/privacy-policy",
   "/contact",
   "/invite",
-  "/members/resources",
-  "/members/governance",
   "/skins",
   "/guides/mushroom-forest",
 ];
@@ -35,7 +33,7 @@ for (const path of PAGES) {
       }
     });
 
-    // The contact and invite forms' Turnstile widget keeps talking to Cloudflare, so the page would never go
+    // The contact, invite and donation forms' Turnstile widget keeps talking to Cloudflare, so the page would never go
     // network-idle; it isn't one of the site's own files, which are what this checks.
     await page.route("https://challenges.cloudflare.com/**", (route) => route.abort());
 
@@ -139,6 +137,8 @@ for (const path of [
   "/admin/donations",
   "/account",
   "/members/volunteer",
+  "/members/resources",
+  "/members/governance",
 ]) {
   test(`${path} sends someone signed out to sign in`, async ({ request }) => {
     const response = await request.get(path, { headers: { accept: "text/html" }, maxRedirects: 0 });
@@ -174,4 +174,119 @@ test("/members shows someone signed out what membership is, and the way to join"
 test("the actions read as absent to someone signed out", async ({ request }) => {
   const response = await request.post("/_actions/globalAdmin.reactivateChapter", { maxRedirects: 0 });
   expect(response.status()).toBe(404);
+});
+
+test("an address with no page shows the not-found page", async ({ page }) => {
+  const response = await page.goto("/no-such-page");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Not found");
+  await expect(page.getByRole("link", { name: "the home page" })).toHaveAttribute("href", "/");
+});
+
+/** Placed is not the same as visible: Floating UI moves an element once it has loaded. */
+async function expectInsideWindow(element: Locator, width: number) {
+  await expect
+    .poll(async () => {
+      const box = (await element.boundingBox())!;
+      return box.x >= 0 && box.x + box.width <= width && box.y >= 0;
+    })
+    .toBe(true);
+}
+
+// Every page's footer, so any page shows it: a tooltip is the one thing on the
+// page placed by script, and only a browser can say where it lands.
+test("an icon link's tooltip opens on hover and keyboard focus, inside the window", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  const links = page.locator("footer .social a");
+  const tooltip = page.locator(".tooltip");
+
+  for (const link of [links.first(), links.last()]) {
+    const label = await link.getAttribute("aria-label");
+    await link.scrollIntoViewIfNeeded();
+    await link.hover();
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toHaveText(label!);
+    await expectInsideWindow(tooltip, 360);
+  }
+
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
+
+  // A focus after a click is the page's, as a dialog's autofocus is, not the reader's.
+  await page.mouse.click(0, 0);
+  await links.first().focus();
+  // Long enough for a tooltip that was going to open to have opened.
+  await page.waitForTimeout(500);
+  await expect(tooltip).toBeHidden();
+
+  // Tab first, so the focus that follows is keyboard focus.
+  await page.keyboard.press("Tab");
+  await links.first().focus();
+  await expect(tooltip).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toBeHidden();
+});
+
+// Where a header menu's panel lands depends on where the window wraps the menu, which only a
+// browser knows: whichever way it opens, it opens inside the window.
+// And without Floating UI, which a menu mustn't wait for: the stylesheet and a measurement place it.
+for (const [width, library] of [
+  [360, true],
+  [1280, true],
+  [360, false],
+] as const) {
+  test(`the header's menus open inside a ${width}px window${library ? "" : " without Floating UI"}`, async ({
+    page,
+  }) => {
+    if (!library) await page.route("**/_astro/floating-ui*.js", (route) => route.abort());
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const menus = page.locator("header .dropdown-menu:visible");
+    expect(await menus.count()).toBeGreaterThan(0);
+
+    for (const menu of await menus.all()) {
+      await menu.locator(":scope > summary").click();
+      const panel = menu.locator(":scope > .dropdown");
+      await expect(panel).toBeVisible();
+      await expectInsideWindow(panel, width);
+      await page.keyboard.press("Escape");
+    }
+  });
+}
+
+test("/chapters opens a chapter's social tooltips below, and its member count's to the right", async ({
+  page,
+}) => {
+  await sql("DELETE FROM chapters WHERE id = 'e2e-tooltips'");
+  await sql(
+    "INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, locality, chapter_level, links) " +
+      "VALUES ('e2e-tooltips', 'e2e-tooltips', 'Tooltip Placement Chapter', 'public', 'WY', 'state', '', 'starting', " +
+      `'[{"kind":"custom","url":"https://example.com/","label":"Example","membersOnly":false}]')`,
+  );
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/chapters#WY");
+    const entry = page.locator(".chapter-entry", { hasText: "Tooltip Placement Chapter" });
+    const tooltip = page.locator(".tooltip");
+    // Placed against its element once Floating UI has loaded, so polled rather than read once.
+    const sideOf = async (element: Locator) => {
+      const [box, tip] = [(await element.boundingBox())!, (await tooltip.boundingBox())!];
+      if (tip.x >= box.x + box.width) return "right";
+      if (tip.y >= box.y + box.height) return "bottom";
+      return "other";
+    };
+
+    const social = entry.locator(".chapter-socials a").first();
+    await social.hover();
+    await expect(tooltip).toHaveText("Example");
+    await expect.poll(() => sideOf(social)).toBe("bottom");
+
+    const count = entry.locator(".member-count");
+    await count.hover();
+    await expect(tooltip).toHaveText("Sortition USA members");
+    await expect.poll(() => sideOf(count)).toBe("right");
+  } finally {
+    await sql("DELETE FROM chapters WHERE id = 'e2e-tooltips'");
+  }
 });

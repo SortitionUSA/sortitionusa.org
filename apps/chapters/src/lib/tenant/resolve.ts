@@ -27,7 +27,7 @@ function isLoopbackHost(hostname: string): boolean {
  *
  * So an unrecognized host gets a flat 404 from the middleware and never
  * reaches tenant resolution. The narrower reading — "no chapter by that name"
- * — belongs to `not_found` and its tenant-unavailable page; this is the wider
+ * — belongs to `not_found` and its not-found page; this is the wider
  * one, "not our site".
  *
  * The loopback carve-out cannot widen anything deployed: a Worker is reachable

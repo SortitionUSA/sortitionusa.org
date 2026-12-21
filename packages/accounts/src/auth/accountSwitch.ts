@@ -29,8 +29,8 @@ export interface AccountSwitchPrompt {
    * The chapter's accent colour, when this renders on a chapter host; the
    * skin's own accent otherwise.
    *
-   * BaseLayout applies a chapter's accent by overriding --color-accent on
-   * <html>, and this page never goes through BaseLayout — so without this it
+   * A layout applies a chapter's accent by overriding --color-accent on
+   * <html>, and this page never goes through one — so without this it
    * would show the default blue mid-login on a chapter themed anything else.
    */
   accent?: string;
@@ -53,7 +53,7 @@ export interface AccountSwitchPrompt {
  * up its current account, while a signed-out or unfamiliar one is being asked
  * whether it wanted this link at all.
  *
- * Rendered as a standalone document rather than through BaseLayout because
+ * Rendered as a standalone document rather than through a layout because
  * these are API endpoints, not Astro pages; it deliberately pulls in no
  * scripts or external assets. It still wears the account pages' frame
  * (apps/chapters' AccountLayout): a dark band with the logo alone, inlined,

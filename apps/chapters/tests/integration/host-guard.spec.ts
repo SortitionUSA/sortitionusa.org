@@ -119,9 +119,8 @@ describe("hosts this Worker does serve", () => {
     expect(reached).toBe(true);
   });
 
-  it("still renders tenant-unavailable for an unknown chapter on the root domain", async () => {
-    // "no such chapter" is a different answer from "not our site", and only
-    // the latter is a 404.
+  it("renders the not-found page for an unknown chapter on the root domain", async () => {
+    // "no such chapter" gets a page; "not our site" gets only plain text.
     let rewrittenTo: string | undefined;
     const next = (path?: string) => {
       rewrittenTo = path;
@@ -135,6 +134,6 @@ describe("hosts this Worker does serve", () => {
       next as never,
     );
 
-    expect(rewrittenTo).toBe("/tenant-unavailable");
+    expect(rewrittenTo).toBe("/404");
   });
 });

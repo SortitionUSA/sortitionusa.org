@@ -52,12 +52,17 @@
   min-width: 8rem;
 }
 
+/* The cell's floor stands in for a combobox's own (./combobox.css), which is wider: on a phone the
+   combobox would run under the field beside it. */
+.field-row > .field-group .ts-wrapper {
+  min-width: 0;
+}
+
 /*
  * The opt-out: a field whose answer is short — a time, a duration — sized to
  * what its own label and list need rather than to an equal share of the row,
  * which would leave the long answer beside it cramped. `min-width: 0` lets it
- * shrink past --control-min-width, a floor meant for a control filling a
- * column.
+ * shrink past the cell's floor above, meant for a control filling a column.
  */
 .field-row > .field-group.field-fixed {
   flex: 0 1 auto;

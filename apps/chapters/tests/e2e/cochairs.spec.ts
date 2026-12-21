@@ -100,3 +100,51 @@ test("a member is shown to others as they choose: to everyone, to members, or to
 
   for (const each of [visitorContext, readerContext, context]) await each.close();
 });
+
+// The leadership page shows image, handle and bio to anyone, so it is offered only once all three
+// are public: live as the dropdowns change, and on the server, whatever the form sends.
+test("the leadership checkbox waits until all three are shown publicly", async ({ browser }) => {
+  const member = await chapterContext(browser, "dc");
+  const page = await member.newPage();
+  await signupAs(page, "leader-check@example.com");
+
+  // A chair has a place on the leadership page, and so is offered it.
+  const admin = await chapterContext(browser, "dc");
+  const adminPage = await admin.newPage();
+  await loginAs(adminPage, "admin@example.com");
+  const row = adminPage.locator("tbody tr", { hasText: "leader-check@example.com" });
+  const setRole = async (role: string) => {
+    await adminPage.goto("/members?q=leader-check");
+    await row.locator("select").selectOption(role);
+    await adminPage.getByRole("button", { name: "Save changes" }).click();
+    await expect(adminPage.getByRole("status")).toHaveText("Roles saved.");
+  };
+  await setRole("chair");
+
+  try {
+    await openAccount(page);
+    const leadership = page.getByRole("checkbox", { name: /leadership page/ });
+    const save = async () => {
+      await page.locator("form", { has: leadership }).getByRole("button", { name: "Save" }).click();
+      await expect(page.locator("p[role=status]")).toHaveText("Saved.");
+    };
+    for (const id of ["photoVisibility", "handleVisibility"]) await chooseInCombobox(page, id, "publicly");
+    await expect(leadership).toBeDisabled();
+    await chooseInCombobox(page, "bioVisibility", "publicly");
+    await expect(leadership).toBeEnabled();
+    await leadership.check();
+    await save();
+    await expect(leadership).toBeChecked();
+
+    await chooseInCombobox(page, "bioVisibility", "only to members");
+    await expect(leadership).toBeDisabled();
+    // A form that sends it anyway is answered no.
+    await leadership.evaluate((box) => box.removeAttribute("disabled"));
+    await save();
+    await expect(leadership).not.toBeChecked();
+    await expect(leadership).toBeDisabled();
+  } finally {
+    await setRole("member");
+    for (const each of [member, admin]) await each.close();
+  }
+});

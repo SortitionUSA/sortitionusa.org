@@ -140,6 +140,7 @@ for (const path of [
   "/members/volunteer",
   "/members/resources",
   "/members/governance",
+  "/members/chapter-guide",
 ]) {
   test(`${path} sends someone signed out to sign in`, async ({ request }) => {
     const response = await request.get(path, { headers: { accept: "text/html" }, maxRedirects: 0 });

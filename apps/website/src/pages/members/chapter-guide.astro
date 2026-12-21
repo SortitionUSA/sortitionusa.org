@@ -7,13 +7,12 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
-import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { listCheckedItems } from "@sortitionusa/accounts/db/memberProgress";
 import FlagDot from "../../assets/dots/flag.svg";
 import ChecklistStep from "../../components/ChecklistStep.astro";
 import ProgressBar from "../../components/ProgressBar.astro";
 import { MEETING } from "../../lib/calendar";
-import { refuseUnless } from "../../lib/signedIn";
+import { refuseUnlessMember } from "../../lib/signedIn";
 import { GUIDE_STEPS } from "../../lib/memberChecklist";
 import guide from "../../data/chapterGuide.json";
 
@@ -23,9 +22,8 @@ export const prerender = false;
 // ticked off as it's done and kept with the member's account, so they can come back to it. The
 // Squarespace guide's form, which emailed a leader's answers in, gives way to booking a meeting
 // at the end. Someone signed in who isn't a member yet is sent to /members, which says how to join.
-const refused = refuseUnless(Astro, () => true);
+const refused = refuseUnlessMember(Astro);
 if (refused) return refused;
-if (!isNationalMember(Astro.locals.roles)) return Astro.redirect("/members");
 
 const result = Astro.getActionResult(actions.members.checkItem);
 if (result && !result.error) return Astro.redirect("/members/chapter-guide", 303);

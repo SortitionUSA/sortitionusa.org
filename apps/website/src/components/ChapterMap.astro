@@ -1,5 +1,5 @@
 ---
-import { levelDot as dot, levels, stateLevel, type Chapter } from "../lib/chapters";
+import { levelDot as dot, stateLevel, type Chapter, type Level } from "../lib/chapters";
 import { DC_POINT, MAP_VIEWBOX, STATE_OUTLINES } from "../lib/statePaths";
 import Link from "@sortitionusa/astro/components/Link.astro";
 // The map of the states, each shaded by its chapters' level (stateLevel()) and linked to the
@@ -25,9 +25,14 @@ const unclaimed = states.filter((state) => !state.level);
 const claimed = states.filter((state) => state.level);
 const dc = claimed.find((state) => state.code === "DC");
 
-// The legend names only the levels the map shows: a swatch for a color that is nowhere on the
-// map sends a reader looking for it.
-const legendLevels = levels.filter((level) => claimed.some((state) => state.level === level));
+// The legend says what each level means, every one a chapter can reach, whether or not the map
+// shows it yet. A local partner isn't one of our chapters' stages, so a line sets it apart.
+const legend: { level: Level; definition: string }[] = [
+  { level: "Starting", definition: "has discussed plans with Sortition USA" },
+  { level: "Established", definition: "1+ chair and 3+ members have committed to a goal" },
+  { level: "Leading", definition: "has convened a civic assembly" },
+  { level: "Local Partner", definition: "is independent but supports our chapter network" },
+];
 
 // D.C. is smaller than the stroke around it, so when it has a chapter it gets a labelled bubble
 // on a leader line, down and to the right in the Atlantic, which is the only space near it.
@@ -75,13 +80,16 @@ const DC_BUBBLE = { x: DC_POINT.x + 58, y: DC_POINT.y + 42, width: 56, height: 2
   </svg>
 </div>
 
-<ul class="legend">
+<dl class="legend">
   {
-    legendLevels.map((level) => (
-      <li>
-        <i class="active" style={dot(level)} />
-        {level}
-      </li>
+    legend.map(({ level, definition }) => (
+      <div class:list={{ "legend-partner": level === "Local Partner" }}>
+        <dt>
+          <i style={dot(level)} />
+          {level}
+        </dt>
+        <dd>{definition}</dd>
+      </div>
     ))
   }
-</ul>
+</dl>

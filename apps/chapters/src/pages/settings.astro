@@ -45,7 +45,7 @@ import { BRAND_PALETTE } from "../theme/palette";
 // Everything about the chapter but its people, on one page: each section is a form of its own,
 // saved by itself (src/actions/chapter.ts).
 const { locals } = Astro;
-if (locals.tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
+if (locals.tenant.kind !== "chapter") return new Response(null, { status: 404 });
 const chapter = locals.tenant.chapter;
 if (!hasChapterAdmin(locals.roles, chapter.id)) return requireCapability(locals, "chapter.design.view");
 

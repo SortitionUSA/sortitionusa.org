@@ -1,5 +1,5 @@
 // Cloudflare Turnstile's server-side check, for the forms a stranger can send: contact, invite,
-// subscribe and join.
+// subscribe, join and donate.
 // Locally and in previews the keys are Turnstile's published test keys, which always pass.
 
 /** Where Turnstile's script and frame come from (src/components/Turnstile.astro). */

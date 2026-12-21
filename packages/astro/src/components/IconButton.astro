@@ -20,6 +20,6 @@ interface Props {
 const { label, class: className, ...rest } = Astro.props;
 ---
 
-<Button class:list={["icon-button", className]} aria-label={label} title={label} {...rest}>
+<Button class:list={["icon-button", className]} aria-label={label} data-tooltip={label} {...rest}>
   <slot />
 </Button>

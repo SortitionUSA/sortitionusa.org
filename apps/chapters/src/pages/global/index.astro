@@ -7,7 +7,7 @@ import { isGlobalAdmin, isNationalMember } from "@sortitionusa/accounts/rbac/aut
 // the global admin, a member to the members' home, and someone signed in but
 // not yet a member to /join. A sign-in with nowhere else to go lands here.
 const { locals } = Astro;
-if (locals.tenant.kind !== "global") return new Response("Not found", { status: 404 });
+if (locals.tenant.kind !== "global") return new Response(null, { status: 404 });
 if (!locals.user) return Astro.redirect("/login");
 
 const home = isGlobalAdmin(locals.roles) ? "/admin" : isNationalMember(locals.roles) ? "/members" : "/join";

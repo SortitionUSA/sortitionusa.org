@@ -25,6 +25,7 @@ import { applyContactImport, planContactImport } from "@sortitionusa/accounts/ac
 import { CHAPTER_POSITIONS, getUserRoles, grantRole, listRolesOf } from "@sortitionusa/accounts/db/roles";
 import { setTitlesStatements } from "@sortitionusa/accounts/db/titles";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import type { CapabilityRequirement } from "@sortitionusa/accounts/rbac/capabilities";
 import { revokeMembership as revokeNationalMembership } from "@sortitionusa/accounts/accounts/revoke";
 import { liftBlock } from "@sortitionusa/accounts/db/revocations";
 import { findOrCreateUser } from "@sortitionusa/accounts/db/users";
@@ -126,7 +127,24 @@ async function uploadedText(file: File, max: number, tooLarge: string): Promise<
   return file.text();
 }
 
-export const importChapters = defineGlobalAction("global.chapters.import", {
+/**
+ * What the chapter sheet's import asks for: importing, and the authority behind what the sheet
+ * does — open chapters, set their level, place and links, and make chairs, which is granting a
+ * role (packages/accounts' chapters/chapterImport.ts). A chapter it opens takes the sheet's clock
+ * as part of being opened, as one added by hand does; a chair it names gets the names the sheet
+ * gives them only where their account has none (fillUserNames).
+ */
+const CHAPTER_IMPORT = [
+  "global.chapters.import",
+  "global.chapters.create",
+  "chapter.level.edit",
+  "chapter.location.edit",
+  "chapter.links.edit",
+  "global.chapters.roles.grant",
+  "chapter.cochairs.assign",
+] as const satisfies CapabilityRequirement;
+
+export const importChapters = defineGlobalAction(CHAPTER_IMPORT, {
   input: z.object({ file: z.instanceof(File) }),
   handler: async (input, context) => {
     const parsed = parseChapterCsv(

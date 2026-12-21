@@ -35,7 +35,7 @@ function isWebsitePage(path: string): boolean {
  * things a redirect would break. Anything not accepting HTML is a fetch, a
  * feed reader or a crawler asking for bytes, not a browser we can navigate.
  */
-function isAlignableRequest(request: Request, url: URL): boolean {
+function isPageLoad(request: Request, url: URL): boolean {
   if (request.method !== "GET") return false;
   if (!request.headers.get("accept")?.includes("text/html")) return false;
   if (url.searchParams.has("_action")) return false;
@@ -48,13 +48,16 @@ function isAlignableRequest(request: Request, url: URL): boolean {
  * "Every response this middleware produces" is not the same as every response
  * the Worker produces: Astro puts its own internal middleware ahead of this
  * one (`internalMiddlewares.unshift(createOriginCheckMiddleware())`), and that
- * returns its 403 without ever calling next(), as do framework-rendered error
- * pages. Those responses go out without these headers. They carry no
- * authenticated content — a plain-text 403 and error pages — so the gap is
- * cosmetic, but it is a gap, and it can't be closed from user middleware. */
+ * returns its 403 without ever calling next(). And when this middleware itself
+ * throws, Astro renders 500.astro without it. Those responses go out without
+ * these headers. They carry no authenticated content — a plain-text 403 and an
+ * error page — so the gap is cosmetic, but it is a gap, and it can't be closed
+ * from user middleware. */
 async function route(context: APIContext, next: MiddlewareNext): Promise<Response> {
   const { locals, request, cookies, url } = context;
   const db = env.DB;
+  // Before anything that can fail: the error page links with it.
+  locals.origins = originsFor(url, env);
 
   // /global/* is only ever an internal rewrite target, reached via next(path),
   // which doesn't re-enter this middleware.
@@ -64,7 +67,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
 
   const host = request.headers.get("host") ?? "";
   // Hostnames nobody routed here get nothing at all — not a tenant, not the
-  // tenant-unavailable page. A deployed Worker also answers on Cloudflare's
+  // not-found page. A deployed Worker also answers on Cloudflare's
   // own preview URL for each version, where ROOT_DOMAIN still names
   // production and every cross-tenant redirect would walk the visitor back
   // out to it. See isServableHost().
@@ -78,7 +81,6 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     env.GLOBAL_ADMIN_SUBDOMAIN,
   );
   locals.tenant = tenant;
-  locals.origins = originsFor(url, env);
 
   const loaded = await loadSession(db, cookies, host, { waitUntil: (p) => locals.cfContext.waitUntil(p) });
   locals.user = loaded?.user ?? null;
@@ -102,7 +104,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
   // The query string has to be carried across too, or Astro loses its
   // `?_action=` marker (and flags like `?sent=1` on the login page).
   if (tenant.kind === "not_found") {
-    return next("/tenant-unavailable");
+    return next("/404");
   }
 
   if (tenant.kind === "global") {
@@ -133,7 +135,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
   // Bring this chapter into step with the accounts host if anything has
   // happened there since it last looked — see packages/accounts'
   // auth/alignment.ts.
-  if (isAlignableRequest(request, url)) {
+  if (isPageLoad(request, url)) {
     const location = alignmentRedirect({
       cookies,
       hasSession: locals.user !== null,
@@ -164,7 +166,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // prerendered.
   if (context.isPrerendered) return next();
   const tenantSource = tenantCspSource(context.url, env.ROOT_DOMAIN, env.WEBSITE_ORIGIN);
-  const response = await route(context, next);
+  let response = await route(context, next);
+  // requireCapability() refuses in plain text; a visitor is shown the error page.
+  if (response.status === 403 && isPageLoad(context.request, context.url)) response = await next("/403");
   return withSecurityHeaders(response, {
     formAction: tenantSource,
     // Logging in to a chapter shows its logo, which only its own host serves.

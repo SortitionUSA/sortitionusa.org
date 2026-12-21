@@ -14,7 +14,7 @@ import { GOOGLE_CALENDAR_ORIGIN } from "./calendar";
  * losing anything: a top-level page load, as chapters reads it (apps/chapters'
  * src/middleware.ts). A redirect drops a POST body, and an API or action request isn't a page.
  */
-function isAlignableRequest(request: Request, url: URL, path: string): boolean {
+function isPageLoad(request: Request, url: URL, path: string): boolean {
   if (request.method !== "GET") return false;
   if (!request.headers.get("accept")?.includes("text/html")) return false;
   if (url.searchParams.has("_action")) return false;
@@ -37,7 +37,7 @@ async function route(context: APIContext, next: MiddlewareNext, path: string): P
   // Follow the accounts host, as a chapter does (packages/accounts' auth/alignment.ts): when it
   // has signed someone in or out since this site last looked, go and ask it who, if anyone, is
   // signed in. A session here only ever comes from that round trip.
-  if (isAlignableRequest(request, url, path)) {
+  if (isPageLoad(request, url, path)) {
     const location = alignmentRedirect({
       cookies,
       hasSession: locals.user !== null,
@@ -49,7 +49,9 @@ async function route(context: APIContext, next: MiddlewareNext, path: string): P
     if (location) return context.redirect(location, 302);
   }
 
-  return next();
+  const response = await next();
+  // A page's door (./signedIn.ts) refuses in plain text; a visitor is shown the error page.
+  return response.status === 403 && isPageLoad(request, url, path) ? next("/403") : response;
 }
 
 /**

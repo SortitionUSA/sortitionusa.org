@@ -182,8 +182,6 @@
 
 :where([data-dwp-map]) .case .event-story a.event-inline-link{display:inline;margin:0;font-size:inherit;text-decoration:underline;text-underline-offset:.15em}
 
-:where([data-dwp-map]) .activity-group{margin:1rem 0 .2rem;padding:.45rem .6rem;border-bottom:1px solid var(--dwp-map-border, #8aa99e);color:var(--dwp-map-ink, #233d33);font-size:.93rem;font-weight:700}
-
 
 :where([data-dwp-map]) .case button.programme-focus-toggle{display:inline-block;width:auto;max-width:100%;min-height:28px;margin:6px 0 0;padding:5px 7px;font:inherit;font-size:.8125rem;line-height:1.2;color:var(--dwp-map-accent, #194b3e);background:#fff;border:1px solid var(--dwp-map-border, #97ac9e);border-radius:3px;cursor:pointer;text-align:left}
 :where([data-dwp-map]) .case button.programme-focus-toggle:focus-visible{outline:2px solid var(--dwp-map-focus, #194b3e);outline-offset:2px}
@@ -504,7 +502,8 @@
 :where([data-dwp-map]) .map-trail :is(button:disabled,#reset:not([data-away])) svg{opacity:.3}
 :where([data-dwp-map]) .map-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-:where([data-dwp-map]) .case>h3:has(.case-toggle){cursor:default}
+:where([data-dwp-map]) #cases > .case.case-collapsed,:where([data-dwp-map]) #cases > .case > h3:has(>.case-toggle){cursor:pointer}
+:where([data-dwp-map]) #cases > .case :is(.compact-status-line,.event-dates){cursor:default}
 :where([data-dwp-map]) .case-toggle{cursor:pointer;width:1.25em;min-height:1.5em}
 :where([data-dwp-map]) .case-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
@@ -568,9 +567,6 @@
   background:#fae7a4;color:#473100;border-color:#927023;
 }
 
-/* Pull the first section up without crowding later section breaks. */
-:where([data-dwp-map]) #cases > .activity-group:first-child {margin-block-start: .15rem; padding-block-start: .2rem;}
-
  /* Same readable button face at every close zoom; keep the larger touch target. */
  :where([data-dwp-map]) :is(.uk-map-callout,.eu-map-callout){width:32px;height:22px}
  :where([data-dwp-map]) :is(.uk-map-callout,.eu-map-callout)>span{width:32px;height:22px;padding:0 5px;font-size:12px;line-height:1}
@@ -605,32 +601,14 @@
 /* Match the dropdown label, not its disclosure triangle. */
 :where([data-dwp-map]) .case details.selection-detail > p {margin-inline-start:1em}
 
-:where([data-dwp-map]) #cases > .case[data-activity-group][hidden] {display:none!important}
-:where([data-dwp-map]) .activity-group:has(> .activity-group-toggle) {padding:0}
-:where([data-dwp-map]) .activity-group-toggle {
- display:flex;width:100%;align-items:baseline;gap:.45em;padding:.42rem .55rem;
- text-align:start;background:none;border:0;color:inherit;font:inherit;
-}
-:where([data-dwp-map]) .activity-group-arrow {display:inline-block;flex:none}
-:where([data-dwp-map]) .activity-group-toggle[aria-expanded="false"] .activity-group-arrow {transform:rotate(-90deg)}
-
 :where([data-dwp-map]) .results-pagination[hidden],
 :where([data-dwp-map]) .results-pagination > button[hidden] {display:none!important}
 
 :where([data-dwp-map]) .case details.cir-explainer > p {margin-inline-start:1em}
 
-:where([data-dwp-map]) .activity-group:has(> .activity-group-toggle) {
- background:#edf3ef;border-radius:4px 4px 0 0;color:#233d33;
-}
-:where([data-dwp-map]) .activity-group-toggle {align-items:center;min-block-size:36px}
-:where([data-dwp-map]) .activity-group-toggle:hover {background:#e3ece6}
-:where([data-dwp-map]) .activity-group-arrow {font-size:1.3em;line-height:1}
-@media(pointer:coarse){:where([data-dwp-map]) .activity-group-toggle {min-block-size:44px}}
-
 /* Keep the compact headline in place when only the reading body expands. */
 :where([data-dwp-map]) #cases > .case:not(.case-collapsed):has(>h3>.case-toggle) {padding-inline:12px}
 :where([data-dwp-map]) #cases > .case:not(.case-collapsed) > h3:has(>.case-toggle) {margin-inline:-5px -4px}
-:where([data-dwp-map]) #cases > .activity-group:has(>.activity-group-toggle) {margin-block-end:6px}
 
 /* Align the disclosure to the first title line, not the wrapped title. */
 :where([data-dwp-map]) #cases > .case > h3 > .case-toggle {

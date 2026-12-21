@@ -19,10 +19,11 @@
 #   * verify the root domain as a Resend sending domain and add DKIM/SPF
 #   * store chapters' RESEND_API_KEY, which stays out of GitHub: a person
 #     creates it in Resend and puts it on the Worker with `wrangler secret put`
-#   * create the proxied DNS records for accounts.<root domain>, each chapter
-#     subdomain, and on staging and production the bare domain the website serves (the Worker
-#     *routes* are in each wrangler.jsonc and are deployed, but a hostname
-#     with no DNS record still will not resolve)
+#   * create the proxied DNS records: a wildcard `*` for accounts.<root domain>
+#     and every chapter subdomain, and on staging and production the bare
+#     domain the website serves (the Worker *routes* are in each wrangler.jsonc
+#     and are deployed, but a hostname with no DNS record still will not
+#     resolve)
 # The one DNS record it does add is staging's and production's `www`, with the rule that
 # redirects it to the bare domain (_website-www-redirect.yml), because both are
 # plain API calls and `www` is matched by chapters' wildcard route.
@@ -189,7 +190,7 @@ jobs:
               echo "1. **Resend** — verify \`$ROOT_DOMAIN\` as a sending domain and add the DKIM/SPF records it gives you. The Worker sends as \`RESEND_FROM_EMAIL\` in apps/chapters/wrangler.jsonc."
               echo "   Then create an API key there and give it to the Worker, from apps/chapters: \`npx wrangler $([ "$ENVIRONMENT" = preview ] && echo 'versions ')secret put RESEND_API_KEY --env $ENVIRONMENT\`. Until then no magic link is sent, and nobody can sign in."
               echo "2. **DMARC** — add \`_dmarc.$ROOT_DOMAIN TXT \"v=DMARC1; p=none; rua=mailto:<inbox>\"\`. Resend does not ask for this, and without it a magic link that passes SPF and DKIM still reads as unauthenticated and goes to spam. See apps/chapters/docs/environments.md."
-              echo "3. **DNS** — add a proxied record for \`$ADMIN_SUBDOMAIN.$ROOT_DOMAIN\`, and one per chapter subdomain. The Worker route already covers the whole wildcard, but a hostname with no DNS record does not resolve."
+              echo "3. **DNS** — add a proxied wildcard record, \`*.$ROOT_DOMAIN\` AAAA \`100::\`, which answers for \`$ADMIN_SUBDOMAIN.$ROOT_DOMAIN\` and every chapter subdomain. The Worker route already covers the whole wildcard, but a hostname with no DNS record does not resolve, and a DNS-only one times out."
               if [ "$ENVIRONMENT" != "preview" ]; then
                 echo "4. **DNS** — add a proxied record for \`$ROOT_DOMAIN\` itself, which the website's route serves, in place of any record that points elsewhere."
               fi

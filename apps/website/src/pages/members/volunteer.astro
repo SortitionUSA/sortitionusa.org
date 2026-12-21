@@ -8,11 +8,10 @@ import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Person from "@sortitionusa/astro/components/Person.astro";
 import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
-import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
 import { listTeamPeople, listTeamRoles, listTeams, type TeamPerson } from "@sortitionusa/accounts/db/teams";
 import { viewerOf } from "@sortitionusa/accounts/accounts/visibility";
-import { refuseUnless } from "../../lib/signedIn";
+import { refuseUnlessMember } from "../../lib/signedIn";
 import { personOf } from "../../lib/peopleMedia";
 import DancingDot from "../../assets/dots/dancing.svg";
 import FlagDot from "../../assets/dots/flag.svg";
@@ -30,9 +29,8 @@ export const prerender = false;
 // volunteer may then offer to take one of its open roles, one at a time. A chapter's chairs are on
 // the Chapters team without volunteering, and may volunteer for it too. Someone signed in who
 // isn't a member yet is sent to /members, which says how to join.
-const refused = refuseUnless(Astro, () => true);
+const refused = refuseUnlessMember(Astro);
 if (refused) return refused;
-if (!isNationalMember(Astro.locals.roles)) return Astro.redirect("/members");
 const me = Astro.locals.user!;
 
 const results = [

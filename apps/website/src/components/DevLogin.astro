@@ -34,7 +34,7 @@ const dev = import.meta.env.DEV;
           const button = document.createElement("button");
           button.type = "button";
           button.textContent = user.name;
-          button.title = user.roles ?? "no roles";
+          button.dataset.tooltip = user.roles ?? "no roles";
           button.addEventListener("click", () => {
             const next = location.pathname + location.search;
             location.assign(`${accounts}/api/dev/login?${new URLSearchParams({ as: user.id, next })}`);

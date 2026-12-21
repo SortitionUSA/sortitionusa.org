@@ -45,7 +45,7 @@ export function wikiOrigin(environment) {
 }
 
 // The organization's addresses the pages show, by the var naming each: built into the pages
-// that show them, which are built ahead, so changing one is a deploy.
+// that show them, so changing one is a deploy.
 export const EMAIL_VARS = ["BOARD_EMAIL", "EXECUTIVE_DIRECTOR_EMAIL", "PRIVACY_EMAIL"];
 
 export function emails(environment) {

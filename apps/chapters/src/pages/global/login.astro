@@ -13,7 +13,7 @@ import { hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import { rememberedEmail } from "@sortitionusa/accounts/auth/rememberedBrowser";
 
 if (Astro.locals.tenant.kind !== "global") {
-  return new Response("Not found", { status: 404 });
+  return new Response(null, { status: 404 });
 }
 
 // A chapter's /login redirects here with its slug, and the main website's

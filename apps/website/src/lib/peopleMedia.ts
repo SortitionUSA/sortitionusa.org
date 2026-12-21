@@ -28,7 +28,7 @@ function keyFor(pathname: string): string | null {
 
 /**
  * Where this site shows an account's photo, from its users.photo_key: a
- * photo of the `people` table's (`people/…`) where the advisors page shows those, an upload
+ * photo of the `people` table's (`people/…`) where the about page's advisors show those, an upload
  * (`users/…`) under /photos. Null for none, or a key of neither shape.
  */
 export function accountPhotoUrl(key: string | null): string | null {

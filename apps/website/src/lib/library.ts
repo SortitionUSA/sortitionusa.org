@@ -1,0 +1,194 @@
+import { paragraphsOf } from "./paragraphs";
+
+// The library's items, from the `library_items` table (packages/database's migration 0048):
+// what members suggest on /members/library/suggest, a librarian approves on /admin/library, and
+// /library lists.
+
+export const LIBRARY_KINDS = ["video", "podcast", "article", "book"] as const;
+export type LibraryKind = (typeof LIBRARY_KINDS)[number];
+
+/** How each kind is named, and what its link says it is for. In the order the library lists them. */
+export const KIND_WORDS: Record<
+  LibraryKind,
+  { one: string; One: string; aOne: string; many: string; verb: string }
+> = {
+  video: { one: "video", One: "Video", aOne: "a video", many: "Videos", verb: "Watch it" },
+  podcast: { one: "podcast", One: "Podcast", aOne: "a podcast", many: "Podcasts", verb: "Listen" },
+  article: { one: "article", One: "Article", aOne: "an article", many: "Articles", verb: "Read it" },
+  book: { one: "book", One: "Book", aOne: "a book", many: "Books", verb: "Find it" },
+};
+
+export function isLibraryKind(value: unknown): value is LibraryKind {
+  return (LIBRARY_KINDS as readonly unknown[]).includes(value);
+}
+
+export const MAX_TITLE_LENGTH = 200;
+export const MAX_DESCRIPTION_LENGTH = 5000;
+export const MAX_LIBRARY_IMAGE_BYTES = 2 * 1024 * 1024;
+/** The longest side a browser shrinks a chosen image to before it is sent (photoResize.client.ts). */
+export const LIBRARY_IMAGE_EDGE = 1280;
+
+export interface LibraryRow {
+  id: string;
+  kind: LibraryKind;
+  title: string;
+  url: string;
+  description: string;
+  image_key: string;
+}
+
+export interface LibraryItem {
+  id: string;
+  kind: LibraryKind;
+  title: string;
+  url: string;
+  description: string[];
+  image: string;
+  embed: Embed | null;
+}
+
+/**
+ * A key the table's CHECK admits, and the only kind an upload is given: a random name under
+ * library/. Nothing else in the bucket is reachable through the library's image routes.
+ */
+const IMAGE_KEY = /^library\/[a-z0-9][a-z0-9-]*\.[a-z]+$/;
+
+export function isLibraryImageKey(key: string): boolean {
+  return IMAGE_KEY.test(key);
+}
+
+/** A fresh key for an upload of `extension`, as storePhoto asks for one. */
+export function newLibraryImageKey(extension: string): string {
+  return `library/${crypto.randomUUID()}.${extension}`;
+}
+
+/** Where /library shows an approved item's image; /admin/library shows a suggestion's at `/admin` + this. */
+export function libraryImagePath(key: string): string {
+  return `/library/images/${key.slice("library/".length)}`;
+}
+
+/** The bucket key an image path's last segment names, or null for one no image could have. */
+export function libraryImageKey(name: string | undefined): string | null {
+  const key = `library/${name ?? ""}`;
+  return isLibraryImageKey(key) ? key : null;
+}
+
+export function itemFromRow(row: LibraryRow): LibraryItem {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    url: row.url,
+    description: paragraphsOf(row.description),
+    image: libraryImagePath(row.image_key),
+    embed: embedFor(row.url),
+  };
+}
+
+/** The host a link goes to, as its link names it: "youtube.com", not "www.youtube.com". */
+export function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+/** A player for an item: a video's, drawn 16:9, or an audio player's, drawn `height` tall. */
+export type Embed = { src: string; title: string } & (
+  { shape: "video" } | { shape: "audio"; height: number }
+);
+
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/**
+ * The player a link can be played in, from the few services that offer one, or null. The
+ * player's address is built from the pieces read out of the link, never from the link itself,
+ * so nothing a member typed reaches an iframe's src but an id of the shape each service uses.
+ */
+export function embedFor(link: string): Embed | null {
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:") return null;
+  const host = url.hostname.replace(/^(www|m)\./, "");
+  const path = url.pathname.split("/").filter(Boolean);
+
+  if (host === "youtube.com" || host === "youtu.be") {
+    const id =
+      host === "youtu.be"
+        ? path[0]
+        : path[0] === "watch"
+          ? url.searchParams.get("v")
+          : ["embed", "shorts", "live"].includes(path[0] ?? "")
+            ? path[1]
+            : null;
+    if (id && YOUTUBE_ID.test(id)) {
+      return {
+        shape: "video",
+        src: `https://www.youtube-nocookie.com/embed/${id}`,
+        title: "YouTube video player",
+      };
+    }
+  }
+
+  if (host === "vimeo.com" && path.length === 1 && /^\d+$/.test(path[0]!)) {
+    return { shape: "video", src: `https://player.vimeo.com/video/${path[0]}`, title: "Vimeo video player" };
+  }
+
+  // An episode: /<country>/podcast/<name>/id<show>?i=<episode>. The show alone has no player worth
+  // showing, since it plays whatever is newest.
+  if (host === "podcasts.apple.com") {
+    const [country, podcast, slug, show] = path;
+    const episode = url.searchParams.get("i");
+    if (
+      country &&
+      /^[a-z]{2}$/.test(country) &&
+      podcast === "podcast" &&
+      slug &&
+      /^[a-z0-9%-]+$/i.test(slug) &&
+      show &&
+      /^id\d+$/.test(show) &&
+      episode &&
+      /^\d+$/.test(episode)
+    ) {
+      return {
+        shape: "audio",
+        height: 175,
+        src: `https://embed.podcasts.apple.com/${country}/podcast/${slug}/${show}?i=${episode}`,
+        title: "Apple Podcasts player",
+      };
+    }
+  }
+
+  if (host === "open.spotify.com" && path[0] === "episode" && /^[A-Za-z0-9]{22}$/.test(path[1] ?? "")) {
+    return {
+      shape: "audio",
+      height: 152,
+      src: `https://open.spotify.com/embed/episode/${path[1]}`,
+      title: "Spotify player",
+    };
+  }
+
+  return null;
+}
+
+/** What a LibraryRow is read from. */
+export const LIBRARY_COLUMNS = "id, kind, title, url, description, image_key";
+
+/** Every approved item, in each kind's order. */
+export const LISTED_ITEMS = `SELECT ${LIBRARY_COLUMNS} FROM library_items
+  WHERE status = 'approved' ORDER BY kind, position`;
+
+/** Each kind's items, in the library's order of kinds; a kind with none has an empty list. */
+export function byKind<T extends { kind: LibraryKind }>(items: T[]): Record<LibraryKind, T[]> {
+  const grouped = Object.fromEntries(LIBRARY_KINDS.map((kind) => [kind, [] as T[]])) as Record<
+    LibraryKind,
+    T[]
+  >;
+  for (const item of items) grouped[item.kind]?.push(item);
+  return grouped;
+}

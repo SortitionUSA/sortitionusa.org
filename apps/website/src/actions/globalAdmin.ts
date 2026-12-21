@@ -1,4 +1,4 @@
-import { ActionError } from "astro:actions";
+import { ActionError, type ActionAPIContext } from "astro:actions";
 import { z } from "astro:schema";
 import { db, defineGlobalAction, logoutScope, noticeScope } from "./_shared";
 import {
@@ -216,14 +216,17 @@ export const reactivateChapter = defineGlobalAction("global.chapters.reactivate"
   },
 });
 
+/** A global role granted by address, to an account made for it if there is none. */
+async function grantGlobal(context: ActionAPIContext, email: string, role: "admin" | "librarian") {
+  const database = db(context);
+  const target = await findOrCreateUser(database, email);
+  await grantRole(database, target.id, null, role, context.locals.user!.id);
+  return { success: true as const };
+}
+
 export const grantGlobalRole = defineGlobalAction("global.admins.grant", {
   input: z.object({ email: z.email() }),
-  handler: async (input, context) => {
-    const database = db(context);
-    const target = await findOrCreateUser(database, input.email);
-    await grantRole(database, target.id, null, "admin", context.locals.user!.id);
-    return { success: true as const };
-  },
+  handler: (input, context) => grantGlobal(context, input.email, "admin"),
 });
 
 export const revokeGlobalRole = defineGlobalAction("global.admins.revoke", {
@@ -238,6 +241,21 @@ export const revokeGlobalRole = defineGlobalAction("global.admins.revoke", {
       });
     }
     await revokeRoleEndingSessions(logoutScope(context), input.userId, null, "admin");
+    return { success: true as const };
+  },
+});
+
+// A librarian reviews the library's suggestions (/admin/library) and does nothing else, so naming
+// one and taking it away are one capability, unlike global admin's.
+export const grantLibrarian = defineGlobalAction("global.librarians.assign", {
+  input: z.object({ email: z.email() }),
+  handler: (input, context) => grantGlobal(context, input.email, "librarian"),
+});
+
+export const revokeLibrarian = defineGlobalAction("global.librarians.assign", {
+  input: z.object({ userId: z.string() }),
+  handler: async (input, context) => {
+    await revokeRoleEndingSessions(logoutScope(context), input.userId, null, "librarian");
     return { success: true as const };
   },
 });

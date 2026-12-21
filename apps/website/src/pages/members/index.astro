@@ -6,7 +6,8 @@ import HandsDots from "../../assets/dots/hands.svg";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
-import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { can, isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { env } from "cloudflare:workers";
 import WhyJoin from "../../components/WhyJoin.astro";
 import { CALENDAR_EMBED, CALENDAR_SUBSCRIBE } from "../../lib/calendar";
 import { nationalSignupUrl } from "../../lib/chapters";
@@ -17,6 +18,16 @@ export const prerender = false;
 // connecting, then the calendar; for anyone else, signed in or not, what membership is, and the
 // way to /join.
 const member = Astro.locals.user !== null && isNationalMember(Astro.locals.roles);
+
+// A librarian has no link to the library's review in the account menu, which shows a global
+// admin's: it is here instead, with how much is waiting.
+let waitingForReview: number | null = null;
+if (member && can(Astro.locals.roles, "global.library.review")) {
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM library_items WHERE status = 'pending'").first<{
+    n: number;
+  }>();
+  waitingForReview = row?.n ?? 0;
+}
 
 // The first steps from the Squarespace site's /member-welcome, without its progress tracker,
 // each linking what it asks you to do to where it is done.
@@ -49,6 +60,12 @@ const steps = [
             </li>
           ))}
         </ol>
+        {waitingForReview !== null && (
+          <p>
+            <Link href="/admin/library">Review the library's suggestions</Link>:{" "}
+            {waitingForReview === 0 ? "none waiting" : `${waitingForReview} waiting`}.
+          </p>
+        )}
       </Band>
 
       <Band ground="surface">

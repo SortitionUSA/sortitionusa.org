@@ -10,18 +10,28 @@ const MEDIA = fileURLToPath(new URL("../../packages/database/media/", import.met
 
 // `astro dev` runs no Worker, so it can't reach the bucket worker/index.ts
 // serves /people/ from. It serves the seed's own files instead, which are
-// what a local bucket holds. Dev only: a build never sees this.
+// what a local bucket holds: the people's photos, and the library's seeded
+// images, every one of them an approved item's. Dev only: a build never sees this.
+/** @type {Record<string, string>} */
+const SEED_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
 /** @type {import("vite").Plugin} */
 const peopleMedia = {
   name: "people-media",
   configureServer(server) {
-    server.middlewares.use("/people/", (request, response, next) => {
-      const name = (request.url ?? "").split("?")[0].slice(1);
-      const path = `${MEDIA}people/${name}`;
-      if (!/^[a-z0-9][a-z0-9.-]*\.(jpg|png)$/.test(name) || !existsSync(path)) return next();
-      response.setHeader("Content-Type", name.endsWith(".png") ? "image/png" : "image/jpeg");
-      createReadStream(path).pipe(response);
-    });
+    for (const [prefix, folder] of [
+      ["/people/", "people"],
+      ["/library/images/", "library"],
+    ]) {
+      server.middlewares.use(prefix, (request, response, next) => {
+        const name = (request.url ?? "").split("?")[0].slice(1);
+        const type = SEED_TYPES[name.slice(name.lastIndexOf(".") + 1)];
+        const path = `${MEDIA}${folder}/${name}`;
+        if (!type || !/^[a-z0-9][a-z0-9.-]*$/.test(name) || name.includes("..") || !existsSync(path))
+          return next();
+        response.setHeader("Content-Type", type);
+        createReadStream(path).pipe(response);
+      });
+    }
   },
 };
 

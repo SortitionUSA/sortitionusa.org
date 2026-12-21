@@ -269,7 +269,10 @@ test("a global admin can grant global admin, and revoke it once they confirm", a
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
   await page.getByRole("button", { name: "Grant…" }).click();
   await page.getByRole("button", { name: "Global admin", exact: true }).click();
-  await page.fill("#email", "second-root@example.com");
+  await page
+    .getByRole("dialog", { name: "Grant global admin" })
+    .getByLabel("Email")
+    .fill("second-root@example.com");
   await page.click('button[type="submit"]:has-text("Grant global admin")');
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
@@ -306,7 +309,10 @@ test("a global admin can't revoke their own global admin", async ({ browser }) =
   // Nor by posting it anyway: another admin's revoke form, pointed at their own id (seed.sql's).
   await page.getByRole("button", { name: "Grant…" }).click();
   await page.getByRole("button", { name: "Global admin", exact: true }).click();
-  await page.fill("#email", "self-check-root@example.com");
+  await page
+    .getByRole("dialog", { name: "Grant global admin" })
+    .getByLabel("Email")
+    .fill("self-check-root@example.com");
   await page.click('button[type="submit"]:has-text("Grant global admin")');
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
   const other = page.locator("tr").filter({ hasText: "self-check-root@example.com" });
@@ -509,4 +515,83 @@ test("deleting a chapter from its settings takes its whole address", async ({ br
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters`);
 
   await context.close();
+});
+
+test("a member's library suggestion waits for a librarian, who lists it or takes it down", async ({
+  browser,
+}) => {
+  // Each person in their own browser, as switching accounts in one asks to confirm.
+  const signedIn = async (email: string) => {
+    const context = await chapterContext(browser, "accounts");
+    const page = await context.newPage();
+    await loginAs(page, email);
+    return { context, page };
+  };
+  const title = "Library check suggestion";
+  const tile = (page: Page) => page.locator(".library-tile", { hasText: title });
+
+  // A global admin makes a member a librarian, on /admin/roles.
+  const admin = await signedIn("global@example.com");
+  await admin.page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
+  await admin.page.getByRole("button", { name: "Grant…" }).click();
+  await admin.page.getByRole("button", { name: "Librarian", exact: true }).click();
+  await admin.page
+    .getByRole("dialog", { name: "Grant librarian" })
+    .getByLabel("Email")
+    .fill("editor@example.com");
+  await admin.page.click('button[type="submit"]:has-text("Grant librarian")');
+  await expect(admin.page.locator("tr").filter({ hasText: "editor@example.com" })).toHaveCount(1);
+
+  // A member suggests an article, which isn't listed yet.
+  const member = await signedIn("member-nyc@example.com");
+  await member.page.goto(`${WEBSITE_ORIGIN}/members/library/suggest?kind=article`);
+  await member.page.getByLabel("Title").fill(title);
+  await member.page.getByLabel("Link").fill("https://example.org/library-check");
+  await member.page.getByLabel("Description").fill("Why it matters.");
+  await member.page.getByLabel("Image").setInputFiles({
+    name: "cover.png",
+    mimeType: "image/png",
+    // A 1×1 PNG.
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  await member.page.getByRole("button", { name: "Suggest it" }).click();
+  await expect(member.page.getByRole("status")).toContainText("A librarian will look at your suggestion");
+  await member.page.goto(`${WEBSITE_ORIGIN}/library`);
+  await expect(tile(member.page)).toHaveCount(0);
+
+  // The librarian's admin is the library's review alone, and approving lists it.
+  const librarian = await signedIn("editor@example.com");
+  const { page } = librarian;
+  await page.goto(`${WEBSITE_ORIGIN}/admin`);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/library`);
+  await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText(["Library"]);
+  const suggestion = page.locator(".library-suggestion", { hasText: title });
+  await suggestion.getByRole("button", { name: "Approve" }).click();
+  await expect(suggestion).toHaveCount(0);
+  await page.goto(`${WEBSITE_ORIGIN}/library`);
+  await expect(tile(page)).toHaveCount(1);
+
+  // Taking it down leaves the library as it was found, as does revoking the role.
+  await page.goto(`${WEBSITE_ORIGIN}/admin/library`);
+  await page.getByRole("listitem").filter({ hasText: title }).getByRole("button", { name: "Remove" }).click();
+  await page
+    .getByRole("dialog", { name: `Remove “${title}”?` })
+    .getByRole("button", { name: "Remove" })
+    .click();
+  await page.goto(`${WEBSITE_ORIGIN}/library`);
+  await expect(tile(page)).toHaveCount(0);
+
+  await admin.page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
+  const row = admin.page.locator("tr").filter({ hasText: "editor@example.com" });
+  await row.getByRole("button", { name: "Revoke librarian from editor@example.com" }).click();
+  await admin.page
+    .getByRole("dialog", { name: "Revoke editor@example.com's librarian?" })
+    .getByRole("button", { name: "Revoke librarian" })
+    .click();
+  await expect(row).toHaveCount(0);
+
+  for (const { context } of [admin, member, librarian]) await context.close();
 });

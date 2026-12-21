@@ -1,0 +1,127 @@
+---
+import { actions, isInputError } from "astro:actions";
+import Base from "../../../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Combobox from "@sortitionusa/astro/components/Combobox.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { ALLOWED_IMAGE_TYPES } from "@sortitionusa/accounts/accounts/imageType";
+import { MAX_LINK_URL_LENGTH } from "@sortitionusa/accounts/chapters/links";
+import ReadingDot from "../../../assets/dots/reading.svg";
+import { refuseUnlessMember } from "../../../lib/signedIn";
+import {
+  KIND_WORDS,
+  LIBRARY_IMAGE_EDGE,
+  LIBRARY_KINDS,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_LIBRARY_IMAGE_BYTES,
+  MAX_TITLE_LENGTH,
+  isLibraryKind,
+} from "../../../lib/library";
+
+export const prerender = false;
+
+// A member suggesting something for the library: a video, podcast, article or book, each with an
+// image, a title, a link and a description. It waits for a librarian to approve it on
+// /admin/library. Each of /library's sections links here with its kind chosen (`?kind=`).
+const refused = refuseUnlessMember(Astro);
+if (refused) return refused;
+
+const asked = Astro.url.searchParams.get("kind");
+const kind = isLibraryKind(asked) ? asked : "video";
+const sent = Astro.url.searchParams.has("sent");
+
+const result = Astro.getActionResult(actions.library.suggest);
+if (result && !result.error) return Astro.redirect(`/members/library/suggest?kind=${kind}&sent`, 303);
+const error = result?.error;
+const problem = error && (isInputError(error) ? Object.values(error.fields).flat()[0] : error.message);
+// The kind stays in the address the form posts to, so it is chosen again if the form comes back.
+const action = `${actions.library.suggest}&kind=${kind}`;
+---
+
+<Base title="Suggest for the library | Sortition USA" bands>
+  <Band>
+    <div class="lotty-aside"><ReadingDot /></div>
+    <Heading level={1}>Suggest for the library</Heading>
+    {
+      sent ? (
+        <p role="status">
+          Thanks! A librarian will look at your suggestion, and it will be in the{" "}
+          <Link href="/library">library</Link> once they approve it.{" "}
+          <Link href={`/members/library/suggest?kind=${kind}`}>Suggest another</Link>.
+        </p>
+      ) : (
+        <p>
+          Know a video, podcast, article or book that explains sortition well? Tell us about it. A librarian
+          will review it before it appears in the <Link href="/library">library</Link>.
+        </p>
+      )
+    }
+  </Band>
+
+  <Band hidden={sent}>
+    {problem && <FormError>{problem}</FormError>}
+    <form method="POST" action={action} enctype="multipart/form-data" class="site-form">
+      <Field label="What is it?" for="kind">
+        <Combobox
+          id="kind"
+          name="kind"
+          value={kind}
+          options={LIBRARY_KINDS.map((value) => ({
+            value,
+            label: KIND_WORDS[value].One,
+          }))}
+        />
+      </Field>
+      <Field label="Title" for="title">
+        <TextInput id="title" name="title" required maxlength={MAX_TITLE_LENGTH} />
+      </Field>
+      <Field label="Link" for="url">
+        <TextInput
+          id="url"
+          name="url"
+          type="url"
+          required
+          maxlength={MAX_LINK_URL_LENGTH}
+          placeholder="https://"
+        />
+        <Fragment slot="hint">
+          A YouTube or Vimeo link plays a video on the page, and an Apple Podcasts or Spotify episode's link
+          plays the episode.
+        </Fragment>
+      </Field>
+      <Field label="Description" for="description">
+        <TextArea id="description" name="description" rows={6} required maxlength={MAX_DESCRIPTION_LENGTH} />
+        <Fragment slot="hint"
+          >What it is, and why it's worth someone's time. A blank line starts a paragraph.</Fragment
+        >
+      </Field>
+      <Field label="Image" for="image">
+        <input
+          id="image"
+          name="image"
+          type="file"
+          accept={ALLOWED_IMAGE_TYPES.join(",")}
+          data-photo-edge={LIBRARY_IMAGE_EDGE}
+          data-max-bytes={MAX_LIBRARY_IMAGE_BYTES}
+          required
+        />
+        <Fragment slot="hint">A thumbnail, cover or episode art: PNG, JPEG, WebP, or GIF.</Fragment>
+      </Field>
+      <div class="actions">
+        <Button type="submit">Suggest it</Button>
+      </div>
+    </form>
+  </Band>
+</Base>
+
+<script>
+  import { shrinkPhotoOnChoose } from "@sortitionusa/astro/components/photoResize.client";
+
+  shrinkPhotoOnChoose("image");
+</script>

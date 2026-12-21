@@ -69,6 +69,12 @@ export type Capability =
   // Who holds each of the organization's offices. A title grants nothing; it
   // names its holder on the leadership page, if they choose to be there.
   | "global.titles.assign"
+  // -- The library -------------------------------------------------------------
+  // The main website's /library, which members suggest items for. Reviewing
+  // is approving a suggestion, declining it, and taking an item down; who may
+  // review is the librarians, whom a global admin names.
+  | "global.library.review"
+  | "global.librarians.assign"
   // -- The wiki (apps/wiki) ---------------------------------------------------
   // Asked when the wiki logs someone in through chapters (../oidc), and
   // carried to it as the groups that person gets there. Editing the wiki's
@@ -298,6 +304,8 @@ const CHAPTER_ROLES = {
   // `member` administers nothing in its own chapter. Belonging is what it
   // records (hasChapterAccess).
   member: [...BELONGING],
+  // Held only globally (migration 0048's CHECK), so it answers no chapter question.
+  librarian: [],
 } satisfies Record<Role, readonly Capability[]>;
 
 export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = CHAPTER_ROLES;
@@ -339,6 +347,12 @@ const TEAM_ADMINISTRATION = [
 
 /** The organization's offices, and who holds them. */
 const TITLE_ADMINISTRATION = ["global.titles.assign"] as const satisfies readonly Capability[];
+
+/** The library's suggestions and items. */
+const LIBRARY_REVIEW = ["global.library.review"] as const satisfies readonly Capability[];
+
+/** Who the librarians are. */
+const LIBRARIAN_ADMINISTRATION = ["global.librarians.assign"] as const satisfies readonly Capability[];
 
 /** Reading national members' addresses; see ADDRESS_DISCLOSURE for why it stands apart. */
 const MEMBER_ADDRESS_DISCLOSURE = ["global.members.emails.view"] as const satisfies readonly Capability[];
@@ -382,6 +396,8 @@ const GLOBAL_ROLES = {
     ...MEMBER_NAME_DISCLOSURE,
     ...TEAM_ADMINISTRATION,
     ...TITLE_ADMINISTRATION,
+    ...LIBRARY_REVIEW,
+    ...LIBRARIAN_ADMINISTRATION,
     ...WIKI_EDITING,
     ...WIKI_ADMINISTRATION,
     ...ALL_CHAPTER_CAPABILITIES,
@@ -393,6 +409,8 @@ const GLOBAL_ROLES = {
   // chapter member holds this row too. It answers no chapter question — a
   // national member is in no chapter until they join one.
   member: [...WIKI_EDITING],
+  // Every librarian is a national member too (grantRole), so holds that row as well.
+  librarian: [...LIBRARY_REVIEW],
 } satisfies Partial<Record<Role, readonly Capability[]>>;
 
 export const GLOBAL_ROLE_CAPABILITIES: Partial<Record<Role, readonly Capability[]>> = GLOBAL_ROLES;

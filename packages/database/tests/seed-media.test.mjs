@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, it } from "node:test";
 import { contentType, mediaFiles, seed } from "../scripts/seed-media.mjs";
 
@@ -56,6 +56,19 @@ describe("media/", () => {
   it("holds every photo the people migration names, at people/<photo>", () => {
     const sql = readFileSync(new URL("../migrations/0013_people.sql", import.meta.url), "utf8");
     const named = [...sql.matchAll(/'([a-z0-9-]+\.(?:jpg|png))'/g)].map(([, photo]) => `people/${photo}`);
+    const keys = mediaFiles().map(({ key }) => key);
+    assert.ok(named.length > 0);
+    for (const key of named) assert.ok(keys.includes(key), `${key} is missing from media/`);
+  });
+
+  it("holds every library image a migration names, at its key", () => {
+    const named = readdirSync(new URL("../migrations/", import.meta.url)).flatMap((file) =>
+      [
+        ...readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8").matchAll(
+          /'(library\/[a-z0-9-]+\.[a-z]+)'/g,
+        ),
+      ].map(([, key]) => key),
+    );
     const keys = mediaFiles().map(({ key }) => key);
     assert.ok(named.length > 0);
     for (const key of named) assert.ok(keys.includes(key), `${key} is missing from media/`);

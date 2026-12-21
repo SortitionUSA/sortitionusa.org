@@ -184,6 +184,10 @@ under its path in `media/`, skipping any key the bucket already holds
 A project serving them binds the bucket in its own config, restating this
 one's, and holds the copy to it in its tests, as with the database.
 
+The library's seeded items name images at `library/<name>` in the same
+bucket, from `media/library/`; one a member uploads is there too, under a
+random name the website gives it.
+
 To add a photo for a new row, put it in `media/people/`, and run bootstrap for
 each environment once the migration naming it is merged.
 

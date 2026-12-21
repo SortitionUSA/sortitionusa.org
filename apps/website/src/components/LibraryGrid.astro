@@ -1,0 +1,142 @@
+---
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import { KIND_WORDS, hostOf, type LibraryItem, type LibraryKind } from "../lib/library";
+
+/**
+ * One kind of the library's items as a grid of thumbnails, each with its title, as the about
+ * page's people are (PeopleGrid.astro). Choosing one opens, under its row, what it is: a video
+ * or podcast's player where its link has one (src/lib/library.ts' embedFor), its description,
+ * and its link. Opening and closing are site.css's `.expanding-grid`'s.
+ *
+ * Each thumbnail is drawn in its kind's shape — a video's 16:9, a podcast's square, a book's
+ * cover — whatever the image's own, cropped to fill it.
+ *
+ * A player loads once its panel first opens (expandingGrid.client.ts), so a browser running no
+ * script has none: the panel's link takes the reader there instead.
+ */
+interface Props {
+  kind: LibraryKind;
+  items: LibraryItem[];
+}
+
+const { kind, items } = Astro.props;
+---
+
+<div class:list={["expanding-grid", "library-grid", `library-${kind}`]} data-expanding-grid>
+  {
+    items.map((item) => (
+      <div class="expanding-tile library-tile">
+        <Link
+          href={`#library-${item.id}`}
+          class="library-toggle"
+          aria-controls={`library-${item.id}`}
+          data-expanding-toggle
+        >
+          <img src={item.image} alt="" loading="lazy" />
+          <span class="library-title">{item.title}</span>
+        </Link>
+      </div>
+    ))
+  }
+  {
+    items.map((item) => (
+      <section class="expanding-panel" id={`library-${item.id}`}>
+        <div class="expanding-panel-body">
+          {item.embed && (
+            <iframe
+              class:list={["library-player", `library-player-${item.embed.shape}`]}
+              data-src={item.embed.src}
+              title={`${item.embed.title}: ${item.title}`}
+              height={item.embed.shape === "audio" ? item.embed.height : undefined}
+              allow="encrypted-media; picture-in-picture; fullscreen; autoplay; clipboard-write"
+              referrerpolicy="strict-origin-when-cross-origin"
+            />
+          )}
+          <Heading level={3}>{item.title}</Heading>
+          {item.description.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+          <p>
+            <Link href={item.url}>
+              {KIND_WORDS[item.kind].verb} at {hostOf(item.url)}
+            </Link>
+          </p>
+        </div>
+      </section>
+    ))
+  }
+</div>
+
+<script>
+  import { mountExpandingGrids } from "./expandingGrid.client";
+
+  mountExpandingGrids();
+</script>
+
+<style>
+  .library-grid {
+    --tile-min: 13rem;
+  }
+  .library-grid:is(.library-book, .library-podcast) {
+    --tile-min: 10rem;
+  }
+
+  /* Colored inside rather than as a link, so the title reads as a heading does. */
+  .library-toggle {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    height: 100%;
+    padding: var(--space-3);
+    color: var(--color-text);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .library-toggle img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-card);
+    transition: scale var(--transition);
+  }
+  .library-podcast img {
+    aspect-ratio: 1;
+  }
+  .library-book img {
+    aspect-ratio: 2 / 3;
+  }
+  .library-toggle:is(:hover, :focus-visible) img,
+  .library-tile.is-open img {
+    scale: 1.03;
+  }
+
+  .library-title {
+    color: var(--color-heading);
+    font-weight: 700;
+  }
+
+  .library-player {
+    display: block;
+    width: 100%;
+    margin-bottom: var(--space-4);
+    border: 0;
+    border-radius: var(--radius-lg);
+  }
+  .library-player-video {
+    aspect-ratio: 16 / 9;
+  }
+  /* Not drawn until it has something to play. */
+  .library-player[data-src] {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .library-toggle img {
+      transition: none;
+    }
+  }
+</style>

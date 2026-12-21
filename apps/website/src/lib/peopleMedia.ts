@@ -45,13 +45,25 @@ export function personOf(user: Parameters<typeof accountPersonOf>[0]) {
 const notFound = () => new Response("Not found", { status: 404 });
 
 export async function servePhoto(request: Request, env: Env): Promise<Response> {
+  const key = keyFor(new URL(request.url).pathname);
+  if (!key) return notFound();
+  return serveMedia(request, env, key);
+}
+
+/**
+ * The bucket's object at `key`, served as an image only if it is stored as a type an upload
+ * may have. The caller has decided the request may have it; servePhoto, from the path alone.
+ * One only some may see is `private`, so no shared cache keeps it for anyone else.
+ */
+export async function serveMedia(
+  request: Request,
+  env: Env,
+  key: string,
+  cache: "public" | "private" = "public",
+): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
   }
-  const { pathname } = new URL(request.url);
-  const key = keyFor(pathname);
-  if (!key) return notFound();
-
   const object = await env.PEOPLE_MEDIA.get(key);
   if (!object) return notFound();
 
@@ -65,7 +77,7 @@ export async function servePhoto(request: Request, env: Env): Promise<Response> 
       // Stops a browser re-sniffing the body into something executable.
       "X-Content-Type-Options": "nosniff",
       "Content-Disposition": isInline ? "inline" : "attachment",
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": cache === "public" ? "public, max-age=3600" : "private, no-store",
       ETag: object.httpEtag,
     },
   });

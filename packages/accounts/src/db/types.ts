@@ -181,9 +181,11 @@ export interface MagicLinkTokenRow {
 
 /**
  * `chair` is a chapter's only: an admin it names as one of its
- * chairs. See db/roles.ts' CHAPTER_POSITIONS.
+ * chairs. See db/roles.ts' CHAPTER_POSITIONS. `librarian` is Sortition
+ * USA's only: someone who reviews what members suggest for the website's
+ * library.
  */
-export type Role = "chair" | "admin" | "editor" | "member";
+export type Role = "chair" | "admin" | "editor" | "member" | "librarian";
 
 export interface UserRoleRow {
   id: string;

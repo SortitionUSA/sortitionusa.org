@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
+import { opensAdmin } from "../../lib/adminSections";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
@@ -51,7 +52,7 @@ import { personOf } from "../../lib/peopleMedia";
 export const prerender = false;
 
 const { locals } = Astro;
-const refused = refuseUnless(Astro, (roles) => can(roles, "global.members.view"));
+const refused = refuseUnless(Astro, opensAdmin("/admin/people"));
 if (refused) return refused;
 
 // global.members.view opens the page; the addresses, the first and last names, the revoke control and

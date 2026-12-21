@@ -73,9 +73,10 @@ export async function isChapterMember(db: D1Database, chapterId: string, userId:
   return row !== null;
 }
 
-/** The global admins, with what `opts` lets the reader see of each. */
-export async function listGlobalAdmins(
+/** Who holds a global role other than membership — the global admins, or the librarians — with what `opts` lets the reader see of each. */
+export async function listGlobalRoleHolders(
   db: D1Database,
+  role: "admin" | "librarian",
   opts: MemberDisclosure,
 ): Promise<(UserRoleRow & DisclosedPerson)[]> {
   const { results } = await db
@@ -85,9 +86,10 @@ export async function listGlobalAdmins(
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
        ${LINKED_PERSON}
-       WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'admin'
+       WHERE user_roles.chapter_id IS NULL AND user_roles.role = ?
        ORDER BY ${opts.withEmails ? "users.email" : "users.display_name, users.id"}`,
     )
+    .bind(role)
     .all<UserRoleRow & DisclosedPerson>();
   return results;
 }
@@ -771,10 +773,13 @@ export async function listChapterGrantsHeld(db: D1Database, userId: string): Pro
 /**
  * Deletes someone's national grant and every chapter grant — the role half of
  * revoking a membership, which ../accounts/revoke.ts batches with the rest.
- * A global `admin` grant is authority rather than membership, and stays.
+ * A `librarian` grant goes with it, since only a member suggests or reviews the
+ * library. A global `admin` grant is authority rather than membership, and stays.
  */
 export function revokeMembershipStatement(db: D1Database, userId: string): D1PreparedStatement {
   return db
-    .prepare("DELETE FROM user_roles WHERE user_id = ? AND (chapter_id IS NOT NULL OR role = 'member')")
+    .prepare(
+      "DELETE FROM user_roles WHERE user_id = ? AND (chapter_id IS NOT NULL OR role IN ('member', 'librarian'))",
+    )
     .bind(userId);
 }

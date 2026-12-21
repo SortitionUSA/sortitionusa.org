@@ -7,8 +7,9 @@ import { dotColor } from "@sortitionusa/astro/components/portrait";
 
 /**
  * One step of a long checklist, like the chapter start guide's: a card numbered in a dot of its
- * color, with what the step asks (the default slot) and a box to tick it off, which saves to the
- * member's account (src/components/checklist.client.ts; without scripts, its Save button).
+ * color, with what the step asks (the default slot) and, at its top right, a box to tick it off,
+ * which saves to the member's account (src/components/checklist.client.ts; without scripts, its
+ * Save button). Its heading is a level 3, under the checklist's sections.
  */
 interface Props {
   id: string;
@@ -27,19 +28,25 @@ const { id, title, index, done } = Astro.props;
       <span class="checklist-step-number" aria-hidden="true"
         ><span class="number">{index + 1}</span><span class="tick">✓</span></span
       >
-      <Heading level={2}>{title}</Heading>
+      <Heading level={3}>{title}</Heading>
+      <form method="POST" action={actions.members.checkItem} class="checklist-step-done">
+        <input type="hidden" name="item" value={id} />
+        <input
+          type="checkbox"
+          name="checked"
+          value="true"
+          checked={done}
+          data-checklist-item
+          aria-label={`Done: ${title}`}
+          data-tooltip="I’ve done this step"
+          data-tooltip-placement="left"
+        />
+        <noscript>
+          <Button type="submit" variant="link">Save</Button>
+        </noscript>
+      </form>
     </div>
     <slot />
-    <form method="POST" action={actions.members.checkItem} class="checklist-step-done">
-      <input type="hidden" name="item" value={id} />
-      <label>
-        <input type="checkbox" name="checked" value="true" checked={done} data-checklist-item />
-        I’ve done this step
-      </label>
-      <noscript>
-        <Button type="submit" variant="link">Save</Button>
-      </noscript>
-    </form>
   </Card>
 </li>
 
@@ -51,7 +58,8 @@ const { id, title, index, done } = Astro.props;
     margin-bottom: var(--space-3);
   }
 
-  .checklist-step-head :global(h2) {
+  .checklist-step-head :global(h3) {
+    flex: 1;
     margin: 0;
   }
 
@@ -77,27 +85,19 @@ const { id, title, index, done } = Astro.props;
     display: inline;
   }
 
+  /* The tick box, at the heading's far end, larger than a form's so it reads as the step's own. */
   .checklist-step-done {
     display: flex;
+    flex: none;
     gap: var(--space-2);
     align-items: center;
-    margin-top: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-border);
   }
 
-  .checklist-step-done label {
-    display: flex;
-    gap: var(--space-2);
-    align-items: center;
-    font-weight: bold;
-    cursor: pointer;
-  }
-
-  .checklist-step-done input {
-    width: var(--control-check-size);
-    height: var(--control-check-size);
+  .checklist-step-done input[type="checkbox"] {
+    width: calc(1.6 * var(--control-check-size));
+    height: calc(1.6 * var(--control-check-size));
     margin: 0;
     accent-color: var(--color-accent);
+    cursor: pointer;
   }
 </style>

@@ -42,16 +42,21 @@ export const HOME_STEPS: readonly ChecklistItem[] = [
 /** The item the invite page ticks off by itself once a member has invited INVITE_GOAL people. */
 export const INVITE_STEP = "home:invite";
 
-/** The chapter start guide's steps, by id, as src/pages/members/chapter-guide.astro lays them out. */
+/**
+ * The chapter start guide's steps, by id, in its order, which src/pages/members/chapter-guide.astro
+ * lays out under its Start, Establish and Lead headings. A step taken out (the old checkpoint)
+ * leaves its saved ticks unread.
+ */
 export const GUIDE_STEPS = [
+  { id: "guide:launch", title: "Meet with Sortition USA" },
   { id: "guide:platform", title: "Choose a communication platform" },
   { id: "guide:meetups", title: "Schedule meet-ups" },
   { id: "guide:word", title: "Get the word out" },
+  { id: "guide:event", title: "Hold an event" },
   { id: "guide:tabling", title: "Tabling" },
   { id: "guide:outreach", title: "More outreach" },
-  { id: "guide:checkpoint", title: "Checkpoint" },
   { id: "guide:officials", title: "Meet with elected officials" },
-  { id: "guide:launch", title: "Launch your chapter" },
+  { id: "guide:assembly", title: "Convene a civic assembly" },
 ] as const;
 
 /** Every item a member may tick off, by id, with what /admin/metrics calls it. */

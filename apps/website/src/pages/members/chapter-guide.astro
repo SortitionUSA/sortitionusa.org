@@ -21,7 +21,8 @@ export const prerender = false;
 // The chapter start guide, from the Squarespace site's /local-chapter-quick-start: its steps, each
 // ticked off as it's done and kept with the member's account, so they can come back to it. The
 // Squarespace guide's form, which emailed a leader's answers in, gives way to booking a meeting
-// at the end. Someone signed in who isn't a member yet is sent to /members, which says how to join.
+// first, and the guide's steps fall under the stages a chapter goes through: start, establish,
+// lead. Someone signed in who isn't a member yet is sent to /members, which says how to join.
 const refused = refuseUnlessMember(Astro);
 if (refused) return refused;
 
@@ -33,7 +34,11 @@ const done = await listCheckedItems(
   Astro.locals.user!.id,
   GUIDE_STEPS.map(({ id }) => id),
 );
-const step = (i: number) => ({ ...GUIDE_STEPS[i]!, index: i, done: done.has(GUIDE_STEPS[i]!.id) });
+// A step by its id: its title, its number in the whole guide, and whether it's ticked.
+const step = (id: (typeof GUIDE_STEPS)[number]["id"]) => {
+  const index = GUIDE_STEPS.findIndex((step) => step.id === id);
+  return { ...GUIDE_STEPS[index]!, index, done: done.has(id) };
+};
 ---
 
 <Base title="Chapter start guide | Sortition USA" bands>
@@ -58,8 +63,22 @@ const step = (i: number) => ({ ...GUIDE_STEPS[i]!, index: i, done: done.has(GUID
       <FormError class="checklist-error" hidden
         >That didn’t save. Check your connection and try again.</FormError
       >
+      <Heading level={2}>Start</Heading>
       <ol class="guide-steps">
-        <ChecklistStep {...step(0)}>
+        <ChecklistStep {...step("guide:launch")}>
+          <p>
+            Book a meeting with us to talk through your plans. We’ll welcome you with resources, add your
+            chapter to our map, and connect you with other chapter leaders in your region.
+          </p>
+          <p class="actions">
+            <Button href={MEETING}>Book a meeting</Button>
+          </p>
+        </ChecklistStep>
+      </ol>
+
+      <Heading level={2}>Establish</Heading>
+      <ol class="guide-steps">
+        <ChecklistStep {...step("guide:platform")}>
           <p>
             How will your chapter members stay in touch? Pick one to start; you can always switch later. We
             recommend the Sortition USA Discord: it plugs you directly into the national community and is the
@@ -68,7 +87,7 @@ const step = (i: number) => ({ ...GUIDE_STEPS[i]!, index: i, done: done.has(GUID
           <p><Link href="https://discord.gg/twuDZy257k">Join the Sortition USA Discord</Link></p>
         </ChecklistStep>
 
-        <ChecklistStep {...step(1)}>
+        <ChecklistStep {...step("guide:meetups")}>
           <p>Pick a spot and set a rhythm. Consistency helps build momentum.</p>
           <ul>
             <li>Choose a location: a library, a café, a community room, or online.</li>
@@ -77,7 +96,7 @@ const step = (i: number) => ({ ...GUIDE_STEPS[i]!, index: i, done: done.has(GUID
           </ul>
         </ChecklistStep>
 
-        <ChecklistStep {...step(2)}>
+        <ChecklistStep {...step("guide:word")}>
           <p>Spread the word in your community:</p>
           <ul>
             <li>Post in our Discord and tag your state.</li>
@@ -90,8 +109,19 @@ const step = (i: number) => ({ ...GUIDE_STEPS[i]!, index: i, done: done.has(GUID
             {guide.templates.invitation.split("\n\n").map((paragraph) => <p>{paragraph}</p>)}
           </details>
         </ChecklistStep>
+      </ol>
 
-        <ChecklistStep {...step(3)}>
+      <Heading level={2}>Lead</Heading>
+      <ol class="guide-steps">
+        <ChecklistStep {...step("guide:event")}>
+          <p>
+            Host a public event that introduces sortition to your community: a talk, a film screening, a
+            discussion night or a mock assembly. Our <Link href="/members/resources">members’ resources</Link> have
+            presentations and a mock assembly in a box to start from.
+          </p>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:tabling")}>
           <p>
             Find at least one opportunity to set up a table and talk to people in your community face to face:
             a farmers market, a local fair, a block party or a conference. Tabling is one of the best ways to
@@ -104,46 +134,40 @@ const step = (i: number) => ({ ...GUIDE_STEPS[i]!, index: i, done: done.has(GUID
           </p>
         </ChecklistStep>
 
-        <ChecklistStep {...step(4)}>
+        <ChecklistStep {...step("guide:outreach")}>
           <p>
             Contact local organizations and ask to give a short presentation at one of their meetings. This
             may seem like a lot, but with the template below it can go quickly. We recommend you take 5
             minutes each day to send 2 or 3 emails, and in no time you’ll have made a huge impact for
             sortition in your area.
           </p>
-          <div class="guide-orgs">
-            {
-              guide.organizations.map(({ group, links, more }) => (
-                <div>
-                  <Heading level={3}>{group}</Heading>
-                  <ul>
-                    {links.map(([name, href]) => (
-                      <li>
-                        <Link href={href!}>{name}</Link>
-                      </li>
-                    ))}
-                    {more && <li>{more}</li>}
-                  </ul>
-                </div>
-              ))
-            }
-          </div>
+          <details class="guide-template">
+            <summary>Organizations to contact</summary>
+            <div class="guide-orgs">
+              {
+                guide.organizations.map(({ group, links, more }) => (
+                  <div>
+                    <Heading level={4}>{group}</Heading>
+                    <ul>
+                      {links.map(([name, href]) => (
+                        <li>
+                          <Link href={href!}>{name}</Link>
+                        </li>
+                      ))}
+                      {more && <li>{more}</li>}
+                    </ul>
+                  </div>
+                ))
+              }
+            </div>
+          </details>
           <details class="guide-template">
             <summary>Email template to copy and paste</summary>
             {guide.templates.presentation.split("\n\n").map((paragraph) => <p>{paragraph}</p>)}
           </details>
         </ChecklistStep>
 
-        <ChecklistStep {...step(5)}>
-          <p>Before moving on, make sure you’ve hit these key milestones:</p>
-          <ul>
-            <li>Recruited at least 2 members.</li>
-            <li>Held at least one in-person meet-up.</li>
-            <li>Set your first-step goal, for example: advocate for one civic assembly.</li>
-          </ul>
-        </ChecklistStep>
-
-        <ChecklistStep {...step(6)}>
+        <ChecklistStep {...step("guide:officials")}>
           <p>
             Time to bring sortition to local government. Find your local city council, city manager, and
             community outreach staff. Also consider the planning department. Email them and politely request a
@@ -161,11 +185,11 @@ const step = (i: number) => ({ ...GUIDE_STEPS[i]!, index: i, done: done.has(GUID
           <p>Focus on listening and building a relationship. Don’t push too hard on the first visit.</p>
         </ChecklistStep>
 
-        <ChecklistStep {...step(7)}>
+        <ChecklistStep {...step("guide:assembly")}>
           <p>
-            You’re ready to be a chapter leader! Book a meeting with us to make it official. We’ll welcome you
-            with resources, add your chapter to our map, and connect you with other chapter leaders in your
-            region.
+            The goal of it all: a civic assembly in your community. Work with your local government and
+            partners to convene one, and tell us as it comes together so we can help. Once it has met, your
+            chapter is a Leading chapter.
           </p>
           <p class="actions">
             <Button href={MEETING}>Book a meeting</Button>
@@ -186,7 +210,7 @@ const step = (i: number) => ({ ...GUIDE_STEPS[i]!, index: i, done: done.has(GUID
   .guide-steps {
     display: grid;
     gap: var(--space-4);
-    margin: 0;
+    margin: 0 0 var(--space-5);
     padding: 0;
     list-style: none;
   }

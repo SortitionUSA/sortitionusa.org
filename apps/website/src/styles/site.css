@@ -634,11 +634,6 @@
   }
 
   /* The member steps on the members' home: each numbered in a dot of its color (--dot). */
-  /* /members' note on why someone was sent there: the card's padding alone around its text. */
-  .members-only > p {
-    margin: 0;
-  }
-
   .member-steps {
     display: grid;
     gap: var(--space-4);
@@ -878,6 +873,13 @@
 
   /* The Library's drawings beside each section's heading, the cinema wider than the others,
      drawn the same height. */
+  /* A library section's grid takes the page's width; its heading, drawing and button stay in
+     the text column, as the intro above them is. */
+  .library-section > .band-content > :not(.library-grid) {
+    max-width: var(--width-text);
+    margin-inline: auto;
+  }
+
   .library-intro .lotty-dot {
     width: auto;
     height: 8rem;

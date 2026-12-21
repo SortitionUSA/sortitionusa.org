@@ -59,6 +59,7 @@ const { skin: defaultSkin, gallery } = Astro.props;
           /></label
         >
         <label>Button radius <input name="button-radius" required pattern="[0-9.]+(px|rem|em)" /></label>
+        <label>Warning color <input name="warning" type="number" min="2" max="5" step="1" required /></label>
       </fieldset>
       {
         COLOR_GROUPS.map((group) => (
@@ -255,10 +256,18 @@ const { skin: defaultSkin, gallery } = Astro.props;
     favicon: favicon(skin, mark),
   });
 
+  // A skin saved before skins named a warning group takes the one of the skin it began from.
+  function withWarning(custom: CustomSkin): CustomSkin {
+    if (Number.isInteger(custom.skin.warning)) return custom;
+    const warning = skins.find(({ slug }) => slug === custom.base)!.skin.warning;
+    const skin = { ...custom.skin, warning };
+    return { ...custom, skin, values: skinValues(skin) };
+  }
+
   function loadCustom(): CustomSkin[] {
     try {
       const list: unknown = JSON.parse(localStorage.getItem(CUSTOM_SKINS_STORAGE) ?? "[]");
-      return Array.isArray(list) ? (list as CustomSkin[]).filter(wellFormed) : [];
+      return Array.isArray(list) ? (list as CustomSkin[]).filter(wellFormed).map(withWarning) : [];
     } catch {
       return [];
     }
@@ -399,6 +408,7 @@ const { skin: defaultSkin, gallery } = Astro.props;
     field("body-weights").value = skin.fonts.body.weights.join(" ");
     field("heading-weight").value = String(skin.headingWeight);
     field("button-radius").value = skin.buttonRadius;
+    field("warning").value = String(skin.warning);
     skin.colors.forEach((group, i) => {
       field(`color-${i + 1}-name`).value = group.name;
       for (const shade of SHADES) field(`color-${i + 1}-${shade}`).value = group[shade];
@@ -416,6 +426,7 @@ const { skin: defaultSkin, gallery } = Astro.props;
     },
     headingWeight: Number(field("heading-weight").value),
     buttonRadius: field("button-radius").value.trim(),
+    warning: Number(field("warning").value),
     colors: COLOR_GROUPS.map((i) => ({
       name: field(`color-${i}-name`).value.trim(),
       ...byKey(SHADES, (shade) => field(`color-${i}-${shade}`).value),

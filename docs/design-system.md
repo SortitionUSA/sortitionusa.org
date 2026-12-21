@@ -12,7 +12,7 @@ width a site draws with is a design token, and every token lives in
 
 | File                            | Holds                                                                                                       |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `<skin>/skin.json`              | What a skin varies: its fonts, heading weight, button radius, five color groups and grays                   |
+| `<skin>/skin.json`              | What a skin varies: its fonts, heading weight, button radius, warning group, five color groups and grays    |
 | `tokens.json`                   | What every skin shares: space, type, radius, shadow, opacity, motion, widths, links, controls, error colors |
 | `mark.json`, `<skin>/logo.json` | The logo, drawn from the skin's colors                                                                      |
 
@@ -41,22 +41,28 @@ fifteen grays (`--ink` to `--white`). Components mostly don't read those. They r
 which `ROLES` in `packages/astro/src/skins/files.ts` points at the palette the
 same way for every skin:
 
-| Role                                               | Drawn in             | For                                                    |
-| -------------------------------------------------- | -------------------- | ------------------------------------------------------ |
-| `--color-background`                               | snow                 | The page                                               |
-| `--color-surface`                                  | white                | Cards, panels, form boxes, dropdowns                   |
-| `--color-background-alt`                           | pearl                | The page's second ground: every other band             |
-| `--color-text`                                     | charcoal             | Body copy                                              |
-| `--color-heading`                                  | ink                  | Headings, and anything that must be the darkest mark   |
-| `--color-text-muted`                               | graphite             | Supporting copy, eyebrows, metadata                    |
-| `--color-border`                                   | mist                 | Every hairline; 1px, never heavier                     |
-| `--color-border-strong`                            | silver               | An edge that must read against white: a map's states   |
-| `--color-accent`                                   | group 1 dark         | Links, primary buttons, active states                  |
-| `--color-accent-hover`                             | ink                  | A hovered accent fill                                  |
-| `--color-accent-light`                             | group 1 light        | An accent on a dark ground, like a hovered header link |
-| `--color-accent-soft`                              | group 1 lightest     | Tag pills, hovered rows, the focus ring                |
-| `--color-accent-contrast`                          | white                | Text on an accent fill                                 |
-| `--color-chrome`, `-chrome-border`, `-chrome-text` | charcoal, jet, white | The dark band headers and footers sit on               |
+| Role                                               | Drawn in               | For                                                    |
+| -------------------------------------------------- | ---------------------- | ------------------------------------------------------ |
+| `--color-background`                               | snow                   | The page                                               |
+| `--color-surface`                                  | white                  | Cards, panels, form boxes, dropdowns                   |
+| `--color-background-alt`                           | pearl                  | The page's second ground: every other band             |
+| `--color-text`                                     | charcoal               | Body copy                                              |
+| `--color-heading`                                  | ink                    | Headings, and anything that must be the darkest mark   |
+| `--color-text-muted`                               | graphite               | Supporting copy, eyebrows, metadata                    |
+| `--color-border`                                   | mist                   | Every hairline; 1px, never heavier                     |
+| `--color-border-strong`                            | silver                 | An edge that must read against white: a map's states   |
+| `--color-accent`                                   | group 1 dark           | Links, primary buttons, active states                  |
+| `--color-accent-hover`                             | ink                    | A hovered accent fill                                  |
+| `--color-accent-light`                             | group 1 light          | An accent on a dark ground, like a hovered header link |
+| `--color-accent-soft`                              | group 1 lightest       | Tag pills, hovered rows, the focus ring                |
+| `--color-accent-contrast`                          | white                  | Text on an accent fill                                 |
+| `--color-chrome`, `-chrome-border`, `-chrome-text` | charcoal, jet, white   | The dark band headers and footers sit on               |
+| `--color-warning`                                  | warning group dark     | A warning's edge                                       |
+| `--color-warning-soft`                             | warning group lightest | A warning's ground                                     |
+
+The warning group is the skin's orange or yellow, which sits in a different group
+in each skin, so each skin names it (`warning` in its skin.json) and
+`skinRoles()` draws the warning roles from it.
 
 The page is tinted and its cards are white, not the other way round: content
 reads as sitting on the page, and a white card separates from the ground on a
@@ -106,9 +112,10 @@ stylesheet.
 
 A page is built from [packages/astro](../packages/astro/)'s components, not raw
 elements: `Button`, `Link`, `Heading`, `Text`, `Figure`, `Grid`, `Table`,
-`Card`, `Hero`, `PageHeader`, `NavMenu`, `Dialog`, `Dropdown`, and the form
+`Card`, `Notice`, `Hero`, `PageHeader`, `NavMenu`, `Dialog`, `Dropdown`, and the form
 controls `Field`, `FieldRow`, `TextInput`, `TextArea` and `Combobox`. Each is where its element's look is
-decided, once. A button that is an icon alone is `IconButton`, in any of
+decided, once. A message that the reader can't do what they came to do, and what
+to do instead, is a `Notice`, in the warning roles. A button that is an icon alone is `IconButton`, in any of
 `Button`'s variants, with its icon as its child and a `label` saying what it
 does. An icon is a static SVG file drawn in `currentColor`, imported as a
 component: the package's own in `packages/astro/src/icons` (`close.svg`), a

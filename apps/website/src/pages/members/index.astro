@@ -2,7 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
-import Card from "@sortitionusa/astro/components/Card.astro";
+import Notice from "@sortitionusa/astro/components/Notice.astro";
 import HandsDots from "../../assets/dots/hands.svg";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
@@ -95,7 +95,7 @@ const steps = [
       <Band>
         <Heading level={1}>Sortition USA membership</Heading>
         {sentFrom && (
-          <Card class="members-only" role="status">
+          <Notice>
             <p>
               Only members can suggest items for the library. Join us below
               {Astro.locals.user ? (
@@ -106,7 +106,7 @@ const steps = [
                 </>
               )}
             </p>
-          </Card>
+          </Notice>
         )}
         <WhyJoin level={2} />
         <p class="actions">

@@ -50,7 +50,7 @@ const DOTS: Record<LibraryKind, typeof ReadingDot> = {
     LIBRARY_KINDS.map((kind) => {
       const Dot = DOTS[kind];
       return (
-        <Band width="page" id={`${kind}s`}>
+        <Band width="page" id={`${kind}s`} class="library-section">
           <div class="lotty-intro end library-intro">
             <Dot />
             <Heading level={2}>{KIND_WORDS[kind].many}</Heading>

@@ -14,7 +14,7 @@ const { byState } = Astro.props;
 const states = STATE_OUTLINES.map((state) => {
   const list = byState.get(state.code);
   const label = list
-    ? `${state.name}: ${list.map(({ name, level }) => `${name}, ${level}`).join("; ")}`
+    ? list.map(({ name, level }) => `${name}, ${level}`).join("; ")
     : `${state.name}, no chapter yet`;
   return { ...state, level: list && stateLevel(list), label };
 });

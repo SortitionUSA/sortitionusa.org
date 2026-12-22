@@ -18,6 +18,8 @@ import ProgressBar from "../../components/ProgressBar.astro";
 import WhyJoin from "../../components/WhyJoin.astro";
 import { CALENDAR_EMBED, CALENDAR_SUBSCRIBE, MEETING } from "../../lib/calendar";
 import { nationalSignupUrl } from "../../lib/chapters";
+import { loginUrl } from "../../lib/accounts";
+import { MEMBERS_ONLY } from "../../lib/signedIn";
 import { LEADERSHIP_TRAINING } from "../../lib/memberLinks";
 import { HOME_STEPS, INVITE_GOAL, INVITE_STEP } from "../../lib/memberChecklist";
 
@@ -27,6 +29,12 @@ export const prerender = false;
 // their first steps, a checklist kept with their account, then the calendar; for anyone else,
 // signed in or not, what membership is, and the way to /join.
 const member = Astro.locals.user !== null && isNationalMember(Astro.locals.roles);
+
+// Sent here by the chapter start guide, for members only (lib/signedIn.ts). A member who has
+// logged in since goes back to it.
+const GUIDE = "/members/chapter-guide";
+const wantsGuide = Astro.url.searchParams.get(MEMBERS_ONLY) === "chapter-guide";
+if (member && wantsGuide) return Astro.redirect(GUIDE);
 
 // Without scripts, ticking a step sends its form here; once saved, the page loads afresh.
 const result = Astro.getActionResult(actions.members.checkItem);
@@ -141,6 +149,18 @@ if (member) {
     <Base title="Membership | Sortition USA" bands>
       <Band>
         <Heading level={1}>Sortition USA membership</Heading>
+        {wantsGuide && (
+          <p role="status" class="members-only">
+            <strong>The chapter start guide is for members only.</strong>{" "}
+            {Astro.locals.user ? (
+              "Join to open it."
+            ) : (
+              <Fragment>
+                Join to open it, or <Link href={loginUrl(GUIDE)}>log in</Link> if you’re already a member.
+              </Fragment>
+            )}
+          </p>
+        )}
         <WhyJoin level={2} />
         <p class="actions">
           <Button href={nationalSignupUrl()}>Sign me up</Button>
@@ -160,6 +180,13 @@ if (member) {
 </script>
 
 <style>
+  .members-only {
+    padding: var(--space-3);
+    border-left: 4px solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-soft);
+  }
+
   .member-callouts {
     display: grid;
     gap: var(--space-4);

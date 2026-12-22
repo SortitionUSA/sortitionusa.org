@@ -85,6 +85,11 @@ export function hasChapterAccess(roles: UserRoleRow[], chapterId: string): boole
   return isGlobalAdmin(roles) || roles.some((r) => r.chapter_id === chapterId);
 }
 
+/** Whether a chapter's public pages are this reader's to see: anyone's, once it is published. */
+export function canSeeChapter(roles: UserRoleRow[], chapter: { id: string; published: 0 | 1 }): boolean {
+  return chapter.published === 1 || hasChapterAccess(roles, chapter.id);
+}
+
 export interface AuthLocals {
   user: { id: string; email: string } | null;
   roles: UserRoleRow[];

@@ -3,7 +3,7 @@
 -- website's /admin/metrics.
 --
 -- `member_checklist` is the items a member has ticked off: the members' home's
--- first steps (`home:<step>`), and any other list's under its own prefix.
+-- first steps (`home:<step>`) and the chapter start guide's (`guide:<step>`).
 -- The items themselves are the website's, in its code; a row for an item the
 -- site no longer lists is ignored. Unticking deletes the row.
 --

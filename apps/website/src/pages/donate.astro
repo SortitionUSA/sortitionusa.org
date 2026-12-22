@@ -27,7 +27,7 @@ const chapters = thanks
       .filter((chapter) => chapter.level !== "Local Partner")
       .sort((a, b) => a.name.localeCompare(b.name));
 
-// A link can choose the gift, as the chapters page's Sponsor buttons and sponsorship levels do.
+// A link can choose the gift, as the chapters page's Sponsor buttons and the sponsor page's levels do.
 let values: Pledge = pledgeFromLink(Astro.url.searchParams, chapters);
 let errors: PledgeErrors = {};
 let problem: string | undefined;

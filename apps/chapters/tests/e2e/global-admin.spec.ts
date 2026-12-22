@@ -23,6 +23,13 @@ async function addChapter(page: Page, slug: string, name: string) {
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters?added=1`);
 }
 
+/** Publishes a chapter from its row on /admin/chapters, where a new one is listed until then. */
+async function publishChapter(page: Page, name: string) {
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.getByRole("button", { name: `Publish ${name}` }).click();
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters?published=1`);
+}
+
 /** A chapter in the list beside the map, on whichever of its pages, where a new one with no state set is listed too. */
 function listed(page: Page, name: string) {
   return page.locator(".chapter-list a", { hasText: name });
@@ -31,7 +38,7 @@ function listed(page: Page, name: string) {
 // The global admin is the main website's (apps/website's src/pages/admin), signed in to through the accounts host's handoff, as a chapter's admin is:
 // each test signs in on the accounts host, then goes to the website, which aligns with it.
 
-test("a global admin can add a chapter and see it listed", async ({ browser }) => {
+test("a chapter a global admin adds is listed and public once published", async ({ browser }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
@@ -42,11 +49,22 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
   await page.reload();
   await expect(page.locator(".form-error")).toHaveCount(0);
   await page.goto(`${WEBSITE_ORIGIN}/chapters`);
-  await expect(listed(page, "Boston Chapter")).toHaveCount(1);
+  await expect(listed(page, "Boston Chapter")).toHaveCount(0);
 
-  // The new chapter is immediately routable.
+  // Until then a visitor is refused, and offered the log-in its chair needs.
   const chapterCtx = await chapterContext(browser, "boston");
   const chapterPage = await chapterCtx.newPage();
+  expect((await chapterPage.goto("/"))?.status()).toBe(403);
+  await expect(chapterPage.locator("main").getByRole("link", { name: /log in/i })).toBeVisible();
+  expect((await chapterPage.goto("/signup"))?.status()).toBe(404);
+  await page.goto(`${originFor("boston")}/`);
+  await expect(page.getByRole("note")).toContainText("isn’t published yet");
+
+  await publishChapter(page, "Boston Chapter");
+  await expect(page.getByRole("status")).toHaveText("Chapter published.");
+  await expect(page.getByRole("button", { name: "Publish Boston Chapter" })).toHaveCount(0);
+  await page.goto(`${WEBSITE_ORIGIN}/chapters`);
+  await expect(listed(page, "Boston Chapter")).toHaveCount(1);
   await chapterPage.goto("/");
   await expect(chapterPage.locator("h1")).toContainText("Boston Chapter");
 
@@ -204,6 +222,7 @@ test("a global admin renames a chapter on its settings, and the map and its site
   await loginAs(page, "global@example.com");
 
   await addChapter(page, "austin", "Austin Chpater");
+  await publishChapter(page, "Austin Chpater");
   await page.goto(`${originFor("austin")}/settings`);
   await page.fill("#displayName", "Austin Chapter");
   await page.click('button[type="submit"]:has-text("Save basics")');
@@ -230,6 +249,7 @@ test("a deleted chapter's site goes offline, and the global admin can reactivate
   await loginAs(page, "global@example.com");
 
   await addChapter(page, "portland", "Portland Chapter");
+  await publishChapter(page, "Portland Chapter");
   await page.goto(`${originFor("portland")}/settings`);
   await page.fill("#address", new URL(originFor("portland")).host);
   await page.getByRole("button", { name: "Delete chapter" }).click();

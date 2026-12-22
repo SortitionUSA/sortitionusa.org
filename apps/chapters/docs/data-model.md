@@ -36,6 +36,7 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map                          |
 | `scope`, `locality`           | `state` or `local`, and for a local one the place it covers                              |
 | `links`                       | JSON list of links to follow it, each public or members-only                             |
+| `published`                   | Whether its site is public; `0` for one just added, until a global admin publishes it    |
 | `status`                      | `active` \| `removed` — removal is soft                                                  |
 
 `display_name` can be changed after creation, by whoever holds
@@ -59,7 +60,15 @@ account's public name alone (below), never from the address. Becoming a chair
 gives someone with no public name one, "First L.", from the names on their
 account (also `setPositionStatements`).
 
-Every chapter has a public page. One with `accepting_members` off is
+A chapter a global admin adds starts with `published` off: its site signs people
+in and its settings work, but its home, `/signup` and calendars are closed to
+anyone without a role there (`canSeeChapter`), and the main website's map, list
+and leadership page leave it out, until a global admin publishes it on
+`/admin/chapters`. Its logo and favicon are still served, since the log-in page
+shows them. An imported chapter starts published: the spreadsheet is of chapters
+already running.
+
+Every published chapter has a public page. One with `accepting_members` off is
 **invitation-only**: `/signup` is a 404, no page offers to join it, and its
 admins and chairs add people by email address on its Members page
 (`roles.grant`). It's the "Invitation only" checkbox on `/settings`; a new

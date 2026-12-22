@@ -1,0 +1,314 @@
+---
+import { env } from "cloudflare:workers";
+import { actions } from "astro:actions";
+import Base from "../../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import { listCheckedItems } from "@sortitionusa/accounts/db/memberProgress";
+import AssemblyDots from "../../assets/dots/assembly.svg";
+import FlagDot from "../../assets/dots/flag.svg";
+import FlyerDots from "../../assets/dots/flyer.svg";
+import ChecklistStep from "../../components/ChecklistStep.astro";
+import ProgressBar from "../../components/ProgressBar.astro";
+import { MEETING } from "../../lib/calendar";
+import { sendToMembersUnlessMember } from "../../lib/signedIn";
+import { GUIDE_STEPS } from "../../lib/memberChecklist";
+import guide from "../../data/chapterGuide.json";
+
+export const prerender = false;
+
+// The chapter start guide, from the Squarespace site's /local-chapter-quick-start: its steps, each
+// ticked off as it's done and kept with the member's account, so they can come back to it. The
+// Squarespace guide's form, which emailed a leader's answers in, gives way to booking a meeting
+// first, and the guide's steps fall under the stages a chapter goes through: start, establish,
+// lead. The public chapters page points here, so anyone who isn't a member is sent to /members,
+// which says so and how to join.
+const refused = sendToMembersUnlessMember(Astro, "chapter-guide");
+if (refused) return refused;
+
+const result = Astro.getActionResult(actions.members.checkItem);
+if (result && !result.error) return Astro.redirect("/members/chapter-guide", 303);
+
+const done = await listCheckedItems(
+  env.DB,
+  Astro.locals.user!.id,
+  GUIDE_STEPS.map(({ id }) => id),
+);
+// A step by its id: its title, its number in the whole guide, and whether it's ticked.
+const step = (id: (typeof GUIDE_STEPS)[number]["id"]) => {
+  const index = GUIDE_STEPS.findIndex((step) => step.id === id);
+  return { ...GUIDE_STEPS[index]!, index, done: done.has(id) };
+};
+const DISCORD = "https://discord.gg/twuDZy257k";
+const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
+---
+
+<Base title="Chapter start guide | Sortition USA" bands>
+  <Band>
+    <Heading level={1}>Chapter start guide</Heading>
+    <p>
+      Everything you need to bring sortition to your community. Follow these steps and you’ll be up and
+      running in no time. Tick each step off as you go: your progress is saved, so you can come back any time.
+    </p>
+    <ProgressBar class="guide-progress" value={done.size} goal={GUIDE_STEPS.length} unit="steps done" />
+    {result?.error && <FormError>{result.error.message}</FormError>}
+  </Band>
+
+  {/* Each stage a band of its own, its steps one checklist with the others (data-checklist). */}
+  <Band>
+    <div data-checklist=".guide-progress">
+      <FormError class="checklist-error" hidden>{SAVE_FAILED}</FormError>
+      <div class="lotty-intro end">
+        <FlagDot />
+        <div>
+          <Heading level={2}>Start</Heading>
+          <p>One person can start a chapter.</p>
+        </div>
+      </div>
+      <ol class="guide-steps">
+        <ChecklistStep {...step("guide:launch")}>
+          <p>
+            Book a meeting with us to talk through your plans. We’ll welcome you with resources, talk through
+            next steps, and connect you with other chapter leaders.
+          </p>
+          <p class="actions">
+            <Button href={MEETING}>Book a meeting</Button>
+          </p>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:platform")}>
+          <p>
+            How will your chapter members stay in touch? Pick one to start; you can always switch later. Good
+            options include Signal, Google Groups, WhatsApp, and Discord (which Sortition USA uses for its{
+              " "
+            }
+            <Link href={DISCORD}>national community</Link>).
+          </p>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:page")}>
+          <p>
+            Once we’ve met, you’ll have an unpublished chapter site on a sortitionusa.org subdomain. Sign in
+            to it and fill in its settings: a description of your chapter, where it meets, your communication
+            platform, and how people join. Once it’s ready, we’ll publish your site and you will have formally
+            started your chapter.
+          </p>
+        </ChecklistStep>
+      </ol>
+    </div>
+  </Band>
+
+  <Band>
+    <div data-checklist=".guide-progress">
+      <FormError class="checklist-error" hidden>{SAVE_FAILED}</FormError>
+      <div class="lotty-intro end">
+        <FlyerDots />
+        <div>
+          <Heading level={2}>Establish</Heading>
+          <p>
+            An established chapter has at least one committed leader, at least four total members, and a plan
+            of action.
+          </p>
+        </div>
+      </div>
+      <ol class="guide-steps">
+        <ChecklistStep {...step("guide:first-meetup")}>
+          <ul>
+            <li>Choose a location: a library, a café, a community room, or online.</li>
+            <li>
+              Get the word out:
+              <ul>
+                <li>Post in <Link href={DISCORD}>our Discord</Link> and tag your state.</li>
+                <li>Post on your local area’s Reddit.</li>
+                <li>Post in any local groups you’re in (political, faith groups, etc.).</li>
+                <li>Invite your friends. <Link href="/invite">Our invite page</Link> makes it easy.</li>
+              </ul>
+            </li>
+          </ul>
+          <details class="guide-template">
+            <summary>Invitation template to copy and paste</summary>
+            {guide.templates.invitation.split("\n\n").map((paragraph) => <p>{paragraph}</p>)}
+          </details>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:meetups")}>
+          <p>
+            Set a rhythm. Consistency helps build momentum. We recommend some form of group contact every
+            month. Some chapters have frequent working calls (e.g., every other week) and less frequent
+            hangouts (e.g., every other month).
+          </p>
+          <p>
+            A calendaring tool like Google Calendar or an events site like lu.ma can be very helpful in
+            organizing, and you can share these on your chapter site.
+          </p>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:strategy")}>
+          <p>
+            After exploratory discussions in early meetings, your chapter can come to agreement about how best
+            to bring sortition to your community. We suggest that you engage the Sortition USA community in
+            this work, by:
+          </p>
+          <ul>
+            <li>attending a Chapters Team meeting</li>
+            <li>inviting Sortition USA members into your strategic discussions</li>
+            <li>submitting drafts of plans for feedback.</li>
+          </ul>
+        </ChecklistStep>
+      </ol>
+    </div>
+  </Band>
+
+  <Band>
+    <div data-checklist=".guide-progress">
+      <FormError class="checklist-error" hidden>{SAVE_FAILED}</FormError>
+      <div class="lotty-intro end">
+        <AssemblyDots />
+        <div>
+          <Heading level={2}>Lead</Heading>
+          <p>
+            Now it’s time to work towards bringing sortition to your community. The steps above are numbered,
+            because they are largely sequential. At this point you will proceed in whatever order best suits
+            your strategic plan and your resources.
+          </p>
+        </div>
+      </div>
+      <ul class="guide-steps">
+        <ChecklistStep {...step("guide:event")} numbered={false}>
+          <p>
+            Host a public event that introduces sortition to your community: a talk, a film screening, a
+            discussion night or a mock assembly. Our <Link href="/members/resources">members’ resources</Link> have
+            presentations and a mock assembly in a box to start from.
+          </p>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:tabling")} numbered={false}>
+          <p>
+            Find at least one opportunity to set up a table and talk to people in your community face to face:
+            a farmers market, a local fair, a block party or a conference. Tabling is one of the best ways to
+            recruit. People love learning about sortition in person. We’ve got you covered with{" "}
+            <Link href={guide.materials.flyer}>printable flyers</Link> and{" "}
+            <Link href={guide.materials.tabling}>other tabling materials</Link>.
+          </p>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:outreach")} numbered={false}>
+          <p>
+            Contact local organizations and ask to give a short presentation at one of their meetings. This
+            may seem like a lot, but with the template below it can go quickly. We recommend you take 5
+            minutes each day to send 2 or 3 emails, and in no time you’ll have made a huge impact for
+            sortition in your area.
+          </p>
+          <details class="guide-template">
+            <summary>Organizations to contact</summary>
+            <div class="guide-orgs">
+              {
+                guide.organizations.map(({ group, links, more }) => (
+                  <div>
+                    <p>
+                      <strong>{group}</strong>
+                    </p>
+                    <ul>
+                      {links.map(([name, href]) => (
+                        <li>
+                          <Link href={href!}>{name}</Link>
+                        </li>
+                      ))}
+                      {more && <li>{more}</li>}
+                    </ul>
+                  </div>
+                ))
+              }
+            </div>
+          </details>
+          <details class="guide-template">
+            <summary>Email template to copy and paste</summary>
+            {guide.templates.presentation.split("\n\n").map((paragraph) => <p>{paragraph}</p>)}
+          </details>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:officials")} numbered={false}>
+          <p>
+            Time to bring sortition to local government. Find your local city council, city manager, and
+            community outreach staff. Also consider the planning department. Email them and politely request a
+            meeting with your group.
+          </p>
+          <p>How to approach the meeting:</p>
+          <ul>
+            <li>Give a short overview of civic assemblies and their benefits.</li>
+            <li>
+              Ask open-ended questions about the representative’s concerns or ideas. Take notes on how they
+              respond and whether they offer next steps.
+            </li>
+            <li>Offer to stay in touch and be helpful with their goals.</li>
+          </ul>
+          <p>Focus on listening and building a relationship. Don’t push too hard on the first visit.</p>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:demo-assembly")} numbered={false}>
+          <p>
+            A demo assembly is not a <em>real</em> assembly; there’s no sortition and no policy recommendation.
+            It is instead a short gathering that features a taste of deliberation and an introduction to civic assembly
+            concepts.
+          </p>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:assembly")} numbered={false}>
+          <p>
+            The goal of it all: a civic assembly* in your community. Work with your local government and
+            partners to convene one, and tell us as it comes together so we can help. Once it has met, your
+            chapter is a Leading chapter.
+          </p>
+          <p><small>* or other sortition body</small></p>
+        </ChecklistStep>
+      </ul>
+    </div>
+  </Band>
+</Base>
+
+<script>
+  import { mountChecklists } from "../../components/checklist.client";
+
+  mountChecklists();
+</script>
+
+<style>
+  .lotty-intro {
+    margin-block-end: var(--space-4);
+  }
+
+  .guide-steps {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .guide-orgs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .guide-orgs ul {
+    margin: 0;
+    padding-left: var(--space-4);
+  }
+
+  .guide-template {
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-background-alt);
+  }
+
+  .guide-template summary {
+    font-weight: bold;
+    cursor: pointer;
+  }
+</style>

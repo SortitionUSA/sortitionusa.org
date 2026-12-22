@@ -25,6 +25,19 @@ export function refuseUnless(context: Context, allowed: (roles: UserRoleRow[]) =
   );
 }
 
+/** The query on /members that says which members' page sent the visitor there. */
+export const MEMBERS_ONLY = "members-only";
+
+/**
+ * The door to a members' page that the public is pointed to: anyone who isn't a member, signed in
+ * or not, is sent to /members, which says the page is for members and how to become one.
+ */
+export function sendToMembersUnlessMember(context: Context, page: string): Response | null {
+  const { user, roles } = context.locals;
+  if (user && isNationalMember(roles)) return null;
+  return redirect(`/members?${new URLSearchParams({ [MEMBERS_ONLY]: page })}`);
+}
+
 /**
  * The door to a members' page: refuseUnless for a national member, except that someone signed in
  * who isn't one yet is sent to /members, which says how to join, rather than refused.

@@ -43,9 +43,9 @@ export const offerRole = defineMemberAction({
 });
 
 /**
- * Ticks off one of a member's first steps, or unticks it, from the members' home
- * (src/lib/memberChecklist.ts lists them). An id the site doesn't list is refused, so nothing but
- * that list is stored.
+ * Ticks off one of a member's first steps or chapter guide steps, or unticks it, from the members'
+ * home and the chapter start guide (src/lib/memberChecklist.ts lists them). An id the site doesn't
+ * list is refused, so nothing but those lists is stored.
  */
 export const checkItem = defineMemberAction({
   input: z.object({ item: z.string(), checked: z.coerce.boolean().optional().default(false) }),

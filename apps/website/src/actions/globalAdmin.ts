@@ -10,6 +10,7 @@ import {
 import {
   createChapter,
   getChapterBySlugAnyStatus,
+  publishChapter as makeChapterPublic,
   stateChapterTaken,
   setChapterStatus,
 } from "@sortitionusa/accounts/db/chapters";
@@ -114,6 +115,7 @@ export const addChapter = defineGlobalAction("global.chapters.create", {
         locality: input.scope === "local" ? input.locality : "",
         timezone: input.stateCode ? stateTimezone(input.stateCode) : undefined,
       },
+      published: false,
     });
     return { success: true as const, chapterId: chapter.id };
   },
@@ -212,6 +214,14 @@ export const reactivateChapter = defineGlobalAction("global.chapters.reactivate"
   input: z.object({ chapterId: z.string() }),
   handler: async (input, context) => {
     await setChapterStatus(db(context), input.chapterId, "active");
+    return { success: true as const };
+  },
+});
+
+export const publishChapter = defineGlobalAction("global.chapters.publish", {
+  input: z.object({ chapterId: z.string() }),
+  handler: async (input, context) => {
+    await makeChapterPublic(db(context), input.chapterId);
     return { success: true as const };
   },
 });

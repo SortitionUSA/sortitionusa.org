@@ -1,7 +1,7 @@
-// The list a member ticks off, kept with their account (packages/accounts' db/memberProgress.ts):
-// the members' home's first steps. Each item's id is what's stored, prefixed by its list, so an id
-// here is never renamed: a renamed item starts unticked for everyone. /admin/metrics counts them by
-// these labels.
+// The lists a member ticks off, kept with their account (packages/accounts' db/memberProgress.ts):
+// the members' home's first steps and the chapter start guide's. Each item's id is what's stored,
+// prefixed by its list, so an id here is never renamed: a renamed item starts unticked for
+// everyone. /admin/metrics counts them by these labels.
 
 export interface ChecklistItem {
   id: string;
@@ -42,7 +42,28 @@ export const HOME_STEPS: readonly ChecklistItem[] = [
 /** The item the invite page ticks off by itself once a member has invited INVITE_GOAL people. */
 export const INVITE_STEP = "home:invite";
 
+/**
+ * The chapter start guide's steps, by id, in its order, which src/pages/members/chapter-guide.astro
+ * lays out under its Start, Establish and Lead headings. The ticks saved for a step no longer
+ * here are never read.
+ */
+export const GUIDE_STEPS = [
+  { id: "guide:launch", title: "Meet with Sortition USA" },
+  { id: "guide:platform", title: "Choose a communication platform" },
+  { id: "guide:page", title: "Set up your chapter page" },
+  { id: "guide:first-meetup", title: "Hold your first meetup" },
+  { id: "guide:meetups", title: "Schedule regular meetups" },
+  { id: "guide:strategy", title: "Agree upon a strategic plan" },
+  { id: "guide:event", title: "Hold an event" },
+  { id: "guide:tabling", title: "Tabling" },
+  { id: "guide:outreach", title: "More outreach" },
+  { id: "guide:officials", title: "Meet with elected officials" },
+  { id: "guide:demo-assembly", title: "Convene a demo assembly" },
+  { id: "guide:assembly", title: "Convene a real civic assembly" },
+] as const;
+
 /** Every item a member may tick off, by id, with what /admin/metrics calls it. */
 export const CHECKLIST_LABELS: ReadonlyMap<string, string> = new Map([
   ...HOME_STEPS.map(({ id, link }) => [id, link] as const),
+  ...GUIDE_STEPS.map(({ id, title }) => [id, `Chapter guide: ${title}`] as const),
 ]);

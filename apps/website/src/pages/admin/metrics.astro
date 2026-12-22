@@ -7,13 +7,14 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Table from "@sortitionusa/astro/components/Table.astro";
 import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { memberMetrics } from "@sortitionusa/accounts/db/memberProgress";
-import { CHECKLIST_LABELS, HOME_STEPS, INVITE_GOAL } from "../../lib/memberChecklist";
+import { CHECKLIST_LABELS, GUIDE_STEPS, HOME_STEPS, INVITE_GOAL } from "../../lib/memberChecklist";
 
 export const prerender = false;
 
 // How members are using the site, counted across everyone and naming nobody: who has joined and
-// signed in lately, how far members have got through their first steps, their invites, and how
-// they said they'd contribute when they joined. Visits to the site's pages aren't counted here; Cloudflare's Web Analytics, for the site's zone, counts those.
+// signed in lately, how far members have got through their first steps and the chapter start
+// guide, their invites, and how they said they'd contribute when they joined. Visits to the site's
+// pages aren't counted here; Cloudflare's Web Analytics, for the site's zone, counts those.
 const refused = refuseUnless(Astro, isGlobalAdmin);
 if (refused) return refused;
 
@@ -94,6 +95,23 @@ const totals = [
       <tr><th scope="row">Recruiting 5 people</th><td>{metrics.contributions.recruiting}</td></tr>
       <tr><th scope="row">Donating</th><td>{metrics.contributions.donating}</td></tr>
       <tr><th scope="row">Something else</th><td>{metrics.contributions.other}</td></tr>
+    </tbody>
+  </Table>
+
+  <Heading level={2}>Chapter start guide</Heading>
+  <Table>
+    <thead>
+      <tr><th scope="col">Step</th><th scope="col">Members done</th></tr>
+    </thead>
+    <tbody>
+      {
+        rows(GUIDE_STEPS.map(({ id }) => id)).map(({ label, count }) => (
+          <tr>
+            <td>{label.replace("Chapter guide: ", "")}</td>
+            <td>{count}</td>
+          </tr>
+        ))
+      }
     </tbody>
   </Table>
 </Admin>

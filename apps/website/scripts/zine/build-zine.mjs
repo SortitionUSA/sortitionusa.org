@@ -1,6 +1,6 @@
 /*
  * Prints the zine and its fold guide into public/downloads, each one letter sheet, landscape
- * (README.md, "The zine"). The guide is also drawn as an image, for a page to show.
+ * (README.md, "The zine").
  *
  *   node scripts/zine/build-zine.mjs
  *
@@ -28,6 +28,8 @@ const drawing = (name) => `data:image/png;base64,${readFileSync(here(`${name}.pn
 const skin = skins(`${DEFAULT_SKIN}/skin.json`);
 const values = {
   sheet: text("sheet.css"),
+  "fold-steps": text("../../src/assets/zine/fold-steps.html"),
+  "fold-steps-css": text("../../src/styles/fold-steps.css"),
   skin: skinCss(skin, tokensFrom(skins("tokens.json"))),
   mark: logoSvg("logo-mark.svg", skin, skins(`${DEFAULT_SKIN}/logo.json`), skins("mark.json")),
   "qr-home": text("qr-home.svg"),
@@ -46,8 +48,8 @@ const download = (name) => fileURLToPath(here(`../../public/downloads/${name}`))
 
 const browser = await chromium.launch();
 
-async function print(file, name, { image = false } = {}) {
-  const page = await browser.newPage({ viewport: { width: 1056, height: 816 }, deviceScaleFactor: 2 });
+async function print(file, name) {
+  const page = await browser.newPage({ viewport: { width: 1056, height: 816 } });
   await page.setContent(filled(file), { waitUntil: "networkidle" });
 
   const problems = await page.evaluate(async () => {
@@ -104,12 +106,11 @@ async function print(file, name, { image = false } = {}) {
     printBackground: true,
     tagged: true,
   });
-  if (image) await page.screenshot({ path: download(`${name}.png`) });
 }
 
 try {
   await print("zine.html", "sortition-usa-zine");
-  await print("fold-guide.html", "sortition-usa-zine-fold-guide", { image: true });
+  await print("fold-guide.html", "sortition-usa-zine-fold-guide");
 } finally {
   await browser.close();
 }

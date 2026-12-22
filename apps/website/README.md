@@ -444,20 +444,22 @@ a preview already uploaded has the key from its next upload.
 
 ## The zine
 
-`public/downloads/sortition-usa-zine.pdf` is one letter sheet, landscape, that
-folds into an eight-page zine, and `sortition-usa-zine-fold-guide` beside it, a
-PDF and an image, shows how. No page links to them yet. They are printed from
-`zine.html` and `fold-guide.html` in `scripts/zine`, which hold their words and
-layout, in the default skin's fonts and colors:
+`/zines` offers a zine to print, and shows how to fold it. No page links there
+yet; the QR code on the zine does. `public/downloads/sortition-usa-zine.pdf` is
+one letter sheet, landscape, that folds into eight pages, and
+`sortition-usa-zine-fold-guide.pdf` is the page's fold guide on a sheet of its
+own. Both are printed from `scripts/zine`, in the default skin's fonts and
+colors:
 
 ```sh
 node scripts/zine/build-zine.mjs
 ```
 
-Run that and commit the files after changing either sheet, the default skin or
+Run that and commit the PDFs after changing either sheet, the default skin or
 the logo. It fails if a page's content runs into the margin a printer can't
-reach. The QR codes are drawings of fixed addresses, each named in its file's
-`<title>`: this site, its `/zines` page and a video on the assembly in Bend.
+reach. The guide's steps are `src/assets/zine/fold-steps.html`, which `/zines`
+draws too. The QR codes are drawings of fixed addresses, each named in its
+file's `<title>`: this site, `/zines` and a video on the assembly in Bend.
 
 ## The assemblies map
 

@@ -1,0 +1,32 @@
+---
+import Base from "../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import NewspaperDot from "../assets/dots/newspaper.svg";
+import foldSteps from "../assets/zine/fold-steps.html?raw";
+import "../styles/fold-steps.css";
+// The button's words are the Squarespace site's /zines, word for word.
+---
+
+<Base title="Zines | Sortition USA" bands>
+  <Band>
+    <div class="lotty-intro end">
+      <NewspaperDot />
+      <div>
+        <Heading level={1}>Zines</Heading>
+        <p><Button href="/downloads/sortition-usa-zine.pdf">Download zine (print in landscape)</Button></p>
+      </div>
+    </div>
+  </Band>
+
+  <Band width="page">
+    <Heading level={2}>Fold guide</Heading>
+    <Fragment set:html={foldSteps} />
+    <p>
+      <Button variant="secondary" href="/downloads/sortition-usa-zine-fold-guide.pdf">
+        Download fold guide
+      </Button>
+    </p>
+  </Band>
+</Base>

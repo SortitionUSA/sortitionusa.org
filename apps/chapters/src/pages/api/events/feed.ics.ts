@@ -17,6 +17,7 @@ export const GET: APIRoute = async ({ locals }) => {
   if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
 
   const { chapter } = tenant;
+  if (!chapter.published) return new Response("Not found", { status: 404 });
 
   const events = await listActiveEvents(env.DB, chapter.id);
   const ics = buildIcsFeed({

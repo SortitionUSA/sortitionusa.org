@@ -12,6 +12,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astro";
+import UnpublishedNotice from "../theme/components/UnpublishedNotice.astro";
 import LevelBadge from "../theme/components/LevelBadge.astro";
 import Reveal from "@sortitionusa/astro/components/Reveal.astro";
 import { can, hasChapterAdmin, requireCapability } from "@sortitionusa/accounts/rbac/authorize";
@@ -106,6 +107,7 @@ const resources = [
 <ChapterLayout chapter={chapter} title="Settings" bands>
   <Band>
     <Heading level={1}>Settings</Heading>
+    {chapter.published === 0 && <UnpublishedNotice />}
     <p>
       Change what {chapter.display_name} shows and how it works. Who belongs to it, and their roles, are on the{
         " "

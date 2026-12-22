@@ -24,9 +24,7 @@ export default tseslint.config(
       sourceType: "script",
       globals: {
         document: "readonly",
-        localStorage: "readonly",
-        location: "readonly",
-        URLSearchParams: "readonly",
+        MutationObserver: "readonly",
       },
     },
   },
@@ -68,7 +66,6 @@ export default tseslint.config(
       "src/components/Table.astro",
       "src/components/TextArea.astro",
       "src/components/TextInput.astro",
-      "src/skins/SkinTester.astro",
     ],
     rules: { "no-restricted-syntax": ["error", ...PRIMITIVES] },
   },

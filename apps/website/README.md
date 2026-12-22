@@ -29,10 +29,9 @@ says how to add one. At build time this site renders each, through
 [packages/astro](../../packages/astro/), into `/skins/<skin>/skin.css`, its
 logos and favicon (`src/pages/skins/[skin]/`), and a style guide at
 `/guides/<skin>` (`src/pages/guides/[skin].astro`), so a new folder appears in
-the skin testing dropdown, on `/skins` and as a guide without touching
-anything here. Restart the dev server to list one.
-
-Link to a particular skin with `/?skin=my-skin`.
+the account page's choice of skins
+([design system](../../docs/design-system.md#choosing-a-skin)) and as a guide
+without touching anything here. Restart the dev server to list one.
 
 ## CI and previews
 

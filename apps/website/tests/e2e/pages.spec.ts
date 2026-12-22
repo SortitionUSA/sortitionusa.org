@@ -10,6 +10,7 @@ const PAGES = [
   "/",
   "/about",
   "/chapters",
+  "/sponsor",
   "/subscribe",
   "/sortition",
   "/assemblies",
@@ -20,7 +21,6 @@ const PAGES = [
   "/privacy-policy",
   "/contact",
   "/invite",
-  "/skins",
   "/guides/mushroom-forest",
 ];
 
@@ -52,6 +52,34 @@ for (const path of PAGES) {
     expect(broken).toEqual([]);
   });
 }
+
+// A browser waits to paint only for a stylesheet its parser met, so a slow one added any other way
+// would show the page unstyled.
+test("a chosen skin is drawn from the first paint", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "skin", value: "mushroom-forest", url: baseURL! }]);
+  await page.route("**/skins/mushroom-forest/skin.css", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const seen = new Set<string>();
+    Object.assign(window, { seen });
+    const frame = () => {
+      if (document.body)
+        seen.add(getComputedStyle(document.documentElement).getPropertyValue("--color-1-dark"));
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  await page.goto("/");
+  await expect(page.locator(".site-logo img")).toHaveAttribute(
+    "src",
+    "/skins/mushroom-forest/logo-horizontal-dark.svg",
+  );
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { seen: Set<string> }).seen.size))
+    .toBe(1);
+});
 
 // Built from the database rather than from files in this project, so an empty
 // query renders a page that passes everything above.
@@ -149,6 +177,16 @@ for (const path of [
     expect(location.searchParams.get("return")).toBe(path);
   });
 }
+
+test("the chapter start guide sends someone signed out to /members, which says it's for members", async ({
+  page,
+}) => {
+  await page.goto("/members/chapter-guide");
+  await expect(page).toHaveURL(/\/members\?members-only=chapter-guide$/);
+  const notice = page.getByRole("status").filter({ hasText: "for members only" });
+  const login = new URL((await notice.getByRole("link", { name: "log in" }).getAttribute("href"))!);
+  expect(login.searchParams.get("return")).toBe("/members/chapter-guide");
+});
 
 // Joining is for someone signed out too, and /members shows anyone who isn't a member the way to it.
 test("/join asks someone signed out to sign up", async ({ page }) => {

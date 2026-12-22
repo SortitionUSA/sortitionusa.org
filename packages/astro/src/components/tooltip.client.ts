@@ -62,7 +62,7 @@ async function show(target: HTMLElement) {
   tooltip.textContent = target.dataset.tooltip ?? "";
   tooltip.showPopover();
   // As far from its element and the window's edge as its text is from its border. Read per show,
-  // as the skin tester can change the skin under an open page.
+  // as the skin chooser can change the skin under an open page.
   const space = parseFloat(getComputedStyle(tooltip).paddingInlineStart);
   const options = {
     strategy: "fixed",

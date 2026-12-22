@@ -106,7 +106,7 @@ const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.loc
                   COALESCE(NULLIF(trim(display_name), ''), person_name) IS NULL,
                   COALESCE(NULLIF(trim(display_name), ''), person_name), id) AS member) AS members
 FROM chapters c
-WHERE c.status = 'active'
+WHERE c.status = 'active' AND c.published = 1
 ORDER BY c.scope = 'local', c.locality, c.display_name`;
 
 // Where the chapter sites are served for the environment being built (../../chapter-origin.mjs).
@@ -120,6 +120,11 @@ function chapterSite(slug: string): string {
  * holds this to.
  */
 export const ACCOUNTS_SUBDOMAIN = "accounts";
+
+/** The domain this site and every chapter's are under, for a cookie they all read. */
+export function sharedDomain(): string {
+  return new URL(chapterSite(ACCOUNTS_SUBDOMAIN)).hostname.split(".").slice(1).join(".");
+}
 
 /** Joining Sortition USA, without a chapter: this site's /join. */
 export function nationalSignupUrl(): string {
@@ -228,16 +233,15 @@ export function levelDot(level: Level): string {
   return groupDot(group);
 }
 
+// How far along a level is, higher further: Leading, Established, Starting, then a local partner,
+// then a chapter not yet assessed.
+export const levelRank = (level: Level): number =>
+  level === "Not assessed" ? -2 : level === "Local Partner" ? -1 : levels.indexOf(level);
+
 export function stateLevel(list: Chapter[]): Level {
-  const rank = (chapter: Chapter) =>
-    chapter.level === "Not assessed"
-      ? -2
-      : chapter.level === "Local Partner"
-        ? -1
-        : levels.indexOf(chapter.level);
   return (
     list.find((chapter) => chapter.scope === "state") ??
-    list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best))
+    list.reduce((best, chapter) => (levelRank(chapter.level) > levelRank(best.level) ? chapter : best))
   ).level;
 }
 

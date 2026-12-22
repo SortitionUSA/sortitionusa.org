@@ -9,7 +9,15 @@ import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import ChapterMap from "./ChapterMap.astro";
 import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astro";
 import ChapterPager from "./ChapterPager.astro";
-import { chaptersByState, groupDot, levelDot, onMap, seriesGroup, type Chapter } from "../lib/chapters";
+import {
+  chaptersByState,
+  groupDot,
+  levelDot,
+  levelRank,
+  onMap,
+  seriesGroup,
+  type Chapter,
+} from "../lib/chapters";
 import { STATE_OUTLINES } from "../lib/statePaths";
 
 /**
@@ -33,13 +41,14 @@ const unplaced = chapters.filter((chapter) => !onMap(chapter));
 
 const chapterId = (chapter: Chapter) => `chapter-${chapter.slug}`;
 
-// Every chapter: by state, as the map reads, then those with no state.
+// Every chapter, furthest along first (levelRank); within a level by state, as the map reads,
+// then those with no state.
 const listed = [
   ...STATE_OUTLINES.flatMap(({ code }) =>
     (byState.get(code) ?? []).map((chapter) => ({ chapter, where: location(chapter), href: `#${code}` })),
   ),
   ...unplaced.map((chapter) => ({ chapter, where: location(chapter), href: `#${chapterId(chapter)}` })),
-];
+].sort((a, b) => levelRank(b.chapter.level) - levelRank(a.chapter.level));
 // About the map's height where the two are side by side; a taller page only makes the row taller.
 const PAGE_SIZE = 5;
 const pages = Array.from({ length: Math.ceil(listed.length / PAGE_SIZE) }, (_, i) =>
@@ -76,8 +85,9 @@ const sections = [
                       <span class="chapter-list-name">{chapter.name}</span>
                       {where && <small>{where}</small>}
                     </span>
+                    {/* The level is its dot alone here, named for a screen reader; the map's key says what each color is. */}
                     <span class="level" style={levelDot(chapter.level)}>
-                      {chapter.level}
+                      <span class="visually-hidden">{chapter.level}</span>
                       <i />
                     </span>
                   </Link>
@@ -96,7 +106,10 @@ const sections = [
           />
         )
       }
-      <p class="chapter-total">{listed.length} {listed.length === 1 ? "chapter" : "chapters"}</p>
+      <p class="chapter-total">
+        <span class="chapter-count">{listed.length}</span>
+        {listed.length === 1 ? "chapter" : "chapters"}
+      </p>
     </div>
 
     {
@@ -183,7 +196,11 @@ const sections = [
               dots={list.map(({ name, level }) => ({ label: name, style: levelDot(level) }))}
             />
           )}
-          {list.length > 1 && <p class="chapter-total">{list.length} chapters</p>}
+          {list.length > 1 && (
+            <p class="chapter-total">
+              <span class="chapter-count">{list.length}</span> chapters
+            </p>
+          )}
         </div>
       ))
     }

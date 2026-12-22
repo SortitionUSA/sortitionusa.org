@@ -89,6 +89,5 @@ logo and its name, set large as the main site's is, as the way to its public
 page, and beneath the name, small and italic, whose chapter it is. Then
 Members and Settings, each only for someone its page would let in, asked as
 the page asks it, and the account menu; or Log in. The footer is the
-chapter's too: whose chapter it is, Subscribe, which is the
-organization's newsletter, Donate, which sponsors this chapter (and is left out
-for a local partner), and the chapter's own links.
+chapter's too: whose chapter it is, Sponsor, which opens the
+website's sponsor page with this chapter chosen, and the chapter's own links.

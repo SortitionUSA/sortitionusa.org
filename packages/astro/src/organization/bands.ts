@@ -13,7 +13,7 @@ import { organizationFooter } from "./footer.ts";
  * Squarespace pages that load the website's /embed/squarespace files. They copy
  * layouts/website/Header.astro, Footer.astro, OrganizationFooter.astro and
  * Page.astro's waves, components/NavMenu.astro and Portrait.astro, and
- * styles/base.css's .button and .actions, which neither page can render, so a change to how
+ * styles/base.css's .button, which neither page can render, so a change to how
  * those look is made here too.
  * The CSS holds literals (skins/files.ts's literalTheme), as nothing on those
  * pages defines the skin's custom properties, and every class starts `susa-`, so
@@ -89,7 +89,7 @@ const resolve = (items: NavItem[], parent?: string): Resolved[] =>
   }));
 
 /**
- * base.css's .button's colors and corners, for a primary button: the footer's Subscribe here, and
+ * base.css's .button's colors and corners, for a primary button: the footer's Donate here, and
  * a page's own, such as Squarespace's Add to cart. Sizes stay the selector's own.
  */
 export function primaryButtonCss(selectors: string[], theme: Record<string, string>): string {
@@ -189,7 +189,7 @@ export function websiteBands({
 
   // Footer.astro, OrganizationFooter.astro and, for each account elsewhere,
   // Portrait.astro, its dot's color taken from the skin.
-  const { about, subscribe, donate, legal, socialLabel, social } = organizationFooter("");
+  const { about, donate, legal, socialLabel, social } = organizationFooter("");
   const footer = h(
     "footer",
     { class: `susa-footer${wavy}` },
@@ -201,12 +201,7 @@ export function websiteBands({
       h("br"),
       h("small", { class: "susa-formerly" }, about.note, h("em", {}, about.formerly)),
     ),
-    h(
-      "div",
-      { class: "susa-actions" },
-      h("a", { class: "susa-button", href: address(subscribe.href) }, subscribe.label),
-      h("a", { class: "susa-button susa-secondary", href: address(donate.href) }, donate.label),
-    ),
+    h("p", {}, h("a", { class: "susa-button", href: address(donate.href) }, donate.label)),
     h(
       "p",
       {},
@@ -417,14 +412,6 @@ export function websiteBands({
   color: ${value("--color-accent-light")};
 }
 
-.susa-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: ${value("--space-3")};
-}
-
 .susa-footer .susa-button {
   display: inline-flex;
   align-items: center;
@@ -434,16 +421,6 @@ export function websiteBands({
   font: 700 ${value("--font-size-sm")} / 1.2 ${value("--font-body")};
 }
 ${primaryButtonCss([".susa-footer .susa-button", ".susa-footer .susa-button:visited"], theme)}
-.susa-footer .susa-button.susa-secondary {
-  background: ${value("--color-surface")};
-  color: ${value("--color-accent")};
-}
-.susa-footer .susa-button.susa-secondary:hover {
-  border-color: ${value("--color-accent")};
-  background: ${value("--color-accent-soft")};
-  color: ${value("--color-accent")};
-}
-
 .susa-social {
   display: flex;
   flex-wrap: wrap;

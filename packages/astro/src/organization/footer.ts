@@ -17,6 +17,7 @@ export function organizationFooter(website: string) {
       note: "*formerly ",
       formerly: "Democracy Without Elections",
     },
+    // The website's own footer alone; the wiki and the Squarespace pages go without.
     subscribe: { label: "Subscribe", href: `${website}/subscribe` },
     donate: { label: "Donate", href: `${website}/donate` },
     legal: [

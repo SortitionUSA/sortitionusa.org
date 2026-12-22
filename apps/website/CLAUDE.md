@@ -39,7 +39,7 @@ Most of it is built ahead. These routes are rendered on request
   of the `library_items` table (`src/lib/library.ts`), so an item a librarian
   approves is listed at once, a video or podcast with its length. Members
   suggest items on `/members/library/suggest`, and librarians, a global role,
-  approve them on `/admin/library`, where any item can be edited in place
+  approve them on `/admin/library`, where any item can be edited in a dialog
   (`src/components/libraryReview.client.ts`). An article has no image; any
   other item's is in the people-media bucket at `library/<name>`, served at
   `/library/images/<name>` only once the item is approved, and before that

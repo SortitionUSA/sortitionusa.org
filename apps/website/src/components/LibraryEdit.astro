@@ -1,13 +1,15 @@
 ---
 import { actions } from "astro:actions";
 import Button from "@sortitionusa/astro/components/Button.astro";
-import Card from "@sortitionusa/astro/components/Card.astro";
 import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import type { LibraryItem } from "../lib/library";
 import LibraryFields from "./LibraryFields.astro";
 
-/** An item's edit form on /admin/library, in the item's place. libraryReview.client.ts saves it without leaving the page. */
+/**
+ * An item's edit form on /admin/library, in a dialog, and the step that takes a listed one down.
+ * libraryReview.client.ts opens and saves it without leaving the page.
+ */
 interface Props {
   /** With `text`, its description as written, `version` (LIBRARY_VERSION), and its image where a reviewer is served it. */
   item: LibraryItem & { text: string; version: string; pending: boolean };
@@ -16,54 +18,50 @@ interface Props {
 }
 
 const { item, problem } = Astro.props;
-const confirmId = `remove-${item.id}`;
 ---
 
-<Card>
+<Dialog id="edit-item" title={`Edit “${item.title}”`} open closeHref="/admin/library">
   <form
     method="POST"
     action={`${actions.library.edit}&edit=${encodeURIComponent(item.id)}`}
     enctype="multipart/form-data"
     class="site-form"
-    aria-label={`Edit “${item.title}”`}
     data-library-form={item.id}
   >
     <div class="library-problem" data-library-problem>{problem && <FormError>{problem}</FormError>}</div>
     <input type="hidden" name="id" value={item.id} />
     <input type="hidden" name="version" value={item.version} />
-    <LibraryFields kind={item.kind} item={item} idSuffix={`-${item.id}`} />
-    <div class="actions">
-      <Button type="submit">Save</Button>
-      <Button href={`/admin/library#item-${item.id}`} variant="secondary" data-library-open={item.id}>
-        Cancel
-      </Button>
+    <LibraryFields kind={item.kind} item={item} />
+    <div class="actions end">
       {
         // One still waiting is declined instead, beside Approve.
         !item.pending && (
-          <Button type="button" variant="link" commandfor={confirmId} command="show-modal">
+          <Button type="button" variant="link" commandfor="remove-item" command="show-modal">
             Remove
           </Button>
         )
       }
+      <Button type="button" variant="secondary" commandfor="edit-item" command="close">Cancel</Button>
+      <Button type="submit">Save</Button>
     </div>
   </form>
-  {
-    !item.pending && (
-      <Dialog id={confirmId} title={`Remove “${item.title}”?`}>
-        <p>It comes off the library, and any image of it is deleted. This can't be undone.</p>
-        <form method="POST" action={actions.library.remove}>
-          <input type="hidden" name="id" value={item.id} />
-          <div class="actions end">
-            <Button variant="secondary" commandfor={confirmId} command="close">
-              Cancel
-            </Button>
-            <Button type="submit">Remove</Button>
-          </div>
-        </form>
-      </Dialog>
-    )
-  }
-</Card>
+</Dialog>
+{
+  !item.pending && (
+    <Dialog id="remove-item" title={`Remove “${item.title}”?`}>
+      <p>It comes off the library, and any image of it is deleted. This can't be undone.</p>
+      <form method="POST" action={actions.library.remove}>
+        <input type="hidden" name="id" value={item.id} />
+        <div class="actions end">
+          <Button type="button" variant="secondary" commandfor="edit-item" command="show-modal">
+            Back
+          </Button>
+          <Button type="submit">Remove</Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
 
 <style>
   .library-problem:empty {

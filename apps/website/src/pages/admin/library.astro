@@ -28,8 +28,8 @@ import { libraryProblem } from "../../lib/libraryProblem";
 export const prerender = false;
 
 // The library's review: what members have suggested, each to approve or decline, and what is
-// listed, any of them to edit, and a listed one to take down from there. `?edit=` draws an item's
-// form in its place, which libraryReview.client.ts opens and saves without leaving the page. Open
+// listed, any of them to edit, and a listed one to take down from there. `?edit=` opens an item's
+// form in a dialog, which libraryReview.client.ts opens and saves without leaving the page. Open
 // to the librarians and the global admins.
 const refused = refuseUnless(Astro, opensAdmin("/admin/library"));
 if (refused) return refused;
@@ -62,6 +62,7 @@ const items = rows.map((row) => {
     submitted: formatStoredDay(row.submitted_at),
   };
 });
+const editingItem = items.find((item) => item.id === editing);
 const waiting = items.filter((item) => item.pending);
 const listed = byKind(items.filter((item) => !item.pending));
 const editLink = (item: (typeof items)[number]) => ({
@@ -79,8 +80,8 @@ const editLink = (item: (typeof items)[number]) => ({
   </p>
   {actionError && <FormError>{actionError.message}</FormError>}
   {
-    // The form being edited says why itself, unless the item has gone.
-    editProblem && !items.some((item) => item.id === editing) && (
+    // The item's form says why itself, unless the item has gone.
+    editProblem && !editingItem && (
       <div data-library-problem>
         <FormError>{editProblem}</FormError>
       </div>
@@ -93,15 +94,14 @@ const editLink = (item: (typeof items)[number]) => ({
     >
   </template>
 
-  <section>
-    <Heading level={2}>Waiting for review</Heading>
-    <ul class="library-review" id="library-waiting">
-      {
-        waiting.map((item) => (
-          <li id={`item-${item.id}`}>
-            {item.id === editing ? (
-              <LibraryEdit item={item} problem={editProblem} />
-            ) : (
+  <div data-library-lists>
+    <section>
+      <Heading level={2}>Waiting for review</Heading>
+      {waiting.length === 0 && <p>Nothing is waiting.</p>}
+      <ul class="library-review">
+        {
+          waiting.map((item) => (
+            <li id={`item-${item.id}`}>
               <Card class={item.image ? "library-suggestion pictured" : "library-suggestion"}>
                 {item.image && <img src={item.image} alt="" loading="lazy" />}
                 <div>
@@ -134,41 +134,36 @@ const editLink = (item: (typeof items)[number]) => ({
                   </div>
                 </div>
               </Card>
-            )}
-          </li>
-        ))
-      }
-    </ul>
-    <p>Nothing is waiting.</p>
-  </section>
-
-  {
-    LIBRARY_KINDS.map((kind) => (
-      <section>
-        <Heading level={2}>{KIND_WORDS[kind].many}</Heading>
-        <ul class="library-listed" id={`library-${kind}s`}>
-          {listed[kind].map((item) => (
-            <li id={`item-${item.id}`} class:list={{ editing: item.id === editing }}>
-              {item.id === editing ? (
-                <LibraryEdit item={item} problem={editProblem} />
-              ) : (
-                <>
-                  {item.image && <img src={item.image} alt="" loading="lazy" />}
-                  <Link href={item.url} class="library-title">
-                    {item.title}
-                  </Link>
-                  <IconButton {...editLink(item)} variant="link">
-                    <EditIcon />
-                  </IconButton>
-                </>
-              )}
             </li>
-          ))}
-        </ul>
-        <p>None listed.</p>
-      </section>
-    ))
-  }
+          ))
+        }
+      </ul>
+    </section>
+
+    {
+      LIBRARY_KINDS.map((kind) => (
+        <section>
+          <Heading level={2}>{KIND_WORDS[kind].many}</Heading>
+          {listed[kind].length === 0 && <p>None listed.</p>}
+          <ul class="library-listed">
+            {listed[kind].map((item) => (
+              <li id={`item-${item.id}`}>
+                {item.image && <img src={item.image} alt="" loading="lazy" />}
+                <Link href={item.url} class="library-title">
+                  {item.title}
+                </Link>
+                <IconButton {...editLink(item)} variant="link">
+                  <EditIcon />
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+
+  <div data-library-editing>{editingItem && <LibraryEdit item={editingItem} problem={editProblem} />}</div>
 </Admin>
 
 <script>
@@ -213,20 +208,12 @@ const editLink = (item: (typeof items)[number]) => ({
     }
   }
 
-  /* What an empty list says instead. */
-  ul:has(> li) + p {
-    display: none;
-  }
-
-  .library-listed li:not(.editing) {
+  .library-listed li {
     display: flex;
     gap: var(--space-3);
     align-items: center;
     padding-block: var(--space-2);
     border-bottom: 1px solid var(--color-border);
-  }
-  .library-listed .editing {
-    padding-block: var(--space-3);
   }
   .library-listed li > img {
     flex: none;

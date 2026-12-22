@@ -572,11 +572,11 @@ test("a member's library suggestion waits for a librarian, who lists it or takes
   await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText(["Library"]);
   const suggestion = page.locator(".library-suggestion", { hasText: title });
 
-  // Editing opens the item's form in its place and saves it without leaving the page. A refused
+  // Editing opens the item's form in a dialog and saves it without leaving the page. A refused
   // save says why and keeps what was typed.
   await page.evaluate(() => document.body.setAttribute("data-same-page", ""));
   await suggestion.getByRole("link", { name: `Edit “${title}”` }).click();
-  const form = page.getByRole("form", { name: `Edit “${title}”` });
+  const form = page.getByRole("dialog", { name: `Edit “${title}”` });
   await form.getByLabel("Description").fill("Why it matters, edited.");
   await form.getByLabel("Link").fill("http://example.org/library-check");
   await form.getByRole("button", { name: "Save" }).click();
@@ -593,15 +593,17 @@ test("a member's library suggestion waits for a librarian, who lists it or takes
   const other = await librarian.context.newPage();
   await other.goto(`${WEBSITE_ORIGIN}/admin/library`);
   await other.getByRole("link", { name: `Edit “${title}”` }).click();
-  const otherForm = other.getByRole("form", { name: `Edit “${title}”` });
+  const otherForm = other.getByRole("dialog", { name: `Edit “${title}”` });
   await otherForm.getByLabel("Description").fill("Why it matters, edited twice.");
   await otherForm.getByRole("button", { name: "Save" }).click();
   await expect(other.locator(".library-suggestion", { hasText: title })).toContainText("edited twice");
   await other.close();
   await form.getByRole("button", { name: "Save" }).click();
   await expect(form.getByRole("alert")).toContainText("Someone else has changed this item");
-  await form.getByRole("link", { name: "Cancel" }).click();
-  await expect(suggestion).toContainText("Why it matters, edited twice.");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await suggestion.getByRole("link", { name: `Edit “${title}”` }).click();
+  await expect(form.getByLabel("Description")).toHaveValue("Why it matters, edited twice.");
+  await form.getByRole("button", { name: "Cancel" }).click();
 
   await suggestion.getByRole("button", { name: "Approve" }).click();
   await expect(suggestion).toHaveCount(0);

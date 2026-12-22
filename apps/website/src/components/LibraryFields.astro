@@ -21,9 +21,7 @@ import {
 
 /**
  * What a library item is made of, as fields: the suggestion form's, and the review's, which edits
- * one in place. Both are read by src/actions/library.ts' itemFields.
- *
- * `idSuffix` keeps the ids apart where a page may hold several.
+ * one. Both are read by src/actions/library.ts' itemFields.
  */
 interface Props {
   kind: LibraryKind;
@@ -35,27 +33,25 @@ interface Props {
     text: string;
     image: string | null;
   };
-  idSuffix?: string;
 }
 
-const { kind, item, idSuffix = "" } = Astro.props;
-const id = (name: string) => `${name}${idSuffix}`;
+const { kind, item } = Astro.props;
 ---
 
-<Field label="What is it?" for={id("kind")}>
+<Field label="What is it?" for="kind">
   <Combobox
-    id={id("kind")}
+    id="kind"
     name="kind"
     value={kind}
     options={LIBRARY_KINDS.map((value) => ({ value, label: KIND_WORDS[value].One }))}
   />
 </Field>
-<Field label="Title" for={id("title")}>
-  <TextInput id={id("title")} name="title" value={item?.title} required maxlength={MAX_TITLE_LENGTH} />
+<Field label="Title" for="title">
+  <TextInput id="title" name="title" value={item?.title} required maxlength={MAX_TITLE_LENGTH} />
 </Field>
-<Field label="Link" for={id("url")}>
+<Field label="Link" for="url">
   <TextInput
-    id={id("url")}
+    id="url"
     name="url"
     type="url"
     value={item?.url}
@@ -68,10 +64,10 @@ const id = (name: string) => `${name}${idSuffix}`;
     the episode.
   </Fragment>
 </Field>
-<Reveal when={id("kind")} equals={[...TIMED_KINDS]}>
-  <Field label="Length" for={id("duration")}>
+<Reveal when="kind" equals={[...TIMED_KINDS]}>
+  <Field label="Length" for="duration">
     <TextInput
-      id={id("duration")}
+      id="duration"
       name="duration"
       value={item?.duration ?? undefined}
       placeholder="27:54"
@@ -84,9 +80,9 @@ const id = (name: string) => `${name}${idSuffix}`;
     </Fragment>
   </Field>
 </Reveal>
-<Field label="Description" for={id("description")}>
+<Field label="Description" for="description">
   <TextArea
-    id={id("description")}
+    id="description"
     name="description"
     rows={6}
     value={item?.text}
@@ -97,11 +93,11 @@ const id = (name: string) => `${name}${idSuffix}`;
     >What it is, and why it's worth someone's time. A blank line starts a paragraph.</Fragment
   >
 </Field>
-<Reveal when={id("kind")} equals={[...PICTURED_KINDS]}>
-  <Field label="Image" for={id("image")}>
+<Reveal when="kind" equals={[...PICTURED_KINDS]}>
+  <Field label="Image" for="image">
     {item?.image && <img class="library-held" src={item.image} alt="" />}
     <input
-      id={id("image")}
+      id="image"
       name="image"
       type="file"
       accept={ALLOWED_IMAGE_TYPES.join(",")}

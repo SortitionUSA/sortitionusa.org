@@ -606,6 +606,11 @@ const title = shown ? titles[shown] : "Join";
     margin-block: calc((1lh - var(--control-check-size)) / 2) 0;
   }
 
+  /* The form stands apart from its introduction by more than its steps do from each other. */
+  .lotty-intro + .site-form {
+    margin-block-start: var(--space-6);
+  }
+
   /* The ways past the form for someone who needn't fill it in, side by side. */
   .join-alternatives {
     display: flex;

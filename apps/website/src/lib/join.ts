@@ -33,7 +33,7 @@ export interface JoinValues {
 
 export type JoinField = "firstName" | "lastName" | "email" | "mission" | "conduct";
 
-/** The ways to contribute the welcome's questionnaire offers, by the value each checkbox sends. */
+/** The ways to contribute the next steps offer, by the value each checkbox sends. */
 export const CONTRIBUTIONS = [
   {
     value: "volunteering",
@@ -78,7 +78,7 @@ export function readJoin(
   return { values, errors };
 }
 
-/** How the welcome's questionnaire says they'll contribute; null when it doesn't. */
+/** How the next steps' form says they'll contribute; null when it doesn't. */
 export function readContribution(form: FormData): Contribution | null {
   const chosen = new Set(form.getAll("contribute"));
   const contribution = {

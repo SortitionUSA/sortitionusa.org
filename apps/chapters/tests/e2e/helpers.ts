@@ -192,6 +192,8 @@ export async function signupAs(page: Page, email: string, from = "/signup"): Pro
   await followSignInLink(page, email);
   await page.waitForURL(/step=welcome/);
   await page.getByRole("button", { name: "Skip" }).click();
+  await page.waitForURL(/step=next/);
+  await page.getByRole("link", { name: "Explore!" }).click();
   await page.waitForURL(`${WEBSITE_ORIGIN}/members`);
 }
 

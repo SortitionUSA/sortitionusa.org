@@ -68,6 +68,8 @@ const inAnyChapter = locals.roles.some((role) => role.chapter_id !== null);
 const step = url.searchParams.get("step");
 const pending = url.searchParams.get("pending") === "1";
 const here = (params: Record<string, string> = {}) => joinPath(chapter?.slug, params);
+const next = (params: Record<string, string> = {}) =>
+  here({ step: "next", ...(pending && { pending: "1" }), ...params });
 // Sent here by the chapter start guide, for members only (lib/signedIn.ts): a member goes on to it.
 const wantsGuide = url.searchParams.get(MEMBERS_ONLY) === "chapter-guide";
 const membersPage = wantsGuide ? CHAPTER_GUIDE : "/members";
@@ -108,6 +110,9 @@ let values: JoinValues = {
 };
 let errors: Partial<Record<JoinField, string>> = {};
 let problem: string | undefined;
+let contributionError: string | undefined;
+// "Other" ticked without saying what, which the form keeps ticked.
+let otherChosen = false;
 
 const remembered =
   Astro.request.method === "GET" && user ? await joinableChapter(db, takeJoining(Astro.cookies)) : null;
@@ -117,18 +122,9 @@ if (Astro.request.method === "POST") {
 
   if (form.get("form") === "survey") {
     if (!member) return Astro.redirect(here(), 303);
-    if (!form.has("skip")) {
-      const contribution = readContribution(form);
-      await Promise.all([
-        saveMemberSurvey(db, user.id, readSurvey(form)),
-        contribution && saveContribution(db, user.id, contribution),
-      ]);
-    }
+    if (!form.has("skip")) await saveMemberSurvey(db, user.id, readSurvey(form));
     await finishJoin(db, user.id);
-    // On to the members' home and its checklist of first steps, unless a chapter has yet to approve
-    // them, which only the next steps say.
-    if (!pending) return Astro.redirect("/members", 303);
-    return Astro.redirect(here({ step: "next", pending: "1" }), 303);
+    return Astro.redirect(next(), 303);
   }
 
   if (form.get("form") === "member") {
@@ -137,24 +133,37 @@ if (Astro.request.method === "POST") {
     return Astro.redirect(loginUrl(chapter ? here() : membersPage), 303);
   }
 
-  ({ values, errors } = readJoin(form, user?.email ?? null));
-  if (Object.keys(errors).length > 0) {
-    problem = "Check the fields marked below.";
-  } else if (checksPerson && !(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
-    // Someone signed in proved their address to sign in; only a stranger's form makes an account.
-    problem = NOT_A_PERSON;
-  } else {
-    const ctx = locals.cfContext;
-    if (!user) {
-      // Whatever the address, the same answer: the link it is mailed, if any, carries on from here.
-      await joinSignedOut(ctx, values, chapter);
-      // Not a member after all, if they said so first: their link goes on to the welcome.
-      takeJoining(Astro.cookies);
-      return Astro.redirect(here({ step: "confirm" }), 303);
+  if (form.get("form") === "contribution") {
+    if (!member) return Astro.redirect(here(), 303);
+    const contribution = readContribution(form);
+    if (contribution) {
+      await saveContribution(db, user.id, contribution);
+      return Astro.redirect(`${next({ saved: "1" })}#contribution`, 303);
     }
-    const { awaitingApproval, joinedChapter } = await joinSignedIn(ctx, user, values, chapter, member);
-    if (joinedChapter) tellChapterSite();
-    return Astro.redirect(here({ step: "welcome", ...(awaitingApproval && { pending: "1" }) }), 303);
+    otherChosen = form.has("contribute");
+    contributionError = otherChosen
+      ? "Tell us how you'll contribute."
+      : "Choose at least one way you'll contribute.";
+  } else {
+    ({ values, errors } = readJoin(form, user?.email ?? null));
+    if (Object.keys(errors).length > 0) {
+      problem = "Check the fields marked below.";
+    } else if (checksPerson && !(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
+      // Someone signed in proved their address to sign in; only a stranger's form makes an account.
+      problem = NOT_A_PERSON;
+    } else {
+      const ctx = locals.cfContext;
+      if (!user) {
+        // Whatever the address, the same answer: the link it is mailed, if any, carries on from here.
+        await joinSignedOut(ctx, values, chapter);
+        // Not a member after all, if they said so first: their link goes on to the welcome.
+        takeJoining(Astro.cookies);
+        return Astro.redirect(here({ step: "confirm" }), 303);
+      }
+      const { awaitingApproval, joinedChapter } = await joinSignedIn(ctx, user, values, chapter, member);
+      if (joinedChapter) tellChapterSite();
+      return Astro.redirect(here({ step: "welcome", ...(awaitingApproval && { pending: "1" }) }), 303);
+    }
   }
   Astro.response.status = 400;
 } else if (member && remembered) {
@@ -177,7 +186,9 @@ if (Astro.request.method === "POST") {
 
 const shown =
   Astro.request.method === "POST"
-    ? null
+    ? contributionError
+      ? "next"
+      : null
     : step === "confirm" || step === "welcome" || step === "next"
       ? step
       : null;
@@ -235,29 +246,6 @@ const title = shown ? titles[shown] : "Join";
             class="site-form"
           >
             <input type="hidden" name="form" value="survey" />
-            <fieldset class="survey-group">
-              <legend>Contribution to Sortition USA (optional)</legend>
-              <p>
-                Sortition USA is a member-run organization. As a member, we ask that you contribute in
-                whatever way you are able. That includes volunteering, such as serving on the board if
-                selected by the lottery, helping to recruit more people to Sortition USA by emailing your
-                connections (we have an easy template for this), and/or by donating to the organization.
-              </p>
-              {CONTRIBUTIONS.map(({ value, label }) => (
-                <label class="choice">
-                  <input type="checkbox" name="contribute" value={value} />
-                  <span>{label}</span>
-                </label>
-              ))}
-              <Field label="How you’ll contribute, if other" for="contributeOther">
-                <TextInput
-                  id="contributeOther"
-                  name="contributeOther"
-                  maxlength={MAX_CONTRIBUTION_OTHER}
-                  autocomplete="off"
-                />
-              </Field>
-            </fieldset>
             {surveyFields.map(({ name, label, type, autocomplete }) => (
               <Field label={label} for={name}>
                 <TextInput
@@ -272,7 +260,7 @@ const title = shown ? titles[shown] : "Join";
             <Field label="How did you hear about us? (optional)" for="heard_from">
               <Combobox id="heard_from" name="heard_from" options={heardFrom} />
             </Field>
-            <fieldset class="survey-group">
+            <fieldset class="survey-referrer">
               <legend>Person who referred you, if any (optional)</legend>
               <FieldRow>
                 <Field label="First name" for="referrer_first_name">
@@ -320,6 +308,47 @@ const title = shown ? titles[shown] : "Join";
             )}
             <p>Here are some next steps:</p>
           </div>
+        </Band>
+        <Band ground="surface">
+          <Heading level={2} id="contribution">
+            Contribution to Sortition USA
+          </Heading>
+          {url.searchParams.get("saved") === "1" && !contributionError ? (
+            <p role="status">Thank you! We’ve saved your answer.</p>
+          ) : (
+            <form method="post" action={`${next()}#contribution`} class="site-form">
+              <input type="hidden" name="form" value="contribution" />
+              <p>
+                Sortition USA is a member-run organization. As a member, we ask that you contribute in
+                whatever way you are able. That includes volunteering, such as serving on the board if
+                selected by the lottery, helping to recruit more people to Sortition USA by emailing your
+                connections (we have an easy template for this), and/or by donating to the organization.
+              </p>
+              {contributionError && <FormError>{contributionError}</FormError>}
+              {CONTRIBUTIONS.map(({ value, label }) => (
+                <label class="choice">
+                  <input
+                    type="checkbox"
+                    name="contribute"
+                    value={value}
+                    checked={value === "other" && otherChosen}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+              <Field label="How you’ll contribute, if other" for="contributeOther">
+                <TextInput
+                  id="contributeOther"
+                  name="contributeOther"
+                  maxlength={MAX_CONTRIBUTION_OTHER}
+                  autocomplete="off"
+                />
+              </Field>
+              <p>
+                <Button type="submit">Submit</Button>
+              </p>
+            </form>
+          )}
         </Band>
         <Band>
           <div class="lotty-intro">
@@ -605,16 +634,13 @@ const title = shown ? titles[shown] : "Join";
     margin-block: var(--space-2);
   }
 
-  .survey-group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
+  .survey-referrer {
     min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
   }
-  .survey-group legend {
+  .survey-referrer legend {
     margin-block-end: var(--space-2);
     padding: 0;
   }

@@ -12,7 +12,7 @@
 -- an invite (it opens the member's own), so a row says the member asked to
 -- send it, which is as close as the site can see.
 --
--- `member_contributions` is how a member said, in /join's questionnaire, they
+-- `member_contributions` is how a member said, in /join's next steps, they
 -- will contribute: any of volunteering, recruiting five people and donating,
 -- and anything else they wrote. A row is written only for a member signed in
 -- who gave at least one.

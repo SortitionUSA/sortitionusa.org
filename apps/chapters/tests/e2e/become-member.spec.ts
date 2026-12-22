@@ -22,7 +22,9 @@ for (const slug of ["nyc", "no-such-chapter"]) {
     await expect(page).toHaveURL(/step=welcome/);
     await expect(page).not.toHaveURL(/chapter=/);
     await page.getByRole("button", { name: "Skip" }).click();
+    await expect(page).toHaveURL(/step=next/);
     // On to the members' home, whose first steps offer a chapter.
+    await page.getByRole("link", { name: "Explore!" }).click();
     await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
     await expect(page.getByRole("link", { name: "Join or start a chapter" })).toBeVisible();
 

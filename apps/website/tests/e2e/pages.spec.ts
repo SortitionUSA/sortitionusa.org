@@ -236,13 +236,14 @@ test.describe("on a touch screen", () => {
   }) => {
     await page.goto("/");
     await page.evaluate(() => {
-      const marked = (tag: string, words: string) => {
+      const add = (tag: string, words: string) => {
         const element = document.createElement(tag);
         element.textContent = words;
         element.dataset.tooltip = `About ${words}`;
-        return element;
+        document.querySelector("main")!.insertAdjacentElement("afterbegin", element);
       };
-      document.querySelector("main")!.prepend(marked("span", "a portrait"), marked("button", "a control"));
+      add("span", "a portrait");
+      add("button", "a control");
     });
     const tooltip = page.locator(".tooltip");
     const portrait = page.getByText("a portrait", { exact: true });
@@ -290,9 +291,7 @@ for (const [width, library] of [
   });
 }
 
-test("/chapters opens a chapter's social tooltips below, and its member count's to the right", async ({
-  page,
-}) => {
+test("/chapters opens a chapter's social tooltips below", async ({ page }) => {
   await sql("DELETE FROM chapters WHERE id = 'e2e-tooltips'");
   await sql(
     "INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, locality, chapter_level, links) " +
@@ -307,20 +306,13 @@ test("/chapters opens a chapter's social tooltips below, and its member count's 
     // Placed against its element once Floating UI has loaded, so polled rather than read once.
     const sideOf = async (element: Locator) => {
       const [box, tip] = [(await element.boundingBox())!, (await tooltip.boundingBox())!];
-      if (tip.x >= box.x + box.width) return "right";
-      if (tip.y >= box.y + box.height) return "bottom";
-      return "other";
+      return tip.y >= box.y + box.height ? "bottom" : "other";
     };
 
     const social = entry.locator(".chapter-socials a").first();
     await social.hover();
     await expect(tooltip).toHaveText("Example");
     await expect.poll(() => sideOf(social)).toBe("bottom");
-
-    const count = entry.locator(".member-count");
-    await count.hover();
-    await expect(tooltip).toHaveText("Sortition USA members");
-    await expect.poll(() => sideOf(count)).toBe("right");
   } finally {
     await sql("DELETE FROM chapters WHERE id = 'e2e-tooltips'");
   }

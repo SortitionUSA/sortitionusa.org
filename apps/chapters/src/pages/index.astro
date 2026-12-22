@@ -9,6 +9,7 @@ import { TOKENS } from "@sortitionusa/astro/skins/tokens";
 import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
 import { viewerOf } from "@sortitionusa/accounts/accounts/visibility";
 import { readRoster } from "../lib/chapters/roster";
+import { chairTitle } from "@sortitionusa/accounts/chapters/chairs";
 import { DEFAULT_CHAPTER_LEVEL, getChapterLevel } from "@sortitionusa/accounts/chapters/levels";
 import {
   CHAPTER_LINK_KIND_INFO,
@@ -31,7 +32,7 @@ if (tenant.kind !== "chapter") return new Response(null, { status: 404 });
 const { chapter } = tenant;
 
 const { chairs, others } = await readRoster(env.DB, chapter.id, viewerOf(roles, chapter.id), user);
-const title = chairs.length === 1 ? "chair" : "co-chair";
+const title = chairTitle(chairs.length);
 const people = [...chairs.map((chair) => ({ ...chair, title })), ...others];
 
 const level = getChapterLevel(chapter.chapter_level);

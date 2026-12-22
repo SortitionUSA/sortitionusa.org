@@ -44,7 +44,7 @@ const drawing = (name: string) => {
             <span class="dot-tile-art">
               <Dot />
             </span>
-            <span class="dot-tile-title">{title}</span>
+            <span class="dot-tile-title external-mark">{title}</span>
             {text && <span class="dot-tile-text">{text}</span>}
           </Link>
         </li>
@@ -103,9 +103,11 @@ const drawing = (name: string) => {
     height: 100%;
   }
 
+  /* Balanced, so an external link's arrow never wraps to a line of its own. */
   .dot-tile-title {
     color: var(--color-accent);
     font-weight: bold;
+    text-wrap: balance;
   }
 
   .dot-tile-text {

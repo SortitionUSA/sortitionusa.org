@@ -50,9 +50,11 @@
      Keyed on the target rather than the href: Link.astro decides which links those are
      (../links.ts), and a link in markup built as a string that sets target gets it too. A
      button, or a link marked .no-external-mark (an icon-only one, say), goes without: the arrow
-     belongs after words. Inline-block keeps the link's underline off it, and the empty
+     belongs after words. Where a link holds more than its words, as a tile does, mark it
+     .no-external-mark and its words .external-mark, which puts the arrow after them. Inline-block keeps the link's underline off it, and the empty
      alternative text keeps screen readers from reading it out. */
-  a[target="_blank"]:not(.button, .no-external-mark)::after {
+  a[target="_blank"]:not(.button, .no-external-mark)::after,
+  a[target="_blank"] .external-mark::after {
     content: var(--link-external-mark) / "";
     display: inline-block;
     margin-inline-start: var(--link-external-mark-gap);

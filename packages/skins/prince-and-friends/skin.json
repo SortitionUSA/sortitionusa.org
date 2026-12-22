@@ -2,8 +2,7 @@
   "$schema": "../skin.schema.json",
   "name": "Sortition USA",
   "styleGuide": {
-    "letter": "F",
-    "note": "From His Royal Badness"
+    "letter": "F"
   },
   "fonts": {
     "head": {

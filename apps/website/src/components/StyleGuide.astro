@@ -27,7 +27,6 @@ import {
   type LogoFile,
   type Ref,
 } from "@sortitionusa/astro/skins/index";
-
 import { defaultSkin } from "../lib/skins";
 
 interface Props {
@@ -135,6 +134,7 @@ const sizes = [
       ) : (
         <p>
           An alternate skin, not the <Link href={OFFICIAL_GUIDE}>official style guide</Link>.
+          {skin.styleGuide.note && ` ${skin.styleGuide.note}.`}
         </p>
       )
     }

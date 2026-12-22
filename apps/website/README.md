@@ -29,11 +29,11 @@ says how to add one. At build time this site renders each, through
 [packages/astro](../../packages/astro/), into `/skins/<skin>/skin.css`, its
 logos and favicon (`src/pages/skins/[skin]/`), and a style guide
 (`src/components/StyleGuide.astro`). The default skin's is the organization's
-official one, at `/style-guide`, where each logo downloads as an SVG or a PNG; the
-others are at `/guides/<skin>`. So a new folder appears in
-the account page's choice of skins
-([design system](../../docs/design-system.md#choosing-a-skin)) and as a guide
-without touching anything here. Restart the dev server to list one.
+official one, at `/style-guide`; the others are at `/guides/<skin>`. Each logo
+there downloads as an SVG or a PNG. So a new folder appears in the account page's
+choice of skins ([design system](../../docs/design-system.md#choosing-a-skin))
+and as a guide without touching anything here. Restart the dev server to list
+one.
 
 ## CI and previews
 
@@ -447,18 +447,18 @@ a preview already uploaded has the key from its next upload.
 ## The zine
 
 `/zines` offers a zine to print, and shows how to fold it. The members'
-resources link there, and so does the QR code on the zine. `public/downloads/sortition-usa-zine.pdf` is
-one letter sheet, landscape, that folds into eight pages, and
-`sortition-usa-zine-fold-guide.pdf` is the page's fold guide on a sheet of its
-own. Both are printed from `scripts/zine`, in the default skin's fonts and
+resources link there, and so does the QR code on the zine.
+`public/downloads/sortition-usa-zine.pdf` is one letter sheet, landscape, that
+folds into eight pages, and `sortition-usa-zine-fold-guide.pdf` is the page's
+fold guide on a sheet of its own. Both are printed from `scripts/zine`, in the default skin's fonts and
 colors:
 
 ```sh
 node scripts/zine/build-zine.mjs
 ```
 
-It also draws the preview on `/zines`, `src/assets/zine/preview.png`. Run it and commit what it writes after changing either sheet, the default skin or
-the logo. It fails if a page's content runs into the margin a printer can't
+It also draws the preview on `/zines`, `src/assets/zine/preview.png`. Run it and
+commit what it writes after changing either sheet, the default skin or the logo. It fails if a page's content runs into the margin a printer can't
 reach. The guide's steps are `src/assets/zine/fold-steps.html`, which `/zines`
 draws too. The QR codes are drawings of fixed addresses, each named in its
 file's `<title>`: this site, `/zines` and a video on the assembly in Bend.

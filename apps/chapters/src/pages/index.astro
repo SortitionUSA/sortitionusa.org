@@ -5,7 +5,6 @@ import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
-import Person from "@sortitionusa/astro/components/Person.astro";
 import { TOKENS } from "@sortitionusa/astro/skins/tokens";
 import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
 import { viewerOf } from "@sortitionusa/accounts/accounts/visibility";
@@ -31,10 +30,9 @@ const { tenant, user, roles, origins } = Astro.locals;
 if (tenant.kind !== "chapter") return new Response(null, { status: 404 });
 const { chapter } = tenant;
 
-// One line: the chairs, by name where they show one, then the rest of the members as a
-// stack of their portraits (names only for screen readers).
 const { chairs, others } = await readRoster(env.DB, chapter.id, viewerOf(roles, chapter.id), user);
-const chairRole = chairs.length === 1 ? "chair" : "co-chair";
+const title = chairs.length === 1 ? "chair" : "co-chair";
+const people = [...chairs.map((chair) => ({ ...chair, title })), ...others];
 
 const level = getChapterLevel(chapter.chapter_level);
 const status = level.key === DEFAULT_CHAPTER_LEVEL ? null : level.label;
@@ -92,23 +90,10 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
       )
     }
     {
-      chairs.length + others.length > 0 && (
+      people.length > 0 && (
         <div class="chapter-people">
           <strong>Sortition USA {seesMembers ? <Link href="/members">members</Link> : "members"}:</strong>
-          {chairs.map(({ name, photo, silhouette, label }, index) => (
-            <span>
-              <Person
-                name={name}
-                photo={photo}
-                silhouette={silhouette}
-                label={name ?? undefined}
-                size="small"
-              />
-              {!name && <span class="visually-hidden">{label}</span>} ({chairRole})
-              {(index < chairs.length - 1 || others.length > 0) && ","}
-            </span>
-          ))}
-          {others.length > 0 && <PortraitStack people={others} />}
+          <PortraitStack people={people} />
         </div>
       )
     }
@@ -188,13 +173,17 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
 </ChapterLayout>
 
 <style>
-  /* One line of people, wrapping between them rather than through a name and its portrait. */
+  /* The stack wraps within its own column, beside the words level with its first row, or under
+     them where that would leave it only a few portraits wide. */
   .chapter-people {
     display: flex;
     margin-block-end: var(--space-4);
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     gap: var(--space-2);
+  }
+  .chapter-people > :global(.portrait-stack) {
+    flex: 1 1 10rem;
   }
 
   .chapter-intro {

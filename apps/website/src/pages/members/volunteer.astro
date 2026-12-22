@@ -6,7 +6,6 @@ import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-import Person from "@sortitionusa/astro/components/Person.astro";
 import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
 import { displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
 import { listTeamPeople, listTeamRoles, listTeams, type TeamPerson } from "@sortitionusa/accounts/db/teams";
@@ -117,13 +116,11 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
                   </Button>
                 </noscript>
               </form>
-              <span class="holders">
-                {teamVolunteers.length > 0 ? (
-                  <PortraitStack people={teamVolunteers.map(shown)} />
-                ) : (
-                  <span class="muted">No one yet</span>
-                )}
-              </span>
+              {teamVolunteers.length > 0 ? (
+                <PortraitStack people={teamVolunteers.map(shown)} />
+              ) : (
+                <span class="muted">No one yet</span>
+              )}
             </li>
             {roles
               .filter((role) => role.team_id === team.id)
@@ -164,12 +161,11 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
                         </noscript>
                       )}
                     </form>
-                    <span class="holders">
-                      {holders.map((person) => (
-                        <Person {...shown(person)} size="small" />
-                      ))}
-                      {holders.length === 0 && <span class="muted">Open</span>}
-                    </span>
+                    {holders.length > 0 ? (
+                      <PortraitStack people={holders.map(shown)} />
+                    ) : (
+                      <span class="muted">Open</span>
+                    )}
                   </li>
                 );
               })}
@@ -199,7 +195,7 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--space-3) var(--space-4);
-    align-items: center;
+    align-items: baseline;
     padding: 0;
     padding-inline-start: var(--space-4);
     list-style: none;
@@ -213,14 +209,16 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
     align-items: center;
     gap: var(--space-2);
   }
+  /* The word's baseline, not the checkbox's, is what the row lines its portraits up with. */
   .role label {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: var(--check-gap);
     cursor: pointer;
   }
   .role input[type="checkbox"] {
     margin: 0;
+    align-self: center;
   }
   .role label,
   .role-name {
@@ -229,16 +227,6 @@ const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIC
   /* Level with the labels that have a checkbox before them. */
   .role-name {
     padding-inline-start: calc(var(--control-check-size) + var(--check-gap));
-  }
-
-  .holders {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-  }
-  .holders :global(.portrait-stack) {
-    margin: 0;
   }
 
   .muted {

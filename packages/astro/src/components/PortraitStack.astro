@@ -1,6 +1,6 @@
 ---
 import Portrait from "./Portrait.astro";
-import { stackOf } from "./portrait";
+import { stackOrder } from "./portrait";
 
 /**
  * People as a row of overlapping portraits — a chapter's members, say — where
@@ -8,43 +8,52 @@ import { stackOf } from "./portrait";
  *
  * Each portrait overlaps the one before by the same amount, ringed in the
  * page's own color so its edge stays clear of the one beneath, and the row
- * wraps; every item is pulled back by the overlap and the list's padding
- * gives it back, so a wrapped row starts where the first does.
+ * wraps, however many there are; every item is pulled back by the overlap and
+ * the list's padding gives it back, so a wrapped row starts where the first
+ * does.
  *
- * The portraits are hidden from assistive technology (see Portrait), so each
- * carries `label` as text only a screen reader reads: the person's name, or
- * whatever the page says for someone with none. `name` is what the initials
- * come from, and `silhouette` is, as for Portrait; someone with no name takes
- * the color of their place in the row.
- *
- * A long row stops at ten, those with a photo first, and ends "and 12 more"
- * (stackOf).
+ * Hovering over a portrait shows its `label`: the person's name, or whatever
+ * the page says for someone with none. The portraits are hidden from assistive
+ * technology (see Portrait), so each carries the same words as text only a
+ * screen reader reads. `title` follows the label, "Dana Ruiz (chair)", and puts
+ * whoever has one first (stackOrder). `name` is what the initials come from,
+ * and `silhouette` is, as for Portrait; someone with no name takes the color of
+ * their place in the row.
  */
 interface Props {
-  people: { name: string | null; photo: string | null; silhouette?: boolean; label: string }[];
+  people: {
+    name: string | null;
+    photo: string | null;
+    silhouette?: boolean;
+    label: string;
+    title?: string;
+  }[];
   class?: string;
 }
 
 const { people, class: className } = Astro.props;
-const { drawn, more } = stackOf(people);
+const drawn = stackOrder(people).map(({ label, title, ...person }) => ({
+  ...person,
+  words: title ? `${label} (${title})` : label,
+}));
 ---
 
 <ul class:list={["portrait-stack", className]}>
   {
-    drawn.map(({ name, photo, silhouette, label }, index) => (
-      <li>
+    drawn.map(({ name, photo, silhouette, words }, index) => (
+      <li data-tooltip={words}>
         <Portrait
           name={name}
           photo={photo}
           silhouette={silhouette}
           index={name ? undefined : index}
           size="small"
+          tooltip={false}
         />
-        <span class="visually-hidden">{label}</span>
+        <span class="visually-hidden">{words}</span>
       </li>
     ))
   }
-  {more > 0 && <li class="more">and {more} more</li>}
 </ul>
 
 <style>
@@ -53,19 +62,13 @@ const { drawn, more } = stackOf(people);
     margin: 0;
     padding: 0;
     padding-inline-start: var(--space-3);
-    display: inline-flex;
+    display: flex;
     flex-wrap: wrap;
     row-gap: var(--space-2);
-    vertical-align: middle;
   }
 
   li {
     margin-inline-start: calc(-1 * var(--space-3));
-  }
-
-  .more {
-    margin-inline-start: var(--space-2);
-    align-self: center;
   }
 
   /* In proportion to the portrait, as its own ring of dot is. */

@@ -444,8 +444,8 @@ a preview already uploaded has the key from its next upload.
 
 ## The zine
 
-`/zines` offers a zine to print, and shows how to fold it. No page links there
-yet; the QR code on the zine does. `public/downloads/sortition-usa-zine.pdf` is
+`/zines` offers a zine to print, and shows how to fold it. The members'
+resources link there, and so does the QR code on the zine. `public/downloads/sortition-usa-zine.pdf` is
 one letter sheet, landscape, that folds into eight pages, and
 `sortition-usa-zine-fold-guide.pdf` is the page's fold guide on a sheet of its
 own. Both are printed from `scripts/zine`, in the default skin's fonts and

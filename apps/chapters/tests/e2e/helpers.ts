@@ -171,7 +171,6 @@ export async function submitSignup(
   if (news) await page.check('input[name="news"]');
   await page.check('input[name="mission"]');
   await page.check('input[name="conduct"]');
-  await page.check('input[name="contribute"][value="volunteering"]');
   await page.getByRole("button", { name: "Sign up" }).click();
 }
 

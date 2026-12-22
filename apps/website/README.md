@@ -210,8 +210,8 @@ learns someone is signed in (`data-show="signed-out"`).
      cookie: it comes back to this page, signed in, where the button joins at
      once. A chapter that approves its members shows next steps instead, which
      say it has yet to.
-2. **Welcome** offers an optional questionnaire, answered as the member signed
-   in.
+2. **Welcome** offers an optional questionnaire, how they'll contribute
+   included, answered as the member signed in.
 3. **Next steps**: donating, a chapter if they're in none, an intro meeting, and
    the members' home.
 

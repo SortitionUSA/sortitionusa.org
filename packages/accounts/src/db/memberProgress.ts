@@ -7,7 +7,7 @@ import { newId } from "../ids";
  * session, as every write to an account is.
  */
 
-/** The longest an "other" contribution may be, as the sign-up form's maxlength says too. */
+/** The longest an "other" contribution may be, as the maxlength on /join says too. */
 export const MAX_CONTRIBUTION_OTHER = 500;
 
 /** The items the user has ticked off, of those asked about. */

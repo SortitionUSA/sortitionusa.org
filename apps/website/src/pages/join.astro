@@ -14,6 +14,7 @@ import { MAX_NAME_PART_LENGTH } from "@sortitionusa/accounts/accounts/profile";
 import { joinPath, joinableChapter, resumeJoinPath } from "@sortitionusa/accounts/accounts/join";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 import { finishJoin, getUnfinishedJoin } from "@sortitionusa/accounts/db/joinProgress";
+import { MAX_CONTRIBUTION_OTHER, saveContribution } from "@sortitionusa/accounts/db/memberProgress";
 import { membershipText } from "@sortitionusa/accounts/chapters/membershipText";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { stampAlignment, stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
@@ -35,11 +36,11 @@ import { chapterOrigin, loginUrl } from "../lib/accounts";
 import { MEETING } from "../lib/calendar";
 import {
   CONTRIBUTIONS,
-  MAX_CONTRIBUTION_OTHER,
   MAX_EMAIL_LENGTH,
   joinAndTell,
   joinSignedIn,
   joinSignedOut,
+  readContribution,
   readJoin,
   rememberJoining,
   takeJoining,
@@ -104,7 +105,6 @@ let values: JoinValues = {
   news: false,
   mission: false,
   conduct: false,
-  contribution: { volunteering: false, recruiting: false, donating: false, otherChosen: false, other: null },
 };
 let errors: Partial<Record<JoinField, string>> = {};
 let problem: string | undefined;
@@ -117,7 +117,13 @@ if (Astro.request.method === "POST") {
 
   if (form.get("form") === "survey") {
     if (!member) return Astro.redirect(here(), 303);
-    if (!form.has("skip")) await saveMemberSurvey(db, user.id, readSurvey(form));
+    if (!form.has("skip")) {
+      const contribution = readContribution(form);
+      await Promise.all([
+        saveMemberSurvey(db, user.id, readSurvey(form)),
+        contribution && saveContribution(db, user.id, contribution),
+      ]);
+    }
     await finishJoin(db, user.id);
     // On to the members' home and its checklist of first steps, unless a chapter has yet to approve
     // them, which only the next steps say.
@@ -191,8 +197,6 @@ const surveyFields: { name: string; label: string; type?: "text" | "tel"; autoco
   { name: "phone", label: "Phone (optional, for notifications)", type: "tel", autocomplete: "tel" },
 ];
 const titles = { confirm: "Check your email", welcome: "Welcome", next: "Next steps" };
-const contributed = (value: string) =>
-  value === "other" ? values.contribution.otherChosen : values.contribution[value as "volunteering"];
 const title = shown ? titles[shown] : "Join";
 ---
 
@@ -231,6 +235,29 @@ const title = shown ? titles[shown] : "Join";
             class="site-form"
           >
             <input type="hidden" name="form" value="survey" />
+            <fieldset class="survey-group">
+              <legend>Contribution to Sortition USA (optional)</legend>
+              <p>
+                Sortition USA is a member-run organization. As a member, we ask that you contribute in
+                whatever way you are able. That includes volunteering, such as serving on the board if
+                selected by the lottery, helping to recruit more people to Sortition USA by emailing your
+                connections (we have an easy template for this), and/or by donating to the organization.
+              </p>
+              {CONTRIBUTIONS.map(({ value, label }) => (
+                <label class="choice">
+                  <input type="checkbox" name="contribute" value={value} />
+                  <span>{label}</span>
+                </label>
+              ))}
+              <Field label="How you’ll contribute, if other" for="contributeOther">
+                <TextInput
+                  id="contributeOther"
+                  name="contributeOther"
+                  maxlength={MAX_CONTRIBUTION_OTHER}
+                  autocomplete="off"
+                />
+              </Field>
+            </fieldset>
             {surveyFields.map(({ name, label, type, autocomplete }) => (
               <Field label={label} for={name}>
                 <TextInput
@@ -245,7 +272,7 @@ const title = shown ? titles[shown] : "Join";
             <Field label="How did you hear about us? (optional)" for="heard_from">
               <Combobox id="heard_from" name="heard_from" options={heardFrom} />
             </Field>
-            <fieldset class="survey-referrer">
+            <fieldset class="survey-group">
               <legend>Person who referred you, if any (optional)</legend>
               <FieldRow>
                 <Field label="First name" for="referrer_first_name">
@@ -484,45 +511,7 @@ const title = shown ? titles[shown] : "Join";
               </li>
               <li>
                 <fieldset>
-                  <legend>Contribution to Sortition USA</legend>
-                  <p class="contribution-intro">
-                    Sortition USA is a member-run organization. As a member, we ask that you contribute in
-                    whatever way you are able. That includes volunteering, such as serving on the board if
-                    selected by the lottery, helping to recruit more people to Sortition USA by emailing your
-                    connections (we have an easy template for this), and/or by donating to the organization.
-                  </p>
-                  {CONTRIBUTIONS.map(({ value, label }) => (
-                    <label class="choice">
-                      <input
-                        type="checkbox"
-                        name="contribute"
-                        value={value}
-                        id={`contribute-${value}`}
-                        checked={contributed(value)}
-                        {...invalid("contribution")}
-                      />
-                      <span>{label}</span>
-                    </label>
-                  ))}
-                  <Field label="How you’ll contribute, if other" for="contributeOther">
-                    <TextInput
-                      id="contributeOther"
-                      name="contributeOther"
-                      value={values.contribution.other ?? ""}
-                      maxlength={MAX_CONTRIBUTION_OTHER}
-                      autocomplete="off"
-                    />
-                  </Field>
-                  {errors.contribution && (
-                    <p class="field-error" id="contribution-error">
-                      {errors.contribution}
-                    </p>
-                  )}
-                </fieldset>
-              </li>
-              <li>
-                <fieldset>
-                  <legend>Agreement to mission</legend>
+                  <legend>Agreements</legend>
                   <label class="choice">
                     <input
                       type="checkbox"
@@ -542,11 +531,6 @@ const title = shown ? titles[shown] : "Join";
                       {errors.mission}
                     </p>
                   )}
-                </fieldset>
-              </li>
-              <li>
-                <fieldset>
-                  <legend>Code of conduct</legend>
                   <label class="choice">
                     <input
                       type="checkbox"
@@ -601,9 +585,11 @@ const title = shown ? titles[shown] : "Join";
     gap: var(--space-2);
     align-items: flex-start;
   }
-  /* The checkbox centered on the first line of what it says, however many lines follow. */
+  /* The checkbox centered on the first line of what it says, however many lines follow. 1lh is
+     that line's height only in the label's own font. */
   .choice input {
-    margin-block: calc((1lh - var(--control-check-size)) / 2) 0;
+    font: inherit;
+    margin: calc((1lh - var(--control-check-size)) / 2) 0 0;
   }
 
   /* The form stands apart from its introduction by more than its steps do from each other. */
@@ -619,17 +605,16 @@ const title = shown ? titles[shown] : "Join";
     margin-block: var(--space-2);
   }
 
-  .contribution-intro {
-    margin-block-start: 0;
-  }
-
-  .survey-referrer {
+  .survey-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
     min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
   }
-  .survey-referrer legend {
+  .survey-group legend {
     margin-block-end: var(--space-2);
     padding: 0;
   }

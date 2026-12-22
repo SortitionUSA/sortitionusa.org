@@ -82,7 +82,6 @@ test("joining Sortition USA alone ends on the members' home, and a chapter can b
   await expect(page.locator("#firstName")).toHaveValue("Sam");
   await page.check('input[name="mission"]');
   await page.check('input[name="conduct"]');
-  await page.check('input[name="contribute"][value="volunteering"]');
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page).toHaveURL(/step=welcome/);
   await page.getByRole("button", { name: "Skip" }).click();
@@ -151,7 +150,6 @@ test("a sign-up that fails keeps the chapter it was for, and says why", async ({
   await page.fill("#firstName", "Jo");
   await page.check('input[name="mission"]');
   await page.check('input[name="conduct"]');
-  await page.check('input[name="contribute"][value="volunteering"]');
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page).toHaveURL(/step=confirm/);
   await expect(page).toHaveURL(/chapter=dc/);
@@ -166,6 +164,7 @@ test("a new member answers the questionnaire once the address is confirmed", asy
   await submitSignup(page, "answers@example.com");
   await followSignInLink(page, "answers@example.com");
   await page.fill("#location", "Tucson");
+  await page.check('input[name="contribute"][value="volunteering"]');
   await page.getByRole("button", { name: "Submit" }).click();
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
 

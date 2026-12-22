@@ -12,11 +12,10 @@
 -- an invite (it opens the member's own), so a row says the member asked to
 -- send it, which is as close as the site can see.
 --
--- `member_contributions` is how a member said, on /join's sign-up form, they
+-- `member_contributions` is how a member said, in /join's questionnaire, they
 -- will contribute: any of volunteering, recruiting five people and donating,
--- and anything else they wrote. A row is written only for an account the
--- sign-up just made or a member already signed in, never for an address that
--- already had an account, which whoever typed it may not own.
+-- and anything else they wrote. A row is written only for a member signed in
+-- who gave at least one.
 
 CREATE TABLE member_checklist (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

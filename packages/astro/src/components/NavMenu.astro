@@ -12,7 +12,7 @@ import type { NavItem } from "./navItem";
  * navigation, and an unnamed <nav> gives a screen reader nothing to tell them
  * apart by. The link to the page you're on is marked `aria-current`.
  *
- * A `show` item is for signed-in or signed-out visitors only. The menu can't
+ * A `show` item, in the menu or a dropdown, is for signed-in or signed-out visitors only. The menu can't
  * tell which a visitor is, so it draws both, the signed-in ones hidden, and
  * leaves the page a `data-show` on each to swap them once it knows.
  */
@@ -43,7 +43,7 @@ const here = Astro.url.pathname;
               <Fragment slot="trigger">{item.label}</Fragment>
               <ul class="dropdown-items">
                 {item.items.map((inner) => (
-                  <li>
+                  <li data-show={inner.show} hidden={inner.show === "signed-in"}>
                     <Link href={inner.href ?? item.href ?? "#"}>
                       <span>{inner.label}</span>
                     </Link>

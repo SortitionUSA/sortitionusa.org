@@ -111,7 +111,7 @@
   .legend-partner {
     margin-top: var(--space-1);
     padding-top: var(--space-2);
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--white);
   }
   .legend i {
     width: 1rem;

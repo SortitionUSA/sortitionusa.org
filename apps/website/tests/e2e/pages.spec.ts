@@ -140,7 +140,6 @@ for (const path of [
   "/members/volunteer",
   "/members/resources",
   "/members/governance",
-  "/members/chapter-guide",
 ]) {
   test(`${path} sends someone signed out to sign in`, async ({ request }) => {
     const response = await request.get(path, { headers: { accept: "text/html" }, maxRedirects: 0 });
@@ -151,6 +150,16 @@ for (const path of [
     expect(location.searchParams.get("return")).toBe(path);
   });
 }
+
+test("the chapter start guide sends someone signed out to /members, which says it's for members", async ({
+  page,
+}) => {
+  await page.goto("/members/chapter-guide");
+  await expect(page).toHaveURL(/\/members\?members-only=chapter-guide$/);
+  const notice = page.getByRole("status").filter({ hasText: "for members only" });
+  const login = new URL((await notice.getByRole("link", { name: "log in" }).getAttribute("href"))!);
+  expect(login.searchParams.get("return")).toBe("/members/chapter-guide");
+});
 
 // Joining is for someone signed out too, and /members shows anyone who isn't a member the way to it.
 test("/join asks someone signed out to sign up", async ({ page }) => {

@@ -1,5 +1,4 @@
 ---
-import { MEETING } from "../lib/calendar";
 import Base from "../layouts/Base.astro";
 import ChapterDirectory from "../components/ChapterDirectory.astro";
 import { getChapters } from "../lib/chapters";
@@ -66,12 +65,11 @@ const sponsorHref = (name: string) => `/sponsor?${new URLSearchParams({ sponsor:
         <Heading level={2}>Start a new chapter</Heading>
         <p>No chapter near you? Would you like to help start one?</p>
         <p class="start-guide">
-          <strong>Our chapter start guide</strong> walks you through it step by step, from your first meet-up to
-          meeting your elected officials.
+          <strong>Our chapter start guide</strong> walks you through it step by step, from your first support call
+          to your first civic assembly.
         </p>
         <p class="actions centered">
           <Button href="/members/chapter-guide">Open the chapter start guide</Button>
-          <Button href={MEETING} variant="secondary">Book a meeting</Button>
         </p>
       </div>
     </div>

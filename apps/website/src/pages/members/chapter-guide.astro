@@ -8,7 +8,9 @@ import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import { listCheckedItems } from "@sortitionusa/accounts/db/memberProgress";
+import AssemblyDots from "../../assets/dots/assembly.svg";
 import FlagDot from "../../assets/dots/flag.svg";
+import FlyerDots from "../../assets/dots/flyer.svg";
 import ChecklistStep from "../../components/ChecklistStep.astro";
 import ProgressBar from "../../components/ProgressBar.astro";
 import { MEETING } from "../../lib/calendar";
@@ -45,17 +47,11 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
 
 <Base title="Chapter start guide | Sortition USA" bands>
   <Band>
-    <div class="lotty-intro end">
-      <FlagDot />
-      <div>
-        <Heading level={1}>Chapter start guide</Heading>
-        <p>
-          Everything you need to bring sortition to your community. Follow these steps and you’ll be up and
-          running in no time. Tick each step off as you go: your progress is saved, so you can come back any
-          time.
-        </p>
-      </div>
-    </div>
+    <Heading level={1}>Chapter start guide</Heading>
+    <p>
+      Everything you need to bring sortition to your community. Follow these steps and you’ll be up and
+      running in no time. Tick each step off as you go: your progress is saved, so you can come back any time.
+    </p>
     <ProgressBar class="guide-progress" value={done.size} goal={GUIDE_STEPS.length} unit="steps done" />
     {result?.error && <FormError>{result.error.message}</FormError>}
   </Band>
@@ -64,8 +60,13 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
   <Band>
     <div data-checklist=".guide-progress">
       <FormError class="checklist-error" hidden>{SAVE_FAILED}</FormError>
-      <Heading level={2}>Start</Heading>
-      <p>One person can start a chapter.</p>
+      <div class="lotty-intro end">
+        <FlagDot />
+        <div>
+          <Heading level={2}>Start</Heading>
+          <p>One person can start a chapter.</p>
+        </div>
+      </div>
       <ol class="guide-steps">
         <ChecklistStep {...step("guide:launch")}>
           <p>
@@ -102,11 +103,16 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
   <Band>
     <div data-checklist=".guide-progress">
       <FormError class="checklist-error" hidden>{SAVE_FAILED}</FormError>
-      <Heading level={2}>Establish</Heading>
-      <p>
-        An established chapter has at least one committed leader, at least four total members, and a plan of
-        action.
-      </p>
+      <div class="lotty-intro end">
+        <FlyerDots />
+        <div>
+          <Heading level={2}>Establish</Heading>
+          <p>
+            An established chapter has at least one committed leader, at least four total members, and a plan
+            of action.
+          </p>
+        </div>
+      </div>
       <ol class="guide-steps">
         <ChecklistStep {...step("guide:first-meetup")}>
           <ul>
@@ -158,12 +164,17 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
   <Band>
     <div data-checklist=".guide-progress">
       <FormError class="checklist-error" hidden>{SAVE_FAILED}</FormError>
-      <Heading level={2}>Lead</Heading>
-      <p>
-        Now it’s time to work towards bringing sortition to your community. The steps above are numbered,
-        because they are largely sequential. At this point you will proceed in whatever order best suits your
-        strategic plan and your resources.
-      </p>
+      <div class="lotty-intro end">
+        <AssemblyDots />
+        <div>
+          <Heading level={2}>Lead</Heading>
+          <p>
+            Now it’s time to work towards bringing sortition to your community. The steps above are numbered,
+            because they are largely sequential. At this point you will proceed in whatever order best suits
+            your strategic plan and your resources.
+          </p>
+        </div>
+      </div>
       <ul class="guide-steps">
         <ChecklistStep {...step("guide:event")} numbered={false}>
           <p>
@@ -177,12 +188,9 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
           <p>
             Find at least one opportunity to set up a table and talk to people in your community face to face:
             a farmers market, a local fair, a block party or a conference. Tabling is one of the best ways to
-            recruit. People love learning about sortition in person. We’ve got you covered with ready-to-use
-            materials:
-          </p>
-          <p class="actions">
-            <Button href={guide.materials.flyer} variant="secondary">Printable flyer</Button>
-            <Button href={guide.materials.tabling} variant="secondary">More tabling materials</Button>
+            recruit. People love learning about sortition in person. We’ve got you covered with{" "}
+            <Link href={guide.materials.flyer}>printable flyers</Link> and{" "}
+            <Link href={guide.materials.tabling}>other tabling materials</Link>.
           </p>
         </ChecklistStep>
 
@@ -238,17 +246,18 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
         </ChecklistStep>
 
         <ChecklistStep {...step("guide:demo-assembly")} numbered={false}>
-          <p>[add detail]</p>
+          <p>
+            A demo assembly is not a <em>real</em> assembly; there’s no sortition and no policy recommendation.
+            It is instead a short gathering that features a taste of deliberation and an introduction to civic assembly
+            concepts.
+          </p>
         </ChecklistStep>
 
         <ChecklistStep {...step("guide:assembly")} numbered={false}>
           <p>
-            The goal of it all: a civic assembly in your community. Work with your local government and
+            The goal of it all: a civic assembly* in your community. Work with your local government and
             partners to convene one, and tell us as it comes together so we can help. Once it has met, your
             chapter is a Leading chapter.
-          </p>
-          <p class="actions">
-            <Button href={MEETING}>Book a meeting</Button>
           </p>
           <p><small>* or other sortition body</small></p>
         </ChecklistStep>
@@ -264,6 +273,10 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
 </script>
 
 <style>
+  .lotty-intro {
+    margin-block-end: var(--space-4);
+  }
+
   .guide-steps {
     display: grid;
     gap: var(--space-4);

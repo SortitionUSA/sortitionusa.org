@@ -59,7 +59,7 @@ export const GUIDE_STEPS = [
   { id: "guide:outreach", title: "More outreach" },
   { id: "guide:officials", title: "Meet with elected officials" },
   { id: "guide:demo-assembly", title: "Convene a demo assembly" },
-  { id: "guide:assembly", title: "Convene a real civic assembly*" },
+  { id: "guide:assembly", title: "Convene a real civic assembly" },
 ] as const;
 
 /** Every item a member may tick off, by id, with what /admin/metrics calls it. */

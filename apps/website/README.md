@@ -27,8 +27,10 @@ npm run lint:fix # ESLint --fix and Prettier --write
 The skins are data in [packages/skins](../../packages/skins/), whose README
 says how to add one. At build time this site renders each, through
 [packages/astro](../../packages/astro/), into `/skins/<skin>/skin.css`, its
-logos and favicon (`src/pages/skins/[skin]/`), and a style guide at
-`/guides/<skin>` (`src/pages/guides/[skin].astro`), so a new folder appears in
+logos and favicon (`src/pages/skins/[skin]/`), and a style guide
+(`src/components/StyleGuide.astro`). The default skin's is the organization's
+official one, at `/style-guide`, where each logo downloads as an SVG or a PNG; the
+others are at `/guides/<skin>`. So a new folder appears in
 the account page's choice of skins
 ([design system](../../docs/design-system.md#choosing-a-skin)) and as a guide
 without touching anything here. Restart the dev server to list one.

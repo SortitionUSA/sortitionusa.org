@@ -3,6 +3,11 @@
     "title": "Outreach",
     "resources": [
       {
+        "title": "Style guide",
+        "href": "/style-guide",
+        "dot": "selfie"
+      },
+      {
         "title": "Sortition USA zine",
         "href": "/zines",
         "dot": "newspaper"
@@ -21,11 +26,6 @@
         "title": "Presentations",
         "href": "https://drive.google.com/drive/folders/1arqtbWmpkLMcqvkPlkdDCSHGiAs6_Ig4",
         "dot": "deliberating"
-      },
-      {
-        "title": "Logos and branding",
-        "href": "https://drive.google.com/drive/folders/1Kv6CdpcHDuW1MRoEwijID5DtSXEVdyxK",
-        "dot": "selfie"
       }
     ]
   },

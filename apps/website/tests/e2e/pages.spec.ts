@@ -22,6 +22,7 @@ const PAGES = [
   "/contact",
   "/invite",
   "/zines",
+  "/style-guide",
   "/guides/mushroom-forest",
 ];
 

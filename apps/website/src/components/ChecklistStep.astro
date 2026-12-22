@@ -6,8 +6,8 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
 
 /**
- * One step of a long checklist, like the chapter start guide's: a card numbered in a dot of its
- * color, with what the step asks (the default slot) and, at its top right, a box to tick it off,
+ * One step of a long checklist, like the chapter start guide's: a card, numbered in a dot of its
+ * color where the steps have an order, with what the step asks (the default slot) and, at its top right, a box to tick it off,
  * which saves to the member's account (src/components/checklist.client.ts; without scripts, its
  * Save button). Its heading is a level 3, under the checklist's sections.
  */
@@ -17,30 +17,39 @@ interface Props {
   /** Its place in the list, from 0. */
   index: number;
   done: boolean;
+  /** Whether to show its number. */
+  numbered?: boolean;
 }
 
-const { id, title, index, done } = Astro.props;
+const { id, title, index, done, numbered = true } = Astro.props;
 ---
 
 <li class:list={["checklist-step", { done }]} style={dotColor(index)} data-item>
   <Card>
     <div class="checklist-step-head">
-      <span class="checklist-step-number" aria-hidden="true"
-        ><span class="number">{index + 1}</span><span class="tick">✓</span></span
-      >
+      {
+        numbered && (
+          <span class="checklist-step-number" aria-hidden="true">
+            <span class="number">{index + 1}</span>
+            <span class="tick">✓</span>
+          </span>
+        )
+      }
       <Heading level={3}>{title}</Heading>
       <form method="POST" action={actions.members.checkItem} class="checklist-step-done">
         <input type="hidden" name="item" value={id} />
-        <input
-          type="checkbox"
-          name="checked"
-          value="true"
-          checked={done}
-          data-checklist-item
-          aria-label={`Done: ${title}`}
-          data-tooltip="I’ve done this step"
-          data-tooltip-placement="left"
-        />
+        <span class="tick-box">
+          <input
+            type="checkbox"
+            name="checked"
+            value="true"
+            checked={done}
+            data-checklist-item
+            aria-label={`Done: ${title}`}
+            data-tooltip="I’ve done this step"
+            data-tooltip-placement="left"
+          />
+        </span>
         <noscript>
           <Button type="submit" variant="link">Save</Button>
         </noscript>
@@ -99,5 +108,25 @@ const { id, title, index, done } = Astro.props;
     margin: 0;
     accent-color: var(--color-accent);
     cursor: pointer;
+  }
+
+  /* A faint check in the empty box, so it reads as something to tick. */
+  .tick-box {
+    display: grid;
+    place-items: center;
+  }
+
+  .tick-box > input,
+  .tick-box::after {
+    grid-area: 1 / 1;
+  }
+
+  .tick-box:has(input:not(:checked))::after {
+    content: "✓" / "";
+    color: var(--color-border-strong);
+    font-size: calc(1.2 * var(--control-check-size));
+    font-weight: bold;
+    line-height: 1;
+    pointer-events: none;
   }
 </style>

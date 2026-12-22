@@ -39,6 +39,7 @@ const step = (id: (typeof GUIDE_STEPS)[number]["id"]) => {
   const index = GUIDE_STEPS.findIndex((step) => step.id === id);
   return { ...GUIDE_STEPS[index]!, index, done: done.has(id) };
 };
+const DISCORD = "https://discord.gg/twuDZy257k";
 const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
 ---
 
@@ -64,22 +65,34 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
     <div data-checklist=".guide-progress">
       <FormError class="checklist-error" hidden>{SAVE_FAILED}</FormError>
       <Heading level={2}>Start</Heading>
+      <p>One person can start a chapter.</p>
       <ol class="guide-steps">
         <ChecklistStep {...step("guide:launch")}>
           <p>
-            Book a meeting with us to talk through your plans. We’ll welcome you with resources, add your
-            chapter to our map, and connect you with other chapter leaders in your region.
+            Book a meeting with us to talk through your plans. We’ll welcome you with resources, talk through
+            next steps, and connect you with other chapter leaders.
           </p>
           <p class="actions">
             <Button href={MEETING}>Book a meeting</Button>
           </p>
         </ChecklistStep>
 
+        <ChecklistStep {...step("guide:platform")}>
+          <p>
+            How will your chapter members stay in touch? Pick one to start; you can always switch later. Good
+            options include Signal, Google Groups, WhatsApp, and Discord (which Sortition USA uses for its{
+              " "
+            }
+            <Link href={DISCORD}>national community</Link>).
+          </p>
+        </ChecklistStep>
+
         <ChecklistStep {...step("guide:page")}>
           <p>
-            Once we’ve met, your chapter has a page of its own on our site, with you as its chair. Sign in to
-            it and fill in its settings: a description of your chapter, where it meets, a logo, and how people
-            join. It’s where people near you will find you, from the map on our chapters page.
+            Once we’ve met, you’ll have an unpublished chapter site on a sortitionusa.org subdomain. Sign in
+            to it and fill in its settings: a description of your chapter, where it meets, your communication
+            platform, and how people join. Once it’s ready, we’ll publish your site and you will have formally
+            started your chapter.
           </p>
         </ChecklistStep>
       </ol>
@@ -90,37 +103,53 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
     <div data-checklist=".guide-progress">
       <FormError class="checklist-error" hidden>{SAVE_FAILED}</FormError>
       <Heading level={2}>Establish</Heading>
+      <p>
+        An established chapter has at least one committed leader, at least four total members, and a plan of
+        action.
+      </p>
       <ol class="guide-steps">
-        <ChecklistStep {...step("guide:platform")}>
-          <p>
-            How will your chapter members stay in touch? Pick one to start; you can always switch later. We
-            recommend the Sortition USA Discord: it plugs you directly into the national community and is the
-            easiest way to coordinate. Signal, Slack and email work too.
-          </p>
-          <p><Link href="https://discord.gg/twuDZy257k">Join the Sortition USA Discord</Link></p>
-        </ChecklistStep>
-
-        <ChecklistStep {...step("guide:meetups")}>
-          <p>Pick a spot and set a rhythm. Consistency helps build momentum.</p>
+        <ChecklistStep {...step("guide:first-meetup")}>
           <ul>
             <li>Choose a location: a library, a café, a community room, or online.</li>
-            <li>Set a frequency. Once every 2 to 3 months is recommended to start.</li>
-            <li>Pick the date and time of your first meet-up.</li>
-          </ul>
-        </ChecklistStep>
-
-        <ChecklistStep {...step("guide:word")}>
-          <p>Spread the word in your community:</p>
-          <ul>
-            <li>Post in our Discord and tag your state.</li>
-            <li>Post on your local area’s Reddit.</li>
-            <li>Post in any local groups you’re in (political, faith groups, etc.).</li>
-            <li>Invite your friends. <Link href="/invite">Our invite page</Link> makes it easy.</li>
+            <li>
+              Get the word out:
+              <ul>
+                <li>Post in <Link href={DISCORD}>our Discord</Link> and tag your state.</li>
+                <li>Post on your local area’s Reddit.</li>
+                <li>Post in any local groups you’re in (political, faith groups, etc.).</li>
+                <li>Invite your friends. <Link href="/invite">Our invite page</Link> makes it easy.</li>
+              </ul>
+            </li>
           </ul>
           <details class="guide-template">
             <summary>Invitation template to copy and paste</summary>
             {guide.templates.invitation.split("\n\n").map((paragraph) => <p>{paragraph}</p>)}
           </details>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:meetups")}>
+          <p>
+            Set a rhythm. Consistency helps build momentum. We recommend some form of group contact every
+            month. Some chapters have frequent working calls (e.g., every other week) and less frequent
+            hangouts (e.g., every other month).
+          </p>
+          <p>
+            A calendaring tool like Google Calendar or an events site like lu.ma can be very helpful in
+            organizing, and you can share these on your chapter site.
+          </p>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:strategy")}>
+          <p>
+            After exploratory discussions in early meetings, your chapter can come to agreement about how best
+            to bring sortition to your community. We suggest that you engage the Sortition USA community in
+            this work, by:
+          </p>
+          <ul>
+            <li>attending a Chapters Team meeting</li>
+            <li>inviting Sortition USA members into your strategic discussions</li>
+            <li>submitting drafts of plans for feedback.</li>
+          </ul>
         </ChecklistStep>
       </ol>
     </div>
@@ -130,8 +159,13 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
     <div data-checklist=".guide-progress">
       <FormError class="checklist-error" hidden>{SAVE_FAILED}</FormError>
       <Heading level={2}>Lead</Heading>
-      <ol class="guide-steps">
-        <ChecklistStep {...step("guide:event")}>
+      <p>
+        Now it’s time to work towards bringing sortition to your community. The steps above are numbered,
+        because they are largely sequential. At this point you will proceed in whatever order best suits your
+        strategic plan and your resources.
+      </p>
+      <ul class="guide-steps">
+        <ChecklistStep {...step("guide:event")} numbered={false}>
           <p>
             Host a public event that introduces sortition to your community: a talk, a film screening, a
             discussion night or a mock assembly. Our <Link href="/members/resources">members’ resources</Link> have
@@ -139,7 +173,7 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
           </p>
         </ChecklistStep>
 
-        <ChecklistStep {...step("guide:tabling")}>
+        <ChecklistStep {...step("guide:tabling")} numbered={false}>
           <p>
             Find at least one opportunity to set up a table and talk to people in your community face to face:
             a farmers market, a local fair, a block party or a conference. Tabling is one of the best ways to
@@ -152,7 +186,7 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
           </p>
         </ChecklistStep>
 
-        <ChecklistStep {...step("guide:outreach")}>
+        <ChecklistStep {...step("guide:outreach")} numbered={false}>
           <p>
             Contact local organizations and ask to give a short presentation at one of their meetings. This
             may seem like a lot, but with the template below it can go quickly. We recommend you take 5
@@ -185,7 +219,7 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
           </details>
         </ChecklistStep>
 
-        <ChecklistStep {...step("guide:officials")}>
+        <ChecklistStep {...step("guide:officials")} numbered={false}>
           <p>
             Time to bring sortition to local government. Find your local city council, city manager, and
             community outreach staff. Also consider the planning department. Email them and politely request a
@@ -203,7 +237,11 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
           <p>Focus on listening and building a relationship. Don’t push too hard on the first visit.</p>
         </ChecklistStep>
 
-        <ChecklistStep {...step("guide:assembly")}>
+        <ChecklistStep {...step("guide:demo-assembly")} numbered={false}>
+          <p>[add detail]</p>
+        </ChecklistStep>
+
+        <ChecklistStep {...step("guide:assembly")} numbered={false}>
           <p>
             The goal of it all: a civic assembly in your community. Work with your local government and
             partners to convene one, and tell us as it comes together so we can help. Once it has met, your
@@ -212,8 +250,9 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
           <p class="actions">
             <Button href={MEETING}>Book a meeting</Button>
           </p>
+          <p><small>* or other sortition body</small></p>
         </ChecklistStep>
-      </ol>
+      </ul>
     </div>
   </Band>
 </Base>

@@ -44,20 +44,22 @@ export const INVITE_STEP = "home:invite";
 
 /**
  * The chapter start guide's steps, by id, in its order, which src/pages/members/chapter-guide.astro
- * lays out under its Start, Establish and Lead headings. A step taken out (the old checkpoint)
- * leaves its saved ticks unread.
+ * lays out under its Start, Establish and Lead headings. The ticks saved for a step no longer
+ * here are never read.
  */
 export const GUIDE_STEPS = [
   { id: "guide:launch", title: "Meet with Sortition USA" },
-  { id: "guide:page", title: "Set up your chapter page" },
   { id: "guide:platform", title: "Choose a communication platform" },
-  { id: "guide:meetups", title: "Schedule meet-ups" },
-  { id: "guide:word", title: "Get the word out" },
+  { id: "guide:page", title: "Set up your chapter page" },
+  { id: "guide:first-meetup", title: "Hold your first meetup" },
+  { id: "guide:meetups", title: "Schedule regular meetups" },
+  { id: "guide:strategy", title: "Agree upon a strategic plan" },
   { id: "guide:event", title: "Hold an event" },
   { id: "guide:tabling", title: "Tabling" },
   { id: "guide:outreach", title: "More outreach" },
   { id: "guide:officials", title: "Meet with elected officials" },
-  { id: "guide:assembly", title: "Convene a civic assembly" },
+  { id: "guide:demo-assembly", title: "Convene a demo assembly" },
+  { id: "guide:assembly", title: "Convene a real civic assembly*" },
 ] as const;
 
 /** Every item a member may tick off, by id, with what /admin/metrics calls it. */

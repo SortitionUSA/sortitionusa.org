@@ -21,7 +21,7 @@ test("a skin chosen on /account shows at once, and on a chapter's site too", asy
 
   await openAccount(page);
   await expect(page.getByRole("radio", { name: "Mushroom forest" })).toBeChecked();
-  await page.getByText("Prince and friends", { exact: true }).click();
+  await page.getByText("Prince and friends (default)", { exact: true }).click();
   await expect.poll(accent).toBe(standard);
 
   await context.close();

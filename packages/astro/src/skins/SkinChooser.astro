@@ -1,22 +1,23 @@
 ---
 /**
- * Every skin, each drawn as the header it gives a page: its dark logo on its own band. Choosing
- * one shows it at once and keeps it in a cookie, which pick-skin.js reads before each page's
- * first paint. `domain` is the one every site is under, so a choice made on one holds on all.
+ * Every skin, the default first, each drawn as the header it gives a page: its dark logo on its
+ * own band. Choosing one shows it at once and keeps it in a cookie, which pick-skin.js reads
+ * before each page's first paint. `domain` is the one every site is under, so a choice made on one holds on all.
  */
-import { DEFAULT_SKIN, ROLES, SKIN_COOKIE, refValue, skins } from "./index";
+import { DEFAULT_SKIN, ROLES, SKIN_COOKIE, refValue, skinNamed, skins } from "./index";
 
 interface Props {
   domain: string;
 }
 
 const { domain } = Astro.props;
+const choices = [skinNamed(DEFAULT_SKIN), ...skins.filter(({ slug }) => slug !== DEFAULT_SKIN)];
 ---
 
 <fieldset class="skin-chooser" data-default={DEFAULT_SKIN} data-cookie={SKIN_COOKIE} data-domain={domain}>
   <legend class="visually-hidden">Skin</legend>
   {
-    skins.map(({ slug, skin }) => (
+    choices.map(({ slug, skin }) => (
       <label>
         <input
           class="visually-hidden"
@@ -29,7 +30,7 @@ const { domain } = Astro.props;
         <span class="band" style={`background: ${refValue(skin, ROLES["--color-chrome"]!)}`}>
           <img src={`/skins/${slug}/logo-horizontal-dark.svg`} alt="" />
         </span>
-        <span class="name">{skin.name}</span>
+        <span class="name">{slug === DEFAULT_SKIN ? `${skin.name} (default)` : skin.name}</span>
       </label>
     ))
   }

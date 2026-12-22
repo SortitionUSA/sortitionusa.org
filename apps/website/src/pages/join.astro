@@ -10,7 +10,6 @@ import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
-import { dotColor } from "@sortitionusa/astro/components/portrait";
 import { MAX_NAME_PART_LENGTH } from "@sortitionusa/accounts/accounts/profile";
 import { joinPath, joinableChapter, resumeJoinPath } from "@sortitionusa/accounts/accounts/join";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
@@ -30,8 +29,8 @@ import WelcomeDots from "../assets/dots/welcome.svg";
 import GiftDot from "../assets/dots/gift.svg";
 import HandsDots from "../assets/dots/hands.svg";
 import AlreadyMember from "../components/AlreadyMember.astro";
+import MemberBenefits from "../components/MemberBenefits.astro";
 import Turnstile from "../components/Turnstile.astro";
-import WhyJoin from "../components/WhyJoin.astro";
 import { chapterOrigin, loginUrl } from "../lib/accounts";
 import { MEETING } from "../lib/calendar";
 import {
@@ -47,6 +46,7 @@ import {
   type JoinField,
   type JoinValues,
 } from "../lib/join";
+import { CHAPTER_GUIDE, MEMBERS_ONLY } from "../lib/signedIn";
 import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 
 export const prerender = false;
@@ -67,6 +67,9 @@ const inAnyChapter = locals.roles.some((role) => role.chapter_id !== null);
 const step = url.searchParams.get("step");
 const pending = url.searchParams.get("pending") === "1";
 const here = (params: Record<string, string> = {}) => joinPath(chapter?.slug, params);
+// Sent here by the chapter start guide, for members only (lib/signedIn.ts): a member goes on to it.
+const wantsGuide = url.searchParams.get(MEMBERS_ONLY) === "chapter-guide";
+const membersPage = wantsGuide ? CHAPTER_GUIDE : "/members";
 
 // The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
 // don't know it. Chapters' e2e suite runs this site with ENABLE_TEST_HOOKS, as it runs
@@ -125,7 +128,7 @@ if (Astro.request.method === "POST") {
   if (form.get("form") === "member") {
     if (member && chapter) return joinAndReturn(user.id, chapter);
     if (chapter) rememberJoining(Astro.cookies, chapter);
-    return Astro.redirect(loginUrl(chapter ? here() : "/members"), 303);
+    return Astro.redirect(loginUrl(chapter ? here() : membersPage), 303);
   }
 
   ({ values, errors } = readJoin(form, user?.email ?? null));
@@ -162,7 +165,7 @@ if (Astro.request.method === "POST") {
   }
   // Already in everything this page could join them to.
   if (!chapter || inChapter) {
-    return Astro.redirect(chapter ? `${chapterOrigin(chapter.slug)}/` : "/members");
+    return Astro.redirect(chapter ? `${chapterOrigin(chapter.slug)}/` : membersPage);
   }
 }
 
@@ -188,12 +191,6 @@ const surveyFields: { name: string; label: string; type?: "text" | "tel"; autoco
   { name: "phone", label: "Phone (optional, for notifications)", type: "tel", autocomplete: "tel" },
 ];
 const titles = { confirm: "Check your email", welcome: "Welcome", next: "Next steps" };
-// What membership offers, as the Squarespace site's join page said it.
-const benefits = [
-  "Access to the Discord community to join chat, forum discussion, and voice meetings",
-  "Opportunity to join exclusive members-only educational events",
-  "Access to volunteer opportunities and important volunteer roles like coordinating committee",
-];
 const contributed = (value: string) =>
   value === "other" ? values.contribution.otherChosen : values.contribution[value as "volunteering"];
 const title = shown ? titles[shown] : "Join";
@@ -363,7 +360,8 @@ const title = shown ? titles[shown] : "Join";
                   {chapter.display_name} membership automatically includes membership in Sortition USA.
                 </strong>
               </p>
-              <WhyJoin level={3} />
+              <Heading level={3}>Why join?</Heading>
+              <MemberBenefits />
               {offersLogin && (
                 <Fragment>
                   <p>
@@ -381,15 +379,29 @@ const title = shown ? titles[shown] : "Join";
         {!chapter && (
           <Band>
             <Heading level={1}>Become a member!</Heading>
+            {wantsGuide && (
+              <p role="status" class="members-only">
+                <strong>The chapter start guide is for members only.</strong>{" "}
+                {user ? (
+                  "Join to open it."
+                ) : (
+                  <Fragment>
+                    Join to open it, or <Link href={loginUrl(CHAPTER_GUIDE)}>log in</Link> if you’re already a
+                    member.
+                  </Fragment>
+                )}
+              </p>
+            )}
             <p>Members receive the following benefits:</p>
-            <ul class="dot-list">
-              {benefits.map((benefit, i) => (
-                <li style={dotColor(i)}>{benefit}</li>
-              ))}
-            </ul>
-            <p>
-              <strong>No cost required!</strong>
-            </p>
+            <MemberBenefits />
+            <div class="join-alternatives">
+              {offersLogin && (
+                <AlreadyMember action={here(wantsGuide ? { [MEMBERS_ONLY]: "chapter-guide" } : {})} />
+              )}
+              <Button href="/subscribe" variant="secondary">
+                Subscribe for updates only
+              </Button>
+            </div>
           </Band>
         )}
         <Band ground="surface">
@@ -399,15 +411,7 @@ const title = shown ? titles[shown] : "Join";
               <Heading level={2} id="sign-up">
                 Sign up
               </Heading>
-              {!chapter && (
-                <div class="join-alternatives">
-                  {offersLogin && <AlreadyMember action={here()} />}
-                  <Button href="/subscribe" variant="secondary">
-                    Subscribe for updates only
-                  </Button>
-                </div>
-              )}
-              <p>It’s easy:</p>
+              <p>It’s quick, it’s easy, and it’s free.</p>
             </div>
           </div>
           <form method="post" action={`${here()}#sign-up`} class="site-form" novalidate>
@@ -584,6 +588,13 @@ const title = shown ? titles[shown] : "Join";
   /* As the chapter's admins typed it, line breaks included: it is plain text. */
   .chapter-membership {
     white-space: pre-line;
+  }
+
+  .members-only {
+    padding: var(--space-3);
+    border-left: 4px solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-soft);
   }
 
   /* A checkbox and what ticking it says, side by side, as the donation form sets its choices. */

@@ -178,19 +178,18 @@ pages are tested.
 
 ## Joining
 
-`/members` is a member's home for a member, and for anyone else what
-membership is, with "Sign me up" (`/join`) and "Keep me posted"
-(`/subscribe`). The homepage links to it, and hides its membership buttons
-once the header's script learns someone is signed in (`data-show="signed-out"`).
+`/members` is a member's home, and sends anyone else to `/join`. The homepage
+links to `/join`, and hides its membership buttons once the header's script
+learns someone is signed in (`data-show="signed-out"`).
 
-`/join` is becoming a member, in steps on one page, by `?step=`. The logic is
-`src/lib/join.ts`.
+`/join` is what membership is and becoming a member, in steps on one page, by
+`?step=`. The logic is `src/lib/join.ts`.
 
 1. **Sign up** is the form: first and last name, an address, news or not, and
    agreement to the mission and the Code of Conduct. When the address names a
    chapter (`?chapter=`, which a chapter's `/signup` and the accounts host's
    lead to), the chapter's own membership text comes first, then what national
-   membership is worth, as `/members` says it (`src/components/WhyJoin.astro`).
+   membership offers (`src/components/MemberBenefits.astro`).
    Sending it:
    - **Signed in**, the account is theirs by their session: it is made a member
      at once, and goes on to the welcome.

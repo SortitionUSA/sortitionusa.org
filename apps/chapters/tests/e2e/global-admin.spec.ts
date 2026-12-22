@@ -465,10 +465,10 @@ test("a global admin can find a member and revoke their membership, chapters and
   await page.goto(`${originFor("dc")}/members`);
   await expect(page.locator("body")).not.toContainText(email);
 
-  // Signed out everywhere: /members shows them the way to join, and joining again as the
+  // Signed out everywhere: /members sends them to join, and joining again as the
   // blocked address is told nothing and makes nothing.
   await memberPage.goto(`${WEBSITE_ORIGIN}/members`);
-  await expect(memberPage.getByRole("heading", { level: 1 })).toHaveText("Sortition USA membership");
+  await expect(memberPage.getByRole("heading", { level: 1 })).toHaveText("Become a member!");
   await submitSignup(memberPage, email, `${WEBSITE_ORIGIN}/join`, { firstName: "Back", lastName: "Again" });
   await expect(memberPage).toHaveURL(/step=confirm/);
   await page.goto(`${WEBSITE_ORIGIN}/admin/people?q=${tag}`);

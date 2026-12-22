@@ -15,26 +15,16 @@ import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { countInvited, listCheckedItems } from "@sortitionusa/accounts/db/memberProgress";
 import Callout from "../../components/Callout.astro";
 import ProgressBar from "../../components/ProgressBar.astro";
-import WhyJoin from "../../components/WhyJoin.astro";
 import { CALENDAR_EMBED, CALENDAR_SUBSCRIBE, MEETING } from "../../lib/calendar";
-import { nationalSignupUrl } from "../../lib/chapters";
-import { loginUrl } from "../../lib/accounts";
-import { MEMBERS_ONLY } from "../../lib/signedIn";
 import { LEADERSHIP_TRAINING } from "../../lib/memberLinks";
 import { HOME_STEPS, INVITE_GOAL, INVITE_STEP } from "../../lib/memberChecklist";
 
 export const prerender = false;
 
-// Two pages at one address, as the old site's /members was: for a member, the members' home —
-// their first steps, a checklist kept with their account, then the calendar; for anyone else,
-// signed in or not, what membership is, and the way to /join.
-const member = Astro.locals.user !== null && isNationalMember(Astro.locals.roles);
-
-// Sent here by the chapter start guide, for members only (lib/signedIn.ts). A member who has
-// logged in since goes back to it.
-const GUIDE = "/members/chapter-guide";
-const wantsGuide = Astro.url.searchParams.get(MEMBERS_ONLY) === "chapter-guide";
-if (member && wantsGuide) return Astro.redirect(GUIDE);
+// The members' home: their first steps, a checklist kept with their account, then the calendar.
+// Anyone else, signed in or not, is sent to /join, which says what membership is.
+const me = Astro.locals.user;
+if (!me || !isNationalMember(Astro.locals.roles)) return Astro.redirect("/join");
 
 // Without scripts, ticking a step sends its form here; once saved, the page loads afresh.
 const result = Astro.getActionResult(actions.members.checkItem);
@@ -44,134 +34,97 @@ if (result && !result.error) return Astro.redirect("/members#steps", 303);
 // to where it is done, with its progress tracker. Inviting counts as done once the invite page
 // has counted INVITE_GOAL people, whether or not it was ticked, and its box is locked then: the
 // count isn't a tick, so unticking it wouldn't stick.
-let done = new Set<string>();
-let invitedEnough = false;
-if (member) {
-  const me = Astro.locals.user!;
-  const [checked, invited] = await Promise.all([
-    listCheckedItems(
-      env.DB,
-      me.id,
-      HOME_STEPS.map(({ id }) => id),
-    ),
-    countInvited(env.DB, me.id),
-  ]);
-  done = checked;
-  invitedEnough = invited >= INVITE_GOAL;
-  if (invitedEnough) done.add(INVITE_STEP);
-}
+const [done, invited] = await Promise.all([
+  listCheckedItems(
+    env.DB,
+    me.id,
+    HOME_STEPS.map(({ id }) => id),
+  ),
+  countInvited(env.DB, me.id),
+]);
+const invitedEnough = invited >= INVITE_GOAL;
+if (invitedEnough) done.add(INVITE_STEP);
 ---
 
-{
-  member ? (
-    <Base title="Members | Sortition USA" bands>
-      <Band>
-        <div class="lotty-aside">
-          <HandsDots />
-        </div>
-        <Heading level={1}>Welcome Members</Heading>
+<Base title="Members | Sortition USA" bands>
+  <Band>
+    <div class="lotty-aside">
+      <HandsDots />
+    </div>
+    <Heading level={1}>Welcome Members</Heading>
 
-        <ProgressBar
-          class="member-progress lotty-clear"
-          value={done.size}
-          goal={HOME_STEPS.length}
-          unit="steps done"
-        />
-        <div id="steps" data-checklist=".member-progress">
-          <ol class="member-steps checklist">
-            {HOME_STEPS.map(({ id, link, rest, href }, i) => (
-              <li style={dotColor(i)} class:list={{ done: done.has(id) }} data-item>
-                <form method="POST" action={actions.members.checkItem} class="checklist-item">
-                  <input type="hidden" name="item" value={id} />
-                  <label>
-                    <input
-                      type="checkbox"
-                      name="checked"
-                      value="true"
-                      checked={done.has(id)}
-                      disabled={invitedEnough && id === INVITE_STEP}
-                      data-checklist-item
-                      aria-label={`Done: ${link}`}
-                    />
-                  </label>
-                  <p>
-                    <Link href={href}>{link}</Link>
-                    {rest}.
-                  </p>
-                  <noscript>
-                    <Button type="submit" variant="link">
-                      Save
-                    </Button>
-                  </noscript>
-                </form>
-              </li>
-            ))}
-          </ol>
-          <FormError class="checklist-error" hidden>
-            That didn’t save. Check your connection and try again.
-          </FormError>
-        </div>
-        {result?.error && <FormError>{result.error.message}</FormError>}
-      </Band>
+    <ProgressBar
+      class="member-progress lotty-clear"
+      value={done.size}
+      goal={HOME_STEPS.length}
+      unit="steps done"
+    />
+    <div id="steps" data-checklist=".member-progress">
+      <ol class="member-steps checklist">
+        {
+          HOME_STEPS.map(({ id, link, rest, href }, i) => (
+            <li style={dotColor(i)} class:list={{ done: done.has(id) }} data-item>
+              <form method="POST" action={actions.members.checkItem} class="checklist-item">
+                <input type="hidden" name="item" value={id} />
+                <label>
+                  <input
+                    type="checkbox"
+                    name="checked"
+                    value="true"
+                    checked={done.has(id)}
+                    disabled={invitedEnough && id === INVITE_STEP}
+                    data-checklist-item
+                    aria-label={`Done: ${link}`}
+                  />
+                </label>
+                <p>
+                  <Link href={href}>{link}</Link>
+                  {rest}.
+                </p>
+                <noscript>
+                  <Button type="submit" variant="link">
+                    Save
+                  </Button>
+                </noscript>
+              </form>
+            </li>
+          ))
+        }
+      </ol>
+      <FormError class="checklist-error" hidden>
+        That didn’t save. Check your connection and try again.
+      </FormError>
+    </div>
+    {result?.error && <FormError>{result.error.message}</FormError>}
+  </Band>
 
-      <Band>
-        <div class="member-callouts">
-          <Callout heading="Apply to our Leadership Training Program">
-            <LecturingDot slot="dot" />
-            <p>Next session TBA.</p>
-            <p class="actions">
-              <Button href={LEADERSHIP_TRAINING}>Click here to apply</Button>
-            </p>
-          </Callout>
-          <Callout heading="Let’s get in touch">
-            <VideocallDot slot="dot" />
-            <p>Have a question, or want to talk through how to get involved? Book a meeting with us.</p>
-            <p class="actions">
-              <Button href={MEETING} variant="secondary">
-                Set up a meeting
-              </Button>
-            </p>
-          </Callout>
-        </div>
-      </Band>
-
-      <Band ground="surface">
-        <Heading level={2} id="calendar">
-          Calendar
-        </Heading>
-        <iframe class="member-calendar" src={CALENDAR_EMBED} title="Sortition USA events" loading="lazy" />
-        <p>
-          <Button href={CALENDAR_SUBSCRIBE}>Add this calendar to your own calendar</Button>
-        </p>
-      </Band>
-    </Base>
-  ) : (
-    <Base title="Membership | Sortition USA" bands>
-      <Band>
-        <Heading level={1}>Sortition USA membership</Heading>
-        {wantsGuide && (
-          <p role="status" class="members-only">
-            <strong>The chapter start guide is for members only.</strong>{" "}
-            {Astro.locals.user ? (
-              "Join to open it."
-            ) : (
-              <Fragment>
-                Join to open it, or <Link href={loginUrl(GUIDE)}>log in</Link> if you’re already a member.
-              </Fragment>
-            )}
-          </p>
-        )}
-        <WhyJoin level={2} />
+  <Band>
+    <div class="member-callouts">
+      <Callout heading="Apply to our Leadership Training Program">
+        <LecturingDot slot="dot" />
+        <p>Next session TBA.</p>
         <p class="actions">
-          <Button href={nationalSignupUrl()}>Sign me up</Button>
-          <Button href="/subscribe" variant="secondary">
-            Keep me posted
-          </Button>
+          <Button href={LEADERSHIP_TRAINING}>Click here to apply</Button>
         </p>
-      </Band>
-    </Base>
-  )
-}
+      </Callout>
+      <Callout heading="Let’s get in touch">
+        <VideocallDot slot="dot" />
+        <p>Have a question, or want to talk through how to get involved? Book a meeting with us.</p>
+        <p class="actions">
+          <Button href={MEETING} variant="secondary"> Set up a meeting </Button>
+        </p>
+      </Callout>
+    </div>
+  </Band>
+
+  <Band ground="surface">
+    <Heading level={2} id="calendar"> Calendar </Heading>
+    <iframe class="member-calendar" src={CALENDAR_EMBED} title="Sortition USA events" loading="lazy"></iframe>
+    <p>
+      <Button href={CALENDAR_SUBSCRIBE}>Add this calendar to your own calendar</Button>
+    </p>
+  </Band>
+</Base>
 
 <script>
   import { mountChecklists } from "../../components/checklist.client";
@@ -180,13 +133,6 @@ if (member) {
 </script>
 
 <style>
-  .members-only {
-    padding: var(--space-3);
-    border-left: 4px solid var(--color-accent);
-    border-radius: var(--radius-sm);
-    background: var(--color-accent-soft);
-  }
-
   .member-callouts {
     display: grid;
     gap: var(--space-4);

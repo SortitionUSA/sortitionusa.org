@@ -14,7 +14,7 @@ import FlyerDots from "../../assets/dots/flyer.svg";
 import ChecklistStep from "../../components/ChecklistStep.astro";
 import ProgressBar from "../../components/ProgressBar.astro";
 import { MEETING } from "../../lib/calendar";
-import { sendToMembersUnlessMember } from "../../lib/signedIn";
+import { sendToJoinUnlessMember } from "../../lib/signedIn";
 import { GUIDE_STEPS } from "../../lib/memberChecklist";
 import guide from "../../data/chapterGuide.json";
 
@@ -24,9 +24,9 @@ export const prerender = false;
 // ticked off as it's done and kept with the member's account, so they can come back to it. The
 // Squarespace guide's form, which emailed a leader's answers in, gives way to booking a meeting
 // first, and the guide's steps fall under the stages a chapter goes through: start, establish,
-// lead. The public chapters page points here, so anyone who isn't a member is sent to /members,
+// lead. The public chapters page points here, so anyone who isn't a member is sent to /join,
 // which says so and how to join.
-const refused = sendToMembersUnlessMember(Astro, "chapter-guide");
+const refused = sendToJoinUnlessMember(Astro, "chapter-guide");
 if (refused) return refused;
 
 const result = Astro.getActionResult(actions.members.checkItem);

@@ -104,6 +104,11 @@ function chapterSite(slug: string): string {
  */
 export const ACCOUNTS_SUBDOMAIN = "accounts";
 
+/** The domain this site and every chapter's are under, for a cookie they all read. */
+export function sharedDomain(): string {
+  return new URL(chapterSite(ACCOUNTS_SUBDOMAIN)).hostname.split(".").slice(1).join(".");
+}
+
 /** Joining Sortition USA, without a chapter: this site's /join. */
 export function nationalSignupUrl(): string {
   return "/join";

@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { DEV_VIEW_AS_COOKIE, readDevView } from "../../lib/auth/devViewAs";
 
 /**
- * Local development's switcher, in the testing banner: see this chapter as
+ * Local development's switcher, in the sandbox bar: see this chapter as
  * someone logged out, a member, an editor or an admin (lib/auth/devViewAs.ts).
  * Never rendered on a deployed site.
  */
@@ -21,7 +21,7 @@ const options = [
   env.DEPLOYMENT === "local" && (
     <label class="dev-view-as">
       LOCAL: view as
-      {/* eslint-disable-next-line no-restricted-syntax -- the banner's own plain control, unskinned like its others */}
+      {/* eslint-disable-next-line no-restricted-syntax -- the bar's own plain control, unskinned like its others */}
       <select id="dev-view-as" data-cookie={DEV_VIEW_AS_COOKIE} autocomplete="off">
         {options.map(({ value, label }) => (
           <option value={value} selected={value === view}>
@@ -38,7 +38,7 @@ const options = [
 </script>
 
 <style>
-  /* Literal, like the banner it sits in, which looks the same under every skin. */
+  /* Literal, like the bar it sits in, which looks the same under every skin. */
   .dev-view-as select {
     margin-left: 0.5rem;
     font: inherit;

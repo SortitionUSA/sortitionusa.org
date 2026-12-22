@@ -1,0 +1,141 @@
+---
+/**
+ * Every skin, the default first, each drawn as the header it gives a page: its dark logo on its
+ * own band. Choosing one shows it at once and keeps it in a cookie, which pick-skin.js reads
+ * before each page's first paint. `domain` is the one every site is under, so a choice made on one holds on all.
+ */
+import { DEFAULT_SKIN, ROLES, SKIN_COOKIE, refValue, skinNamed, skins } from "./index";
+
+interface Props {
+  domain: string;
+}
+
+const { domain } = Astro.props;
+const choices = [skinNamed(DEFAULT_SKIN), ...skins.filter(({ slug }) => slug !== DEFAULT_SKIN)];
+---
+
+<fieldset class="skin-chooser" data-default={DEFAULT_SKIN} data-cookie={SKIN_COOKIE} data-domain={domain}>
+  <legend class="visually-hidden">Skin</legend>
+  {
+    choices.map(({ slug, skin }) => (
+      <label>
+        <input
+          class="visually-hidden"
+          type="radio"
+          name="skin"
+          value={slug}
+          checked={slug === DEFAULT_SKIN}
+          autocomplete="off"
+        />
+        <span class="band" style={`background: ${refValue(skin, ROLES["--color-chrome"]!)}`}>
+          <img src={`/skins/${slug}/logo-horizontal-dark.svg`} alt="" />
+        </span>
+        <span class="name">{slug === DEFAULT_SKIN ? `${skin.name} (default)` : skin.name}</span>
+      </label>
+    ))
+  }
+</fieldset>
+
+<script>
+  // The longest a browser keeps a cookie.
+  const MAX_AGE = 400 * 24 * 60 * 60;
+
+  const chooser = document.querySelector<HTMLElement>(".skin-chooser")!;
+  const defaultSkin = chooser.dataset.default!;
+  const root = document.documentElement;
+
+  function remember(skin: string) {
+    const domain = chooser.dataset.domain!;
+    // A browser refuses a cookie for a domain the page isn't under, like a bare localhost's.
+    const under = location.hostname === domain || location.hostname.endsWith(`.${domain}`);
+    // The default is kept as no choice, so it follows a change of default.
+    document.cookie = [
+      `${chooser.dataset.cookie}=${skin}`,
+      "path=/",
+      "samesite=lax",
+      `max-age=${skin === defaultSkin ? 0 : MAX_AGE}`,
+      ...(under ? [`domain=${domain}`] : []),
+    ].join("; ");
+  }
+
+  function show(skin: string) {
+    root.dataset.skin = skin;
+    const settle = (current?: HTMLLinkElement) => {
+      // A later choice has taken over.
+      if (root.dataset.skin !== skin) return current?.remove();
+      for (const link of document.querySelectorAll<HTMLLinkElement>(".chosen-skin-css")) {
+        if (link !== current) link.remove();
+      }
+      const icon = document.querySelector<HTMLLinkElement>("#skin-icon");
+      if (icon) icon.href = `/skins/${skin}/favicon.svg`;
+      for (const img of document.querySelectorAll<HTMLImageElement>("img[data-skin-image]")) {
+        img.src = `/skins/${skin}/${img.dataset.skinImage}`;
+      }
+    };
+    // The default's stylesheet is always on the page, beneath a chosen one's.
+    if (skin === defaultSkin) return settle();
+    // The skin showing stays until the new one has loaded, so the page is never without one.
+    const link = document.createElement("link");
+    link.className = "chosen-skin-css";
+    link.rel = "stylesheet";
+    link.href = `/skins/${skin}/skin.css`;
+    link.addEventListener("load", () => settle(link));
+    document.head.append(link);
+  }
+
+  for (const input of chooser.querySelectorAll<HTMLInputElement>("input")) {
+    input.checked = input.value === root.dataset.skin;
+    input.addEventListener("change", () => {
+      remember(input.value);
+      show(input.value);
+    });
+  }
+</script>
+
+<style>
+  .skin-chooser {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* Holds its hidden radio, which would otherwise scroll the page to wherever it lands. */
+  label {
+    position: relative;
+    display: grid;
+    gap: var(--space-1);
+    cursor: pointer;
+  }
+
+  .band {
+    display: block;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+  }
+  .band img {
+    display: block;
+    height: 3.5rem;
+  }
+
+  .name {
+    font-size: var(--font-size-sm);
+  }
+
+  label:hover .name {
+    color: var(--color-accent);
+  }
+  input:checked ~ .band {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  input:checked ~ .name {
+    font-weight: 700;
+  }
+  input:focus-visible ~ .name {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+</style>

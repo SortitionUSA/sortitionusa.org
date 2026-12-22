@@ -147,7 +147,7 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
     if (location) return context.redirect(location, 302);
   }
 
-  // Local development only: see the chapter as the testing banner's switcher picked
+  // Local development only: see the chapter as the sandbox bar's switcher picked
   // (lib/auth/devViewAs.ts). After alignment, which must see the real session.
   const devView = env.DEPLOYMENT === "local" ? readDevView(cookies.get(DEV_VIEW_AS_COOKIE)?.value) : null;
   if (devView) {

@@ -17,6 +17,7 @@ export function organizationFooter(website: string) {
       note: "*formerly ",
       formerly: "Democracy Without Elections",
     },
+    subscribe: { label: "Subscribe", href: `${website}/subscribe` },
     donate: { label: "Donate", href: `${website}/donate` },
     legal: [
       { label: "Code of Conduct", href: `${website}/code-of-conduct` },

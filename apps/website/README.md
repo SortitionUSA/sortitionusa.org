@@ -455,7 +455,7 @@ colors:
 node scripts/zine/build-zine.mjs
 ```
 
-Run that and commit the PDFs after changing either sheet, the default skin or
+It also draws the preview on `/zines`, `src/assets/zine/preview.png`. Run it and commit what it writes after changing either sheet, the default skin or
 the logo. It fails if a page's content runs into the margin a printer can't
 reach. The guide's steps are `src/assets/zine/fold-steps.html`, which `/zines`
 draws too. The QR codes are drawings of fixed addresses, each named in its

@@ -1,6 +1,6 @@
 /*
  * Prints the zine and its fold guide into public/downloads, each one letter sheet, landscape
- * (README.md, "The zine").
+ * (README.md, "The zine"), and draws the zine as the preview /zines shows.
  *
  *   node scripts/zine/build-zine.mjs
  *
@@ -48,8 +48,8 @@ const download = (name) => fileURLToPath(here(`../../public/downloads/${name}`))
 
 const browser = await chromium.launch();
 
-async function print(file, name) {
-  const page = await browser.newPage({ viewport: { width: 1056, height: 816 } });
+async function print(file, name, preview) {
+  const page = await browser.newPage({ viewport: { width: 1056, height: 816 }, deviceScaleFactor: 2 });
   await page.setContent(filled(file), { waitUntil: "networkidle" });
 
   const problems = await page.evaluate(async () => {
@@ -106,10 +106,11 @@ async function print(file, name) {
     printBackground: true,
     tagged: true,
   });
+  if (preview) await page.screenshot({ path: fileURLToPath(here(preview)) });
 }
 
 try {
-  await print("zine.html", "sortition-usa-zine");
+  await print("zine.html", "sortition-usa-zine", "../../src/assets/zine/preview.png");
   await print("fold-guide.html", "sortition-usa-zine-fold-guide");
 } finally {
   await browser.close();

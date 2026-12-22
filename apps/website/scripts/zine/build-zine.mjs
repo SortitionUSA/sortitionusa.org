@@ -1,11 +1,11 @@
 /*
- * Prints zine.html as public/downloads/sortition-usa-zine.pdf: one letter sheet, landscape,
- * that folds into an eight-page zine (README.md, "The zine").
+ * Prints the zine and its fold guide into public/downloads, each one letter sheet, landscape
+ * (README.md, "The zine"). The guide is also drawn as an image, for a page to show.
  *
  *   node scripts/zine/build-zine.mjs
  *
- * The PDF is committed, so a build of the site needs no browser. Run this again after changing
- * the zine, the default skin or the logo. It needs `npx playwright install chromium` once, and
+ * The files are committed, so a build of the site needs no browser. Run this again after changing
+ * either sheet, the default skin or the logo. It needs `npx playwright install chromium` once, and
  * the network, for the skin's fonts.
  */
 import { readFileSync } from "node:fs";
@@ -27,6 +27,7 @@ const drawing = (name) => `data:image/png;base64,${readFileSync(here(`${name}.pn
 
 const skin = skins(`${DEFAULT_SKIN}/skin.json`);
 const values = {
+  sheet: text("sheet.css"),
   skin: skinCss(skin, tokensFrom(skins("tokens.json"))),
   mark: logoSvg("logo-mark.svg", skin, skins(`${DEFAULT_SKIN}/logo.json`), skins("mark.json")),
   "qr-home": text("qr-home.svg"),
@@ -36,17 +37,18 @@ const values = {
   scissors: drawing("scissors"),
   ...Object.fromEntries(COLOR_GROUPS.map((group) => [`accent${group}`, accentStyle(group)])),
 };
-const html = text("zine.html").replace(/\{\{([\w-]+)\}\}/g, (written, name) => {
-  if (!(name in values)) throw new Error(`zine.html asks for ${written}, which nothing fills`);
-  return values[name];
-});
-
-const destination = fileURLToPath(here("../../public/downloads/sortition-usa-zine.pdf"));
+const filled = (file) =>
+  text(file).replace(/\{\{([\w-]+)\}\}/g, (written, name) => {
+    if (!(name in values)) throw new Error(`${file} asks for ${written}, which nothing fills`);
+    return values[name];
+  });
+const download = (name) => fileURLToPath(here(`../../public/downloads/${name}`));
 
 const browser = await chromium.launch();
-try {
-  const page = await browser.newPage({ viewport: { width: 1056, height: 816 } });
-  await page.setContent(html, { waitUntil: "networkidle" });
+
+async function print(file, name, { image = false } = {}) {
+  const page = await browser.newPage({ viewport: { width: 1056, height: 816 }, deviceScaleFactor: 2 });
+  await page.setContent(filled(file), { waitUntil: "networkidle" });
 
   const problems = await page.evaluate(async () => {
     /* global document, getComputedStyle, Image */
@@ -65,7 +67,10 @@ try {
     }
 
     const fonts = [...document.fonts];
-    const families = ["h1", "body"].map((of) => getComputedStyle(document.querySelector(of)).fontFamily);
+    const worded = [...document.querySelectorAll("body *")].filter((el) =>
+      [...el.childNodes].some((node) => node.nodeType === 3 && node.data.trim()),
+    );
+    const families = [...new Set(worded.map((el) => getComputedStyle(el).fontFamily))];
     return [
       ...families
         .map((family) => family.split(",")[0].replaceAll('"', ""))
@@ -76,8 +81,10 @@ try {
           // Anything past the padding is lost to the printer's margin or the fold.
           const box = el.getBoundingClientRect();
           const margin = parseFloat(getComputedStyle(el).paddingTop) - 1;
-          return [...el.querySelectorAll("*:not(title)")].some((child) => {
+          return [...el.querySelectorAll("*")].some((child) => {
             const at = child.getBoundingClientRect();
+            // Nothing drawn: an SVG's <title> or <defs>.
+            if (!at.width && !at.height) return false;
             return (
               at.top < box.top + margin ||
               at.bottom > box.bottom - margin ||
@@ -86,13 +93,23 @@ try {
             );
           });
         })
-        .map((el) => `Page ${el.dataset.page} runs into its margin`),
+        .map((el) => `Page ${el.dataset.page ?? 1} runs into its margin`),
     ];
   });
-  if (problems.length) throw new Error(problems.join("\n"));
+  if (problems.length) throw new Error([file, ...problems].join("\n"));
 
-  await page.pdf({ path: destination, preferCSSPageSize: true, printBackground: true, tagged: true });
-  console.log(`Wrote ${destination}`);
+  await page.pdf({
+    path: download(`${name}.pdf`),
+    preferCSSPageSize: true,
+    printBackground: true,
+    tagged: true,
+  });
+  if (image) await page.screenshot({ path: download(`${name}.png`) });
+}
+
+try {
+  await print("zine.html", "sortition-usa-zine");
+  await print("fold-guide.html", "sortition-usa-zine-fold-guide", { image: true });
 } finally {
   await browser.close();
 }

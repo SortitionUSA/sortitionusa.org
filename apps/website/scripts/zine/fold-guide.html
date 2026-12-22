@@ -1,0 +1,259 @@
+<!doctype html>
+<!-- How to fold the zine. build-zine.mjs fills each name in double braces and prints this as one
+sheet. The drawings are 14 units to the inch, and each page is numbered and colored as in zine.html. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Zine fold guide</title>
+    <style>
+      {{skin}}
+      {{sheet}}
+    </style>
+    <style>
+      body {
+        width: 11in;
+        background: var(--white);
+        color: var(--color-text);
+        font: var(--font-size-base) / var(--line-height-body) var(--font-body);
+        print-color-adjust: exact;
+      }
+      .page {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        height: 8.5in;
+        padding: 0.4in;
+      }
+      h1 {
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-xl);
+        background: var(--color-accent);
+        color: var(--color-accent-contrast);
+        font-size: var(--font-size-h1);
+      }
+      ol {
+        display: grid;
+        flex: 1;
+        grid-template: repeat(2, 1fr) / repeat(4, 1fr);
+        gap: var(--space-4);
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        display: flex;
+        flex-direction: column;
+        padding: var(--space-3);
+        border-radius: var(--radius-xl);
+        background: var(--color-accent-soft);
+      }
+      h2 {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        font-size: var(--font-size-h3);
+        color: var(--color-heading);
+      }
+      .number {
+        display: grid;
+        place-items: center;
+        width: 1.75em;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--color-accent);
+        color: var(--color-accent-contrast);
+      }
+      svg {
+        width: 100%;
+        margin-block: auto;
+        overflow: visible;
+        fill: none;
+        stroke: var(--ink);
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .paper,
+      .slit {
+        fill: var(--white);
+      }
+      .group1 {
+        fill: var(--color-1-light);
+      }
+      .group2 {
+        fill: var(--color-2-light);
+      }
+      .group3 {
+        fill: var(--color-3-light);
+      }
+      .group4 {
+        fill: var(--color-4-light);
+      }
+      .group5 {
+        fill: var(--color-5-light);
+      }
+      .cover {
+        fill: var(--color-accent);
+      }
+      text {
+        fill: var(--ink);
+        stroke: none;
+        font-family: var(--font-head);
+        font-size: 22px;
+        font-weight: var(--heading-weight);
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      /* Upside down, a 6 is a 9 without it. */
+      .six {
+        text-decoration: underline;
+      }
+
+      .cover-number {
+        fill: var(--color-accent-contrast);
+        font-size: 48px;
+      }
+      .crease {
+        stroke-dasharray: 5 4;
+      }
+      .arrow {
+        stroke: var(--color-accent);
+        stroke-width: 3;
+        marker-end: url("#head");
+      }
+      .cut,
+      .scissors {
+        stroke: var(--color-4-dark);
+        stroke-width: 3;
+      }
+      .cut {
+        stroke-dasharray: 1 5;
+      }
+      .head {
+        fill: var(--color-accent);
+        stroke: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <h1>Zine fold guide</h1>
+      <ol>
+        <li>
+          <h2><span class="number">1</span> Fold</h2>
+          <svg viewBox="14 0 172 140" aria-hidden="true">
+            <defs>
+              <marker
+                id="head"
+                viewBox="0 0 10 10"
+                refX="5"
+                refY="5"
+                markerWidth="4"
+                markerHeight="4"
+                orient="auto"
+              >
+                <path class="head" d="M0 0l10 5-10 5z" />
+              </marker>
+            </defs>
+            <rect class="paper" x="23" y="10.5" width="154" height="119" />
+            <path class="crease" d="M23 70h154" />
+            <path class="arrow" d="M100 32c14 16 14 50 0 68" />
+          </svg>
+        </li>
+        <li>
+          <h2><span class="number">2</span> Fold again</h2>
+          <svg viewBox="14 0 172 140" aria-hidden="true">
+            <rect class="paper" x="26" y="37" width="154" height="59.5" />
+            <rect class="paper" x="23" y="40.25" width="154" height="59.5" />
+            <path class="crease" d="M100 40.25v59.5" />
+            <path class="arrow" d="M142 70c-16-14-60-14-78 0" />
+          </svg>
+        </li>
+        <li>
+          <h2><span class="number">3</span> And again</h2>
+          <svg viewBox="14 0 172 140" aria-hidden="true">
+            <rect class="paper" x="67.5" y="34" width="77" height="59.5" />
+            <rect class="paper" x="64.5" y="37" width="77" height="59.5" />
+            <rect class="paper" x="61.5" y="40.25" width="77" height="59.5" />
+            <path class="crease" d="M100 40.25v59.5" />
+            <path class="arrow" d="M124 70c-10-12-36-12-46 0" />
+          </svg>
+        </li>
+        <li>
+          <h2><span class="number">4</span> Unfold</h2>
+          <svg viewBox="14 0 172 140" aria-hidden="true">
+            <g id="sheet">
+              <rect class="group1" x="23.0" y="10.5" width="38.5" height="59.5" />
+              <text x="42.25" y="40.25" transform="rotate(180 42.25 40.25)">1</text>
+              <rect class="group1" x="61.5" y="10.5" width="38.5" height="59.5" />
+              <text x="80.75" y="40.25" transform="rotate(180 80.75 40.25)">8</text>
+              <rect class="group2" x="100.0" y="10.5" width="38.5" height="59.5" />
+              <text x="119.25" y="40.25" transform="rotate(180 119.25 40.25)">7</text>
+              <rect class="group3" x="138.5" y="10.5" width="38.5" height="59.5" />
+              <text class="six" x="157.75" y="40.25" transform="rotate(180 157.75 40.25)">6</text>
+              <rect class="group2" x="23.0" y="70.0" width="38.5" height="59.5" />
+              <text x="42.25" y="99.75">2</text>
+              <rect class="group4" x="61.5" y="70.0" width="38.5" height="59.5" />
+              <text x="80.75" y="99.75">3</text>
+              <rect class="group1" x="100.0" y="70.0" width="38.5" height="59.5" />
+              <text x="119.25" y="99.75">4</text>
+              <rect class="group5" x="138.5" y="70.0" width="38.5" height="59.5" />
+              <text x="157.75" y="99.75">5</text>
+            </g>
+          </svg>
+        </li>
+        <li>
+          <h2><span class="number">5</span> Fold and cut</h2>
+          <svg viewBox="14 0 172 140" aria-hidden="true">
+            <rect class="paper" x="64.5" y="7.5" width="77" height="119" />
+            <rect class="group2" x="61.5" y="10.5" width="38.5" height="59.5" />
+            <text x="80.75" y="40.25" transform="rotate(180 80.75 40.25)">7</text>
+            <rect class="group3" x="100.0" y="10.5" width="38.5" height="59.5" />
+            <text class="six" x="119.25" y="40.25" transform="rotate(180 119.25 40.25)">6</text>
+            <rect class="group1" x="61.5" y="70.0" width="38.5" height="59.5" />
+            <text x="80.75" y="99.75">4</text>
+            <rect class="group5" x="100.0" y="70.0" width="38.5" height="59.5" />
+            <text x="119.25" y="99.75">5</text>
+            <path class="cut" d="M61.5 70h38.5" />
+            <g class="scissors" transform="translate(56 70)">
+              <path d="M0 0l-22-9M0 0l-22 9" />
+              <circle cx="-27" cy="-11.5" r="5.5" />
+              <circle cx="-27" cy="11.5" r="5.5" />
+            </g>
+          </svg>
+        </li>
+        <li>
+          <h2><span class="number">6</span> Open</h2>
+          <svg viewBox="14 0 172 140" aria-hidden="true">
+            <use href="#sheet" />
+            <path class="slit" d="M61.5 70q38.5-16 77 0q-38.5 16-77 0z" />
+          </svg>
+        </li>
+        <li>
+          <h2><span class="number">7</span> Push together</h2>
+          <svg viewBox="14 0 172 140" aria-hidden="true">
+            <path class="slit" d="M66 42l34-17 34 17-34 17z" />
+            <path class="group2" d="M27.5 42h38.5v59.5h-38.5z" />
+            <text x="46.75" y="71.75">2</text>
+            <path class="group4" d="M66 42l34 17v59.5l-34-17z" />
+            <text x="83" y="80.25">3</text>
+            <path class="group1" d="M100 59l34-17v59.5l-34 17z" />
+            <text x="117" y="80.25">4</text>
+            <path class="group5" d="M134 42h38.5v59.5h-38.5z" />
+            <text x="153.25" y="71.75">5</text>
+            <path class="arrow" d="M8 72h13" />
+            <path class="arrow" d="M192 72h-13" />
+          </svg>
+        </li>
+        <li>
+          <h2><span class="number">8</span> Done</h2>
+          <svg viewBox="14 0 172 140" aria-hidden="true">
+            <path class="paper" d="M68 21L144 19v92L68 113z" />
+            <path class="paper" d="M68 21L140 16v92L68 113z" />
+            <path class="paper" d="M68 21L136 13v92L68 113z" />
+            <rect class="cover" x="68" y="21" width="59.5" height="92" rx="1" />
+            <text class="cover-number" x="97.75" y="67">1</text>
+          </svg>
+        </li>
+      </ol>
+    </main>
+  </body>
+</html>

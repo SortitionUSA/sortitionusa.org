@@ -130,6 +130,8 @@
   }
   .chapter-list-pages ul {
     display: grid;
+    /* Narrow: an entry is a name and a dot, so two fit side by side beside the map. */
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
     /* Every page in one cell, so a short last page leaves the pager where it was. */
     grid-area: 1 / 1;
     align-content: start;
@@ -665,6 +667,30 @@
   }
   .member-steps a {
     font-weight: 700;
+  }
+  /* A checklist's step: its tick box before its line. Done, its dot shows a check for its number
+     and its line steps back. */
+  .checklist-item {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
+  .checklist-item label {
+    display: flex;
+    cursor: pointer;
+  }
+  .checklist-item input[type="checkbox"] {
+    width: var(--control-check-size);
+    height: var(--control-check-size);
+    margin: 0;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+  .checklist > li.done::before {
+    content: "✓";
+  }
+  .checklist > li.done p {
+    color: var(--color-text-muted);
   }
 
   /* The organization's calendar, embedded from Google. */

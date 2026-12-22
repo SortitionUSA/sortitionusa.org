@@ -1,0 +1,134 @@
+---
+import { ALLOWED_IMAGE_TYPES } from "@sortitionusa/accounts/accounts/imageType";
+import { MAX_LINK_URL_LENGTH } from "@sortitionusa/accounts/chapters/links";
+import Combobox from "@sortitionusa/astro/components/Combobox.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import Reveal from "@sortitionusa/astro/components/Reveal.astro";
+import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import {
+  DURATION_PATTERN,
+  KIND_WORDS,
+  LIBRARY_IMAGE_EDGE,
+  LIBRARY_KINDS,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_LIBRARY_IMAGE_BYTES,
+  MAX_TITLE_LENGTH,
+  PICTURED_KINDS,
+  TIMED_KINDS,
+  type LibraryKind,
+} from "../lib/library";
+
+/**
+ * What a library item is made of, as fields: the suggestion form's, and the review's, which edits
+ * one in place. Both are read by src/actions/library.ts' ITEM_FIELDS.
+ *
+ * `idSuffix` keeps the ids apart where a page may hold several.
+ */
+interface Props {
+  kind: LibraryKind;
+  item?: {
+    title: string;
+    url: string;
+    duration: string | null;
+    /** The description as it was written, not in paragraphs. */
+    text: string;
+    image: string | null;
+  };
+  idSuffix?: string;
+}
+
+const { kind, item, idSuffix = "" } = Astro.props;
+const id = (name: string) => `${name}${idSuffix}`;
+---
+
+<Field label="What is it?" for={id("kind")}>
+  <Combobox
+    id={id("kind")}
+    name="kind"
+    value={kind}
+    options={LIBRARY_KINDS.map((value) => ({ value, label: KIND_WORDS[value].One }))}
+  />
+</Field>
+<Field label="Title" for={id("title")}>
+  <TextInput id={id("title")} name="title" value={item?.title} required maxlength={MAX_TITLE_LENGTH} />
+</Field>
+<Field label="Link" for={id("url")}>
+  <TextInput
+    id={id("url")}
+    name="url"
+    type="url"
+    value={item?.url}
+    required
+    maxlength={MAX_LINK_URL_LENGTH}
+    placeholder="https://"
+  />
+  <Fragment slot="hint">
+    A YouTube or Vimeo link plays a video on the page, and an Apple Podcasts or Spotify episode's link plays
+    the episode.
+  </Fragment>
+</Field>
+<Reveal when={id("kind")} equals={[...TIMED_KINDS]}>
+  <Field label="Length" for={id("duration")}>
+    <TextInput
+      id={id("duration")}
+      name="duration"
+      value={item?.duration ?? undefined}
+      placeholder="27:54"
+      pattern={DURATION_PATTERN.source.slice(1, -1)}
+      title="Minutes and seconds, like 27:54, or with hours, like 1:04:35"
+      data-library-length
+    />
+    <Fragment slot="hint">
+      How long the video or podcast runs, in minutes and seconds, or with hours: 1:04:35.
+    </Fragment>
+  </Field>
+</Reveal>
+<Field label="Description" for={id("description")}>
+  <TextArea
+    id={id("description")}
+    name="description"
+    rows={6}
+    value={item?.text}
+    required
+    maxlength={MAX_DESCRIPTION_LENGTH}
+  />
+  <Fragment slot="hint"
+    >What it is, and why it's worth someone's time. A blank line starts a paragraph.</Fragment
+  >
+</Field>
+<Reveal when={id("kind")} equals={[...PICTURED_KINDS]}>
+  <Field label="Image" for={id("image")}>
+    {item?.image && <img class="library-held" src={item.image} alt="" />}
+    <input
+      id={id("image")}
+      name="image"
+      type="file"
+      accept={ALLOWED_IMAGE_TYPES.join(",")}
+      data-photo-edge={LIBRARY_IMAGE_EDGE}
+      data-max-bytes={MAX_LIBRARY_IMAGE_BYTES}
+      data-library-image={item?.image ? "held" : ""}
+    />
+    <Fragment slot="hint">
+      A thumbnail, cover or episode art: PNG, JPEG, WebP, or GIF.{
+        item?.image && " Choose one to replace the image above."
+      }
+    </Fragment>
+  </Field>
+</Reveal>
+
+<script>
+  import { mountLibraryFields } from "./libraryFields.client";
+
+  mountLibraryFields();
+</script>
+
+<style>
+  .library-held {
+    display: block;
+    width: 10rem;
+    height: auto;
+    margin-bottom: var(--space-2);
+    border-radius: var(--radius-sm);
+  }
+</style>

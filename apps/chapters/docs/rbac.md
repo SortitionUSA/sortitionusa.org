@@ -37,10 +37,10 @@ hands over every chapter at once.
 
 Global `librarian` holds `global.library.review` alone: approving and
 declining what members suggest for the main website's library, on its
-`/admin/library`, and taking a listed item down. A global admin names
-librarians on `/admin/roles`. It is held only globally, so it answers no
-chapter question, and like every other grant it brings national membership
-with it.
+`/admin/library`, and editing any item there or taking a listed one down. A
+global admin names librarians on `/admin/roles`. It is held only globally, so
+it answers no chapter question, and like every other grant it brings national
+membership with it.
 
 Nobody is exempt from the table, this account included: the table is the only
 thing that decides, so a capability that should not follow from global admin

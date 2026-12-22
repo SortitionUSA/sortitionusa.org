@@ -1,6 +1,6 @@
 ---
 import { env } from "cloudflare:workers";
-import { actions } from "astro:actions";
+import { actions, isInputError } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
 import { opensAdmin } from "../../lib/adminSections";
@@ -9,11 +9,15 @@ import Card from "@sortitionusa/astro/components/Card.astro";
 import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import { formatStoredDay } from "@sortitionusa/accounts/time/stored";
+import EditIcon from "../../assets/icons/edit.svg";
+import LibraryEdit from "../../components/LibraryEdit.astro";
 import {
   KIND_WORDS,
   LIBRARY_COLUMNS,
+  LIBRARY_VERSION,
   LIBRARY_KINDS,
   byKind,
   hostOf,
@@ -24,7 +28,8 @@ import {
 export const prerender = false;
 
 // The library's review: what members have suggested, each to approve or decline, and what is
-// listed, each to take down. Open to the librarians and the global admins.
+// listed, each to take down, and any of them to edit: `?edit=` draws that item's form in its
+// place, which libraryReview.client.ts opens and saves without leaving the page. Open to the librarians and the global admins.
 const refused = refuseUnless(Astro, opensAdmin("/admin/library"));
 if (refused) return refused;
 
@@ -33,12 +38,18 @@ const results = [
   Astro.getActionResult(actions.library.remove),
 ];
 if (results.some((result) => result && !result.error)) return Astro.redirect("/admin/library", 303);
+const editResult = Astro.getActionResult(actions.library.edit);
+const editing = Astro.url.searchParams.get("edit");
+if (editResult && !editResult.error) return Astro.redirect(`/admin/library#item-${editing}`, 303);
+const editError = editResult?.error;
+const editProblem =
+  editError && (isInputError(editError) ? Object.values(editError.fields).flat()[0] : editError.message);
 const actionError = results.find((result) => result?.error)?.error;
 
 const { results: rows } = await env.DB.prepare(
-  `SELECT ${LIBRARY_COLUMNS}, status, submitted_at
+  `SELECT ${LIBRARY_COLUMNS}, ${LIBRARY_VERSION} AS version, status, submitted_at
    FROM library_items ORDER BY kind, position, submitted_at`,
-).all<LibraryRow & { status: "pending" | "approved"; submitted_at: string }>();
+).all<LibraryRow & { version: string; status: "pending" | "approved"; submitted_at: string }>();
 
 const items = rows.map((row) => {
   const item = itemFromRow(row);
@@ -46,6 +57,8 @@ const items = rows.map((row) => {
     ...item,
     // A suggestion's image is served only here, to those who review it.
     image: item.image && `/admin${item.image}`,
+    text: row.description,
+    version: row.version,
     pending: row.status === "pending",
     submitted: formatStoredDay(row.submitted_at),
   };
@@ -53,6 +66,11 @@ const items = rows.map((row) => {
 const waiting = items.filter((item) => item.pending);
 const listed = byKind(items.filter((item) => !item.pending));
 const confirmId = (id: string) => `remove-${id}`;
+const editLink = (item: (typeof items)[number]) => ({
+  href: `/admin/library?edit=${encodeURIComponent(item.id)}#item-${item.id}`,
+  label: `Edit “${item.title}”`,
+  "data-library-open": item.id,
+});
 ---
 
 <Admin title="Library">
@@ -62,84 +80,117 @@ const confirmId = (id: string) => `remove-${id}`;
     list it on the <Link href="/library">library</Link>, after its kind's other items.
   </p>
   {actionError && <FormError>{actionError.message}</FormError>}
+  {
+    // The form being edited says why itself, unless the item has gone.
+    editProblem && !items.some((item) => item.id === editing) && (
+      <div data-library-problem>
+        <FormError>{editProblem}</FormError>
+      </div>
+    )
+  }
+  <p class="visually-hidden" role="status" data-library-review data-library-status></p>
+  <template data-library-failed>
+    <FormError
+      >That didn't save. Check your connection, and that you're still logged in, then try again.</FormError
+    >
+  </template>
 
   <section>
     <Heading level={2}>Waiting for review</Heading>
-    {waiting.length === 0 && <p>Nothing is waiting.</p>}
-    <ul class="library-review">
+    <ul class="library-review" id="library-waiting">
       {
         waiting.map((item) => (
-          <li>
-            <Card class={item.image ? "library-suggestion pictured" : "library-suggestion"}>
-              {item.image && <img src={item.image} alt="" loading="lazy" />}
-              <div>
-                <p class="library-meta">
-                  {KIND_WORDS[item.kind].one}
-                  {item.duration && ` · ${item.duration}`} · suggested {item.submitted}
-                </p>
-                <Heading level={3}>{item.title}</Heading>
-                <p>
-                  <Link href={item.url}>{hostOf(item.url) || item.url}</Link>
-                  {item.embed ? " (plays on the page)" : ""}
-                </p>
-                {item.description.map((paragraph) => (
-                  <p>{paragraph}</p>
-                ))}
-                <div class="actions">
-                  <form method="POST" action={actions.library.approve}>
-                    <input type="hidden" name="id" value={item.id} />
-                    <Button type="submit">Approve</Button>
-                  </form>
-                  <form method="POST" action={actions.library.remove}>
-                    <input type="hidden" name="id" value={item.id} />
-                    <Button type="submit" variant="secondary">
-                      Decline
-                    </Button>
-                  </form>
+          <li id={`item-${item.id}`}>
+            {item.id === editing ? (
+              <LibraryEdit item={item} problem={editProblem} />
+            ) : (
+              <Card class={item.image ? "library-suggestion pictured" : "library-suggestion"}>
+                {item.image && <img src={item.image} alt="" loading="lazy" />}
+                <div>
+                  <p class="library-meta">
+                    {KIND_WORDS[item.kind].one}
+                    {item.duration && ` · ${item.duration}`} · suggested {item.submitted}
+                  </p>
+                  <Heading level={3}>{item.title}</Heading>
+                  <p>
+                    <Link href={item.url}>{hostOf(item.url) || item.url}</Link>
+                    {item.embed ? " (plays on the page)" : ""}
+                  </p>
+                  {item.description.map((paragraph) => (
+                    <p>{paragraph}</p>
+                  ))}
+                  <div class="actions">
+                    <form method="POST" action={actions.library.approve}>
+                      <input type="hidden" name="id" value={item.id} />
+                      <Button type="submit">Approve</Button>
+                    </form>
+                    <form method="POST" action={actions.library.remove}>
+                      <input type="hidden" name="id" value={item.id} />
+                      <Button type="submit" variant="secondary">
+                        Decline
+                      </Button>
+                    </form>
+                    <IconButton {...editLink(item)} variant="link">
+                      <EditIcon />
+                    </IconButton>
+                  </div>
                 </div>
-              </div>
-            </Card>
+              </Card>
+            )}
           </li>
         ))
       }
     </ul>
+    <p>Nothing is waiting.</p>
   </section>
 
   {
     LIBRARY_KINDS.map((kind) => (
       <section>
         <Heading level={2}>{KIND_WORDS[kind].many}</Heading>
-        {listed[kind].length === 0 ? (
-          <p>None listed.</p>
-        ) : (
-          <ul class="library-listed">
-            {listed[kind].map((item) => (
-              <li>
-                {item.image && <img src={item.image} alt="" loading="lazy" />}
-                <Link href={item.url}>{item.title}</Link>
-                <Button variant="link" commandfor={confirmId(item.id)} command="show-modal">
-                  Remove
-                </Button>
-                <Dialog id={confirmId(item.id)} title={`Remove “${item.title}”?`}>
-                  <p>It comes off the library, and its image is deleted. This can't be undone.</p>
-                  <form method="POST" action={actions.library.remove}>
-                    <input type="hidden" name="id" value={item.id} />
-                    <div class="actions end">
-                      <Button variant="secondary" commandfor={confirmId(item.id)} command="close">
-                        Cancel
-                      </Button>
-                      <Button type="submit">Remove</Button>
-                    </div>
-                  </form>
-                </Dialog>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul class="library-listed" id={`library-${kind}s`}>
+          {listed[kind].map((item) => (
+            <li id={`item-${item.id}`} class:list={{ editing: item.id === editing }}>
+              {item.id === editing ? (
+                <LibraryEdit item={item} problem={editProblem} />
+              ) : (
+                <>
+                  {item.image && <img src={item.image} alt="" loading="lazy" />}
+                  <Link href={item.url}>{item.title}</Link>
+                  <IconButton {...editLink(item)} variant="link">
+                    <EditIcon />
+                  </IconButton>
+                  <Button variant="link" commandfor={confirmId(item.id)} command="show-modal">
+                    Remove
+                  </Button>
+                  <Dialog id={confirmId(item.id)} title={`Remove “${item.title}”?`}>
+                    <p>It comes off the library, and its image is deleted. This can't be undone.</p>
+                    <form method="POST" action={actions.library.remove}>
+                      <input type="hidden" name="id" value={item.id} />
+                      <div class="actions end">
+                        <Button variant="secondary" commandfor={confirmId(item.id)} command="close">
+                          Cancel
+                        </Button>
+                        <Button type="submit">Remove</Button>
+                      </div>
+                    </form>
+                  </Dialog>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p>None listed.</p>
       </section>
     ))
   }
 </Admin>
+
+<script>
+  import { mountLibraryReview } from "../../components/libraryReview.client";
+
+  mountLibraryReview();
+</script>
 
 <style>
   .library-review,
@@ -158,7 +209,7 @@ const confirmId = (id: string) => `remove-${id}`;
     gap: var(--space-4);
     align-items: start;
   }
-  .library-review img {
+  .library-review :global(.library-suggestion > img) {
     width: 100%;
     height: auto;
     border-radius: var(--radius-sm);
@@ -177,21 +228,29 @@ const confirmId = (id: string) => `remove-${id}`;
     }
   }
 
-  .library-listed li {
+  /* What an empty list says instead. */
+  ul:has(> li) + p {
+    display: none;
+  }
+
+  .library-listed li:not(.editing) {
     display: flex;
     gap: var(--space-3);
     align-items: center;
     padding-block: var(--space-2);
     border-bottom: 1px solid var(--color-border);
   }
-  .library-listed img {
+  .library-listed .editing {
+    padding-block: var(--space-3);
+  }
+  .library-listed li > img {
     flex: none;
     width: 4rem;
     height: 3rem;
     object-fit: cover;
     border-radius: var(--radius-sm);
   }
-  .library-listed li > :global(a) {
+  .library-listed li > :global(a:not(.icon-button)) {
     flex: 1;
   }
 </style>

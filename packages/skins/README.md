@@ -29,7 +29,7 @@ take each group's `base` shade, and its words `white` for `ink` and `silver` for
 ## Adding a skin
 
 1. Copy a folder and rename it in lowercase words joined by hyphens, like
-   `my-skin`. The folder name is the skin's id in URLs (`/?skin=my-skin`).
+   `my-skin`. The folder name is the skin's id in URLs (`/skins/my-skin/skin.css`).
 2. In `skin.json`, set its `name`, its style guide's `letter` (skins are listed
    in letter order, one per letter), and its fonts and colors. Fonts
    are Google Fonts families; `weights` lists what to load, and is empty for a

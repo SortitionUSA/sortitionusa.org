@@ -106,3 +106,18 @@ test("a chapter's members' pages refuse a visitor, slashed or not", async ({ bro
 
   await context.close();
 });
+
+test("a page shorter than the window fills it, bars above and all, without scrolling", async ({
+  browser,
+}) => {
+  const context = await chapterContext(browser, "dc");
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 1600 });
+
+  await page.goto("/events");
+  const footer = page.locator("footer").last();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(1600);
+  expect(await footer.evaluate((el) => el.getBoundingClientRect().bottom)).toBe(1600);
+
+  await context.close();
+});

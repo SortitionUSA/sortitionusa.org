@@ -85,7 +85,9 @@ describe("rendering a skin", () => {
       head: { family: "Roboto", weights: [700] },
       body: { family: "Roboto", weights: [400, 700] },
     };
-    expect(fontsUrl(fonts)).toBe("https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap");
+    expect(fontsUrl(fonts)).toBe(
+      "https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=fallback",
+    );
   });
 
   it("asks for no weight of a family that comes in one", () => {
@@ -94,7 +96,7 @@ describe("rendering a skin", () => {
       body: { family: "Inter", weights: [400] },
     };
     expect(fontsUrl(fonts)).toBe(
-      "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque&family=Inter:wght@400&display=swap",
+      "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque&family=Inter:wght@400&display=fallback",
     );
   });
 

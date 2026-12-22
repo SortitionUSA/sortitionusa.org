@@ -442,6 +442,22 @@ There's no `versions deploy` here: a preview is never deployed
 ([chapters' docs](../chapters/docs/environments.md#branch-previews), step 6), and
 a preview already uploaded has the key from its next upload.
 
+## The zine
+
+`public/downloads/sortition-usa-zine.pdf` is one letter sheet, landscape, that
+folds into an eight-page zine. No page links to it yet. It is printed from
+`scripts/zine/zine.html`, which holds its words and layout, in the default
+skin's fonts and colors:
+
+```sh
+node scripts/zine/build-zine.mjs
+```
+
+Run that and commit the PDF after changing the zine, the default skin or the
+logo. It fails if a page's content runs into the margin a printer can't reach.
+The QR codes are drawings of fixed addresses, each named in its file's `<title>`:
+this site, its `/zines` page and a video on the assembly in Bend.
+
 ## The assemblies map
 
 `/assemblies` mounts Democracy Without Politicians' world map of assemblies,

@@ -23,15 +23,17 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_LIBRARY_IMAGE_BYTES,
   MAX_TITLE_LENGTH,
+  PICTURED_KINDS,
   TIMED_KINDS,
   isLibraryKind,
 } from "../../../lib/library";
 
 export const prerender = false;
 
-// A member suggesting something for the library: a video, podcast, article or book, each with an
-// image, a title, a link and a description. It waits for a librarian to approve it on
-// /admin/library. Each of /library's sections links here with its kind chosen (`?kind=`).
+// A member suggesting something for the library: a video, podcast, article or book, each with a
+// title, a link and a description, an image unless it is an article, and a length if it is a
+// video or podcast. It waits for a librarian to approve it on /admin/library. Each of /library's
+// sections links here with its kind chosen (`?kind=`).
 const asked = Astro.url.searchParams.get("kind");
 const kind = isLibraryKind(asked) ? asked : "video";
 
@@ -122,18 +124,19 @@ const action = `${actions.library.suggest}&kind=${kind}`;
           >What it is, and why it's worth someone's time. A blank line starts a paragraph.</Fragment
         >
       </Field>
-      <Field label="Image" for="image">
-        <input
-          id="image"
-          name="image"
-          type="file"
-          accept={ALLOWED_IMAGE_TYPES.join(",")}
-          data-photo-edge={LIBRARY_IMAGE_EDGE}
-          data-max-bytes={MAX_LIBRARY_IMAGE_BYTES}
-          required
-        />
-        <Fragment slot="hint">A thumbnail, cover or episode art: PNG, JPEG, WebP, or GIF.</Fragment>
-      </Field>
+      <Reveal when="kind" equals={[...PICTURED_KINDS]}>
+        <Field label="Image" for="image">
+          <input
+            id="image"
+            name="image"
+            type="file"
+            accept={ALLOWED_IMAGE_TYPES.join(",")}
+            data-photo-edge={LIBRARY_IMAGE_EDGE}
+            data-max-bytes={MAX_LIBRARY_IMAGE_BYTES}
+          />
+          <Fragment slot="hint">A thumbnail, cover or episode art: PNG, JPEG, WebP, or GIF.</Fragment>
+        </Field>
+      </Reveal>
       <div class="actions">
         <Button type="submit">Suggest it</Button>
       </div>
@@ -146,7 +149,7 @@ const action = `${actions.library.suggest}&kind=${kind}`;
 
   shrinkPhotoOnChoose("image");
 
-  // Required here rather than in the markup: with no script the field shows for every kind, and
-  // an article has no length to give. Closed, it is disabled, which nothing requires.
-  document.querySelector<HTMLInputElement>("#duration")!.required = true;
+  // Required here rather than in the markup: with no script both fields show for every kind, and
+  // not every kind has a length or an image. Closed, a field is disabled, which nothing requires.
+  for (const field of document.querySelectorAll<HTMLInputElement>("#duration, #image")) field.required = true;
 </script>

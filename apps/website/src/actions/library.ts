@@ -10,6 +10,7 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_LIBRARY_IMAGE_BYTES,
   MAX_TITLE_LENGTH,
+  PICTURED_KINDS,
   TIMED_KINDS,
   isLibraryImageKey,
   newLibraryImageKey,
@@ -49,7 +50,8 @@ export const suggest = defineMemberAction({
       .nullish()
       .transform((value) => value ?? ""),
     description: z.string().trim().min(1, "Say what it is.").max(MAX_DESCRIPTION_LENGTH),
-    image: z.instanceof(File),
+    // Asked of every kind but an article.
+    image: z.instanceof(File).nullish(),
   }),
   handler: async (input, context, user) => {
     // https only, as a chapter's links are: it is an href, and a player's source, on a public page.
@@ -66,19 +68,20 @@ export const suggest = defineMemberAction({
         code: "BAD_REQUEST",
         message: "Give its length in minutes and seconds, like 27:54, or with hours, like 1:04:35.",
       });
-    if (input.image.size === 0) throw new ActionError({ code: "BAD_REQUEST", message: "Choose an image." });
+    const image = PICTURED_KINDS.includes(input.kind) ? input.image : null;
+    if (PICTURED_KINDS.includes(input.kind) && !image?.size)
+      throw new ActionError({ code: "BAD_REQUEST", message: "Choose an image." });
 
     // Asked first so a member at the limit isn't made to upload for nothing; the insert asks again.
     const database = db(context);
     if ((await waitingFrom(database, user.id)) >= MAX_WAITING_SUGGESTIONS) throw tooMany();
 
-    const stored = await storePhoto(
-      env.PEOPLE_MEDIA,
-      input.image,
-      newLibraryImageKey,
-      MAX_LIBRARY_IMAGE_BYTES,
-    );
-    if (!stored.ok) throw new ActionError({ code: "BAD_REQUEST", message: stored.error });
+    let imageKey: string | null = null;
+    if (image) {
+      const stored = await storePhoto(env.PEOPLE_MEDIA, image, newLibraryImageKey, MAX_LIBRARY_IMAGE_BYTES);
+      if (!stored.ok) throw new ActionError({ code: "BAD_REQUEST", message: stored.error });
+      imageKey = stored.key;
+    }
 
     // The limit is a condition of the insert, so two suggestions at once can't both slip under it.
     let written = 0;
@@ -95,7 +98,7 @@ export const suggest = defineMemberAction({
           input.title,
           url,
           input.description,
-          stored.key,
+          imageKey,
           duration,
           user.id,
           user.id,
@@ -105,7 +108,7 @@ export const suggest = defineMemberAction({
       written = result.meta.changes;
     } finally {
       // Unrecorded, the upload is nobody's, and nothing would ever delete it.
-      if (written === 0) await env.PEOPLE_MEDIA.delete(stored.key);
+      if (written === 0 && imageKey) await env.PEOPLE_MEDIA.delete(imageKey);
     }
     if (written === 0) throw tooMany();
     return { success: true as const };
@@ -137,9 +140,10 @@ export const remove = defineGlobalAction("global.library.review", {
     const removed = await db(context)
       .prepare("DELETE FROM library_items WHERE id = ? RETURNING image_key")
       .bind(input.id)
-      .first<{ image_key: string }>();
+      .first<{ image_key: string | null }>();
     // Only ever under library/, which the table's CHECK holds it to as well: nobody else's media.
-    if (removed && isLibraryImageKey(removed.image_key)) await env.PEOPLE_MEDIA.delete(removed.image_key);
+    if (removed?.image_key && isLibraryImageKey(removed.image_key))
+      await env.PEOPLE_MEDIA.delete(removed.image_key);
     return { success: true as const };
   },
 });

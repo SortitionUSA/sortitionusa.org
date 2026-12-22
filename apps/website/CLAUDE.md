@@ -39,7 +39,7 @@ Most of it is built ahead. These routes are rendered on request
   rows of the `library_items` table (`src/lib/library.ts`), so an item a
   librarian approves is listed at once, a video or podcast with its length. Members suggest items on
   `/members/library/suggest`, and librarians, a global role, approve them on
-  `/admin/library`. An item's image is in the people-media bucket at
+  `/admin/library`. An article has no image; any other item's is in the people-media bucket at
   `library/<name>`, served at `/library/images/<name>` only once the item is
   approved, and before that only to reviewers, at `/admin/library/images/`.
 - **The store's old addresses** (`/shop`, `/store/…`), which redirect to the store

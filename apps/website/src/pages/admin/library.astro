@@ -45,7 +45,7 @@ const items = rows.map((row) => {
   return {
     ...item,
     // A suggestion's image is served only here, to those who review it.
-    image: `/admin${item.image}`,
+    image: item.image && `/admin${item.image}`,
     pending: row.status === "pending",
     submitted: formatStoredDay(row.submitted_at),
   };
@@ -70,8 +70,8 @@ const confirmId = (id: string) => `remove-${id}`;
       {
         waiting.map((item) => (
           <li>
-            <Card class="library-suggestion">
-              <img src={item.image} alt="" loading="lazy" />
+            <Card class={item.image ? "library-suggestion pictured" : "library-suggestion"}>
+              {item.image && <img src={item.image} alt="" loading="lazy" />}
               <div>
                 <p class="library-meta">
                   {KIND_WORDS[item.kind].one}
@@ -115,7 +115,7 @@ const confirmId = (id: string) => `remove-${id}`;
           <ul class="library-listed">
             {listed[kind].map((item) => (
               <li>
-                <img src={item.image} alt="" loading="lazy" />
+                {item.image && <img src={item.image} alt="" loading="lazy" />}
                 <Link href={item.url}>{item.title}</Link>
                 <Button variant="link" commandfor={confirmId(item.id)} command="show-modal">
                   Remove
@@ -152,7 +152,7 @@ const confirmId = (id: string) => `remove-${id}`;
     display: grid;
     gap: var(--space-4);
   }
-  .library-review :global(.library-suggestion) {
+  .library-review :global(.library-suggestion.pictured) {
     display: grid;
     grid-template-columns: 10rem minmax(0, 1fr);
     gap: var(--space-4);
@@ -172,7 +172,7 @@ const confirmId = (id: string) => `remove-${id}`;
     font-size: var(--font-size-sm);
   }
   @media (width <= 40rem) {
-    .library-review :global(.library-suggestion) {
+    .library-review :global(.library-suggestion.pictured) {
       grid-template-columns: minmax(0, 1fr);
     }
   }

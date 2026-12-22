@@ -1,6 +1,6 @@
 import { paragraphsOf } from "./paragraphs";
 
-// The library's items, from the `library_items` table (packages/database's migrations 0048 and 0050):
+// The library's items, from the `library_items` table (packages/database's migrations 0048 to 0050):
 // what members suggest on /members/library/suggest, a librarian approves on /admin/library, and
 // /library lists.
 
@@ -21,6 +21,9 @@ export const KIND_WORDS: Record<
 export function isLibraryKind(value: unknown): value is LibraryKind {
   return (LIBRARY_KINDS as readonly unknown[]).includes(value);
 }
+
+/** The kinds listed with an image. An article is listed as a card of its title instead. */
+export const PICTURED_KINDS: readonly LibraryKind[] = ["video", "podcast", "book"];
 
 /** The kinds that run for a time, and so are listed with their length. */
 export const TIMED_KINDS: readonly LibraryKind[] = ["video", "podcast"];
@@ -56,7 +59,7 @@ export interface LibraryRow {
   title: string;
   url: string;
   description: string;
-  image_key: string;
+  image_key: string | null;
   duration_seconds: number | null;
 }
 
@@ -66,7 +69,8 @@ export interface LibraryItem {
   title: string;
   url: string;
   description: string[];
-  image: string;
+  /** Null for an article, which has none. */
+  image: string | null;
   /** How long it runs, as shown; null for a kind that doesn't, or where nobody has said. */
   duration: string | null;
   embed: Embed | null;
@@ -105,7 +109,7 @@ export function itemFromRow(row: LibraryRow): LibraryItem {
     title: row.title,
     url: row.url,
     description: paragraphsOf(row.description),
-    image: libraryImagePath(row.image_key),
+    image: row.image_key && libraryImagePath(row.image_key),
     duration: row.duration_seconds === null ? null : formatDuration(row.duration_seconds),
     embed: embedFor(row.url),
   };

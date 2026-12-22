@@ -128,6 +128,10 @@ describe("the library's items", () => {
     expect(item.duration).toBeNull();
   });
 
+  it("have no image when they are articles", () => {
+    expect(itemFromRow({ ...row, kind: "article", image_key: null }).image).toBeNull();
+  });
+
   it("are grouped by kind, every kind listed even with none", () => {
     const grouped = byKind([row]);
     expect(Object.keys(grouped)).toEqual(["video", "podcast", "article", "book"]);

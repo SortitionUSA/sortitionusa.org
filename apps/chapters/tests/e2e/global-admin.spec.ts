@@ -542,9 +542,11 @@ test("a member's library suggestion waits for a librarian, who lists it or takes
   await admin.page.click('button[type="submit"]:has-text("Grant librarian")');
   await expect(admin.page.locator("tr").filter({ hasText: "editor@example.com" })).toHaveCount(1);
 
-  // A member suggests an article, which isn't listed yet.
+  // A member suggests a book, which isn't listed yet. An article would be asked for no image.
   const member = await signedIn("member-nyc@example.com");
   await member.page.goto(`${WEBSITE_ORIGIN}/members/library/suggest?kind=article`);
+  await expect(member.page.getByLabel("Image")).toBeDisabled();
+  await member.page.goto(`${WEBSITE_ORIGIN}/members/library/suggest?kind=book`);
   await member.page.getByLabel("Title").fill(title);
   await member.page.getByLabel("Link").fill("https://example.org/library-check");
   await member.page.getByLabel("Description").fill("Why it matters.");

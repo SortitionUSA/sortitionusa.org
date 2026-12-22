@@ -1,5 +1,5 @@
 ---
-import { actions, isInputError } from "astro:actions";
+import { actions } from "astro:actions";
 import Base from "../../../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
@@ -10,6 +10,7 @@ import LibraryFields from "../../../components/LibraryFields.astro";
 import ReadingDot from "../../../assets/dots/reading.svg";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { isLibraryKind } from "../../../lib/library";
+import { libraryProblem } from "../../../lib/libraryProblem";
 
 export const prerender = false;
 
@@ -30,8 +31,7 @@ const sent = Astro.url.searchParams.has("sent");
 
 const result = Astro.getActionResult(actions.library.suggest);
 if (result && !result.error) return Astro.redirect(`/members/library/suggest?kind=${kind}&sent`, 303);
-const error = result?.error;
-const problem = error && (isInputError(error) ? Object.values(error.fields).flat()[0] : error.message);
+const problem = libraryProblem(result?.error);
 // The kind stays in the address the form posts to, so it is chosen again if the form comes back.
 const action = `${actions.library.suggest}&kind=${kind}`;
 ---

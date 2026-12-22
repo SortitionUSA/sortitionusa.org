@@ -206,11 +206,14 @@ export function embedFor(link: string): Embed | null {
   return null;
 }
 
-/** An item as one value, in SQL: an edit form carries it, and saves only while the item is still as the form was opened on it. */
-export const LIBRARY_VERSION = "json_array(kind, title, url, description, duration_seconds, image_key)";
-
 /** What a LibraryRow is read from. */
 export const LIBRARY_COLUMNS = "id, kind, title, url, description, image_key, duration_seconds";
+
+/**
+ * An item as one value, in SQL: an edit form carries it, and saves only while the item is still
+ * as the form was opened on it.
+ */
+export const LIBRARY_VERSION = `json_array(${LIBRARY_COLUMNS})`;
 
 /** Every approved item, in each kind's order. */
 export const LISTED_ITEMS = `SELECT ${LIBRARY_COLUMNS} FROM library_items

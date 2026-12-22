@@ -1,3 +1,4 @@
+import { unmountComboboxes } from "@sortitionusa/astro/components/combobox.client";
 import { mountLibraryFields } from "./libraryFields.client";
 
 /**
@@ -14,7 +15,7 @@ async function reviewPage(url: string, init?: RequestInit): Promise<Document> {
   const response = await fetch(url, init);
   const page = new DOMParser().parseFromString(await response.text(), "text/html");
   // Somewhere else's page: logged out, say, or no longer a librarian.
-  if (!page.querySelector("[data-library-review]")) throw new Error(`No library review at ${response.url}`);
+  if (!page.querySelector("[data-library-status]")) throw new Error(`No library review at ${response.url}`);
   return page;
 }
 
@@ -24,6 +25,7 @@ function place(id: string, page: Document): HTMLElement | null {
   const fresh = itemOf(page, id);
   const list = fresh?.parentElement?.id;
   const before = fresh?.previousElementSibling?.id;
+  if (old) unmountComboboxes(old);
   if (!fresh || !list) {
     old?.remove();
     return null;
@@ -66,12 +68,11 @@ async function save(form: HTMLFormElement, id: string): Promise<void> {
   const refuse = (...reason: Node[]) => {
     problem?.replaceChildren(...reason);
     problem?.scrollIntoView({ block: "center" });
-    form.removeAttribute("aria-busy");
     if (button) button.disabled = false;
   };
 
   const body = new FormData(form);
-  form.setAttribute("aria-busy", "true");
+  // Disabled, it keeps Enter in a field from sending the form again too.
   if (button) button.disabled = true;
   say("");
   try {
@@ -92,7 +93,7 @@ async function save(form: HTMLFormElement, id: string): Promise<void> {
 export function mountLibraryReview(): void {
   document.addEventListener("click", (event) => {
     const link = (event.target as Element).closest<HTMLAnchorElement>("a[data-library-open]");
-    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     void open(link, link.dataset.libraryOpen!);
   });
@@ -101,6 +102,6 @@ export function mountLibraryReview(): void {
     const id = form.dataset.libraryForm;
     if (!id) return;
     event.preventDefault();
-    if (form.getAttribute("aria-busy") !== "true") void save(form, id);
+    void save(form, id);
   });
 }

@@ -70,3 +70,10 @@ export function mountComboboxes(): void {
     }
   }
 }
+
+/** Undoes mountComboboxes in part of a page about to be thrown away: Tom Select listens on the document, which would keep it. */
+export function unmountComboboxes(within: { querySelectorAll(selectors: string): Iterable<unknown> }): void {
+  for (const select of within.querySelectorAll("select[data-combobox]")) {
+    (select as { tomselect?: TomSelect }).tomselect?.destroy();
+  }
+}

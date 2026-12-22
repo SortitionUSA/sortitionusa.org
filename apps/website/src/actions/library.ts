@@ -43,7 +43,7 @@ const tooMany = () =>
 const badRequest = (message: string) => new ActionError({ code: "BAD_REQUEST", message });
 
 /** What an item is made of, as LibraryFields.astro asks for it. */
-const ITEM_FIELDS = {
+const itemFields = z.object({
   kind: z.enum(LIBRARY_KINDS),
   title: z.string().trim().min(1, "Give it a title.").max(MAX_TITLE_LENGTH),
   url: z.string().trim().min(1, "Give a link to it."),
@@ -55,8 +55,7 @@ const ITEM_FIELDS = {
   description: z.string().trim().min(1, "Say what it is.").max(MAX_DESCRIPTION_LENGTH),
   // Asked of every kind but an article.
   image: z.instanceof(File).nullish(),
-};
-const itemFields = z.object(ITEM_FIELDS);
+});
 
 /** The link and length to store, and the image to upload if one was chosen, or an error for the form. */
 function checkItem(input: (typeof itemFields)["_output"]) {
@@ -126,6 +125,11 @@ export const suggest = defineMemberAction({
   },
 });
 
+/** The position after a kind's listed items, in SQL; `kind` is SQL too, never a value. */
+const afterKind = (kind: "library_items.kind" | "?1") =>
+  `(SELECT COALESCE(MAX(position), 0) + 1 FROM library_items AS listed
+    WHERE listed.kind = ${kind} AND listed.status = 'approved')`;
+
 /** Lists a suggestion, after the kind's other items. */
 export const approve = defineGlobalAction("global.library.review", {
   input: z.object({ id: z.string().min(1) }),
@@ -134,8 +138,7 @@ export const approve = defineGlobalAction("global.library.review", {
       .prepare(
         `UPDATE library_items
          SET status = 'approved', reviewed_by = ?, reviewed_at = datetime('now'),
-             position = (SELECT COALESCE(MAX(position), 0) + 1 FROM library_items AS listed
-                         WHERE listed.kind = library_items.kind AND listed.status = 'approved')
+             position = ${afterKind("library_items.kind")}
          WHERE id = ? AND status = 'pending'`,
       )
       .bind(context.locals.user!.id, input.id)
@@ -146,7 +149,7 @@ export const approve = defineGlobalAction("global.library.review", {
 
 /** Changes anything about an item, waiting or listed. One listed as another kind goes after that kind's items. */
 export const edit = defineGlobalAction("global.library.review", {
-  input: z.object({ id: z.string().min(1), version: z.string(), ...ITEM_FIELDS }),
+  input: itemFields.extend({ id: z.string().min(1), version: z.string() }),
   handler: async (input, context) => {
     const { url, duration, pictured, upload } = checkItem(input);
     const database = db(context);
@@ -169,8 +172,7 @@ export const edit = defineGlobalAction("global.library.review", {
           `UPDATE library_items
            SET kind = ?1, title = ?2, url = ?3, description = ?4, duration_seconds = ?5, image_key = ?6,
                position = CASE WHEN status = 'approved' AND kind <> ?1
-                 THEN (SELECT COALESCE(MAX(position), 0) + 1 FROM library_items AS listed
-                       WHERE listed.kind = ?1 AND listed.status = 'approved')
+                 THEN ${afterKind("?1")}
                  ELSE position END
            WHERE id = ?7 AND ${LIBRARY_VERSION} = ?8`,
         )

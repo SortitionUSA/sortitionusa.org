@@ -2,6 +2,7 @@
 import { actions } from "astro:actions";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
+import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import type { LibraryItem } from "../lib/library";
 import LibraryFields from "./LibraryFields.astro";
@@ -9,12 +10,13 @@ import LibraryFields from "./LibraryFields.astro";
 /** An item's edit form on /admin/library, in the item's place. libraryReview.client.ts saves it without leaving the page. */
 interface Props {
   /** With `text`, its description as written, `version` (LIBRARY_VERSION), and its image where a reviewer is served it. */
-  item: LibraryItem & { text: string; version: string };
+  item: LibraryItem & { text: string; version: string; pending: boolean };
   /** Why the last save was refused. */
   problem?: string;
 }
 
 const { item, problem } = Astro.props;
+const confirmId = `remove-${item.id}`;
 ---
 
 <Card>
@@ -35,8 +37,32 @@ const { item, problem } = Astro.props;
       <Button href={`/admin/library#item-${item.id}`} variant="secondary" data-library-open={item.id}>
         Cancel
       </Button>
+      {
+        // One still waiting is declined instead, beside Approve.
+        !item.pending && (
+          <Button type="button" variant="link" commandfor={confirmId} command="show-modal">
+            Remove
+          </Button>
+        )
+      }
     </div>
   </form>
+  {
+    !item.pending && (
+      <Dialog id={confirmId} title={`Remove “${item.title}”?`}>
+        <p>It comes off the library, and any image of it is deleted. This can't be undone.</p>
+        <form method="POST" action={actions.library.remove}>
+          <input type="hidden" name="id" value={item.id} />
+          <div class="actions end">
+            <Button variant="secondary" commandfor={confirmId} command="close">
+              Cancel
+            </Button>
+            <Button type="submit">Remove</Button>
+          </div>
+        </form>
+      </Dialog>
+    )
+  }
 </Card>
 
 <style>

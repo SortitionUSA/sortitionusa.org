@@ -610,7 +610,8 @@ test("a member's library suggestion waits for a librarian, who lists it or takes
 
   // Taking it down leaves the library as it was found, as does revoking the role.
   await page.goto(`${WEBSITE_ORIGIN}/admin/library`);
-  await page.getByRole("listitem").filter({ hasText: title }).getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("link", { name: `Edit “${title}”` }).click();
+  await form.getByRole("button", { name: "Remove" }).click();
   await page
     .getByRole("dialog", { name: `Remove “${title}”?` })
     .getByRole("button", { name: "Remove" })

@@ -1,12 +1,11 @@
 ---
 import { env } from "cloudflare:workers";
-import { actions, isInputError } from "astro:actions";
+import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
 import { opensAdmin } from "../../lib/adminSections";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
-import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import IconButton from "@sortitionusa/astro/components/IconButton.astro";
@@ -24,12 +23,14 @@ import {
   itemFromRow,
   type LibraryRow,
 } from "../../lib/library";
+import { libraryProblem } from "../../lib/libraryProblem";
 
 export const prerender = false;
 
 // The library's review: what members have suggested, each to approve or decline, and what is
-// listed, each to take down, and any of them to edit: `?edit=` draws that item's form in its
-// place, which libraryReview.client.ts opens and saves without leaving the page. Open to the librarians and the global admins.
+// listed, any of them to edit, and a listed one to take down from there. `?edit=` draws an item's
+// form in its place, which libraryReview.client.ts opens and saves without leaving the page. Open
+// to the librarians and the global admins.
 const refused = refuseUnless(Astro, opensAdmin("/admin/library"));
 if (refused) return refused;
 
@@ -41,9 +42,7 @@ if (results.some((result) => result && !result.error)) return Astro.redirect("/a
 const editResult = Astro.getActionResult(actions.library.edit);
 const editing = Astro.url.searchParams.get("edit");
 if (editResult && !editResult.error) return Astro.redirect(`/admin/library#item-${editing}`, 303);
-const editError = editResult?.error;
-const editProblem =
-  editError && (isInputError(editError) ? Object.values(editError.fields).flat()[0] : editError.message);
+const editProblem = libraryProblem(editResult?.error);
 const actionError = results.find((result) => result?.error)?.error;
 
 const { results: rows } = await env.DB.prepare(
@@ -65,7 +64,6 @@ const items = rows.map((row) => {
 });
 const waiting = items.filter((item) => item.pending);
 const listed = byKind(items.filter((item) => !item.pending));
-const confirmId = (id: string) => `remove-${id}`;
 const editLink = (item: (typeof items)[number]) => ({
   href: `/admin/library?edit=${encodeURIComponent(item.id)}#item-${item.id}`,
   label: `Edit “${item.title}”`,
@@ -88,7 +86,7 @@ const editLink = (item: (typeof items)[number]) => ({
       </div>
     )
   }
-  <p class="visually-hidden" role="status" data-library-review data-library-status></p>
+  <p class="visually-hidden" role="status" data-library-status></p>
   <template data-library-failed>
     <FormError
       >That didn't save. Check your connection, and that you're still logged in, then try again.</FormError
@@ -156,25 +154,12 @@ const editLink = (item: (typeof items)[number]) => ({
               ) : (
                 <>
                   {item.image && <img src={item.image} alt="" loading="lazy" />}
-                  <Link href={item.url}>{item.title}</Link>
+                  <Link href={item.url} class="library-title">
+                    {item.title}
+                  </Link>
                   <IconButton {...editLink(item)} variant="link">
                     <EditIcon />
                   </IconButton>
-                  <Button variant="link" commandfor={confirmId(item.id)} command="show-modal">
-                    Remove
-                  </Button>
-                  <Dialog id={confirmId(item.id)} title={`Remove “${item.title}”?`}>
-                    <p>It comes off the library, and its image is deleted. This can't be undone.</p>
-                    <form method="POST" action={actions.library.remove}>
-                      <input type="hidden" name="id" value={item.id} />
-                      <div class="actions end">
-                        <Button variant="secondary" commandfor={confirmId(item.id)} command="close">
-                          Cancel
-                        </Button>
-                        <Button type="submit">Remove</Button>
-                      </div>
-                    </form>
-                  </Dialog>
                 </>
               )}
             </li>
@@ -250,7 +235,7 @@ const editLink = (item: (typeof items)[number]) => ({
     object-fit: cover;
     border-radius: var(--radius-sm);
   }
-  .library-listed li > :global(a:not(.icon-button)) {
+  .library-listed :global(.library-title) {
     flex: 1;
   }
 </style>

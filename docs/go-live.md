@@ -56,8 +56,10 @@ need it on Cloudflare.
       start again at `/donate`, and cancel each on Squarespace once they have.
       Their cards can't be moved over, and they go on being charged there, so
       Squarespace can't close until each has ended.
-- [ ] Decide where the old site's news and zines go. They redirect to
-      Squarespace until then
+- [ ] Merge the `zine` branch, which adds `/zines`. The printed zine's QR code
+      goes there, and nothing redirects it.
+- [ ] Decide where the old site's news goes. It redirects to Squarespace until
+      then
       ([README.md](../apps/website/README.md#the-old-sites-addresses)).
 - [ ] Read the old chapter guide (`/local-chapter-quick-start`) against
       `/chapters`, which it redirects to.

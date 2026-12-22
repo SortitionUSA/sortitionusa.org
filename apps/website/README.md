@@ -130,10 +130,10 @@ deleted first.
 ### The old site's addresses
 
 `sortitionusa.org` was a Squarespace site, and its pages' addresses redirect to
-what took their place here (`old-pages.mjs`, which `astro.config.mjs` reads). A
-few, its news among them (`src/pages/latestnews/`), have nothing here yet, so
-they go, temporarily, to the same page on Squarespace, which is at `store.sortitionusa.org`
-(`packages/astro`'s `src/organization/squarespace.ts`); those have to be given a
+what took their place here (`old-pages.mjs`, which `astro.config.mjs` reads). Its
+news (`src/pages/latestnews/`) has nothing here yet, so it goes, temporarily, to
+the same page on Squarespace, which is at `store.sortitionusa.org`
+(`packages/astro`'s `src/organization/squarespace.ts`); it has to be given a
 place, or dropped, before the Squarespace site is closed.
 
 ## The leadership page

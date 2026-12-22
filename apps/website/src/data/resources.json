@@ -6,12 +6,13 @@
         "title": "Style guide",
         "href": "/style-guide",
         "dot": "selfie",
-        "text": "(logos, colors, fonts...)"
+        "text": "logos, colors, fonts..."
       },
       {
-        "title": "Sortition USA zine",
+        "title": "Zine",
         "href": "/zines",
-        "dot": "newspaper"
+        "dot": "newspaper",
+        "text": "Print and fold. Voila!"
       },
       {
         "title": "Talking points and guides",

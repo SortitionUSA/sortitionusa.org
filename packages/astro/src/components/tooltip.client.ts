@@ -11,8 +11,9 @@
  * names, flipping to the opposite side and sliding along to stay in the window, fetched when a tooltip is about to open (./floating.client.ts).
  *
  * It stays open while the pointer crosses onto it and closes on Escape, so it
- * can be read and dismissed without moving away (WCAG 1.4.13). A touch never
- * opens it: there is no hover to end it, and a tap means the element's action.
+ * can be read and dismissed without moving away (WCAG 1.4.13). A touch has no
+ * hover, so a tap opens it, and the next tap anywhere closes it; but not on a
+ * link or a control, where a tap means the element's action.
  */
 
 import type { ComputePositionConfig } from "@floating-ui/dom";
@@ -83,6 +84,9 @@ function hide() {
 const triggerOf = (target: EventTarget | null) =>
   target instanceof Element ? target.closest<HTMLElement>("[data-tooltip]") : null;
 
+/** What a tap already does something to, itself or by being inside it. */
+const ACTIONABLE = "a, button, summary, label, input, select, textarea";
+
 const onTooltip = (target: EventTarget | null) => target instanceof Node && tooltip.contains(target);
 
 export function mountTooltips(): void {
@@ -128,9 +132,18 @@ export function mountTooltips(): void {
     if (anchor && triggerOf(event.target) === anchor) hide();
   });
 
+  /** What the tooltip was open on when the pointer went down, so tapping that again only closes it. */
+  let closed: HTMLElement | null = null;
   document.addEventListener("pointerdown", () => {
     keyboard = false;
+    closed = anchor;
     hide();
+  });
+  // A touch that scrolls the page ends in a pointercancel instead.
+  document.addEventListener("pointerup", (event) => {
+    if (event.pointerType !== "touch") return;
+    const trigger = triggerOf(event.target);
+    if (trigger && trigger !== closed && !trigger.closest(ACTIONABLE)) void show(trigger);
   });
   document.addEventListener("keydown", (event) => {
     keyboard = true;

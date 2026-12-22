@@ -256,8 +256,8 @@
   .chapter-entry .button[hidden] {
     display: none;
   }
-  /* As its own page leads: its favicon, its name and level, then where it is, its chairs, and
-     how to get involved, its count of members in a pill beside it. */
+  /* As its own page leads: its favicon, its name and level, then where it is, its members, and
+     how to get involved. */
   .chapter-heading {
     display: flex;
     flex-wrap: wrap;
@@ -281,37 +281,6 @@
   }
   .chapter-subheading {
     margin-block: var(--space-4) var(--space-2);
-  }
-  .chapter-cochairs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .chapter-cochairs li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .get-involved {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-block-start: var(--space-4);
-  }
-  .get-involved h3 {
-    margin: 0;
-  }
-  .member-count {
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--color-background-alt);
-    color: var(--color-text);
-    font-size: var(--font-size-sm);
-    font-weight: var(--heading-weight);
-    cursor: default;
   }
   /* Each of its own links by the service's mark, named on hover and to a screen reader. */
   .chapter-socials {

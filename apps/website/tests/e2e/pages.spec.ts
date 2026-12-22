@@ -270,6 +270,42 @@ test("an icon link's tooltip opens on hover and keyboard focus, inside the windo
   await expect(tooltip).toBeHidden();
 });
 
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true });
+
+  test("a tap opens the tooltip of what a tap does nothing else to, and the next closes it", async ({
+    page,
+  }) => {
+    await page.goto("/privacy-policy");
+    await page.evaluate(() => {
+      const add = (tag: string, words: string) => {
+        const element = document.createElement(tag);
+        element.textContent = words;
+        element.dataset.tooltip = `About ${words}`;
+        document.querySelector("main h1")!.insertAdjacentElement("afterend", element);
+      };
+      add("span", "a portrait");
+      add("button", "a control");
+    });
+    const tooltip = page.locator(".tooltip");
+    const portrait = page.getByText("a portrait", { exact: true });
+
+    await portrait.tap();
+    await expect(tooltip).toHaveText("About a portrait");
+    await expect(tooltip).toBeVisible();
+    await portrait.tap();
+    await expect(tooltip).toBeHidden();
+
+    await portrait.tap();
+    await expect(tooltip).toBeVisible();
+    await page.getByRole("button", { name: "a control" }).tap();
+    await expect(tooltip).toBeHidden();
+    // Long enough for a tooltip that was going to open to have opened.
+    await page.waitForTimeout(500);
+    await expect(tooltip).toBeHidden();
+  });
+});
+
 // Where a header menu's panel lands depends on where the window wraps the menu, which only a
 // browser knows: whichever way it opens, it opens inside the window.
 // And without Floating UI, which a menu mustn't wait for: the stylesheet and a measurement place it.
@@ -297,9 +333,7 @@ for (const [width, library] of [
   });
 }
 
-test("/chapters opens a chapter's social tooltips below, and its member count's to the right", async ({
-  page,
-}) => {
+test("/chapters opens a chapter's social tooltips below", async ({ page }) => {
   await sql("DELETE FROM chapters WHERE id = 'e2e-tooltips'");
   await sql(
     "INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, locality, chapter_level, links) " +
@@ -314,20 +348,13 @@ test("/chapters opens a chapter's social tooltips below, and its member count's 
     // Placed against its element once Floating UI has loaded, so polled rather than read once.
     const sideOf = async (element: Locator) => {
       const [box, tip] = [(await element.boundingBox())!, (await tooltip.boundingBox())!];
-      if (tip.x >= box.x + box.width) return "right";
-      if (tip.y >= box.y + box.height) return "bottom";
-      return "other";
+      return tip.y >= box.y + box.height ? "bottom" : "other";
     };
 
     const social = entry.locator(".chapter-socials a").first();
     await social.hover();
     await expect(tooltip).toHaveText("Example");
     await expect.poll(() => sideOf(social)).toBe("bottom");
-
-    const count = entry.locator(".member-count");
-    await count.hover();
-    await expect(tooltip).toHaveText("Sortition USA members");
-    await expect.poll(() => sideOf(count)).toBe("right");
   } finally {
     await sql("DELETE FROM chapters WHERE id = 'e2e-tooltips'");
   }

@@ -45,9 +45,10 @@ Actions — don't run `wrangler deploy` by hand.
 
 ## Rules that are load-bearing
 
-**Every page guards itself.** A chapter's home is public, always, and
-middleware closes nothing: a page for its members or admins checks a capability
-at the top of its frontmatter. Paths are canonicalized
+**Every page guards itself.** A chapter's home is public once the chapter is
+published, and middleware closes nothing: the home and the other public routes
+ask `canSeeChapter`, and a page for its members or admins checks a capability at
+the top of its frontmatter. Paths are canonicalized
 (`packages/accounts/src/tenant/paths.ts`) before any match, even though
 `trailingSlash: "never"` redirects the other spelling first. See
 [docs/architecture.md](docs/architecture.md#the-request-lifecycle).

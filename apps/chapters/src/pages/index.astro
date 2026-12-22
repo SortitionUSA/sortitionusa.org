@@ -19,8 +19,9 @@ import {
   visibleChapterLinks,
 } from "@sortitionusa/accounts/chapters/links";
 import { chapterLocation, membershipText } from "@sortitionusa/accounts/chapters/membershipText";
-import { can, hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
+import { can, canSeeChapter, hasChapterAccess } from "@sortitionusa/accounts/rbac/authorize";
 import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astro";
+import UnpublishedNotice from "../theme/components/UnpublishedNotice.astro";
 import GoogleCalendarSubscribe from "../theme/components/GoogleCalendarSubscribe.astro";
 import { googleCalendarAgendaEmbedUrl } from "../lib/events/googleCalendar";
 import { lumaCalendarEmbedUrl } from "../lib/events/luma";
@@ -30,6 +31,9 @@ import { resolveChapterTimezone } from "../lib/time/timezones";
 const { tenant, user, roles, origins } = Astro.locals;
 if (tenant.kind !== "chapter") return new Response(null, { status: 404 });
 const { chapter } = tenant;
+// Refused here rather than sent to /login, which sends someone signed in with no role here back to
+// this page: the 403 page offers logging in.
+if (!canSeeChapter(roles, chapter)) return new Response("Forbidden", { status: 403 });
 
 // One line: the chairs, by name where they show one, then the rest of the members as a
 // stack of their portraits (names only for screen readers).
@@ -44,7 +48,7 @@ const website = normalizeLinkUrl(chapter.website);
 // Holding a role here, not having access, which a global admin has everywhere.
 const belongs = roles.some((role) => role.chapter_id === chapter.id);
 const inviteOnly = chapter.accepting_members === 0;
-const joinable = !inviteOnly && !belongs;
+const joinable = !inviteOnly && !belongs && chapter.published === 1;
 // The words every chapter starts with ask for a sign-up, which an invitation-only one has none of.
 const whyJoin = !inviteOnly || chapter.membership.trim() ? membershipText(chapter) : null;
 const sponsor = sponsorHref(origins.website(), chapter);
@@ -66,6 +70,7 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
 
 <ChapterLayout chapter={chapter} bands>
   <Band>
+    {chapter.published === 0 && <UnpublishedNotice />}
     <div class="chapter-intro">
       {chapter.logo_key && <img src={`/media/${chapter.logo_key}`} alt="" />}
       <div>

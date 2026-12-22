@@ -89,7 +89,7 @@ const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.loc
          WHERE r.chapter_id = c.id AND r.role = 'chair'
          ORDER BY r.created_at, r.rowid) AS chair) AS chairs
 FROM chapters c
-WHERE c.status = 'active'
+WHERE c.status = 'active' AND c.published = 1
 ORDER BY c.scope = 'local', c.locality, c.display_name`;
 
 // Where the chapter sites are served for the environment being built (../../chapter-origin.mjs).

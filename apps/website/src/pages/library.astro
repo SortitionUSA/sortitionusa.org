@@ -5,13 +5,11 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import CinemaDots from "../assets/dots/cinema.svg";
 import LecturingDot from "../assets/dots/lecturing.svg";
-import NewspaperDot from "../assets/dots/newspaper.svg";
 import ReadingDot from "../assets/dots/reading.svg";
 import LibraryGrid from "../components/LibraryGrid.astro";
 import { readLiveDatabase } from "../lib/liveDatabase";
 import {
   KIND_WORDS,
-  LIBRARY_KINDS,
   LISTED_ITEMS,
   byKind,
   itemFromRow,
@@ -25,12 +23,37 @@ export const prerender = false;
 
 const items = byKind((await readLiveDatabase<LibraryRow>(LISTED_ITEMS)).map(itemFromRow));
 
-const DOTS: Record<LibraryKind, typeof ReadingDot> = {
-  video: CinemaDots,
-  podcast: LecturingDot,
-  article: NewspaperDot,
-  book: ReadingDot,
-};
+// The page's sections, in order. A section of two kinds draws a grid of each, as their thumbnails
+// are different shapes.
+const SECTIONS: {
+  id: string;
+  heading: string;
+  intro: string;
+  kinds: LibraryKind[];
+  Dot: typeof ReadingDot;
+}[] = [
+  {
+    id: "videos",
+    heading: "Videos",
+    intro: "Everything from short introductions to full-length films.",
+    kinds: ["video"],
+    Dot: CinemaDots,
+  },
+  {
+    id: "podcasts",
+    heading: "Podcasts",
+    intro: "Plop in some earbuds and catch up on the future of democracy.",
+    kinds: ["podcast"],
+    Dot: LecturingDot,
+  },
+  {
+    id: "books-and-articles",
+    heading: "Books and articles",
+    intro: "For those who still go to the library expecting to read.",
+    kinds: ["book", "article"],
+    Dot: ReadingDot,
+  },
+];
 ---
 
 <Base title="Library | Sortition USA" bands>
@@ -47,26 +70,25 @@ const DOTS: Record<LibraryKind, typeof ReadingDot> = {
   </Band>
 
   {
-    LIBRARY_KINDS.map((kind) => {
-      const Dot = DOTS[kind];
-      return (
-        <Band width="page" id={`${kind}s`} class="library-section">
-          <div class="lotty-intro end library-intro">
-            <Dot />
-            <Heading level={2}>{KIND_WORDS[kind].many}</Heading>
+    SECTIONS.map(({ id, heading, intro, kinds, Dot }) => (
+      <Band width="page" id={id} class="library-section">
+        <div class="lotty-intro end library-intro">
+          <Dot />
+          <div>
+            <Heading level={2}>{heading}</Heading>
+            <p>{intro}</p>
           </div>
-          {items[kind].length > 0 ? (
-            <LibraryGrid kind={kind} items={items[kind]} />
-          ) : (
-            <p>None yet. Be the first to suggest one!</p>
-          )}
-          <p>
+        </div>
+        {kinds.map((kind) => items[kind].length > 0 && <LibraryGrid kind={kind} items={items[kind]} />)}
+        {kinds.every((kind) => items[kind].length === 0) && <p>None yet. Be the first to suggest one!</p>}
+        <div class="actions">
+          {kinds.map((kind) => (
             <Button href={`/members/library/suggest?kind=${kind}`} variant="secondary">
               Suggest {KIND_WORDS[kind].aOne}
             </Button>
-          </p>
-        </Band>
-      );
-    })
+          ))}
+        </div>
+      </Band>
+    ))
   }
 </Base>

@@ -228,6 +228,41 @@ test("an icon link's tooltip opens on hover and keyboard focus, inside the windo
   await expect(tooltip).toBeHidden();
 });
 
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true });
+
+  test("a tap opens the tooltip of what a tap does nothing else to, and the next closes it", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+      const marked = (tag: string, words: string) => {
+        const element = document.createElement(tag);
+        element.textContent = words;
+        element.dataset.tooltip = `About ${words}`;
+        return element;
+      };
+      document.querySelector("main")!.prepend(marked("span", "a portrait"), marked("button", "a control"));
+    });
+    const tooltip = page.locator(".tooltip");
+    const portrait = page.getByText("a portrait", { exact: true });
+
+    await portrait.tap();
+    await expect(tooltip).toHaveText("About a portrait");
+    await expect(tooltip).toBeVisible();
+    await portrait.tap();
+    await expect(tooltip).toBeHidden();
+
+    await portrait.tap();
+    await expect(tooltip).toBeVisible();
+    await page.getByRole("button", { name: "a control" }).tap();
+    await expect(tooltip).toBeHidden();
+    // Long enough for a tooltip that was going to open to have opened.
+    await page.waitForTimeout(500);
+    await expect(tooltip).toBeHidden();
+  });
+});
+
 // Where a header menu's panel lands depends on where the window wraps the menu, which only a
 // browser knows: whichever way it opens, it opens inside the window.
 // And without Floating UI, which a menu mustn't wait for: the stylesheet and a measurement place it.

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   byKind,
+  DURATION_PATTERN,
   embedFor,
+  formatDuration,
   hostOf,
   itemFromRow,
   libraryImageKey,
   newLibraryImageKey,
   isLibraryImageKey,
+  parseDuration,
 } from "../../src/lib/library";
 
 describe("a library item's player", () => {
@@ -63,6 +66,33 @@ describe("an item's link", () => {
   });
 });
 
+describe("an item's length", () => {
+  it("is read and shown in minutes and seconds, with hours when it has them", () => {
+    for (const [text, seconds] of [
+      ["0:45", 45],
+      ["3:16", 196],
+      ["27:54", 1674],
+      ["1:04:35", 3875],
+    ] as const) {
+      expect(parseDuration(text)).toBe(seconds);
+      expect(formatDuration(seconds)).toBe(text);
+    }
+    expect(parseDuration("64:35")).toBe(3875);
+  });
+
+  it("is nothing else", () => {
+    for (const text of ["", "27", "0:00", "3:75", "1:75:00", "1:100:00", "an hour", "-1:00"]) {
+      expect(parseDuration(text)).toBeNull();
+    }
+  });
+
+  it("is held to the same shape by the form", () => {
+    const field = new RegExp(`^(?:${DURATION_PATTERN.source.slice(1, -1)})$`, "v");
+    expect(field.test("1:04:35")).toBe(true);
+    expect(field.test("27 minutes")).toBe(false);
+  });
+});
+
 describe("a library image", () => {
   it("is given a fresh key under library/, which its routes accept", () => {
     const key = newLibraryImageKey("png");
@@ -87,6 +117,7 @@ describe("the library's items", () => {
     url: "https://example.org",
     description: "One.\n\nTwo.",
     image_key: "library/a.webp",
+    duration_seconds: null,
   };
 
   it("show an image where the site serves it, and a description in paragraphs", () => {
@@ -94,6 +125,7 @@ describe("the library's items", () => {
     expect(item.image).toBe("/library/images/a.webp");
     expect(item.description).toEqual(["One.", "Two."]);
     expect(item.embed).toBeNull();
+    expect(item.duration).toBeNull();
   });
 
   it("are grouped by kind, every kind listed even with none", () => {

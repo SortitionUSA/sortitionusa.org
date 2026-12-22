@@ -8,6 +8,7 @@ import Field from "@sortitionusa/astro/components/Field.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
+import Reveal from "@sortitionusa/astro/components/Reveal.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { ALLOWED_IMAGE_TYPES } from "@sortitionusa/accounts/accounts/imageType";
@@ -15,12 +16,14 @@ import { MAX_LINK_URL_LENGTH } from "@sortitionusa/accounts/chapters/links";
 import ReadingDot from "../../../assets/dots/reading.svg";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import {
+  DURATION_PATTERN,
   KIND_WORDS,
   LIBRARY_IMAGE_EDGE,
   LIBRARY_KINDS,
   MAX_DESCRIPTION_LENGTH,
   MAX_LIBRARY_IMAGE_BYTES,
   MAX_TITLE_LENGTH,
+  TIMED_KINDS,
   isLibraryKind,
 } from "../../../lib/library";
 
@@ -99,6 +102,20 @@ const action = `${actions.library.suggest}&kind=${kind}`;
           plays the episode.
         </Fragment>
       </Field>
+      <Reveal when="kind" equals={[...TIMED_KINDS]}>
+        <Field label="Length" for="duration">
+          <TextInput
+            id="duration"
+            name="duration"
+            placeholder="27:54"
+            pattern={DURATION_PATTERN.source.slice(1, -1)}
+            title="Minutes and seconds, like 27:54, or with hours, like 1:04:35"
+          />
+          <Fragment slot="hint">
+            How long the video or podcast runs, in minutes and seconds, or with hours: 1:04:35.
+          </Fragment>
+        </Field>
+      </Reveal>
       <Field label="Description" for="description">
         <TextArea id="description" name="description" rows={6} required maxlength={MAX_DESCRIPTION_LENGTH} />
         <Fragment slot="hint"
@@ -128,4 +145,8 @@ const action = `${actions.library.suggest}&kind=${kind}`;
   import { shrinkPhotoOnChoose } from "@sortitionusa/astro/components/photoResize.client";
 
   shrinkPhotoOnChoose("image");
+
+  // Required here rather than in the markup: with no script the field shows for every kind, and
+  // an article has no length to give. Closed, it is disabled, which nothing requires.
+  document.querySelector<HTMLInputElement>("#duration")!.required = true;
 </script>

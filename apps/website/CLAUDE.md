@@ -37,7 +37,7 @@ Most of it is built ahead. These routes are rendered on request
   (`src/lib/people.ts`). `/leadership` and `/advisors` redirect to them.
 - **The library** (`/library`), its videos, podcasts, articles and books
   rows of the `library_items` table (`src/lib/library.ts`), so an item a
-  librarian approves is listed at once. Members suggest items on
+  librarian approves is listed at once, a video or podcast with its length. Members suggest items on
   `/members/library/suggest`, and librarians, a global role, approve them on
   `/admin/library`. An item's image is in the people-media bucket at
   `library/<name>`, served at `/library/images/<name>` only once the item is

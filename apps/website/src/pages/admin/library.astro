@@ -74,7 +74,8 @@ const confirmId = (id: string) => `remove-${id}`;
               <img src={item.image} alt="" loading="lazy" />
               <div>
                 <p class="library-meta">
-                  {KIND_WORDS[item.kind].one} · suggested {item.submitted}
+                  {KIND_WORDS[item.kind].one}
+                  {item.duration && ` · ${item.duration}`} · suggested {item.submitted}
                 </p>
                 <Heading level={3}>{item.title}</Heading>
                 <p>

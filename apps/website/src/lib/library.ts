@@ -1,6 +1,6 @@
 import { paragraphsOf } from "./paragraphs";
 
-// The library's items, from the `library_items` table (packages/database's migration 0048):
+// The library's items, from the `library_items` table (packages/database's migrations 0048 and 0050):
 // what members suggest on /members/library/suggest, a librarian approves on /admin/library, and
 // /library lists.
 
@@ -22,6 +22,28 @@ export function isLibraryKind(value: unknown): value is LibraryKind {
   return (LIBRARY_KINDS as readonly unknown[]).includes(value);
 }
 
+/** The kinds that run for a time, and so are listed with their length. */
+export const TIMED_KINDS: readonly LibraryKind[] = ["video", "podcast"];
+
+/** A length as it is typed and shown: minutes and seconds (27:54), with hours before them (1:04:35). */
+export const DURATION_PATTERN = /^(?:(\d{1,2}):(?=\d{2}:))?(\d{1,3}):([0-5]\d)$/;
+
+/** The seconds in a typed length, or null for one that isn't a length. */
+export function parseDuration(text: string): number | null {
+  const match = DURATION_PATTERN.exec(text.trim());
+  if (!match) return null;
+  const [, hours, minutes, seconds] = match;
+  if (hours && Number(minutes) > 59) return null;
+  return Number(hours ?? 0) * 3600 + Number(minutes) * 60 + Number(seconds) || null;
+}
+
+export function formatDuration(total: number): string {
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = String(total % 60).padStart(2, "0");
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
+}
+
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_DESCRIPTION_LENGTH = 5000;
 export const MAX_LIBRARY_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -35,6 +57,7 @@ export interface LibraryRow {
   url: string;
   description: string;
   image_key: string;
+  duration_seconds: number | null;
 }
 
 export interface LibraryItem {
@@ -44,6 +67,8 @@ export interface LibraryItem {
   url: string;
   description: string[];
   image: string;
+  /** How long it runs, as shown; null for a kind that doesn't, or where nobody has said. */
+  duration: string | null;
   embed: Embed | null;
 }
 
@@ -81,6 +106,7 @@ export function itemFromRow(row: LibraryRow): LibraryItem {
     url: row.url,
     description: paragraphsOf(row.description),
     image: libraryImagePath(row.image_key),
+    duration: row.duration_seconds === null ? null : formatDuration(row.duration_seconds),
     embed: embedFor(row.url),
   };
 }
@@ -177,7 +203,7 @@ export function embedFor(link: string): Embed | null {
 }
 
 /** What a LibraryRow is read from. */
-export const LIBRARY_COLUMNS = "id, kind, title, url, description, image_key";
+export const LIBRARY_COLUMNS = "id, kind, title, url, description, image_key, duration_seconds";
 
 /** Every approved item, in each kind's order. */
 export const LISTED_ITEMS = `SELECT ${LIBRARY_COLUMNS} FROM library_items

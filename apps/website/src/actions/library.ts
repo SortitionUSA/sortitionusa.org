@@ -10,8 +10,10 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_LIBRARY_IMAGE_BYTES,
   MAX_TITLE_LENGTH,
+  TIMED_KINDS,
   isLibraryImageKey,
   newLibraryImageKey,
+  parseDuration,
 } from "../lib/library";
 
 /**
@@ -41,6 +43,11 @@ export const suggest = defineMemberAction({
     kind: z.enum(LIBRARY_KINDS),
     title: z.string().trim().min(1, "Give it a title.").max(MAX_TITLE_LENGTH),
     url: z.string().trim().min(1, "Give a link to it."),
+    // Asked of a video or podcast alone, so an article's or book's comes back empty.
+    duration: z
+      .string()
+      .nullish()
+      .transform((value) => value ?? ""),
     description: z.string().trim().min(1, "Say what it is.").max(MAX_DESCRIPTION_LENGTH),
     image: z.instanceof(File),
   }),
@@ -51,6 +58,13 @@ export const suggest = defineMemberAction({
       throw new ActionError({
         code: "BAD_REQUEST",
         message: "Give the item's full link, starting https://.",
+      });
+    const timed = TIMED_KINDS.includes(input.kind);
+    const duration = timed ? parseDuration(input.duration) : null;
+    if (timed && duration === null)
+      throw new ActionError({
+        code: "BAD_REQUEST",
+        message: "Give its length in minutes and seconds, like 27:54, or with hours, like 1:04:35.",
       });
     if (input.image.size === 0) throw new ActionError({ code: "BAD_REQUEST", message: "Choose an image." });
 
@@ -71,8 +85,8 @@ export const suggest = defineMemberAction({
     try {
       const result = await database
         .prepare(
-          `INSERT INTO library_items (id, kind, title, url, description, image_key, submitted_by)
-           SELECT ?, ?, ?, ?, ?, ?, ?
+          `INSERT INTO library_items (id, kind, title, url, description, image_key, duration_seconds, submitted_by)
+           SELECT ?, ?, ?, ?, ?, ?, ?, ?
            WHERE (SELECT COUNT(*) FROM library_items WHERE submitted_by = ? AND status = 'pending') < ?`,
         )
         .bind(
@@ -82,6 +96,7 @@ export const suggest = defineMemberAction({
           url,
           input.description,
           stored.key,
+          duration,
           user.id,
           user.id,
           MAX_WAITING_SUGGESTIONS,

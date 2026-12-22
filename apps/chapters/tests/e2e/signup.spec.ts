@@ -72,6 +72,8 @@ test("joining Sortition USA alone ends on the members' home, and a chapter can b
   await followSignInLink(page, "new-national-member@example.com");
   await expect(page).toHaveURL(/step=welcome/);
   await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page).toHaveURL(/step=next/);
+  await page.getByRole("link", { name: "Explore!" }).click();
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
   await expect(page.getByRole("heading", { name: "Welcome Members" })).toBeVisible();
 
@@ -82,11 +84,10 @@ test("joining Sortition USA alone ends on the members' home, and a chapter can b
   await expect(page.locator("#firstName")).toHaveValue("Sam");
   await page.check('input[name="mission"]');
   await page.check('input[name="conduct"]');
-  await page.check('input[name="contribute"][value="volunteering"]');
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page).toHaveURL(/step=welcome/);
   await page.getByRole("button", { name: "Skip" }).click();
-  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
+  await expect(page).toHaveURL(/step=next/);
 
   await page.goto(`${originFor("dc")}/members`);
   await expect(page).toHaveURL(`${originFor("dc")}/members`);
@@ -151,7 +152,6 @@ test("a sign-up that fails keeps the chapter it was for, and says why", async ({
   await page.fill("#firstName", "Jo");
   await page.check('input[name="mission"]');
   await page.check('input[name="conduct"]');
-  await page.check('input[name="contribute"][value="volunteering"]');
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page).toHaveURL(/step=confirm/);
   await expect(page).toHaveURL(/chapter=dc/);
@@ -159,7 +159,9 @@ test("a sign-up that fails keeps the chapter it was for, and says why", async ({
   await context.close();
 });
 
-test("a new member answers the questionnaire once the address is confirmed", async ({ browser }) => {
+test("a new member answers the questionnaire, then says how they'll contribute, once the address is confirmed", async ({
+  browser,
+}) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
 
@@ -167,7 +169,13 @@ test("a new member answers the questionnaire once the address is confirmed", asy
   await followSignInLink(page, "answers@example.com");
   await page.fill("#location", "Tucson");
   await page.getByRole("button", { name: "Submit" }).click();
-  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
+  await expect(page).toHaveURL(/step=next/);
+
+  await page.getByRole("button", { name: "Submit" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Choose at least one way you'll contribute.");
+  await page.check('input[name="contribute"][value="volunteering"]');
+  await page.getByRole("button", { name: "Submit" }).click();
+  await expect(page.getByRole("status")).toContainText("We’ve saved your answer.");
 
   await context.close();
 });
@@ -193,7 +201,7 @@ test("a join left at the welcome carries on at each sign-in until the questionna
   await loginAs(again, email);
   await expect(again).toHaveURL(welcome);
   await again.getByRole("button", { name: "Skip" }).click();
-  await expect(again).toHaveURL(`${WEBSITE_ORIGIN}/members`);
+  await expect(again).toHaveURL(/step=next/);
   await second.close();
 
   // Skipped: the join is over, and a sign-in goes where it was for.

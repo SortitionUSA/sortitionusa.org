@@ -32,7 +32,7 @@ export const prerender = false;
 // member can take on, which saves as it's ticked. Joining a team is volunteering for it; a
 // volunteer may then offer to take one of its open roles, one at a time. A chapter's chairs are on
 // the Chapters team without volunteering, and may volunteer for it too. Someone signed in who
-// isn't a member yet is sent to /members, which says how to join.
+// isn't a member yet is sent to /join.
 const refused = refuseUnlessMember(Astro);
 if (refused) return refused;
 const me = Astro.locals.user!;

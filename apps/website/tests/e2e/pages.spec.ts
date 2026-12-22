@@ -178,17 +178,17 @@ for (const path of [
   });
 }
 
-test("the chapter start guide sends someone signed out to /members, which says it's for members", async ({
+test("the chapter start guide sends someone signed out to /join, which says it's for members", async ({
   page,
 }) => {
   await page.goto("/members/chapter-guide");
-  await expect(page).toHaveURL(/\/members\?members-only=chapter-guide$/);
+  await expect(page).toHaveURL(/\/join\?members-only=chapter-guide$/);
   const notice = page.getByRole("status").filter({ hasText: "for members only" });
   const login = new URL((await notice.getByRole("link", { name: "log in" }).getAttribute("href"))!);
   expect(login.searchParams.get("return")).toBe("/members/chapter-guide");
 });
 
-// Joining is for someone signed out too, and /members shows anyone who isn't a member the way to it.
+// Joining is for someone signed out too, and /members sends anyone who isn't a member to it.
 test("/join asks someone signed out to sign up", async ({ page }) => {
   await page.goto("/join");
   await expect(page.getByRole("heading", { name: "Sign up" })).toBeVisible();
@@ -202,11 +202,15 @@ test("/join goes past signing up only for a member", async ({ page }) => {
   }
 });
 
-test("/members shows someone signed out what membership is, and the way to join", async ({ page }) => {
+test("/members sends someone signed out to /join, which says what membership is", async ({ page }) => {
   await page.goto("/members");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sortition USA membership");
-  await expect(page.getByRole("link", { name: "Sign me up" })).toHaveAttribute("href", "/join");
-  await expect(page.getByRole("link", { name: "Keep me posted" })).toHaveAttribute("href", "/subscribe");
+  await expect(page).toHaveURL(/\/join$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Become a member!");
+  await expect(page.getByRole("button", { name: "I’m already a member" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Subscribe for updates only" })).toHaveAttribute(
+    "href",
+    "/subscribe",
+  );
 });
 
 test("the actions read as absent to someone signed out", async ({ request }) => {

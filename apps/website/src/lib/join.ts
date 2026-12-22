@@ -15,11 +15,7 @@ import {
 import { startJoin } from "@sortitionusa/accounts/db/joinProgress";
 import { isEmailBlocked } from "@sortitionusa/accounts/db/revocations";
 import { createUserIfNew, setUserProfile } from "@sortitionusa/accounts/db/users";
-import {
-  MAX_CONTRIBUTION_OTHER,
-  saveContribution,
-  type Contribution,
-} from "@sortitionusa/accounts/db/memberProgress";
+import { MAX_CONTRIBUTION_OTHER, type Contribution } from "@sortitionusa/accounts/db/memberProgress";
 import type { ChapterRow, UserRow } from "@sortitionusa/accounts/db/types";
 import { syncContactLater } from "@sortitionusa/accounts/squarespace/contacts";
 import { accountsOrigin, accountUrl, chapterOrigin } from "./accounts";
@@ -33,13 +29,11 @@ export interface JoinValues {
   news: boolean;
   mission: boolean;
   conduct: boolean;
-  /** How they'll contribute: at least one way, from the form's "Contribution" question. */
-  contribution: Contribution & { otherChosen: boolean };
 }
 
-export type JoinField = "firstName" | "lastName" | "email" | "mission" | "conduct" | "contribution";
+export type JoinField = "firstName" | "lastName" | "email" | "mission" | "conduct";
 
-/** The ways to contribute the form offers, by the value each checkbox sends. */
+/** The ways to contribute the next steps offer, by the value each checkbox sends. */
 export const CONTRIBUTIONS = [
   {
     value: "volunteering",
@@ -49,8 +43,6 @@ export const CONTRIBUTIONS = [
   { value: "donating", label: "I will contribute with a donation" },
   { value: "other", label: "Other" },
 ] as const;
-
-export { MAX_CONTRIBUTION_OTHER };
 
 export const MAX_EMAIL_LENGTH = 254;
 
@@ -69,7 +61,6 @@ export function readJoin(
     news: form.get("news") === "true",
     mission: form.get("mission") === "true",
     conduct: form.get("conduct") === "true",
-    contribution: readContribution(form),
   };
   const errors: Partial<Record<JoinField, string>> = {};
   for (const field of ["firstName", "lastName"] as const) {
@@ -84,25 +75,19 @@ export function readJoin(
   }
   if (!values.mission) errors.mission = "Agree to support the mission to become a member.";
   if (!values.conduct) errors.conduct = "Agree to the Code of Conduct to become a member.";
-  const { volunteering, recruiting, donating, otherChosen, other } = values.contribution;
-  if (!volunteering && !recruiting && !donating && !otherChosen) {
-    errors.contribution = "Choose at least one way you'll contribute.";
-  } else if (otherChosen && !other) {
-    errors.contribution = "Tell us how you'll contribute.";
-  }
   return { values, errors };
 }
 
-function readContribution(form: FormData): JoinValues["contribution"] {
-  const chosen = new Set(form.getAll("contribute").map(String));
-  const otherChosen = chosen.has("other");
-  return {
+/** How the next steps' form says they'll contribute; null when it doesn't. */
+export function readContribution(form: FormData): Contribution | null {
+  const chosen = new Set(form.getAll("contribute"));
+  const contribution = {
     volunteering: chosen.has("volunteering"),
     recruiting: chosen.has("recruiting"),
     donating: chosen.has("donating"),
-    otherChosen,
-    other: otherChosen ? formText(form, "contributeOther").slice(0, MAX_CONTRIBUTION_OTHER) || null : null,
+    other: formText(form, "contributeOther").slice(0, MAX_CONTRIBUTION_OTHER) || null,
   };
+  return Object.values(contribution).some(Boolean) ? contribution : null;
 }
 
 interface Joined {
@@ -115,8 +100,7 @@ interface Joined {
 type Waiter = { waitUntil: (promise: Promise<unknown>) => void };
 
 /**
- * Names, how they'll contribute, membership, the mailing list and the chapter's admins: what joining
- * does to an account.
+ * Names, membership, the mailing list and the chapter's admins: what joining does to an account.
  * A first join is started, so it resumes until its questionnaire is answered or skipped; a member
  * joining a chapter is only offered it. News waits for an address nobody has `confirmed`: the
  * link mailed to it carries the choice.
@@ -135,7 +119,6 @@ async function makeMember(
     MAX_DISPLAY_NAME_LENGTH,
   );
   await setUserProfile(db, user.id, { firstName: values.firstName, lastName: values.lastName, displayName });
-  await saveContribution(db, user.id, values.contribution);
   const joined = await joinAndTell(ctx, user.id, chapter);
   if (first) await startJoin(db, user.id, chapter?.id ?? null);
   syncContactLater(ctx, env, user.id, { acceptsMarketing: confirmed && values.news });

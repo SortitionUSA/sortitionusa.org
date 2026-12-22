@@ -234,13 +234,13 @@ test.describe("on a touch screen", () => {
   test("a tap opens the tooltip of what a tap does nothing else to, and the next closes it", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/privacy-policy");
     await page.evaluate(() => {
       const add = (tag: string, words: string) => {
         const element = document.createElement(tag);
         element.textContent = words;
         element.dataset.tooltip = `About ${words}`;
-        document.querySelector("main")!.insertAdjacentElement("afterbegin", element);
+        document.querySelector("main h1")!.insertAdjacentElement("afterend", element);
       };
       add("span", "a portrait");
       add("button", "a control");

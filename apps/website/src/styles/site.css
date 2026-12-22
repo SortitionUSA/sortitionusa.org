@@ -430,7 +430,6 @@
     font-weight: bold;
   }
 
-  /* What each chapter status means, after its level's dot. */
   /* A footnote's number, in the body's font at its weight even in a heading, whose display font
      reads heavy at any weight. */
   .footnote-ref {

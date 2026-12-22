@@ -6,6 +6,10 @@ import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import { MEETING } from "../../lib/calendar";
+import DotTiles from "../../components/DotTiles.astro";
+import { DOCUMENTARY_SCREENING, LEADERSHIP_TRAINING, SOCIAL_MEDIA_UPLOAD } from "../../lib/memberLinks";
 import Person from "@sortitionusa/astro/components/Person.astro";
 import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
 import { displayNameOf, UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
@@ -70,17 +74,45 @@ const shown = (person: TeamPerson) =>
     : { ...personOf(person), label: displayNameOf(person) ?? UNNAMED_MEMBER_LABEL };
 
 const forTeam = (action: string, teamId: string) => `${action}&team=${encodeURIComponent(teamId)}`;
+
+// Ways to help that aren't a team's, from the Squarespace site's /member-welcome.
+const waysToHelp = [
+  {
+    title: "Host a screening",
+    text: "Show the documentary Goodbye Elections, Hello Democracy in your community.",
+    href: DOCUMENTARY_SCREENING,
+    dot: "cinema",
+  },
+  {
+    title: "Submit social media content",
+    text: "Share a photo or short video for our social media.",
+    href: SOCIAL_MEDIA_UPLOAD,
+    dot: "selfie",
+  },
+  {
+    title: "Leadership training",
+    text: "Apply to our Leadership Training Program. Next session TBA.",
+    href: LEADERSHIP_TRAINING,
+    dot: "lecturing",
+  },
+];
 ---
 
 <Base title="Volunteer | Sortition USA" bands>
   <Band>
     <Heading level={1}>Volunteer</Heading>
     <p>
-      Sortition USA's teams are where members do the work of the movement. Volunteer for a team to join it.
-      Once you're on a team, you can offer to take one of its open roles, and the team's organizers will be in
-      touch.
+      Learn more about ways to contribute to the movement to change democracy for good. Even a small
+      contribution makes a big difference. To talk through ways to volunteer, or if you have a new idea, <Link
+        href={MEETING}>set up a meeting at this link</Link
+      >.
     </p>
     {actionError && <FormError>{actionError.message}</FormError>}
+  </Band>
+
+  <Band width="wide">
+    <Heading level={2}>More ways to help</Heading>
+    <DotTiles tiles={waysToHelp} min="13rem" />
   </Band>
 
   {

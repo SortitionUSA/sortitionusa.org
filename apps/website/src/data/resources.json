@@ -1,22 +1,31 @@
 [
   {
-    "title": "Persuasion",
+    "title": "Outreach",
     "resources": [
       {
+        "title": "Sortition USA zine (PDF)",
+        "href": "/downloads/SortitionUSA%20Zine%20-%20general%20use.pdf",
+        "dot": "newspaper"
+      },
+      {
         "title": "Talking points and guides",
-        "href": "https://drive.google.com/drive/folders/15bSegHzgfRJdhWXCquqNxjMHDUjXcChB"
+        "href": "https://drive.google.com/drive/folders/15bSegHzgfRJdhWXCquqNxjMHDUjXcChB",
+        "dot": "lecturing"
       },
       {
         "title": "Tabling materials",
-        "href": "https://drive.google.com/drive/folders/1nLWINwYJyTn8cK85Eq15GrHI-G-Clgs3"
+        "href": "https://drive.google.com/drive/folders/1nLWINwYJyTn8cK85Eq15GrHI-G-Clgs3",
+        "dot": "flyer"
       },
       {
         "title": "Presentations",
-        "href": "https://drive.google.com/drive/folders/1arqtbWmpkLMcqvkPlkdDCSHGiAs6_Ig4"
+        "href": "https://drive.google.com/drive/folders/1arqtbWmpkLMcqvkPlkdDCSHGiAs6_Ig4",
+        "dot": "deliberating"
       },
       {
-        "title": "Logos/Branding",
-        "href": "https://drive.google.com/drive/folders/1Kv6CdpcHDuW1MRoEwijID5DtSXEVdyxK"
+        "title": "Logos and branding",
+        "href": "https://drive.google.com/drive/folders/1Kv6CdpcHDuW1MRoEwijID5DtSXEVdyxK",
+        "dot": "selfie"
       }
     ]
   },
@@ -25,19 +34,23 @@
     "resources": [
       {
         "title": "Chapter start guide",
-        "href": "/members/chapter-guide"
+        "href": "/members/chapter-guide",
+        "dot": "flag"
       },
       {
         "title": "How to start a chapter (document)",
-        "href": "https://docs.google.com/document/d/1w-bS7ntuQZw7kjF0Dh5By70570YMMeZiY5Dq5tp7eew/edit"
+        "href": "https://docs.google.com/document/d/1w-bS7ntuQZw7kjF0Dh5By70570YMMeZiY5Dq5tp7eew/edit",
+        "dot": "signup"
       },
       {
         "title": "Student lottery materials",
-        "href": "https://drive.google.com/drive/folders/1Tqvzp8g79QpX7TUPaCTATQm6sUFm4zuE"
+        "href": "https://drive.google.com/drive/folders/1Tqvzp8g79QpX7TUPaCTATQm6sUFm4zuE",
+        "dot": "dice"
       },
       {
         "title": "Mock Assembly in a Box",
-        "href": "https://drive.google.com/drive/folders/1oMtapsDPRktrhm4dp7t31Cwd7--kIEXC"
+        "href": "https://drive.google.com/drive/folders/1oMtapsDPRktrhm4dp7t31Cwd7--kIEXC",
+        "dot": "table"
       }
     ]
   },
@@ -46,15 +59,18 @@
     "resources": [
       {
         "title": "Papers and additional resources",
-        "href": "https://drive.google.com/drive/folders/1lQcKzpjnkPl3wDIed406pdhT8J8bJhdH"
+        "href": "https://drive.google.com/drive/folders/1lQcKzpjnkPl3wDIed406pdhT8J8bJhdH",
+        "dot": "reading"
       },
       {
         "title": "Jump Jury Book",
-        "href": "https://drive.google.com/file/d/1hpZ6I9jbXeraDK8KZY3uQ_eZiKT2F-HA/view"
+        "href": "https://drive.google.com/file/d/1hpZ6I9jbXeraDK8KZY3uQ_eZiKT2F-HA/view",
+        "dot": "toga"
       },
       {
         "title": "US Civic Assembly Data Hub",
-        "href": "https://airtable.com/app0c3kLPwF4B7WQB/shrqZXoelnP34swY7"
+        "href": "https://airtable.com/app0c3kLPwF4B7WQB/shrqZXoelnP34swY7",
+        "dot": "atlas"
       }
     ]
   }

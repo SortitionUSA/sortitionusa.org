@@ -208,7 +208,9 @@ const SAVE_FAILED = "That didn’t save. Check your connection and try again.";
               {
                 guide.organizations.map(({ group, links, more }) => (
                   <div>
-                    <Heading level={4}>{group}</Heading>
+                    <p>
+                      <strong>{group}</strong>
+                    </p>
                     <ul>
                       {links.map(([name, href]) => (
                         <li>

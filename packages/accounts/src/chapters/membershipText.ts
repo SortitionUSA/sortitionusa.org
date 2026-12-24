@@ -1,4 +1,5 @@
 import type { ChapterRow } from "../db/types";
+import { plainTextToRichText, readRichText, type RichTextDoc } from "@sortitionusa/astro/richtext/document";
 import { stateName } from "./states";
 
 /** The longest membership text a chapter can write. */
@@ -12,12 +13,17 @@ export function chapterLocation({ scope, locality, state_code }: Place): string 
   return [place, stateName(state_code)].filter(Boolean).join(", ") || null;
 }
 
-/** Why to join, on the chapter's page and the website's join page: the chapter's own words, or these. */
-export function membershipText(chapter: Place & Pick<ChapterRow, "membership" | "display_name">): string {
+/** Why to join a chapter that hasn't said. */
+export function defaultMembershipText(chapter: Place & Pick<ChapterRow, "display_name">): string {
   const place = chapterLocation(chapter) ?? chapter.display_name;
-  return (
-    chapter.membership.trim() ||
-    // "Washington, D.C." ends the sentence itself.
-    `Sign up to help bring sortition to ${place.replace(/\.$/, "")}.`
-  );
+  // "Washington, D.C." ends the sentence itself.
+  return `Sign up to help bring sortition to ${place.replace(/\.$/, "")}.`;
+}
+
+/** Why to join, on the chapter's page and the website's join page: the chapter's own words, or the default. */
+export function membershipText(
+  chapter: Place & Pick<ChapterRow, "membership" | "display_name">,
+): RichTextDoc {
+  const own = readRichText(chapter.membership);
+  return own.content.length ? own : plainTextToRichText(defaultMembershipText(chapter));
 }

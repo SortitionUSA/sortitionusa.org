@@ -1,0 +1,40 @@
+---
+import Link from "./Link.astro";
+import type { InlineNode } from "../richtext/document";
+
+/** The words of one block of <RichText>, with their marks. */
+interface Props {
+  nodes?: InlineNode[];
+}
+
+const { nodes = [] } = Astro.props;
+
+const markOf = (node: InlineNode, type: "strong" | "em" | "link") =>
+  node.type === "text" ? node.marks?.find((mark) => mark.type === type) : undefined;
+
+// A link whose words are formatted differently is several nodes, and one link.
+const runs: { href?: string; nodes: InlineNode[] }[] = [];
+for (const node of nodes) {
+  const link = markOf(node, "link");
+  const href = link?.type === "link" ? link.attrs.href : undefined;
+  const last = runs.at(-1);
+  if (last && last.href === href) last.nodes.push(node);
+  else runs.push({ href, nodes: [node] });
+}
+---
+
+{
+  runs.map((run) => {
+    const words = run.nodes.map((node) => {
+      if (node.type === "hard_break") return <br />;
+      const Weight = markOf(node, "strong") ? "strong" : Fragment;
+      const Slant = markOf(node, "em") ? "em" : Fragment;
+      return (
+        <Weight>
+          <Slant>{node.text}</Slant>
+        </Weight>
+      );
+    });
+    return run.href ? <Link href={run.href}>{words}</Link> : words;
+  })
+}

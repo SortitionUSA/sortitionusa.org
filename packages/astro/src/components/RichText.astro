@@ -1,0 +1,52 @@
+---
+import "./richtext.css";
+import Heading from "./Heading.astro";
+import RichTextInline from "./RichTextInline.astro";
+import type { RichTextDoc } from "../richtext/document";
+
+/**
+ * Formatted text someone wrote with <RichTextArea>. Every element is written
+ * out here and every word is escaped by Astro, so stored text is never markup.
+ * Its headings are third-level: it sits in a section of a page.
+ */
+interface Props {
+  doc: RichTextDoc;
+}
+
+const { doc } = Astro.props;
+---
+
+<div class="rich-text">
+  {
+    doc.content.map((block) => {
+      if (block.type === "paragraph") {
+        return (
+          <p>
+            <RichTextInline nodes={block.content} />
+          </p>
+        );
+      }
+      if (block.type === "heading") {
+        return (
+          <Heading level={3}>
+            <RichTextInline nodes={block.content} />
+          </Heading>
+        );
+      }
+      const List = block.type === "bullet_list" ? "ul" : "ol";
+      return (
+        <List>
+          {block.content.map((item) => (
+            <li>
+              {item.content.map((paragraph) => (
+                <p>
+                  <RichTextInline nodes={paragraph.content} />
+                </p>
+              ))}
+            </li>
+          ))}
+        </List>
+      );
+    })
+  }
+</div>

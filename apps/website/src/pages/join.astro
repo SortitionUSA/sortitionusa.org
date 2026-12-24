@@ -15,6 +15,7 @@ import { joinPath, joinableChapter, resumeJoinPath } from "@sortitionusa/account
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 import { finishJoin, getUnfinishedJoin } from "@sortitionusa/accounts/db/joinProgress";
 import { MAX_CONTRIBUTION_OTHER, saveContribution } from "@sortitionusa/accounts/db/memberProgress";
+import RichText from "@sortitionusa/astro/components/RichText.astro";
 import { membershipText } from "@sortitionusa/accounts/chapters/membershipText";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { stampAlignment, stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
@@ -407,7 +408,7 @@ const title = shown ? titles[shown] : "Join";
           <Fragment>
             <Band>
               <Heading level={1}>{chapter.display_name} membership</Heading>
-              <p class="chapter-membership">{membershipText(chapter)}</p>
+              <RichText doc={membershipText(chapter)} />
             </Band>
             <Band>
               <Heading level={2}>Sortition USA membership</Heading>
@@ -596,11 +597,6 @@ const title = shown ? titles[shown] : "Join";
 </Base>
 
 <style>
-  /* As the chapter's admins typed it, line breaks included: it is plain text. */
-  .chapter-membership {
-    white-space: pre-line;
-  }
-
   .members-only {
     padding: var(--space-3);
     border-left: 4px solid var(--color-accent);

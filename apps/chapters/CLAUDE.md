@@ -127,7 +127,7 @@ to UTC.
 `toISOString()` value into a comparison makes expired rows look valid.
 
 **Every control a person types into is a component.** `<TextInput>`,
-`<TextArea>`, `<Combobox>` and `<DateField>` — never a raw `<input>`,
+`<TextArea>`, `<RichTextArea>`, `<Combobox>` and `<DateField>` — never a raw `<input>`,
 `<textarea>` or `<select>`, which is an ESLint error. Checkbox, radio, file and
 hidden inputs stay raw. A label belongs to `<Field>` (a `<label for>` anywhere
 else is an ESLint error) and fields side by side to `<FieldRow>`. See
@@ -141,7 +141,9 @@ not `define:vars`; keep CSS in files Astro bundles (`inlineStylesheets` is
 is the only inline concession. See [docs/auth.md](docs/auth.md#framing-and-headers).
 
 **Never render stored content as markup.** What a chapter or a person writes
-is rendered as text, never through `set:html`. Uploaded file types come from
+is rendered as text, never through `set:html`; formatted text is a checked
+document that `<RichText>` draws with elements of its own
+([architecture](docs/architecture.md#stored-text)). Uploaded file types come from
 magic bytes, not filenames.
 
 **`ENABLE_TEST_HOOKS` gates the dev and test hooks**

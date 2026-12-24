@@ -1,0 +1,53 @@
+/*
+ * Formatted text, as it reads on a page (RichText) and in the editor writing it
+ * (RichTextArea), so what is typed looks the way it will.
+ */
+.rich-text > :first-child {
+  margin-block-start: 0;
+}
+.rich-text > :last-child {
+  margin-block-end: 0;
+}
+.rich-text li > p {
+  margin: 0;
+}
+
+/* The editor wears the field skin (field.css); a textarea's rows are its height here too. */
+.rich-text-editor {
+  position: relative;
+  min-height: calc(var(--rows) * 1lh + 2 * var(--control-padding-y));
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+}
+.rich-text-editor[aria-invalid="true"] {
+  border-color: var(--color-error-border);
+}
+.rich-text-editor.is-blank::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  inset: var(--control-padding-y) var(--control-padding-x) auto;
+  color: var(--color-text-muted);
+  white-space: normal;
+  pointer-events: none;
+}
+
+.rich-text-area {
+  display: grid;
+  gap: var(--space-1);
+}
+.rich-text-tools:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.rich-text-tools .icon-button {
+  border-radius: var(--radius);
+}
+.rich-text-count {
+  color: var(--color-error-text);
+  font-size: var(--font-size-sm);
+}
+.rich-text-count:empty {
+  display: none;
+}

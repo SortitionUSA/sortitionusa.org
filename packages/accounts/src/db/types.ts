@@ -13,7 +13,7 @@ export interface ChapterRow {
   favicon_key: string | null;
   /** Its own site elsewhere, an https URL, or "". Read through ../chapters/links.ts's normalizeLinkUrl. */
   website: string;
-  /** Why to join, or "" for the default — see ../chapters/membershipText.ts. */
+  /** Why to join, or "" for the default — see ../chapters/membershipText.ts. Formatted text, as description is. */
   membership: string;
   /** JSON list for the members' page. Read it through ../chapters/resources.ts. */
   resources: string;

@@ -139,4 +139,12 @@ describe("titles", () => {
     await revokeMembership(env.DB, member.id, outsider.id);
     expect(await held(member.id)).toEqual([]);
   });
+
+  it("leaves out the chair of a chapter that isn't published", async () => {
+    const chair = await readyToLead("lead-early", "Early Chair");
+    const chapter = await seedChapter(env.DB, { slug: "lead-early", displayName: "Early", published: false });
+    await seedChairs(env.DB, chapter.id, [chair.id]);
+    expect(await leadershipOf(env.DB, chair.id)).toEqual([]);
+    expect((await named()).map(({ name }) => name)).not.toContain("Early Chair");
+  });
 });

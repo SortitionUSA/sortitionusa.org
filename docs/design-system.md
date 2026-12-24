@@ -100,7 +100,8 @@ written in markup but an `<iframe>`, and a script building an element sets
 chrome's colors and placed by Floating UI to stay in the window
 (`packages/astro/src/components/tooltip.client.ts`): above the element, or on
 the side `data-tooltip-placement` names (`right`, `bottom`, `left`), turning to
-the opposite side where that one has no room. It is for sighted readers
+the opposite side where that one has no room. On a touch screen a tap opens it,
+except on a link or a control, which the tap acts on. It is for sighted readers
 only, so the element gives assistive technology the same words another way: an
 `aria-label`, or visually hidden text.
 

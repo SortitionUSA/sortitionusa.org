@@ -1,6 +1,6 @@
 -- Nine more videos, those hopefordemocracy.org lists that the library lacked,
 -- after whatever videos are listed by the time this runs; and one fewer, David
--- Van Reybrouck's. Its image stays in media/library/, since 0048 names it.
+-- Van Reybrouck's. Its image stays in media/library/, since 0050 names it.
 
 DELETE FROM library_items WHERE id = 'elections-bad-for-democracy';
 

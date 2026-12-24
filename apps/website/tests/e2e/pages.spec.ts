@@ -10,6 +10,7 @@ const PAGES = [
   "/",
   "/about",
   "/chapters",
+  "/sponsor",
   "/subscribe",
   "/sortition",
   "/assemblies",
@@ -178,18 +179,28 @@ for (const path of [
   });
 }
 
-// Anyone may follow /library's links to suggest an item; someone signed out is told on /members
+// Anyone may follow /library's links to suggest an item; someone signed out is told on /join
 // that suggesting is for members, and offered to log in and come back.
 test("/members/library/suggest tells someone signed out it is for members", async ({ page }) => {
   await page.goto("/members/library/suggest?kind=book");
-  await expect(page).toHaveURL(/\/members\?for=library&kind=book$/);
-  await expect(page.getByRole("status")).toContainText("Only members can suggest items for the library.");
-  const login = new URL((await page.getByRole("link", { name: "log in" }).getAttribute("href"))!);
+  await expect(page).toHaveURL(/\/join\?members-only=library-book$/);
+  const notice = page.getByRole("status").filter({ hasText: "Only members can suggest" });
+  const login = new URL((await notice.getByRole("link", { name: "log in" }).getAttribute("href"))!);
   expect(login.pathname).toBe("/login");
   expect(login.searchParams.get("return")).toBe("/members/library/suggest?kind=book");
 });
 
-// Joining is for someone signed out too, and /members shows anyone who isn't a member the way to it.
+test("the chapter start guide sends someone signed out to /join, which says it's for members", async ({
+  page,
+}) => {
+  await page.goto("/members/chapter-guide");
+  await expect(page).toHaveURL(/\/join\?members-only=chapter-guide$/);
+  const notice = page.getByRole("status").filter({ hasText: "for members only" });
+  const login = new URL((await notice.getByRole("link", { name: "log in" }).getAttribute("href"))!);
+  expect(login.searchParams.get("return")).toBe("/members/chapter-guide");
+});
+
+// Joining is for someone signed out too, and /members sends anyone who isn't a member to it.
 test("/join asks someone signed out to sign up", async ({ page }) => {
   await page.goto("/join");
   await expect(page.getByRole("heading", { name: "Sign up" })).toBeVisible();
@@ -203,11 +214,15 @@ test("/join goes past signing up only for a member", async ({ page }) => {
   }
 });
 
-test("/members shows someone signed out what membership is, and the way to join", async ({ page }) => {
+test("/members sends someone signed out to /join, which says what membership is", async ({ page }) => {
   await page.goto("/members");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sortition USA membership");
-  await expect(page.getByRole("link", { name: "Sign me up" })).toHaveAttribute("href", "/join");
-  await expect(page.getByRole("link", { name: "Keep me posted" })).toHaveAttribute("href", "/subscribe");
+  await expect(page).toHaveURL(/\/join$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Become a member!");
+  await expect(page.getByRole("button", { name: "I’m already a member" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Subscribe for updates only" })).toHaveAttribute(
+    "href",
+    "/subscribe",
+  );
 });
 
 test("the actions read as absent to someone signed out", async ({ request }) => {
@@ -267,6 +282,42 @@ test("an icon link's tooltip opens on hover and keyboard focus, inside the windo
   await expect(tooltip).toBeHidden();
 });
 
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true });
+
+  test("a tap opens the tooltip of what a tap does nothing else to, and the next closes it", async ({
+    page,
+  }) => {
+    await page.goto("/privacy-policy");
+    await page.evaluate(() => {
+      const add = (tag: string, words: string) => {
+        const element = document.createElement(tag);
+        element.textContent = words;
+        element.dataset.tooltip = `About ${words}`;
+        document.querySelector("main h1")!.insertAdjacentElement("afterend", element);
+      };
+      add("span", "a portrait");
+      add("button", "a control");
+    });
+    const tooltip = page.locator(".tooltip");
+    const portrait = page.getByText("a portrait", { exact: true });
+
+    await portrait.tap();
+    await expect(tooltip).toHaveText("About a portrait");
+    await expect(tooltip).toBeVisible();
+    await portrait.tap();
+    await expect(tooltip).toBeHidden();
+
+    await portrait.tap();
+    await expect(tooltip).toBeVisible();
+    await page.getByRole("button", { name: "a control" }).tap();
+    await expect(tooltip).toBeHidden();
+    // Long enough for a tooltip that was going to open to have opened.
+    await page.waitForTimeout(500);
+    await expect(tooltip).toBeHidden();
+  });
+});
+
 // Where a header menu's panel lands depends on where the window wraps the menu, which only a
 // browser knows: whichever way it opens, it opens inside the window.
 // And without Floating UI, which a menu mustn't wait for: the stylesheet and a measurement place it.
@@ -294,9 +345,7 @@ for (const [width, library] of [
   });
 }
 
-test("/chapters opens a chapter's social tooltips below, and its member count's to the right", async ({
-  page,
-}) => {
+test("/chapters opens a chapter's social tooltips below", async ({ page }) => {
   await sql("DELETE FROM chapters WHERE id = 'e2e-tooltips'");
   await sql(
     "INSERT INTO chapters (id, slug, display_name, visibility, state_code, scope, locality, chapter_level, links) " +
@@ -311,20 +360,13 @@ test("/chapters opens a chapter's social tooltips below, and its member count's 
     // Placed against its element once Floating UI has loaded, so polled rather than read once.
     const sideOf = async (element: Locator) => {
       const [box, tip] = [(await element.boundingBox())!, (await tooltip.boundingBox())!];
-      if (tip.x >= box.x + box.width) return "right";
-      if (tip.y >= box.y + box.height) return "bottom";
-      return "other";
+      return tip.y >= box.y + box.height ? "bottom" : "other";
     };
 
     const social = entry.locator(".chapter-socials a").first();
     await social.hover();
     await expect(tooltip).toHaveText("Example");
     await expect.poll(() => sideOf(social)).toBe("bottom");
-
-    const count = entry.locator(".member-count");
-    await count.hover();
-    await expect(tooltip).toHaveText("Sortition USA members");
-    await expect.poll(() => sideOf(count)).toBe("right");
   } finally {
     await sql("DELETE FROM chapters WHERE id = 'e2e-tooltips'");
   }

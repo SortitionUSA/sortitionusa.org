@@ -1,7 +1,7 @@
--- The library's first articles, and three more books. 0048 seeded the rest and
+-- The library's first articles, and three more books. 0050 seeded the rest and
 -- has run in a preview, so these are rows of their own.
 --
--- An article has no image: the library draws its title as a card instead. 0048
+-- An article has no image: the library draws its title as a card instead. 0050
 -- required one of every item, so the table is rebuilt to require it of the
 -- other kinds and refuse it for an article. SQLite can't change a CHECK in place.
 

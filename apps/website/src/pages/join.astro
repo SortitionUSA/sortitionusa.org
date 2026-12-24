@@ -9,11 +9,13 @@ import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
+import Notice from "@sortitionusa/astro/components/Notice.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { MAX_NAME_PART_LENGTH } from "@sortitionusa/accounts/accounts/profile";
 import { joinPath, joinableChapter, resumeJoinPath } from "@sortitionusa/accounts/accounts/join";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 import { finishJoin, getUnfinishedJoin } from "@sortitionusa/accounts/db/joinProgress";
+import { MAX_CONTRIBUTION_OTHER, saveContribution } from "@sortitionusa/accounts/db/memberProgress";
 import { membershipText } from "@sortitionusa/accounts/chapters/membershipText";
 import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { stampAlignment, stampGlobalAuthEvent } from "@sortitionusa/accounts/auth/alignment";
@@ -29,21 +31,24 @@ import WelcomeDots from "../assets/dots/welcome.svg";
 import GiftDot from "../assets/dots/gift.svg";
 import HandsDots from "../assets/dots/hands.svg";
 import AlreadyMember from "../components/AlreadyMember.astro";
+import MemberBenefits from "../components/MemberBenefits.astro";
 import Turnstile from "../components/Turnstile.astro";
-import WhyJoin from "../components/WhyJoin.astro";
 import { chapterOrigin, loginUrl } from "../lib/accounts";
 import { MEETING } from "../lib/calendar";
 import {
+  CONTRIBUTIONS,
   MAX_EMAIL_LENGTH,
   joinAndTell,
   joinSignedIn,
   joinSignedOut,
+  readContribution,
   readJoin,
   rememberJoining,
   takeJoining,
   type JoinField,
   type JoinValues,
 } from "../lib/join";
+import { MEMBERS_ONLY, membersPageFrom } from "../lib/signedIn";
 import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 
 export const prerender = false;
@@ -64,6 +69,11 @@ const inAnyChapter = locals.roles.some((role) => role.chapter_id !== null);
 const step = url.searchParams.get("step");
 const pending = url.searchParams.get("pending") === "1";
 const here = (params: Record<string, string> = {}) => joinPath(chapter?.slug, params);
+const next = (params: Record<string, string> = {}) =>
+  here({ step: "next", ...(pending && { pending: "1" }), ...params });
+// Sent here by a page for members only (lib/signedIn.ts): a member goes on to it.
+const wanted = membersPageFrom(url);
+const membersPage = wanted?.href ?? "/members";
 
 // The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
 // don't know it. Chapters' e2e suite runs this site with ENABLE_TEST_HOOKS, as it runs
@@ -101,6 +111,9 @@ let values: JoinValues = {
 };
 let errors: Partial<Record<JoinField, string>> = {};
 let problem: string | undefined;
+let contributionError: string | undefined;
+// "Other" ticked without saying what, which the form keeps ticked.
+let otherChosen = false;
 
 const remembered =
   Astro.request.method === "GET" && user ? await joinableChapter(db, takeJoining(Astro.cookies)) : null;
@@ -112,33 +125,46 @@ if (Astro.request.method === "POST") {
     if (!member) return Astro.redirect(here(), 303);
     if (!form.has("skip")) await saveMemberSurvey(db, user.id, readSurvey(form));
     await finishJoin(db, user.id);
-    return Astro.redirect(here({ step: "next", ...(pending && { pending: "1" }) }), 303);
+    return Astro.redirect(next(), 303);
   }
 
   if (form.get("form") === "member") {
     if (member && chapter) return joinAndReturn(user.id, chapter);
     if (chapter) rememberJoining(Astro.cookies, chapter);
-    return Astro.redirect(loginUrl(chapter ? here() : "/members"), 303);
+    return Astro.redirect(loginUrl(chapter ? here() : membersPage), 303);
   }
 
-  ({ values, errors } = readJoin(form, user?.email ?? null));
-  if (Object.keys(errors).length > 0) {
-    problem = "Check the fields marked below.";
-  } else if (checksPerson && !(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
-    // Someone signed in proved their address to sign in; only a stranger's form makes an account.
-    problem = NOT_A_PERSON;
-  } else {
-    const ctx = locals.cfContext;
-    if (!user) {
-      // Whatever the address, the same answer: the link it is mailed, if any, carries on from here.
-      await joinSignedOut(ctx, values, chapter);
-      // Not a member after all, if they said so first: their link goes on to the welcome.
-      takeJoining(Astro.cookies);
-      return Astro.redirect(here({ step: "confirm" }), 303);
+  if (form.get("form") === "contribution") {
+    if (!member) return Astro.redirect(here(), 303);
+    const contribution = readContribution(form);
+    if (contribution) {
+      await saveContribution(db, user.id, contribution);
+      return Astro.redirect(`${next({ saved: "1" })}#contribution`, 303);
     }
-    const { awaitingApproval, joinedChapter } = await joinSignedIn(ctx, user, values, chapter, member);
-    if (joinedChapter) tellChapterSite();
-    return Astro.redirect(here({ step: "welcome", ...(awaitingApproval && { pending: "1" }) }), 303);
+    otherChosen = form.has("contribute");
+    contributionError = otherChosen
+      ? "Tell us how you'll contribute."
+      : "Choose at least one way you'll contribute.";
+  } else {
+    ({ values, errors } = readJoin(form, user?.email ?? null));
+    if (Object.keys(errors).length > 0) {
+      problem = "Check the fields marked below.";
+    } else if (checksPerson && !(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
+      // Someone signed in proved their address to sign in; only a stranger's form makes an account.
+      problem = NOT_A_PERSON;
+    } else {
+      const ctx = locals.cfContext;
+      if (!user) {
+        // Whatever the address, the same answer: the link it is mailed, if any, carries on from here.
+        await joinSignedOut(ctx, values, chapter);
+        // Not a member after all, if they said so first: their link goes on to the welcome.
+        takeJoining(Astro.cookies);
+        return Astro.redirect(here({ step: "confirm" }), 303);
+      }
+      const { awaitingApproval, joinedChapter } = await joinSignedIn(ctx, user, values, chapter, member);
+      if (joinedChapter) tellChapterSite();
+      return Astro.redirect(here({ step: "welcome", ...(awaitingApproval && { pending: "1" }) }), 303);
+    }
   }
   Astro.response.status = 400;
 } else if (member && remembered) {
@@ -155,13 +181,15 @@ if (Astro.request.method === "POST") {
   }
   // Already in everything this page could join them to.
   if (!chapter || inChapter) {
-    return Astro.redirect(chapter ? `${chapterOrigin(chapter.slug)}/` : "/members");
+    return Astro.redirect(chapter ? `${chapterOrigin(chapter.slug)}/` : membersPage);
   }
 }
 
 const shown =
   Astro.request.method === "POST"
-    ? null
+    ? contributionError
+      ? "next"
+      : null
     : step === "confirm" || step === "welcome" || step === "next"
       ? step
       : null;
@@ -282,6 +310,47 @@ const title = shown ? titles[shown] : "Join";
             <p>Here are some next steps:</p>
           </div>
         </Band>
+        <Band ground="surface">
+          <Heading level={2} id="contribution">
+            Contribution to Sortition USA
+          </Heading>
+          {url.searchParams.get("saved") === "1" && !contributionError ? (
+            <p role="status">Thank you! We’ve saved your answer.</p>
+          ) : (
+            <form method="post" action={`${next()}#contribution`} class="site-form">
+              <input type="hidden" name="form" value="contribution" />
+              <p>
+                Sortition USA is a member-run organization. As a member, we ask that you contribute in
+                whatever way you are able. That includes volunteering, such as serving on the board if
+                selected by the lottery, helping to recruit more people to Sortition USA by emailing your
+                connections (we have an easy template for this), and/or by donating to the organization.
+              </p>
+              {contributionError && <FormError>{contributionError}</FormError>}
+              {CONTRIBUTIONS.map(({ value, label }) => (
+                <label class="choice">
+                  <input
+                    type="checkbox"
+                    name="contribute"
+                    value={value}
+                    checked={value === "other" && otherChosen}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+              <Field label="How you’ll contribute, if other" for="contributeOther">
+                <TextInput
+                  id="contributeOther"
+                  name="contributeOther"
+                  maxlength={MAX_CONTRIBUTION_OTHER}
+                  autocomplete="off"
+                />
+              </Field>
+              <p>
+                <Button type="submit">Submit</Button>
+              </p>
+            </form>
+          )}
+        </Band>
         <Band>
           <div class="lotty-intro">
             <GiftDot />
@@ -348,7 +417,7 @@ const title = shown ? titles[shown] : "Join";
                   {chapter.display_name} membership automatically includes membership in Sortition USA.
                 </strong>
               </p>
-              <WhyJoin level={3} />
+              <MemberBenefits />
               {offersLogin && (
                 <Fragment>
                   <p>
@@ -363,15 +432,41 @@ const title = shown ? titles[shown] : "Join";
             </Band>
           </Fragment>
         )}
+        {!chapter && (
+          <Band>
+            <Heading level={1}>Become a member!</Heading>
+            {wanted && (
+              <Notice>
+                <p>
+                  <strong>{wanted.only}</strong>{" "}
+                  {user ? (
+                    `Join to ${wanted.to}.`
+                  ) : (
+                    <Fragment>
+                      Join to {wanted.to}, or <Link href={loginUrl(wanted.href)}>log in</Link> if you’re
+                      already a member.
+                    </Fragment>
+                  )}
+                </p>
+              </Notice>
+            )}
+            <MemberBenefits />
+            <div class="join-alternatives">
+              {offersLogin && <AlreadyMember action={here(wanted ? { [MEMBERS_ONLY]: wanted.page } : {})} />}
+              <Button href="/subscribe" variant="secondary">
+                Subscribe for updates only
+              </Button>
+            </div>
+          </Band>
+        )}
         <Band ground="surface">
           <div class="lotty-intro end">
             <SignupDot />
             <div>
-              <Heading level={chapter ? 2 : 1} id="sign-up">
+              <Heading level={2} id="sign-up">
                 Sign up
               </Heading>
-              {!chapter && offersLogin && <AlreadyMember action={here()} />}
-              <p>It’s easy:</p>
+              <p>It’s quick, it’s easy, and it’s free.</p>
             </div>
           </div>
           <form method="post" action={`${here()}#sign-up`} class="site-form" novalidate>
@@ -446,7 +541,7 @@ const title = shown ? titles[shown] : "Join";
               </li>
               <li>
                 <fieldset>
-                  <legend>Agreement to mission</legend>
+                  <legend>Agreements</legend>
                   <label class="choice">
                     <input
                       type="checkbox"
@@ -466,11 +561,6 @@ const title = shown ? titles[shown] : "Join";
                       {errors.mission}
                     </p>
                   )}
-                </fieldset>
-              </li>
-              <li>
-                <fieldset>
-                  <legend>Code of conduct</legend>
                   <label class="choice">
                     <input
                       type="checkbox"
@@ -518,9 +608,24 @@ const title = shown ? titles[shown] : "Join";
     gap: var(--space-2);
     align-items: flex-start;
   }
-  /* The checkbox centered on the first line of what it says, however many lines follow. */
+  /* The checkbox centered on the first line of what it says, however many lines follow. 1lh is
+     that line's height only in the label's own font. */
   .choice input {
-    margin-block: calc((1lh - var(--control-check-size)) / 2) 0;
+    font: inherit;
+    margin: calc((1lh - var(--control-check-size)) / 2) 0 0;
+  }
+
+  /* The form stands apart from its introduction by more than its steps do from each other. */
+  .lotty-intro + .site-form {
+    margin-block-start: var(--space-6);
+  }
+
+  /* The ways past the form for someone who needn't fill it in, side by side. */
+  .join-alternatives {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block: var(--space-2);
   }
 
   .survey-referrer {

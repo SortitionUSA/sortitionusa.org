@@ -8,7 +8,7 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import LibraryFields from "../../../components/LibraryFields.astro";
 import ReadingDot from "../../../assets/dots/reading.svg";
-import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { sendToJoinUnlessMember } from "../../../lib/signedIn";
 import { isLibraryKind } from "../../../lib/library";
 import { libraryProblem } from "../../../lib/libraryProblem";
 
@@ -21,12 +21,10 @@ export const prerender = false;
 const asked = Astro.url.searchParams.get("kind");
 const kind = isLibraryKind(asked) ? asked : "video";
 
-// Anyone may follow those links. Someone who isn't a member, signed in or not, is sent to
-// /members, which says that suggesting is for members, the way to join, and to log in for one
-// who is a member already.
-if (!Astro.locals.user || !isNationalMember(Astro.locals.roles)) {
-  return Astro.redirect(`/members?for=library&kind=${kind}`);
-}
+// Anyone may follow those links. Someone who isn't a member, signed in or not, is sent to /join,
+// which says that suggesting is for members, and to log in for one who is a member already.
+const refused = sendToJoinUnlessMember(Astro, `library-${kind}`);
+if (refused) return refused;
 const sent = Astro.url.searchParams.has("sent");
 
 const result = Astro.getActionResult(actions.library.suggest);

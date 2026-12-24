@@ -1,6 +1,6 @@
 import { paragraphsOf } from "./paragraphs";
 
-// The library's items, from the `library_items` table (packages/database's migrations 0048 to 0050):
+// The library's items, from the `library_items` table (packages/database's migrations 0050 to 0052):
 // what members suggest on /members/library/suggest, a librarian approves on /admin/library, and
 // /library lists.
 

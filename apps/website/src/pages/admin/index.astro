@@ -4,11 +4,12 @@ import { adminSectionsFor } from "../../lib/adminSections";
 
 export const prerender = false;
 
-// The admin has no page of its own at its root: it opens on the first section the reader may open,
-// for a global admin its people. Refused first, so someone who may open none is told so here
+// The admin has no page of its own at its root: it opens on its people, or for a reader who may
+// not open those, a librarian say, on the first section they may. Refused first, so someone who may open none is told so here
 // rather than one hop on.
 const refused = refuseUnless(Astro, (roles) => adminSectionsFor(roles).length > 0);
 if (refused) return refused;
 
-return Astro.redirect(adminSectionsFor(Astro.locals.roles)[0]!.href);
+const sections = adminSectionsFor(Astro.locals.roles);
+return Astro.redirect((sections.find(({ href }) => href === "/admin/people") ?? sections[0]!).href);
 ---

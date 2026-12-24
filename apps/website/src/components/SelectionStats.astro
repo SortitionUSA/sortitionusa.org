@@ -2,6 +2,7 @@
 import { countCells, sharesOf, type Candidate } from "@sortitionusa/accounts/db/selections";
 import type { SelectionRow } from "@sortitionusa/accounts/db/types";
 import { isWillingness } from "@sortitionusa/accounts/selections/eligibility";
+import { FEWEST_SHOWN, shownTotal } from "@sortitionusa/accounts/selections/features";
 import CellTable from "./CellTable.astro";
 
 /**
@@ -22,16 +23,19 @@ const draft = selection.status === "draft";
 const counted = draft ? eligible : inPool;
 const counts = countCells(counted);
 const shares = sharesOf(selection);
+// Below the fewest shown, always too few: compared with the seats alone, trying numbers of seats
+// would tell an admin the count.
+const isFew = (n: number) => n < Math.max(selection.seats, FEWEST_SHOWN);
 const leftOut = shares !== null && [...counts.keys()].some((cell) => !shares.get(cell));
 ---
 
-<p class:list={["total", { few: counted.length < selection.seats }]}>
-  Eligible members: <strong data-eligible>{eligible.length}</strong>
+<p class:list={["total", { few: isFew(counted.length) }]}>
+  Eligible members: <strong data-eligible>{shownTotal(eligible.length)}</strong>
 </p>
 {
   !draft && (
-    <p class:list={["total", { few: inPool.length < selection.seats }]}>
-      In the pool now: <strong>{inPool.length}</strong>
+    <p class:list={["total", { few: isFew(inPool.length) }]}>
+      In the pool now: <strong>{shownTotal(inPool.length)}</strong>
     </p>
   )
 }

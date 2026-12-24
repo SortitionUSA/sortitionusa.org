@@ -39,6 +39,7 @@ const DRAFT: SelectionDraft = {
   participation: "opt_out",
   min_age: null,
   min_days_member: null,
+  residences: null,
   exclude_board: 0,
   confirmed_email_only: 0,
 };
@@ -230,6 +231,27 @@ describe("a selection's pool", () => {
     await freezePool(db, selection);
     expect(await getPoolEntry(env.DB, selection.id, members[0]!.id)).toBeNull();
     expect(await getPoolEntry(env.DB, selection.id, members[1]!.id)).not.toBeNull();
+  });
+
+  it("is only of those who live where it includes, going by answers they confirmed", async () => {
+    const { members, selection } = await published(["woman", "woman", "woman", "woman"], {
+      residences: '["CA","PR"]',
+    });
+    for (const [i, state_code] of ["PR", "NY", "outside_us", "CA"].entries()) {
+      await saveMemberSurvey(env.DB, members[i]!.id, { ...said("woman"), state_code });
+    }
+    await env.DB.prepare("UPDATE member_surveys SET confirmed_at = NULL WHERE user_id = ?")
+      .bind(members[3]!.id)
+      .run();
+    const exclusions = new Map(
+      (await listCandidates(env.DB, selection)).map(({ userId, exclusion }) => [userId, exclusion]),
+    );
+    expect(members.map(({ id }) => exclusions.get(id))).toEqual([
+      null,
+      "residence",
+      "residence",
+      "residence",
+    ]);
   });
 
   it("isn't frozen when no percentage is for anyone in it", async () => {

@@ -9,12 +9,15 @@ import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
+import Grid from "@sortitionusa/astro/components/Grid.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Person from "@sortitionusa/astro/components/Person.astro";
+import Reveal from "@sortitionusa/astro/components/Reveal.astro";
 import Table from "@sortitionusa/astro/components/Table.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import { US_RESIDENCES } from "@sortitionusa/accounts/accounts/demographics";
 import { listedPerson } from "@sortitionusa/accounts/accounts/profile";
 import {
   countFrozenCells,
@@ -34,9 +37,11 @@ import SelectionStats from "../../../../components/SelectionStats.astro";
 import { personOf } from "../../../../lib/peopleMedia";
 import { refuseUnless } from "../../../../lib/signedIn";
 import {
+  LIVES_IN,
   MAX_DESCRIPTION_LENGTH,
   MAX_SEATS,
   MAX_TITLE_LENGTH,
+  livesInOf,
   managePath,
   maySee,
   maySelection,
@@ -96,6 +101,7 @@ const [candidates, invited, counts, drawn] = await Promise.all([
     : [],
 ]);
 const chosen = featureKeysOf(selection);
+const { livesIn, ticked } = livesInOf(selection);
 ---
 
 <Base title={`${selection.title} | Sortition USA`}>
@@ -246,6 +252,36 @@ const chosen = featureKeysOf(selection);
                   />
                 </Field>
               </FieldRow>
+              <Field label="Where members live" for="lives_in">
+                <Combobox
+                  id="lives_in"
+                  name="lives_in"
+                  value={livesIn}
+                  options={[
+                    { value: LIVES_IN.anywhere, label: "Anywhere" },
+                    { value: LIVES_IN.us, label: "Anywhere in the US, including its territories" },
+                    { value: LIVES_IN.chosen, label: "Chosen states and territories" },
+                  ]}
+                />
+              </Field>
+              <Reveal when="lives_in" equals={[LIVES_IN.chosen]}>
+                <fieldset>
+                  <legend>States and territories included</legend>
+                  <Grid min="12rem">
+                    {US_RESIDENCES.map(({ value, label }) => (
+                      <label>
+                        <input
+                          type="checkbox"
+                          name="residences"
+                          value={value}
+                          checked={ticked.includes(value)}
+                        />{" "}
+                        {label}
+                      </label>
+                    ))}
+                  </Grid>
+                </fieldset>
+              </Reveal>
             </fieldset>
 
             <section aria-label="Statistics" data-stats>
@@ -503,6 +539,23 @@ const chosen = featureKeysOf(selection);
     clearTimeout(waiting);
     waiting = setTimeout(() => void refresh(url), 250);
   };
+
+  // Chosen places need one ticked, said here so that a save the server would refuse doesn't lose what
+  // was typed. Closed, the boxes are disabled, which stops the browser asking it of them.
+  const places = [...(form?.querySelectorAll<HTMLInputElement>('[name="residences"]') ?? [])];
+  const needPlace = () =>
+    places[0]?.setCustomValidity(
+      places.some(({ checked }) => checked) ? "" : "Choose at least one state or territory.",
+    );
+  for (const place of places) place.addEventListener("change", needPlace);
+  needPlace();
+  // The browser can't point at a field behind the dialog that publishes, so that closes first.
+  form?.addEventListener(
+    "invalid",
+    () => document.querySelector<HTMLDialogElement>("dialog#publish")?.close(),
+    true,
+  );
+
   form?.addEventListener("input", changed);
   form?.addEventListener("change", changed);
   addUp();
@@ -519,8 +572,9 @@ const chosen = featureKeysOf(selection);
   }
 
   fieldset {
+    --reveal-gap: var(--space-2);
     display: grid;
-    gap: var(--space-2);
+    gap: var(--reveal-gap);
     min-width: 0;
     margin: 0;
     padding: 0;

@@ -228,7 +228,8 @@ instead. Each step is a conditional `UPDATE`
 ask. `features` is the JSON list of what members are grouped by
 (`packages/accounts/src/selections/features.ts`), and `shares` the percentage
 of seats for each cell, NULL to match the pool. A cell is one value of each
-feature, joined by `|`; a missing answer is empty.
+feature, joined by `|`; a missing answer is empty. `residences` is the JSON list
+of the states and territories whose residents may be selected, NULL for anywhere.
 
 - `selection_responses`: a member's yes or no to taking part.
 - `selection_invites`: who has been sent the invitation, so nobody gets it

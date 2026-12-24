@@ -22,9 +22,14 @@ const OTHER_OPTIONS: readonly Option[] = [
 /** Where someone lives when it is no part of the US. */
 export const OUTSIDE_US = "outside_us";
 
+export const US_RESIDENCES: readonly Option[] = [...US_STATES, ...US_TERRITORIES].map(({ code, name }) => ({
+  value: code,
+  label: name,
+}));
+
 /** Where someone may live, stored as `state_code`. */
 export const RESIDENCES: readonly Option[] = [
-  ...[...US_STATES, ...US_TERRITORIES].map(({ code, name }) => ({ value: code, label: name })),
+  ...US_RESIDENCES,
   { value: OUTSIDE_US, label: "Outside the US" },
 ];
 

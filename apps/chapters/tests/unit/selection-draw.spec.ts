@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { RESIDENCES } from "@sortitionusa/accounts/accounts/demographics";
+import { RESIDENCES, US_RESIDENCES } from "@sortitionusa/accounts/accounts/demographics";
 import { allocate, draw, secureRandom, type Random } from "@sortitionusa/accounts/selections/draw";
-import { exclusionOf, sharesProblem, sharesTotal } from "@sortitionusa/accounts/selections/eligibility";
+import {
+  exclusionOf,
+  rulesShown,
+  sharesProblem,
+  sharesTotal,
+} from "@sortitionusa/accounts/selections/eligibility";
 import {
   cellLabels,
   cellOf,
   cellsListed,
   featuresNamed,
   shownCounts,
+  shownTotal,
   type Facts,
 } from "@sortitionusa/accounts/selections/features";
 
@@ -159,6 +165,10 @@ describe("cells", () => {
     );
   });
 
+  it("count a few eligible members only as few", () => {
+    expect([0, 1, 4, 5, 12].map(shownTotal)).toEqual(["0", "Under 5", "Under 5", "5", "12"]);
+  });
+
   it("put everywhere someone may live in a region", () => {
     const region = featuresNamed(["region"]);
     const without = RESIDENCES.filter(
@@ -243,6 +253,7 @@ describe("who can be selected", () => {
     email_verified: 1,
     birth_year: 1990,
     days_member: 40,
+    state_code: "CA",
     on_board: 0,
     taking_part: 1,
   } as const;
@@ -250,6 +261,7 @@ describe("who can be selected", () => {
     participation: "opt_in",
     min_age: 18,
     min_days_member: 30,
+    residences: '["CA","PR"]',
     exclude_board: 1,
     confirmed_email_only: 1,
   } as const;
@@ -262,6 +274,10 @@ describe("who can be selected", () => {
     [{ birth_year: 2008 }, "age"],
     [{ birth_year: 2007 }, null],
     [{ days_member: 29 }, "days"],
+    [{ state_code: "PR" }, null],
+    [{ state_code: "NY" }, "residence"],
+    [{ state_code: "outside_us" }, "residence"],
+    [{ state_code: null }, "residence"],
     [{ on_board: 1 }, "board"],
     [{ taking_part: 0 }, "declined"],
     [{ taking_part: null }, "no-response"],
@@ -273,6 +289,20 @@ describe("who can be selected", () => {
     const optOut = { ...rules, participation: "opt_out" } as const;
     expect(exclusionOf({ ...member, taking_part: null }, optOut, 2026)).toBeNull();
     expect(exclusionOf({ ...member, taking_part: 0 }, optOut, 2026)).toBe("declined");
+  });
+
+  it("takes anyone, wherever they live, when it says nowhere", () => {
+    const anywhere = { ...rules, residences: null };
+    for (const state_code of ["NY", "outside_us", null]) {
+      expect(exclusionOf({ ...member, state_code }, anywhere, 2026)).toBeNull();
+    }
+  });
+
+  it("says the whole US as one, and chosen places by name", () => {
+    const us = JSON.stringify(US_RESIDENCES.map(({ value }) => value));
+    expect(rulesShown({ ...rules, residences: us })).toContain("Lives in the US, including its territories");
+    expect(rulesShown(rules)).toContain("Lives in California or Puerto Rico");
+    expect(rulesShown({ ...rules, residences: null }).join()).not.toContain("Lives in");
   });
 
   it("adds percentages without a float's error", () => {

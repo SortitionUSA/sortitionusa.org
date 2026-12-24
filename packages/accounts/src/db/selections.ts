@@ -83,6 +83,7 @@ const DRAFT_COLUMNS = [
   "participation",
   "min_age",
   "min_days_member",
+  "residences",
   "exclude_board",
   "confirmed_email_only",
 ] as const;

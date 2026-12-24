@@ -34,12 +34,32 @@ test("a chapter's selection goes from a draft to its draw, telling members only 
   await expect(cell("woman")).toContainText("Under 5");
   await expect(cell("man")).toContainText("0");
   const eligible = admin.locator("[data-eligible]");
-  const before = Number(await eligible.textContent());
-  expect(before).toBeGreaterThan(1);
+  const before = (await eligible.textContent())!;
+  expect(before).not.toBe("0");
   await admin.fill("#min_days_member", "400");
   await expect(eligible).toHaveText("0");
   await admin.fill("#min_days_member", "");
-  await expect(eligible).toHaveText(String(before));
+  await expect(eligible).toHaveText(before);
+
+  // So does where members live. Nobody here has said, so any place included leaves them all out.
+  const california = admin.getByRole("checkbox", { name: "California" });
+  await expect(california).toBeDisabled();
+  await admin.fill("#description", "Not lost");
+  await chooseInCombobox(admin, "lives_in", "Chosen states");
+  // With none ticked, neither button sends the form, so nothing typed is lost.
+  await admin.getByRole("button", { name: "Save" }).click();
+  await admin.getByRole("button", { name: "Publish" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  await expect(admin.getByRole("dialog")).toHaveCount(0);
+  await expect(admin.getByRole("checkbox", { name: "Alabama" })).toBeFocused();
+  await expect(admin.locator("#description")).toHaveValue("Not lost");
+  await california.check();
+  await expect(eligible).toHaveText("0");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(said(admin)).toHaveText("Saved.");
+  await expect(california).toBeChecked();
+  await chooseInCombobox(admin, "lives_in", "Anywhere");
+  await expect(eligible).toHaveText(before);
 
   // Percentages typed outlast the statistics being read again.
   await chooseInCombobox(admin, "weighting", "Set percentages");

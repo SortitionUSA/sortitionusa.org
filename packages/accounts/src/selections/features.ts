@@ -186,6 +186,11 @@ export const FEWEST_SHOWN = 5;
 /** Whether a cell holds enough people that saying someone is in it doesn't say who. */
 export const isShown = (count: number) => count >= FEWEST_SHOWN;
 
+const FEW = `Under ${FEWEST_SHOWN}`;
+
+/** How many meet a selection's rules, as its admins may see it: a few of them aren't counted exactly. */
+export const shownTotal = (count: number) => (count === 0 || isShown(count) ? String(count) : FEW);
+
 /** A count in words, and whether the group is too small to choose from well. */
 export interface ShownCount {
   text: string;
@@ -224,7 +229,7 @@ export function shownCounts(
     cells.map((cell): [string, ShownCount] => {
       const n = counts.get(cell) ?? 0;
       if (n === 0 && zeros) return [cell, { text: "0", few: true }];
-      if (!isShown(n)) return [cell, { text: `Under ${FEWEST_SHOWN}`, few: true }];
+      if (!isShown(n)) return [cell, { text: FEW, few: true }];
       return [cell, { text: blurred.has(cell) ? `${FEWEST_SHOWN} or more` : String(n), few: false }];
     }),
   );

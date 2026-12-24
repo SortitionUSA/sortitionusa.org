@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readDraft, readShares } from "../../src/lib/selections";
+import { livesInOf, readDraft, readShares } from "../../src/lib/selections";
 
 const form = (fields: Record<string, string | string[]>) => {
   const data = new FormData();
@@ -26,6 +26,7 @@ describe("a draft's form", () => {
       participation: "opt_in",
       min_age: null,
       min_days_member: null,
+      residences: null,
       exclude_board: 1,
       confirmed_email_only: 0,
     });
@@ -39,10 +40,34 @@ describe("a draft's form", () => {
     // A rule typed wrong isn't quietly no rule.
     [{ min_age: "eighteen" }, "age"],
     [{ min_days_member: "0" }, "days"],
+    [{ lives_in: "chosen" }, "state or territory"],
   ])("refuses %o", (change, problem) => {
     const { problems } = readDraft(form({ ...FILLED, ...change }));
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain(problem);
+  });
+
+  it("reads where members live as anywhere, the whole US, or the places ticked", () => {
+    const read = (fields: Record<string, string | string[]>) => {
+      const { residences } = readDraft(form({ ...FILLED, ...fields })).draft;
+      return residences && (JSON.parse(residences) as string[]);
+    };
+    expect(read({ lives_in: "anywhere", residences: ["CA"] })).toBeNull();
+    const us = read({ lives_in: "us" });
+    expect(us).toHaveLength(56);
+    expect(us).not.toContain("outside_us");
+    expect(read({ lives_in: "chosen", residences: ["PR", "CA", "ZZ", "outside_us"] })).toEqual(["CA", "PR"]);
+  });
+
+  it("shows where members live as it was answered", () => {
+    const shown = (fields: Record<string, string | string[]>) =>
+      livesInOf(readDraft(form({ ...FILLED, ...fields })).draft);
+    expect(shown({ lives_in: "anywhere" })).toEqual({ livesIn: "anywhere", ticked: [] });
+    expect(shown({ lives_in: "us" })).toEqual({ livesIn: "us", ticked: [] });
+    expect(shown({ lives_in: "chosen", residences: ["CA", "PR"] })).toEqual({
+      livesIn: "chosen",
+      ticked: ["CA", "PR"],
+    });
   });
 
   it("reads percentages by cell, to two places", () => {

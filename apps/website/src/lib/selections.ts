@@ -1,7 +1,9 @@
+import { US_RESIDENCES } from "@sortitionusa/accounts/accounts/demographics";
 import { can, isGlobalAdmin, chapterIdsOf } from "@sortitionusa/accounts/rbac/authorize";
 import type { Capability } from "@sortitionusa/accounts/rbac/capabilities";
 import type { SelectionRow, UserRoleRow } from "@sortitionusa/accounts/db/types";
 import type { SelectionDraft } from "@sortitionusa/accounts/db/selections";
+import { isWholeUs, residencesOf } from "@sortitionusa/accounts/selections/eligibility";
 import { featuresNamed, isCell } from "@sortitionusa/accounts/selections/features";
 import { formText } from "./form";
 
@@ -86,6 +88,33 @@ export function readShares(form: FormData, features: readonly string[]): string 
   return JSON.stringify(Object.fromEntries(shares));
 }
 
+/** Where members must live, as a draft's form asks it. */
+export const LIVES_IN = { anywhere: "anywhere", us: "us", chosen: "chosen" } as const;
+
+/** The states and territories a form includes, or null for anywhere. */
+function readResidences(form: FormData): string[] | null {
+  const all = US_RESIDENCES.map(({ value }) => value);
+  const livesIn = form.get("lives_in");
+  if (livesIn === LIVES_IN.us) return all;
+  if (livesIn !== LIVES_IN.chosen) return null;
+  const ticked = form.getAll("residences");
+  return all.filter((value) => ticked.includes(value));
+}
+
+/**
+ * The form's answers for what a draft stores. The whole US ticks no places, so that changing it to
+ * chosen ones starts with none, not all to untick.
+ */
+export function livesInOf(selection: Pick<SelectionRow, "residences">): {
+  livesIn: string;
+  ticked: string[];
+} {
+  const residences = residencesOf(selection);
+  if (!residences) return { livesIn: LIVES_IN.anywhere, ticked: [] };
+  if (isWholeUs(residences)) return { livesIn: LIVES_IN.us, ticked: [] };
+  return { livesIn: LIVES_IN.chosen, ticked: residences };
+}
+
 /** A draft's form as typed, so that its statistics can follow it, with what stops it being saved. */
 export function readDraft(form: FormData): { draft: SelectionDraft; problems: string[] } {
   const problems: string[] = [];
@@ -104,6 +133,8 @@ export function readDraft(form: FormData): { draft: SelectionDraft; problems: st
     if (typed && number === null) problems.push(problem);
     return number;
   };
+  const residences = readResidences(form);
+  if (residences?.length === 0) problems.push("Choose at least one state or territory.");
   const features = featuresNamed(form.getAll("features").map(String)).map(({ key }) => key);
   return {
     draft: {
@@ -120,6 +151,7 @@ export function readDraft(form: FormData): { draft: SelectionDraft; problems: st
         36_500,
         "Give the time as a member as a whole number of days.",
       ),
+      residences: residences && JSON.stringify(residences),
       exclude_board: form.has("exclude_board") ? 1 : 0,
       confirmed_email_only: form.has("confirmed_email_only") ? 1 : 0,
     },

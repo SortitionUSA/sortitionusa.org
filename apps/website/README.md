@@ -274,15 +274,15 @@ docs/data-model.md.
    reason; an alternate takes each seat, from the same group if there is one,
    and members see the group and the reason.
 
-A group's size is shown exactly only from five up, to admins too, and a larger
-one is blurred where subtracting the rest from the total would give a small
-one away (`src/selections/features.ts`, `shownCounts`). Admins are told which
-groups are empty and members aren't: "0" beside "Under 5" could say which
-group someone they know is in. An admin could still learn someone's answers, by
-trying rules one after another, or by removing them and reading the group that
-is published. A removed member's groups
-are withheld when fewer than five share them. Someone of several races counts
-as one of them, picked at random but always the same for that selection.
+A group's size, or how many are eligible, is shown exactly only from five up,
+to admins too, and a larger one is blurred where subtracting the rest from the
+total would give a small one away (`src/selections/features.ts`,
+`shownCounts`). Admins are told which groups are empty and members aren't: "0"
+beside "Under 5" could say which group someone they know is in. An admin could
+still learn someone's answers, by trying rules one after another, or by
+removing them and reading the group that is published. A removed member's
+groups are withheld when fewer than five share them. Someone of several races
+counts as one of them, picked at random but always the same for that selection.
 Answers count only once their owner has saved them on a form saying they inform
 selection (`member_surveys.confirmed_at`).
 

@@ -21,6 +21,8 @@ const PAGES = [
   "/privacy-policy",
   "/contact",
   "/invite",
+  "/zines",
+  "/style-guide",
   "/guides/mushroom-forest",
 ];
 

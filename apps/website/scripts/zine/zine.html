@@ -1,0 +1,255 @@
+<!doctype html>
+<!-- The zine's words and layout. build-zine.mjs fills each name in double braces and prints this as one sheet. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Your turn to govern: democracy by lottery</title>
+    <style>
+      {{skin}}
+      {{sheet}}
+    </style>
+    <style>
+      body {
+        display: grid;
+        grid-template: repeat(2, 4.25in) / repeat(4, 2.75in);
+        width: 11in;
+        background: var(--white);
+        color: var(--color-text);
+        font: var(--font-size-base) / var(--line-height-body) var(--font-body);
+        print-color-adjust: exact;
+      }
+
+      /* A quarter inch clear all round is what a printer can't reach, and room for an uneven fold. */
+      .page {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        padding: 0.25in;
+        overflow: hidden;
+      }
+
+      /* The top row is upside down on the sheet, and the right way up once it's folded. */
+      .turned {
+        rotate: 180deg;
+      }
+
+      h2 {
+        padding: var(--space-3);
+        border-radius: var(--radius-lg);
+        background: var(--color-accent);
+        color: var(--color-accent-contrast);
+        font-size: var(--font-size-h2);
+      }
+
+      strong {
+        color: var(--color-accent);
+        font-weight: 700;
+      }
+
+      ul {
+        display: grid;
+        gap: var(--space-2);
+        padding: 0;
+        list-style: none;
+      }
+
+      .bullets li {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+      }
+
+      .bullets li::before {
+        content: "";
+        width: 0.5em;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--color-accent);
+      }
+
+      canvas {
+        width: 100%;
+        margin-block: auto;
+      }
+
+      .closing {
+        padding: var(--space-3);
+        border-radius: var(--radius-lg);
+        background: var(--color-accent-soft);
+        color: var(--color-heading);
+        font-size: var(--font-size-lg);
+        font-weight: 700;
+      }
+
+      .scan {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        padding: var(--space-2);
+        border-radius: var(--radius-lg);
+        background: var(--color-accent-soft);
+        text-align: center;
+        text-wrap: balance;
+      }
+
+      /* White around a code is part of it: a phone finds its edges by it. */
+      .scan svg {
+        width: 1in;
+        padding: 0.05in;
+        border-radius: var(--radius);
+        background: var(--white);
+        fill: var(--ink);
+      }
+
+      .cover-panel {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--space-4) var(--space-3);
+        border-radius: var(--radius-xl);
+        background: var(--color-accent);
+        color: var(--color-accent-contrast);
+        text-align: center;
+      }
+
+      .cover-panel h1 {
+        font-size: calc(var(--font-size-h1) * 1.5);
+        line-height: 1;
+      }
+
+      .tagline {
+        font-size: var(--font-size-h3);
+        font-weight: 700;
+      }
+
+      .mark {
+        width: 1.55in;
+        padding: 0.1in;
+        border-radius: 50%;
+        background: var(--white);
+      }
+
+      .mark svg {
+        display: block;
+      }
+
+      .address {
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="page turned" data-page="1" style="{{accent1}}">
+      <div class="cover-panel">
+        <h1>Your turn to govern</h1>
+        <div>
+          <p class="tagline">Democracy by lottery</p>
+          <p>Fair • Practical • Proven</p>
+        </div>
+        <div class="mark">{{mark}}</div>
+        <p class="address">sortitionusa.org</p>
+      </div>
+    </section>
+
+    <section class="page turned" data-page="8" style="{{accent1}}">
+      <h2>Get involved</h2>
+      <div class="scan">
+        <p>Visit Sortition USA for more info:</p>
+        {{qr-home}}
+      </div>
+      <div class="scan">
+        <p>Download and print more of these zines:</p>
+        {{qr-zines}}
+      </div>
+    </section>
+
+    <section class="page turned" data-page="7" style="{{accent2}}">
+      <h2>It’s already working</h2>
+      <ul>
+        <li>
+          <strong>Oregon:</strong> Citizens’ Initiative Review for ballot measures provides
+          <strong>vital info</strong>
+        </li>
+        <li><strong>Michigan:</strong> Citizens’ Commission draws the <strong>district lines</strong></li>
+        <li>
+          <strong>Ireland:</strong> Citizens’ assemblies wrote ballot measures to
+          <strong>reform constitution</strong>
+        </li>
+        <li>
+          <strong>Paris:</strong> Permanent citizens’ assembly <strong>proposes legislation</strong> to
+          council
+        </li>
+        <li>
+          <strong>NYC:</strong> The People’s Money - participatory <strong>budgeting</strong> funds community
+          services
+        </li>
+      </ul>
+    </section>
+
+    <section class="page turned" data-page="6" style="{{accent3}}">
+      <h2>More than voting</h2>
+      <p>People who serve as delegates feel:</p>
+      <ul class="bullets">
+        <li>Empowered &amp; heard</li>
+        <li>Connected to community</li>
+        <li>Proud of their service</li>
+      </ul>
+      <div class="scan">
+        <p>Learn about the recent civic assembly in Bend, Oregon</p>
+        {{qr-bend}}
+        <p>(YouTube link)</p>
+      </div>
+    </section>
+
+    <section class="page" data-page="2" style="{{accent2}}">
+      <h2>What is sortition?</h2>
+      <p>
+        It’s using a <strong>lottery</strong> to select everyday people for government panels and assemblies
+      </p>
+      <p>
+        These <strong>civic assemblies</strong> come together to <strong>research</strong> and discuss. They
+        hear from experts and share their perspectives, then <strong>deliberate</strong> and issue their
+        decision
+      </p>
+      <canvas data-drawing="{{assembly}}"></canvas>
+    </section>
+
+    <section class="page" data-page="3" style="{{accent4}}">
+      <h2>Why sortition?</h2>
+      <p>
+        Our current system is <strong>broken</strong>. Politicians are insulated from their bad decisions.
+        Back-room deals and <strong>special interests</strong> have more power than voters
+      </p>
+      <p>
+        Regular people have <strong>skin in the game</strong>, unlike politicians. They have to live with
+        whatever decision they make.
+      </p>
+    </section>
+
+    <section class="page" data-page="4" style="{{accent1}}">
+      <h2>Cure for corruption</h2>
+      <p>
+        Random selection makes it <strong>much harder</strong> to be corrupt. You can’t bribe or lobby a
+        lottery. It forces people to <strong>cooperate honestly</strong> instead of plotting for power.
+      </p>
+      <canvas data-drawing="{{scissors}}"></canvas>
+    </section>
+
+    <section class="page" data-page="5" style="{{accent5}}">
+      <h2>Government that gets it</h2>
+      <p>Imagine lawmakers who:</p>
+      <ul class="bullets">
+        <li>Know what groceries cost</li>
+        <li>Use public schools</li>
+        <li>Wait at the DMV</li>
+        <li>Pay for healthcare</li>
+      </ul>
+      <p class="closing">They live your life because they ARE you</p>
+    </section>
+  </body>
+</html>

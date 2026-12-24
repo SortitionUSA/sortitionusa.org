@@ -3,9 +3,16 @@
     "title": "Outreach",
     "resources": [
       {
-        "title": "Sortition USA zine (PDF)",
-        "href": "/downloads/SortitionUSA%20Zine%20-%20general%20use.pdf",
-        "dot": "newspaper"
+        "title": "Style guide",
+        "href": "/style-guide",
+        "dot": "selfie",
+        "text": "logos, colors, fonts..."
+      },
+      {
+        "title": "Zine",
+        "href": "/zines",
+        "dot": "newspaper",
+        "text": "Print and fold. Voila!"
       },
       {
         "title": "Talking points and guides",
@@ -21,11 +28,6 @@
         "title": "Presentations",
         "href": "https://drive.google.com/drive/folders/1arqtbWmpkLMcqvkPlkdDCSHGiAs6_Ig4",
         "dot": "deliberating"
-      },
-      {
-        "title": "Logos and branding",
-        "href": "https://drive.google.com/drive/folders/1Kv6CdpcHDuW1MRoEwijID5DtSXEVdyxK",
-        "dot": "selfie"
       }
     ]
   },
@@ -36,11 +38,6 @@
         "title": "Chapter start guide",
         "href": "/members/chapter-guide",
         "dot": "flag"
-      },
-      {
-        "title": "How to start a chapter (document)",
-        "href": "https://docs.google.com/document/d/1w-bS7ntuQZw7kjF0Dh5By70570YMMeZiY5Dq5tp7eew/edit",
-        "dot": "signup"
       },
       {
         "title": "Student lottery materials",

@@ -4,7 +4,7 @@ import { websiteCors } from "../../../lib/auth/websiteCors";
 
 /**
  * Local development only: every account in the local database, with its roles,
- * for the main website's testing banner to offer one-click logins as (login.ts).
+ * for the main website's sandbox bar to offer one-click logins as (login.ts).
  * Not found on any deployment but `local`, which is never deployed, and only on
  * the accounts host.
  */

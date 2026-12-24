@@ -30,6 +30,8 @@ export type Capability =
   | "global.chapters.create"
   | "global.chapters.remove"
   | "global.chapters.reactivate"
+  // Making a new chapter's site public, once its chair has filled it in.
+  | "global.chapters.publish"
   // Filling the registry from a spreadsheet. The import is its own name, and
   // what it writes asks for the capabilities of each part as well: opening
   // chapters, their level, place and links, and making their chairs.
@@ -302,11 +304,12 @@ const CHAPTER_ROLES = {
 
 export const CHAPTER_ROLE_CAPABILITIES: Record<Role, readonly Capability[]> = CHAPTER_ROLES;
 
-/** The chapter list itself: opening a chapter, closing it, reopening it. */
+/** The chapter list itself: opening a chapter, publishing its site, closing it, reopening it. */
 const CHAPTER_REGISTRY = [
   "global.chapters.create",
   "global.chapters.remove",
   "global.chapters.reactivate",
+  "global.chapters.publish",
   "global.chapters.import",
 ] as const satisfies readonly Capability[];
 

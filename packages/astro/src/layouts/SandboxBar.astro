@@ -1,0 +1,45 @@
+---
+/**
+ * The bar atop every page saying this isn't the real site yet, and where that is. The slot is for
+ * local development's own tools, beside it.
+ *
+ * TEMPORARY: every environment shows it while production lives at sortition.us. Once production
+ * moves to sortitionusa.org, production stops showing it; the others keep it.
+ */
+import Link from "../components/Link.astro";
+---
+
+<div class="sandbox-bar">
+  <p>
+    This is a sandbox. Go to the real Sortition USA site at <Link href="https://sortitionusa.org"
+      >sortitionusa.org</Link
+    >.
+  </p>
+  <slot />
+</div>
+
+<style>
+  /* Literal values, not tokens: it looks the same under every skin. */
+  .sandbox-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid #000;
+    background: #ffef5c;
+    color: #000;
+    font:
+      14px/1.4 system-ui,
+      sans-serif;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  /* Link's <a> is its own component's, so out of reach of this one's scoped styles. */
+  .sandbox-bar :global(a) {
+    color: #000;
+  }
+</style>

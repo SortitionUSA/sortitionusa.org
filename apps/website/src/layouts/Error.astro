@@ -22,7 +22,7 @@ interface Props {
 const { status, error, login } = Astro.props;
 ---
 
-<Page title={`${ERROR_TITLES[status]} · Sortition USA`} skin={defaultSkin} skinGallery="/skins">
+<Page title={`${ERROR_TITLES[status]} · Sortition USA`} skin={defaultSkin}>
   <Header slot="header" skin={defaultSkin} />
   <ErrorMessage status={status} error={error} login={login} />
   <Footer slot="footer" />

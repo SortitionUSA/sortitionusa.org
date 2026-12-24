@@ -3,6 +3,8 @@ import { z } from "astro:schema";
 import { db, defineMemberAction, noticeScope } from "./_shared";
 import { tellOfTeamOfferLater } from "@sortitionusa/accounts/accounts/teamNotice";
 import { offerTeamRole, removeTeamRoleHolding, setVolunteering } from "@sortitionusa/accounts/db/teams";
+import { setItemChecked } from "@sortitionusa/accounts/db/memberProgress";
+import { CHECKLIST_LABELS } from "../lib/memberChecklist";
 
 /**
  * A member's own teams, from /members/volunteer's checkboxes: volunteering for a team, which anyone
@@ -36,6 +38,22 @@ export const offerRole = defineMemberAction({
         { userId: user.id, roleId: input.roleId },
       );
     }
+    return { success: true as const };
+  },
+});
+
+/**
+ * Ticks off one of a member's first steps or chapter guide steps, or unticks it, from the members'
+ * home and the chapter start guide (src/lib/memberChecklist.ts lists them). An id the site doesn't
+ * list is refused, so nothing but those lists is stored.
+ */
+export const checkItem = defineMemberAction({
+  input: z.object({ item: z.string(), checked: z.coerce.boolean().optional().default(false) }),
+  handler: async (input, context, user) => {
+    if (!CHECKLIST_LABELS.has(input.item)) {
+      throw new ActionError({ code: "BAD_REQUEST", message: "That isn't on the checklist." });
+    }
+    await setItemChecked(db(context), user.id, input.item, input.checked);
     return { success: true as const };
   },
 });

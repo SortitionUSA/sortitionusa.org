@@ -1,7 +1,7 @@
 ---
 // A skin's style guide, drawn from its skin.json in its own stylesheet, so it can't drift from
-// what the site shows. Its frame is the site's, in this skin only: no testing banner, and no
-// picking another skin, which would restyle the guide as that one.
+// what the site shows. Its frame is the site's, in this skin only: no sandbox bar, and not
+// the skin its reader chose, which would restyle the guide as that one.
 import type { GetStaticPaths } from "astro";
 import "../../styles/site.css";
 import Page from "@sortitionusa/astro/layouts/website/Page.astro";
@@ -64,12 +64,11 @@ const headingSizes = ([1, 2, 3] as const).map((size) => {
 });
 
 const menu = [
-  { label: "All skins", href: "/skins" },
   {
     label: "Guides",
     items: skins.map((other) => ({ label: other.skin.name, href: `/guides/${other.slug}` })),
   },
-  { label: "View the site", href: `/?skin=${slug}` },
+  { label: "View the site", href: "/" },
 ];
 
 const logoLabels: Record<LogoFile, string> = {
@@ -101,7 +100,7 @@ const sizes = [
 ];
 ---
 
-<Page title={`Style guide ${title} | Sortition USA`} skin={slug} skinTester={false} skinPicker={false}>
+<Page title={`Style guide ${title} | Sortition USA`} skin={slug} sandboxBar={false} skinPicker={false}>
   <SiteHeader slot="header" skin={slug} title="Style guide" titleHref={`/guides/${slug}`}>
     <NavMenu label="Style guides" items={menu} direction="row" />
   </SiteHeader>

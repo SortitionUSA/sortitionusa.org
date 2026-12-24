@@ -2,7 +2,7 @@
 import { nationalLogoutUrl } from "../lib/chapters";
 
 /**
- * Local development's one-click login and logout, in the testing banner: a button per account
+ * Local development's one-click login and logout, in the sandbox bar: a button per account
  * in the local database, which the accounts host's local-only /api/dev/users lists and
  * /api/dev/login signs in as, and Log out, as the account menu's. Only `astro dev` renders it,
  * and the accounts host answers neither endpoint on any deployment but `local`.
@@ -15,7 +15,7 @@ const dev = import.meta.env.DEV;
     <div class="dev-login" data-accounts={new URL(nationalLogoutUrl()).origin}>
       LOCAL: log in as <span class="dev-login-users" />
       <form method="post" action="/api/auth/logout" data-logout-first={nationalLogoutUrl()}>
-        {/* eslint-disable-next-line no-restricted-syntax -- the banner's own plain control, unskinned like its others */}
+        {/* eslint-disable-next-line no-restricted-syntax -- the bar's own plain control, unskinned like its others */}
         <button type="submit">Log out</button>
       </form>
     </div>
@@ -47,7 +47,7 @@ const dev = import.meta.env.DEV;
 </script>
 
 <style>
-  /* Literal, like the banner it sits in, which looks the same under every skin. */
+  /* Literal, like the bar it sits in, which looks the same under every skin. */
   .dev-login,
   .dev-login-users,
   .dev-login form {

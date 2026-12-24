@@ -91,7 +91,8 @@ sets `target` itself.
 A link that opens in a new tab carries an arrow after its text, drawn from the
 `link` tokens, so the reader knows before they click. Buttons go without, and
 so does a link with the `no-external-mark` class: give it to any link without
-words, such as an icon.
+words, such as an icon. A link holding more than its words, such as a tile,
+takes that class too, and its words `external-mark`, so the arrow follows them.
 
 An element that needs words on hover — an icon link, a portrait, a count — takes
 them in `data-tooltip`, never `title`: ESLint refuses `title` on any element

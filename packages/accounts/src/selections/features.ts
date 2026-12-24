@@ -1,11 +1,13 @@
 import {
   GENDERS,
+  OUTSIDE_US,
   POLITICAL_ORIENTATIONS,
   PREFER_NOT,
   RACES,
   racesOf,
   type Option,
 } from "../accounts/demographics";
+import { US_TERRITORIES } from "../chapters/states";
 
 /**
  * What a selection can group its members by, and the groups. A cell is one combination of the
@@ -33,12 +35,14 @@ const AGE_GROUPS = [
   { value: "60_up", label: "60 and over", from: 60 },
 ] as const;
 
-/** The US Census Bureau's four regions. */
+/** The US Census Bureau's four regions, and where someone may live that is in none of them. */
 const REGIONS = [
   { value: "northeast", label: "Northeast", states: "CT ME MA NH RI VT NJ NY PA" },
   { value: "midwest", label: "Midwest", states: "IL IN MI OH WI IA KS MN MO NE ND SD" },
   { value: "south", label: "South", states: "DE DC FL GA MD NC SC VA WV AL KY MS TN AR LA OK TX" },
   { value: "west", label: "West", states: "AZ CO ID MT NV NM UT WY AK CA HI OR WA" },
+  { value: "territories", label: "US territories", states: US_TERRITORIES.map(({ code }) => code).join(" ") },
+  { value: OUTSIDE_US, label: "Outside the US", states: OUTSIDE_US },
 ] as const;
 
 interface Feature {

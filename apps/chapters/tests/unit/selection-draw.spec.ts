@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { US_STATES } from "@sortitionusa/accounts/chapters/states";
+import { RESIDENCES } from "@sortitionusa/accounts/accounts/demographics";
 import { allocate, draw, secureRandom, type Random } from "@sortitionusa/accounts/selections/draw";
 import { exclusionOf, sharesProblem, sharesTotal } from "@sortitionusa/accounts/selections/eligibility";
 import {
@@ -159,10 +159,10 @@ describe("cells", () => {
     );
   });
 
-  it("put every state in a region", () => {
+  it("put everywhere someone may live in a region", () => {
     const region = featuresNamed(["region"]);
-    const without = US_STATES.filter(
-      ({ code }) => cellOf(region, { ...nobody, state_code: code }, "seed", 2026) === "",
+    const without = RESIDENCES.filter(
+      ({ value }) => cellOf(region, { ...nobody, state_code: value }, "seed", 2026) === "",
     );
     expect(without).toEqual([]);
   });

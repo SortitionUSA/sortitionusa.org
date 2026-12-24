@@ -436,6 +436,14 @@ type GrantedCapability =
 type AssertNever<T extends never> = T;
 export type NoUngrantedCapability = AssertNever<Exclude<Capability, GrantedCapability>>;
 
+/** What opens some of the website's admin: any one of these (apps/website's lib/adminSections.ts). */
+export const GLOBAL_ADMIN_CAPABILITIES = [
+  "global.members.view",
+  "global.teams.edit",
+  "global.teams.roles.assign",
+  "global.library.review",
+] as const satisfies readonly Capability[];
+
 /**
  * What opens a chapter's admin page: any one of these.
  */

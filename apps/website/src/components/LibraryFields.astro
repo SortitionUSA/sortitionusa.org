@@ -1,4 +1,5 @@
 ---
+import { env } from "cloudflare:workers";
 import { ALLOWED_IMAGE_TYPES } from "@sortitionusa/accounts/accounts/imageType";
 import { MAX_LINK_URL_LENGTH } from "@sortitionusa/accounts/chapters/links";
 import Combobox from "@sortitionusa/astro/components/Combobox.astro";
@@ -36,6 +37,10 @@ interface Props {
 }
 
 const { kind, item } = Astro.props;
+
+// The services that give a video's length: YouTube only with a key to its API. Both give its image.
+const timedBy = env.YOUTUBE_API_KEY ? "youtube vimeo" : "vimeo";
+const timedByNames = env.YOUTUBE_API_KEY ? "YouTube or Vimeo" : "Vimeo";
 ---
 
 <Field label="What is it?" for="kind">
@@ -73,10 +78,11 @@ const { kind, item } = Astro.props;
       placeholder="27:54"
       pattern={DURATION_PATTERN.source.slice(1, -1)}
       title="Minutes and seconds, like 27:54, or with hours, like 1:04:35"
-      data-library-length
+      data-looks-up={timedBy}
     />
     <Fragment slot="hint">
-      How long the video or podcast runs, in minutes and seconds, or with hours: 1:04:35.
+      How long the video or podcast runs, in minutes and seconds, or with hours: 1:04:35. Leave it blank for a
+      video on {timedByNames}, and we'll get it from there.
     </Fragment>
   </Field>
 </Reveal>
@@ -104,10 +110,13 @@ const { kind, item } = Astro.props;
       data-photo-edge={LIBRARY_IMAGE_EDGE}
       data-max-bytes={MAX_LIBRARY_IMAGE_BYTES}
       data-library-image={item?.image ? "held" : ""}
+      data-looks-up="youtube vimeo"
     />
     <Fragment slot="hint">
       A thumbnail, cover or episode art: PNG, JPEG, WebP, or GIF.{
-        item?.image && " Choose one to replace the image above."
+        item?.image
+          ? " Choose one to replace the image above."
+          : " Choose none for a video on YouTube or Vimeo, and we'll use its thumbnail."
       }
     </Fragment>
   </Field>

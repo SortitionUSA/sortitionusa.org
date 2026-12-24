@@ -2,12 +2,8 @@
 // src/pages/people/[photo].ts answers every /people/ request with, and
 // src/pages/photos/users/[photo].ts every uploaded account photo's.
 
-import { isAllowedImageType } from "@sortitionusa/accounts/accounts/imageType";
 import { personOf as accountPersonOf } from "@sortitionusa/accounts/accounts/photos";
-
-export interface Env {
-  PEOPLE_MEDIA: R2Bucket;
-}
+import { serveMedia, type Env } from "./media";
 
 // The shape the people table's CHECK admits for `photo`, so a path that names
 // no row's photo is refused before it costs a bucket read.
@@ -42,43 +38,6 @@ export function personOf(user: Parameters<typeof accountPersonOf>[0]) {
   return { ...accountPersonOf(user), photo: accountPhotoUrl(user.photo_key) };
 }
 
-const notFound = () => new Response("Not found", { status: 404 });
-
 export async function servePhoto(request: Request, env: Env): Promise<Response> {
-  const key = keyFor(new URL(request.url).pathname);
-  if (!key) return notFound();
-  return serveMedia(request, env, key);
-}
-
-/**
- * The bucket's object at `key`, served as an image only if it is stored as a type an upload
- * may have. The caller has decided the request may have it; servePhoto, from the path alone.
- * One only some may see is `private`, so no shared cache keeps it for anyone else.
- */
-export async function serveMedia(
-  request: Request,
-  env: Env,
-  key: string,
-  cache: "public" | "private" = "public",
-): Promise<Response> {
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
-  }
-  const object = await env.PEOPLE_MEDIA.get(key);
-  if (!object) return notFound();
-
-  const storedType = object.httpMetadata?.contentType ?? "";
-  // Only the types an upload may store. Anything else in the bucket is downloaded, never
-  // rendered from this origin.
-  const isInline = isAllowedImageType(storedType);
-  return new Response(request.method === "HEAD" ? null : object.body, {
-    headers: {
-      "Content-Type": isInline ? storedType : "application/octet-stream",
-      // Stops a browser re-sniffing the body into something executable.
-      "X-Content-Type-Options": "nosniff",
-      "Content-Disposition": isInline ? "inline" : "attachment",
-      "Cache-Control": cache === "public" ? "public, max-age=3600" : "private, no-store",
-      ETag: object.httpEtag,
-    },
-  });
+  return serveMedia(request, env, keyFor(new URL(request.url).pathname));
 }

@@ -131,12 +131,7 @@ export type Embed = { src: string; title: string } & (
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
-/**
- * The player a link can be played in, from the few services that offer one, or null. The
- * player's address is built from the pieces read out of the link, never from the link itself,
- * so nothing a member typed reaches an iframe's src but an id of the shape each service uses.
- */
-export function embedFor(link: string): Embed | null {
+function parseLink(link: string): { url: URL; host: string; path: string[] } | null {
   let url: URL;
   try {
     url = new URL(link);
@@ -144,9 +139,18 @@ export function embedFor(link: string): Embed | null {
     return null;
   }
   if (url.protocol !== "https:") return null;
-  const host = url.hostname.replace(/^(www|m)\./, "");
-  const path = url.pathname.split("/").filter(Boolean);
+  return {
+    url,
+    host: url.hostname.replace(/^(www|m)\./, ""),
+    path: url.pathname.split("/").filter(Boolean),
+  };
+}
 
+/** The YouTube or Vimeo video a link goes to, its id in the shape its service uses, or null. */
+export function videoOf(link: string): { service: "youtube" | "vimeo"; id: string } | null {
+  const parsed = parseLink(link);
+  if (!parsed) return null;
+  const { url, host, path } = parsed;
   if (host === "youtube.com" || host === "youtu.be") {
     const id =
       host === "youtu.be"
@@ -156,18 +160,35 @@ export function embedFor(link: string): Embed | null {
           : ["embed", "shorts", "live"].includes(path[0] ?? "")
             ? path[1]
             : null;
-    if (id && YOUTUBE_ID.test(id)) {
-      return {
-        shape: "video",
-        src: `https://www.youtube-nocookie.com/embed/${id}`,
-        title: "YouTube video player",
-      };
-    }
+    return id && YOUTUBE_ID.test(id) ? { service: "youtube", id } : null;
+  }
+  if (host === "vimeo.com" && path.length === 1 && /^\d+$/.test(path[0]!)) {
+    return { service: "vimeo", id: path[0]! };
+  }
+  return null;
+}
+
+/**
+ * The player a link can be played in, from the few services that offer one, or null. The
+ * player's address is built from the pieces read out of the link, never from the link itself,
+ * so nothing a member typed reaches an iframe's src but an id of the shape each service uses.
+ */
+export function embedFor(link: string): Embed | null {
+  const video = videoOf(link);
+  if (video?.service === "youtube") {
+    return {
+      shape: "video",
+      src: `https://www.youtube-nocookie.com/embed/${video.id}`,
+      title: "YouTube video player",
+    };
+  }
+  if (video) {
+    return { shape: "video", src: `https://player.vimeo.com/video/${video.id}`, title: "Vimeo video player" };
   }
 
-  if (host === "vimeo.com" && path.length === 1 && /^\d+$/.test(path[0]!)) {
-    return { shape: "video", src: `https://player.vimeo.com/video/${path[0]}`, title: "Vimeo video player" };
-  }
+  const parsed = parseLink(link);
+  if (!parsed) return null;
+  const { url, host, path } = parsed;
 
   // An episode: /<country>/podcast/<name>/id<show>?i=<episode>. The show alone has no player worth
   // showing, since it plays whatever is newest.

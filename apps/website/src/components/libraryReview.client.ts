@@ -1,6 +1,7 @@
 import { unmountComboboxes } from "@sortitionusa/astro/components/combobox.client";
 import { mountDialogs } from "@sortitionusa/astro/components/dialog.client";
 import { mountLibraryFields } from "./libraryFields.client";
+import { fetchPage, sendLibraryForm } from "./libraryForm.client";
 
 /**
  * Edits the library's items on /admin/library without leaving it. Everything it shows is the
@@ -11,14 +12,6 @@ import { mountLibraryFields } from "./libraryFields.client";
 
 const LISTS = "[data-library-lists]";
 const EDITING = "[data-library-editing]";
-
-async function reviewPage(url: string, init?: RequestInit): Promise<Document> {
-  const response = await fetch(url, init);
-  const page = new DOMParser().parseFromString(await response.text(), "text/html");
-  // Somewhere else's page: logged out, say, or no longer a librarian.
-  if (!page.querySelector(LISTS)) throw new Error(`No library review at ${response.url}`);
-  return page;
-}
 
 /** Puts part of a fetched page in the place of the same part of this one. */
 function take(part: string, page: Document): void {
@@ -40,7 +33,7 @@ async function open(link: HTMLAnchorElement): Promise<void> {
   if (opening) return;
   opening = true;
   try {
-    const page = await reviewPage(link.href);
+    const { page } = await fetchPage(LISTS, link.href);
     take(EDITING, page);
     const dialog = document.querySelector<HTMLDialogElement>(`${EDITING} dialog`);
     if (!dialog) {
@@ -60,32 +53,13 @@ async function open(link: HTMLAnchorElement): Promise<void> {
 }
 
 async function save(form: HTMLFormElement, id: string): Promise<void> {
-  const problem = form.querySelector<HTMLElement>("[data-library-problem]");
-  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-  const refuse = (...reason: Node[]) => {
-    problem?.replaceChildren(...reason);
-    problem?.scrollIntoView({ block: "center" });
-    if (button) button.disabled = false;
-  };
-
-  const body = new FormData(form);
-  // Disabled, it keeps Enter in a field from sending the form again too.
-  if (button) button.disabled = true;
   say("");
-  try {
-    const page = await reviewPage(form.action, { method: "POST", body });
-    // What was typed stays in this form; only the reason comes from the page: from the item's
-    // form there, or from the page itself if the item has gone.
-    const reason = page.querySelector("[data-library-problem]")?.children;
-    if (reason?.length) return refuse(...reason);
-    form.closest("dialog")?.close();
-    take(LISTS, page);
-    say("Saved.");
-    document.querySelector<HTMLElement>(`[data-library-open="${CSS.escape(id)}"]`)?.focus();
-  } catch {
-    const failed = document.querySelector<HTMLTemplateElement>("[data-library-failed]");
-    refuse(...(failed ? [failed.content.cloneNode(true)] : []));
-  }
+  const saved = await sendLibraryForm(form, LISTS);
+  if (!saved) return;
+  form.closest("dialog")?.close();
+  take(LISTS, saved.page);
+  say("Saved.");
+  document.querySelector<HTMLElement>(`[data-library-open="${CSS.escape(id)}"]`)?.focus();
 }
 
 export function mountLibraryReview(): void {

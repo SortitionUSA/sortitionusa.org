@@ -579,6 +579,12 @@ test("a member's library suggestion waits for a librarian, who lists it or takes
       "base64",
     ),
   });
+  // A refused suggestion says why and keeps what was filled in, the image included.
+  await member.page.getByLabel("Link").fill("http://example.org/library-check");
+  await member.page.getByRole("button", { name: "Suggest it" }).click();
+  await expect(member.page.getByRole("alert")).toContainText("starting https://");
+  await expect(member.page.getByLabel("Description")).toHaveValue("Why it matters.");
+  await member.page.getByLabel("Link").fill("https://example.org/library-check");
   await member.page.getByRole("button", { name: "Suggest it" }).click();
   await expect(member.page.getByRole("status")).toContainText("A librarian will look at your suggestion");
   await member.page.goto(`${WEBSITE_ORIGIN}/library`);
@@ -590,6 +596,9 @@ test("a member's library suggestion waits for a librarian, who lists it or takes
   await page.goto(`${WEBSITE_ORIGIN}/admin`);
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/library`);
   await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText(["Library"]);
+  await expect(page.locator(".account-admin")).not.toHaveAttribute("hidden");
+  await admin.page.goto(`${WEBSITE_ORIGIN}/admin/people?role=librarian`);
+  await expect(admin.page.locator("tr").filter({ hasText: "editor@example.com" })).toContainText("librarian");
   const suggestion = page.locator(".library-suggestion", { hasText: title });
 
   // Editing opens the item's form in a dialog and saves it without leaving the page. A refused
@@ -625,8 +634,17 @@ test("a member's library suggestion waits for a librarian, who lists it or takes
   await expect(form.getByLabel("Description")).toHaveValue("Why it matters, edited twice.");
   await form.getByRole("button", { name: "Cancel" }).click();
 
+  // Declining from a page opened before someone else approved it leaves it listed.
+  const stale = await librarian.context.newPage();
+  await stale.goto(`${WEBSITE_ORIGIN}/admin/library`);
   await suggestion.getByRole("button", { name: "Approve" }).click();
   await expect(suggestion).toHaveCount(0);
+  await stale
+    .locator(".library-suggestion", { hasText: title })
+    .getByRole("button", { name: "Decline" })
+    .click();
+  await expect(stale.getByRole("alert")).toContainText("already reviewed");
+  await stale.close();
   await page.goto(`${WEBSITE_ORIGIN}/library`);
   await expect(tile(page)).toHaveCount(1);
 

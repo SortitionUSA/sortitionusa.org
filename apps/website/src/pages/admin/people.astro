@@ -86,6 +86,7 @@ const narrowing = Boolean(search || role || chapterId || teamId);
 
 const ROLE_LABELS: Record<MemberRoleFilter, string> = {
   "global-admin": "Global admin",
+  librarian: "Librarian",
   chair: "Chapter chair",
   admin: "Chapter admin",
   editor: "Chapter editor",
@@ -215,6 +216,7 @@ function tagsOf(userId: string): Record<Area, Tag[]> {
     ],
     roles: [
       ...(held.globalAdmins.has(userId) ? [{ text: "admin" }] : []),
+      ...(held.librarians.has(userId) ? [{ text: "librarian" }] : []),
       ...heldTitles.filter((title) => title.user_id === userId).map((title) => ({ text: title.name })),
     ],
   };

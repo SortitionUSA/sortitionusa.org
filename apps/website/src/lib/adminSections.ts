@@ -5,8 +5,9 @@ type Roles = UserRoleRow[];
 
 /**
  * The admin's pages, in the sidebar's order, each with who may open it: the one statement of it,
- * which each page's guard reads (`opensAdmin`), the sidebar lists by and /admin opens one of. So the sidebar can't offer a page that answers 403, or hide one someone may open — a
- * librarian, say, who may open only the library's review.
+ * which each page's guard reads (`opensAdmin`), the sidebar lists by and /admin opens one of. So
+ * the sidebar can't offer a page that answers 403, or hide one someone may open — a librarian,
+ * say, who may open only the library's review.
  */
 export const ADMIN_SECTIONS = [
   { href: "/admin/metrics", label: "Metrics", opens: isGlobalAdmin },

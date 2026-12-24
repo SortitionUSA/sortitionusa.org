@@ -5,8 +5,8 @@ export interface SignedInAccount {
   email: string;
   name: string | null;
   photo: string | null;
-  /** Whether they are a global admin, which shows the menu's link to the admin area. */
-  globalAdmin?: boolean;
+  /** Whether they may open any of the admin area, which shows the menu's link to it. */
+  opensAdmin?: boolean;
 }
 
 /**
@@ -50,7 +50,7 @@ export function fillAccountMenu(menu: HTMLElement, account: SignedInAccount): vo
   }
 
   const admin = menu.querySelector<HTMLElement>(".account-admin");
-  if (admin) admin.hidden = account.globalAdmin !== true;
+  if (admin) admin.hidden = account.opensAdmin !== true;
 
   menu.hidden = false;
   delete menu.dataset.pending;

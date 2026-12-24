@@ -45,8 +45,6 @@ const [done, invited] = await Promise.all([
 const invitedEnough = invited >= INVITE_GOAL;
 if (invitedEnough) done.add(INVITE_STEP);
 
-// A librarian has no link to the library's review in the account menu, which shows a global
-// admin's: it is here instead, with how much is waiting.
 let waitingForReview: number | null = null;
 if (can(Astro.locals.roles, "global.library.review")) {
   const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM library_items WHERE status = 'pending'").first<{

@@ -41,7 +41,8 @@ Most of it is built ahead. These routes are rendered on request
   suggest items on `/members/library/suggest`, and librarians, a global role,
   approve them on `/admin/library`, where any item can be edited in a dialog
   (`src/components/libraryReview.client.ts`). An article has no image; any
-  other item's is in the people-media bucket at `library/<name>`, served at
+  other item's, which YouTube or Vimeo gives for a video if whoever suggests
+  it doesn't (`src/lib/videoDetails.ts`), is in the people-media bucket at `library/<name>`, served at
   `/library/images/<name>` only once the item is approved, and before that
   only to reviewers, at `/admin/library/images/`.
 - **The store's old addresses** (`/shop`, `/store/…`), which redirect to the store

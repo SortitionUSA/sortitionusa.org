@@ -10,6 +10,7 @@ import {
   newLibraryImageKey,
   isLibraryImageKey,
   parseDuration,
+  videoOf,
 } from "../../src/lib/library";
 
 describe("a library item's player", () => {
@@ -56,6 +57,16 @@ describe("a library item's player", () => {
     expect(embedFor("https://evil.example/youtube.com/watch?v=LzbJacGGt1o")).toBeNull();
     expect(embedFor("https://youtube.com.evil.example/watch?v=LzbJacGGt1o")).toBeNull();
     expect(embedFor("not a link")).toBeNull();
+  });
+});
+
+describe("the video a link goes to", () => {
+  it("is named by its service and id, and is null for any other link", () => {
+    expect(videoOf("https://youtu.be/LzbJacGGt1o")).toEqual({ service: "youtube", id: "LzbJacGGt1o" });
+    expect(videoOf("https://vimeo.com/123456")).toEqual({ service: "vimeo", id: "123456" });
+    for (const link of ["https://youtu.be/short", "https://vimeo.com/about", "https://example.org", "x"]) {
+      expect(videoOf(link)).toBeNull();
+    }
   });
 });
 

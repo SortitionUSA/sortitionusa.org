@@ -36,6 +36,7 @@ if (refused) return refused;
 
 const results = [
   Astro.getActionResult(actions.library.approve),
+  Astro.getActionResult(actions.library.decline),
   Astro.getActionResult(actions.library.remove),
 ];
 if (results.some((result) => result && !result.error)) return Astro.redirect("/admin/library", 303);
@@ -88,11 +89,6 @@ const editLink = (item: (typeof items)[number]) => ({
     )
   }
   <p class="visually-hidden" role="status" data-library-status></p>
-  <template data-library-failed>
-    <FormError
-      >That didn't save. Check your connection, and that you're still logged in, then try again.</FormError
-    >
-  </template>
 
   <div data-library-lists>
     <section>
@@ -122,7 +118,7 @@ const editLink = (item: (typeof items)[number]) => ({
                       <input type="hidden" name="id" value={item.id} />
                       <Button type="submit">Approve</Button>
                     </form>
-                    <form method="POST" action={actions.library.remove}>
+                    <form method="POST" action={actions.library.decline}>
                       <input type="hidden" name="id" value={item.id} />
                       <Button type="submit" variant="secondary">
                         Decline

@@ -13,7 +13,7 @@ function statusRequest(origin?: string): Request {
 
 interface Answer {
   signedIn: boolean;
-  account?: { email: string; name: string | null; photo: string | null; globalAdmin: boolean };
+  account?: { email: string; name: string | null; photo: string | null; opensAdmin: boolean };
   chapters?: string[];
 }
 
@@ -40,7 +40,7 @@ describe("the accounts host tells the website whether a browser is signed in", (
 
     expect(await answer(res)).toEqual({
       signedIn: true,
-      account: { email: "status-member@example.com", name: null, photo: null, globalAdmin: false },
+      account: { email: "status-member@example.com", name: null, photo: null, opensAdmin: false },
       chapters: [],
     });
   });
@@ -63,9 +63,9 @@ describe("the accounts host tells the website whether a browser is signed in", (
     expect((await answer(res)).chapters).toEqual([chapter.id]);
   });
 
-  it("says whether they are a global admin, for the menu's link to the admin area", async () => {
-    const user = await seedUser(env.DB, "status-global@example.com");
-    await seedRole(env.DB, user.id, null, "admin");
+  it.each(["admin", "librarian"] as const)("says a global %s may open the admin area", async (role) => {
+    const user = await seedUser(env.DB, `status-global-${role}@example.com`);
+    await seedRole(env.DB, user.id, null, role);
 
     const res = await statusRoute(
       fakeContext({
@@ -76,7 +76,7 @@ describe("the accounts host tells the website whether a browser is signed in", (
       }) as never,
     );
 
-    expect((await answer(res)).account?.globalAdmin).toBe(true);
+    expect((await answer(res)).account?.opensAdmin).toBe(true);
   });
 
   it("names a photo where the website serves it", async () => {

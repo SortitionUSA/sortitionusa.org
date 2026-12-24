@@ -3,10 +3,10 @@ import { actions } from "astro:actions";
 import Base from "../../../layouts/Base.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
-import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import LibraryFields from "../../../components/LibraryFields.astro";
+import LibraryProblem from "../../../components/LibraryProblem.astro";
 import ReadingDot from "../../../assets/dots/reading.svg";
 import { sendToJoinUnlessMember } from "../../../lib/signedIn";
 import { isLibraryKind } from "../../../lib/library";
@@ -55,8 +55,8 @@ const action = `${actions.library.suggest}&kind=${kind}`;
   </Band>
 
   <Band hidden={sent}>
-    {problem && <FormError>{problem}</FormError>}
-    <form method="POST" action={action} enctype="multipart/form-data" class="site-form">
+    <form method="POST" action={action} enctype="multipart/form-data" class="site-form" data-library-suggest>
+      <LibraryProblem problem={problem} />
       <LibraryFields kind={kind} />
       <div class="actions">
         <Button type="submit">Suggest it</Button>
@@ -64,3 +64,15 @@ const action = `${actions.library.suggest}&kind=${kind}`;
     </form>
   </Band>
 </Base>
+
+<script>
+  import { sendLibraryForm } from "../../../components/libraryForm.client";
+
+  const form = document.querySelector<HTMLFormElement>("[data-library-suggest]");
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const sent = await sendLibraryForm(form, "[data-library-suggest]");
+    // Replaced, so Back doesn't return to a form already sent.
+    if (sent) location.replace(sent.url);
+  });
+</script>

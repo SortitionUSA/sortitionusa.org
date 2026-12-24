@@ -2,9 +2,9 @@
 import { actions } from "astro:actions";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Dialog from "@sortitionusa/astro/components/Dialog.astro";
-import FormError from "@sortitionusa/astro/components/FormError.astro";
 import type { LibraryItem } from "../lib/library";
 import LibraryFields from "./LibraryFields.astro";
+import LibraryProblem from "./LibraryProblem.astro";
 
 /**
  * An item's edit form on /admin/library, in a dialog, and the step that takes a listed one down.
@@ -28,7 +28,7 @@ const { item, problem } = Astro.props;
     class="site-form"
     data-library-form={item.id}
   >
-    <div class="library-problem" data-library-problem>{problem && <FormError>{problem}</FormError>}</div>
+    <LibraryProblem problem={problem} />
     <input type="hidden" name="id" value={item.id} />
     <input type="hidden" name="version" value={item.version} />
     <LibraryFields kind={item.kind} item={item} />
@@ -62,9 +62,3 @@ const { item, problem } = Astro.props;
     </Dialog>
   )
 }
-
-<style>
-  .library-problem:empty {
-    display: none;
-  }
-</style>

@@ -92,9 +92,16 @@ const { kind, items } = Astro.props;
 <style>
   .library-grid {
     --tile-min: 16rem;
+    --thumbnail-shape: 16 / 9;
   }
   .library-grid:is(.library-book, .library-podcast) {
     --tile-min: 13rem;
+  }
+  .library-grid.library-podcast {
+    --thumbnail-shape: 1;
+  }
+  .library-grid.library-book {
+    --thumbnail-shape: 2 / 3;
   }
 
   /* Colored inside rather than as a link, so the title reads as a heading does. */
@@ -116,17 +123,11 @@ const { kind, items } = Astro.props;
     object-fit: cover;
   }
   .library-toggle :is(img, .library-card) {
-    aspect-ratio: 16 / 9;
+    aspect-ratio: var(--thumbnail-shape);
     border: var(--space-1) solid var(--dot);
     border-radius: var(--radius-sm);
     box-shadow: 0 0 0 0 var(--dot);
     transition: box-shadow var(--transition);
-  }
-  .library-podcast img {
-    aspect-ratio: 1;
-  }
-  .library-book img {
-    aspect-ratio: 2 / 3;
   }
   .library-toggle:is(:hover, :focus-visible) :is(img, .library-card),
   .library-tile.is-open :is(img, .library-card) {
@@ -174,9 +175,11 @@ const { kind, items } = Astro.props;
   .library-player-video {
     aspect-ratio: 16 / 9;
   }
-  /* Not drawn until it has something to play. */
-  .library-player[data-src] {
-    display: none;
+  /* Nothing would ever give it something to play. */
+  @media (scripting: none) {
+    .library-player {
+      display: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

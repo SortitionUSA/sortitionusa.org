@@ -5,16 +5,28 @@
  *
  * A panel's player is an iframe with no `src` until it first opens, only `data-src`: hidden
  * panels are still laid out, so a lazy iframe in each would load on the page's load, every one.
+ * Closing the panel stops it.
  *
- * Which row that is depends on how many tiles fit across, so the panel is moved there when it
- * opens and again when the grid's width changes. Without this script each tile stays a link to
- * its panel, which follows the grid.
+ * Each panel is put after its own tile once, which is the order it is read in, and the grid's
+ * dense flow draws it under the whole row, however many tiles fit across: moving a panel would
+ * start its player over. Without this script each tile stays a link to its panel, which follows
+ * the grid.
  */
 
 interface Tile {
   toggle: HTMLElement;
   tile: HTMLElement;
   panel: HTMLElement;
+}
+
+/**
+ * Puts an empty frame of the same size in a player's place. Emptying the frame itself would be a
+ * step in the browser's history, for Back to undo.
+ */
+function stop(frame: HTMLIFrameElement): void {
+  const empty = frame.cloneNode() as HTMLIFrameElement;
+  empty.removeAttribute("src");
+  frame.replaceWith(empty);
 }
 
 export function mountExpandingGrids(): void {
@@ -30,31 +42,18 @@ export function mountExpandingGrids(): void {
       toggle.setAttribute("role", "button");
       toggle.setAttribute("aria-expanded", "false");
       panel.inert = true;
-      tiles.push({ toggle, tile: toggle.parentElement!, panel });
+      const tile = toggle.parentElement!;
+      grid.insertBefore(panel, tile.nextSibling);
+      tiles.push({ toggle, tile, panel });
     }
-
-    // Tiles fill the grid's columns in order, and panels span whole rows, so a tile's row and
-    // column follow from its place in the list.
-    let columns = 1;
-    const measure = () => (columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length);
-    measure();
-    const rowOf = (index: number) => Math.floor(index / columns);
 
     let open: number | null = null;
 
-    // The panel goes after the last tile in the chosen one's row, only moved when it isn't there
-    // already, since a move restarts its opening. Narrower than the grid, it is centered under
-    // the row, but never so far that the chosen tile stands past its edge: it shifts toward the
-    // tile just enough to sit under all of it, and is squared off where their edges meet.
+    // Narrower than the grid, the panel is centered under the row, but never so far that the
+    // chosen tile stands past its edge: it shifts toward the tile just enough to sit under all of
+    // it, and is squared off where their edges meet.
     const place = (index: number) => {
       const { panel, tile } = tiles[index];
-      const last = tiles[Math.min((rowOf(index) + 1) * columns, tiles.length) - 1].tile;
-      if (panel.previousElementSibling !== last) {
-        grid.insertBefore(panel, last.nextSibling);
-        // A moved element has no style yet to transition from, so it would open in one jump:
-        // giving it its closed one first lets it unfold.
-        void panel.offsetHeight;
-      }
       const area = grid.getBoundingClientRect();
       const under = tile.getBoundingClientRect();
       const width = panel.offsetWidth;
@@ -73,10 +72,9 @@ export function mountExpandingGrids(): void {
       tile.classList.toggle("is-open", isOpen);
       panel.classList.toggle("is-open", isOpen);
       panel.inert = !isOpen;
-      if (!isOpen) return;
-      for (const frame of panel.querySelectorAll<HTMLIFrameElement>("iframe[data-src]")) {
-        frame.src = frame.dataset.src!;
-        delete frame.dataset.src;
+      for (const frame of panel.querySelectorAll("iframe")) {
+        if (isOpen) frame.src = frame.dataset.src!;
+        else stop(frame);
       }
     };
 
@@ -85,7 +83,8 @@ export function mountExpandingGrids(): void {
       open = previous === index ? null : index;
       // Another in the same row takes the open panel's place at once, rather than one closing
       // under the other as it opens. Their tiles still change over as usual.
-      const swapping = open !== null && previous !== null && rowOf(open) === rowOf(previous);
+      const swapping =
+        open !== null && previous !== null && tiles[open].tile.offsetTop === tiles[previous].tile.offsetTop;
       grid.classList.toggle("is-swapping", swapping);
 
       if (previous !== null) setOpen(previous, false);
@@ -120,13 +119,12 @@ export function mountExpandingGrids(): void {
       toggle.focus();
     });
 
-    // Only a change of width can change the columns; the grid's height changes on every frame of
-    // a panel opening.
+    // Only a change of width can move the open panel's tile sideways; the grid's height changes on
+    // every frame of a panel opening.
     let width = 0;
     new ResizeObserver(([entry]) => {
       if (entry.contentRect.width === width) return;
       width = entry.contentRect.width;
-      measure();
       if (open !== null) place(open);
     }).observe(grid);
 

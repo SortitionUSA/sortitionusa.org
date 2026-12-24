@@ -892,6 +892,8 @@
     --open-ground: var(--ground-other, var(--color-background-alt));
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(var(--tile-min, 15rem), 1fr));
+    /* The tiles after a panel fill the row above it, which its own tile is in. */
+    grid-auto-flow: dense;
     column-gap: var(--space-2);
     margin-block: var(--space-5);
     interpolate-size: allow-keywords;

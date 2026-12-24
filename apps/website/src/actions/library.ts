@@ -16,7 +16,10 @@ import {
   isLibraryImageKey,
   newLibraryImageKey,
   parseDuration,
+  videoOf,
 } from "../lib/library";
+import { videoSeconds, videoThumbnail } from "../lib/videoDetails";
+import { cleanText } from "../lib/form";
 
 /**
  * The library's items (src/lib/library.ts): a member suggesting one, and a librarian approving
@@ -47,33 +50,60 @@ const itemFields = z.object({
   kind: z.enum(LIBRARY_KINDS),
   title: z.string().trim().min(1, "Give it a title.").max(MAX_TITLE_LENGTH),
   url: z.string().trim().min(1, "Give a link to it."),
-  // Asked of a video or podcast alone, so an article's or book's comes back empty.
+  // Asked of a video or podcast alone, and optional where a video's service gives it.
   duration: z
     .string()
     .nullish()
     .transform((value) => value ?? ""),
-  description: z.string().trim().min(1, "Say what it is.").max(MAX_DESCRIPTION_LENGTH),
+  description: z
+    .string()
+    .transform(cleanText)
+    .pipe(z.string().min(1, "Say what it is.").max(MAX_DESCRIPTION_LENGTH)),
   // Asked of every kind but an article.
   image: z.instanceof(File).nullish(),
 });
 
-/** The link and length to store, and the image to upload if one was chosen, or an error for the form. */
-function checkItem(input: (typeof itemFields)["_output"]) {
-  // https only, as a chapter's links are: it is an href, and a player's source, on a public page.
+type ItemFields = (typeof itemFields)["_output"];
+
+/** The link to store: https only, as a chapter's links are, since it is an href, and a player's source, on a public page. */
+function linkOf(input: ItemFields): string {
   const url = normalizeLinkUrl(input.url);
   if (!url) throw badRequest("Give the item's full link, starting https://.");
-  const timed = TIMED_KINDS.includes(input.kind);
-  const duration = timed ? parseDuration(input.duration) : null;
-  if (timed && duration === null)
-    throw badRequest("Give its length in minutes and seconds, like 27:54, or with hours, like 1:04:35.");
-  const pictured = PICTURED_KINDS.includes(input.kind);
-  return { url, duration, pictured, upload: pictured && input.image?.size ? input.image : null };
+  return url;
+}
+
+/** How long the item runs, or null for a kind that has no length. */
+async function durationOf(input: ItemFields, url: string): Promise<number | null> {
+  if (!TIMED_KINDS.includes(input.kind)) return null;
+  const video = input.kind === "video" && videoOf(url) !== null;
+  // Its service's word over what was typed, which stands in when the service gives none.
+  const seconds =
+    (video ? await videoSeconds(url, env.YOUTUBE_API_KEY) : null) ?? parseDuration(input.duration);
+  if (seconds !== null) return seconds;
+  const asked = "Give its length in minutes and seconds, like 27:54, or with hours, like 1:04:35.";
+  throw badRequest(
+    video && !input.duration.trim() ? `We couldn't look up how long that video runs. ${asked}` : asked,
+  );
 }
 
 async function storeImage(image: File): Promise<string> {
   const stored = await storePhoto(env.PEOPLE_MEDIA, image, newLibraryImageKey, MAX_LIBRARY_IMAGE_BYTES);
   if (!stored.ok) throw badRequest(stored.error);
   return stored.key;
+}
+
+/** The key of the item's image: the one chosen, else the one it has, else its video's thumbnail. */
+async function imageKeyFor(
+  input: ItemFields,
+  url: string,
+  held: string | null = null,
+): Promise<string | null> {
+  if (!PICTURED_KINDS.includes(input.kind)) return null;
+  if (input.image?.size) return storeImage(input.image);
+  if (held) return held;
+  const thumbnail = input.kind === "video" ? await videoThumbnail(url) : null;
+  if (!thumbnail) throw badRequest("Choose an image.");
+  return storeImage(thumbnail);
 }
 
 /** Only ever under library/, which the table's CHECK holds a key to as well: nobody else's media. */
@@ -84,14 +114,12 @@ async function deleteImage(key: string | null | undefined): Promise<void> {
 export const suggest = defineMemberAction({
   input: itemFields,
   handler: async (input, context, user) => {
-    const { url, duration, pictured, upload } = checkItem(input);
-    if (pictured && !upload) throw badRequest("Choose an image.");
-
-    // Asked first so a member at the limit isn't made to upload for nothing; the insert asks again.
+    // Asked first so a member at the limit has nothing looked up or stored; the insert asks again.
     const database = db(context);
     if ((await waitingFrom(database, user.id)) >= MAX_WAITING_SUGGESTIONS) throw tooMany();
-
-    const imageKey = upload && (await storeImage(upload));
+    const url = linkOf(input);
+    const duration = await durationOf(input, url);
+    const imageKey = await imageKeyFor(input, url);
 
     // The limit is a condition of the insert, so two suggestions at once can't both slip under it.
     let written = 0;
@@ -151,7 +179,8 @@ export const approve = defineGlobalAction("global.library.review", {
 export const edit = defineGlobalAction("global.library.review", {
   input: itemFields.extend({ id: z.string().min(1), version: z.string() }),
   handler: async (input, context) => {
-    const { url, duration, pictured, upload } = checkItem(input);
+    const url = linkOf(input);
+    const duration = await durationOf(input, url);
     const database = db(context);
     const item = await database
       .prepare("SELECT image_key FROM library_items WHERE id = ?")
@@ -159,10 +188,8 @@ export const edit = defineGlobalAction("global.library.review", {
       .first<{ image_key: string | null }>();
     if (!item)
       throw new ActionError({ code: "NOT_FOUND", message: "That item is no longer in the library." });
-    if (pictured && !upload && !item.image_key) throw badRequest("Choose an image.");
 
-    const uploaded = upload && (await storeImage(upload));
-    const imageKey = pictured ? (uploaded ?? item.image_key) : null;
+    const imageKey = await imageKeyFor(input, url, item.image_key);
     // Only while the item is as the form was opened on it, so one edit can't undo another it never
     // saw, nor delete an image the other has kept.
     let written = 0;
@@ -180,7 +207,7 @@ export const edit = defineGlobalAction("global.library.review", {
         .run();
       written = result.meta.changes;
     } finally {
-      if (written === 0) await deleteImage(uploaded);
+      if (written === 0 && imageKey !== item.image_key) await deleteImage(imageKey);
     }
     if (written === 0)
       throw new ActionError({
@@ -193,15 +220,34 @@ export const edit = defineGlobalAction("global.library.review", {
   },
 });
 
-/** Declines a suggestion, or takes a listed item down: either way the item and its image go. */
+/** Deletes an item, if it is still `status`, and its image; false if there was none to delete. */
+async function discard(database: D1Database, id: string, status: "pending" | "approved"): Promise<boolean> {
+  const gone = await database
+    .prepare("DELETE FROM library_items WHERE id = ? AND status = ? RETURNING image_key")
+    .bind(id, status)
+    .first<{ image_key: string | null }>();
+  await deleteImage(gone?.image_key);
+  return gone !== null;
+}
+
+/** Declines a suggestion, unless another librarian has listed it since the page was opened. */
+export const decline = defineGlobalAction("global.library.review", {
+  input: z.object({ id: z.string().min(1) }),
+  handler: async (input, context) => {
+    if (!(await discard(db(context), input.id, "pending")))
+      throw new ActionError({
+        code: "CONFLICT",
+        message: "Someone else has already reviewed that suggestion, so it wasn't declined.",
+      });
+    return { success: true as const };
+  },
+});
+
+/** Takes a listed item down. */
 export const remove = defineGlobalAction("global.library.review", {
   input: z.object({ id: z.string().min(1) }),
   handler: async (input, context) => {
-    const removed = await db(context)
-      .prepare("DELETE FROM library_items WHERE id = ? RETURNING image_key")
-      .bind(input.id)
-      .first<{ image_key: string | null }>();
-    await deleteImage(removed?.image_key);
+    await discard(db(context), input.id, "approved");
     return { success: true as const };
   },
 });

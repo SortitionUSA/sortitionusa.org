@@ -188,8 +188,10 @@ The library's seeded items name images at `library/<name>` in the same
 bucket, from `media/library/`; one a member uploads is there too, under a
 random name the website gives it.
 
-To add a photo for a new row, put it in `media/people/`, and run bootstrap for
-each environment once the migration naming it is merged.
+To add an image for a new row, put it in `media/people/` or `media/library/`,
+and run bootstrap for each environment once the migration naming it is merged:
+a deploy migrates the database but adds no media, so until then the site shows
+a broken image. Preview gets it from **Reset preview data** too.
 
 Chapters binds the bucket too, for account photos: `users.photo_key` names
 either a photo uploaded on the website's `/account`, at `users/<random>.<ext>`,
@@ -201,8 +203,9 @@ serves an upload at `/photos/users/<name>`.
 ## Resetting preview or staging
 
 Actions → **Reset preview data** (`reset-preview-data.yml`) is the way back to a
-clean preview: it drops every table, replays the migrations as they stand on
-the ref you run it from (`_database-reset.yml`), then has each project
+clean preview: it adds whatever the bucket lacks of `media/` on the ref you run
+it from, drops every table, replays that ref's migrations
+(`_database-reset.yml`), then has each project
 seed its own fixtures — chapters' are the ones its browser suite uses, plus one
 real global admin. It only ever touches `preview`, and holds the `preview-data`
 group.

@@ -92,18 +92,21 @@ jobs:
       # parent is already gone fails ("no such table: main.chapters"), so each
       # table is dropped only once nothing left references it, read from its
       # REFERENCES clauses. A cycle, which no migration makes, falls back to
-      # the order read.
+      # the order read. Views go first: one left behind names tables that are
+      # gone, which fails the first migration to rename a table.
       - name: Drop every table
         run: |
           set -euo pipefail
           npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --json \
-            --command "SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'" \
+            --command "SELECT type, name, sql FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'" \
             > tables.json
           node -e '
             const out = JSON.parse(require("node:fs").readFileSync("tables.json", "utf8"));
             const rows = (Array.isArray(out) ? out : [out]).flatMap((r) => r.results ?? []);
+            const views = rows.filter((row) => row.type === "view");
+            const tables = rows.filter((row) => row.type === "table");
             const parents = new Map(
-              rows.map((row) => [
+              tables.map((row) => [
                 row.name,
                 new Set(
                   [...(row.sql ?? "").matchAll(/REFERENCES\s+["`[]?(\w+)/gi)]
@@ -123,7 +126,10 @@ jobs:
                 left.delete(table);
               }
             }
-            const sql = order.map((name) => `DROP TABLE IF EXISTS "${name}";`).join("\n");
+            const sql = [
+              ...views.map(({ name }) => `DROP VIEW IF EXISTS "${name}";`),
+              ...order.map((name) => `DROP TABLE IF EXISTS "${name}";`),
+            ].join("\n");
             require("node:fs").writeFileSync("drop.sql", sql ? sql + "\n" : "SELECT 1;\n");
             console.log(sql || "(nothing to drop)");
           '

@@ -57,6 +57,8 @@ export interface ChapterRow {
    * it directly.
    */
   links: string;
+  /** 0 until a global admin publishes its site: only its own people and they see it (migration 0049). */
+  published: 0 | 1;
   status: ChapterStatus;
   created_at: string;
   updated_at: string;
@@ -285,7 +287,7 @@ export interface TeamRoleRow {
   is_lead: 0 | 1;
 }
 
-/** A random selection of members — migration 0049, which says what each step and setting is. */
+/** A random selection of members — migration 0051, which says what each step and setting is. */
 export interface SelectionRow {
   id: string;
   /** Null for a national one. */

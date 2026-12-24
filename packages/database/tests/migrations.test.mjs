@@ -196,7 +196,7 @@ it("read what members wrote about themselves into choices, where it plainly says
   ];
   const quoted = (value) => (value === null ? "NULL" : `'${value}'`);
   const db = migratedAround(
-    "0048_survey_choices.sql",
+    "0050_survey_choices.sql",
     rows
       .map(
         ([said], i) => `INSERT INTO users (id, email) VALUES ('u${i}', 'u${i}@example.org');

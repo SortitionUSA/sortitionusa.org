@@ -10,7 +10,7 @@ import { disclosedColumns, type MemberDisclosure } from "./roles";
 import { LINKED_PERSON, listUsersByEmailKey } from "./users";
 import type { DisclosedPerson, SelectionRow, UserRow } from "./types";
 
-// Selections (migration 0049 says what each is and the steps it goes through). Every step is a
+// Selections (migration 0051 says what each is and the steps it goes through). Every step is a
 // conditional write, so two admins pressing one button at once take it once.
 
 /** The titles whose holders are the board (migration 0042). */
@@ -509,7 +509,7 @@ export async function countInvited(
   return row!;
 }
 
-/** Marks up to `limit` members not yet invited as invited, for the caller to email; see migration 0049. */
+/** Marks up to `limit` members not yet invited as invited, for the caller to email; see migration 0051. */
 export async function claimInvitees(
   db: D1Database,
   selectionId: string,

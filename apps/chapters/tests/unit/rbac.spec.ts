@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { viewerOf } from "@sortitionusa/accounts/accounts/visibility";
 import {
   can,
+  canSeeChapter,
   hasChapterAccess,
   hasChapterAdmin,
   isGlobalAdmin,
@@ -272,6 +273,19 @@ describe("hasChapterAccess", () => {
     expect(hasChapterAccess([role({ chapter_id: null, role: "admin" })], "c1")).toBe(true);
     expect(hasChapterAccess([role({ chapter_id: "c2", role: "admin" })], "c1")).toBe(false);
     expect(hasChapterAccess([], "c1")).toBe(false);
+  });
+});
+
+describe("canSeeChapter", () => {
+  it("is anyone's once published, and until then its own people's and a global admin's", () => {
+    const published = { id: "c1", published: 1 } as const;
+    const unpublished = { id: "c1", published: 0 } as const;
+    expect(canSeeChapter([], published)).toBe(true);
+    expect(canSeeChapter([], unpublished)).toBe(false);
+    expect(canSeeChapter([role({ chapter_id: "c2", role: "admin" })], unpublished)).toBe(false);
+    expect(canSeeChapter([role({ chapter_id: null, role: "member" })], unpublished)).toBe(false);
+    expect(canSeeChapter([role({ chapter_id: "c1", role: "member" })], unpublished)).toBe(true);
+    expect(canSeeChapter([role({ chapter_id: null, role: "admin" })], unpublished)).toBe(true);
   });
 });
 

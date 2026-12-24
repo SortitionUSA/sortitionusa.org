@@ -55,14 +55,6 @@ chapters' route (`*.sortition.us/*`) never matches the bare domain, but it
 does match `www`, which a Single Redirect rule on the zone sends to the bare
 domain (README.md, "Staging and production").
 
-## Things that are temporary
-
-- **Skin testing.** Each folder in `packages/skins` is a complete visual theme,
-  chosen by the yellow testing banner (`packages/astro`'s `SkinTester.astro`)
-  and listed on `/skins`, with a style guide at `/guides/<skin>`. Once the
-  organization picks one, the banner, `/skins` and the unused skins and their
-  guides go, from every site that tests them.
-
 ## Styling rules
 
 Every value is a token from the skin, and every page is built from

@@ -1,0 +1,117 @@
+---
+import Link from "@sortitionusa/astro/components/Link.astro";
+
+/**
+ * A grid of links, each a tile with a Lotty Dot over its words: the members' resources, and the
+ * volunteer page's ways to help. `dot` names a drawing in src/assets/dots (without `.svg`); a
+ * tile's `text`, if any, goes under its title.
+ */
+export interface DotTile {
+  title: string;
+  href: string;
+  dot: string;
+  text?: string;
+}
+
+interface Props {
+  tiles: DotTile[];
+  /** The narrowest a tile gets, as a CSS length. */
+  min?: string;
+}
+
+const { tiles, min = "11rem" } = Astro.props;
+
+const drawings = import.meta.glob<{ default: (props: Record<string, unknown>) => unknown }>(
+  "../assets/dots/*.svg",
+  {
+    eager: true,
+  },
+);
+const drawing = (name: string) => {
+  const found = drawings[`../assets/dots/${name}.svg`];
+  if (!found) throw new Error(`No Lotty Dot drawing named ${name} in src/assets/dots.`);
+  return found.default;
+};
+---
+
+<ul class="dot-tiles" style={`--tile-min: ${min}`}>
+  {
+    tiles.map(({ title, href, dot, text }) => {
+      const Dot = drawing(dot);
+      return (
+        <li>
+          <Link href={href} class="dot-tile no-external-mark">
+            <span class="dot-tile-art">
+              <Dot />
+            </span>
+            <span class="dot-tile-title external-mark">{title}</span>
+            {text && <span class="dot-tile-text">{text}</span>}
+          </Link>
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  .dot-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--tile-min), 100%), 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dot-tiles li {
+    display: flex;
+  }
+
+  .dot-tiles :global(.dot-tile) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-2);
+    align-items: center;
+    padding: var(--space-4) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .dot-tiles :global(.dot-tile:hover),
+  .dot-tiles :global(.dot-tile:focus-visible) {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+
+  /* Every drawing the same height, whatever its shape, so the titles line up. */
+  .dot-tile-art {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 6rem;
+  }
+
+  .dot-tile-art :global(.lotty-dot),
+  .dot-tile-art :global(.lotty-dot.wide) {
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+  }
+
+  /* Balanced, so an external link's arrow never wraps to a line of its own. */
+  .dot-tile-title {
+    color: var(--color-accent);
+    font-weight: bold;
+    text-wrap: balance;
+  }
+
+  .dot-tile-text {
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+  }
+</style>

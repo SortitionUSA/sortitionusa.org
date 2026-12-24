@@ -39,10 +39,18 @@ const { bands = false, full = false, ...document } = Astro.props;
 </Document>
 
 <style>
-  .page {
+  /* The window's height is the body's, and the page takes what of it the bars above it
+     (../Document.astro) leave, so a short page fills the window without scrolling. */
+  :global(body):has(> .page) {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+  }
+
+  .page {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
   }
 
   /*

@@ -24,7 +24,7 @@ area reaches every role that holds it.
 
 Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.remove`, `global.chapters.reactivate`,
-`global.chapters.import`, `global.admins.grant`, `global.admins.revoke`,
+`global.chapters.publish`, `global.chapters.import`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
 `global.members.view`, `global.members.emails.view`, `global.members.names.view`, `global.members.revoke`,
 `global.members.unblock`, `global.members.import`, `global.teams.edit`, `global.teams.roles.assign`, `global.selections.view`,

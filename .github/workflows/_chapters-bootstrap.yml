@@ -3,17 +3,17 @@
 #
 # Adds whatever of chapters' infrastructure an environment lacks, once
 # _database-bootstrap.yml has seen to the database: its R2 bucket, its Worker
-# and a first global admin. Each is added only if it is missing, and nothing
+# and the first global admins. Each is added only if it is missing, and nothing
 # already there is modified: an existing Worker is not redeployed (the deploys
 # own that), and an environment with any global admin gets no other.
 # RESEND_API_KEY is not set here: a person puts it on the Worker by hand, once
 # this has created it (apps/chapters/docs/environments.md).
 #
 # Callers: bootstrap-environment.yml, which holds the `deploy-<environment>`
-# group, and reset-staging.yml, to seed the admin its reset dropped.
+# group, and reset-staging.yml, to seed the admins its reset dropped.
 #
 # Callers must pass `secrets: inherit` for CLOUDFLARE_API_TOKEN and
-# ADMIN_EMAIL (the first global admin), which live on the GitHub Environment
+# ADMIN_EMAIL (the first global admins), which live on the GitHub Environment
 # `chapters-<environment>` (or at repository level).
 # ---------------------------------------------------------------------------
 name: _chapters-bootstrap (reusable)
@@ -30,7 +30,7 @@ on:
         type: string
         required: true
       seed_admin:
-        description: Insert the first global admin user and role.
+        description: Insert the first global admins.
         type: boolean
         default: true
     outputs:
@@ -70,12 +70,9 @@ jobs:
       WRANGLER_SEND_METRICS: "false"
       ENVIRONMENT: ${{ inputs.environment }}
       DATABASE_ID: ${{ inputs.database_id }}
-      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
-      SEED_ADMIN: ${{ inputs.seed_admin }}
     steps:
-      # Both are interpolated below — the id into a sed expression, the email
-      # into a SQL string literal — so checked here as well as by the caller.
-      # Neither pattern admits a quote, backslash, `#` or semicolon.
+      # Interpolated into a sed expression below, so checked here as well as by
+      # the caller. The pattern admits no quote, backslash or `#`.
       - name: Validate inputs
         # Runs before the checkout, so the project directory doesn't exist yet.
         working-directory: ${{ github.workspace }}
@@ -85,13 +82,16 @@ jobs:
             echo "::error::'$DATABASE_ID' is not a D1 database id."
             exit 1
           fi
-          [ "$SEED_ADMIN" = "true" ] || exit 0
-          if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
-            echo "::error::The ADMIN_EMAIL secret on 'chapters-$ENVIRONMENT' is missing or not a plain email address."
-            exit 1
-          fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read the global admins to seed
+        id: admins
+        if: inputs.seed_admin
+        uses: ./.github/actions/global-admins
+        with:
+          emails: ${{ secrets.ADMIN_EMAIL }}
+          environment: chapters-${{ inputs.environment }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -172,11 +172,11 @@ jobs:
         run: npx wrangler deploy --env "$ENVIRONMENT"
 
       # Only into an environment with no global admin at all, so a re-run
-      # never grants a second one, nor restores one revoked through the UI.
-      # Emails are stored lower-cased everywhere in the app (packages/accounts' db/users.ts).
-      # A global admin is a national member too, as grantRole makes one.
-      - name: Seed the first global admin, unless there is one
+      # never grants another, nor restores one revoked through the UI.
+      - name: Seed the first global admins, unless there is one
         if: inputs.seed_admin
+        env:
+          SQL: ${{ steps.admins.outputs.sql }}
         run: |
           set -euo pipefail
           admins=$(npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --json --command \
@@ -186,13 +186,4 @@ jobs:
             echo "'$ENVIRONMENT' already has $admins global admin(s); seeding none."
             exit 0
           fi
-          email="$(printf '%s' "$ADMIN_EMAIL" | tr '[:upper:]' '[:lower:]')"
-          # GitHub masks the secret as written, not this lower-cased copy.
-          echo "::add-mask::$email"
-          npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --yes --command \
-            "INSERT OR IGNORE INTO users (id, email) VALUES (lower(hex(randomblob(16))), '$email');"
-          npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --yes --command \
-            "INSERT OR IGNORE INTO user_roles (id, user_id, chapter_id, role)
-             SELECT lower(hex(randomblob(16))), id, NULL, 'admin' FROM users WHERE email = '$email';
-             INSERT OR IGNORE INTO user_roles (id, user_id, chapter_id, role)
-             SELECT lower(hex(randomblob(16))), id, NULL, 'member' FROM users WHERE email = '$email';"
+          npx wrangler d1 execute DB --remote --env "$ENVIRONMENT" --yes --command "$SQL"

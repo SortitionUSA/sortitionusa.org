@@ -1,0 +1,71 @@
+# Reads the ADMIN_EMAIL secret, one or more addresses separated by commas, and
+# answers with the SQL that makes each a global admin. Used by every workflow
+# that seeds them: first in a job of its own, so that a mistyped address stops
+# the run before anything is dropped or created, then where the SQL is run.
+#
+# Each address is masked by itself, as written and lower-cased, before anything
+# else: GitHub masks the secret only as a whole, and a public repository's logs
+# are public. An address that is refused is named by its place in the list.
+name: Read the global admins to seed
+description: Checks the ADMIN_EMAIL secret's addresses, and writes the SQL that makes each a global admin.
+
+inputs:
+  emails:
+    description: The ADMIN_EMAIL secret.
+    required: true
+  environment:
+    description: The GitHub Environment it is on, for the error messages.
+    required: true
+
+outputs:
+  sql:
+    description: Makes each address an account, a global admin and a national member, on one line.
+    value: ${{ steps.read.outputs.sql }}
+
+runs:
+  using: composite
+  steps:
+    - id: read
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        EMAILS: ${{ inputs.emails }}
+        GH_ENVIRONMENT: ${{ inputs.environment }}
+      run: |
+        set -euo pipefail
+        # One to a line, without the spaces around it; a comma left at the end is no address.
+        mapfile -t written < <(printf '%s' "$EMAILS" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d')
+        # The runner decodes %25 and its like in a command, so a % is sent encoded.
+        for email in "${written[@]}"; do
+          email="${email//'%'/%25}"
+          echo "::add-mask::$email"
+          echo "::add-mask::${email,,}"
+        done
+        if [ "${#written[@]}" -eq 0 ]; then
+          echo "::error::No ADMIN_EMAIL secret on the GitHub Environment '$GH_ENVIRONMENT'. Add one holding the addresses to seed as global admins, separated by commas."
+          exit 1
+        fi
+
+        # Each goes into a SQL string literal below. The pattern admits no quote, backslash or
+        # semicolon, so none can break out of it. Emails are stored lower-cased everywhere in the
+        # app (packages/accounts' db/users.ts).
+        values=""
+        for i in "${!written[@]}"; do
+          email="${written[$i],,}"
+          if ! [[ "$email" =~ ^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$ ]]; then
+            echo "::error::The ADMIN_EMAIL secret on '$GH_ENVIRONMENT' is not a list of plain email addresses separated by commas: address $((i + 1)) of ${#written[@]} isn't one."
+            exit 1
+          fi
+          values+="${values:+, }'$email'"
+        done
+
+        # A global admin is a national member too, as grantRole makes one.
+        accounts="SELECT lower(hex(randomblob(16))), id, NULL"
+        sql="INSERT OR IGNORE INTO users (id, email)"
+        sql+=" SELECT lower(hex(randomblob(16))), value FROM json_each(json_array($values));"
+        for role in admin member; do
+          sql+=" INSERT OR IGNORE INTO user_roles (id, user_id, chapter_id, role)"
+          sql+=" $accounts, '$role' FROM users WHERE email IN ($values);"
+        done
+        echo "sql=$sql" >> "$GITHUB_OUTPUT"
+        echo "Global admins to seed: ${#written[@]}."

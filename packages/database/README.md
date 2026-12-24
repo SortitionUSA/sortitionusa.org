@@ -150,7 +150,7 @@ Actions → **Bootstrap environment** (`bootstrap-environment.yml`) adds whateve
 of an environment's infrastructure is missing. This package's part
 (`_database-bootstrap.yml`) is the D1 database, migrated, and the people-media
 bucket; then each project adds its own — for chapters, its R2 bucket, its
-Worker and its first global admin
+Worker and its first global admins
 ([its docs](../../apps/chapters/docs/environments.md#4-run-the-bootstrap-workflow)),
 and for the website, its Worker.
 
@@ -199,15 +199,15 @@ serves an upload at `/photos/users/<name>`.
 Actions → **Reset preview data** (`reset-preview-data.yml`) is the way back to a
 clean preview: it drops every table, replays the migrations as they stand on
 the ref you run it from (`_database-reset.yml`), then has each project
-seed its own fixtures — chapters' are the ones its browser suite uses, plus one
-real global admin. It only ever touches `preview`, and holds the `preview-data`
-group.
+seed its own fixtures — chapters' are the ones its browser suite uses, plus real
+global admins, the `ADMIN_EMAIL` secret on `chapters-preview`. It only ever
+touches `preview`, and holds the `preview-data` group.
 
 Actions → **Reset staging** (`reset-staging.yml`) does the same to staging, and
 empties its media as well: the people-media bucket and chapters' media bucket,
 through R2's S3 API (`.github/actions/empty-r2-bucket`), since wrangler can't
 list a bucket. It then refills them as bootstrap would — the photos in
-`media/`, and chapters' first global admin, the `ADMIN_EMAIL` secret on
+`media/`, and chapters' first global admins, the `ADMIN_EMAIL` secret on
 `chapters-staging` — and redeploys the website, whose prerendered pages read
 the database. Staging is left as bootstrap would leave it, with no fixtures.
 It runs only from `main`, as staging's deploys do, and holds the

@@ -1,6 +1,6 @@
 # Puts staging back to a newly bootstrapped state: every table dropped and the
 # migrations replayed, both media buckets emptied, then refilled as bootstrap
-# would — the people's photos, and the first global admin — and the website
+# would — the people's photos, and the first global admins — and the website
 # rebuilt, since its prerendered pages read the database.
 #
 # Destructive, on purpose. The database can still be rewound with Time Travel
@@ -31,7 +31,7 @@ permissions:
   deployments: write
 
 jobs:
-  # Under chapters' Environment, so the admin email the refill will seed is
+  # Under chapters' Environment, so the admin emails the refill will seed are
   # checked before anything is deleted. A secret rather than an input: inputs,
   # and everything a step prints, are public on a public repository's runs,
   # and a secret is masked in both.
@@ -42,8 +42,6 @@ jobs:
     environment:
       name: chapters-staging
     env:
-      GH_ENVIRONMENT: chapters-staging
-      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
       CONFIRM: ${{ inputs.confirm }}
       REF: ${{ github.ref }}
     steps:
@@ -59,14 +57,16 @@ jobs:
             echo "::error::Confirmation '$CONFIRM' does not match 'staging'."
             exit 1
           fi
-          if [ -z "$ADMIN_EMAIL" ]; then
-            echo "::error::No ADMIN_EMAIL secret on the GitHub Environment '$GH_ENVIRONMENT'. Add one holding the address to seed as chapters' global admin."
-            exit 1
-          fi
-          if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
-            echo "::error::The ADMIN_EMAIL secret on '$GH_ENVIRONMENT' is not a plain email address."
-            exit 1
-          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+
+      - name: Check the global admins' addresses
+        uses: ./.github/actions/global-admins
+        with:
+          emails: ${{ secrets.ADMIN_EMAIL }}
+          environment: chapters-staging
 
   # Media first, the database's own included: a token that can't reach R2
   # then fails the run before any table is dropped, rather than after, with
@@ -89,7 +89,7 @@ jobs:
     secrets: inherit
 
   # Bootstrap's own parts, which find everything there but empty: the
-  # database's adds the people's photos back, chapters' the first admin.
+  # database's adds the people's photos back, chapters' the first admins.
   refill-database:
     name: Refill database
     needs: database

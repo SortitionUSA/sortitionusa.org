@@ -51,7 +51,7 @@ on:
         type: string
         required: true
       seed_admin:
-        description: Insert chapters' first global admin, the ADMIN_EMAIL secret on chapters-<environment>.
+        description: Insert the first global admins, the addresses in the ADMIN_EMAIL secret on chapters-<environment>.
         type: boolean
         default: true
 
@@ -65,7 +65,7 @@ permissions:
   contents: read
 
 jobs:
-  # Under chapters' Environment, so the admin email it reads is the one the
+  # Under chapters' Environment, so the admin emails it reads are the ones the
   # chapters job will seed, checked before the database job creates anything.
   # A secret rather than an input: inputs, and everything a step prints, are
   # public on a public repository's runs, and a secret is masked in both.
@@ -77,9 +77,6 @@ jobs:
       name: chapters-${{ inputs.environment }}
     env:
       ENVIRONMENT: ${{ inputs.environment }}
-      GH_ENVIRONMENT: chapters-${{ inputs.environment }}
-      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
-      SEED_ADMIN: ${{ inputs.seed_admin }}
       CONFIRM: ${{ inputs.confirm }}
     steps:
       - run: |
@@ -88,15 +85,18 @@ jobs:
             echo "::error::Confirmation '$CONFIRM' does not match the selected environment '$ENVIRONMENT'."
             exit 1
           fi
-          [ "$SEED_ADMIN" = "true" ] || exit 0
-          if [ -z "$ADMIN_EMAIL" ]; then
-            echo "::error::No ADMIN_EMAIL secret on the GitHub Environment '$GH_ENVIRONMENT'. Add one holding the address to seed as chapters' global admin."
-            exit 1
-          fi
-          if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
-            echo "::error::The ADMIN_EMAIL secret on '$GH_ENVIRONMENT' is not a plain email address."
-            exit 1
-          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: inputs.seed_admin
+        with:
+          sparse-checkout: .github/actions
+
+      - name: Check the global admins' addresses
+        if: inputs.seed_admin
+        uses: ./.github/actions/global-admins
+        with:
+          emails: ${{ secrets.ADMIN_EMAIL }}
+          environment: chapters-${{ inputs.environment }}
 
   database:
     name: Database
@@ -194,6 +194,6 @@ jobs:
               if [ "$ENVIRONMENT" != "preview" ]; then
                 echo "4. **DNS** — add a proxied record for \`$ROOT_DOMAIN\` itself, which the website's route serves, in place of any record that points elsewhere."
               fi
-              echo "5. Log in at https://$ADMIN_SUBDOMAIN.$ROOT_DOMAIN as the \`ADMIN_EMAIL\` secret's address, and add chapters at the main website's /admin/chapters."
+              echo "5. Log in at https://$ADMIN_SUBDOMAIN.$ROOT_DOMAIN as an address in the \`ADMIN_EMAIL\` secret, and add chapters at the main website's /admin/chapters."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

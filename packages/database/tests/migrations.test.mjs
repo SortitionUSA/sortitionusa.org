@@ -165,3 +165,54 @@ it("keep every email off for whoever had turned off the one choice that covered 
     .all();
   assert.deepEqual(Object.fromEntries(rows.map(({ id, n }) => [id, n])), { off: 0, on: 3 });
 });
+
+it("read what members wrote about themselves into choices, where it plainly says, and confirm none", () => {
+  const rows = [
+    // [gender, race_ethnicity, political_orientation, location] and what each is read as
+    [
+      ["F", "White", "Liberal", "Los Angeles, CA"],
+      ["woman", ["white"], "liberal", "CA"],
+    ],
+    [
+      ["Male.", "Black / White", "centrist", "Austin Texas"],
+      ["man", ["black", "white"], "moderate", "TX"],
+    ],
+    [
+      ["non-binary", "African-American", "anarchist", "near me"],
+      ["other", ["black"], "other", null],
+    ],
+    [
+      ["Prefer not to say", "non-white", "Far left", "Charleston, West Virginia"],
+      ["prefer_not", ["other"], "very_liberal", "WV"],
+    ],
+    [
+      ["trans woman", "human", "far-right", "Washington, D.C."],
+      ["other", ["other"], "very_conservative", "DC"],
+    ],
+    [
+      [null, null, null, null],
+      [null, null, null, null],
+    ],
+  ];
+  const quoted = (value) => (value === null ? "NULL" : `'${value}'`);
+  const db = migratedAround(
+    "0050_survey_choices.sql",
+    rows
+      .map(
+        ([said], i) => `INSERT INTO users (id, email) VALUES ('u${i}', 'u${i}@example.org');
+          INSERT INTO member_surveys (user_id, gender, race_ethnicity, political_orientation, location)
+          VALUES ('u${i}', ${said.map(quoted).join(", ")});`,
+      )
+      .join("\n"),
+  );
+  rows.forEach(([said, read], i) => {
+    const row = db.prepare("SELECT * FROM member_surveys WHERE user_id = ?").get(`u${i}`);
+    assert.deepEqual(
+      [row.gender_choice, JSON.parse(row.races), row.political_choice, row.state_code],
+      read,
+      String(said),
+    );
+    assert.deepEqual([row.gender, row.race_ethnicity, row.political_orientation, row.location], said);
+    assert.equal(row.confirmed_at, null);
+  });
+});

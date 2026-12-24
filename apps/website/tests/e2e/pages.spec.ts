@@ -165,6 +165,7 @@ for (const path of [
   "/admin/roles",
   "/admin/teams",
   "/admin/donations",
+  "/admin/library",
   "/account",
   "/members/volunteer",
   "/members/resources",
@@ -179,6 +180,17 @@ for (const path of [
     expect(location.searchParams.get("return")).toBe(path);
   });
 }
+
+// Anyone may follow /library's links to suggest an item; someone signed out is told on /join
+// that suggesting is for members, and offered to log in and come back.
+test("/members/library/suggest tells someone signed out it is for members", async ({ page }) => {
+  await page.goto("/members/library/suggest?kind=book");
+  await expect(page).toHaveURL(/\/join\?members-only=library-book$/);
+  const notice = page.getByRole("status").filter({ hasText: "Only members can suggest" });
+  const login = new URL((await notice.getByRole("link", { name: "log in" }).getAttribute("href"))!);
+  expect(login.pathname).toBe("/login");
+  expect(login.searchParams.get("return")).toBe("/members/library/suggest?kind=book");
+});
 
 test("the chapter start guide sends someone signed out to /join, which says it's for members", async ({
   page,

@@ -1,0 +1,190 @@
+---
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import { dotColor } from "@sortitionusa/astro/components/portrait";
+import { KIND_WORDS, hostOf, type LibraryItem, type LibraryKind } from "../lib/library";
+
+/**
+ * One kind of the library's items as a grid of thumbnails, each with its title, as the about
+ * page's people are (PeopleGrid.astro), and how long it runs if it is a video or podcast.
+ * Choosing one opens, under its row, what it is: a video or podcast's player where its link has
+ * one (src/lib/library.ts' embedFor), its description, and its link. Opening and closing are
+ * site.css's `.expanding-grid`'s.
+ *
+ * Each thumbnail is drawn in its kind's shape — a video's 16:9, a podcast's square, a book's
+ * cover — whatever the image's own, cropped to fill it, in a border of the next dot's color.
+ * An article has no image, and is a card of its title and where it is.
+ *
+ * A player loads once its panel first opens (expandingGrid.client.ts), so a browser running no
+ * script has none: the panel's link takes the reader there instead.
+ */
+interface Props {
+  kind: LibraryKind;
+  items: LibraryItem[];
+}
+
+const { kind, items } = Astro.props;
+---
+
+<div class:list={["expanding-grid", "library-grid", `library-${kind}`]} data-expanding-grid>
+  {
+    items.map((item, index) => (
+      <div class="expanding-tile library-tile" style={dotColor(index)}>
+        <Link
+          href={`#library-${item.id}`}
+          class="library-toggle"
+          aria-controls={`library-${item.id}`}
+          data-expanding-toggle
+        >
+          {item.image ? (
+            <>
+              <img src={item.image} alt="" loading="lazy" />
+              <span>
+                <span class="library-title">{item.title}</span>
+                {item.duration && <span class="library-duration">{item.duration}</span>}
+              </span>
+            </>
+          ) : (
+            <span class="library-card">
+              <span class="library-card-title">{item.title}</span>
+              <span class="library-card-host">{hostOf(item.url)}</span>
+            </span>
+          )}
+        </Link>
+      </div>
+    ))
+  }
+  {
+    items.map((item) => (
+      <section class="expanding-panel" id={`library-${item.id}`}>
+        <div class="expanding-panel-body">
+          {item.embed && (
+            <iframe
+              class:list={["library-player", `library-player-${item.embed.shape}`]}
+              data-src={item.embed.src}
+              title={`${item.embed.title}: ${item.title}`}
+              height={item.embed.shape === "audio" ? item.embed.height : undefined}
+              allow="encrypted-media; picture-in-picture; fullscreen; autoplay; clipboard-write"
+              referrerpolicy="strict-origin-when-cross-origin"
+            />
+          )}
+          <Heading level={3}>{item.title}</Heading>
+          {item.description.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+          <p>
+            <Link href={item.url}>
+              {KIND_WORDS[item.kind].verb} at {hostOf(item.url)}
+            </Link>
+          </p>
+        </div>
+      </section>
+    ))
+  }
+</div>
+
+<script>
+  import { mountExpandingGrids } from "./expandingGrid.client";
+
+  mountExpandingGrids();
+</script>
+
+<style>
+  .library-grid {
+    --tile-min: 16rem;
+    --thumbnail-shape: 16 / 9;
+  }
+  .library-grid:is(.library-book, .library-podcast) {
+    --tile-min: 13rem;
+  }
+  .library-grid.library-podcast {
+    --thumbnail-shape: 1;
+  }
+  .library-grid.library-book {
+    --thumbnail-shape: 2 / 3;
+  }
+
+  /* Colored inside rather than as a link, so the title reads as a heading does. */
+  .library-toggle {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    height: 100%;
+    padding: var(--space-3);
+    color: var(--color-text);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* On hover the border swells, as a person's ring does (PeopleGrid.astro). Open, it stays so. */
+  .library-toggle img {
+    display: block;
+    width: 100%;
+    object-fit: cover;
+  }
+  .library-toggle :is(img, .library-card) {
+    aspect-ratio: var(--thumbnail-shape);
+    border: var(--space-1) solid var(--dot);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 0 0 0 var(--dot);
+    transition: box-shadow var(--transition);
+  }
+  .library-toggle:is(:hover, :focus-visible) :is(img, .library-card),
+  .library-tile.is-open :is(img, .library-card) {
+    box-shadow: 0 0 0 var(--space-1) var(--dot);
+  }
+
+  /* As dark as the header and footer. A long title makes its card, and its row's, taller. */
+  .library-card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-3);
+    justify-content: space-between;
+    padding: var(--space-4);
+    background: var(--color-chrome);
+    color: var(--color-chrome-text);
+  }
+  .library-card-title {
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+  }
+  .library-card-host {
+    font-size: var(--font-size-sm);
+  }
+
+  .library-title {
+    color: var(--color-heading);
+    font-weight: 700;
+  }
+  .library-duration {
+    display: block;
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .library-player {
+    display: block;
+    width: 100%;
+    margin-bottom: var(--space-4);
+    border: 0;
+    border-radius: var(--radius-lg);
+  }
+  .library-player-video {
+    aspect-ratio: 16 / 9;
+  }
+  /* Nothing would ever give it something to play. */
+  @media (scripting: none) {
+    .library-player {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .library-toggle :is(img, .library-card) {
+      transition: none;
+    }
+  }
+</style>

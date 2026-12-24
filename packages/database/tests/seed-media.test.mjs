@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, it } from "node:test";
-import { contentType, mediaFiles, seed } from "../scripts/seed-media.mjs";
+import { contentType, folderFiles, mediaFiles, seed } from "../scripts/seed-media.mjs";
 
 const missing = Object.assign(new Error("Command failed"), {
   stdout: "",
@@ -18,7 +18,7 @@ function fakeWrangler(present) {
   return { calls, wrangler };
 }
 
-describe("seeding the people-media bucket", () => {
+describe("seeding a bucket", () => {
   const files = [
     { path: "/m/people/ada.jpg", key: "people/ada.jpg" },
     { path: "/m/people/bo.png", key: "people/bo.png" },
@@ -59,6 +59,25 @@ describe("media/", () => {
     const keys = mediaFiles().map(({ key }) => key);
     assert.ok(named.length > 0);
     for (const key of named) assert.ok(keys.includes(key), `${key} is missing from media/`);
+  });
+
+  it("holds every library image a migration names, at its key", () => {
+    const named = readdirSync(new URL("../migrations/", import.meta.url)).flatMap((file) =>
+      [
+        ...readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8").matchAll(
+          /'(library\/[a-z0-9-]+\.[a-z]+)'/g,
+        ),
+      ].map(([, key]) => key),
+    );
+    const keys = mediaFiles().map(({ key }) => key);
+    assert.ok(named.length > 0);
+    for (const key of named) assert.ok(keys.includes(key), `${key} is missing from media/`);
+  });
+
+  it("is seeded a folder at a time, each to its own bucket", () => {
+    const seeded = ["people", "library"].flatMap((folder) => folderFiles(folder));
+    assert.deepEqual(new Set(seeded.map(({ key }) => key)), new Set(mediaFiles().map(({ key }) => key)));
+    assert.throws(() => folderFiles("nobody"), /no folder nobody/);
   });
 
   it("holds only files the seed can upload", () => {

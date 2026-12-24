@@ -1,16 +1,16 @@
-// Adds media/'s files to a people-media bucket, each at its path under media/,
+// Adds one folder of media/ to its bucket, each file at its path under media/,
 // skipping any key the bucket already holds. Never overwrites: an object there
 // may since have been replaced on purpose, and the bucket is the record of it,
 // not this folder.
 //
-//   node scripts/seed-media.mjs <bucket> --remote
-//   node scripts/seed-media.mjs <bucket> --local --persist-to ../../packages/database/.wrangler/state
+//   node scripts/seed-media.mjs people-media people --remote
+//   node scripts/seed-media.mjs library-media library --local --persist-to ../../packages/database/.wrangler/state
 //
-// Run from a project that has wrangler installed; the flags after the bucket
+// Run from a project that has wrangler installed; the flags after the folder
 // go to every `wrangler r2 object` call. The bucket is an argument rather than
 // read from wrangler.jsonc so that a project can run this without installing
-// this package's dependencies. `--from <dir>`, before those flags, adds that
-// folder's files in place of media/'s: the website's sample chapter's images.
+// this package's dependencies. `--from <dir>`, in place of the folder, adds the
+// files of one outside media/: the website's sample chapter's images.
 
 import { execFile } from "node:child_process";
 import { readdirSync } from "node:fs";
@@ -46,6 +46,13 @@ export function mediaFiles(root = MEDIA) {
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 
+/** The files in one folder of media/. Refuses a folder it hasn't, which would otherwise seed nothing. */
+export function folderFiles(folder) {
+  const files = mediaFiles().filter(({ key }) => key.startsWith(`${folder}/`));
+  if (files.length === 0) throw new Error(`media/ has no folder ${folder}.`);
+  return files;
+}
+
 // `wrangler r2 object get` has no existence check of its own, so a missing key
 // is told apart from every other failure by the error wrangler prints for it.
 // Anything else — no credentials, no bucket — stops the run rather than being
@@ -70,10 +77,11 @@ export async function seed(bucket, files, wrangler) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [bucket, ...rest] = process.argv.slice(2);
-  const [from, location] = rest[0] === "--from" ? [rest[1], rest.slice(2)] : [undefined, rest];
-  if (!bucket || location.length === 0) {
+  const outside = rest[0] === "--from";
+  const [folder, ...location] = outside ? rest.slice(1) : rest;
+  if (!folder || folder.startsWith("--") || location.length === 0) {
     console.error(
-      "Usage: node seed-media.mjs <bucket> [--from <dir>] (--remote | --local [--persist-to <dir>])",
+      "Usage: node seed-media.mjs <bucket> (<folder> | --from <dir>) (--remote | --local [--persist-to <dir>])",
     );
     process.exit(2);
   }
@@ -81,7 +89,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     promisify(execFile)("node_modules/.bin/wrangler", [...args, ...location], {
       maxBuffer: 64 * 1024 * 1024,
     });
-  const { added, kept } = await seed(bucket, mediaFiles(from), wrangler);
+  const { added, kept } = await seed(bucket, outside ? mediaFiles(folder) : folderFiles(folder), wrangler);
   for (const key of added) console.log(`added ${bucket}/${key}`);
   console.log(`${added.length} added, ${kept.length} already there.`);
 }

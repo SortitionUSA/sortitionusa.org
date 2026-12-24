@@ -17,6 +17,7 @@
   },
   "headingWeight": 400,
   "buttonRadius": "999px",
+  "warning": 3,
   "colors": [
     {
       "name": "Blue",

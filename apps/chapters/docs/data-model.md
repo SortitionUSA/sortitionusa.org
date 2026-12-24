@@ -232,9 +232,10 @@ the chapter's. `addChapterPhoto` refuses one past 200.
 
 SQLite doesn't dedupe NULLs in a plain `UNIQUE` index, so global and
 chapter-scoped grants get **two partial unique indexes** rather than one
-composite. Roles are `chair` / `admin` / `editor` / `member`; see
+composite. Roles are `chair` / `admin` / `editor` / `member` / `librarian`; see
 [rbac.md](rbac.md) for what each can do. `chair` is a chapter's only, and is
-how a chapter's co-chairs are recorded, as many as it names. A global
+how a chapter's co-chairs are recorded, as many as it names. `librarian` is
+global only. A global
 `member` is a national member, which every other grant, in a chapter or global
 admin, brings with it.
 

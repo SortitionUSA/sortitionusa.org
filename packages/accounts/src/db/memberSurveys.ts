@@ -4,10 +4,10 @@ import {
   POLITICAL_ORIENTATIONS,
   PREFER_NOT,
   RACES,
+  RESIDENCES,
   readBirthYear,
   type Option,
 } from "../accounts/demographics";
-import { US_STATE_CODES } from "../chapters/states";
 
 /**
  * What a member told us about themselves (migrations 0032 and 0050), on /join's welcome and after
@@ -72,6 +72,8 @@ function readOffered(form: FormData, field: string, offered: readonly string[]):
   return typeof value === "string" && offered.includes(value) ? value : null;
 }
 
+const valuesOf = (options: readonly Option[]) => options.map(({ value }) => value);
+
 /** A choice and the words beside it: words alone are "other", and go with no other choice. */
 function readChoice(
   form: FormData,
@@ -80,12 +82,7 @@ function readChoice(
   options: readonly Option[],
 ): { choice: string | null; text: string | null } {
   const text = readText(form, textField);
-  const choice =
-    readOffered(
-      form,
-      choiceField,
-      options.map(({ value }) => value),
-    ) ?? (text ? OTHER : null);
+  const choice = readOffered(form, choiceField, valuesOf(options)) ?? (text ? OTHER : null);
   return { choice, text: choice === OTHER ? text : null };
 }
 
@@ -95,7 +92,7 @@ function readRaces(form: FormData): { races: string | null; text: string | null 
   const text = readText(form, "race_ethnicity");
   if (ticked.size === 0 && text) ticked.add(OTHER);
   if (ticked.has(PREFER_NOT)) return { races: JSON.stringify([PREFER_NOT]), text: null };
-  const races = RACES.map(({ value }) => value).filter((value) => ticked.has(value));
+  const races = valuesOf(RACES).filter((value) => ticked.has(value));
   return {
     races: races.length > 0 ? JSON.stringify(races) : null,
     text: races.includes(OTHER) ? text : null,
@@ -108,7 +105,7 @@ export function readAbout(form: FormData): AboutAnswers {
   const politics = readChoice(form, "political_choice", "political_orientation", POLITICAL_ORIENTATIONS);
   const { races, text: race } = readRaces(form);
   return {
-    state_code: readOffered(form, "state_code", US_STATE_CODES),
+    state_code: readOffered(form, "state_code", valuesOf(RESIDENCES)),
     location: readText(form, "location"),
     birth_year: readBirthYear(readText(form, "birth_year") ?? ""),
     gender_choice: gender.choice,

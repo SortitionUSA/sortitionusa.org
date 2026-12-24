@@ -1,3 +1,5 @@
+import { US_STATES, US_TERRITORIES } from "../chapters/states";
+
 /**
  * What a member may say about themselves, as the options /join's welcome and /account offer. The
  * one list of each: the database stores the values (migration 0050), and a selection groups
@@ -15,6 +17,15 @@ export const PREFER_NOT = "prefer_not";
 const OTHER_OPTIONS: readonly Option[] = [
   { value: OTHER, label: "Other" },
   { value: PREFER_NOT, label: "Prefer not to say" },
+];
+
+/** Where someone lives when it is no part of the US. */
+export const OUTSIDE_US = "outside_us";
+
+/** Where someone may live, stored as `state_code`. */
+export const RESIDENCES: readonly Option[] = [
+  ...[...US_STATES, ...US_TERRITORIES].map(({ code, name }) => ({ value: code, label: name })),
+  { value: OUTSIDE_US, label: "Outside the US" },
 ];
 
 export const GENDERS: readonly Option[] = [

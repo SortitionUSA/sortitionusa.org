@@ -17,6 +17,10 @@
 --
 -- `participation` is whether the pool takes only members who said they want to
 -- take part (`opt_in`), or all but those who said they don't (`opt_out`).
+--
+-- `residences` is where members must live to be in the pool: a JSON array of the
+-- states and territories included, as member_surveys.state_code writes them, or
+-- NULL for anywhere, outside the US too. The whole US is every one of them.
 
 CREATE TABLE selections (
   id TEXT PRIMARY KEY,
@@ -32,6 +36,7 @@ CREATE TABLE selections (
   participation TEXT NOT NULL DEFAULT 'opt_in' CHECK (participation IN ('opt_in', 'opt_out')),
   min_age INTEGER CHECK (min_age > 0),
   min_days_member INTEGER CHECK (min_days_member > 0),
+  residences TEXT CHECK (json_valid(residences)),
   exclude_board INTEGER NOT NULL DEFAULT 0 CHECK (exclude_board IN (0, 1)),
   -- Joining signed out makes a member before anyone has shown the address is
   -- theirs (users.email_verified, 0035), so without this one person could put

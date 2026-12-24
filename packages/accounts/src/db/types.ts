@@ -306,7 +306,7 @@ export interface SelectionRow {
   participation: "opt_in" | "opt_out";
   min_age: number | null;
   min_days_member: number | null;
-  /** JSON list of the states and territories included, or null for anywhere — migration 0052. */
+  /** JSON list of the states and territories included, or null for anywhere. */
   residences: string | null;
   exclude_board: 0 | 1;
   confirmed_email_only: 0 | 1;

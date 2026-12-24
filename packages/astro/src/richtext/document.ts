@@ -93,7 +93,8 @@ function parseDoc(raw: Raw): RichTextDoc {
 
   const inline = (node: Raw): InlineNode => {
     if (node.type === "hard_break") return { type: "hard_break" };
-    if (node.type !== "text" || typeof node.text !== "string") fail("unsupported text");
+    // ProseMirror throws on a text node with nothing in it.
+    if (node.type !== "text" || typeof node.text !== "string" || !node.text) fail("unsupported text");
     if (node.marks === undefined) return { type: "text", text: node.text };
     if (!Array.isArray(node.marks)) fail("marks must be a list");
     return { type: "text", text: node.text, marks: node.marks.map(parseMark) };
@@ -191,6 +192,17 @@ export function readRichText(stored: string): RichTextDoc {
 /** What is stored: "" for a document that says nothing, so a blank field is still a blank column. */
 export function serializeRichText(doc: RichTextDoc): string {
   return doc.content.length ? JSON.stringify(doc) : "";
+}
+
+/**
+ * What a field holds after `submitted` was posted for it. Plain text with the
+ * stored document's own words is the textarea sent back untouched by a browser
+ * running no script, so what is stored keeps its formatting.
+ */
+export function submittedRichText(submitted: string, stored: string): string {
+  if (submitted.startsWith("{")) return submitted;
+  const words = (value: string) => richTextToPlainText(readRichText(value));
+  return words(submitted) === words(stored) ? stored : submitted;
 }
 
 /** Whether two stored values say the same thing, however each is spelled. */

@@ -139,6 +139,8 @@ function mount(root: HTMLElement): void {
 
   const refresh = () => {
     const { state } = view;
+    // There is nothing left for the address to link.
+    if (state.selection.empty) linkForm.hidden = true;
     for (const button of buttons) {
       const tool = button.dataset.tool as Tool;
       const active = isActive(state, tool);

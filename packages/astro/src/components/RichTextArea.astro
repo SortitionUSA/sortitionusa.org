@@ -21,8 +21,9 @@ import { readRichText, richTextToPlainText } from "../richtext/document";
  * (../richtext/document.ts), and the form posts one or the other under `name`,
  * which the action reads with parseRichText.
  *
- * With no script it is the textarea, holding the words alone, and saving it
- * saves them without their formatting.
+ * With no script it is the textarea, holding the words alone. The action passes
+ * what it gets through submittedRichText, so only editing them there loses
+ * their formatting.
  */
 interface Props {
   name: string;

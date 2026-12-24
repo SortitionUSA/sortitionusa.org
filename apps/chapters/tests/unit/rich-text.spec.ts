@@ -7,6 +7,7 @@ import {
   richTextToPlainText,
   sameRichText,
   serializeRichText,
+  submittedRichText,
 } from "@sortitionusa/astro/richtext/document";
 
 const paragraph = (...content: unknown[]) => ({ type: "paragraph", content });
@@ -34,6 +35,7 @@ describe("a submitted document", () => {
   it("is refused with a node, mark or link outside the format", () => {
     for (const block of [
       { type: "script" },
+      paragraph(text("")),
       { type: "bullet_list", content: [paragraph(text("x"))] },
       { type: "paragraph", content: "x" },
       paragraph(text("x", { type: "onclick" })),
@@ -83,6 +85,18 @@ describe("a stored value", () => {
     const bold = JSON.stringify({ type: "doc", content: [paragraph(text("Ours", { type: "strong" }))] });
     expect(sameRichText("Ours", plain)).toBe(true);
     expect(sameRichText("Ours", bold)).toBe(false);
+  });
+
+  it("keeps its formatting when only its words are posted back", () => {
+    const bold = JSON.stringify({
+      type: "doc",
+      content: [paragraph(text("Ours", { type: "strong" })), paragraph(text("Too"))],
+    });
+    expect(submittedRichText("Ours\r\n\r\nToo", bold)).toBe(bold);
+    expect(submittedRichText("Ours", bold)).toBe("Ours");
+    // The editor's own document says the formatting was taken off.
+    const plain = serializeRichText(plainTextToRichText("Ours\n\nToo"));
+    expect(submittedRichText(plain, bold)).toBe(plain);
   });
 
   it("round-trips through plain text", () => {

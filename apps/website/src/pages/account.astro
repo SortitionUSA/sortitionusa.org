@@ -168,6 +168,7 @@ const notices = [
     <Card id="about-you">
       <Heading level={2}>About you</Heading>
       <form method="POST" action={actions.account.updateAbout} class="about-form">
+        <p class="hint">All fields are optional.</p>
         <DemographicFields answers={about} />
         <p class="hint"><DemographicsUse /></p>
         {about && !about.confirmed_at && <p class="hint">Save these to have them used in selections.</p>}

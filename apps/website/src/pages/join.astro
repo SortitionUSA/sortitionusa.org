@@ -216,11 +216,11 @@ const title = shown ? titles[shown] : "Join";
           >
             <input type="hidden" name="form" value="survey" />
             <DemographicFields answers={await getAboutAnswers(db, user!.id)} />
-            <Field label="How did you hear about us? (optional)" for="heard_from">
+            <Field label="How did you hear about us?" for="heard_from">
               <Combobox id="heard_from" name="heard_from" options={heardFrom} />
             </Field>
             <fieldset class="survey-referrer">
-              <legend>Person who referred you, if any (optional)</legend>
+              <legend>Person who referred you, if any</legend>
               <FieldRow>
                 <Field label="First name" for="referrer_first_name">
                   <TextInput

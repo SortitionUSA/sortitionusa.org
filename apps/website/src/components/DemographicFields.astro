@@ -29,10 +29,10 @@ const withBlank = (options: readonly Option[]) => [{ value: "", label: "Select a
 const states = withBlank(US_STATES.map(({ code, name }) => ({ value: code, label: name })));
 ---
 
-<Field label="State (optional)" for="state_code">
+<Field label="State" for="state_code">
   <Combobox id="state_code" name="state_code" options={states} value={answers?.state_code ?? ""} />
 </Field>
-<Field label="City or town (optional)" for="location">
+<Field label="City or town" for="location">
   <TextInput
     id="location"
     name="location"
@@ -41,7 +41,7 @@ const states = withBlank(US_STATES.map(({ code, name }) => ({ value: code, label
     autocomplete="address-level2"
   />
 </Field>
-<Field label="Year of birth (optional)" for="birth_year">
+<Field label="Year of birth" for="birth_year">
   <TextInput
     id="birth_year"
     name="birth_year"
@@ -52,7 +52,7 @@ const states = withBlank(US_STATES.map(({ code, name }) => ({ value: code, label
     autocomplete="bday-year"
   />
 </Field>
-<Field label="Gender (optional)" for="gender_choice">
+<Field label="Gender" for="gender_choice">
   <Combobox
     id="gender_choice"
     name="gender_choice"
@@ -61,12 +61,12 @@ const states = withBlank(US_STATES.map(({ code, name }) => ({ value: code, label
   />
 </Field>
 <Reveal when="gender_choice" equals={[OTHER]}>
-  <Field label="Gender, in your own words (optional)" for="gender">
+  <Field label="Gender, in your own words" for="gender">
     <TextInput id="gender" name="gender" value={answers?.gender ?? ""} maxlength={MAX_SURVEY_ANSWER_LENGTH} />
   </Field>
 </Reveal>
 <fieldset class="races">
-  <legend>Race or ethnicity (optional, choose any)</legend>
+  <legend>Race or ethnicity (choose any)</legend>
   {
     RACES.map(({ value, label }) => (
       <label>
@@ -83,7 +83,7 @@ const states = withBlank(US_STATES.map(({ code, name }) => ({ value: code, label
   }
 </fieldset>
 <Reveal when="race-other" equals={[OTHER]}>
-  <Field label="Race or ethnicity, in your own words (optional)" for="race_ethnicity">
+  <Field label="Race or ethnicity, in your own words" for="race_ethnicity">
     <TextInput
       id="race_ethnicity"
       name="race_ethnicity"
@@ -92,7 +92,7 @@ const states = withBlank(US_STATES.map(({ code, name }) => ({ value: code, label
     />
   </Field>
 </Reveal>
-<Field label="Political orientation (optional)" for="political_choice">
+<Field label="Political orientation" for="political_choice">
   <Combobox
     id="political_choice"
     name="political_choice"
@@ -102,7 +102,7 @@ const states = withBlank(US_STATES.map(({ code, name }) => ({ value: code, label
   />
 </Field>
 <Reveal when="political_choice" equals={[OTHER]}>
-  <Field label="Political orientation, in your own words (optional)" for="political_orientation">
+  <Field label="Political orientation, in your own words" for="political_orientation">
     <TextInput
       id="political_orientation"
       name="political_orientation"
@@ -111,7 +111,7 @@ const states = withBlank(US_STATES.map(({ code, name }) => ({ value: code, label
     />
   </Field>
 </Reveal>
-<Field label="Phone (optional, for notifications)" for="phone">
+<Field label="Phone (for notifications)" for="phone">
   <TextInput
     id="phone"
     name="phone"

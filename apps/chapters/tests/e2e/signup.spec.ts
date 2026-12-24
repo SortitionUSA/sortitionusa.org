@@ -22,7 +22,7 @@ test("signup on a chapter that doesn't require approval makes a member of it at 
   // Joining is the website's /join; the emailed link signs them in there, and the chapter signs
   // them in by aligning as soon as it is opened.
   await signupAs(page, "new-dc-member@example.com");
-  await expect(page).toHaveURL(/step=next/);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
   await page.goto("/members");
   await expect(page).toHaveURL(`${originFor("dc")}/members`);
   expect((await cookiesOn(context, "dc")).filter((c) => c.name === SESSION_COOKIE)).toHaveLength(1);
@@ -57,7 +57,7 @@ test("signup is not available when a chapter isn't accepting members", async ({ 
   await context.close();
 });
 
-test("joining Sortition USA alone ends on next steps, and a chapter can be joined later", async ({
+test("joining Sortition USA alone ends on the members' home, and a chapter can be joined later", async ({
   browser,
 }) => {
   const context = await chapterContext(browser, "accounts");
@@ -72,8 +72,10 @@ test("joining Sortition USA alone ends on next steps, and a chapter can be joine
   await followSignInLink(page, "new-national-member@example.com");
   await expect(page).toHaveURL(/step=welcome/);
   await page.getByRole("button", { name: "Skip" }).click();
-  await expect(page.getByRole("heading", { name: "Join a chapter" })).toBeVisible();
-  await expect(page.getByText("You’re now signed in")).toBeVisible();
+  await expect(page).toHaveURL(/step=next/);
+  await page.getByRole("link", { name: "Explore!" }).click();
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/members`);
+  await expect(page.getByRole("heading", { name: "Welcome Members" })).toBeVisible();
 
   // A chapter's sign-up is still offered to them: signed in, their address is their account's.
   await page.goto(`${originFor("dc")}/signup`);
@@ -85,7 +87,7 @@ test("joining Sortition USA alone ends on next steps, and a chapter can be joine
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page).toHaveURL(/step=welcome/);
   await page.getByRole("button", { name: "Skip" }).click();
-  await expect(page.getByText("You’re now signed in")).toBeVisible();
+  await expect(page).toHaveURL(/step=next/);
 
   await page.goto(`${originFor("dc")}/members`);
   await expect(page).toHaveURL(`${originFor("dc")}/members`);
@@ -157,7 +159,9 @@ test("a sign-up that fails keeps the chapter it was for, and says why", async ({
   await context.close();
 });
 
-test("a new member answers the questionnaire once the address is confirmed", async ({ browser }) => {
+test("a new member answers the questionnaire, then says how they'll contribute, once the address is confirmed", async ({
+  browser,
+}) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
 
@@ -172,6 +176,12 @@ test("a new member answers the questionnaire once the address is confirmed", asy
   await words.fill("Roma");
   await page.getByRole("button", { name: "Submit" }).click();
   await expect(page).toHaveURL(/step=next/);
+
+  await page.getByRole("button", { name: "Submit" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Choose at least one way you'll contribute.");
+  await page.check('input[name="contribute"][value="volunteering"]');
+  await page.getByRole("button", { name: "Submit" }).click();
+  await expect(page.getByRole("status")).toContainText("We’ve saved your answer.");
 
   // What they said is on their account, to change.
   await page.goto(`${WEBSITE_ORIGIN}/account`);

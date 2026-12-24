@@ -196,7 +196,8 @@ export function fontsUrl({ head, body }: Skin["fonts"]): string {
     const name = family.replaceAll(" ", "+");
     return set.size ? `${name}:wght@${[...set].sort((a, b) => a - b).join(";")}` : name;
   });
-  return `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f}`).join("&")}&display=swap`;
+  // fallback, not swap: a font the browser already has isn't drawn over its stand-in on every page.
+  return `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f}`).join("&")}&display=fallback`;
 }
 
 const groupValues = (group: Skin["colors"][number], i: number): [name: string, value: string][] =>
@@ -207,15 +208,6 @@ const grayValues = (skin: Skin): [name: string, value: string][] =>
 
 const declarations = (entries: [string, string][]) =>
   entries.map(([name, value]) => `  ${name}: ${value};`).join("\n");
-
-// Every custom property whose value differs between skins. The rest of a skin's stylesheet —
-// the faded shades, roles and tokens — is written over these names, so setting these on <html>
-// over another skin's stylesheet shows this skin: how the skin tester previews an edited one.
-export const skinValues = (skin: Skin): [name: string, value: string][] => [
-  ...skin.colors.flatMap(groupValues),
-  ...grayValues(skin),
-  ...skinVariables(skin),
-];
 
 // Only custom properties: what an element looks like is written once, over these names,
 // in ../styles/base.css and the components.

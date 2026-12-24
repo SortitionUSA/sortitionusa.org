@@ -13,6 +13,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import SkinChooser from "@sortitionusa/astro/skins/SkinChooser.astro";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "@sortitionusa/accounts/accounts/imageType";
 import { MAX_USER_PHOTO_BYTES, USER_PHOTO_EDGE } from "@sortitionusa/accounts/accounts/photos";
 import {
@@ -23,6 +24,7 @@ import {
 import type { Visibility } from "@sortitionusa/accounts/accounts/visibility";
 import { leadershipOf, missingForLeadership, offeredLeadership } from "@sortitionusa/accounts/db/leadership";
 import { isChapterAdminRole, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { sharedDomain } from "../lib/chapters";
 import { refuseUnless } from "../lib/signedIn";
 import { personOf } from "../lib/peopleMedia";
 import { getAboutAnswers } from "@sortitionusa/accounts/db/memberSurveys";
@@ -233,6 +235,11 @@ const notices = [
         </Card>
       )
     }
+
+    <Card>
+      <Heading level={2}>Skin</Heading>
+      <SkinChooser domain={sharedDomain()} />
+    </Card>
   </div>
 </Base>
 

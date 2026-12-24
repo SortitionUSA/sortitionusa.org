@@ -35,7 +35,7 @@
     "@astrojs/check": "^0.9.10",
     "@cloudflare/vitest-pool-workers": "^0.22.0",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.62.1",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^26.4.0",
     "astro-eslint-parser": "^3.1.0",
     "eslint": "^10.9.1",

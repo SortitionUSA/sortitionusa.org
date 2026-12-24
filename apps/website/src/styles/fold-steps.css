@@ -1,0 +1,108 @@
+/* The steps of src/assets/zine/fold-steps.html, on /zines and on the printed guide. */
+.fold-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-xl);
+    background: var(--color-accent-soft);
+  }
+  p {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--color-heading);
+    font-family: var(--font-head);
+    font-size: var(--font-size-h3);
+    font-weight: var(--heading-weight);
+    line-height: var(--line-height-heading);
+    letter-spacing: var(--letter-spacing-heading);
+  }
+  .number {
+    display: grid;
+    place-items: center;
+    width: 1.75em;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+  }
+  svg {
+    width: 100%;
+    margin-block: auto;
+    overflow: visible;
+    fill: none;
+    stroke: var(--ink);
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .paper,
+  .slit {
+    fill: var(--white);
+  }
+  .group1 {
+    fill: var(--color-1-light);
+  }
+  .group2 {
+    fill: var(--color-2-light);
+  }
+  .group3 {
+    fill: var(--color-3-light);
+  }
+  .group4 {
+    fill: var(--color-4-light);
+  }
+  .group5 {
+    fill: var(--color-5-light);
+  }
+  .cover {
+    fill: var(--color-accent);
+  }
+  text {
+    fill: var(--ink);
+    stroke: none;
+    font-family: var(--font-head);
+    font-size: 22px;
+    font-weight: var(--heading-weight);
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  /* Upside down, a 6 is a 9 without it. */
+  .six {
+    text-decoration: underline;
+  }
+
+  .cover-number {
+    fill: var(--color-accent-contrast);
+    font-size: 48px;
+  }
+  .crease {
+    stroke-dasharray: 5 4;
+  }
+  .arrow {
+    stroke: var(--color-accent);
+    stroke-width: 3;
+    marker-end: url("#fold-arrow");
+  }
+  .cut,
+  .scissors {
+    stroke: var(--color-4-dark);
+    stroke-width: 3;
+  }
+  .cut {
+    stroke-dasharray: 1 5;
+  }
+  .head {
+    fill: var(--color-accent);
+    stroke: none;
+  }
+}

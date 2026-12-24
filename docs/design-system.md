@@ -85,7 +85,8 @@ sets `target` itself.
 A link that opens in a new tab carries an arrow after its text, drawn from the
 `link` tokens, so the reader knows before they click. Buttons go without, and
 so does a link with the `no-external-mark` class: give it to any link without
-words, such as an icon.
+words, such as an icon. A link holding more than its words, such as a tile,
+takes that class too, and its words `external-mark`, so the arrow follows them.
 
 An element that needs words on hover — an icon link, a portrait, a count — takes
 them in `data-tooltip`, never `title`: ESLint refuses `title` on any element
@@ -94,7 +95,8 @@ written in markup but an `<iframe>`, and a script building an element sets
 chrome's colors and placed by Floating UI to stay in the window
 (`packages/astro/src/components/tooltip.client.ts`): above the element, or on
 the side `data-tooltip-placement` names (`right`, `bottom`, `left`), turning to
-the opposite side where that one has no room. It is for sighted readers
+the opposite side where that one has no room. On a touch screen a tap opens it,
+except on a link or a control, which the tap acts on. It is for sighted readers
 only, so the element gives assistive technology the same words another way: an
 `aria-label`, or visually hidden text.
 
@@ -229,7 +231,8 @@ Headings (`h1`–`h3`) are set in the skin's head font at its `headingWeight`,
 with negative tracking (`--letter-spacing-heading`) and tight leading
 (`--line-height-heading`), so a two-line title reads as one block. Everything
 else is the body font. Fonts are Google Fonts families, imported by the skin's
-stylesheet; the sites' Content-Security-Policy
+stylesheet, and asked for with `display=fallback`, so a font the browser already
+has doesn't redraw the text on every page; the sites' Content-Security-Policy
 (`packages/accounts/src/http/securityHeaders.ts`) admits `fonts.googleapis.com`
 and `fonts.gstatic.com` for that and nothing else.
 
@@ -263,24 +266,20 @@ An email, or a page built outside Astro, can't resolve a `var()`. It reads
 and token as a literal for a skin — the same data, so a restyle reaches it
 too. A literal is never a `var()`: one would reach an inbox as that text.
 
-## Skin testing
+## Choosing a skin
 
-Until the organization picks a skin, every site carries the yellow testing
-banner and the script that picks a skin before first paint
-(`packages/astro/src/skins/SkinTester.astro`, `SkinHead.astro`):
-`?skin=<slug>` shows a skin, and the last one picked sticks. Without one, every
-site, and the wiki, renders `DEFAULT_SKIN` (`packages/astro/src/skins/default.ts`).
+Every site, and the wiki, renders `DEFAULT_SKIN`
+(`packages/astro/src/skins/default.ts`). Someone signed in can choose another at
+the foot of the website's account page (`packages/astro/src/skins/SkinChooser.astro`).
+The choice is a cookie for the domain the website and the chapter sites share,
+so it holds on all of them; the wiki, the Squarespace pages and HTML built as a
+string stay in the default.
 
-The banner's "Copy and edit" opens an editor over the skin showing, and "New
-skin" one over the default skin with every color a gray, previewed as it
-changes. Saved, an edited skin is kept in that browser's `localStorage` and
-listed under "Your skins". It keeps the stylesheet and logo outlines of the
-skin it was copied from — so a new heading font doesn't redraw the logo's
-words — with its own values set as custom properties on `<html>` (an
-attribute, which a strict style-src allows) and its logos drawn as inline SVG
-(which a strict img-src allows, though it may refuse the favicon's data URL).
-The editor downloads the skin as a `skin.json`, or opens an email with it, for
-someone to add to `packages/skins`.
+Pages are the same for everyone, so a script in `<head>`
+(`packages/astro/src/skins/pick-skin.js`) reads the cookie and draws the chosen
+skin over the default before first paint. Its comment says why it writes the
+stylesheet link into the document rather than changing the one there: the other
+way, the page shows unstyled while the stylesheet loads.
 
 ## Changing any of this
 

@@ -250,5 +250,5 @@ In `packages/accounts/src/rbac/authorize.ts` and `src/actions/_shared.ts`:
   refuses.
 
 The first global admin cannot be created through the UI (there'd be nobody to
-grant it), so the bootstrap workflow seeds one. See
+grant it), so the bootstrap workflow seeds one or more. See
 [environments.md](environments.md).

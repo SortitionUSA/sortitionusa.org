@@ -2,8 +2,8 @@
 # INTERNAL — reusable workflow, never triggered on its own.
 #
 # Adds whatever of the shared database's infrastructure an environment lacks:
-# the D1 database, migrated, and the people-media bucket with the photos in
-# media/. Never modifies what is already there: an existing database is
+# the D1 database, migrated, and the people-media and library-media buckets
+# with the images in media/. Never modifies what is already there: an existing database is
 # adopted without being migrated (the deploys own that), and an object the
 # bucket already holds is never uploaded over. See bootstrap-environment.yml.
 #
@@ -40,8 +40,14 @@ on:
         description: The people-media bucket's name.
         value: ${{ jobs.bootstrap.outputs.media_bucket }}
       media_added:
-        description: How many of media/'s files this run added to the bucket.
+        description: How many of media/people's files this run added to the bucket.
         value: ${{ jobs.bootstrap.outputs.media_added }}
+      library_bucket:
+        description: The library-media bucket's name.
+        value: ${{ jobs.bootstrap.outputs.library_bucket }}
+      library_added:
+        description: How many of media/library's files this run added to the bucket.
+        value: ${{ jobs.bootstrap.outputs.library_added }}
 
 permissions:
   contents: read
@@ -63,7 +69,9 @@ jobs:
       database_created: ${{ steps.d1.outputs.created }}
       needs_commit: ${{ steps.wire.outputs.needs_commit }}
       media_bucket: ${{ steps.config.outputs.media_bucket }}
-      media_added: ${{ steps.media.outputs.added }}
+      media_added: ${{ steps.media.outputs.people }}
+      library_bucket: ${{ steps.config.outputs.library_bucket }}
+      library_added: ${{ steps.media.outputs.library }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -89,10 +97,11 @@ jobs:
             const config = parse(require("node:fs").readFileSync("wrangler.jsonc", "utf8"));
             const env = config.env[process.env.ENVIRONMENT];
             const db = env.d1_databases.find((d) => d.binding === "DB");
-            const media = env.r2_buckets.find((b) => b.binding === "PEOPLE_MEDIA");
+            const bucket = (name) => env.r2_buckets.find((b) => b.binding === name).bucket_name;
             console.log("database=" + db.database_name);
             console.log("database_id=" + db.database_id);
-            console.log("media_bucket=" + media.bucket_name);
+            console.log("media_bucket=" + bucket("PEOPLE_MEDIA"));
+            console.log("library_bucket=" + bucket("LIBRARY_MEDIA"));
           ' | tee -a "$GITHUB_OUTPUT"
 
       # An existing database is adopted, never re-created or migrated: it may
@@ -171,24 +180,32 @@ jobs:
         if: steps.d1.outputs.created == 'true'
         run: npx wrangler d1 migrations apply DB --remote --env "$ENVIRONMENT"
 
-      - name: Create the people-media bucket, unless it exists
+      - name: Create the media buckets, unless they exist
         env:
-          BUCKET: ${{ steps.config.outputs.media_bucket }}
+          PEOPLE: ${{ steps.config.outputs.media_bucket }}
+          LIBRARY: ${{ steps.config.outputs.library_bucket }}
         run: |
           set -euo pipefail
-          if npx wrangler r2 bucket info "$BUCKET" >/dev/null 2>&1; then
-            echo "R2 bucket '$BUCKET' already exists; leaving it as it is."
-          else
-            npx wrangler r2 bucket create "$BUCKET"
-          fi
+          for bucket in "$PEOPLE" "$LIBRARY"; do
+            if npx wrangler r2 bucket info "$bucket" >/dev/null 2>&1; then
+              echo "R2 bucket '$bucket' already exists; leaving it as it is."
+            else
+              npx wrangler r2 bucket create "$bucket"
+            fi
+          done
 
-      # Adds each of media/'s files the bucket doesn't hold, and leaves every
+      # Adds each of media/'s files its bucket doesn't hold, and leaves every
       # object it does hold alone, whatever it contains.
-      - name: Add the photos the bucket lacks
+      - name: Add the images the buckets lack
         id: media
         env:
-          BUCKET: ${{ steps.config.outputs.media_bucket }}
+          PEOPLE: ${{ steps.config.outputs.media_bucket }}
+          LIBRARY: ${{ steps.config.outputs.library_bucket }}
         run: |
           set -euo pipefail
-          node scripts/seed-media.mjs "$BUCKET" --remote | tee seed.log
-          echo "added=$(grep -c '^added ' seed.log || true)" >> "$GITHUB_OUTPUT"
+          add() {
+            node scripts/seed-media.mjs "$1" "$2" --remote | tee seed.log
+            echo "$2=$(grep -c '^added ' seed.log || true)" >> "$GITHUB_OUTPUT"
+          }
+          add "$PEOPLE" people
+          add "$LIBRARY" library

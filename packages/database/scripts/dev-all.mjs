@@ -74,8 +74,9 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 }
 
 // One after the other: each opens the same local state, and two at once can find it locked.
+// The website's, whose seed adds the library's images as well as the people's photos.
 for (const script of ["db:migrate:local", "media:seed:local"]) {
-  const code = await run("chapters", script).exited;
+  const code = await run("website", script).exited;
   if (stopped) process.exit(0);
   if (code !== 0) process.exit(code);
 }

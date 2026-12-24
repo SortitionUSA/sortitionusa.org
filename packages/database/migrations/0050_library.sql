@@ -10,7 +10,7 @@
 -- view and trigger 0043 made on it are dropped first and made again after.
 --
 -- `library_items` is every item, suggested or listed. `image_key` is its
--- image in the people-media bucket, at library/<name>: an upload's is a
+-- image in the library-media bucket, at library/<name>: an upload's is a
 -- random name the website gives it, and the seeded rows' are in
 -- packages/database/media/library/. The website serves an image only once
 -- its item is approved, so a suggestion's upload isn't published before a

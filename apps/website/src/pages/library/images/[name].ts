@@ -15,5 +15,5 @@ export const ALL: APIRoute = async ({ request, params }) => {
     (await env.DB.prepare("SELECT 1 FROM library_items WHERE image_key = ? AND status = 'approved'")
       .bind(key)
       .first());
-  return serveMedia(request, env, listed ? key : null);
+  return serveMedia(request, env.LIBRARY_MEDIA, listed ? key : null);
 };

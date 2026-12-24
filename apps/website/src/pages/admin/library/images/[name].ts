@@ -11,5 +11,5 @@ export const ALL: APIRoute = async ({ request, params, locals }) => {
   if (!locals.user || !can(locals.roles, "global.library.review")) {
     return new Response("Forbidden", { status: 403 });
   }
-  return serveMedia(request, env, libraryImageKey(params.name), "private");
+  return serveMedia(request, env.LIBRARY_MEDIA, libraryImageKey(params.name), "private");
 };

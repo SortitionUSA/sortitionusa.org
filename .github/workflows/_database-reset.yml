@@ -3,7 +3,7 @@
 #
 # Empties preview's or staging's database and replays every migration into
 # it, as a newly created database would see them, and with `empty_media`
-# first empties its people-media bucket too. Seeding is each caller's next step.
+# first empties its media buckets too. Seeding is each caller's next step.
 #
 # Callers: reset-preview-data.yml, which holds the `preview-data` group, and
 # reset-staging.yml, which holds `deploy-staging`.
@@ -21,7 +21,7 @@ on:
         type: string
         required: true
       empty_media:
-        description: Delete every object in the environment's people-media bucket too.
+        description: Delete every object in the environment's people-media and library-media buckets too.
         type: boolean
         default: false
 
@@ -76,6 +76,14 @@ jobs:
           config: packages/database/wrangler.jsonc
           environment: ${{ inputs.environment }}
           binding: PEOPLE_MEDIA
+
+      - name: Empty the library-media bucket
+        if: inputs.empty_media
+        uses: ./.github/actions/empty-r2-bucket
+        with:
+          config: packages/database/wrangler.jsonc
+          environment: ${{ inputs.environment }}
+          binding: LIBRARY_MEDIA
 
       # Read back rather than listed from migrations/, so that a table some
       # abandoned branch created is dropped too — those are exactly what this

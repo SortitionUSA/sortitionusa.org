@@ -3,7 +3,11 @@
 // src/pages/photos/users/[photo].ts every uploaded account photo's.
 
 import { personOf as accountPersonOf } from "@sortitionusa/accounts/accounts/photos";
-import { serveMedia, type Env } from "./media";
+import { serveMedia } from "./media";
+
+export interface Env {
+  PEOPLE_MEDIA: R2Bucket;
+}
 
 // The shape the people table's CHECK admits for `photo`, so a path that names
 // no row's photo is refused before it costs a bucket read.
@@ -39,5 +43,5 @@ export function personOf(user: Parameters<typeof accountPersonOf>[0]) {
 }
 
 export async function servePhoto(request: Request, env: Env): Promise<Response> {
-  return serveMedia(request, env, keyFor(new URL(request.url).pathname));
+  return serveMedia(request, env.PEOPLE_MEDIA, keyFor(new URL(request.url).pathname));
 }

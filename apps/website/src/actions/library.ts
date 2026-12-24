@@ -13,7 +13,6 @@ import {
   MAX_TITLE_LENGTH,
   PICTURED_KINDS,
   TIMED_KINDS,
-  isLibraryImageKey,
   newLibraryImageKey,
   parseDuration,
   videoOf,
@@ -87,7 +86,7 @@ async function durationOf(input: ItemFields, url: string): Promise<number | null
 }
 
 async function storeImage(image: File): Promise<string> {
-  const stored = await storePhoto(env.PEOPLE_MEDIA, image, newLibraryImageKey, MAX_LIBRARY_IMAGE_BYTES);
+  const stored = await storePhoto(env.LIBRARY_MEDIA, image, newLibraryImageKey, MAX_LIBRARY_IMAGE_BYTES);
   if (!stored.ok) throw badRequest(stored.error);
   return stored.key;
 }
@@ -106,9 +105,8 @@ async function imageKeyFor(
   return storeImage(thumbnail);
 }
 
-/** Only ever under library/, which the table's CHECK holds a key to as well: nobody else's media. */
 async function deleteImage(key: string | null | undefined): Promise<void> {
-  if (key && isLibraryImageKey(key)) await env.PEOPLE_MEDIA.delete(key);
+  if (key) await env.LIBRARY_MEDIA.delete(key);
 }
 
 export const suggest = defineMemberAction({

@@ -65,7 +65,7 @@ jobs:
           fi
 
   # Bootstrap's own part, which finds everything there and adds the images the
-  # bucket lacks. First, so a bucket it can't reach fails the run while the
+  # buckets lack. First, so a bucket it can't reach fails the run while the
   # database is still whole.
   media:
     name: Media
@@ -84,7 +84,7 @@ jobs:
     secrets: inherit
 
   # The website seeds nothing: the people and the library's items it reads are
-  # rows the migrations insert, and their images are in the bucket already.
+  # rows the migrations insert, and their images are in the buckets already.
   chapters:
     name: Chapters
     needs: database

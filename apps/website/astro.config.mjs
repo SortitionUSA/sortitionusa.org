@@ -8,15 +8,15 @@ import { defines } from "./build-vars.mjs";
 
 const MEDIA = fileURLToPath(new URL("../../packages/database/media/", import.meta.url));
 
-// `astro dev` runs no Worker, so it can't reach the bucket worker/index.ts
-// serves /people/ from. It serves the seed's own files instead, which are
-// what a local bucket holds: the people's photos, and the library's seeded
+// `astro dev` runs no Worker, so it can't reach the buckets
+// these images are served from. It serves the seed's own files instead, which are
+// what the local buckets hold: the people's photos, and the library's seeded
 // images, every one of them an approved item's. Dev only: a build never sees this.
 /** @type {Record<string, string>} */
 const SEED_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
 /** @type {import("vite").Plugin} */
-const peopleMedia = {
-  name: "people-media",
+const seedMedia = {
+  name: "seed-media",
   configureServer(server) {
     for (const [prefix, folder] of [
       ["/people/", "people"],
@@ -55,7 +55,7 @@ export default defineConfig({
     // The pages built ahead read the database through the wrangler CLI (src/lib/database.ts),
     // which needs Node rather than workerd.
     prerenderEnvironment: "node",
-    // The local copy of the shared database and people-media bucket, which chapters' dev server
+    // The local copy of the shared database and media buckets, which chapters' dev server
     // reads and writes too (src/lib/database.ts).
     persistState: { path: "../../packages/database/.wrangler/state" },
   }),
@@ -79,7 +79,7 @@ export default defineConfig({
   // and chapters' links to the website (its local WEBSITE_ORIGIN) land here.
   server: { port: 4322 },
   vite: {
-    plugins: [peopleMedia],
+    plugins: [seedMedia],
     define: defines(process.env.CLOUDFLARE_ENV),
     // The packages install their own astro, tom-select and Floating UI to typecheck themselves; the
     // site's are the ones that run.

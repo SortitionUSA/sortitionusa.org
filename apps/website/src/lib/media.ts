@@ -1,25 +1,21 @@
 import { isAllowedImageType } from "@sortitionusa/accounts/accounts/imageType";
 
-export interface Env {
-  PEOPLE_MEDIA: R2Bucket;
-}
-
 /**
- * Answers a request for the image at `key` in the shared bucket: a person's photo (./peopleMedia.ts)
- * or a library item's. The caller has decided the request may have it, and passes null for one
+ * Answers a request for the image at `key` in `bucket`: a person's photo (./peopleMedia.ts) or a
+ * library item's. The caller has decided the request may have it, and passes null for one
  * there is no such image for. An image only some may see is `private`, so no shared cache keeps it
  * for anyone else.
  */
 export async function serveMedia(
   request: Request,
-  env: Env,
+  bucket: R2Bucket,
   key: string | null,
   cache: "public" | "private" = "public",
 ): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
   }
-  const object = key && (await env.PEOPLE_MEDIA.get(key));
+  const object = key && (await bucket.get(key));
   if (!object) return new Response("Not found", { status: 404 });
 
   const storedType = object.httpMetadata?.contentType ?? "";

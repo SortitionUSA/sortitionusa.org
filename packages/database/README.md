@@ -194,9 +194,11 @@ and run bootstrap for each environment once the migration naming it is merged:
 a deploy migrates the database but adds no media, so until then the site shows
 a broken image. Preview gets it from **Reset preview data** too.
 
-A Worker can't deploy while a bucket it binds doesn't exist, so a new bucket
-needs bootstrap before the change binding it deploys: run it for each
-environment from the change's own branch.
+A Worker can't deploy while a bucket it binds doesn't exist, and staging's and
+production's GitHub Environments admit only `main` and `env/production`, so
+bootstrap can't create a new bucket there before the change binding it lands.
+Create it empty in the Cloudflare dashboard first, in each environment, under
+the name `wrangler.jsonc` gives it; bootstrap adds the images afterwards.
 
 Chapters binds `PEOPLE_MEDIA` too, for account photos: `users.photo_key` names
 either a photo uploaded on the website's `/account`, at `users/<random>.<ext>`,

@@ -313,6 +313,12 @@ describe("a signed-in member's answers", () => {
     });
   });
 
+  it("takes a state, a territory or outside the US as where they live", () => {
+    for (const place of ["CA", "PR", "outside_us"]) {
+      expect(readAbout(form([["state_code", place]]))).toMatchObject({ state_code: place });
+    }
+  });
+
   it("takes words without a choice as other, and preferring not to say over anything else", () => {
     expect(
       readAbout(

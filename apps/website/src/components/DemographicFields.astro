@@ -8,10 +8,10 @@ import {
   OTHER,
   POLITICAL_ORIENTATIONS,
   RACES,
+  RESIDENCES,
   racesOf,
   type Option,
 } from "@sortitionusa/accounts/accounts/demographics";
-import { US_STATES } from "@sortitionusa/accounts/chapters/states";
 import { MAX_SURVEY_ANSWER_LENGTH, type AboutAnswers } from "@sortitionusa/accounts/db/memberSurveys";
 
 /**
@@ -26,11 +26,15 @@ const { answers } = Astro.props;
 const races = answers ? racesOf(answers) : [];
 
 const withBlank = (options: readonly Option[]) => [{ value: "", label: "Select an option" }, ...options];
-const states = withBlank(US_STATES.map(({ code, name }) => ({ value: code, label: name })));
 ---
 
-<Field label="State" for="state_code">
-  <Combobox id="state_code" name="state_code" options={states} value={answers?.state_code ?? ""} />
+<Field label="State or territory" for="state_code">
+  <Combobox
+    id="state_code"
+    name="state_code"
+    options={withBlank(RESIDENCES)}
+    value={answers?.state_code ?? ""}
+  />
 </Field>
 <Field label="City or town" for="location">
   <TextInput

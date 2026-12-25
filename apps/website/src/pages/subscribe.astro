@@ -62,6 +62,8 @@ if (Astro.request.method === "POST") {
     email = formText(form, "email");
     if (!email || email.length > MAX_EMAIL_LENGTH || !EMAIL_ADDRESS.test(email)) {
       problem = "Enter an email address, like name@example.com.";
+    } else if (form.get("form") === "quick") {
+      sendOnCheck = true;
     } else if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
       problem = NOT_A_PERSON;
     } else {

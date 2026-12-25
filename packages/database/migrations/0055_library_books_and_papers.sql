@@ -1,30 +1,33 @@
 -- The books and papers from the members' "Papers and additional resources"
 -- folder that the library lacked, each kind after whatever is listed by the
 -- time this runs. A paper is an article: the library has no kind for one.
---
--- Nobody has written the papers' descriptions yet, so each says [add detail] until a
--- librarian edits it on /admin/library.
 
 WITH
   added(kind, nth, id, title, url, image, description) AS (VALUES
     ('article', 1, 'against-elections-lottocratic-alternative',
      'Philosophy & Public Affairs: Against Elections: The Lottocratic Alternative',
-     'https://doi.org/10.1111/papa.12029', NULL, '[add detail]'),
+     'https://doi.org/10.1111/papa.12029', NULL,
+     'Philosopher Alexander Guerrero argues that choosing political officials by lottery is a legitimate alternative to electing them, and would work better. He later expanded the idea into his book Lottocracy. (2014)'),
     ('article', 2, 'multi-body-sortition',
      'Journal of Public Deliberation: Democracy Through Multi-Body Sortition: Athenian Lessons for the Modern Day',
-     'https://delibdemjournal.org/article/id/428/', NULL, '[add detail]'),
+     'https://delibdemjournal.org/article/id/428/', NULL,
+     'Terry Bouricius looks at ancient Athens as a representative system rather than a direct democracy, and proposes a way for several bodies chosen by lot to share the work of making laws. (2013)'),
     ('article', 3, 'science-of-deliberation',
      'Science: The Crisis of Democracy and the Science of Deliberation',
-     'https://doi.org/10.1126/science.aaw2694', NULL, '[add detail]'),
+     'https://doi.org/10.1126/science.aaw2694', NULL,
+     'John Dryzek and 19 co-authors review the research on deliberation and find that, given the right conditions, ordinary citizens can avoid polarization and make sound decisions. (2019)'),
     ('article', 4, 'randomly-selected-second-chamber',
      'Perspectives on Politics: Representation, Bicameralism, Political Equality, and Sortition',
-     'https://doi.org/10.1017/S1537592719004626', NULL, '[add detail]'),
+     'https://doi.org/10.1017/S1537592719004626', NULL,
+     'Arash Abizadeh makes the case for a legislature with one elected chamber and one chosen by lot, and argues that Canada''s Senate should become a randomly selected citizen assembly. (2020)'),
     ('article', 5, 'how-my-taxes-are-spent',
-     'National Civic Review: I Want a Say in How My Taxes Are Spent',
-     'https://www.nationalcivicleague.org/ncr-article/i-want-a-say-in-how-my-taxes-are-spent/', NULL, '[add detail]'),
+     'National Civic Review: I Want a Say in How My Taxes Are Spent!',
+     'https://www.nationalcivicleague.org/ncr-article/i-want-a-say-in-how-my-taxes-are-spent/', NULL,
+     'Michelle Dennis, a public finance officer, proposes combining participatory budgeting with citizens'' assemblies, so that residents can help decide what their city''s money should achieve. (2024)'),
     ('article', 6, 'how-to-make-democracy-smarter',
      'Effective Altruism Forum: How to Make Democracy Smarter',
-     'https://forum.effectivealtruism.org/posts/HwoSHayLt4zqqeyun/how-to-make-democracy-smarter', NULL, '[add detail]'),
+     'https://forum.effectivealtruism.org/posts/HwoSHayLt4zqqeyun/how-to-make-democracy-smarter', NULL,
+     'John Huang argues that sortition could lead to better-informed public decisions, and calls for funding research and small-scale trials to test it.'),
 
     ('book', 1, 'keys-to-democracy', 'The Keys to Democracy, by Maurice Pope',
      'https://www.imprint.co.uk/product/keys/', 'library/keys-to-democracy.webp',

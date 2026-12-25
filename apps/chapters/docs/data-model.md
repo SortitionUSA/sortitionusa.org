@@ -26,7 +26,7 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `membership`                  | Why to join; `''` shows the default (`packages/accounts/src/chapters/membershipText.ts`) |
 | `resources`                   | JSON list of links and what they are, for the members' page                              |
 | `google_calendar_id`          | The Google Calendar the public page shows, or NULL                                       |
-| `luma_calendar_id`            | The Luma calendar shown under it, or NULL                                                |
+| `luma_calendar_id`            | The Luma calendar shown above it, or NULL                                                |
 | `timezone`                    | IANA zone; events are wall-clock in it (see below)                                       |
 | `accepting_members`           | Whether anyone may sign up; off, the chapter is invitation-only                          |
 | `requires_approval`           | Sign-ups become `membership_requests` instead of members                                 |

@@ -314,7 +314,19 @@ const resources = [
         {saved === "events" && <p role="status">Saved.</p>}
         {may("chapter.events.calendar.edit") ? (
           <form method="POST" action={actions.events.setCalendar}>
-            <Field label="Calendar link" for="googleCalendarUrl">
+            <Field label="Luma calendar" for="lumaCalendar">
+              <TextInput
+                id="lumaCalendar"
+                name="lumaCalendar"
+                value={chapter.luma_calendar_id ?? ""}
+                placeholder="https://luma.com/your-calendar"
+              />
+              <Fragment slot="hint">
+                Your calendar's link on Luma, like luma.com/your-calendar. Clear this field and save to
+                disconnect it.
+              </Fragment>
+            </Field>
+            <Field label="Google Calendar" for="googleCalendarUrl">
               <TextInput
                 id="googleCalendarUrl"
                 name="googleCalendarUrl"
@@ -327,20 +339,11 @@ const resources = [
                 and save to disconnect it.
               </Fragment>
             </Field>
-            <Field label="Luma calendar" for="lumaCalendar">
-              <TextInput
-                id="lumaCalendar"
-                name="lumaCalendar"
-                value={chapter.luma_calendar_id ?? ""}
-                placeholder="https://luma.com/embed/calendar/cal-..."
-              />
-              <Fragment slot="hint">[add detail]</Fragment>
-            </Field>
             <Button type="submit">Save calendars</Button>
           </form>
         ) : (
           <p>
-            {[chapter.google_calendar_id, chapter.luma_calendar_id].filter(Boolean).join(", ") ||
+            {[chapter.luma_calendar_id, chapter.google_calendar_id].filter(Boolean).join(", ") ||
               "No calendar yet."}
           </p>
         )}

@@ -5,6 +5,7 @@ import { URL, fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import cloudflare from "@astrojs/cloudflare";
 import { defines } from "./build-vars.mjs";
+import { oldPages } from "./old-pages.mjs";
 
 const MEDIA = fileURLToPath(new URL("../../packages/database/media/", import.meta.url));
 
@@ -41,6 +42,7 @@ export default defineConfig({
   // advisors pages into the about page, the default skin's guide into the style guide — keep
   // their addresses, for what links to them.
   redirects: {
+    ...oldPages,
     "/members/connect": "/members",
     "/members/calendar": "/members",
     "/leadership": "/about#leadership",

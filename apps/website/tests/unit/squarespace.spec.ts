@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SQUARESPACE } from "@sortitionusa/astro/organization/squarespace";
 import { STORE } from "@sortitionusa/astro/organization/store";
 import { WEBSITE } from "@sortitionusa/astro/organization/bands";
-import { toSquarespace } from "../../src/lib/squarespaceRedirect";
+import { toShop, toSquarespace } from "../../src/lib/squarespaceRedirect";
 import { squarespaceCss, squarespaceJs } from "../../src/lib/squarespacePages";
 
 describe("the store's old addresses", () => {
@@ -22,6 +22,15 @@ describe("the store's old addresses", () => {
   it("never leaves Squarespace's host", async () => {
     const { location } = await redirect("/store//elsewhere.example/x");
     expect(new URL(location!).origin).toBe(SQUARESPACE);
+  });
+
+  it.each(["/store-1", "/store-1/p/white-glossy-mug?x=1"])("%s goes to the shop", async (path) => {
+    const url = new URL(path, "https://sortitionusa.dev");
+    const response = await toShop({ url } as Parameters<typeof toShop>[0]);
+    expect({ status: response.status, location: response.headers.get("location") }).toEqual({
+      status: 302,
+      location: STORE,
+    });
   });
 });
 

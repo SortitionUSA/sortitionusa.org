@@ -3,7 +3,7 @@
 Sortition USA's wiki: MediaWiki 1.43 (the long-term-support release), in a
 [Cloudflare Container](https://developers.cloudflare.com/containers/) behind a
 small Worker, with its database on MariaDB Cloud. Staging is at
-`wiki.sortitionusa.dev`. Production, at `wiki.sortition.us`, isn't deployed yet.
+`wiki.sortitionusa.dev`. Production, at `wiki.sortitionusa.org`, isn't deployed yet.
 
 Needs Docker, and Node 26.8.1 (see `.nvmrc`) for the Worker. Run commands from
 this directory.
@@ -222,7 +222,7 @@ Once per environment, staging or production, before its first deploy.
    Containers:Edit, and Workers R2 Storage:Edit for the backups, beside the
    account's `CLOUDFLARE_ACCOUNT_ID` variable.
 3. **DNS.** A proxied record for the wiki's host (`wiki.sortitionusa.dev`,
-   `wiki.sortition.us`). The route in `wrangler.jsonc` catches it before
+   `wiki.sortitionusa.org`). The route in `wrangler.jsonc` catches it before
    chapters' wildcard does.
 4. **The database.** A MariaDB Cloud server comes with an admin login and no
    database, so the wiki's is made by hand: a database, and a user with

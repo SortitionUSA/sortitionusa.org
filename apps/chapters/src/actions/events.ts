@@ -6,7 +6,7 @@ import { updateChapterDesign } from "@sortitionusa/accounts/db/chapters";
 import { isOfferedDuration } from "../lib/events/durations";
 import { isOfferedPattern, recurrenceFromPattern } from "../lib/events/recurrencePattern";
 import { parseGoogleCalendarInput, verifyGoogleCalendarReachable } from "../lib/events/googleCalendar";
-import { parseLumaCalendarInput } from "../lib/events/luma";
+import { findLumaCalendarId } from "../lib/events/luma";
 
 export const create = defineChapterAction("chapter.events.create", {
   input: z.object({
@@ -104,8 +104,9 @@ export const cancel = defineChapterAction("chapter.events.cancel", {
  * (verifyGoogleCalendarReachable) — the live check that stands in for "is
  * this calendar usable," since there is no ownership to verify with no OAuth
  * involved, only reachability. That check is made only of a changed id, so Google
- * being unreachable doesn't stop the Luma calendar being saved. Luma has no such
- * check: its embed answers the same for a calendar that doesn't exist.
+ * being unreachable doesn't stop the Luma calendar being saved. A Luma calendar's
+ * public link is looked up for its id (findLumaCalendarId); an id or embed code is
+ * taken as it is, since Luma's embed answers the same for a calendar that doesn't exist.
  */
 export const setCalendar = defineChapterAction("chapter.events.calendar.edit", {
   input: z.object({
@@ -128,11 +129,11 @@ export const setCalendar = defineChapterAction("chapter.events.calendar.edit", {
         message: "That doesn't look like a Google Calendar link or id.",
       });
     }
-    const lumaCalendarId = parseLumaCalendarInput(input.lumaCalendar);
+    const lumaCalendarId = await findLumaCalendarId(input.lumaCalendar);
     if (input.lumaCalendar && !lumaCalendarId) {
       throw new ActionError({
         code: "BAD_REQUEST",
-        message: "That doesn't look like a Luma calendar's embed code, link or id.",
+        message: "Couldn't find that Luma calendar. Check its link, or paste its embed code instead.",
       });
     }
     if (

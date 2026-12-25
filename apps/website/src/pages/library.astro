@@ -2,177 +2,79 @@
 import Base from "../layouts/Base.astro";
 import NewsletterSignup from "../components/NewsletterSignup.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-import Link from "@sortitionusa/astro/components/Link.astro";
 import CinemaDots from "../assets/dots/cinema.svg";
+import LecturingDot from "../assets/dots/lecturing.svg";
+import NewspaperDot from "../assets/dots/newspaper.svg";
 import ReadingDot from "../assets/dots/reading.svg";
-import bouricius from "../assets/library/bouricius.webp";
-import wallace from "../assets/library/wallace.webp";
-import fishkin from "../assets/library/fishkin.webp";
-import type { ImageMetadata } from "astro";
+import LibraryGrid from "../components/LibraryGrid.astro";
+import { readLiveDatabase } from "../lib/liveDatabase";
+import {
+  KIND_WORDS,
+  LIBRARY_KINDS,
+  LISTED_ITEMS,
+  byKind,
+  itemFromRow,
+  type LibraryKind,
+  type LibraryRow,
+} from "../lib/library";
 
-// The videos and books from the old site's Learn Sortition page
-// (sortitionusa.org/learn-sortition), their descriptions word for word. A video's title is
-// its title on YouTube.
-const videos: { id: string; title: string; text: string }[] = [
-  {
-    id: "LzbJacGGt1o",
-    title: "The Ancient Invention That Solves Corruption",
-    text: "Spectacles gives a great overview of the theory and history of sortition.",
-  },
-  {
-    id: "gISaMEg-18k",
-    title: "Why Deliberation Doesn't Happen In Legislatures, But Does Happen in Citizen's Assemblies",
-    text: "Terry Bouricius explains why elected legislatures fail to live up to their goals.",
-  },
-  {
-    id: "cUee1I69nFs",
-    title: "What if we replaced politicians with randomly selected people? | Brett Hennig",
-    text: "Brett Hennig gives a TED talk asking if politicians are really necessary.",
-  },
-  {
-    id: "KS9EMvbBq_U",
-    title: "Why Elections Are Bad for Democracy",
-    text: "David Van Reybrouck gives a short primer on the history of sortition and the pitfalls of elections.",
-  },
-  {
-    id: "dMFh8uD6JrY",
-    title: "How to have politics without politicians",
-    text: "Hélène Landemore explains the justification for sortition-based governance and contrasts the idea with populism.",
-  },
-  {
-    id: "n8ZoXFbHgGo",
-    title: "Voices from the Los Angeles Charter Assembly, February - March 2026",
-    text: "Hear directly from the delegates who served on the LA Civic Assembly on Charter Reform.",
-  },
-];
+// On request, so an item a librarian approves is listed at once. What members suggest, and
+// librarians approve, is src/lib/library.ts'.
+export const prerender = false;
 
-const books: {
-  cover: ImageMetadata;
-  title: string;
-  author: string;
-  href: string;
-  text: string[];
-  more?: { href: string; before: string; text: string; after: string };
-}[] = [
-  {
-    cover: bouricius,
-    title: "Democracy Without Politicians",
-    author: "Terry Bouricius",
-    href: "https://www.taylorfrancis.com/books/oa-mono/10.4324/9781003665373/democracy-without-politicians-terry-bouricius",
-    text: [
-      "This book explains how electoral “democracy” is inherently undemocratic—enshrining rule by elites rather than popular self-rule—and argues that sortition is a superior democratic alternative. Making the case that representative government can function better without the exclusive reliance on elections, the author sets out the problems with modern elections, the inadequacies of the commonly proposed reforms, and examines the cognitive biases, detrimental psychological effects and societal polarization that elections exacerbate. The book further delves into the progression of democracy and sortition in ancient Greece, and the abandonment of sortition in the framing of the American Constitution and French Republic. Finally, it sets out both immediate and long-term prospects for renewing democracy through the use of multi-body sortition.",
-      "Written by a former elected politician and policy analyst, this book will be of interest to students, researchers and citizens interested in comprehensive democracy reform.",
-    ],
-    more: {
-      href: "https://www.taylorfrancis.com/books/oa-mono/10.4324/9781003665373/democracy-without-politicians-terry-bouricius",
-      before: "Available for free download ",
-      text: "here",
-      after: "!",
-    },
-  },
-  {
-    cover: wallace,
-    title: "Down With Elections!",
-    author: "Campbell Wallace",
-    href: "https://www.amazon.com/DOWN-ELECTIONS-plan-DEMOCRACY-WITHOUT/dp/B0851M9H3F",
-    text: [
-      "For two hundred years, we have assumed that free elections bring democracy and good government. The media, politicians and some political scientists tell us so, but is this true? The governments we elect fail to effectively tackle urgent problems such as climate change and environmental degradation, even though most people want immediate action. Politicians blatantly disregard facts, corruption is widespread, and the influence of powerful lobbies and wealthy interests on politics is notorious. Although we call our system “representative democracy” in fact it is neither. Yet in spite of their obvious failings we continue, with a sort of collective blindness, to put our faith in elections – and to complain afterwards at the results.",
-      "After listing in detail the failings of elections, this book presents a feasible alternative: sortition, (choice by lot), which, when used with suitable institutions, provides a much fairer representation than we see at present, giving a parliament which automatically takes into account the wishes of all citizens. In the model proposed any citizen may make proposals for laws, and the use of policy committees to do background research permits fair, informed and intelligent decisions even on complicated technical questions. The author shows how such a parliament can interact with the administration and the judiciary, gives examples of the legislature in action and shows the advantages of this system in eliminating corruption, incoherent policies, and the dominance of money, ideology, and crude, “tribal” loyalties among voters. We need reform, and this is the reform that will make other reforms possible.",
-      "“Excellent. Well thought through, and well-argued.”—Terrill Bouricius, former Vermont Senator",
-      "“Innovative, thoughtful, and well-written. I highly recommend it”—David Schecter, Political researcher",
-      "“Punchy, concise, practical and clear. Wonderfully readable and non-academic”—Iain Walker, New Democracy Foundation",
-    ],
-  },
-  {
-    cover: fishkin,
-    title: "Can Deliberation Cure the Ills of Democracy?",
-    author: "James S. Fishkin",
-    href: "https://www.amazon.com/Can-Deliberation-Cure-Ills-Democracy-ebook/dp/B0DZTYGLQB",
-    text: [
-      "In our modern world of propaganda, social media enclaves, misinformation, and manipulation, the connection between 'the will of the people' and political action has broken down, political divisions are becoming increasingly intractable, and democracies are growing ever more ungovernable. Democracy is in crisis.",
-      "In Can Deliberation Cure the Ills of Democracy?, James S. Fishkin argues that deliberative democracy can have surprisingly positive effects on all of these problems and charts a unique path to fixing them with his method of Deliberative Polling. After decades of applying and perfecting the methods of deliberative democracy in countries all over the world, this book synthesizes the results of 150 applications and shows how the method can be applied to resolve many of democracy's seemingly intractable challenges. It can clarify the public will and depolarize our divisions. It can be applied to major national and local decisions, it can spread in schools, it can be used by corporations, it can make for more meaningful ballot propositions, it can help reform the primary system, it can scale with technology, and most importantly, it can help reform electoral democracy, help preserve the guardrails that protect the electoral process, and provide key policy inputs in almost every contested issue area from climate change to the rights of minorities.",
-      "Fishkin demonstrates that deliberative democracy is a practical solution if applied widely and lays out a vision for how to combine elections with deliberation to build a more deliberative society, one that cures our extreme partisanship and leads to substantive dialogues that foster mutual respect and more engaged voters. Deliberation provides a story of thoughtful empowerment and democratic reform, strengthening but not replacing our current institutions.",
-    ],
-    more: {
-      href: "https://open.spotify.com/show/2yFpEeSE5n4TJheIcy9gRA",
-      before: "Also available as an ",
-      text: "audiobook on Spotify",
-      after: "",
-    },
-  },
-];
+const items = byKind((await readLiveDatabase<LibraryRow>(LISTED_ITEMS)).map(itemFromRow));
+
+/** Each kind's section: what it says under its heading, and the drawing beside it. */
+const SECTIONS: Record<LibraryKind, { intro: string; Dot: typeof ReadingDot }> = {
+  video: { intro: "Everything from short introductions to full-length films.", Dot: CinemaDots },
+  podcast: { intro: "Plop in some earbuds and catch up on the future of democracy.", Dot: LecturingDot },
+  article: { intro: "For those who still go to the library expecting to read.", Dot: NewspaperDot },
+  book: { intro: "Go deep and really explore sortition ideas.", Dot: ReadingDot },
+};
 ---
 
 <Base title="Library | Sortition USA" bands>
   <Band>
     <Heading level={1}>Library</Heading>
-    <p>Every month, folks are publishing new books and videos explaining sortition. Below are just a few.</p>
     <p>
-      We are planning to reorganize our library as a community project maintained by our <Link href="/members"
-        >members</Link
-      >. We'd love your help!
+      Every month, folks are publishing new videos, podcasts, articles and books explaining sortition. Below
+      are some of our favorites. Click one to watch, listen or read more.
+    </p>
+    <p>
+      The library is a community project, kept by our members. Know something that belongs here? Suggest it,
+      and one of our librarians will add it.
     </p>
   </Band>
 
-  <Band width="page">
-    <div class="lotty-intro end library-intro">
-      <CinemaDots />
-      <Heading level={2}>Videos</Heading>
-    </div>
-    <ul class="videos">
-      {
-        videos.map(({ id, title, text }) => (
-          <li class="video">
-            <iframe
-              src={`https://www.youtube-nocookie.com/embed/${id}`}
-              title={title}
-              loading="lazy"
-              allow="encrypted-media; picture-in-picture; fullscreen"
-              referrerpolicy="strict-origin-when-cross-origin"
-            />
-            <Heading level={3}>{title}</Heading>
-            <p>{text}</p>
-          </li>
-        ))
-      }
-    </ul>
-  </Band>
-
-  <Band>
-    <div class="lotty-intro end library-intro">
-      <ReadingDot />
-      <Heading level={2}>Books</Heading>
-    </div>
-    <ul class="books">
-      {
-        books.map(({ cover, title, author, href, text, more }) => (
-          <li class="book">
-            {/* The cover links where the title does, so it's left out of the tab order and to screen readers. */}
-            <Link href={href} class="no-external-mark" tabindex="-1" aria-hidden="true">
-              <img src={cover.src} width={cover.width} height={cover.height} alt="" loading="lazy" />
-            </Link>
+  {
+    LIBRARY_KINDS.map((kind) => {
+      const { intro, Dot } = SECTIONS[kind];
+      return (
+        <Band width="page" id={`${kind}s`} class="library-section">
+          <div class="lotty-intro end library-intro">
+            <Dot />
             <div>
-              <Heading level={3}>
-                <Link href={href}>{title}</Link>
-              </Heading>
-              <p class="book-author">by {author}</p>
-              {text.map((paragraph) => (
-                <p>{paragraph}</p>
-              ))}
-              {more && (
-                <p>
-                  {more.before}
-                  <Link href={more.href}>{more.text}</Link>
-                  {more.after}
-                </p>
-              )}
+              <Heading level={2}>{KIND_WORDS[kind].many}</Heading>
+              <p>{intro}</p>
             </div>
-          </li>
-        ))
-      }
-    </ul>
-  </Band>
+          </div>
+          {items[kind].length > 0 ? (
+            <LibraryGrid kind={kind} items={items[kind]} />
+          ) : (
+            <p>None yet. Be the first to suggest one!</p>
+          )}
+          <div class="actions centered">
+            <Button href={`/members/library/suggest?kind=${kind}`} variant="secondary">
+              Suggest {KIND_WORDS[kind].aOne}
+            </Button>
+          </div>
+        </Band>
+      );
+    })
+  }
+
   <Band>
     <NewsletterSignup />
   </Band>

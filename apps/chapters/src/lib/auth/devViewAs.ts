@@ -1,7 +1,7 @@
 import type { Role, UserRoleRow, UserRow } from "@sortitionusa/accounts/db/types";
 
 /**
- * Local development's "view as": the role the testing banner's switcher
+ * Local development's "view as": the role the sandbox bar's switcher
  * picked, so a developer can see a chapter as a visitor, a member, an editor
  * or an admin sees it without signing in as each. It replaces who is signed
  * in for the request, actions included, so what it shows is what that role

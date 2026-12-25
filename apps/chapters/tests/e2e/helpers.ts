@@ -171,7 +171,6 @@ export async function submitSignup(
   if (news) await page.check('input[name="news"]');
   await page.check('input[name="mission"]');
   await page.check('input[name="conduct"]');
-  await page.check('input[name="contribute"][value="volunteering"]');
   await page.getByRole("button", { name: "Sign up" }).click();
 }
 
@@ -193,6 +192,8 @@ export async function signupAs(page: Page, email: string, from = "/signup"): Pro
   await followSignInLink(page, email);
   await page.waitForURL(/step=welcome/);
   await page.getByRole("button", { name: "Skip" }).click();
+  await page.waitForURL(/step=next/);
+  await page.getByRole("link", { name: "Explore!" }).click();
   await page.waitForURL(`${WEBSITE_ORIGIN}/members`);
 }
 

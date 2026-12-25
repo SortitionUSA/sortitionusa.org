@@ -5,7 +5,7 @@ language. Each folder is one skin.
 
 | File               | What it holds                                                                                               | Shape                                       |
 | ------------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `<skin>/skin.json` | Name, style guide, fonts, heading weight, button radius, five color groups, fifteen grays                   | [skin.schema.json](skin.schema.json)        |
+| `<skin>/skin.json` | Name, style guide, fonts, heading weight, button radius, warning group, five color groups, fifteen grays    | [skin.schema.json](skin.schema.json)        |
 | `<skin>/logo.json` | The words "Sortition USA" as outlines in the skin's heading font, for both logo layouts                     | [logo.schema.json](logo.schema.json)        |
 | `tokens.json`      | What every skin shares: space, type, radius, shadow, opacity, motion, widths, links, controls, error colors | [tokens.schema.json](tokens.schema.json)    |
 | `mark.json`        | The ring of dots every skin's logo shares, each naming a color group                                        | rings of `{ x, y, color }`, innermost first |
@@ -29,7 +29,7 @@ take each group's `base` shade, and its words `white` for `ink` and `silver` for
 ## Adding a skin
 
 1. Copy a folder and rename it in lowercase words joined by hyphens, like
-   `my-skin`. The folder name is the skin's id in URLs (`/?skin=my-skin`).
+   `my-skin`. The folder name is the skin's id in URLs (`/skins/my-skin/skin.css`).
 2. In `skin.json`, set its `name`, its style guide's `letter` (skins are listed
    in letter order, one per letter), and its fonts and colors. Fonts
    are Google Fonts families; `weights` lists what to load, and is empty for a

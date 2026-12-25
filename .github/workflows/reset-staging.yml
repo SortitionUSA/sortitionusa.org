@@ -89,7 +89,7 @@ jobs:
     secrets: inherit
 
   # Bootstrap's own parts, which find everything there but empty: the
-  # database's adds the people's photos back, chapters' the first admin.
+  # database's adds the people's and the library's images back, chapters' the first admin.
   refill-database:
     name: Refill database
     needs: database

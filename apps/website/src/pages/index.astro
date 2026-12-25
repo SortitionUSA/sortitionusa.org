@@ -83,7 +83,7 @@ const advantages = [
     {/* For someone signed out: the header's script hides it once it knows someone is signed in. */}
     <div data-show="signed-out">
       <p class="actions">
-        <Button href="/members">Learn about membership</Button>
+        <Button href={nationalSignupUrl()}>Learn about membership</Button>
       </p>
     </div>
   </Band>
@@ -210,7 +210,6 @@ const advantages = [
         <div data-show="signed-out">
           <p class="actions centered">
             <Button href={nationalSignupUrl()}>Become a member*</Button>
-            <Button href="/members" variant="secondary">Learn more</Button>
             <Button href="/subscribe" variant="secondary">Keep me posted*</Button>
           </p>
           <p class="home-who-free">*It’s free!</p>

@@ -73,9 +73,10 @@ export async function isChapterMember(db: D1Database, chapterId: string, userId:
   return row !== null;
 }
 
-/** The global admins, with what `opts` lets the reader see of each. */
-export async function listGlobalAdmins(
+/** Who holds a global role other than membership — the global admins, or the librarians — with what `opts` lets the reader see of each. */
+export async function listGlobalRoleHolders(
   db: D1Database,
+  role: "admin" | "librarian",
   opts: MemberDisclosure,
 ): Promise<(UserRoleRow & DisclosedPerson)[]> {
   const { results } = await db
@@ -85,9 +86,10 @@ export async function listGlobalAdmins(
        FROM user_roles
        JOIN users ON users.id = user_roles.user_id
        ${LINKED_PERSON}
-       WHERE user_roles.chapter_id IS NULL AND user_roles.role = 'admin'
+       WHERE user_roles.chapter_id IS NULL AND user_roles.role = ?
        ORDER BY ${opts.withEmails ? "users.email" : "users.display_name, users.id"}`,
     )
+    .bind(role)
     .all<UserRoleRow & DisclosedPerson>();
   return results;
 }
@@ -346,11 +348,14 @@ function memberFilters(filters: MemberFilters): { sql: string; binds: string[] }
   const clauses: string[] = [];
   const binds: string[] = [];
   const inChapter = filters.chapterId ? " AND held.chapter_id = ?" : "";
-  if (filters.role === "global-admin") {
+  const globalRole =
+    filters.role === "global-admin" ? "admin" : filters.role === "librarian" ? "librarian" : null;
+  if (globalRole) {
     clauses.push(
       `EXISTS (SELECT 1 FROM user_roles held
-               WHERE held.user_id = users.id AND held.chapter_id IS NULL AND held.role = 'admin')`,
+               WHERE held.user_id = users.id AND held.chapter_id IS NULL AND held.role = ?)`,
     );
+    binds.push(globalRole);
   } else if (filters.role) {
     clauses.push(
       `EXISTS (SELECT 1 FROM user_roles held
@@ -359,7 +364,7 @@ function memberFilters(filters: MemberFilters): { sql: string; binds: string[] }
     binds.push(filters.role, ...(filters.chapterId ? [filters.chapterId] : []));
   }
   // A chapter alone is anyone holding a role there; with a role, the role's clause said where.
-  if (filters.chapterId && (!filters.role || filters.role === "global-admin")) {
+  if (filters.chapterId && (!filters.role || globalRole)) {
     clauses.push(`EXISTS (SELECT 1 FROM user_roles held WHERE held.user_id = users.id${inChapter})`);
     binds.push(filters.chapterId);
   }
@@ -475,9 +480,9 @@ export type ChapterPosition = (typeof CHAPTER_POSITIONS)[number];
 
 /**
  * What the global admin's people list can be narrowed to, besides being a member: a global
- * admin, or a position in a chapter (any chapter, or the one also filtered on).
+ * admin, a librarian, or a position in a chapter (any chapter, or the one also filtered on).
  */
-export const MEMBER_ROLE_FILTERS = ["global-admin", ...CHAPTER_POSITIONS] as const;
+export const MEMBER_ROLE_FILTERS = ["global-admin", "librarian", ...CHAPTER_POSITIONS] as const;
 export type MemberRoleFilter = (typeof MEMBER_ROLE_FILTERS)[number];
 
 /** How many people the members' page lists at once. */
@@ -568,15 +573,15 @@ export interface HeldPosition {
 
 /**
  * The roles each of `userIds` holds, as the global admin's people page lists them: their position
- * in each chapter they're in, by chapter subdomain, and which of them are global admins.
+ * in each chapter they're in, by chapter subdomain, and which of them are global admins and librarians.
  */
 export async function listRolesOf(
   db: D1Database,
   userIds: readonly string[],
-): Promise<{ positions: HeldPosition[]; globalAdmins: Set<string> }> {
-  if (userIds.length === 0) return { positions: [], globalAdmins: new Set() };
+): Promise<{ positions: HeldPosition[]; globalAdmins: Set<string>; librarians: Set<string> }> {
+  if (userIds.length === 0) return { positions: [], globalAdmins: new Set(), librarians: new Set() };
   const ids = userIds.map(() => "?").join(", ");
-  const [positions, admins] = await db.batch([
+  const [positions, globals] = await db.batch([
     db
       .prepare(
         `SELECT users.id AS user_id, chapters.id AS chapter_id, chapters.slug AS chapter_slug,
@@ -591,16 +596,23 @@ export async function listRolesOf(
       .bind(...userIds),
     db
       .prepare(
-        `SELECT user_id FROM user_roles
-         WHERE chapter_id IS NULL AND role = 'admin' AND user_id IN (${ids})`,
+        `SELECT user_id, role FROM user_roles
+         WHERE chapter_id IS NULL AND role IN ('admin', 'librarian') AND user_id IN (${ids})`,
       )
       .bind(...userIds),
   ]);
+  const holding = (role: "admin" | "librarian") =>
+    new Set(
+      (globals!.results as { user_id: string; role: string }[])
+        .filter((row) => row.role === role)
+        .map((row) => row.user_id),
+    );
   return {
     positions: (positions!.results as (Omit<HeldPosition, "position"> & { position: number })[]).map(
       (row) => ({ ...row, position: CHAPTER_POSITIONS[row.position]! }),
     ),
-    globalAdmins: new Set((admins!.results as { user_id: string }[]).map((row) => row.user_id)),
+    globalAdmins: holding("admin"),
+    librarians: holding("librarian"),
   };
 }
 
@@ -771,10 +783,13 @@ export async function listChapterGrantsHeld(db: D1Database, userId: string): Pro
 /**
  * Deletes someone's national grant and every chapter grant — the role half of
  * revoking a membership, which ../accounts/revoke.ts batches with the rest.
- * A global `admin` grant is authority rather than membership, and stays.
+ * A `librarian` grant goes with it, since only a member suggests or reviews the
+ * library. A global `admin` grant is authority rather than membership, and stays.
  */
 export function revokeMembershipStatement(db: D1Database, userId: string): D1PreparedStatement {
   return db
-    .prepare("DELETE FROM user_roles WHERE user_id = ? AND (chapter_id IS NOT NULL OR role = 'member')")
+    .prepare(
+      "DELETE FROM user_roles WHERE user_id = ? AND (chapter_id IS NOT NULL OR role IN ('member', 'librarian'))",
+    )
     .bind(userId);
 }

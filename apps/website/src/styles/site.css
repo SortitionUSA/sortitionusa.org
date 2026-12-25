@@ -86,26 +86,38 @@
     font-weight: 700;
   }
 
+  /* Under the map: each level's swatch and name, then what it means. */
   .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    padding: 0;
-    list-style: none;
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-1) var(--space-3);
+    margin: var(--space-4) 0 0;
+    font-size: var(--font-size-sm);
   }
-  .legend li {
+  .legend > div {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .legend dt {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    font-weight: bold;
+  }
+  .legend dd {
+    margin: 0;
+  }
+  .legend-partner {
+    margin-top: var(--space-1);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--white);
   }
   .legend i {
     width: 1rem;
     height: 1rem;
     border: 1px solid var(--color-border-strong);
     border-radius: 50%;
-    background: var(--color-surface);
-  }
-  .legend i.active {
     background: var(--dot-faded);
   }
 
@@ -130,8 +142,6 @@
   }
   .chapter-list-pages ul {
     display: grid;
-    /* Narrow: an entry is a name and a dot, so two fit side by side beside the map. */
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
     /* Every page in one cell, so a short last page leaves the pager where it was. */
     grid-area: 1 / 1;
     align-content: start;
@@ -186,10 +196,25 @@
     font-size: var(--font-size-sm);
   }
   .chapter-total {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: center;
     margin-block: var(--space-2) 0;
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
-    text-align: center;
+  }
+  /* The count stands out in a dot of its own, in the dark of the header and footer. */
+  .chapter-count {
+    display: grid;
+    place-items: center;
+    min-width: 2em;
+    height: 2em;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-chrome);
+    color: var(--color-chrome-text);
+    font-weight: var(--heading-weight);
   }
   /* A chapter's level, its dot after it, in the list and beside a section's heading. */
   .chapter-list .level,
@@ -231,8 +256,8 @@
   .chapter-entry .button[hidden] {
     display: none;
   }
-  /* As its own page leads: its favicon, its name and level, then where it is, its chairs, and
-     how to get involved, its count of members in a pill beside it. */
+  /* As its own page leads: its favicon, its name and level, then where it is, its members, and
+     how to get involved. */
   .chapter-heading {
     display: flex;
     flex-wrap: wrap;
@@ -256,37 +281,6 @@
   }
   .chapter-subheading {
     margin-block: var(--space-4) var(--space-2);
-  }
-  .chapter-cochairs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .chapter-cochairs li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .get-involved {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-block-start: var(--space-4);
-  }
-  .get-involved h3 {
-    margin: 0;
-  }
-  .member-count {
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--color-background-alt);
-    color: var(--color-text);
-    font-size: var(--font-size-sm);
-    font-weight: var(--heading-weight);
-    cursor: default;
   }
   /* Each of its own links by the service's mark, named on hover and to a screen reader. */
   .chapter-socials {
@@ -405,31 +399,6 @@
     font-weight: bold;
   }
 
-  /* What each chapter status means, after its level's dot. */
-  .chapter-levels {
-    display: grid;
-    gap: var(--space-3);
-    margin-block: var(--space-4) var(--space-5);
-  }
-  .chapter-levels dt {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-weight: bold;
-  }
-  .chapter-levels i {
-    width: 1rem;
-    height: 1rem;
-    border-radius: 50%;
-    background: var(--dot);
-  }
-  .chapter-levels dd {
-    margin: 0;
-  }
-  .chapter-levels ol {
-    margin-block: var(--space-1) 0;
-  }
-
   /* A footnote's number, in the body's font at its weight even in a heading, whose display font
      reads heavy at any weight. */
   .footnote-ref {
@@ -448,20 +417,20 @@
   .import-result ul {
     margin: 0;
   }
-  .deactivated {
+  .chapter-rows {
     display: grid;
     gap: var(--space-2);
     padding: 0;
     list-style: none;
   }
-  .deactivated li {
+  .chapter-rows li {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
   }
-  .deactivated small,
+  .chapter-rows small,
   .hint {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
@@ -497,6 +466,8 @@
 
   /* A form a visitor sends, as on Contact, Invite and Donate: its fields one under another. */
   .site-form {
+    /* What a closed Reveal takes back (packages/astro's reveal.css). */
+    --reveal-gap: var(--space-4);
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -842,70 +813,105 @@
     height: var(--space-3);
   }
 
-  /* The Library's videos, two to a row, each played in place, and its books, each beside its
-     cover. Each list stands a little clear of the drawing above it. */
-  .videos,
-  .books {
-    margin: var(--space-5) 0 0;
-    padding: 0;
-    list-style: none;
+  /* The Library's drawings beside each section's heading, the cinema wider than the others,
+     drawn the same height. */
+  /* A library section's grid takes the page's width; its heading, drawing and button stay in
+     the text column, as the intro above them is. */
+  .library-section > .band-content > :not(.library-grid) {
+    max-width: var(--width-text);
+    margin-inline: auto;
   }
-  /* The two drawings, the cinema wider than the reader, drawn the same height. */
+
   .library-intro .lotty-dot {
     width: auto;
     height: 8rem;
   }
-  .videos {
+
+  /* A grid of tiles, each opening a panel under its row (src/components/expandingGrid.client.ts):
+     the about page's people and the library's items. Each tile is a link to its panel, its
+     toggle (`data-expanding-toggle`), and the panels follow the tiles. A chosen tile and its
+     panel share a ground, the one the band isn't on (Band's `--ground-other`). Rows meet with
+     no gap, so a chosen tile's ground runs straight into its panel's. `--tile-min` is a tile's
+     narrowest. */
+  .expanding-grid {
+    --open-ground: var(--ground-other, var(--color-background-alt));
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-6) var(--space-5);
+    grid-template-columns: repeat(auto-fill, minmax(var(--tile-min, 15rem), 1fr));
+    /* The tiles after a panel fill the row above it, which its own tile is in. */
+    grid-auto-flow: dense;
+    column-gap: var(--space-2);
+    margin-block: var(--space-5);
+    interpolate-size: allow-keywords;
   }
-  .video iframe {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    border: 0;
-    border-radius: var(--radius-lg);
+
+  .expanding-tile {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    transition: background-color var(--transition);
   }
-  .video h3 {
-    margin-block: var(--space-3) var(--space-1);
+  .expanding-tile.is-open {
+    background: var(--open-ground);
   }
-  .video p {
-    margin: 0;
+
+  .expanding-panel-body {
+    padding: var(--space-4) var(--space-5);
   }
-  .books {
-    display: grid;
-    gap: var(--space-5);
-  }
-  .book {
-    display: grid;
-    grid-template-columns: 8rem 1fr;
-    gap: var(--space-4);
-    align-items: start;
-  }
-  .book img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-card);
-  }
-  .book h3 {
-    margin-block-start: 0;
-  }
-  .book-author {
-    color: var(--color-text-muted);
-  }
-  /* A narrow screen has no room beside the cover, so the text goes under it. */
-  @media (max-width: 40rem) {
-    .videos {
-      grid-template-columns: 1fr;
+  @media (width <= 40rem) {
+    .expanding-panel-body {
+      padding: var(--space-3);
     }
-    .book {
-      grid-template-columns: 1fr;
+  }
+  .expanding-panel-body > :first-child {
+    margin-top: 0;
+  }
+  .expanding-panel-body > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* Each panel is a row of the grid of its own: without a script, all of them in order after the
+     tiles. With one, they start closed, from the first paint rather than once the script has
+     run, and each opens under the tiles of the one chosen, as a block a reader asked for does.
+     Each is the text's width and centered, shifted by the script (--panel-shift) to stay under
+     its tile. */
+  .expanding-panel {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(100%, var(--width-text));
+    translate: var(--panel-shift, 0) 0;
+  }
+  @media (scripting: enabled) {
+    .expanding-panel {
+      border-radius: var(--radius-lg);
+      background: var(--open-ground);
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size var(--transition-unfold),
+        visibility var(--transition-unfold) allow-discrete;
+      visibility: hidden;
     }
-    .book > a {
-      width: 8rem;
+    .expanding-panel.is-open {
+      /* Over the tile's edge by a pixel, so no seam shows at a fractional one. */
+      margin-top: -1px;
+      block-size: auto;
+      visibility: visible;
+    }
+  }
+  /* Square where it meets a tile at the grid's edge, so the two grounds join without a notch. */
+  .expanding-panel.joins-start {
+    border-start-start-radius: 0;
+  }
+  .expanding-panel.joins-end {
+    border-start-end-radius: 0;
+  }
+
+  .expanding-grid.is-swapping .expanding-panel {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .expanding-tile,
+    .expanding-panel {
+      transition: none;
     }
   }
 

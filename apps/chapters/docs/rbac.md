@@ -24,16 +24,23 @@ area reaches every role that holds it.
 
 Global `admin` holds the global capabilities — `global.chapters.create`,
 `global.chapters.remove`, `global.chapters.reactivate`,
-`global.chapters.import`, `global.admins.grant`, `global.admins.revoke`,
+`global.chapters.publish`, `global.chapters.import`, `global.admins.grant`, `global.admins.revoke`,
 `global.chapters.roles.grant`, `global.chapters.roles.revoke`,
 `global.members.view`, `global.members.emails.view`, `global.members.names.view`, `global.members.revoke`,
 `global.members.unblock`, `global.members.import`, `global.teams.edit`, `global.teams.roles.assign`, `global.wiki.edit`,
-`global.wiki.administer` — **and every chapter capability**, written out in
+`global.wiki.administer`, `global.library.review`, `global.librarians.assign` — **and every chapter capability**, written out in
 `GLOBAL_ROLE_CAPABILITIES` rather than granted by exception. A global grant is
 scoped to no chapter, which is what makes it global: `can` answers a
 chapter-scoped question from it whatever chapter is asked about. Granting
 global admin is named apart from granting a role in one chapter because it
 hands over every chapter at once.
+
+Global `librarian` holds `global.library.review` alone: approving and
+declining what members suggest for the main website's library, on its
+`/admin/library`, and editing any item there or taking a listed one down. A
+global admin names librarians on `/admin/roles`. It is held only globally, so
+it answers no chapter question, and like every other grant it brings national
+membership with it.
 
 Nobody is exempt from the table, this account included: the table is the only
 thing that decides, so a capability that should not follow from global admin
@@ -212,7 +219,7 @@ address can't sign up, log in, or be granted a role. The block matches the
 address with any `+tag` removed and `googlemail.com` read as `gmail.com`
 (`emailBlockKey`), so `name+a@gmail.com` and `name@googlemail.com` — one inbox
 — are blocked together, and every account already sharing that key is revoked
-with it. For each, in one batch: the national grant and every chapter grant,
+with it. For each, in one batch: the national grant, any librarian grant, and every chapter grant,
 any pending request (an approval would grant a chapter role, and with it the
 membership), any join left unfinished (`join_progress`), and every session.
 Each account's wiki sessions end too, by back-channel logout.

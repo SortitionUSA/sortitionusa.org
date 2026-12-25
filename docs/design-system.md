@@ -12,7 +12,7 @@ width a site draws with is a design token, and every token lives in
 
 | File                            | Holds                                                                                                       |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `<skin>/skin.json`              | What a skin varies: its fonts, heading weight, button radius, five color groups and grays                   |
+| `<skin>/skin.json`              | What a skin varies: its fonts, heading weight, button radius, warning group, five color groups and grays    |
 | `tokens.json`                   | What every skin shares: space, type, radius, shadow, opacity, motion, widths, links, controls, error colors |
 | `mark.json`, `<skin>/logo.json` | The logo, drawn from the skin's colors                                                                      |
 
@@ -41,22 +41,28 @@ fifteen grays (`--ink` to `--white`). Components mostly don't read those. They r
 which `ROLES` in `packages/astro/src/skins/files.ts` points at the palette the
 same way for every skin:
 
-| Role                                               | Drawn in             | For                                                    |
-| -------------------------------------------------- | -------------------- | ------------------------------------------------------ |
-| `--color-background`                               | snow                 | The page                                               |
-| `--color-surface`                                  | white                | Cards, panels, form boxes, dropdowns                   |
-| `--color-background-alt`                           | pearl                | The page's second ground: every other band             |
-| `--color-text`                                     | charcoal             | Body copy                                              |
-| `--color-heading`                                  | ink                  | Headings, and anything that must be the darkest mark   |
-| `--color-text-muted`                               | graphite             | Supporting copy, eyebrows, metadata                    |
-| `--color-border`                                   | mist                 | Every hairline; 1px, never heavier                     |
-| `--color-border-strong`                            | silver               | An edge that must read against white: a map's states   |
-| `--color-accent`                                   | group 1 dark         | Links, primary buttons, active states                  |
-| `--color-accent-hover`                             | ink                  | A hovered accent fill                                  |
-| `--color-accent-light`                             | group 1 light        | An accent on a dark ground, like a hovered header link |
-| `--color-accent-soft`                              | group 1 lightest     | Tag pills, hovered rows, the focus ring                |
-| `--color-accent-contrast`                          | white                | Text on an accent fill                                 |
-| `--color-chrome`, `-chrome-border`, `-chrome-text` | charcoal, jet, white | The dark band headers and footers sit on               |
+| Role                                               | Drawn in               | For                                                    |
+| -------------------------------------------------- | ---------------------- | ------------------------------------------------------ |
+| `--color-background`                               | snow                   | The page                                               |
+| `--color-surface`                                  | white                  | Cards, panels, form boxes, dropdowns                   |
+| `--color-background-alt`                           | pearl                  | The page's second ground: every other band             |
+| `--color-text`                                     | charcoal               | Body copy                                              |
+| `--color-heading`                                  | ink                    | Headings, and anything that must be the darkest mark   |
+| `--color-text-muted`                               | graphite               | Supporting copy, eyebrows, metadata                    |
+| `--color-border`                                   | mist                   | Every hairline; 1px, never heavier                     |
+| `--color-border-strong`                            | silver                 | An edge that must read against white: a map's states   |
+| `--color-accent`                                   | group 1 dark           | Links, primary buttons, active states                  |
+| `--color-accent-hover`                             | ink                    | A hovered accent fill                                  |
+| `--color-accent-light`                             | group 1 light          | An accent on a dark ground, like a hovered header link |
+| `--color-accent-soft`                              | group 1 lightest       | Tag pills, hovered rows, the focus ring                |
+| `--color-accent-contrast`                          | white                  | Text on an accent fill                                 |
+| `--color-chrome`, `-chrome-border`, `-chrome-text` | charcoal, jet, white   | The dark band headers and footers sit on               |
+| `--color-warning`                                  | warning group dark     | A warning's edge                                       |
+| `--color-warning-soft`                             | warning group lightest | A warning's ground                                     |
+
+The warning group is the skin's orange or yellow, which sits in a different group
+in each skin, so each skin names it (`warning` in its skin.json) and
+`skinRoles()` draws the warning roles from it.
 
 The page is tinted and its cards are white, not the other way round: content
 reads as sitting on the page, and a white card separates from the ground on a
@@ -85,7 +91,8 @@ sets `target` itself.
 A link that opens in a new tab carries an arrow after its text, drawn from the
 `link` tokens, so the reader knows before they click. Buttons go without, and
 so does a link with the `no-external-mark` class: give it to any link without
-words, such as an icon.
+words, such as an icon. A link holding more than its words, such as a tile,
+takes that class too, and its words `external-mark`, so the arrow follows them.
 
 An element that needs words on hover — an icon link, a portrait, a count — takes
 them in `data-tooltip`, never `title`: ESLint refuses `title` on any element
@@ -94,7 +101,8 @@ written in markup but an `<iframe>`, and a script building an element sets
 chrome's colors and placed by Floating UI to stay in the window
 (`packages/astro/src/components/tooltip.client.ts`): above the element, or on
 the side `data-tooltip-placement` names (`right`, `bottom`, `left`), turning to
-the opposite side where that one has no room. It is for sighted readers
+the opposite side where that one has no room. On a touch screen a tap opens it,
+except on a link or a control, which the tap acts on. It is for sighted readers
 only, so the element gives assistive technology the same words another way: an
 `aria-label`, or visually hidden text.
 
@@ -106,9 +114,10 @@ stylesheet.
 
 A page is built from [packages/astro](../packages/astro/)'s components, not raw
 elements: `Button`, `Link`, `Heading`, `Text`, `Figure`, `Grid`, `Table`,
-`Card`, `Hero`, `PageHeader`, `NavMenu`, `Dialog`, `Dropdown`, and the form
+`Card`, `Notice`, `Hero`, `PageHeader`, `NavMenu`, `Dialog`, `Dropdown`, and the form
 controls `Field`, `FieldRow`, `TextInput`, `TextArea` and `Combobox`. Each is where its element's look is
-decided, once. A button that is an icon alone is `IconButton`, in any of
+decided, once. A message that the reader can't do what they came to do, and what
+to do instead, is a `Notice`, in the warning roles. A button that is an icon alone is `IconButton`, in any of
 `Button`'s variants, with its icon as its child and a `label` saying what it
 does. An icon is a static SVG file drawn in `currentColor`, imported as a
 component: the package's own in `packages/astro/src/icons` (`close.svg`), a
@@ -229,7 +238,8 @@ Headings (`h1`–`h3`) are set in the skin's head font at its `headingWeight`,
 with negative tracking (`--letter-spacing-heading`) and tight leading
 (`--line-height-heading`), so a two-line title reads as one block. Everything
 else is the body font. Fonts are Google Fonts families, imported by the skin's
-stylesheet; the sites' Content-Security-Policy
+stylesheet, and asked for with `display=fallback`, so a font the browser already
+has doesn't redraw the text on every page; the sites' Content-Security-Policy
 (`packages/accounts/src/http/securityHeaders.ts`) admits `fonts.googleapis.com`
 and `fonts.gstatic.com` for that and nothing else.
 
@@ -263,24 +273,20 @@ An email, or a page built outside Astro, can't resolve a `var()`. It reads
 and token as a literal for a skin — the same data, so a restyle reaches it
 too. A literal is never a `var()`: one would reach an inbox as that text.
 
-## Skin testing
+## Choosing a skin
 
-Until the organization picks a skin, every site carries the yellow testing
-banner and the script that picks a skin before first paint
-(`packages/astro/src/skins/SkinTester.astro`, `SkinHead.astro`):
-`?skin=<slug>` shows a skin, and the last one picked sticks. Without one, every
-site, and the wiki, renders `DEFAULT_SKIN` (`packages/astro/src/skins/default.ts`).
+Every site, and the wiki, renders `DEFAULT_SKIN`
+(`packages/astro/src/skins/default.ts`). Someone signed in can choose another at
+the foot of the website's account page (`packages/astro/src/skins/SkinChooser.astro`).
+The choice is a cookie for the domain the website and the chapter sites share,
+so it holds on all of them; the wiki, the Squarespace pages and HTML built as a
+string stay in the default.
 
-The banner's "Copy and edit" opens an editor over the skin showing, and "New
-skin" one over the default skin with every color a gray, previewed as it
-changes. Saved, an edited skin is kept in that browser's `localStorage` and
-listed under "Your skins". It keeps the stylesheet and logo outlines of the
-skin it was copied from — so a new heading font doesn't redraw the logo's
-words — with its own values set as custom properties on `<html>` (an
-attribute, which a strict style-src allows) and its logos drawn as inline SVG
-(which a strict img-src allows, though it may refuse the favicon's data URL).
-The editor downloads the skin as a `skin.json`, or opens an email with it, for
-someone to add to `packages/skins`.
+Pages are the same for everyone, so a script in `<head>`
+(`packages/astro/src/skins/pick-skin.js`) reads the cookie and draws the chosen
+skin over the default before first paint. Its comment says why it writes the
+stylesheet link into the document rather than changing the one there: the other
+way, the page shows unstyled while the stylesheet loads.
 
 ## Changing any of this
 

@@ -2,15 +2,17 @@
 import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
+import { chapterOrigin } from "../../lib/accounts";
 import { refuseUnless } from "../../lib/signedIn";
+import { opensAdmin } from "../../lib/adminSections";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
 import Combobox from "@sortitionusa/astro/components/Combobox.astro";
 import Reveal from "@sortitionusa/astro/components/Reveal.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
-import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { listChapters } from "@sortitionusa/accounts/db/chapters";
 import { IMPORT_COLUMNS } from "@sortitionusa/accounts/chapters/csvImport";
 import { CHAPTER_SLUG_PATTERN } from "@sortitionusa/accounts/chapters/reservedSlugs";
@@ -18,9 +20,9 @@ import { MAX_LOCALITY_LENGTH, US_STATES } from "@sortitionusa/accounts/chapters/
 
 export const prerender = false;
 
-// Adding, importing and reactivating chapters. Renaming and deactivating one are on its own
+// Adding, importing, publishing and reactivating chapters. Renaming and deactivating one are on its own
 // settings; the public chapters page shows what these make, on request.
-const refused = refuseUnless(Astro, isGlobalAdmin);
+const refused = refuseUnless(Astro, opensAdmin("/admin/chapters"));
 if (refused) return refused;
 
 // Each change can be refused, and Astro answers a refused action by rendering this page again, so
@@ -29,18 +31,20 @@ if (refused) return refused;
 const added = Astro.getActionResult(actions.globalAdmin.addChapter);
 const imported = Astro.getActionResult(actions.globalAdmin.importChapters);
 const reactivated = Astro.getActionResult(actions.globalAdmin.reactivateChapter);
+const published = Astro.getActionResult(actions.globalAdmin.publishChapter);
+if (published?.data) return Astro.redirect("/admin/chapters?published=1", 303);
 if (added?.data) return Astro.redirect("/admin/chapters?added=1", 303);
 if (reactivated?.data) return Astro.redirect("/admin/chapters?reactivated=1", 303);
-const status =
-  Astro.url.searchParams.get("added") === "1"
-    ? "Chapter added."
-    : Astro.url.searchParams.get("reactivated") === "1"
-      ? "Chapter reactivated."
-      : null;
+const STATUSES = {
+  added: "Chapter added. Its site is unpublished.",
+  published: "Chapter published.",
+  reactivated: "Chapter reactivated.",
+};
+const status = Object.entries(STATUSES).find(([key]) => Astro.url.searchParams.get(key) === "1")?.[1];
 
-const deactivated = (await listChapters(env.DB, { includeRemoved: true })).filter(
-  (row) => row.status !== "active",
-);
+const chapters = await listChapters(env.DB, { includeRemoved: true });
+const deactivated = chapters.filter((row) => row.status !== "active");
+const unpublished = chapters.filter((row) => row.status === "active" && !row.published);
 const rootDomain = env.ROOT_DOMAIN;
 ---
 
@@ -64,6 +68,33 @@ const rootDomain = env.ROOT_DOMAIN;
           </ul>
         )}
       </div>
+    )
+  }
+
+  {
+    unpublished.length > 0 && (
+      <section aria-labelledby="unpublished-chapters">
+        <Heading level={2} id="unpublished-chapters">
+          Unpublished chapters
+        </Heading>
+        {published?.error && <FormError>{published.error.message}</FormError>}
+        <ul class="chapter-rows unpublished">
+          {unpublished.map((row) => (
+            <li>
+              <span>
+                <Link href={`${chapterOrigin(row.slug)}/`}>{row.display_name}</Link>{" "}
+                <small>{`${row.slug}.${rootDomain}`}</small>
+              </span>
+              <form method="POST" action={`${actions.globalAdmin.publishChapter}`}>
+                <input type="hidden" name="chapterId" value={row.id} />
+                <Button type="submit">
+                  Publish<span class="visually-hidden">{` ${row.display_name}`}</span>
+                </Button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      </section>
     )
   }
 
@@ -167,7 +198,7 @@ const rootDomain = env.ROOT_DOMAIN;
           Deactivated chapters
         </Heading>
         {reactivated?.error && <FormError>{reactivated.error.message}</FormError>}
-        <ul class="deactivated">
+        <ul class="chapter-rows deactivated">
           {deactivated.map((row) => (
             <li>
               <span>

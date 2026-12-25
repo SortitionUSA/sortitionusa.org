@@ -2,10 +2,10 @@
 import { env } from "cloudflare:workers";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
+import { opensAdmin } from "../../lib/adminSections";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import Table from "@sortitionusa/astro/components/Table.astro";
-import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { memberMetrics } from "@sortitionusa/accounts/db/memberProgress";
 import { CHECKLIST_LABELS, GUIDE_STEPS, HOME_STEPS, INVITE_GOAL } from "../../lib/memberChecklist";
 
@@ -15,7 +15,7 @@ export const prerender = false;
 // signed in lately, how far members have got through their first steps and the chapter start
 // guide, their invites, and how they said they'd contribute when they joined. Visits to the site's
 // pages aren't counted here; Cloudflare's Web Analytics, for the site's zone, counts those.
-const refused = refuseUnless(Astro, isGlobalAdmin);
+const refused = refuseUnless(Astro, opensAdmin("/admin/metrics"));
 if (refused) return refused;
 
 const metrics = await memberMetrics(env.DB, INVITE_GOAL);

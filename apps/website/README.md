@@ -27,12 +27,13 @@ npm run lint:fix # ESLint --fix and Prettier --write
 The skins are data in [packages/skins](../../packages/skins/), whose README
 says how to add one. At build time this site renders each, through
 [packages/astro](../../packages/astro/), into `/skins/<skin>/skin.css`, its
-logos and favicon (`src/pages/skins/[skin]/`), and a style guide at
-`/guides/<skin>` (`src/pages/guides/[skin].astro`), so a new folder appears in
-the skin testing dropdown, on `/skins` and as a guide without touching
-anything here. Restart the dev server to list one.
-
-Link to a particular skin with `/?skin=my-skin`.
+logos and favicon (`src/pages/skins/[skin]/`), and a style guide
+(`src/components/StyleGuide.astro`). The default skin's is the organization's
+official one, at `/style-guide`; the others are at `/guides/<skin>`. Each logo
+there downloads as an SVG or a PNG. So a new folder appears in the account page's
+choice of skins ([design system](../../docs/design-system.md#choosing-a-skin))
+and as a guide without touching anything here. Restart the dev server to list
+one.
 
 ## CI and previews
 
@@ -179,19 +180,18 @@ pages are tested.
 
 ## Joining
 
-`/members` is a member's home for a member, and for anyone else what
-membership is, with "Sign me up" (`/join`) and "Keep me posted"
-(`/subscribe`). The homepage links to it, and hides its membership buttons
-once the header's script learns someone is signed in (`data-show="signed-out"`).
+`/members` is a member's home, and sends anyone else to `/join`. The homepage
+links to `/join`, and hides its membership buttons once the header's script
+learns someone is signed in (`data-show="signed-out"`).
 
-`/join` is becoming a member, in steps on one page, by `?step=`. The logic is
-`src/lib/join.ts`.
+`/join` is what membership is and becoming a member, in steps on one page, by
+`?step=`. The logic is `src/lib/join.ts`.
 
 1. **Sign up** is the form: first and last name, an address, news or not, and
    agreement to the mission and the Code of Conduct. When the address names a
    chapter (`?chapter=`, which a chapter's `/signup` and the accounts host's
    lead to), the chapter's own membership text comes first, then what national
-   membership is worth, as `/members` says it (`src/components/WhyJoin.astro`).
+   membership offers (`src/components/MemberBenefits.astro`).
    Sending it:
    - **Signed in**, the account is theirs by their session: it is made a member
      at once, and goes on to the welcome.
@@ -214,7 +214,7 @@ once the header's script learns someone is signed in (`data-show="signed-out"`).
      say it has yet to.
 2. **Welcome** offers an optional questionnaire, answered as the member signed
    in.
-3. **Next steps**: donating, a chapter if they're in none, an intro meeting, and
+3. **Next steps**: saying how they'll contribute, donating, a chapter if they're in none, an intro meeting, and
    the members' home.
 
 Until the questionnaire is answered or skipped, a first join is unfinished
@@ -390,8 +390,8 @@ markup. Payments taken before a key was added don't have it, so add one here
 before anything needs it.
 
 The chapters it lists are the database's on request, as the chapters page
-reads them. A link can choose the gift, as `/join`'s supporter buttons and
-`/sponsor`'s levels do (`pledgeFromLink` in `src/lib/donation.ts`):
+reads them. A link can choose the gift, as that page's Sponsor buttons and
+sponsorship levels do (`pledgeFromLink` in `src/lib/donation.ts`):
 `?chapter=<name>` a chapter, `?fund=general` or `chapter`, `?amount=<dollars>`
 one of the four or another within the limits, and `?frequency=monthly` or
 `once`. A chapter is never chosen unless the link or the donor chooses it.
@@ -443,6 +443,45 @@ npx wrangler versions secret put STRIPE_SECRET_KEY --env preview
 There's no `versions deploy` here: a preview is never deployed
 ([chapters' docs](../chapters/docs/environments.md#branch-previews), step 6), and
 a preview already uploaded has the key from its next upload.
+
+## The library
+
+A member suggesting a video for `/library` needn't give its length or an image
+if it is on YouTube or Vimeo: the site asks the service for them
+(`src/lib/videoDetails.ts`). YouTube tells a video's length only to a key for
+its API, so without `YOUTUBE_API_KEY` the form asks for a YouTube video's
+length, and all else works.
+
+To get a key, in the Google Cloud console enable the YouTube Data API v3 for a
+project and create an API key restricted to that API. Then, for staging and
+production each:
+
+```sh
+npx wrangler versions secret put YOUTUBE_API_KEY --env staging
+npx wrangler versions deploy --env staging
+```
+
+Previews need only the first, with `--env preview`, as with Stripe's key above.
+Locally, put it in `.dev.vars`.
+
+## The zine
+
+`/zines` offers a zine to print, and shows how to fold it. The members'
+resources link there, and so does the QR code on the zine.
+`public/downloads/sortition-usa-zine.pdf` is one letter sheet, landscape, that
+folds into eight pages, and `sortition-usa-zine-fold-guide.pdf` is the page's
+fold guide on a sheet of its own. Both are printed from `scripts/zine`, in the default skin's fonts and
+colors:
+
+```sh
+node scripts/zine/build-zine.mjs
+```
+
+It also draws the preview on `/zines`, `src/assets/zine/preview.png`. Run it and
+commit what it writes after changing either sheet, the default skin or the logo. It fails if a page's content runs into the margin a printer can't
+reach. The guide's steps are `src/assets/zine/fold-steps.html`, which `/zines`
+draws too. The QR codes are drawings of fixed addresses, each named in its
+file's `<title>`: this site, `/zines` and a video on the assembly in Bend.
 
 ## The assemblies map
 

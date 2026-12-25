@@ -64,16 +64,27 @@ jobs:
             exit 1
           fi
 
+  # Bootstrap's own part, which finds everything there and adds the images the
+  # buckets lack. First, so a bucket it can't reach fails the run while the
+  # database is still whole.
+  media:
+    name: Media
+    needs: validate
+    uses: ./.github/workflows/_database-bootstrap.yml
+    with:
+      environment: preview
+    secrets: inherit
+
   database:
     name: Database
-    needs: validate
+    needs: media
     uses: ./.github/workflows/_database-reset.yml
     with:
       environment: preview
     secrets: inherit
 
-  # The website seeds nothing: the people it reads are rows the migrations
-  # insert.
+  # The website seeds nothing: the people and the library's items it reads are
+  # rows the migrations insert, and their images are in the buckets already.
   chapters:
     name: Chapters
     needs: database

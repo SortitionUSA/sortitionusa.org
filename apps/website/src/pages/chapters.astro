@@ -1,15 +1,13 @@
 ---
-import { MEETING } from "../lib/calendar";
 import Base from "../layouts/Base.astro";
+import NewsletterSignup from "../components/NewsletterSignup.astro";
 import ChapterDirectory from "../components/ChapterDirectory.astro";
-import { getChapters, levelDot } from "../lib/chapters";
+import { getChapters } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-import Link from "@sortitionusa/astro/components/Link.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Callout from "../components/Callout.astro";
-import NewsletterSignup from "../components/NewsletterSignup.astro";
 import GiftDot from "../assets/dots/gift.svg";
 import FlyerDot from "../assets/dots/flyer.svg";
 import FlagDot from "../assets/dots/flag.svg";
@@ -26,19 +24,6 @@ const sponsorHref = (name: string) => `/sponsor?${new URLSearchParams({ sponsor:
 ---
 
 <Base title="Chapters | Sortition USA" bands>
-  <Band width="wide">
-    <Callout heading="Sponsor a chapter">
-      <GiftDot slot="dot" />
-      <p>
-        A chapter sponsorship funds a year of local events and outreach, leadership training, and the
-        insurance that keeps a chapter running.
-      </p>
-      <p class="actions">
-        <Button href="/sponsor">Sponsor a chapter</Button>
-      </p>
-    </Callout>
-  </Band>
-
   <Band>
     <div class="lotty-intro end">
       <FlyerDot />
@@ -61,56 +46,36 @@ const sponsorHref = (name: string) => `/sponsor?${new URLSearchParams({ sponsor:
     <ChapterDirectory chapters={chapters} sponsor={sponsorHref} />
   </Band>
 
-  <Band id="development">
-    <Heading level={2}>Chapter development</Heading>
-    {/* Copied from the Squarespace site's members-only chapter map (sortitionusa.org/chapter-map). */}
-    <dl class="chapter-levels">
-      <div>
-        <dt style={levelDot("Starting")}><i></i>Starting</dt>
-        <dd>
-          Anyone can start a chapter! Use the button below to get started, and your chapter will be added to
-          the map.
-        </dd>
-      </div>
-      <div>
-        <dt style={levelDot("Established")}><i></i>Established</dt>
-        <dd>
-          Established chapters:
-          <ol>
-            <li>
-              Have completed the <Link href="/members/chapter-guide">chapter start guide</Link>
-            </li>
-            <li>Have at least 2 co-chairs and 4 members</li>
-            <li>Have created a chapter goal</li>
-          </ol>
-        </dd>
-      </div>
-      <div>
-        <dt style={levelDot("Leading")}><i></i>Leading</dt>
-        <dd>Leading chapters have successfully advocated for a civic assembly!</dd>
-      </div>
-      <div>
-        <dt style={levelDot("Local Partner")}><i></i>Local Partner</dt>
-        <dd>Some local groups are independent from Sortition USA. We support local leaders!</dd>
-      </div>
-    </dl>
+  <Band width="wide">
+    <Callout heading="Sponsor a chapter">
+      <GiftDot slot="dot" />
+      <p>
+        A chapter sponsorship funds a year of local events and outreach, leadership training, and the
+        insurance that keeps a chapter running.
+      </p>
+      <p class="actions">
+        <Button href="/sponsor">Sponsor a chapter</Button>
+      </p>
+    </Callout>
+  </Band>
 
+  <Band id="development">
     <div class="lotty-intro" id="new-chapter">
       <FlagDot />
       <div>
-        <Heading level={3}>Start a new chapter</Heading>
+        <Heading level={2}>Start a new chapter</Heading>
         <p>No chapter near you? Would you like to help start one?</p>
         <p class="start-guide">
-          <strong>Our chapter start guide</strong> walks you through it step by step, from your first meet-up to
-          meeting your elected officials.
+          <strong>Our chapter start guide</strong> walks you through it step by step, from your first support call
+          to your first civic assembly.
         </p>
         <p class="actions centered">
-          <Button href="/members/chapter-guide">Open the chapter start guide</Button>
-          <Button href={MEETING} variant="secondary">Book a meeting</Button>
+          <Button href="/members/chapter-guide">Explore the guide</Button>
         </p>
       </div>
     </div>
   </Band>
+
   <Band>
     <NewsletterSignup />
   </Band>

@@ -23,6 +23,13 @@ async function addChapter(page: Page, slug: string, name: string) {
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters?added=1`);
 }
 
+/** Publishes a chapter from its row on /admin/chapters, where a new one is listed until then. */
+async function publishChapter(page: Page, name: string) {
+  await page.goto(`${WEBSITE_ORIGIN}/admin/chapters`);
+  await page.getByRole("button", { name: `Publish ${name}` }).click();
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters?published=1`);
+}
+
 /** A chapter in the list beside the map, on whichever of its pages, where a new one with no state set is listed too. */
 function listed(page: Page, name: string) {
   return page.locator(".chapter-list a", { hasText: name });
@@ -31,7 +38,7 @@ function listed(page: Page, name: string) {
 // The global admin is the main website's (apps/website's src/pages/admin), signed in to through the accounts host's handoff, as a chapter's admin is:
 // each test signs in on the accounts host, then goes to the website, which aligns with it.
 
-test("a global admin can add a chapter and see it listed", async ({ browser }) => {
+test("a chapter a global admin adds is listed and public once published", async ({ browser }) => {
   const context = await chapterContext(browser, "accounts");
   const page = await context.newPage();
   await loginAs(page, "global@example.com");
@@ -42,11 +49,22 @@ test("a global admin can add a chapter and see it listed", async ({ browser }) =
   await page.reload();
   await expect(page.locator(".form-error")).toHaveCount(0);
   await page.goto(`${WEBSITE_ORIGIN}/chapters`);
-  await expect(listed(page, "Boston Chapter")).toHaveCount(1);
+  await expect(listed(page, "Boston Chapter")).toHaveCount(0);
 
-  // The new chapter is immediately routable.
+  // Until then a visitor is refused, and offered the log-in its chair needs.
   const chapterCtx = await chapterContext(browser, "boston");
   const chapterPage = await chapterCtx.newPage();
+  expect((await chapterPage.goto("/"))?.status()).toBe(403);
+  await expect(chapterPage.locator("main").getByRole("link", { name: /log in/i })).toBeVisible();
+  expect((await chapterPage.goto("/signup"))?.status()).toBe(404);
+  await page.goto(`${originFor("boston")}/`);
+  await expect(page.getByRole("note")).toContainText("isn’t published yet");
+
+  await publishChapter(page, "Boston Chapter");
+  await expect(page.getByRole("status")).toHaveText("Chapter published.");
+  await expect(page.getByRole("button", { name: "Publish Boston Chapter" })).toHaveCount(0);
+  await page.goto(`${WEBSITE_ORIGIN}/chapters`);
+  await expect(listed(page, "Boston Chapter")).toHaveCount(1);
   await chapterPage.goto("/");
   await expect(chapterPage.locator("h1")).toContainText("Boston Chapter");
 
@@ -204,6 +222,7 @@ test("a global admin renames a chapter on its settings, and the map and its site
   await loginAs(page, "global@example.com");
 
   await addChapter(page, "austin", "Austin Chpater");
+  await publishChapter(page, "Austin Chpater");
   await page.goto(`${originFor("austin")}/settings`);
   await page.fill("#displayName", "Austin Chapter");
   await page.click('button[type="submit"]:has-text("Save basics")');
@@ -230,6 +249,7 @@ test("a deleted chapter's site goes offline, and the global admin can reactivate
   await loginAs(page, "global@example.com");
 
   await addChapter(page, "portland", "Portland Chapter");
+  await publishChapter(page, "Portland Chapter");
   await page.goto(`${originFor("portland")}/settings`);
   await page.fill("#address", new URL(originFor("portland")).host);
   await page.getByRole("button", { name: "Delete chapter" }).click();
@@ -269,7 +289,10 @@ test("a global admin can grant global admin, and revoke it once they confirm", a
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
   await page.getByRole("button", { name: "Grant…" }).click();
   await page.getByRole("button", { name: "Global admin", exact: true }).click();
-  await page.fill("#email", "second-root@example.com");
+  await page
+    .getByRole("dialog", { name: "Grant global admin" })
+    .getByLabel("Email")
+    .fill("second-root@example.com");
   await page.click('button[type="submit"]:has-text("Grant global admin")');
 
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
@@ -306,7 +329,10 @@ test("a global admin can't revoke their own global admin", async ({ browser }) =
   // Nor by posting it anyway: another admin's revoke form, pointed at their own id (seed.sql's).
   await page.getByRole("button", { name: "Grant…" }).click();
   await page.getByRole("button", { name: "Global admin", exact: true }).click();
-  await page.fill("#email", "self-check-root@example.com");
+  await page
+    .getByRole("dialog", { name: "Grant global admin" })
+    .getByLabel("Email")
+    .fill("self-check-root@example.com");
   await page.click('button[type="submit"]:has-text("Grant global admin")');
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
   const other = page.locator("tr").filter({ hasText: "self-check-root@example.com" });
@@ -445,10 +471,10 @@ test("a global admin can find a member and revoke their membership, chapters and
   await page.goto(`${originFor("dc")}/members`);
   await expect(page.locator("body")).not.toContainText(email);
 
-  // Signed out everywhere: /members shows them the way to join, and joining again as the
+  // Signed out everywhere: /members sends them to join, and joining again as the
   // blocked address is told nothing and makes nothing.
   await memberPage.goto(`${WEBSITE_ORIGIN}/members`);
-  await expect(memberPage.getByRole("heading", { level: 1 })).toHaveText("Sortition USA membership");
+  await expect(memberPage.getByRole("heading", { level: 1 })).toHaveText("Become a member!");
   await submitSignup(memberPage, email, `${WEBSITE_ORIGIN}/join`, { firstName: "Back", lastName: "Again" });
   await expect(memberPage).toHaveURL(/step=confirm/);
   await page.goto(`${WEBSITE_ORIGIN}/admin/people?q=${tag}`);
@@ -509,4 +535,138 @@ test("deleting a chapter from its settings takes its whole address", async ({ br
   await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/chapters`);
 
   await context.close();
+});
+
+test("a member's library suggestion waits for a librarian, who lists it or takes it down", async ({
+  browser,
+}) => {
+  // Each person in their own browser, as switching accounts in one asks to confirm.
+  const signedIn = async (email: string) => {
+    const context = await chapterContext(browser, "accounts");
+    const page = await context.newPage();
+    await loginAs(page, email);
+    return { context, page };
+  };
+  const title = "Library check suggestion";
+  const tile = (page: Page) => page.locator(".library-tile", { hasText: title });
+
+  // A global admin makes a member a librarian, on /admin/roles.
+  const admin = await signedIn("global@example.com");
+  await admin.page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
+  await admin.page.getByRole("button", { name: "Grant…" }).click();
+  await admin.page.getByRole("button", { name: "Librarian", exact: true }).click();
+  await admin.page
+    .getByRole("dialog", { name: "Grant librarian" })
+    .getByLabel("Email")
+    .fill("editor@example.com");
+  await admin.page.click('button[type="submit"]:has-text("Grant librarian")');
+  await expect(admin.page.locator("tr").filter({ hasText: "editor@example.com" })).toHaveCount(1);
+
+  // A member suggests a book, which isn't listed yet. An article would be asked for no image.
+  const member = await signedIn("member-nyc@example.com");
+  await member.page.goto(`${WEBSITE_ORIGIN}/members/library/suggest?kind=article`);
+  await expect(member.page.getByLabel("Image")).toBeDisabled();
+  await member.page.goto(`${WEBSITE_ORIGIN}/members/library/suggest?kind=book`);
+  await member.page.getByLabel("Title").fill(title);
+  await member.page.getByLabel("Link").fill("https://example.org/library-check");
+  await member.page.getByLabel("Description").fill("Why it matters.");
+  await member.page.getByLabel("Image").setInputFiles({
+    name: "cover.png",
+    mimeType: "image/png",
+    // A 1×1 PNG.
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  // A refused suggestion says why and keeps what was filled in, the image included.
+  await member.page.getByLabel("Link").fill("http://example.org/library-check");
+  await member.page.getByRole("button", { name: "Suggest it" }).click();
+  await expect(member.page.getByRole("alert")).toContainText("starting https://");
+  await expect(member.page.getByLabel("Description")).toHaveValue("Why it matters.");
+  await member.page.getByLabel("Link").fill("https://example.org/library-check");
+  await member.page.getByRole("button", { name: "Suggest it" }).click();
+  await expect(member.page.getByRole("status")).toContainText("A librarian will look at your suggestion");
+  await member.page.goto(`${WEBSITE_ORIGIN}/library`);
+  await expect(tile(member.page)).toHaveCount(0);
+
+  // The librarian's admin is the library's review alone, and approving lists it.
+  const librarian = await signedIn("editor@example.com");
+  const { page } = librarian;
+  await page.goto(`${WEBSITE_ORIGIN}/admin`);
+  await expect(page).toHaveURL(`${WEBSITE_ORIGIN}/admin/library`);
+  await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link")).toHaveText(["Library"]);
+  await expect(page.locator(".account-admin")).not.toHaveAttribute("hidden");
+  await admin.page.goto(`${WEBSITE_ORIGIN}/admin/people?role=librarian`);
+  await expect(admin.page.locator("tr").filter({ hasText: "editor@example.com" })).toContainText("librarian");
+  const suggestion = page.locator(".library-suggestion", { hasText: title });
+
+  // Editing opens the item's form in a dialog and saves it without leaving the page. A refused
+  // save says why and keeps what was typed.
+  await page.evaluate(() => document.body.setAttribute("data-same-page", ""));
+  await suggestion.getByRole("link", { name: `Edit “${title}”` }).click();
+  const form = page.getByRole("dialog", { name: `Edit “${title}”` });
+  await form.getByLabel("Description").fill("Why it matters, edited.");
+  await form.getByLabel("Link").fill("http://example.org/library-check");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByRole("alert")).toContainText("starting https://");
+  await expect(form.getByLabel("Description")).toHaveValue("Why it matters, edited.");
+  await form.getByLabel("Link").fill("https://example.org/library-check");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(suggestion).toContainText("Why it matters, edited.");
+  await expect(page.locator("body[data-same-page]")).toHaveCount(1);
+
+  // A form opened before someone else's save is refused, rather than undoing what it never saw.
+  await suggestion.getByRole("link", { name: `Edit “${title}”` }).click();
+  await expect(form.getByLabel("Title")).toHaveValue(title);
+  const other = await librarian.context.newPage();
+  await other.goto(`${WEBSITE_ORIGIN}/admin/library`);
+  await other.getByRole("link", { name: `Edit “${title}”` }).click();
+  const otherForm = other.getByRole("dialog", { name: `Edit “${title}”` });
+  await otherForm.getByLabel("Description").fill("Why it matters, edited twice.");
+  await otherForm.getByRole("button", { name: "Save" }).click();
+  await expect(other.locator(".library-suggestion", { hasText: title })).toContainText("edited twice");
+  await other.close();
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByRole("alert")).toContainText("Someone else has changed this item");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await suggestion.getByRole("link", { name: `Edit “${title}”` }).click();
+  await expect(form.getByLabel("Description")).toHaveValue("Why it matters, edited twice.");
+  await form.getByRole("button", { name: "Cancel" }).click();
+
+  // Declining from a page opened before someone else approved it leaves it listed.
+  const stale = await librarian.context.newPage();
+  await stale.goto(`${WEBSITE_ORIGIN}/admin/library`);
+  await suggestion.getByRole("button", { name: "Approve" }).click();
+  await expect(suggestion).toHaveCount(0);
+  await stale
+    .locator(".library-suggestion", { hasText: title })
+    .getByRole("button", { name: "Decline" })
+    .click();
+  await expect(stale.getByRole("alert")).toContainText("already reviewed");
+  await stale.close();
+  await page.goto(`${WEBSITE_ORIGIN}/library`);
+  await expect(tile(page)).toHaveCount(1);
+
+  // Taking it down leaves the library as it was found, as does revoking the role.
+  await page.goto(`${WEBSITE_ORIGIN}/admin/library`);
+  await page.getByRole("link", { name: `Edit “${title}”` }).click();
+  await form.getByRole("button", { name: "Remove" }).click();
+  await page
+    .getByRole("dialog", { name: `Remove “${title}”?` })
+    .getByRole("button", { name: "Remove" })
+    .click();
+  await page.goto(`${WEBSITE_ORIGIN}/library`);
+  await expect(tile(page)).toHaveCount(0);
+
+  await admin.page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
+  const row = admin.page.locator("tr").filter({ hasText: "editor@example.com" });
+  await row.getByRole("button", { name: "Revoke librarian from editor@example.com" }).click();
+  await admin.page
+    .getByRole("dialog", { name: "Revoke editor@example.com's librarian?" })
+    .getByRole("button", { name: "Revoke librarian" })
+    .click();
+  await expect(row).toHaveCount(0);
+
+  for (const { context } of [admin, member, librarian]) await context.close();
 });

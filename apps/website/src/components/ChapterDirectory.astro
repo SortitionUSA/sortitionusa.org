@@ -1,5 +1,5 @@
 ---
-import Portrait from "@sortitionusa/astro/components/Portrait.astro";
+import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
@@ -9,8 +9,15 @@ import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import ChapterMap from "./ChapterMap.astro";
 import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astro";
 import ChapterPager from "./ChapterPager.astro";
-import { chaptersByState, groupDot, levelDot, onMap, seriesGroup, type Chapter } from "../lib/chapters";
-import { UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
+import {
+  chaptersByState,
+  groupDot,
+  levelDot,
+  levelRank,
+  onMap,
+  seriesGroup,
+  type Chapter,
+} from "../lib/chapters";
 import { STATE_OUTLINES } from "../lib/statePaths";
 
 /**
@@ -34,13 +41,14 @@ const unplaced = chapters.filter((chapter) => !onMap(chapter));
 
 const chapterId = (chapter: Chapter) => `chapter-${chapter.slug}`;
 
-// Every chapter: by state, as the map reads, then those with no state.
+// Every chapter, furthest along first (levelRank); within a level by state, as the map reads,
+// then those with no state.
 const listed = [
   ...STATE_OUTLINES.flatMap(({ code }) =>
     (byState.get(code) ?? []).map((chapter) => ({ chapter, where: location(chapter), href: `#${code}` })),
   ),
   ...unplaced.map((chapter) => ({ chapter, where: location(chapter), href: `#${chapterId(chapter)}` })),
-];
+].sort((a, b) => levelRank(b.chapter.level) - levelRank(a.chapter.level));
 // About the map's height where the two are side by side; a taller page only makes the row taller.
 const PAGE_SIZE = 5;
 const pages = Array.from({ length: Math.ceil(listed.length / PAGE_SIZE) }, (_, i) =>
@@ -98,7 +106,10 @@ const sections = [
           />
         )
       }
-      <p class="chapter-total">{listed.length} {listed.length === 1 ? "chapter" : "chapters"}</p>
+      <p class="chapter-total">
+        <span class="chapter-count">{listed.length}</span>
+        {listed.length === 1 ? "chapter" : "chapters"}
+      </p>
     </div>
 
     {
@@ -110,7 +121,7 @@ const sections = [
               <CloseIcon />
             </IconButton>
             {list.map((chapter) => {
-              const { name, level, cochairs, links, site, join, favicon, members } = chapter;
+              const { name, level, members, links, site, join, favicon } = chapter;
               return (
                 <div class="chapter-entry" data-page>
                   <div class="chapter-heading">
@@ -122,38 +133,17 @@ const sections = [
                     </span>
                   </div>
                   {location(chapter) && <p class="chapter-location">{location(chapter)}</p>}
-                  {cochairs.length > 0 && (
+                  {members.length > 0 && (
                     <Fragment>
                       <Heading level={3} class="chapter-subheading">
-                        {cochairs.length === 1 ? "Chair" : "Co-chairs"}
+                        Sortition USA members
                       </Heading>
-                      <ul class="chapter-cochairs">
-                        {cochairs.map(({ name, photo, silhouette }, index) => (
-                          <li>
-                            <Portrait
-                              name={name}
-                              photo={photo}
-                              silhouette={silhouette}
-                              index={name ? undefined : index}
-                              size="small"
-                            />
-                            {name ?? <span class="visually-hidden">{UNNAMED_MEMBER_LABEL}</span>}
-                          </li>
-                        ))}
-                      </ul>
+                      <PortraitStack people={members} />
                     </Fragment>
                   )}
-                  <div class="get-involved">
-                    <Heading level={3}>Get involved</Heading>
-                    <span
-                      class="member-count"
-                      data-tooltip="Sortition USA members"
-                      data-tooltip-placement="right"
-                    >
-                      {members}
-                      <span class="visually-hidden"> Sortition USA members</span>
-                    </span>
-                  </div>
+                  <Heading level={3} class="chapter-subheading">
+                    Get involved
+                  </Heading>
                   {!join && <p>Membership is by invitation only.</p>}
                   <p class="actions">
                     {/* Each says which chapter, unseen, since a section can hold several. Join goes,
@@ -206,7 +196,11 @@ const sections = [
               dots={list.map(({ name, level }) => ({ label: name, style: levelDot(level) }))}
             />
           )}
-          {list.length > 1 && <p class="chapter-total">{list.length} chapters</p>}
+          {list.length > 1 && (
+            <p class="chapter-total">
+              <span class="chapter-count">{list.length}</span> chapters
+            </p>
+          )}
         </div>
       ))
     }

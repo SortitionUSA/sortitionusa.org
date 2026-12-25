@@ -30,7 +30,7 @@ const LED = `
   SELECT user_roles.user_id, chapters.display_name || ' Chair', 2000
   FROM user_roles
   JOIN chapters ON chapters.id = user_roles.chapter_id
-    AND chapters.status = 'active'
+    AND chapters.status = 'active' AND chapters.published = 1
   WHERE user_roles.role = 'chair'`;
 
 /** What someone leads, as the leadership page says it; empty for someone with no place there. */

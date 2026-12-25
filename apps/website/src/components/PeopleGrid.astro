@@ -3,13 +3,14 @@ import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
+import { UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
 import type { Person } from "../lib/people";
 
 /**
- * People as a grid of portraits, each with a name: the about page's leadership and advisors.
- * Choosing one grows its portrait a Lotty Dot's arms and legs, which stand where the name was,
- * and opens its bio under its row of the grid, on a ground of its own that the chosen one's tile
- * shares.
+ * People as a grid of portraits, each with a name: the about page's leadership and advisors, and
+ * the governance page's board. Choosing one grows its portrait a Lotty Dot's arms and legs, which
+ * stand where the name was, and opens its bio under its row of the grid, on a ground of its own
+ * that the chosen one's tile shares.
  *
  * Each portrait is a link to its bio, and the bios follow the grid: a browser running no script
  * gets every bio, in order, under the grid. The script moves each one into the grid as it
@@ -39,7 +40,7 @@ const LIMBS = [
 const { people, id: introId, idPrefix } = Astro.props;
 const ids = new Set<string>();
 const items = people.map((person, index) => {
-  let id = `${idPrefix}-${person.name
+  let id = `${idPrefix}-${(person.name ?? UNNAMED_MEMBER_LABEL)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")}`;
@@ -64,9 +65,15 @@ const items = people.map((person, index) => {
                 </g>
               ))}
             </svg>
-            <Portrait name={person.name} photo={person.photo} crop={person.crop} index={index} />
+            <Portrait
+              name={person.name}
+              photo={person.photo}
+              silhouette={person.silhouette}
+              crop={person.crop}
+              index={index}
+            />
           </span>
-          <span class="people-name">{person.name}</span>
+          <span class="people-name">{person.name ?? <em>{UNNAMED_MEMBER_LABEL}</em>}</span>
         </Link>
       </div>
     ))
@@ -75,7 +82,7 @@ const items = people.map((person, index) => {
     items.map(({ person, id }) => (
       <section class="expanding-panel" id={id}>
         <div class="expanding-panel-body">
-          <Heading level={3}>{person.name}</Heading>
+          <Heading level={3}>{person.name ?? <em>{UNNAMED_MEMBER_LABEL}</em>}</Heading>
           {person.roles.length > 0 && <p class="people-roles">{person.roles.join(", ")}</p>}
           {person.bio.map((paragraph) => (
             <p>{paragraph}</p>

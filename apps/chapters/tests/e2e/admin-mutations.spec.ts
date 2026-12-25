@@ -71,7 +71,8 @@ test("saving the admin page updates the public one", async ({ browser }) => {
   await loginAs(page, "admin@example.com");
 
   await page.goto("/settings");
-  await page.fill("#description", "A brand new description for the DC chapter.");
+  const description = page.locator("#details").getByRole("textbox", { name: "Description" });
+  await description.fill("A brand new description for the DC chapter.");
   await page.click('button:has-text("Save details")');
   await page.goto("/");
   await expect(page.locator("main")).toContainText("A brand new description for the DC chapter.");
@@ -79,10 +80,10 @@ test("saving the admin page updates the public one", async ({ browser }) => {
   // An emptied field arrives as null from Astro's form parsing; the schema
   // has to tolerate that or the whole save is rejected with no feedback.
   await page.goto("/settings");
-  await page.fill("#description", "");
+  await description.fill("");
   await page.click('button:has-text("Save details")');
   await page.goto("/settings");
-  await expect(page.locator("#description")).toHaveValue("");
+  await expect(description).toHaveText("");
 
   // The zone has no visible effect until the chapter has events, so check it
   // where it is stored rather than rendered.

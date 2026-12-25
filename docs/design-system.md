@@ -115,8 +115,9 @@ stylesheet.
 A page is built from [packages/astro](../packages/astro/)'s components, not raw
 elements: `Button`, `Link`, `Heading`, `Text`, `Figure`, `Grid`, `Table`,
 `Card`, `Notice`, `Hero`, `PageHeader`, `NavMenu`, `Dialog`, `Dropdown`, and the form
-controls `Field`, `FieldRow`, `TextInput`, `TextArea` and `Combobox`. Each is where its element's look is
-decided, once. A message that the reader can't do what they came to do, and what
+controls `Field`, `FieldRow`, `TextInput`, `TextArea`, `RichTextArea` and
+`Combobox`; `RichText` draws what a `RichTextArea` wrote. Each is where its
+element's look is decided, once. A message that the reader can't do what they came to do, and what
 to do instead, is a `Notice`, in the warning roles. A button that is an icon alone is `IconButton`, in any of
 `Button`'s variants, with its icon as its child and a `label` saying what it
 does. An icon is a static SVG file drawn in `currentColor`, imported as a
@@ -203,6 +204,12 @@ identical, down to the value sitting in the middle of the control (measured in
 An option whose value is empty — "Choose a chapter", "None", "Any role" — stands
 as the control's placeholder while it's chosen: muted, and gone as soon as
 someone types. It's listed with the others, as the way back to it.
+
+A `<RichTextArea>` is a `<TextArea>` that a script turns into an editor, for
+text with formatting: bold, italic, links, one level of heading, and lists. The
+editor wears the same skin, under a row of quiet `IconButton`s; a button whose
+formatting the selection has is pressed, in the accent's wash. `richtext.css`
+styles the text in the editor and on the page alike.
 
 ### A label, and a row of them
 

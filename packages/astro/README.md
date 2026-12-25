@@ -12,6 +12,7 @@ project compiles it as part of its own build, the way it compiles its own
 | `src/skins/`                 | Rendering a skin ([packages/skins](../skins/)) into its stylesheet, logos and literals; the skin's head and logo, and choosing one                                                                                                  |
 | `src/organization/`          | The organization's accounts elsewhere and its Squarespace site, which every footer links to; what every footer says; the website's menu, and its header and footer bands as strings, which the wiki and the Squarespace pages share |
 | `src/email/`                 | Sending an email through Resend (`send.ts`), and the layout every email is drawn in (`layout.ts`)                                                                                                                                   |
+| `src/richtext/`              | Formatted text: the document that is stored and its checks (`document.ts`), and the ProseMirror editor behind `RichTextArea`                                                                                                        |
 | `src/links.ts`               | Our own sites' domains, and whether a link leaves them                                                                                                                                                                              |
 | `src/html.ts`                | Escaping a value for HTML built as a string                                                                                                                                                                                         |
 | `src/dots/`                  | The Lotty Dots every site draws, on its error pages, in the classes the website's [dots README](../../apps/website/src/assets/dots/README.md) describes                                                                             |
@@ -30,9 +31,10 @@ how previews work, and its tests cover these files.
 A project imports from `@sortitionusa/astro/…`, a path alias onto `src/` set in
 both its `tsconfig.json` (`compilerOptions.paths`) and, for its tests, its
 Vitest config (`resolve.alias`). Its Astro config dedupes `astro`,
-`@floating-ui/dom`, which every page's tooltip loads, and `tom-select` if it
-uses `Combobox` (the project lists both as dependencies of its own), so the
-project's copies are the ones that run. It also lists this package
+`@floating-ui/dom`, which every page's tooltip loads, `tom-select` if it uses
+`Combobox`, and the `prosemirror-*` packages if it uses `RichTextArea` (the
+project lists them as dependencies of its own), so the project's copies are the
+ones that run. It also lists this package
 in `vite.server.fs.allow` beside the project itself, or Vite's dev server
 refuses the package's files to any page rendered on request. A project serving skins
 adds two prerendered routes, `src/pages/skins/[skin]/skin.css.ts` and

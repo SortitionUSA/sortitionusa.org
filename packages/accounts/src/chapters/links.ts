@@ -1,3 +1,4 @@
+import { parseTypedUrl } from "@sortitionusa/astro/links";
 import type { ChapterRow } from "../db/types";
 
 /**
@@ -92,18 +93,9 @@ export const MAX_LINK_LABEL_LENGTH = 60;
  * the share sheets of half these apps copy it.
  */
 export function normalizeLinkUrl(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (trimmed === "" || trimmed.length > MAX_LINK_URL_LENGTH) return null;
-  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  let url: URL;
-  try {
-    url = new URL(withScheme);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:" || url.hostname === "" || url.username !== "" || url.password !== "") {
-    return null;
-  }
+  if (raw.trim().length > MAX_LINK_URL_LENGTH) return null;
+  const url = parseTypedUrl(raw, ["https:"]);
+  if (!url || url.hostname === "" || url.username !== "" || url.password !== "") return null;
   return url.href;
 }
 

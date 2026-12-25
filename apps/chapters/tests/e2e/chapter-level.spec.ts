@@ -26,12 +26,13 @@ test("a chapter admin sees their level and is given nothing to change it with", 
 
   // The rest of the page is still theirs, and still saves — the point of
   // checking each field against what the submission changes.
-  await page.fill("#membership", "Come to a meeting.");
+  const membership = page.locator("#details").getByRole("textbox", { name: "Membership" });
+  await membership.fill("Come to a meeting.");
   await page.click('button[type="submit"]:has-text("Save details")');
   await expect(page.locator(".form-error")).toHaveCount(0);
 
   await page.goto(`${originFor("dc")}/settings`);
-  await expect(page.locator("#membership")).toHaveValue("Come to a meeting.");
+  await expect(membership).toHaveText("Come to a meeting.");
   // Saving an unrelated field left the level exactly as it was — the write it
   // was never charged for is also the write it never made.
   await expect(page.locator("#basics form > div").filter({ hasText: "Status" }).first()).toContainText(

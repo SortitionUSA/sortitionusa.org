@@ -130,6 +130,15 @@
   .link-button.icon-button:focus-visible {
     color: var(--color-accent);
   }
+  /* One that is on, as a toggle, and one that can't act now. */
+  .link-button.icon-button[aria-pressed="true"] {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
+  .link-button.icon-button:disabled {
+    color: var(--color-border-strong);
+    cursor: default;
+  }
   .icon-button svg {
     width: var(--control-icon-size);
     height: var(--control-icon-size);

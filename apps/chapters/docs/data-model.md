@@ -16,28 +16,29 @@ Chapters only reads a linked `people` row's name (`person_name`, below).
 
 One row per chapter site. `slug` is the subdomain and is unique.
 
-| Column                        | Notes                                                                                    |
-| ----------------------------- | ---------------------------------------------------------------------------------------- |
-| `slug`                        | Subdomain label; also the R2 key prefix. Set once, at creation                           |
-| `display_name`, `description` | Shown on the public page                                                                 |
-| `logo_key`                    | R2 key under `chapters/<slug>/public/`, or NULL to show the name                         |
-| `favicon_key`                 | The same for its favicon, or NULL to show the skin's                                     |
-| `website`                     | Another site of the chapter's own, https only, or `''`                                   |
-| `membership`                  | Why to join; `''` shows the default (`packages/accounts/src/chapters/membershipText.ts`) |
-| `resources`                   | JSON list of links and what they are, for the members' page                              |
-| `google_calendar_id`          | The Google Calendar the public page shows, or NULL                                       |
-| `luma_calendar_id`            | The Luma calendar shown under it, or NULL                                                |
-| `timezone`                    | IANA zone; events are wall-clock in it (see below)                                       |
-| `accepting_members`           | Whether anyone may sign up; off, the chapter is invitation-only                          |
-| `requires_approval`           | Sign-ups become `membership_requests` instead of members                                 |
-| `visibility`                  | Unused, to be dropped once no deployed code reads it                                     |
-| `theme_accent_key`            | Key into `src/theme/palette.ts`                                                          |
-| `state_code`                  | USPS code, or `''` for "not on the chapter map"                                          |
-| `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map                          |
-| `scope`, `locality`           | `state` or `local`, and for a local one the place it covers                              |
-| `links`                       | JSON list of links to follow it, each public or members-only                             |
-| `published`                   | Whether its site is public; `0` for one just added, until a global admin publishes it    |
-| `status`                      | `active` \| `removed` — removal is soft                                                  |
+| Column               | Notes                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `slug`               | Subdomain label; also the R2 key prefix. Set once, at creation                                           |
+| `display_name`       | Shown on the public page                                                                                 |
+| `description`        | The same, as formatted text ([architecture.md](architecture.md#stored-text))                             |
+| `logo_key`           | R2 key under `chapters/<slug>/public/`, or NULL to show the name                                         |
+| `favicon_key`        | The same for its favicon, or NULL to show the skin's                                                     |
+| `website`            | Another site of the chapter's own, https only, or `''`                                                   |
+| `membership`         | Why to join, formatted text; `''` shows the default (`packages/accounts/src/chapters/membershipText.ts`) |
+| `resources`          | JSON list of links and what they are, for the members' page                                              |
+| `google_calendar_id` | The Google Calendar the public page shows, or NULL                                                       |
+| `luma_calendar_id`   | The Luma calendar shown under it, or NULL                                                                |
+| `timezone`           | IANA zone; events are wall-clock in it (see below)                                                       |
+| `accepting_members`  | Whether anyone may sign up; off, the chapter is invitation-only                                          |
+| `requires_approval`  | Sign-ups become `membership_requests` instead of members                                                 |
+| `visibility`         | Unused, to be dropped once no deployed code reads it                                                     |
+| `theme_accent_key`   | Key into `src/theme/palette.ts`                                                                          |
+| `state_code`         | USPS code, or `''` for "not on the chapter map"                                                          |
+| `chapter_level`      | Sortition USA's assessment of the chapter; shades it on the map                                          |
+| `scope`, `locality`  | `state` or `local`, and for a local one the place it covers                                              |
+| `links`              | JSON list of links to follow it, each public or members-only                                             |
+| `published`          | Whether its site is public; `0` for one just added, until a global admin publishes it                    |
+| `status`             | `active` \| `removed` — removal is soft                                                                  |
 
 `display_name` can be changed after creation, by whoever holds
 `chapter.name.edit` (a chapter's admins, and every global admin); `slug`

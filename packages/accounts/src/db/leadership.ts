@@ -1,4 +1,6 @@
+import { seenBy, visiblePerson, type Viewer, type VisiblePerson } from "../accounts/visibility";
 import type { UserRow } from "./types";
+import { LINKED_PERSON } from "./users";
 
 /**
  * The main website's leadership page, made from accounts. Someone is on it when they
@@ -90,5 +92,37 @@ export async function listLeadership(db: D1Database): Promise<Leader[]> {
        ORDER BY MIN(led.place), trim(users.display_name), users.id`,
     )
     .all<Omit<Leader, "leads"> & { leads: string }>();
+  return results.map((row) => ({ ...row, leads: JSON.parse(row.leads) as string[] }));
+}
+
+/** Someone on the board, as they show themselves to the reader. */
+export interface BoardMember extends VisiblePerson {
+  /** Empty for none, or one the reader may not see. */
+  bio: string;
+  /** Everything they lead, in the leadership page's order. */
+  leads: string[];
+}
+
+/**
+ * Everyone on the board, its chair first and then by handle, with anyone whose handle the reader
+ * may not see last. Unlike the leadership page, nobody opts in: each is listed, and what they
+ * keep from the reader is left out.
+ */
+export async function listBoard(db: D1Database, viewer: Viewer): Promise<BoardMember[]> {
+  const handle = `CASE WHEN ${seenBy(viewer, "handle_visibility")} THEN trim(users.display_name) ELSE '' END`;
+  const { results } = await db
+    .prepare(
+      `SELECT ${visiblePerson(viewer)},
+              CASE WHEN ${seenBy(viewer, "bio_visibility")} THEN users.bio ELSE '' END AS bio,
+              json_group_array(led.name ORDER BY led.place, led.name) AS leads
+       FROM (SELECT user_id, MAX(title_id = 'board-chair') AS chairs FROM user_titles
+             WHERE title_id IN ('board-chair', 'board-member') GROUP BY user_id) AS board
+       CROSS JOIN users ON users.id = board.user_id
+       CROSS JOIN (${LED}) AS led ON led.user_id = users.id
+       ${LINKED_PERSON}
+       GROUP BY users.id
+       ORDER BY board.chairs DESC, ${handle} = '', ${handle}, users.id`,
+    )
+    .all<Omit<BoardMember, "leads"> & { leads: string }>();
   return results.map((row) => ({ ...row, leads: JSON.parse(row.leads) as string[] }));
 }

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { revokeMembership } from "@sortitionusa/accounts/accounts/revoke";
-import { leadershipOf, listLeadership } from "@sortitionusa/accounts/db/leadership";
+import { leadershipOf, listBoard, listLeadership } from "@sortitionusa/accounts/db/leadership";
 import {
   assignTeamRole,
   listTeamRoles,
@@ -112,6 +112,42 @@ describe("the leadership page", () => {
     await setVolunteering(env.DB, user.id, "fundraising", true);
     expect(await offerTeamRole(env.DB, user.id, lead.id)).toBe(true);
     expect(await leadershipOf(env.DB, user.id)).toEqual([]);
+  });
+});
+
+describe("the board", () => {
+  it("is everyone with a board title, chair first, showing the reader only what each lets them see", async () => {
+    // The file's tests share a database, and an earlier one leaves someone on the board.
+    await env.DB.prepare("DELETE FROM user_titles").run();
+    const [zoe, abe, hal, tia] = await Promise.all([
+      readyToLead("board-zoe", "Zoe Chair"),
+      readyToLead("board-abe", "Abe Member"),
+      readyToLead("board-hal", "Hal Hidden"),
+      readyToLead("board-tia", "Tia Treasurer"),
+    ]);
+    await setTitles(zoe.id, ["board-chair", "board-member"]);
+    await setTitles(abe.id, ["treasurer", "board-member"]);
+    await setTitles(hal.id, ["board-member"]);
+    await setTitles(tia.id, ["treasurer"]);
+    for (const { id } of [zoe, abe]) {
+      await setUserPrivacy(env.DB, id, {
+        photo: "members",
+        handle: "members",
+        bio: "members",
+        showOnLeadership: false,
+      });
+    }
+
+    expect(await listBoard(env.DB, "member")).toMatchObject([
+      { display_name: "Zoe Chair", photo_hidden: 0, leads: ["Board Chair", "Board Member"] },
+      { display_name: "Abe Member", bio: "About Abe Member.", leads: ["Treasurer", "Board Member"] },
+      { display_name: "", photo_key: null, photo_hidden: 1, bio: "", leads: ["Board Member"] },
+    ]);
+    expect((await listBoard(env.DB, "admin")).map((member) => member.display_name)).toEqual([
+      "Zoe Chair",
+      "Abe Member",
+      "Hal Hidden",
+    ]);
   });
 });
 

@@ -117,6 +117,8 @@ describe("the leadership page", () => {
 
 describe("the board", () => {
   it("is everyone with a board title, chair first, showing the reader only what each lets them see", async () => {
+    // The file's tests share a database, and an earlier one leaves someone on the board.
+    await env.DB.prepare("DELETE FROM user_titles").run();
     const [zoe, abe, hal, tia] = await Promise.all([
       readyToLead("board-zoe", "Zoe Chair"),
       readyToLead("board-abe", "Abe Member"),

@@ -45,8 +45,8 @@ request touching it.
 
 ## Locally
 
-Every project's local commands share one copy of the database, and of the
-people-media bucket: `.wrangler/state` here, which Miniflare keeps and git
+Every project's local commands share one copy of the database, and of its
+media buckets: `.wrangler/state` here, which Miniflare keeps and git
 ignores. chapters' and the website's dev servers and `npm run preview`, and
 their `db:migrate:local`, `media:seed:local` and seed commands, all name it,
 so an account made signing in on chapters is the one the website sees. The
@@ -54,7 +54,7 @@ test suites keep their own.
 
 `scripts/dev-all.mjs` runs chapters' and the website's dev servers together, as
 either project's `npm run dev:all`: it migrates the local copy, adds the
-people's photos, and starts both, on hostnames under one local root domain so
+people's photos and the library's images, and starts both, on hostnames under one local root domain so
 that signing in works across them as it does deployed:
 
 | Where                                         | What                                 |
@@ -89,7 +89,7 @@ migrations, and on production taking a backup before it. That is
 `.github/workflows/_database-deploy.yml`, run under the GitHub Environments
 `database-preview`, `database-staging` and `database-production`, each holding a
 `CLOUDFLARE_API_TOKEN` with Account → D1:Edit and Workers R2 Storage:Edit (for
-the people-media bucket bootstrap creates, and on production the backup
+the media buckets bootstrap creates, and on production the backup
 bucket).
 
 - **Staging and production** deploy per environment, not per project:
@@ -149,7 +149,7 @@ changed, and the header comment in each file explains why.
 Actions → **Bootstrap environment** (`bootstrap-environment.yml`) adds whatever
 of an environment's infrastructure is missing. This package's part
 (`_database-bootstrap.yml`) is the D1 database, migrated, and the people-media
-bucket; then each project adds its own — for chapters, its R2 bucket, its
+and library-media buckets; then each project adds its own — for chapters, its R2 bucket, its
 Worker and its first global admin
 ([its docs](../../apps/chapters/docs/environments.md#4-run-the-bootstrap-workflow)),
 and for the website, its Worker.
@@ -184,10 +184,23 @@ under its path in `media/`, skipping any key the bucket already holds
 A project serving them binds the bucket in its own config, restating this
 one's, and holds the copy to it in its tests, as with the database.
 
-To add a photo for a new row, put it in `media/people/`, and run bootstrap for
-each environment once the migration naming it is merged.
+The library's images have a bucket of their own, `LIBRARY_MEDIA`, bound by the
+website alone. The seeded items name images there at `library/<name>`, from
+`media/library/`; one a member uploads is there too, under a random name the
+website gives it.
 
-Chapters binds the bucket too, for account photos: `users.photo_key` names
+To add an image for a new row, put it in `media/people/` or `media/library/`,
+and run bootstrap for each environment once the migration naming it is merged:
+a deploy migrates the database but adds no media, so until then the site shows
+a broken image. Preview gets it from **Reset preview data** too.
+
+A Worker can't deploy while a bucket it binds doesn't exist, and staging's and
+production's GitHub Environments admit only `main` and `env/production`, so
+bootstrap can't create a new bucket there before the change binding it lands.
+Create it empty in the Cloudflare dashboard first, in each environment, under
+the name `wrangler.jsonc` gives it; bootstrap adds the images afterwards.
+
+Chapters binds `PEOPLE_MEDIA` too, for account photos: `users.photo_key` names
 either a photo uploaded on the website's `/account`, at `users/<random>.<ext>`,
 or
 a person's photo at `people/<photo>` for an account linked to that person
@@ -197,16 +210,18 @@ serves an upload at `/photos/users/<name>`.
 ## Resetting preview or staging
 
 Actions → **Reset preview data** (`reset-preview-data.yml`) is the way back to a
-clean preview: it drops every table, replays the migrations as they stand on
-the ref you run it from (`_database-reset.yml`), then has each project
+clean preview: it adds whatever the buckets lack of `media/` on the ref you run
+it from, drops every table, replays that ref's migrations
+(`_database-reset.yml`), then has each project
 seed its own fixtures — chapters' are the ones its browser suite uses, plus one
 real global admin. It only ever touches `preview`, and holds the `preview-data`
 group.
 
 Actions → **Reset staging** (`reset-staging.yml`) does the same to staging, and
-empties its media as well: the people-media bucket and chapters' media bucket,
+empties its media as well: the people-media and library-media buckets and
+chapters' media bucket,
 through R2's S3 API (`.github/actions/empty-r2-bucket`), since wrangler can't
-list a bucket. It then refills them as bootstrap would — the photos in
+list a bucket. It then refills them as bootstrap would — the images in
 `media/`, and chapters' first global admin, the `ADMIN_EMAIL` secret on
 `chapters-staging` — and redeploys the website, whose prerendered pages read
 the database. Staging is left as bootstrap would leave it, with no fixtures.

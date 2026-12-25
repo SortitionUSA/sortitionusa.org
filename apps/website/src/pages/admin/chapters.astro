@@ -4,6 +4,7 @@ import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { chapterOrigin } from "../../lib/accounts";
 import { refuseUnless } from "../../lib/signedIn";
+import { opensAdmin } from "../../lib/adminSections";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Field from "@sortitionusa/astro/components/Field.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
@@ -12,7 +13,6 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Combobox from "@sortitionusa/astro/components/Combobox.astro";
 import Reveal from "@sortitionusa/astro/components/Reveal.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
-import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import { listChapters } from "@sortitionusa/accounts/db/chapters";
 import { IMPORT_COLUMNS } from "@sortitionusa/accounts/chapters/csvImport";
 import { CHAPTER_SLUG_PATTERN } from "@sortitionusa/accounts/chapters/reservedSlugs";
@@ -22,7 +22,7 @@ export const prerender = false;
 
 // Adding, importing, publishing and reactivating chapters. Renaming and deactivating one are on its own
 // settings; the public chapters page shows what these make, on request.
-const refused = refuseUnless(Astro, isGlobalAdmin);
+const refused = refuseUnless(Astro, opensAdmin("/admin/chapters"));
 if (refused) return refused;
 
 // Each change can be refused, and Astro answers a refused action by rendering this page again, so

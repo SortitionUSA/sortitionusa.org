@@ -1,14 +1,14 @@
 ---
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
+import { opensAdmin } from "../../lib/adminSections";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
-import { isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 
 export const prerender = false;
 
 // Stripe is the only record of gifts (README.md, "The donation form"), so this page links there.
-const refused = refuseUnless(Astro, isGlobalAdmin);
+const refused = refuseUnless(Astro, opensAdmin("/admin/donations"));
 if (refused) return refused;
 ---
 

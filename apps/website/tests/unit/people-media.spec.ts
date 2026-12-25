@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { serveMedia } from "../../src/lib/media";
 import { accountPhotoUrl, servePhoto, type Env } from "../../src/lib/peopleMedia";
 
 function bucket(objects: Record<string, { body: string; contentType?: string }>): R2Bucket {
@@ -86,6 +87,9 @@ describe("a photo", () => {
 
   it("answers only reads", async () => {
     expect((await servePhoto(get("/people/ada.jpg", "POST"), env())).status).toBe(405);
+    // Whether or not there is such an image: the method is what's wrong.
+    expect((await serveMedia(get("/library/images/none.webp", "POST"), bucket({}), null)).status).toBe(405);
+    expect((await serveMedia(get("/library/images/none.webp"), bucket({}), null)).status).toBe(404);
   });
 });
 

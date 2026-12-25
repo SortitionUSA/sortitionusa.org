@@ -444,6 +444,26 @@ There's no `versions deploy` here: a preview is never deployed
 ([chapters' docs](../chapters/docs/environments.md#branch-previews), step 6), and
 a preview already uploaded has the key from its next upload.
 
+## The library
+
+A member suggesting a video for `/library` needn't give its length or an image
+if it is on YouTube or Vimeo: the site asks the service for them
+(`src/lib/videoDetails.ts`). YouTube tells a video's length only to a key for
+its API, so without `YOUTUBE_API_KEY` the form asks for a YouTube video's
+length, and all else works.
+
+To get a key, in the Google Cloud console enable the YouTube Data API v3 for a
+project and create an API key restricted to that API. Then, for staging and
+production each:
+
+```sh
+npx wrangler versions secret put YOUTUBE_API_KEY --env staging
+npx wrangler versions deploy --env staging
+```
+
+Previews need only the first, with `--env preview`, as with Stripe's key above.
+Locally, put it in `.dev.vars`.
+
 ## The zine
 
 `/zines` offers a zine to print, and shows how to fold it. The members'

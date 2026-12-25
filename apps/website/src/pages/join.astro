@@ -9,6 +9,7 @@ import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
+import Notice from "@sortitionusa/astro/components/Notice.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import { MAX_NAME_PART_LENGTH } from "@sortitionusa/accounts/accounts/profile";
 import { joinPath, joinableChapter, resumeJoinPath } from "@sortitionusa/accounts/accounts/join";
@@ -48,7 +49,7 @@ import {
   type JoinField,
   type JoinValues,
 } from "../lib/join";
-import { CHAPTER_GUIDE, MEMBERS_ONLY } from "../lib/signedIn";
+import { MEMBERS_ONLY, membersPageFrom } from "../lib/signedIn";
 import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 
 export const prerender = false;
@@ -71,9 +72,9 @@ const pending = url.searchParams.get("pending") === "1";
 const here = (params: Record<string, string> = {}) => joinPath(chapter?.slug, params);
 const next = (params: Record<string, string> = {}) =>
   here({ step: "next", ...(pending && { pending: "1" }), ...params });
-// Sent here by the chapter start guide, for members only (lib/signedIn.ts): a member goes on to it.
-const wantsGuide = url.searchParams.get(MEMBERS_ONLY) === "chapter-guide";
-const membersPage = wantsGuide ? CHAPTER_GUIDE : "/members";
+// Sent here by a page for members only (lib/signedIn.ts): a member goes on to it.
+const wanted = membersPageFrom(url);
+const membersPage = wanted?.href ?? "/members";
 
 // The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
 // don't know it. Chapters' e2e suite runs this site with ENABLE_TEST_HOOKS, as it runs
@@ -435,24 +436,24 @@ const title = shown ? titles[shown] : "Join";
         {!chapter && (
           <Band>
             <Heading level={1}>Become a member!</Heading>
-            {wantsGuide && (
-              <p role="status" class="members-only">
-                <strong>The chapter start guide is for members only.</strong>{" "}
-                {user ? (
-                  "Join to open it."
-                ) : (
-                  <Fragment>
-                    Join to open it, or <Link href={loginUrl(CHAPTER_GUIDE)}>log in</Link> if you’re already a
-                    member.
-                  </Fragment>
-                )}
-              </p>
+            {wanted && (
+              <Notice>
+                <p>
+                  <strong>{wanted.only}</strong>{" "}
+                  {user ? (
+                    `Join to ${wanted.to}.`
+                  ) : (
+                    <Fragment>
+                      Join to {wanted.to}, or <Link href={loginUrl(wanted.href)}>log in</Link> if you’re
+                      already a member.
+                    </Fragment>
+                  )}
+                </p>
+              </Notice>
             )}
             <MemberBenefits />
             <div class="join-alternatives">
-              {offersLogin && (
-                <AlreadyMember action={here(wantsGuide ? { [MEMBERS_ONLY]: "chapter-guide" } : {})} />
-              )}
+              {offersLogin && <AlreadyMember action={here(wanted ? { [MEMBERS_ONLY]: wanted.page } : {})} />}
               <Button href="/subscribe" variant="secondary">
                 Subscribe for updates only
               </Button>
@@ -597,13 +598,6 @@ const title = shown ? titles[shown] : "Join";
 </Base>
 
 <style>
-  .members-only {
-    padding: var(--space-3);
-    border-left: 4px solid var(--color-accent);
-    border-radius: var(--radius-sm);
-    background: var(--color-accent-soft);
-  }
-
   /* A checkbox and what ticking it says, side by side, as the donation form sets its choices. */
   .choice {
     display: flex;

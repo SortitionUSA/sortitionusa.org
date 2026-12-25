@@ -100,7 +100,8 @@ export async function setPositionEndingSessions(
   ];
   if (wikiGroupsReduced(before, after)) endSessionsLater(scope, [change.userId]);
 
-  const held = Math.min(...here.map((grant) => CHAPTER_POSITIONS.indexOf(grant.role)));
+  // Every role held in a chapter is a position: user_roles refuses a chapter's librarian.
+  const held = Math.min(...here.map((grant) => CHAPTER_POSITIONS.indexOf(grant.role as ChapterPosition)));
   return { raised: CHAPTER_POSITIONS.indexOf(change.position) < held };
 }
 

@@ -17,10 +17,10 @@ import Table from "@sortitionusa/astro/components/Table.astro";
 import {
   GRAYS,
   LOGO_FILES,
-  ROLES,
   SHADES,
   hex,
   refValue,
+  skinRoles,
   skinNamed,
   skins,
   tokens,
@@ -54,7 +54,8 @@ const color = (ref: Ref) =>
   typeof ref === "string"
     ? `${capitalize(ref)} ${hex(skin.grays[ref])}`
     : `${skin.colors[ref[0] - 1]!.name} ${shadeNames[ref[1]].toLowerCase()} ${hex(refValue(skin, ref))}`;
-const role = (name: string) => color(ROLES[name]!);
+const roles = skinRoles(skin);
+const role = (name: string) => color(roles[name]!);
 const spec = {
   headings: `All headers: ${head.family}, weight ${skin.headingWeight}, in ${role("--color-heading")}.`,
   body: `Body: ${body.family}, in ${role("--color-text")} on ${role("--color-background")}. Links: ${role("--color-accent")}, underlined. A link off Sortition USA's own sites carries an arrow.`,
@@ -275,7 +276,7 @@ const sizes = [
     <Table>
       <tr><th>Role</th><th>Drawn in</th></tr>
       {
-        Object.entries(ROLES).map(([name, ref]) => (
+        Object.entries(roles).map(([name, ref]) => (
           <tr>
             <td>
               <code>{name}</code>

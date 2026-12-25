@@ -18,8 +18,8 @@ import Portrait from "./Portrait.astro";
  * `logoutFirst` is a logout elsewhere that Log out posts to before its own
  * form, for a page whose session is held on another host.
  *
- * `adminHref` is the global admin area, listed for someone who is a global
- * admin (`account.globalAdmin`); on a pending menu it is drawn hidden, and
+ * `adminHref` is the global admin area, listed for someone who may open any
+ * of it (`account.opensAdmin`); on a pending menu it is drawn hidden, and
  * fillAccountMenu shows it if the answer says so.
  */
 interface Props {
@@ -27,7 +27,7 @@ interface Props {
   account: {
     email: string;
     person: { name: string | null; photo: string | null };
-    globalAdmin?: boolean;
+    opensAdmin?: boolean;
   } | null;
   /** Their account page, on whichever host keeps it. */
   accountHref: string;
@@ -68,7 +68,7 @@ const shown = pending ? { email: "", person: { name: null, photo: null } } : acc
         <span class="account-email">{shown.email}</span>
       </div>
       <Link href={accountHref}>Your account</Link>
-      {adminHref && (pending || shown.globalAdmin) && (
+      {adminHref && (pending || shown.opensAdmin) && (
         <Link href={adminHref} class="account-admin" hidden={pending}>
           Admin
         </Link>

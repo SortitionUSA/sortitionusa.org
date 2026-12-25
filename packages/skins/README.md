@@ -5,7 +5,7 @@ language. Each folder is one skin.
 
 | File               | What it holds                                                                                               | Shape                                       |
 | ------------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `<skin>/skin.json` | Name, style guide, fonts, heading weight, button radius, five color groups, fifteen grays                   | [skin.schema.json](skin.schema.json)        |
+| `<skin>/skin.json` | Name, style guide, fonts, heading weight, button radius, warning group, five color groups, fifteen grays    | [skin.schema.json](skin.schema.json)        |
 | `<skin>/logo.json` | The words "Sortition USA" as outlines in the skin's heading font, for both logo layouts                     | [logo.schema.json](logo.schema.json)        |
 | `tokens.json`      | What every skin shares: space, type, radius, shadow, opacity, motion, widths, links, controls, error colors | [tokens.schema.json](tokens.schema.json)    |
 | `mark.json`        | The ring of dots every skin's logo shares, each naming a color group                                        | rings of `{ x, y, color }`, innermost first |

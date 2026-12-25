@@ -218,7 +218,10 @@ test("Roles renders the admin it just granted and revoked", async ({ browser }) 
   await page.goto(`${WEBSITE_ORIGIN}/admin/roles`);
   await page.getByRole("button", { name: "Grant…" }).click();
   await page.getByRole("button", { name: "Global admin", exact: true }).click();
-  await page.fill("#email", "render-check-global@example.com");
+  await page
+    .getByRole("dialog", { name: "Grant global admin" })
+    .getByLabel("Email")
+    .fill("render-check-global@example.com");
   await page.click('button[type="submit"]:has-text("Grant global admin")');
 
   const row = page.locator("tr").filter({ hasText: "render-check-global@example.com" });

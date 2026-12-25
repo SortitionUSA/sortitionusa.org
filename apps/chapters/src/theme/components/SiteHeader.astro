@@ -5,7 +5,7 @@ import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
 import AccountMenu from "@sortitionusa/astro/components/AccountMenu.astro";
 import { personOf } from "@sortitionusa/accounts/accounts/photos";
 import { DEFAULT_SKIN } from "@sortitionusa/astro/skins/tokens";
-import { can, hasChapterAdmin, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { can, hasChapterAdmin, opensGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
 import ChapterBrand from "./ChapterBrand.astro";
 
@@ -37,7 +37,7 @@ const pages = [
   {
     user ? (
       <AccountMenu
-        account={{ email: user.email, person: personOf(user), globalAdmin: isGlobalAdmin(roles) }}
+        account={{ email: user.email, person: personOf(user), opensAdmin: opensGlobalAdmin(roles) }}
         accountHref={`${origins.website()}/account`}
         adminHref={`${origins.website()}/admin`}
       />

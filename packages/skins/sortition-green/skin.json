@@ -17,6 +17,7 @@
   },
   "headingWeight": 700,
   "buttonRadius": "0.5rem",
+  "warning": 5,
   "colors": [
     {
       "name": "Green",

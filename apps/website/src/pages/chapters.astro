@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import NewsletterSignup from "../components/NewsletterSignup.astro";
 import ChapterDirectory from "../components/ChapterDirectory.astro";
 import { getChapters } from "../lib/chapters";
 import { readLiveDatabase } from "../lib/liveDatabase";
@@ -73,6 +74,10 @@ const sponsorHref = (name: string) => `/sponsor?${new URLSearchParams({ sponsor:
         </p>
       </div>
     </div>
+  </Band>
+
+  <Band>
+    <NewsletterSignup />
   </Band>
 </Base>
 

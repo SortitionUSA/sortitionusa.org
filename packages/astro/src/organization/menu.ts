@@ -1,5 +1,9 @@
 import type { NavItem } from "../components/navItem.ts";
+import { INTRO_MEETING } from "./meeting.ts";
+import socialLinks from "./social.json" with { type: "json" };
 import { STORE } from "./store.ts";
+
+const SUBSTACK = socialLinks.find((link) => link.label === "Substack")!.href;
 
 /*
  * The main website's menu, from the "SUSA website" proposal: the website's header draws it,
@@ -21,7 +25,9 @@ export function websiteMenu({ wiki, login }: { wiki?: string; login?: string }):
     Chapters: "/chapters",
     Sortition: "/sortition",
     Assemblies: "/assemblies",
+    FAQ: "/faq",
     Subscribe: "/subscribe",
+    Substack: SUBSTACK,
     Library: "/library",
     Join: "/join",
     Invite: "/invite",
@@ -31,6 +37,7 @@ export function websiteMenu({ wiki, login }: { wiki?: string; login?: string }):
     Resources: "/members/resources",
     Governance: "/members/governance",
     Volunteer: "/members/volunteer",
+    "Book an intro meeting": INTRO_MEETING,
   };
   const links = (...labels: (keyof typeof pages)[]): NavItem[] =>
     labels.map((label) => ({ label, href: pages[label] }));
@@ -39,7 +46,7 @@ export function websiteMenu({ wiki, login }: { wiki?: string; login?: string }):
     {
       label: "Learn",
       items: [
-        ...links("Sortition", "Assemblies", "Subscribe", "Library"),
+        ...links("Sortition", "Assemblies", "FAQ", "Subscribe", "Substack", "Library"),
         ...(wiki ? [{ label: "Wiki", href: wiki }] : []),
       ],
     },
@@ -56,7 +63,7 @@ export function websiteMenu({ wiki, login }: { wiki?: string; login?: string }):
     ...site,
     {
       label: "Members",
-      items: links("Home", "Volunteer", "Resources", "Governance"),
+      items: links("Home", "Volunteer", "Resources", "Governance", "Book an intro meeting"),
       show: "signed-in",
     },
     { label: "Login", href: login, show: "signed-out" },

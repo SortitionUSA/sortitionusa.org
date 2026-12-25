@@ -1,6 +1,7 @@
 ---
 import type { ImageMetadata } from "astro";
 import Base from "../layouts/Base.astro";
+import NewsletterSignup from "../components/NewsletterSignup.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
 import Grid from "@sortitionusa/astro/components/Grid.astro";
@@ -148,5 +149,8 @@ const regions: { name: string; organizations: Organization[] }[] = [
         </>
       ))
     }
+  </Band>
+  <Band>
+    <NewsletterSignup />
   </Band>
 </Base>

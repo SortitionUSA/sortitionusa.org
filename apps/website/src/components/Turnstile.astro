@@ -5,8 +5,20 @@ import { env } from "cloudflare:workers";
  * Cloudflare Turnstile's check that a person is sending a form, and the script that draws it.
  * `interaction-only` keeps the widget hidden unless Cloudflare needs the visitor to click it, so
  * a visitor who passes silently doesn't see a "Success!" badge under a form they haven't sent.
+ * `callback` names a global function Turnstile calls with its token once it has one.
  */
+interface Props {
+  callback?: string;
+}
+
+const { callback } = Astro.props;
 ---
 
-<div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} data-appearance="interaction-only"></div>
+<div
+  class="cf-turnstile"
+  data-sitekey={env.TURNSTILE_SITE_KEY}
+  data-appearance="interaction-only"
+  data-callback={callback}
+>
+</div>
 <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>

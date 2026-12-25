@@ -1,0 +1,141 @@
+{
+  "basics": [
+    {
+      "question": "How can we have a democracy without having elections?",
+      "answer": [
+        "By using democratic lotteries (aka sortition) to select members for citizens’ assemblies. A citizens’ assembly is populated by selecting ordinary citizens by lottery instead of selecting politicians by election, as is done now."
+      ]
+    },
+    {
+      "question": "What is a democratic lottery?",
+      "answer": [
+        "A democratic lottery is a method of selecting members for an assembly where every adult citizen has an exactly equal chance of being selected (i.e. random). The lottery may be stratified to ensure that the demographic makeup (e.g. gender, age, economic level, etc.) of the assembly very closely matches the makeup of the community."
+      ]
+    },
+    {
+      "question": "What is a citizens’ assembly?",
+      "answer": [
+        "A citizens’ assembly is a group of ordinary citizens, selected by lottery, not by elections, to make decisions or recommendations on behalf of their community."
+      ]
+    },
+    {
+      "question": "What are important components in a citizens’ assembly?",
+      "answer": ["In order for a citizens’ assembly to work well, it must follow a few basic principles:"],
+      "list": [
+        "It must be demographically representative of the larger community.",
+        "It must be well facilitated by trained people who provide a safe and respectful place for the assembly to meet and work.",
+        "Study. The assembly must have access to good information on the topic at hand and adequate time to understand that information.",
+        "Deliberation. The assembly must have small group discussions where they can freely exchange ideas and work towards a consensus."
+      ]
+    }
+  ],
+  "more": [
+    {
+      "question": "How would a lottery-selected Congress work?",
+      "answer": ["Lottery-selected congresses operate based on the following steps [4, 6]:"],
+      "list": [
+        "Construct an assembly of citizens using random sampling to become lottocratic legislators. Yes, we randomly choose people to participate, in assemblies from 50 to 1000 citizens in size. These folks will be paid full-time wages to participate for weeks, months, or even years.",
+        "Conduct a “learning phase” where experts present the citizens with information about the topic of discussion.",
+        "After the learning phase, the assembly consults with the community by bringing in testimony from interested members of the public.",
+        "The assembly then deliberates and discusses amongst each other in the “deliberation phase”.",
+        "Then, the assembly formulates proposals that can address the political question.",
+        "Finally, the assembly votes on proposals to render a final verdict."
+      ]
+    },
+    {
+      "question": "How would a lottery-selected Congress fit into the rest of government?",
+      "answer": [
+        "Sortition is oftentimes proposed to compose one chamber of a bicameral legislature. For example, the Senate becomes lottery-selected whereas the House of Representatives remains elected. Either house would have veto power over the other’s decisions.",
+        "Alternatively, sortition could be used to supplement an existing legislature. For example, lottery-selected citizens could be added to an existing Congress. In more radical proposals, sortition is used to completely replace all elected officials. In multi-body sortition, the task of legislation is divided up into multiple sortition assemblies [10] that break up the tasks of legislating.",
+        "Assembly members could serve term lengths from a few weeks to several years."
+      ]
+    },
+    {
+      "question": "Aren’t normal people too stupid to be trusted?",
+      "answer": [
+        "Democratic lotteries fortunately construct deliberative bodies that are competent. According to the top academic journal Science (2019) [5]:",
+        "“Deliberative experimentation has generated empirical research that refutes many of the more pessimistic claims about the citizenry’s ability to make sound judgments…. Ordinary people are capable of high-quality deliberation, especially when deliberative processes are well-arranged: when they include the provision of balanced information, expert testimony, and oversight by a facilitator.”",
+        "Deliberation can overcome polarization, echo chambers, and extremism. Democratic deliberation promotes “considered judgment” and “counteracts populism”:",
+        "The communicative echo chambers that intensify cultural cognition, identity reaffirmation, and polarization do not operate in deliberative conditions, even in groups of like-minded partisans. In deliberative conditions, the group becomes less extreme; absent deliberative conditions, the members become more extreme."
+      ]
+    },
+    {
+      "question": "What are the benefits of this kind of Congress?",
+      "answer": ["Advocates claim that:"],
+      "list": [
+        "Sortition can construct a descriptively representative legislative body that looks and thinks similarly to the larger public [4, 6, 8]. Such a body would be made up of teachers, engineers, policemen, soldiers, janitors, waiters, and the common people. It would include men and women, genders of all sorts, races and ethnicities of all sorts, and religions of all sorts. The participants would be young, middle-aged, and old, rich and poor.",
+        "The practice of deliberation in sortition bodies is capable of healing partisan divides to yield more unified, consensus-based decision making [5, 7].",
+        "The combined usage of deliberation, expert input, and public input into the sortition process constructs better informed decisions compared to elected decision making [6].",
+        "The abolishment of elections removes the influence of money in politics [1, 6]."
+      ]
+    },
+    {
+      "question": "Why would sortition result in more competent legislatures than elected politicians?",
+      "answer": [
+        "A group of randomly chosen people produces a representative sample of the public. This representative sample would approximate the preferences of the larger public in a fashion that no election could replicate. Sortition bodies would therefore be more competent in terms of being descriptively representative of the public. With that, sortition legislatures would be more in tune with the needs of normal people as opposed to elite, special interests.",
+        "Elected politicians, in contrast, are more competent in their abilities in marketing, rhetoric, persuasion, propaganda, and advertising, which might have correlations to “intelligence”. However, there is reason to doubt that this skill set is beneficial to representing your interests. This skill set is instead often used to manipulate and lie."
+      ]
+    },
+    {
+      "question": "Why would random people be better than rule by meritocracy or rule by experts?",
+      "answer": [
+        "In a monarchy, government serves the interests of a king. In a democracy, government serves the interests of the people. In a technocracy (rule by experts), government serves the interests of technocrats.",
+        "Many times, the interests of the king aren’t your interests. Many times, the interests of a technocrat also aren’t your interests. Competent, smart people working against your interests are even worse than having average or mediocre people in charge.",
+        "In any case, expertise is not lost in democratic lotteries. Experts would instead be hired in an advisory capacity, “on tap but not on top”."
+      ]
+    },
+    {
+      "question": "Why not other democratic reforms?",
+      "answer": [
+        "There are many proposed democratic reforms such as proportional representation, “democracy dollars”, liquid democracy, approval voting, ranked choice voting, and campaign finance reform. All of these reforms lack a solution to the problem of voter ignorance, including our own ignorance. We must contend with the fact that voters are generally ignorant and incapable of adequately monitoring a politician’s performance. The vast majority of our monitoring capabilities come from unreliable proxies such as recommendations and endorsements from other politicians, celebrities, or news media [6]. With these unreliable proxies, fake news, conspiracy theories, astroturfing, and media sensationalism dominate the news cycle rather than actionable political information.",
+        "In contrast to these other reforms, democratic lotteries can solve the problem of voter ignorance by giving citizens the time, resources, and compensation to do the difficult job of evaluating policy and evaluating bureaucrats. Democratic lotteries therefore create a more deliberative, more future-focused, and smarter democracy fit for the 21st century."
+      ]
+    },
+    {
+      "question": "How would advisory experts be chosen?",
+      "answer": [
+        "In bicameral sortition, the experts are chosen by a joint committee of both elected politicians and lottery-selected citizens. Experts are chosen for every bill that is passed from the elected chamber to the lottocratic chamber [8, 9].",
+        "In pure sortition, experts, aides, and bureaucrats are all chosen by the sortition legislature."
+      ]
+    },
+    {
+      "question": "Wouldn’t democratic lotteries be random and chaotic?",
+      "answer": [
+        "When random selection is used to select for a single position such as a mayor, the result will be chaotic. However, when random selection is used to select a large body of, for example, 100 to 1000 people, the result will actually be remarkably stable. Similarly, when a coin is flipped 1000 times, we can predict with high certainty that about 500 tosses will be heads and 500 tosses will be tails. That’s why sortition is best used for legislative bodies. To select a mayor or president, sortition could be used to construct a selection committee that then hires the executive officer."
+      ]
+    },
+    {
+      "question": "What examples of democratic lotteries have been conducted in the world?",
+      "answer": [
+        "Hundreds of lottocratic assemblies such as citizens’ assemblies have already been conducted in Canada [11], Ireland, France, the UK, Scotland, Mongolia, America, and elsewhere. Again and again, participants of such assemblies have reiterated the claimed benefits of sortition."
+      ]
+    },
+    {
+      "question": "How would sortition be accountable?",
+      "answer": [
+        "In the case of bicameral sortition, an elected house would act as a check against potential corruption of a lottocratic assembly. Alternatively, two sortition assemblies could check and balance one another in multi-body sortition."
+      ]
+    },
+    {
+      "question": "How does sortition remove the influence of money in politics?",
+      "answer": [
+        "As far back as ancient Athens, 2400 years ago, philosophers such as Aristotle claimed that elections were oligarchic in nature [1]. Elections throughout history typically select the richest, most powerful, and most affluent of society. Elections have always been popularity contests, whether for your high school class president or in a national election. All elected processes therefore have a bias in favor of the interests of the wealthy and affluent as opposed to the interests of everyone else.",
+        "In modern politics, money is used to buy signatures to get on the ballot, buy advertisements, and buy strategists and marketers. Dark money is used to help campaigns. Sortition is capable of completely sidestepping this process: whether you spend a dime or a fortune, everyone has an equal shot at being selected."
+      ]
+    }
+  ],
+  "references": [
+    "Reybrouck, David Van. Against Elections. Seven Stories Press, April 2018.",
+    "Hansen, Mogens Herman. The Athenian Democracy in the Age of Demosthenes (J.A. Crook trans.). University of Oklahoma Press, 1991.",
+    "Dahl, Robert A. On Democracy, 2nd Ed. Yale University Press, 1998.",
+    "Fishkin, J. When the People Speak. Oxford University Press, 2011.",
+    "J Dryzek et al. The Crisis of Democracy and the Science of Deliberation. Science, 2019.",
+    "A Guerrero. Against Elections: The Lottocratic Alternative. Philosophy and Public Affairs, 2014.",
+    "America in One Room. Stanford Center for Deliberative Democracy.",
+    "A Abizadeh. Representation, Bicameralism, Political Equality, and Sortition: Reconstituting the Second Chamber as a Randomly Selected Assembly. Perspectives on Politics, 2020.",
+    "Gastil, Wright. Legislature by lot: envisioning sortition within a bicameral system.",
+    "TG Bouricius. Democracy through multi-body sortition: Athenian lessons for the modern day.",
+    "A Lang. But is it for real? The British Columbia Citizens’ Assembly as a model of state-sponsored citizen empowerment. 2007.",
+    "A Shah. What if we selected our leaders by lottery? Democracy by sortition, liberal elections and communist revolutionaries, 2021."
+  ]
+}

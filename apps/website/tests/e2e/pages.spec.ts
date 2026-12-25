@@ -14,6 +14,7 @@ const PAGES = [
   "/subscribe",
   "/sortition",
   "/assemblies",
+  "/faq",
   "/library",
   "/ecosystem",
   "/donate",
@@ -153,6 +154,18 @@ test("a newsletter confirmation link subscribes once", async ({ page }) => {
   } finally {
     await sql(`DELETE FROM newsletter_confirmations WHERE token_hash = '${hash}'`);
   }
+});
+
+// Turnstile is kept from loading, so the form stays as it was handed over instead of sending itself.
+test("another page's newsletter sign-up hands its address to /subscribe", async ({ page }) => {
+  await page.route("https://challenges.cloudflare.com/**", (route) => route.abort());
+  await page.goto("/ecosystem");
+  const signup = page.locator(".newsletter-signup");
+  await signup.getByLabel("Email").fill("e2e-quick@example.com");
+  await signup.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/subscribe$/);
+  await expect(page.getByRole("status")).toHaveText("Signing you up…");
+  await expect(page.locator("#email")).toHaveValue("e2e-quick@example.com");
 });
 
 // The account pages sign in on the accounts host, which this suite doesn't run: apps/chapters'

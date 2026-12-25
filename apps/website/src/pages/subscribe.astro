@@ -44,6 +44,9 @@ const confirmed = Astro.url.searchParams.has("confirmed");
 let token = Astro.url.searchParams.get("confirm");
 let email = "";
 let problem: string | undefined;
+// Set when another page's sign-up (src/components/NewsletterSignup.astro) handed over a good
+// address: the form below is sent for it as soon as Turnstile has its token.
+let sendOnCheck = false;
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
@@ -59,6 +62,8 @@ if (Astro.request.method === "POST") {
     email = formText(form, "email");
     if (!email || email.length > MAX_EMAIL_LENGTH || !EMAIL_ADDRESS.test(email)) {
       problem = "Enter an email address, like name@example.com.";
+    } else if (form.get("form") === "quick") {
+      sendOnCheck = true;
     } else if (!(await isPerson(secrets.TURNSTILE_SECRET_KEY, form, Astro.request))) {
       problem = NOT_A_PERSON;
     } else {
@@ -82,7 +87,7 @@ if (Astro.request.method === "POST") {
       }
     }
   }
-  Astro.response.status = 400;
+  if (!sendOnCheck) Astro.response.status = 400;
 }
 
 const latest = await latestPosts();
@@ -105,7 +110,14 @@ const latest = await latestPosts();
           </Fragment>
         ) : (
           <Fragment>
-            <form method="post" action="/subscribe" class="subscribe-form" id="newsletter" novalidate>
+            <form
+              method="post"
+              action="/subscribe"
+              class="subscribe-form"
+              id="newsletter"
+              novalidate
+              data-send-on-check={sendOnCheck || undefined}
+            >
               {problem && <FormError>{problem}</FormError>}
               <FieldRow>
                 <Field label="Email" for="email" hideLabel>
@@ -122,7 +134,8 @@ const latest = await latestPosts();
                 </Field>
                 <Button type="submit">Subscribe</Button>
               </FieldRow>
-              <Turnstile />
+              {sendOnCheck && <p role="status">Signing you up…</p>}
+              <Turnstile callback={sendOnCheck ? "sendSubscribeOnCheck" : undefined} />
             </form>
           </Fragment>
         )
@@ -181,6 +194,11 @@ const latest = await latestPosts();
     }
   </Band>
 </Base>
+
+<script is:inline>
+  // The quick sign-up's second step (above): Turnstile calls this once it has its token.
+  window.sendSubscribeOnCheck = () => document.querySelector("form[data-send-on-check]")?.requestSubmit();
+</script>
 
 <style>
   /* A channel's latest post, under what the channel is for. */

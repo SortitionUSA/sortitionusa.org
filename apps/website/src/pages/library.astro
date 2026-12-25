@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import NewsletterSignup from "../components/NewsletterSignup.astro";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
@@ -73,4 +74,8 @@ const SECTIONS: Record<LibraryKind, { intro: string; Dot: typeof ReadingDot }> =
       );
     })
   }
+
+  <Band>
+    <NewsletterSignup />
+  </Band>
 </Base>

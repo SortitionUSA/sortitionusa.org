@@ -25,7 +25,7 @@ A step more than one workflow takes is a composite action in
 `database-backups` bucket, for the D1 deploys and the wiki's alike, and
 `back-up-d1` exports D1 into it, for the production deploy and
 `database-backup.yml`'s schedule, `empty-r2-bucket` deletes every object in a
-staging or preview bucket, for the staging reset's two media buckets, and
+staging or preview bucket, for the staging reset's three media buckets, and
 `global-admins` reads the addresses the bootstrap and the resets make global
 admins.
 

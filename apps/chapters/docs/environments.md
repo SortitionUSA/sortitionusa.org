@@ -335,7 +335,7 @@ account gets, and a `database_id` patched per upload.
 To undo one change — a branch's migration, a reset run by mistake — see
 [packages/database/README.md](../../../packages/database/README.md#undoing-a-change).
 **Reset preview data** (Actions → Run workflow) goes back to a clean slate
-instead, reseeding the fixtures the browser suite uses and one global admin
+instead, reseeding the fixtures the browser suite uses and the global admins
 ([packages/database/README.md](../../../packages/database/README.md#resetting-preview-or-staging)).
 
 ## Adding an environment
@@ -394,7 +394,7 @@ reason there is no bare `npm run deploy`, only `deploy:staging` and
 This project's part, `_chapters-bootstrap.yml`, runs once the database's has
 ([packages/database/README.md](../../../packages/database/README.md#bootstrapping-an-environment)):
 it creates the R2 bucket if there is none, deploys the Worker only if it
-doesn't exist, and seeds a global admin only into an environment with no
+doesn't exist, and seeds global admins only into an environment with no
 global admin at all — so a re-run never restores one revoked through the UI. It
 doesn't store `RESEND_API_KEY`: that key lives on the Worker alone, put there by
 hand ([step 4](#4-run-the-bootstrap-workflow)).

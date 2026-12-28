@@ -1,7 +1,8 @@
 # Puts staging back to a newly bootstrapped state: every table dropped and the
-# migrations replayed, both media buckets emptied, then refilled as bootstrap
-# would — the people's photos, and the first global admins — and the website
-# rebuilt, since its prerendered pages read the database.
+# migrations replayed, all three media buckets emptied, then refilled as
+# bootstrap would — the people's and the library's images, and the first global
+# admins — and the website rebuilt, since its prerendered pages read the
+# database.
 #
 # Destructive, on purpose. The database can still be rewound with Time Travel
 # for 30 days (`npm run db:events -- --env staging` lists this run's drop);

@@ -112,10 +112,6 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
         <Heading level={2} id="events">
           Public events
         </Heading>
-        {agendaUrl && (
-          <iframe class="agenda-embed" src={agendaUrl} title={`Upcoming events at ${chapter.display_name}`} />
-        )}
-        <GoogleCalendarSubscribe googleCalendarId={chapter.google_calendar_id} />
         {chapter.luma_calendar_id && (
           <iframe
             class="luma-embed"
@@ -124,6 +120,10 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
             loading="lazy"
           />
         )}
+        {agendaUrl && (
+          <iframe class="agenda-embed" src={agendaUrl} title={`Upcoming events at ${chapter.display_name}`} />
+        )}
+        <GoogleCalendarSubscribe googleCalendarId={chapter.google_calendar_id} />
       </Band>
     )
   }
@@ -253,8 +253,8 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
   }
-  .luma-embed:not(:first-child) {
-    margin-block-start: var(--space-5);
+  .luma-embed:not(:last-child) {
+    margin-block-end: var(--space-5);
   }
 
   .channels {

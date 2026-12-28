@@ -57,6 +57,13 @@ describe("a submitted document", () => {
     }
   });
 
+  it("keeps a link's address as the browser spelled it", () => {
+    expect(parse(paragraph(text("x", link("https://example.org/a^b")))).ok).toBe(true);
+    for (const href of ["example.org", "/path", " https://example.org", "java\nscript:alert(1)"]) {
+      expect(parse(paragraph(text("x", link(href)))).ok, href).toBe(false);
+    }
+  });
+
   it("loses any property the format doesn't name", () => {
     expect(parse({ ...paragraph(text("x")), onclick: "alert(1)", style: "x" })).toEqual({
       ok: true,

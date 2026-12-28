@@ -66,9 +66,10 @@ export const schema = new Schema({
     link: {
       attrs: {
         href: {
-          // The whole of a link's safety: a submitted document is only ever checked by this.
+          // The whole of a link's safety: a submitted document is only ever checked by this. It
+          // isn't held to normalizeHref's spelling, which differs between browsers and the server.
           validate: (href: unknown) => {
-            if (typeof href !== "string" || normalizeHref(href) !== href) {
+            if (typeof href !== "string" || !/^(https?:\/\/|mailto:)/.test(href) || !normalizeHref(href)) {
               throw new RangeError("a link's address isn't allowed");
             }
           },

@@ -24,8 +24,10 @@ A step more than one workflow takes is a composite action in
 `.github/actions/`: `store-backup` puts a database backup in the private
 `database-backups` bucket, for the D1 deploys and the wiki's alike, and
 `back-up-d1` exports D1 into it, for the production deploy and
-`database-backup.yml`'s schedule, and `empty-r2-bucket` deletes every object in
-a staging or preview bucket, for the staging reset's two media buckets.
+`database-backup.yml`'s schedule, `empty-r2-bucket` deletes every object in a
+staging or preview bucket, for the staging reset's two media buckets, and
+`global-admins` reads the addresses the bootstrap and the resets make global
+admins.
 
 Push-triggered deploys have no required checks to block, so they filter their
 trigger by path directly; pull request workflows can't

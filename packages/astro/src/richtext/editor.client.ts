@@ -5,10 +5,10 @@ import type { NodeType } from "prosemirror-model";
 import { liftListItem, splitListItem, wrapInList } from "prosemirror-schema-list";
 import { EditorState, type Command } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
-import { normalizeHref, readRichText, richTextLength, type RichTextDoc } from "./document";
-import { editorSchema } from "./editorSchema";
+import { richTextLength } from "./document";
+import { normalizeHref, schema } from "./schema";
 
-const { nodes, marks } = editorSchema;
+const { nodes, marks } = schema;
 
 /** The mark a toolbar button turns on and off, or the block it makes of the selection. */
 type Tool = keyof typeof marks | "heading" | "bullet_list" | "ordered_list";
@@ -118,8 +118,6 @@ function mount(root: HTMLElement): void {
   const limit = textarea.maxLength;
   const label = textarea.labels[0];
 
-  const initial = JSON.parse(root.dataset.richText!) as RichTextDoc;
-
   const attributes: Record<string, string> = {
     role: "textbox",
     "aria-multiline": "true",
@@ -131,9 +129,7 @@ function mount(root: HTMLElement): void {
     attributes["aria-labelledby"] = label.id;
   }
 
-  // Read as the server reads it, so both count the same.
-  const lengthOf = (state: EditorState) => richTextLength(readRichText(JSON.stringify(state.doc)));
-  const tooLong = (state: EditorState) => limit >= 0 && lengthOf(state) > limit;
+  const tooLong = ({ doc }: EditorState) => limit >= 0 && richTextLength(doc) > limit;
   const isBlank = ({ doc }: EditorState) =>
     doc.childCount === 1 && doc.firstChild!.type === nodes.paragraph && doc.firstChild!.childCount === 0;
 
@@ -148,7 +144,7 @@ function mount(root: HTMLElement): void {
       button.disabled = tool === "link" ? !active && state.selection.empty : !COMMANDS[tool](state);
     }
     count.textContent = tooLong(state)
-      ? `${lengthOf(state).toLocaleString("en-US")} / ${limit.toLocaleString("en-US")}`
+      ? `${richTextLength(state.doc).toLocaleString("en-US")} / ${limit.toLocaleString("en-US")}`
       : "";
   };
 
@@ -156,8 +152,7 @@ function mount(root: HTMLElement): void {
     { mount: find("[data-rich-text-surface]") },
     {
       state: EditorState.create({
-        schema: editorSchema,
-        doc: initial.content.length ? editorSchema.nodeFromJSON(initial) : undefined,
+        doc: schema.nodeFromJSON(JSON.parse(root.dataset.richText!)),
         plugins: [history(), KEYS, keymap(baseKeymap)],
       }),
       // Given to ProseMirror rather than set on its element, which it watches for changes.

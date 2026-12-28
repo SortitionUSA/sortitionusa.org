@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  normalizeHref,
   parseRichText,
   plainTextToRichText,
   readRichText,
@@ -9,6 +8,8 @@ import {
   serializeRichText,
   submittedRichText,
 } from "@sortitionusa/astro/richtext/document";
+import { renderRichText } from "@sortitionusa/astro/richtext/render";
+import { normalizeHref } from "@sortitionusa/astro/richtext/schema";
 
 const paragraph = (...content: unknown[]) => ({ type: "paragraph", content });
 const text = (words: string, ...marks: unknown[]) => ({
@@ -17,7 +18,12 @@ const text = (words: string, ...marks: unknown[]) => ({
   ...(marks.length ? { marks } : {}),
 });
 const link = (href: string) => ({ type: "link", attrs: { href } });
-const parse = (...content: unknown[]) => parseRichText(JSON.stringify({ type: "doc", content }));
+const parse = (...content: unknown[]) => {
+  const parsed = parseRichText(JSON.stringify({ type: "doc", content }));
+  return parsed.ok ? { ok: true, doc: parsed.doc.toJSON() as unknown } : parsed;
+};
+const read = (stored: string) => readRichText(stored).toJSON() as unknown;
+const blank = { type: "doc", content: [{ type: "paragraph" }] };
 
 describe("a submitted document", () => {
   it("keeps every node and mark the format has", () => {
@@ -40,6 +46,11 @@ describe("a submitted document", () => {
       { type: "paragraph", content: "x" },
       paragraph(text("x", { type: "onclick" })),
       paragraph(text("x", link("javascript:alert(1)"))),
+      paragraph(text("x", { type: "link", attrs: { href: ["https://example.org/"] } })),
+      paragraph(text("x", { type: "link" })),
+      paragraph({ type: "paragraph" }),
+      { type: "bullet_list" },
+      { type: { toString: 1 } },
       null,
     ]) {
       expect(parse(block).ok, JSON.stringify(block)).toBe(false);
@@ -69,14 +80,14 @@ describe("a submitted document", () => {
 describe("a stored value", () => {
   it("says nothing when it is a document that wouldn't be accepted", () => {
     const bad = JSON.stringify({ type: "doc", content: [paragraph(text("x", link("javascript:alert(1)")))] });
-    expect(readRichText(bad).content).toEqual([]);
+    expect(read(bad)).toEqual(blank);
   });
 
   it("is read as text when it was written as text, markup and all", () => {
-    expect(readRichText("<b>one</b>\r\ntwo\n\nthree").content).toEqual([
-      paragraph(text("<b>one</b>"), { type: "hard_break" }, text("two")),
-      paragraph(text("three")),
-    ]);
+    expect(read("<b>one</b>\r\ntwo\n\nthree")).toEqual({
+      type: "doc",
+      content: [paragraph(text("<b>one</b>"), { type: "hard_break" }, text("two")), paragraph(text("three"))],
+    });
     expect(richTextToPlainText(readRichText('{"a":1}'))).toBe('{"a":1}');
   });
 
@@ -101,6 +112,30 @@ describe("a stored value", () => {
 
   it("round-trips through plain text", () => {
     expect(richTextToPlainText(plainTextToRichText("one\ntwo\n\nthree"))).toBe("one\ntwo\n\nthree");
+  });
+});
+
+describe("a rendered document", () => {
+  it("is the schema's elements, with a link whole across a change of formatting", () => {
+    const site = link("https://example.org/");
+    const stored = JSON.stringify({
+      type: "doc",
+      content: [
+        { type: "heading", content: [text("<b>Join</b>")] },
+        paragraph(text("our ", site), text("site", site, { type: "strong" }), { type: "hard_break" }),
+        { type: "bullet_list", content: [{ type: "list_item", content: [paragraph(text("One"))] }] },
+      ],
+    });
+    const element = (tag: string, children: unknown[], attributes = {}) => ({ tag, attributes, children });
+
+    expect(renderRichText(readRichText(stored))).toMatchObject([
+      element("h3", ["<b>Join</b>"]),
+      element("p", [
+        element("a", ["our ", element("strong", ["site"])], { href: "https://example.org/" }),
+        element("br", []),
+      ]),
+      element("ul", [element("li", [element("p", ["One"])])]),
+    ]);
   });
 });
 

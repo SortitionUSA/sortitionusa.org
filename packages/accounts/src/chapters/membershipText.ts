@@ -1,5 +1,10 @@
 import type { ChapterRow } from "../db/types";
-import { plainTextToRichText, readRichText, type RichTextDoc } from "@sortitionusa/astro/richtext/document";
+import {
+  isBlankRichText,
+  plainTextToRichText,
+  readRichText,
+  type RichTextDoc,
+} from "@sortitionusa/astro/richtext/document";
 import { stateName } from "./states";
 
 /** The longest membership text a chapter can write. */
@@ -25,5 +30,5 @@ export function membershipText(
   chapter: Place & Pick<ChapterRow, "membership" | "display_name">,
 ): RichTextDoc {
   const own = readRichText(chapter.membership);
-  return own.content.length ? own : plainTextToRichText(defaultMembershipText(chapter));
+  return isBlankRichText(own) ? plainTextToRichText(defaultMembershipText(chapter)) : own;
 }

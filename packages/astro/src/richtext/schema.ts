@@ -1,13 +1,24 @@
 import { Schema } from "prosemirror-model";
-import { normalizeHref } from "./document";
+import { parseTypedUrl } from "../links";
 
 /**
- * The document format as the editor knows it: the same nodes and marks as
- * ./document.ts, under the same names. What is pasted is read through
- * `parseDOM`, so formatting outside the format falls away and its words stay.
- * The server checks what is submitted regardless.
+ * A link's address as it is to be stored, or null when it isn't one we will
+ * render. A path is refused, since the same text is shown on the chapter's
+ * site and on the website, where it would lead to different pages.
  */
-export const editorSchema = new Schema({
+export function normalizeHref(raw: string): string | null {
+  if (/^\s*[/\\]/.test(raw)) return null;
+  return parseTypedUrl(raw, ["https:", "http:", "mailto:"])?.href ?? null;
+}
+
+/**
+ * Formatted text's one definition: the nodes and marks there are, what each
+ * may hold, and the elements it is read from and drawn as. The server checks
+ * and draws documents by it (./document.ts, ./render.ts) and the editor edits
+ * by it. What is pasted is read through `parseDOM`, so formatting outside the
+ * format falls away and its words stay.
+ */
+export const schema = new Schema({
   nodes: {
     doc: { content: "block+" },
     paragraph: {
@@ -46,13 +57,23 @@ export const editorSchema = new Schema({
       inline: true,
       group: "inline",
       selectable: false,
+      leafText: () => "\n",
       parseDOM: [{ tag: "br" }],
       toDOM: () => ["br"],
     },
   },
   marks: {
     link: {
-      attrs: { href: {} },
+      attrs: {
+        href: {
+          // The whole of a link's safety: a submitted document is only ever checked by this.
+          validate: (href: unknown) => {
+            if (typeof href !== "string" || normalizeHref(href) !== href) {
+              throw new RangeError("a link's address isn't allowed");
+            }
+          },
+        },
+      },
       inclusive: false,
       parseDOM: [
         {

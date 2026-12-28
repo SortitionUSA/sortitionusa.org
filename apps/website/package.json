@@ -27,6 +27,7 @@
     "@astrojs/cloudflare": "^14.4.9",
     "@floating-ui/dom": "^1.8.1",
     "astro": "^7.4.13",
+    "prosemirror-model": "^1.26.0",
     "tom-select": "^2.7.0"
   },
   "devDependencies": {

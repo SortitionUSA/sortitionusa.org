@@ -14,7 +14,7 @@
     "astro": "astro",
     "db:migrate:local": "wrangler d1 migrations apply DB --local --config ../../packages/database/wrangler.jsonc --persist-to ../../packages/database/.wrangler/state",
     "db:seed:local": "wrangler d1 execute DB --local --config ../../packages/database/wrangler.jsonc --persist-to ../../packages/database/.wrangler/state --file scripts/local-chapters.sql && node ../../packages/database/scripts/seed-media.mjs chapters-media --from scripts/local-media --local --persist-to ../../packages/database/.wrangler/state",
-    "media:seed:local": "node ../../packages/database/scripts/seed-media.mjs people-media --local --persist-to ../../packages/database/.wrangler/state",
+    "media:seed:local": "node ../../packages/database/scripts/seed-media.mjs people-media people --local --persist-to ../../packages/database/.wrangler/state && node ../../packages/database/scripts/seed-media.mjs library-media library --local --persist-to ../../packages/database/.wrangler/state",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint . && prettier --check .",

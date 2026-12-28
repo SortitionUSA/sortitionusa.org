@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
+import { opensAdmin } from "../../lib/adminSections";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Dialog from "@sortitionusa/astro/components/Dialog.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
@@ -51,7 +52,7 @@ import { personOf } from "../../lib/peopleMedia";
 export const prerender = false;
 
 const { locals } = Astro;
-const refused = refuseUnless(Astro, (roles) => can(roles, "global.members.view"));
+const refused = refuseUnless(Astro, opensAdmin("/admin/people"));
 if (refused) return refused;
 
 // global.members.view opens the page; the addresses, the first and last names, the revoke control and
@@ -85,6 +86,7 @@ const narrowing = Boolean(search || role || chapterId || teamId);
 
 const ROLE_LABELS: Record<MemberRoleFilter, string> = {
   "global-admin": "Global admin",
+  librarian: "Librarian",
   chair: "Chapter chair",
   admin: "Chapter admin",
   editor: "Chapter editor",
@@ -214,6 +216,7 @@ function tagsOf(userId: string): Record<Area, Tag[]> {
     ],
     roles: [
       ...(held.globalAdmins.has(userId) ? [{ text: "admin" }] : []),
+      ...(held.librarians.has(userId) ? [{ text: "librarian" }] : []),
       ...heldTitles.filter((title) => title.user_id === userId).map((title) => ({ text: title.name })),
     ],
   };

@@ -26,7 +26,7 @@ One row per chapter site. `slug` is the subdomain and is unique.
 | `membership`                  | Why to join; `''` shows the default (`packages/accounts/src/chapters/membershipText.ts`) |
 | `resources`                   | JSON list of links and what they are, for the members' page                              |
 | `google_calendar_id`          | The Google Calendar the public page shows, or NULL                                       |
-| `luma_calendar_id`            | The Luma calendar shown under it, or NULL                                                |
+| `luma_calendar_id`            | The Luma calendar shown above it, or NULL                                                |
 | `timezone`                    | IANA zone; events are wall-clock in it (see below)                                       |
 | `accepting_members`           | Whether anyone may sign up; off, the chapter is invitation-only                          |
 | `requires_approval`           | Sign-ups become `membership_requests` instead of members                                 |
@@ -232,9 +232,10 @@ the chapter's. `addChapterPhoto` refuses one past 200.
 
 SQLite doesn't dedupe NULLs in a plain `UNIQUE` index, so global and
 chapter-scoped grants get **two partial unique indexes** rather than one
-composite. Roles are `chair` / `admin` / `editor` / `member`; see
+composite. Roles are `chair` / `admin` / `editor` / `member` / `librarian`; see
 [rbac.md](rbac.md) for what each can do. `chair` is a chapter's only, and is
-how a chapter's co-chairs are recorded, as many as it names. A global
+how a chapter's co-chairs are recorded, as many as it names. `librarian` is
+global only. A global
 `member` is a national member, which every other grant, in a chapter or global
 admin, brings with it.
 

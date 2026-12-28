@@ -17,8 +17,8 @@ import type { Person } from "../lib/people";
  *
  * Its default slot introduces it, in the text's column above the grid, which takes the band's
  * width; `id` is that introduction's, the section's anchor. `idPrefix` starts each bio's id, the
- * anchor its portrait links to, so two grids on a page never share one. A chosen tile and its
- * bio take the ground the band isn't on (Band's `--ground-other`).
+ * anchor its portrait links to, so two grids on a page never share one. Opening and closing are
+ * site.css's `.expanding-grid`'s.
  */
 interface Props {
   people: Person[];
@@ -50,11 +50,11 @@ const items = people.map((person, index) => {
 ---
 
 <div class="people-intro" id={introId}><slot /></div>
-<div class="people-grid" data-people-grid>
+<div class="expanding-grid people-grid" data-expanding-grid>
   {
     items.map(({ person, index, id }) => (
-      <div class="people-tile" style={dotColor(index)}>
-        <Link href={`#${id}`} class="people-toggle" aria-controls={id} data-people-toggle>
+      <div class="expanding-tile people-tile" style={dotColor(index)}>
+        <Link href={`#${id}`} class="people-toggle" aria-controls={id} data-expanding-toggle>
           <span class="people-figure">
             <svg class="people-limbs" viewBox="-25 -25 150 175" aria-hidden="true" focusable="false">
               {LIMBS.map(({ from, curve, to, r }) => (
@@ -73,8 +73,8 @@ const items = people.map((person, index) => {
   }
   {
     items.map(({ person, id }) => (
-      <section class="people-bio" id={id}>
-        <div class="people-bio-body">
+      <section class="expanding-panel" id={id}>
+        <div class="expanding-panel-body">
           <Heading level={3}>{person.name}</Heading>
           {person.roles.length > 0 && <p class="people-roles">{person.roles.join(", ")}</p>}
           {person.bio.map((paragraph) => (
@@ -87,9 +87,9 @@ const items = people.map((person, index) => {
 </div>
 
 <script>
-  import { mountPeopleGrids } from "./peopleGrid.client";
+  import { mountExpandingGrids } from "./expandingGrid.client";
 
-  mountPeopleGrids();
+  mountExpandingGrids();
 </script>
 
 <style>
@@ -105,25 +105,6 @@ const items = people.map((person, index) => {
     .people-intro :global(.lotty-aside) {
       margin-inline-start: 0;
     }
-  }
-
-  /* One row of tiles to a band's width. Rows meet with no gap, so a chosen tile's ground runs
-     straight into its bio's. */
-  .people-grid {
-    --open-ground: var(--ground-other, var(--color-background-alt));
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-    column-gap: var(--space-2);
-    margin-block: var(--space-5);
-    interpolate-size: allow-keywords;
-  }
-
-  .people-tile {
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    transition: background-color var(--transition);
-  }
-  .people-tile.is-open {
-    background: var(--open-ground);
   }
 
   /* Colored inside rather than as a link, so the name reads as a heading does. */
@@ -198,72 +179,15 @@ const items = people.map((person, index) => {
     opacity: 0;
   }
 
-  .people-bio-body {
-    padding: var(--space-4) var(--space-5);
-  }
-  @media (width <= 40rem) {
-    .people-bio-body {
-      padding: var(--space-3);
-    }
-  }
   .people-roles {
     margin-top: var(--space-1);
     font-weight: 700;
   }
-  .people-bio-body > :global(:first-child) {
-    margin-top: 0;
-  }
-  .people-bio-body > :global(:last-child) {
-    margin-bottom: 0;
-  }
-
-  /* Each bio is a row of the grid of its own: without a script, all of them in order after the
-     tiles. With one, they start closed, from the first paint rather than once the script has
-     run, and each opens under the tiles of the one chosen, as a block a reader asked for does.
-     Each is the text's width and centered, shifted by the script (--bio-shift) to stay under
-     its tile. */
-  .people-bio {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: min(100%, var(--width-text));
-    translate: var(--bio-shift, 0) 0;
-  }
-  @media (scripting: enabled) {
-    .people-bio {
-      border-radius: var(--radius-lg);
-      background: var(--open-ground);
-      block-size: 0;
-      overflow: clip;
-      transition:
-        block-size var(--transition-unfold),
-        visibility var(--transition-unfold) allow-discrete;
-      visibility: hidden;
-    }
-    .people-bio.is-open {
-      /* Over the tile's edge by a pixel, so no seam shows at a fractional one. */
-      margin-top: -1px;
-      block-size: auto;
-      visibility: visible;
-    }
-  }
-  /* Square where it meets a tile at the grid's edge, so the two grounds join without a notch. */
-  .people-bio.joins-start {
-    border-start-start-radius: 0;
-  }
-  .people-bio.joins-end {
-    border-start-end-radius: 0;
-  }
-
-  .people-grid.is-swapping .people-bio {
-    transition: none;
-  }
 
   @media (prefers-reduced-motion: reduce) {
-    .people-tile,
     .people-figure :global(.portrait),
     .limb,
-    .people-name,
-    .people-bio {
+    .people-name {
       transition: none;
     }
   }

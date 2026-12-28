@@ -2,11 +2,13 @@
 import Base from "./Base.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import NavMenu from "@sortitionusa/astro/components/NavMenu.astro";
+import { adminSectionsFor } from "../lib/adminSections";
 
 /**
  * The global admin's pages: the site's own page, header and footer, with the admin's sections in a
  * sidebar beside the page that stays in view as it scrolls. Someone reaches it from their account
- * menu, which lists it for a global admin. A page of many columns takes the window's width, `full`.
+ * menu, which lists it for a global admin. Its sidebar lists the sections the reader may open
+ * (src/lib/adminSections.ts). A page of many columns takes the window's width, `full`.
  */
 interface Props {
   title: string;
@@ -15,14 +17,7 @@ interface Props {
 
 const { title, full } = Astro.props;
 
-const sections = [
-  { href: "/admin/metrics", label: "Metrics" },
-  { href: "/admin/people", label: "People" },
-  { href: "/admin/chapters", label: "Chapters" },
-  { href: "/admin/roles", label: "Roles" },
-  { href: "/admin/teams", label: "Teams" },
-  { href: "/admin/donations", label: "Donations" },
-];
+const sections = adminSectionsFor(Astro.locals.roles).map(({ href, label }) => ({ href, label }));
 ---
 
 <Base title={`${title} · Admin · Sortition USA`} full={full}>

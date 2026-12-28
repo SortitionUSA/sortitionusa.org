@@ -1,5 +1,5 @@
 # Adds whatever an environment's infrastructure lacks: the shared database,
-# migrated, and the people-media bucket with media/'s photos; then each
+# migrated, and the people-media and library-media buckets with media/'s images; then each
 # project's — for chapters, its R2 bucket, its Worker and a first global
 # admin (nothing in the UI can create one from an empty
 # database); for the website, its Worker and, on staging, the `www` redirect.
@@ -116,7 +116,7 @@ jobs:
       seed_admin: ${{ inputs.seed_admin }}
     secrets: inherit
 
-  # Needs the database job for the people-media bucket the Worker binds, and
+  # Needs the database job for the media buckets the Worker binds, and
   # for the database its build reads.
   website:
     name: Website
@@ -153,6 +153,8 @@ jobs:
       DATABASE_CREATED: ${{ needs.database.outputs.database_created }}
       MEDIA_BUCKET: ${{ needs.database.outputs.media_bucket }}
       MEDIA_ADDED: ${{ needs.database.outputs.media_added }}
+      LIBRARY_BUCKET: ${{ needs.database.outputs.library_bucket }}
+      LIBRARY_ADDED: ${{ needs.database.outputs.library_added }}
       NEEDS_COMMIT: ${{ needs.database.outputs.needs_commit }}
       WORKER: ${{ needs.chapters.outputs.worker }}
       BUCKET: ${{ needs.chapters.outputs.bucket }}
@@ -169,6 +171,7 @@ jobs:
             echo "|---|---|---|"
             echo "| D1 | \`${DATABASE:-unknown}\` (\`${DATABASE_ID:-unknown}\`) | $(found "$DATABASE_CREATED") |"
             echo "| People media | \`${MEDIA_BUCKET:-unknown}\` | ${MEDIA_ADDED:-no} photos added |"
+            echo "| Library media | \`${LIBRARY_BUCKET:-unknown}\` | ${LIBRARY_ADDED:-no} images added |"
             echo "| Chapters Worker and R2 | \`${WORKER:-unknown}\`, \`${BUCKET:-unknown}\` | see the Chapters job |"
             echo "| Website Worker | | $(found "$WEBSITE_DEPLOYED") |"
             echo

@@ -3,10 +3,10 @@ import { parse } from "jsonc-parser";
 import { describe, expect, it } from "vitest";
 import { chapterOrigin, WITHOUT_WIKI, wikiOrigin } from "../../build-vars.mjs";
 
-// The people's photos live in a bucket shared through packages/database, which
-// says which one each environment uses. Wrangler can't import that, so the
-// binding here restates it, and a copy that drifted would serve photos from a
-// bucket the seed never filled.
+// The people's photos and the library's images live in buckets packages/database
+// names for each environment. Wrangler can't import that, so the bindings here
+// restate it, and a copy that drifted would serve images from a bucket the seed
+// never filled.
 interface R2Binding {
   binding: string;
   bucket_name: string;
@@ -28,25 +28,29 @@ const read = (path: string) => parse(readFileSync(new URL(path, import.meta.url)
 const site = read("../../wrangler.jsonc");
 const shared = read("../../../../packages/database/wrangler.jsonc");
 
-const buckets = (config: WranglerConfig) =>
+const buckets = (config: WranglerConfig, name: string) =>
   Object.fromEntries(
     [
       ["local", config.r2_buckets] as const,
       ...Object.entries(config.env).map(([n, e]) => [n, e.r2_buckets] as const),
-    ].map(([name, bindings]) => [
-      name,
-      bindings?.find(({ binding }) => binding === "PEOPLE_MEDIA")?.bucket_name,
+    ].map(([environment, bindings]) => [
+      environment,
+      bindings?.find(({ binding }) => binding === name)?.bucket_name,
     ]),
   );
 
-describe("the PEOPLE_MEDIA binding", () => {
+describe.each([
+  ["PEOPLE_MEDIA", "people"],
+  ["LIBRARY_MEDIA", "library"],
+])("the %s binding", (binding, folder) => {
   it("names packages/database's bucket in every environment, and has no others", () => {
-    expect(buckets(site)).toEqual(buckets(shared));
+    expect(Object.values(buckets(site, binding))).not.toContain(undefined);
+    expect(buckets(site, binding)).toEqual(buckets(shared, binding));
   });
 
   it("is what `npm run media:seed:local` fills", () => {
     const { scripts } = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
-    expect(scripts["media:seed:local"]).toContain(` ${buckets(site).local} `);
+    expect(scripts["media:seed:local"]).toContain(` ${buckets(site, binding).local} ${folder} `);
   });
 });
 

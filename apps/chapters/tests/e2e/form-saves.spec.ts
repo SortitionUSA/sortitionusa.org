@@ -23,10 +23,13 @@ test("Settings renders each section as it was just saved", async ({ browser }) =
   await loginAs(page, "admin@example.com");
 
   await page.goto("/settings");
-  await page.fill("#description", "Visible the moment it is saved.");
+  const description = page.locator("#details").getByRole("textbox", { name: "Description" });
+  await description.fill("Visible the moment it is saved.");
+  await description.selectText();
+  await page.locator("#details").getByRole("button", { name: "Bold" }).first().click();
   await page.click('button:has-text("Save details")');
   await expect(page.locator("#details p[role=status]")).toContainText("Saved.");
-  await expect(page.locator("#description")).toHaveValue("Visible the moment it is saved.");
+  await expect(description.locator("strong")).toHaveText("Visible the moment it is saved.");
 
   // The accent comes from the chapter row by way of the layout, so it is the
   // half of this a re-read in the page's own frontmatter would still miss.

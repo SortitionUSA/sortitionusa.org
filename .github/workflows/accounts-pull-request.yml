@@ -61,9 +61,16 @@ jobs:
         with:
           node-version-file: packages/accounts/.nvmrc
           cache: npm
-          cache-dependency-path: packages/accounts/package-lock.json
+          cache-dependency-path: |
+            packages/accounts/package-lock.json
+            packages/astro/package-lock.json
 
       - run: npm ci
+
+      # The source imported from packages/astro is typechecked against that
+      # package's own dependencies, so they need installing too.
+      - run: npm ci
+        working-directory: packages/astro
 
       - run: npm run ci
 

@@ -81,9 +81,9 @@ export default defineConfig({
   vite: {
     plugins: [seedMedia],
     define: defines(process.env.CLOUDFLARE_ENV),
-    // The packages install their own astro, tom-select and Floating UI to typecheck themselves; the
-    // site's are the ones that run.
-    resolve: { dedupe: ["astro", "tom-select", "@floating-ui/dom"] },
+    // The packages install their own astro, tom-select, Floating UI and ProseMirror to typecheck
+    // themselves; the site's are the ones that run.
+    resolve: { dedupe: ["astro", "tom-select", "@floating-ui/dom", "prosemirror-model"] },
     // Vite's dev server reads only inside this project unless told otherwise, and the pages
     // rendered on request load the packages' files through it.
     server: { fs: { allow: [".", "../../packages/astro", "../../packages/accounts"] } },

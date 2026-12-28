@@ -14,7 +14,10 @@ test("script typed into the chapter's own words is rendered as text, not markup"
   await loginAs(page, "admin@example.com");
 
   await page.goto("/settings");
-  await page.fill("#description", "<script>window.__pwned = true</script> Park in Lot B.");
+  await page
+    .locator("#details")
+    .getByRole("textbox", { name: "Description" })
+    .fill("<script>window.__pwned = true</script> Park in Lot B.");
   await page.click('button:has-text("Save details")');
 
   await page.goto("/");

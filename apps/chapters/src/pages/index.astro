@@ -6,6 +6,8 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import { TOKENS } from "@sortitionusa/astro/skins/tokens";
+import RichText from "@sortitionusa/astro/components/RichText.astro";
+import { readRichText } from "@sortitionusa/astro/richtext/document";
 import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
 import { viewerOf } from "@sortitionusa/accounts/accounts/visibility";
 import { readRoster } from "../lib/chapters/roster";
@@ -103,7 +105,7 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
         </div>
       )
     }
-    {chapter.description && <p class="chapter-text">{chapter.description}</p>}
+    {chapter.description && <RichText doc={readRichText(chapter.description)} />}
   </Band>
 
   {
@@ -130,7 +132,7 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
 
   <Band>
     <Heading level={2} id="get-involved"> Get involved </Heading>
-    {whyJoin && <p class="chapter-text">{whyJoin}</p>}
+    {whyJoin && <RichText doc={whyJoin} />}
     {
       (joinable || sponsor) && (
         <p class="actions">
@@ -224,11 +226,6 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
 
   .status {
     font-size: var(--font-size-lg);
-  }
-
-  /* As its admins typed it, line breaks included: it is plain text. */
-  .chapter-text {
-    white-space: pre-line;
   }
 
   /* frame-sizing only takes effect once Google's embed opts in with its own

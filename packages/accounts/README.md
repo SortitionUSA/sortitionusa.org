@@ -40,6 +40,7 @@ Astro's types and not the project's.
 
 ```sh
 npm ci
+npm ci --prefix ../astro   # its source, which this imports, is typechecked too
 npm run ci   # eslint, prettier, tsc
 ```
 

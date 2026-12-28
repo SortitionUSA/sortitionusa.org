@@ -29,6 +29,13 @@
     "@floating-ui/dom": "^1.8.1",
     "astro": "^7.4.14",
     "flatpickr": "^4.6.13",
+    "prosemirror-commands": "^1.7.3",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.26.0",
+    "prosemirror-schema-list": "^1.6.1",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.45.0",
     "tom-select": "^2.6.2"
   },
   "devDependencies": {

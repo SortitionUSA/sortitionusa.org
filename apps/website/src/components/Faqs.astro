@@ -15,8 +15,13 @@ import { readLiveDatabase } from "../lib/liveDatabase";
  * (faqs.client.ts); without a script there is nothing to choose, and every question shows.
  */
 
-// An item a librarian has since taken out of the library is left out here too.
-const items = new Map((await readLiveDatabase<LibraryRow>(LISTED_ITEMS)).map((item) => [item.id, item]));
+// An item a librarian has since taken out of the library is left out here too. The page is worth
+// reading without these links, so it goes without them when the database can't be read.
+const rows = await readLiveDatabase<LibraryRow>(LISTED_ITEMS).catch((error: unknown) => {
+  console.error("The questions' library items couldn't be read", error);
+  return [];
+});
+const items = new Map(rows.map((item) => [item.id, item]));
 const faqs = FAQS.map((faq) => ({ ...faq, deeper: faq.library.flatMap((id) => items.get(id) ?? []) }));
 ---
 
@@ -106,7 +111,10 @@ const faqs = FAQS.map((faq) => ({ ...faq, deeper: faq.library.flatMap((id) => it
     color: var(--color-accent);
     font-size: var(--font-size-sm);
   }
-  .faq-tag:is(:hover, [aria-pressed="true"]) {
+  .faq-tag:hover {
+    background: var(--color-surface);
+  }
+  .faq-tag[aria-pressed="true"] {
     background: var(--color-accent);
     color: var(--color-accent-contrast);
   }

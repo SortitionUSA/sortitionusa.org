@@ -38,6 +38,10 @@ export function mountFaqs(): void {
       const tag = button.dataset.faqTag!;
       if (!chosen.delete(tag)) chosen.add(tag);
       choose();
+      // Pressed in an answer, it may have hidden its own question, and the focus with it. The
+      // buttons above the list come first.
+      if (button.closest("[data-faq][hidden]"))
+        buttons.find((other) => other.dataset.faqTag === tag)!.focus();
     });
   }
   clear.addEventListener("click", () => {

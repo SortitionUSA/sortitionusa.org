@@ -1,7 +1,6 @@
 -- Articles, guides and books that go deeper into the sortition page's questions
 -- (apps/website/src/data/faqs.json), or that its older version cited, each kind
--- after whatever is listed by the time this runs. The books' descriptions are
--- for a person to write, on the website's /admin/library.
+-- after whatever is listed by the time this runs.
 
 WITH
   added(kind, nth, id, title, url, image, description) AS (VALUES
@@ -29,10 +28,11 @@ WITH
 
     ('book', 1, 'when-the-people-speak', 'When the People Speak, by James S. Fishkin',
      'https://doi.org/10.1093/acprof:osobl/9780199604432.001.0001', 'library/when-the-people-speak.webp',
-     '[add detail]'),
+     'James Fishkin makes the case for deliberative polling, in which a random sample of the public learns about an issue and discusses it before giving its views. (2009)'),
     ('book', 2, 'athenian-democracy', 'The Athenian Democracy in the Age of Demosthenes, by Mogens Herman Hansen',
      'https://www.oupress.com/9780806131436/the-athenian-democracy-in-the-age-of-demosthenes/',
-     'library/athenian-democracy.webp', '[add detail]')
+     'library/athenian-democracy.webp',
+     'Mogens Herman Hansen describes how democracy worked in fourth-century Athens, including its use of lotteries to fill most public offices. (1991)')
   )
 INSERT INTO library_items (id, kind, title, url, description, image_key, status, position, reviewed_at)
 SELECT id, kind, title, url, description, image, 'approved',

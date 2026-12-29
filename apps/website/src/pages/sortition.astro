@@ -8,6 +8,8 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import DiceDot from "../assets/dots/dice.svg";
 import AssemblyDots from "../assets/dots/assembly.svg";
 import YouTube from "../components/YouTube.astro";
+import Faqs from "../components/Faqs.astro";
+import InlineText from "../components/InlineText.astro";
 import citizensAssemblies from "../assets/sortition/citizens-assemblies.webp";
 import organizations from "../assets/sortition/organizations.webp";
 import commissions from "../assets/sortition/commissions.webp";
@@ -15,11 +17,13 @@ import reviewPanels from "../assets/sortition/review-panels.webp";
 import legislativeJuries from "../assets/sortition/legislative-juries.webp";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
 
-// The uses of sortition, each with its picture. A slide's text is plain strings and
-// links and italics, in order.
+// On request, so the library's items under the questions are the ones it lists now.
+export const prerender = false;
+
+// The uses of sortition, each with its picture.
 import type { ImageMetadata } from "astro";
-type Part = string | { em: string } | { href: string; text: string };
-const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[] = [
+import type { Inline } from "../lib/inline";
+const uses: { image: ImageMetadata; alt: string; title: string; text: Inline }[] = [
   {
     image: citizensAssemblies,
     alt: "Participants seated at tables in a meeting room during a civic assembly.",
@@ -135,15 +139,7 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
                 <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" />
                 <Heading level={3}>{title}</Heading>
                 <p>
-                  {text.map((part) =>
-                    typeof part === "string" ? (
-                      part
-                    ) : "em" in part ? (
-                      <em>{part.em}</em>
-                    ) : (
-                      <Link href={part.href}>{part.text}</Link>
-                    ),
-                  )}
+                  <InlineText text={text} />
                 </p>
               </li>
             ))
@@ -164,6 +160,11 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
         }
       </div>
     </section>
+  </Band>
+
+  <Band>
+    <Heading level={2} id="faqs">Frequently asked questions</Heading>
+    <Faqs />
   </Band>
 </Base>
 

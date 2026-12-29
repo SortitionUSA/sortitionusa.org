@@ -114,7 +114,7 @@ stylesheet.
 
 A page is built from [packages/astro](../packages/astro/)'s components, not raw
 elements: `Button`, `Link`, `Heading`, `Text`, `Figure`, `Grid`, `Table`,
-`Card`, `Notice`, `Hero`, `PageHeader`, `NavMenu`, `Dialog`, `Dropdown`, and the form
+`Card`, `Notice`, `Hero`, `PageHeader`, `NavMenu`, `Dialog`, `Dropdown`, `Unfold`, and the form
 controls `Field`, `FieldRow`, `TextInput`, `TextArea`, `RichTextArea` and
 `Combobox`; `RichText` draws what a `RichTextArea` wrote. Each is where its
 element's look is decided, once. A message that the reader can't do what they came to do, and what

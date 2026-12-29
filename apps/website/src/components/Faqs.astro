@@ -1,0 +1,124 @@
+---
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import Text from "@sortitionusa/astro/components/Text.astro";
+import InlineText from "./InlineText.astro";
+import Unfold from "@sortitionusa/astro/components/Unfold.astro";
+import { FAQS, FAQ_TAGS } from "../lib/faqs";
+import { KIND_WORDS, LISTED_ITEMS, libraryPanelId, type LibraryRow } from "../lib/library";
+import { readLiveDatabase } from "../lib/liveDatabase";
+
+/**
+ * The questions, each opening to its answer, its tags, and the library's items that go deeper.
+ * Choosing tags, above the list or in an answer, shows the questions with any of them
+ * (faqs.client.ts); without a script there is nothing to choose, and every question shows.
+ */
+
+// An item a librarian has since taken out of the library is left out here too.
+const items = new Map((await readLiveDatabase<LibraryRow>(LISTED_ITEMS)).map((item) => [item.id, item]));
+const faqs = FAQS.map((faq) => ({ ...faq, deeper: faq.library.flatMap((id) => items.get(id) ?? []) }));
+---
+
+<div data-faqs>
+  <div class="faq-filter" role="group" aria-label="Filter by topic" hidden data-faq-controls>
+    {
+      FAQ_TAGS.map(({ id, title }) => (
+        <Button class="faq-tag" aria-pressed="false" data-faq-tag={id}>
+          {title}
+        </Button>
+      ))
+    }
+    <Button variant="link" data-faq-clear hidden>Show all</Button>
+  </div>
+  <Text class="faq-count" size="sm" muted role="status" data-faq-count />
+
+  <ul class="faqs">
+    {
+      faqs.map(({ question, tags, answer, deeper }, index) => (
+        <li data-faq={tags.join(" ")}>
+          <Unfold title={question} index={index}>
+            {answer.map((paragraph) => (
+              <p>
+                <InlineText text={paragraph} />
+              </p>
+            ))}
+            {deeper.length > 0 && (
+              <div class="faq-deeper">
+                <Heading level={3}>Go deeper</Heading>
+                <ul>
+                  {deeper.map(({ id, kind, title }) => (
+                    <li>
+                      <Link href={`/library#${libraryPanelId(id)}`}>{title}</Link>{" "}
+                      <span class="hint">({KIND_WORDS[kind].one})</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div class="faq-tags" role="group" aria-label="Topics" hidden data-faq-controls>
+              {FAQ_TAGS.filter(({ id }) => tags.includes(id)).map(({ id, title }) => (
+                <Button class="faq-tag" aria-pressed="false" data-faq-tag={id}>
+                  {title}
+                </Button>
+              ))}
+            </div>
+          </Unfold>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<script>
+  import { mountFaqs } from "./faqs.client";
+
+  mountFaqs();
+</script>
+
+<style>
+  .faqs {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .faq-filter:not([hidden]),
+  .faq-tags:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .faq-tags {
+    margin-top: var(--space-3);
+  }
+  .faq-count {
+    margin: var(--space-2) 0;
+  }
+
+  /* A tag, not chosen until it wears the accent. */
+  .faq-tag {
+    min-height: 0;
+    padding: var(--space-1) var(--space-3);
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-size: var(--font-size-sm);
+  }
+  .faq-tag:is(:hover, [aria-pressed="true"]) {
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+  }
+
+  .faq-deeper {
+    margin-top: var(--space-3);
+  }
+  .faq-deeper :global(h3) {
+    margin: 0;
+  }
+  .faq-deeper ul {
+    margin: var(--space-1) 0 0;
+    padding-inline-start: var(--space-3);
+  }
+</style>

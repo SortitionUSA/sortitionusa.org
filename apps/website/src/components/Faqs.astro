@@ -125,7 +125,7 @@ const faqs = FAQS.map((faq) => ({ ...faq, deeper: faq.library.flatMap((id) => it
   /* In the text's font: the headings' comes in bold alone. */
   .faq-deeper :global(h3) {
     margin: 0;
-    font: 400 var(--font-size-base) / var(--line-height-body) var(--font-body);
+    font: italic 400 var(--font-size-base) / var(--line-height-body) var(--font-body);
     letter-spacing: normal;
   }
   .faq-deeper ul {

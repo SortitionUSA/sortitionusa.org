@@ -6,6 +6,7 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import DiceDot from "../assets/dots/dice.svg";
+import TogaDot from "../assets/dots/toga.svg";
 import YouTube from "../components/YouTube.astro";
 import Faqs from "../components/Faqs.astro";
 import InlineText from "../components/InlineText.astro";
@@ -92,8 +93,12 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Inline }[]
   </Band>
 
   <Band width="page">
-    <div class="sortition-intro">
+    <div class="sortition-history">
       <div>
+        <div class="lotty-intro end">
+          <TogaDot />
+          <Heading level={2}>History</Heading>
+        </div>
         <p>
           This method of democracy has been practiced historically all over the world, including in Ancient
           Athens and Renaissance era Italy. Today, many world governments use democratic lotteries to <Link
@@ -154,23 +159,20 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Inline }[]
 </Base>
 
 <style>
-  .sortition-intro {
+  .sortition-history {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     align-items: center;
     gap: var(--space-5);
   }
-  .sortition-intro p:first-child {
-    margin-top: 0;
-  }
-  .sortition-intro p:last-child {
+  .sortition-history p:last-child {
     margin-bottom: 0;
   }
-  .sortition-intro :global(.youtube) {
+  .sortition-history :global(.youtube) {
     justify-self: center;
   }
   @media (max-width: 40rem) {
-    .sortition-intro {
+    .sortition-history {
       grid-template-columns: minmax(0, 1fr);
     }
   }

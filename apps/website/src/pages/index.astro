@@ -101,9 +101,16 @@ import Unfold from "@sortitionusa/astro/components/Unfold.astro";
                 <Unfold title={title} index={i} group="advantages">
                   <p>{text}</p>
                   {FAQ_TAGS.some((tag) => tag.id === id) && (
-                    <p>
-                      <Link href={faqsHref(id)}>Questions about {title.toLowerCase()}</Link>
-                    </p>
+                    <div class="advantage-faqs">
+                      <Button
+                        href={faqsHref(id)}
+                        variant="secondary"
+                        class="advantage-faqs-button"
+                        aria-label={`FAQs about ${title.toLowerCase()}`}
+                      >
+                        FAQs
+                      </Button>
+                    </div>
                   )}
                 </Unfold>
               </li>
@@ -363,6 +370,15 @@ import Unfold from "@sortitionusa/astro/components/Unfold.astro";
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .advantage-faqs {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .advantage-faqs-button {
+    min-height: 0;
+    padding: var(--space-1) var(--space-3);
   }
 
   /* On a phone, the mark above the words. */

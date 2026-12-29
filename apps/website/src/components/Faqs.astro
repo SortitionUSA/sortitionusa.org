@@ -11,7 +11,7 @@ import { readLiveDatabase } from "../lib/liveDatabase";
 
 /**
  * The questions, each opening to its answer, its tags, and the library's items that go deeper.
- * Choosing tags, above the list or in an answer, shows the questions with any of them
+ * Choosing a tag, above the list or in an answer, shows the questions with it
  * (faqs.client.ts); without a script there is nothing to choose, and every question shows.
  */
 
@@ -48,6 +48,13 @@ const faqs = FAQS.map((faq) => ({ ...faq, deeper: faq.library.flatMap((id) => it
                 <InlineText text={paragraph} />
               </p>
             ))}
+            <div class="faq-tags" role="group" aria-label="Topics" hidden data-faq-controls>
+              {FAQ_TAGS.filter(({ id }) => tags.includes(id)).map(({ id, title }) => (
+                <Button class="faq-tag" aria-pressed="false" data-faq-tag={id}>
+                  {title}
+                </Button>
+              ))}
+            </div>
             {deeper.length > 0 && (
               <div class="faq-deeper">
                 <Heading level={3}>Go deeper</Heading>
@@ -61,13 +68,6 @@ const faqs = FAQS.map((faq) => ({ ...faq, deeper: faq.library.flatMap((id) => it
                 </ul>
               </div>
             )}
-            <div class="faq-tags" role="group" aria-label="Topics" hidden data-faq-controls>
-              {FAQ_TAGS.filter(({ id }) => tags.includes(id)).map(({ id, title }) => (
-                <Button class="faq-tag" aria-pressed="false" data-faq-tag={id}>
-                  {title}
-                </Button>
-              ))}
-            </div>
           </Unfold>
         </li>
       ))
@@ -122,11 +122,15 @@ const faqs = FAQS.map((faq) => ({ ...faq, deeper: faq.library.flatMap((id) => it
   .faq-deeper {
     margin-top: var(--space-3);
   }
+  /* In the text's font: the headings' comes in bold alone. */
   .faq-deeper :global(h3) {
     margin: 0;
+    font: 400 var(--font-size-base) / var(--line-height-body) var(--font-body);
+    letter-spacing: normal;
   }
   .faq-deeper ul {
     margin: var(--space-1) 0 0;
     padding-inline-start: var(--space-3);
+    font-size: var(--font-size-sm);
   }
 </style>

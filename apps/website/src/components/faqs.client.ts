@@ -1,7 +1,7 @@
 /**
- * Shows the questions with any of the chosen tags, or every question while none is chosen
- * (Faqs.astro). The choice is the address's `tag` parameters, one a tag, so the homepage can link
- * to one (src/lib/faqs.ts' faqsHref), and a choice made here can be shared.
+ * Shows the questions with the chosen tag, or every question while none is chosen (Faqs.astro).
+ * The choice is the address's `tag` parameter, so the homepage can link to one (src/lib/faqs.ts'
+ * faqsHref), and a choice made here can be shared.
  */
 export function mountFaqs(): void {
   const root = document.querySelector<HTMLElement>("[data-faqs]");
@@ -10,43 +10,38 @@ export function mountFaqs(): void {
   const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-faq-tag]")];
   const clear = root.querySelector<HTMLButtonElement>("[data-faq-clear]")!;
   const count = root.querySelector<HTMLElement>("[data-faq-count]")!;
-  const known = new Set(buttons.map((button) => button.dataset.faqTag!));
-  const chosen = new Set(new URLSearchParams(location.search).getAll("tag").filter((tag) => known.has(tag)));
+  const asked = new URLSearchParams(location.search).get("tag");
+  let chosen = buttons.some((button) => button.dataset.faqTag === asked) ? asked : null;
 
   const draw = () => {
     for (const faq of faqs) {
-      faq.hidden = chosen.size > 0 && !faq.dataset.faq!.split(" ").some((tag) => chosen.has(tag));
+      faq.hidden = chosen !== null && !faq.dataset.faq!.split(" ").includes(chosen);
     }
     for (const button of buttons) {
-      button.setAttribute("aria-pressed", String(chosen.has(button.dataset.faqTag!)));
+      button.setAttribute("aria-pressed", String(button.dataset.faqTag === chosen));
     }
-    clear.hidden = chosen.size === 0;
+    clear.hidden = chosen === null;
     const showing = faqs.filter((faq) => !faq.hidden).length;
-    count.textContent = chosen.size > 0 ? `${showing} of ${faqs.length} questions` : "";
+    count.textContent = chosen === null ? "" : `${showing} of ${faqs.length} questions`;
   };
 
-  const choose = () => {
+  const choose = (tag: string | null) => {
+    chosen = tag;
     draw();
     const url = new URL(location.href);
-    url.searchParams.delete("tag");
-    for (const tag of chosen) url.searchParams.append("tag", tag);
+    if (tag === null) url.searchParams.delete("tag");
+    else url.searchParams.set("tag", tag);
     history.replaceState(history.state, "", url);
   };
 
   for (const button of buttons) {
     button.addEventListener("click", () => {
       const tag = button.dataset.faqTag!;
-      if (!chosen.delete(tag)) chosen.add(tag);
-      choose();
-      // Pressed in an answer, it may have hidden its own question, and the focus with it. The
-      // buttons above the list come first.
-      if (button.closest("[data-faq][hidden]"))
-        buttons.find((other) => other.dataset.faqTag === tag)!.focus();
+      choose(tag === chosen ? null : tag);
     });
   }
   clear.addEventListener("click", () => {
-    chosen.clear();
-    choose();
+    choose(null);
     // The button has just hidden itself, which would drop the focus to the top of the page.
     buttons[0]?.focus();
   });

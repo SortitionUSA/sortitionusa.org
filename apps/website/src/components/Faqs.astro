@@ -42,7 +42,7 @@ const faqs = FAQS.map((faq) => ({ ...faq, deeper: faq.library.flatMap((id) => it
     {
       faqs.map(({ question, tags, answer, deeper }, index) => (
         <li data-faq={tags.join(" ")}>
-          <Unfold title={question} index={index}>
+          <Unfold title={question} index={index} group="faqs">
             {answer.map((paragraph) => (
               <p>
                 <InlineText text={paragraph} />

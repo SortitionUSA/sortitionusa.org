@@ -6,17 +6,18 @@ import DisclosureIcon from "../icons/disclosure.svg";
  * A block that opens and closes slowly from a click anywhere on it. A triangle at its left points
  * down once it's open; at its right, a Lotty Dot in the index-th group's main shade (dotColor),
  * drawn mirrored so its fist is raised on the side nearer the title, turns a quarter circle back
- * to point at the title as it opens.
+ * to point at the title as it opens. Opening one of a `group` closes the group's other one.
  */
 interface Props {
   title: string;
   index: number;
+  group: string;
 }
 
-const { title, index } = Astro.props;
+const { title, index, group } = Astro.props;
 ---
 
-<details class="unfold" style={dotColor(index, "main")}>
+<details class="unfold" name={group} style={dotColor(index, "main")}>
   <summary>
     <DisclosureIcon class="unfold-triangle" />
     {title}

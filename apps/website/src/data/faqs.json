@@ -31,7 +31,7 @@
         " random selection, which achieves representativeness on the basis of predetermined demographic variables. For example, a common practice involves creating several demographically representative participant lists of willing respondents to an initial randomized mail out. The final participant list is then chosen at random."
       ]
     ],
-    "library": ["democratic-lotteries"]
+    "library": ["democratic-lotteries", "fair-algorithms"]
   },
   {
     "question": "Why would a lottery-selected body be more representative than an elected one?",
@@ -69,7 +69,12 @@
         "Ultimately the question of whether we trust everyday people is the question of whether we genuinely believe in democracy. Can the people wisely rule? When given the right resources and incentives – neither of which elections can offer – the people prove quite deserving of our trust."
       ]
     ],
-    "library": ["science-of-deliberation", "la-charter-assembly", "democracy-need-elections"]
+    "library": [
+      "science-of-deliberation",
+      "la-charter-assembly",
+      "democracy-need-elections",
+      "america-in-one-room"
+    ]
   },
   {
     "question": "Wouldn’t democratic lotteries be chaotic?",
@@ -110,7 +115,7 @@
         " on homelessness that the city council passed directly into law. The members didn’t have to write legal code on their own: they worked out the bill together with city politicians and staff. The difference is that the ideas came from a genuinely representative body."
       ]
     ],
-    "library": ["deliberation-in-assemblies", "hope-for-democracy"]
+    "library": ["deliberation-in-assemblies", "hope-for-democracy", "paris-citizen-bill"]
   },
   {
     "question": "How are experts chosen?",
@@ -126,7 +131,7 @@
         "Many other mechanisms are possible to ensure balanced expert testimony. For example, some sophisticated system designs assign initial expert selection to agenda-setting assemblies or to administrative panels appointed by a staffing assembly."
       ]
     ],
-    "library": ["explaining-citizens-assembly", "comparing-assemblies"]
+    "library": ["explaining-citizens-assembly", "comparing-assemblies", "assembling-an-assembly"]
   },
   {
     "question": "What if special interests try to manipulate the assemblies?",
@@ -145,6 +150,6 @@
         "We will need to develop an immune system to prevent corruption, but there are many reasons to believe sortition bodies can succeed where electoral ones have failed."
       ]
     ],
-    "library": ["ancient-invention", "lottocracy-book"]
+    "library": ["ancient-invention", "lottocracy-book", "deliberative-wave"]
   }
 ]

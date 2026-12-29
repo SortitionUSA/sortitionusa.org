@@ -6,7 +6,6 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import DiceDot from "../assets/dots/dice.svg";
-import AssemblyDots from "../assets/dots/assembly.svg";
 import YouTube from "../components/YouTube.astro";
 import Faqs from "../components/Faqs.astro";
 import InlineText from "../components/InlineText.astro";
@@ -92,40 +91,26 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Inline }[]
     </p>
   </Band>
 
-  <Band>
-    <div class="lotty-intro">
-      <AssemblyDots />
-      <p>
-        Sortition has three main advantages: impartiality, anti-elitism, and statistical representativeness.
-      </p>
+  <Band width="page">
+    <div class="sortition-intro">
+      <div>
+        <p>
+          This method of democracy has been practiced historically all over the world, including in Ancient
+          Athens and Renaissance era Italy. Today, many world governments use democratic lotteries to <Link
+            href="/assemblies">assemble citizens</Link
+          > to decide on the toughest decisions government must make. Topics debated include climate change, abortion,
+          gay marriage, election reform, and others. These assemblies have gained a reputation of being able to
+          cut through partisan divides and come to consensus on future-focused decisions.
+        </p>
+        <p>
+          Imagine a government that actually looks like America. It’s filled with nurses, farmers, engineers,
+          waitresses, teachers, accountants, pastors, soldiers, stay-at-home parents, and retirees. They are
+          conservatives, liberals, and moderates from all parts of the country and all walks of life.
+          Sortition guarantees governance that is descriptively representative of the American public.
+        </p>
+      </div>
+      <YouTube id="6bzXftggmkU" title="What is sortition, and why aren't elections democratic?" vertical />
     </div>
-    <p>
-      This method of democracy has been practiced historically all over the world, including in Ancient Athens
-      and Renaissance era Italy. Today, many world governments use democratic lotteries to <Link
-        href="/assemblies">assemble citizens</Link
-      > to decide on the toughest decisions government must make. Topics debated include climate change, abortion,
-      gay marriage, election reform, and others. These assemblies have gained a reputation of being able to cut
-      through partisan divides and come to consensus on future-focused decisions.
-    </p>
-    <p>
-      The most familiar example of sortition is found in American jury duty, where everyday Americans are
-      tasked with decision making in our justice system.
-    </p>
-
-    <Heading level={2}>Why lotteries?</Heading>
-    <p>
-      Imagine a government that actually looks like America. It’s filled with nurses, farmers, engineers,
-      waitresses, teachers, accountants, pastors, soldiers, stay-at-home parents, and retirees. They are
-      conservatives, liberals, and moderates from all parts of the country and all walks of life. Sortition
-      guarantees governance that is descriptively representative of the American public.
-    </p>
-  </Band>
-
-  <Band>
-    <YouTube
-      id="cUee1I69nFs"
-      title="What if we replaced politicians with randomly selected people? | Brett Hennig"
-    />
   </Band>
 
   <Band>
@@ -167,6 +152,29 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Inline }[]
     <Faqs />
   </Band>
 </Base>
+
+<style>
+  .sortition-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-5);
+  }
+  .sortition-intro p:first-child {
+    margin-top: 0;
+  }
+  .sortition-intro p:last-child {
+    margin-bottom: 0;
+  }
+  .sortition-intro :global(.youtube) {
+    justify-self: center;
+  }
+  @media (max-width: 40rem) {
+    .sortition-intro {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
 
 <script>
   // The slides are a strip that scrolls sideways, snapping to each, which already works by

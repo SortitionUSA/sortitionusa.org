@@ -138,6 +138,10 @@ chose to be, on `/account`. Titles are rows in `titles`, and a global admin
 gives them at `/admin/people`, with a member's roles. A title carries no
 permission: what someone may do is their roles'.
 
+The members' governance page (`/members/governance#board`) lists the board the same way:
+everyone holding the Board Chair or Board Member title, whether or not they chose to be on
+the leadership page, each with only the photo, handle and bio they let the reader see.
+
 On `/account` each person also chooses who sees their photo, handle and bio
 elsewhere ([chapters' data
 model](../chapters/docs/data-model.md#who-sees-what-of-a-person)).

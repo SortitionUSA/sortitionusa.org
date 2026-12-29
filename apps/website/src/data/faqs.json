@@ -47,7 +47,7 @@
         "Sortition bodies bring a much wider variety of world experience to bear in their deliberations. They consider potential policies from more angles, and their values and needs are much more deeply aligned with those of the public at large."
       ]
     ],
-    "library": ["against-elections", "lottocracy"]
+    "library": ["against-elections", "lottocracy", { "id": "democracy-without-politicians", "chapter": 6 }]
   },
   {
     "question": "Can we trust randomly selected people with serious decisions?",
@@ -74,7 +74,8 @@
       "la-charter-assembly",
       "democracy-need-elections",
       "america-in-one-room",
-      "when-the-people-speak"
+      "when-the-people-speak",
+      { "id": "democracy-without-politicians", "chapter": 12 }
     ]
   },
   {
@@ -116,7 +117,12 @@
         " on homelessness that the city council passed directly into law. The members didn’t have to write legal code on their own: they worked out the bill together with city politicians and staff. The difference is that the ideas came from a genuinely representative body."
       ]
     ],
-    "library": ["deliberation-in-assemblies", "hope-for-democracy", "paris-citizen-bill"]
+    "library": [
+      "deliberation-in-assemblies",
+      "hope-for-democracy",
+      "paris-citizen-bill",
+      { "id": "democracy-without-politicians", "chapter": 11 }
+    ]
   },
   {
     "question": "How are experts chosen?",
@@ -151,6 +157,11 @@
         "We will need to develop an immune system to prevent corruption, but there are many reasons to believe sortition bodies can succeed where electoral ones have failed."
       ]
     ],
-    "library": ["ancient-invention", "lottocracy-book", "deliberative-wave"]
+    "library": [
+      "ancient-invention",
+      "lottocracy-book",
+      "deliberative-wave",
+      { "id": "democracy-without-politicians", "chapter": 13 }
+    ]
   }
 ]

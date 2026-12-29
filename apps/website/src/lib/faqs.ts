@@ -6,11 +6,16 @@ import type { Inline } from "./inline";
 // sortition it bears on (src/data/advantages.json, which the homepage lists), and naming the
 // library's items that go deeper by their ids in `library_items`.
 
+/** An item of the library, by its id, or one chapter of a book there. */
+export type Citation = string | { id: string; chapter: number };
+
+export const citedId = (citation: Citation) => (typeof citation === "string" ? citation : citation.id);
+
 export interface Faq {
   question: string;
   tags: string[];
   answer: Inline[];
-  library: string[];
+  library: Citation[];
 }
 
 export const FAQS: Faq[] = faqs;

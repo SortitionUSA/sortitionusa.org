@@ -5,7 +5,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Text from "@sortitionusa/astro/components/Text.astro";
 import InlineText from "./InlineText.astro";
 import Unfold from "@sortitionusa/astro/components/Unfold.astro";
-import { FAQS, FAQ_TAGS } from "../lib/faqs";
+import { FAQS, FAQ_TAGS, citedId } from "../lib/faqs";
 import { KIND_WORDS, LISTED_ITEMS, libraryPanelId, type LibraryRow } from "../lib/library";
 import { readLiveDatabase } from "../lib/liveDatabase";
 
@@ -22,7 +22,13 @@ const rows = await readLiveDatabase<LibraryRow>(LISTED_ITEMS).catch((error: unkn
   return [];
 });
 const items = new Map(rows.map((item) => [item.id, item]));
-const faqs = FAQS.map((faq) => ({ ...faq, deeper: faq.library.flatMap((id) => items.get(id) ?? []) }));
+const faqs = FAQS.map((faq) => ({
+  ...faq,
+  deeper: faq.library.flatMap((citation) => {
+    const item = items.get(citedId(citation));
+    return item ? { ...item, chapter: typeof citation === "string" ? null : citation.chapter } : [];
+  }),
+}));
 ---
 
 <div data-faqs>
@@ -59,10 +65,13 @@ const faqs = FAQS.map((faq) => ({ ...faq, deeper: faq.library.flatMap((id) => it
               <div class="faq-deeper">
                 <Heading level={3}>Go deeper</Heading>
                 <ul>
-                  {deeper.map(({ id, kind, title }) => (
+                  {deeper.map(({ id, kind, title, chapter }) => (
                     <li>
                       <Link href={`/library#${libraryPanelId(id)}`}>{title}</Link>{" "}
-                      <span class="hint">({KIND_WORDS[kind].one})</span>
+                      <span class="hint">
+                        ({KIND_WORDS[kind].one}
+                        {chapter && `, chapter ${chapter}`})
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -129,7 +138,7 @@ const faqs = FAQS.map((faq) => ({ ...faq, deeper: faq.library.flatMap((id) => it
     letter-spacing: normal;
   }
   .faq-deeper ul {
-    margin: var(--space-1) 0 0;
+    margin: var(--space-1) 0 var(--space-3);
     padding-inline-start: var(--space-3);
     font-size: var(--font-size-sm);
   }

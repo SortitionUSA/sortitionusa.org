@@ -1,3 +1,4 @@
+import { readRichText, richTextToPlainText } from "@sortitionusa/astro/richtext/document";
 import type { ChapterRow, EventRow } from "@sortitionusa/accounts/db/types";
 import { escapeIcsCalendarText, foldIcsLine, formatIcsUtc, icsEventLines } from "./ics";
 import { vtimezoneLines } from "../time/vtimezone";
@@ -99,7 +100,7 @@ export function buildIcsFeed({
     // "feed".
     `X-WR-CALNAME:${escapeIcsCalendarText(calendarName(chapter, deployment))}`,
     `NAME:${escapeIcsCalendarText(calendarName(chapter, deployment))}`,
-    `X-WR-CALDESC:${escapeIcsCalendarText(chapter.description)}`,
+    `X-WR-CALDESC:${escapeIcsCalendarText(richTextToPlainText(readRichText(chapter.description)))}`,
     `X-WR-TIMEZONE:${timezone}`,
     `REFRESH-INTERVAL;VALUE=DURATION:${REFRESH_INTERVAL}`,
     `X-PUBLISHED-TTL:${REFRESH_INTERVAL}`,

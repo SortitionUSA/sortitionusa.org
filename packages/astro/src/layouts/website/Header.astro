@@ -116,6 +116,27 @@ const { skin, home = "/", homeLabel = "Sortition USA home", title, titleHref = "
     box-shadow: 0 0 0 2px var(--color-chrome-text);
   }
 
+  /* Too narrow for the website's logo, menu and portrait on one line: the
+     portrait keeps the brand's line, and the rest goes under them. On the
+     narrowest phones the logo shrinks to fit. */
+  @media (width <= 46rem) {
+    .site-header:has(:global(.account-menu:not([hidden]))) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 0;
+    }
+    .site-header:has(:global(.account-menu:not([hidden]))) .site-header-content {
+      display: contents;
+    }
+    .site-header-content > :global(*) {
+      grid-column: 1 / -1;
+      justify-self: end;
+    }
+    .site-header-content > :global(.account-menu) {
+      grid-area: 1 / 2;
+    }
+  }
+
   /* The page you're on, marked in the header's own accent. */
   .site-header :global(.nav-menu a[aria-current="page"]) {
     color: var(--color-accent-light);

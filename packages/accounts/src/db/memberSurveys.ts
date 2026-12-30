@@ -10,7 +10,7 @@ import {
 } from "../accounts/demographics";
 
 /**
- * What a member told us about themselves (migrations 0032 and 0050), on /join's welcome and after
+ * What a member told us about themselves (migrations 0032 and 0056), on /join's welcome and after
  * on /account. Every answer is optional. `gender`, `race_ethnicity` and `political_orientation`
  * are words of their own, kept beside a choice of "other" alone.
  */

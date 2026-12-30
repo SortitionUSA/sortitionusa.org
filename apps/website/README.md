@@ -138,6 +138,10 @@ chose to be, on `/account`. Titles are rows in `titles`, and a global admin
 gives them at `/admin/people`, with a member's roles. A title carries no
 permission: what someone may do is their roles'.
 
+The members' governance page (`/members/governance#board`) lists the board the same way:
+everyone holding the Board Chair or Board Member title, whether or not they chose to be on
+the leadership page, each with only the photo, handle and bio they let the reader see.
+
 On `/account` each person also chooses who sees their photo, handle and bio
 elsewhere ([chapters' data
 model](../chapters/docs/data-model.md#who-sees-what-of-a-person)).
@@ -443,6 +447,26 @@ npx wrangler versions secret put STRIPE_SECRET_KEY --env preview
 There's no `versions deploy` here: a preview is never deployed
 ([chapters' docs](../chapters/docs/environments.md#branch-previews), step 6), and
 a preview already uploaded has the key from its next upload.
+
+## The library
+
+A member suggesting a video for `/library` needn't give its length or an image
+if it is on YouTube or Vimeo: the site asks the service for them
+(`src/lib/videoDetails.ts`). YouTube tells a video's length only to a key for
+its API, so without `YOUTUBE_API_KEY` the form asks for a YouTube video's
+length, and all else works.
+
+To get a key, in the Google Cloud console enable the YouTube Data API v3 for a
+project and create an API key restricted to that API. Then, for staging and
+production each:
+
+```sh
+npx wrangler versions secret put YOUTUBE_API_KEY --env staging
+npx wrangler versions deploy --env staging
+```
+
+Previews need only the first, with `--env preview`, as with Stripe's key above.
+Locally, put it in `.dev.vars`.
 
 ## The zine
 

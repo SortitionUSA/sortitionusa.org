@@ -2,7 +2,7 @@ import { US_STATES, US_TERRITORIES } from "../chapters/states";
 
 /**
  * What a member may say about themselves, as the options /join's welcome and /account offer. The
- * one list of each: the database stores the values (migration 0050), and a selection groups
+ * one list of each: the database stores the values (migration 0056), and a selection groups
  * members by them.
  */
 export interface Option {

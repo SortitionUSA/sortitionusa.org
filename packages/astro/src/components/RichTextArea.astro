@@ -1,0 +1,77 @@
+---
+import "./field.css";
+import "./richtext.css";
+import Button from "./Button.astro";
+import Field from "./Field.astro";
+import FieldRow from "./FieldRow.astro";
+import IconButton from "./IconButton.astro";
+import TextArea from "./TextArea.astro";
+import TextInput from "./TextInput.astro";
+import BoldIcon from "../icons/bold.svg";
+import BulletedListIcon from "../icons/bulleted-list.svg";
+import HeadingIcon from "../icons/heading.svg";
+import ItalicIcon from "../icons/italic.svg";
+import LinkIcon from "../icons/link.svg";
+import NumberedListIcon from "../icons/numbered-list.svg";
+import { readRichText, richTextToPlainText } from "../richtext/document";
+
+/**
+ * Several lines of formatted text: a <TextArea> that a script turns into an
+ * editor. `value` is what is stored, a serialized document or plain text
+ * (../richtext/document.ts), and the form posts one or the other under `name`,
+ * which the action reads with parseRichText.
+ *
+ * With no script it is the textarea, holding the words alone. The action passes
+ * what it gets through submittedRichText, so only editing them there loses
+ * their formatting.
+ */
+interface Props {
+  name: string;
+  id: string;
+  value?: string;
+  rows?: number;
+  /** The most characters it may hold, its formatting aside. */
+  maxlength?: number;
+  placeholder?: string;
+}
+
+const { value = "", id, ...rest } = Astro.props;
+const doc = readRichText(value);
+---
+
+<div class="rich-text-area" data-rich-text={JSON.stringify(doc)}>
+  <div class="rich-text-tools" role="group" aria-label="Formatting" data-rich-text-tools hidden>
+    <IconButton label="Bold" variant="link" data-tool="strong"><BoldIcon /></IconButton>
+    <IconButton label="Italic" variant="link" data-tool="em"><ItalicIcon /></IconButton>
+    <IconButton label="Link" variant="link" data-tool="link"><LinkIcon /></IconButton>
+    <IconButton label="Heading" variant="link" data-tool="heading"><HeadingIcon /></IconButton>
+    <IconButton label="Bulleted list" variant="link" data-tool="bullet_list"><BulletedListIcon /></IconButton>
+    <IconButton label="Numbered list" variant="link" data-tool="ordered_list"><NumberedListIcon /></IconButton
+    >
+  </div>
+  <div data-rich-text-link hidden>
+    <FieldRow>
+      <Field label="Link address" for={`${id}-link`} hideLabel>
+        {/* An empty `form` takes it out of the one it sits in, which would submit it. */}
+        <TextInput
+          id={`${id}-link`}
+          name="href"
+          form=""
+          placeholder="https://example.org"
+          inputmode="url"
+          autocomplete="off"
+        />
+      </Field>
+      <Button variant="secondary">Add link</Button>
+    </FieldRow>
+  </div>
+  <TextArea id={id} value={richTextToPlainText(doc)} {...rest} />
+  <div data-rich-text-surface></div>
+  <div class="rich-text-count" role="status" data-rich-text-count></div>
+</div>
+
+<script>
+  import { mountRichTextAreas } from "../richtext/editor.client";
+
+  mountRichTextAreas();
+</script>

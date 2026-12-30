@@ -1,0 +1,15 @@
+---
+import "./richtext.css";
+import RichTextNodes from "./RichTextNodes.astro";
+import type { RichTextDoc } from "../richtext/document";
+import { renderRichText } from "../richtext/render";
+
+/** Formatted text someone wrote with <RichTextArea>. */
+interface Props {
+  doc: RichTextDoc;
+}
+
+const { doc } = Astro.props;
+---
+
+<div class="rich-text"><RichTextNodes nodes={renderRichText(doc)} /></div>

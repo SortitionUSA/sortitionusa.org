@@ -6,6 +6,8 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import { TOKENS } from "@sortitionusa/astro/skins/tokens";
+import RichText from "@sortitionusa/astro/components/RichText.astro";
+import { readRichText } from "@sortitionusa/astro/richtext/document";
 import PortraitStack from "@sortitionusa/astro/components/PortraitStack.astro";
 import { viewerOf } from "@sortitionusa/accounts/accounts/visibility";
 import { readRoster } from "../lib/chapters/roster";
@@ -103,7 +105,7 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
         </div>
       )
     }
-    {chapter.description && <p class="chapter-text">{chapter.description}</p>}
+    {chapter.description && <RichText doc={readRichText(chapter.description)} />}
   </Band>
 
   {
@@ -112,10 +114,6 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
         <Heading level={2} id="events">
           Public events
         </Heading>
-        {agendaUrl && (
-          <iframe class="agenda-embed" src={agendaUrl} title={`Upcoming events at ${chapter.display_name}`} />
-        )}
-        <GoogleCalendarSubscribe googleCalendarId={chapter.google_calendar_id} />
         {chapter.luma_calendar_id && (
           <iframe
             class="luma-embed"
@@ -124,13 +122,17 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
             loading="lazy"
           />
         )}
+        {agendaUrl && (
+          <iframe class="agenda-embed" src={agendaUrl} title={`Upcoming events at ${chapter.display_name}`} />
+        )}
+        <GoogleCalendarSubscribe googleCalendarId={chapter.google_calendar_id} />
       </Band>
     )
   }
 
   <Band>
     <Heading level={2} id="get-involved"> Get involved </Heading>
-    {whyJoin && <p class="chapter-text">{whyJoin}</p>}
+    {whyJoin && <RichText doc={whyJoin} />}
     {
       (joinable || sponsor) && (
         <p class="actions">
@@ -226,11 +228,6 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
     font-size: var(--font-size-lg);
   }
 
-  /* As its admins typed it, line breaks included: it is plain text. */
-  .chapter-text {
-    white-space: pre-line;
-  }
-
   /* frame-sizing only takes effect once Google's embed opts in with its own
      <meta name="responsive-embedded-sizing">, which it doesn't yet. Until
      then an auto height is the 150px default, so min-height is what holds
@@ -253,8 +250,8 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
   }
-  .luma-embed:not(:first-child) {
-    margin-block-start: var(--space-5);
+  .luma-embed:not(:last-child) {
+    margin-block-end: var(--space-5);
   }
 
   .channels {

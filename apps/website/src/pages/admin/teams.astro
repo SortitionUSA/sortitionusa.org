@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { actions } from "astro:actions";
 import Admin from "../../layouts/Admin.astro";
 import { refuseUnless } from "../../lib/signedIn";
+import { opensAdmin } from "../../lib/adminSections";
 import { personOf } from "../../lib/peopleMedia";
 import Button from "@sortitionusa/astro/components/Button.astro";
 import Card from "@sortitionusa/astro/components/Card.astro";
@@ -33,10 +34,7 @@ export const prerender = false;
 
 // The national volunteer teams: what each is called and is for, the roles it has, and who is on it.
 // Opening the page takes either capability; each part is shown to whoever may change it.
-const refused = refuseUnless(
-  Astro,
-  (roles) => can(roles, "global.teams.edit") || can(roles, "global.teams.roles.assign"),
-);
+const refused = refuseUnless(Astro, opensAdmin("/admin/teams"));
 if (refused) return refused;
 const canEditTeams = can(Astro.locals.roles, "global.teams.edit");
 const canAssign = can(Astro.locals.roles, "global.teams.roles.assign");

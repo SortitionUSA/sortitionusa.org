@@ -1,5 +1,6 @@
 import type { ChapterDesignUpdate } from "@sortitionusa/accounts/db/chapters";
 import type { ChapterRow } from "@sortitionusa/accounts/db/types";
+import { sameRichText } from "@sortitionusa/astro/richtext/document";
 import { changeSet, type ChangeSet } from "@sortitionusa/accounts/rbac/changes";
 import { readChapterLinks, sameChapterLinks, type ChapterLink } from "@sortitionusa/accounts/chapters/links";
 import {
@@ -53,9 +54,9 @@ export function designChanges(chapter: ChapterRow, intent: DesignIntent): Change
   };
 
   field("displayName", "chapter.name.edit", chapter.display_name, intent.displayName);
-  field("description", "chapter.content.edit", chapter.description, intent.description);
+  field("description", "chapter.content.edit", chapter.description, intent.description, sameRichText);
   field("website", "chapter.content.edit", chapter.website, intent.website);
-  field("membership", "chapter.content.edit", chapter.membership, intent.membership);
+  field("membership", "chapter.content.edit", chapter.membership, intent.membership, sameRichText);
 
   // Who may join. The columns are 0/1, so
   // they are compared as booleans — against the integer, every save would

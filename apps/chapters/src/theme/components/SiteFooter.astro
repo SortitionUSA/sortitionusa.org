@@ -14,7 +14,7 @@ import { isLocalPartner, sponsorHref } from "../../lib/chapters/links";
 
 /**
  * The band at the foot of a chapter's pages: whose chapter it is, a way to
- * give to it, and where else it is to be found — the chapter's own accounts,
+ * sponsor it, and where else it is to be found — the chapter's own accounts,
  * not the organization's.
  */
 interface Props {
@@ -24,7 +24,7 @@ interface Props {
 const { chapter } = Astro.props;
 const { roles, origins } = Astro.locals;
 const website = origins.website();
-const donate = sponsorHref(website, chapter);
+const sponsor = sponsorHref(website, chapter);
 const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(roles, chapter.id));
 ---
 
@@ -35,9 +35,9 @@ const links = visibleChapterLinks(readChapterLinks(chapter), hasChapterAccess(ro
     <Link href={`${website}/`}>Sortition USA</Link>, a 501(c)(3) public charity.
   </p>
   {
-    donate && (
+    sponsor && (
       <p>
-        <Button href={donate}>Donate</Button>
+        <Button href={sponsor}>Sponsor</Button>
       </p>
     )
   }

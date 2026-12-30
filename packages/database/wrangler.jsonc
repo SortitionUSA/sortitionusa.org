@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/wrangler.json",
-  // Which D1 database and which people-media bucket each environment uses: the
+  // Which D1 database and which media buckets each environment uses: the
   // one record of them, for every Worker that binds them and for `wrangler`
   // commands run against them with `--config`. Deploys nothing; a Worker binds
   // them in its own config, restating the entries for its environment,
@@ -8,8 +8,9 @@
   // project that does holds its copy to this one in its tests.
   //
   // PEOPLE_MEDIA holds the photos the people table's `photo` column names,
-  // each at `people/<photo>`. Bootstrap creates the bucket and adds whatever
-  // of media/ it doesn't hold yet.
+  // each at `people/<photo>`, and LIBRARY_MEDIA the images library_items'
+  // `image_key` names. Bootstrap creates both and adds whatever of media/
+  // they don't hold yet.
   //
   // Each deployed id is filled in by the "Bootstrap environment" workflow,
   // which creates the database and prints the id to commit here and in each
@@ -25,7 +26,10 @@
       "migrations_dir": "./migrations",
     },
   ],
-  "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
+  "r2_buckets": [
+    { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" },
+    { "binding": "LIBRARY_MEDIA", "bucket_name": "library-media" },
+  ],
   "env": {
     "preview": {
       "d1_databases": [
@@ -38,7 +42,10 @@
           "migrations_dir": "./migrations",
         },
       ],
-      "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-preview" }],
+      "r2_buckets": [
+        { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-preview" },
+        { "binding": "LIBRARY_MEDIA", "bucket_name": "library-media-preview" },
+      ],
     },
     "staging": {
       "d1_databases": [
@@ -49,7 +56,10 @@
           "migrations_dir": "./migrations",
         },
       ],
-      "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-staging" }],
+      "r2_buckets": [
+        { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-staging" },
+        { "binding": "LIBRARY_MEDIA", "bucket_name": "library-media-staging" },
+      ],
     },
     "production": {
       "d1_databases": [
@@ -60,7 +70,10 @@
           "migrations_dir": "./migrations",
         },
       ],
-      "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
+      "r2_buckets": [
+        { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" },
+        { "binding": "LIBRARY_MEDIA", "bucket_name": "library-media" },
+      ],
     },
   },
 }

@@ -27,11 +27,13 @@ npm run lint:fix # ESLint --fix and Prettier --write
 The skins are data in [packages/skins](../../packages/skins/), whose README
 says how to add one. At build time this site renders each, through
 [packages/astro](../../packages/astro/), into `/skins/<skin>/skin.css`, its
-logos and favicon (`src/pages/skins/[skin]/`), and a style guide at
-`/guides/<skin>` (`src/pages/guides/[skin].astro`), so a new folder appears in
-the account page's choice of skins
-([design system](../../docs/design-system.md#choosing-a-skin)) and as a guide
-without touching anything here. Restart the dev server to list one.
+logos and favicon (`src/pages/skins/[skin]/`), and a style guide
+(`src/components/StyleGuide.astro`). The default skin's is the organization's
+official one, at `/style-guide`; the others are at `/guides/<skin>`. Each logo
+there downloads as an SVG or a PNG. So a new folder appears in the account page's
+choice of skins ([design system](../../docs/design-system.md#choosing-a-skin))
+and as a guide without touching anything here. Restart the dev server to list
+one.
 
 ## CI and previews
 
@@ -135,6 +137,10 @@ title, lead a team or chair a public chapter; have a photo, a handle and a bio; 
 chose to be, on `/account`. Titles are rows in `titles`, and a global admin
 gives them at `/admin/people`, with a member's roles. A title carries no
 permission: what someone may do is their roles'.
+
+The members' governance page (`/members/governance#board`) lists the board the same way:
+everyone holding the Board Chair or Board Member title, whether or not they chose to be on
+the leadership page, each with only the photo, handle and bio they let the reader see.
 
 On `/account` each person also chooses who sees their photo, handle and bio
 elsewhere ([chapters' data
@@ -441,6 +447,45 @@ npx wrangler versions secret put STRIPE_SECRET_KEY --env preview
 There's no `versions deploy` here: a preview is never deployed
 ([chapters' docs](../chapters/docs/environments.md#branch-previews), step 6), and
 a preview already uploaded has the key from its next upload.
+
+## The library
+
+A member suggesting a video for `/library` needn't give its length or an image
+if it is on YouTube or Vimeo: the site asks the service for them
+(`src/lib/videoDetails.ts`). YouTube tells a video's length only to a key for
+its API, so without `YOUTUBE_API_KEY` the form asks for a YouTube video's
+length, and all else works.
+
+To get a key, in the Google Cloud console enable the YouTube Data API v3 for a
+project and create an API key restricted to that API. Then, for staging and
+production each:
+
+```sh
+npx wrangler versions secret put YOUTUBE_API_KEY --env staging
+npx wrangler versions deploy --env staging
+```
+
+Previews need only the first, with `--env preview`, as with Stripe's key above.
+Locally, put it in `.dev.vars`.
+
+## The zine
+
+`/zines` offers a zine to print, and shows how to fold it. The members'
+resources link there, and so does the QR code on the zine.
+`public/downloads/sortition-usa-zine.pdf` is one letter sheet, landscape, that
+folds into eight pages, and `sortition-usa-zine-fold-guide.pdf` is the page's
+fold guide on a sheet of its own. Both are printed from `scripts/zine`, in the default skin's fonts and
+colors:
+
+```sh
+node scripts/zine/build-zine.mjs
+```
+
+It also draws the preview on `/zines`, `src/assets/zine/preview.png`. Run it and
+commit what it writes after changing either sheet, the default skin or the logo. It fails if a page's content runs into the margin a printer can't
+reach. The guide's steps are `src/assets/zine/fold-steps.html`, which `/zines`
+draws too. The QR codes are drawings of fixed addresses, each named in its
+file's `<title>`: this site, `/zines` and a video on the assembly in Bend.
 
 ## The assemblies map
 

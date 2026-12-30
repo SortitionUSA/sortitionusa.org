@@ -1,0 +1,58 @@
+---
+import Base from "../layouts/Base.astro";
+import Band from "@sortitionusa/astro/layouts/website/Band.astro";
+import Button from "@sortitionusa/astro/components/Button.astro";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import { Image } from "astro:assets";
+import NewspaperDot from "../assets/dots/newspaper.svg";
+import preview from "../assets/zine/preview.png";
+import foldSteps from "../assets/zine/fold-steps.html?raw";
+import "../styles/fold-steps.css";
+---
+
+<Base title="Zines | Sortition USA" bands>
+  <Band>
+    <div class="lotty-intro end">
+      <NewspaperDot />
+      <div>
+        <Heading level={1}>Zines</Heading>
+        <p>Download and make little mini-magazines to share.</p>
+      </div>
+    </div>
+  </Band>
+
+  <Band>
+    <Heading level={2}>The PDF</Heading>
+    <p>Be sure to print in landscape.</p>
+    <Image
+      class="zine-preview"
+      src={preview}
+      width={704}
+      densities={[1, 2]}
+      alt="The zine’s eight pages on one sheet, the top row upside down."
+    />
+    <p><Button href="/downloads/sortition-usa-zine.pdf">Download</Button></p>
+  </Band>
+
+  <Band width="page">
+    <Heading level={2}>Fold guide</Heading>
+    <Fragment set:html={foldSteps} />
+    <p>
+      <Button variant="secondary" href="/downloads/sortition-usa-zine-fold-guide.pdf">
+        Download fold guide
+      </Button>
+    </p>
+  </Band>
+</Base>
+
+<style>
+  .zine-preview {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-block: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+  }
+</style>

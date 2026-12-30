@@ -9,7 +9,7 @@ import FieldRow from "@sortitionusa/astro/components/FieldRow.astro";
 import FormError from "@sortitionusa/astro/components/FormError.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
-import TextArea from "@sortitionusa/astro/components/TextArea.astro";
+import RichTextArea from "@sortitionusa/astro/components/RichTextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import ChapterLinkIcon from "@sortitionusa/astro/components/ChapterLinkIcon.astro";
 import UnpublishedNotice from "../theme/components/UnpublishedNotice.astro";
@@ -27,8 +27,8 @@ import {
 import { CHAPTER_LEVELS, getChapterLevel } from "@sortitionusa/accounts/chapters/levels";
 import {
   chapterLocation,
+  defaultMembershipText,
   MAX_MEMBERSHIP_LENGTH,
-  membershipText,
 } from "@sortitionusa/accounts/chapters/membershipText";
 import {
   MAX_RESOURCE_DESCRIPTION_LENGTH,
@@ -278,7 +278,7 @@ const resources = [
         {saved === "details" && <p role="status">Saved.</p>}
         <form method="POST" action={actions.chapter.saveDetails}>
           <Field label="Description" for="description">
-            <TextArea
+            <RichTextArea
               id="description"
               name="description"
               rows={5}
@@ -287,13 +287,13 @@ const resources = [
             />
           </Field>
           <Field label="Membership" for="membership">
-            <TextArea
+            <RichTextArea
               id="membership"
               name="membership"
               rows={4}
               value={chapter.membership}
               maxlength={MAX_MEMBERSHIP_LENGTH}
-              placeholder={membershipText({ ...chapter, membership: "" })}
+              placeholder={defaultMembershipText(chapter)}
             />
             <Fragment slot="hint">
               Why join this chapter? It's on the chapter's page and the page to join. Left blank, the text
@@ -314,7 +314,19 @@ const resources = [
         {saved === "events" && <p role="status">Saved.</p>}
         {may("chapter.events.calendar.edit") ? (
           <form method="POST" action={actions.events.setCalendar}>
-            <Field label="Calendar link" for="googleCalendarUrl">
+            <Field label="Luma calendar" for="lumaCalendar">
+              <TextInput
+                id="lumaCalendar"
+                name="lumaCalendar"
+                value={chapter.luma_calendar_id ?? ""}
+                placeholder="https://luma.com/your-calendar"
+              />
+              <Fragment slot="hint">
+                Your calendar's link on Luma, like luma.com/your-calendar. Clear this field and save to
+                disconnect it.
+              </Fragment>
+            </Field>
+            <Field label="Google Calendar" for="googleCalendarUrl">
               <TextInput
                 id="googleCalendarUrl"
                 name="googleCalendarUrl"
@@ -327,20 +339,11 @@ const resources = [
                 and save to disconnect it.
               </Fragment>
             </Field>
-            <Field label="Luma calendar" for="lumaCalendar">
-              <TextInput
-                id="lumaCalendar"
-                name="lumaCalendar"
-                value={chapter.luma_calendar_id ?? ""}
-                placeholder="https://luma.com/embed/calendar/cal-..."
-              />
-              <Fragment slot="hint">[add detail]</Fragment>
-            </Field>
             <Button type="submit">Save calendars</Button>
           </form>
         ) : (
           <p>
-            {[chapter.google_calendar_id, chapter.luma_calendar_id].filter(Boolean).join(", ") ||
+            {[chapter.luma_calendar_id, chapter.google_calendar_id].filter(Boolean).join(", ") ||
               "No calendar yet."}
           </p>
         )}

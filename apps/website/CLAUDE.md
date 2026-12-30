@@ -35,6 +35,16 @@ Most of it is built ahead. These routes are rendered on request
 - **The about page**: its leadership made from accounts (README.md, "The
   leadership page"), its advisors from the `people` table
   (`src/lib/people.ts`). `/leadership` and `/advisors` redirect to them.
+- **The library** (`/library`), its videos, podcasts, articles and books rows
+  of the `library_items` table (`src/lib/library.ts`), so an item a librarian
+  approves is listed at once, a video or podcast with its length. Members
+  suggest items on `/members/library/suggest`, and librarians, a global role,
+  approve them on `/admin/library`, where any item can be edited in a dialog
+  (`src/components/libraryReview.client.ts`). An article has no image; any
+  other item's, which YouTube or Vimeo gives for a video if whoever suggests
+  it doesn't (`src/lib/videoDetails.ts`), is in a bucket of the library's own, `LIBRARY_MEDIA`, at `library/<name>`, served at
+  `/library/images/<name>` only once the item is approved, and before that
+  only to reviewers, at `/admin/library/images/`.
 - **The store's old addresses** (`/shop`, `/store/…`), which redirect to the store
   (README.md, "The Squarespace pages").
 - **The account pages**: the global admin under `/admin`, `/account`, `/join`,

@@ -7,7 +7,7 @@
 # Callers: reset-preview-data.yml
 #
 # Callers must pass `secrets: inherit` for CLOUDFLARE_API_TOKEN and
-# ADMIN_EMAIL (the global admin to seed), which live on the GitHub
+# ADMIN_EMAIL (the global admins to seed), which live on the GitHub
 # Environment `chapters-preview` (or at repository level).
 # ---------------------------------------------------------------------------
 name: _chapters-seed-preview (reusable)
@@ -33,21 +33,15 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: "false"
-      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
     steps:
-      # Interpolated into a SQL string literal below, so checked here as well
-      # as by the caller. This pattern admits no quotes, backslashes or
-      # semicolons, so the value cannot break out of it.
-      - name: Validate the admin email
-        working-directory: ${{ github.workspace }}
-        run: |
-          set -euo pipefail
-          if ! printf '%s' "$ADMIN_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; then
-            echo "::error::The ADMIN_EMAIL secret on 'chapters-preview' is missing or not a plain email address."
-            exit 1
-          fi
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read the global admins to seed
+        id: admins
+        uses: ./.github/actions/global-admins
+        with:
+          emails: ${{ secrets.ADMIN_EMAIL }}
+          environment: chapters-preview
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -68,22 +62,10 @@ jobs:
       # Nothing in the UI can make a global admin from a database that has
       # none, and the fixture admins are example.com addresses nobody can
       # receive a magic link at.
-      - name: Seed a global admin who can actually log in
-        run: |
-          set -euo pipefail
-          # Stored lower-cased, as everywhere in the app (packages/accounts' db/users.ts),
-          # and masked, since GitHub masks the secret only as written. A global
-          # admin is a national member too, as grantRole makes one.
-          email="$(printf '%s' "$ADMIN_EMAIL" | tr '[:upper:]' '[:lower:]')"
-          echo "::add-mask::$email"
-          npx wrangler d1 execute DB --remote --env preview --yes --command "
-            INSERT INTO users (id, email) VALUES ('preview-admin', '$email')
-              ON CONFLICT(email) DO NOTHING;
-            INSERT INTO user_roles (id, user_id, chapter_id, role)
-              SELECT 'preview-admin-role', id, NULL, 'admin' FROM users WHERE email = '$email';
-            INSERT INTO user_roles (id, user_id, chapter_id, role)
-              SELECT 'preview-admin-member', id, NULL, 'member' FROM users WHERE email = '$email';
-          "
+      - name: Seed global admins who can actually log in
+        env:
+          SQL: ${{ steps.admins.outputs.sql }}
+        run: npx wrangler d1 execute DB --remote --env preview --yes --command "$SQL"
 
       - name: Summarise
         if: ${{ !cancelled() }}
@@ -92,5 +74,5 @@ jobs:
             echo "### Preview data reset"
             echo
             echo "Schema replayed from migrations on \`${{ github.ref_name }}\`, chapters' fixtures reseeded."
-            echo "Global admin: the \`ADMIN_EMAIL\` secret's address — sign in at https://<branch>--accounts.sortitionusa-previews.dev"
+            echo "Global admins: the addresses in the \`ADMIN_EMAIL\` secret — sign in at https://<branch>--accounts.sortitionusa-previews.dev"
           } >> "$GITHUB_STEP_SUMMARY"

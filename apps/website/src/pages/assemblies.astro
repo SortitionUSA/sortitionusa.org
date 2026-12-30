@@ -200,6 +200,12 @@ import TableDots from "../assets/dots/table.svg";
     background: var(--color-accent-soft);
   }
 
+  /* A card's place-and-year line sits inside its title, so it would take the heading's font;
+     in the body's, like the summary under it, it reads as a subtitle. */
+  .assemblies-map :global(#cases .compact-map-browse-line) {
+    font-family: var(--font-body);
+  }
+
   /* The map's way back to the world view, which this page leaves to Reset map. */
   .assemblies-map :global(#return-to-filter-world) {
     display: none !important;

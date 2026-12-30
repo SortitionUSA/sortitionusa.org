@@ -1,0 +1,24 @@
+/* What both printed sheets share: the paper, the type scale and the headings. */
+@page {
+  size: 11in 8.5in;
+  margin: 0;
+}
+
+/* The skin's sizes are in rems, so this sets them all for paper: body text is 9pt. */
+html {
+  font-size: 8pt;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--font-head);
+  font-weight: var(--heading-weight);
+  line-height: var(--line-height-heading);
+  letter-spacing: var(--letter-spacing-heading);
+  text-wrap: balance;
+}

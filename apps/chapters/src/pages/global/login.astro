@@ -102,6 +102,7 @@ const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log i
   }
 
   <form
+    id="sign-in"
     method="post"
     action="/api/auth/magic-link"
     style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;"
@@ -121,3 +122,21 @@ const title = activeChapter ? `Log in · ${activeChapter.display_name}` : "Log i
     )
   }
 </AccountLayout>
+
+<script>
+  // The request waits on the email being sent before it answers, which can
+  // take seconds with nothing on screen changing, so a second click or Enter
+  // used to send a second link. One submission per page view; coming back to
+  // the page (the back button restores it as it was) allows another.
+  const form = document.getElementById("sign-in") as HTMLFormElement | null;
+  let sent = false;
+  form?.addEventListener("submit", (event) => {
+    if (sent) event.preventDefault();
+    sent = true;
+    form.querySelector('button[type="submit"]')?.setAttribute("aria-disabled", "true");
+  });
+  window.addEventListener("pageshow", () => {
+    sent = false;
+    form?.querySelector('button[type="submit"]')?.removeAttribute("aria-disabled");
+  });
+</script>

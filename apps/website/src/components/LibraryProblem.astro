@@ -1,0 +1,26 @@
+---
+import FormError from "@sortitionusa/astro/components/FormError.astro";
+
+/**
+ * Why a form of LibraryFields.astro was refused, inside the form. libraryForm.client.ts sends the
+ * form and fills this in, from the page that answers or, when none does, from the template.
+ */
+interface Props {
+  problem?: string;
+}
+
+const { problem } = Astro.props;
+---
+
+<div class="library-problem" data-library-problem>{problem && <FormError>{problem}</FormError>}</div>
+<template data-library-failed>
+  <FormError
+    >That didn't go through. Check your connection, and that you're still logged in, then try again.</FormError
+  >
+</template>
+
+<style>
+  .library-problem:empty {
+    display: none;
+  }
+</style>

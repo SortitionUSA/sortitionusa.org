@@ -2,8 +2,8 @@
 // src/pages/people/[photo].ts answers every /people/ request with, and
 // src/pages/photos/users/[photo].ts every uploaded account photo's.
 
-import { isAllowedImageType } from "@sortitionusa/accounts/accounts/imageType";
 import { personOf as accountPersonOf } from "@sortitionusa/accounts/accounts/photos";
+import { serveMedia } from "./media";
 
 export interface Env {
   PEOPLE_MEDIA: R2Bucket;
@@ -42,31 +42,6 @@ export function personOf(user: Parameters<typeof accountPersonOf>[0]) {
   return { ...accountPersonOf(user), photo: accountPhotoUrl(user.photo_key) };
 }
 
-const notFound = () => new Response("Not found", { status: 404 });
-
 export async function servePhoto(request: Request, env: Env): Promise<Response> {
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
-  }
-  const { pathname } = new URL(request.url);
-  const key = keyFor(pathname);
-  if (!key) return notFound();
-
-  const object = await env.PEOPLE_MEDIA.get(key);
-  if (!object) return notFound();
-
-  const storedType = object.httpMetadata?.contentType ?? "";
-  // Only the types an upload may store. Anything else in the bucket is downloaded, never
-  // rendered from this origin.
-  const isInline = isAllowedImageType(storedType);
-  return new Response(request.method === "HEAD" ? null : object.body, {
-    headers: {
-      "Content-Type": isInline ? storedType : "application/octet-stream",
-      // Stops a browser re-sniffing the body into something executable.
-      "X-Content-Type-Options": "nosniff",
-      "Content-Disposition": isInline ? "inline" : "attachment",
-      "Cache-Control": "public, max-age=3600",
-      ETag: object.httpEtag,
-    },
-  });
+  return serveMedia(request, env.PEOPLE_MEDIA, keyFor(new URL(request.url).pathname));
 }

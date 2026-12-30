@@ -33,3 +33,20 @@ export function isExternalHref(href: string): boolean {
 export function newTab(rel?: unknown): { target: "_blank"; rel: string } {
   return { target: "_blank", rel: rel ? `${String(rel)} noreferrer` : "noreferrer" };
 }
+
+/**
+ * An address someone typed, as a URL of one of these protocols ("https:"), or
+ * null. Where it becomes an `href`, the protocol is the whole of the safety: a
+ * `javascript:` link would run in every reader's browser. One typed with no
+ * scheme is given https, as share sheets often copy a link without.
+ */
+export function parseTypedUrl(raw: string, protocols: readonly string[]): URL | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    return protocols.includes(url.protocol) ? url : null;
+  } catch {
+    return null;
+  }
+}

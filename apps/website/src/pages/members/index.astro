@@ -11,7 +11,7 @@ import VideocallDot from "../../assets/dots/videocall.svg";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
-import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { can, isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
 import { countInvited, listCheckedItems } from "@sortitionusa/accounts/db/memberProgress";
 import Callout from "../../components/Callout.astro";
 import ProgressBar from "../../components/ProgressBar.astro";
@@ -44,6 +44,14 @@ const [done, invited] = await Promise.all([
 ]);
 const invitedEnough = invited >= INVITE_GOAL;
 if (invitedEnough) done.add(INVITE_STEP);
+
+let waitingForReview: number | null = null;
+if (can(Astro.locals.roles, "global.library.review")) {
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM library_items WHERE status = 'pending'").first<{
+    n: number;
+  }>();
+  waitingForReview = row?.n ?? 0;
+}
 ---
 
 <Base title="Members | Sortition USA" bands>
@@ -96,6 +104,14 @@ if (invitedEnough) done.add(INVITE_STEP);
       </FormError>
     </div>
     {result?.error && <FormError>{result.error.message}</FormError>}
+    {
+      waitingForReview !== null && (
+        <p>
+          <Link href="/admin/library">Review the library's suggestions</Link>:{" "}
+          {waitingForReview === 0 ? "none waiting" : `${waitingForReview} waiting`}.
+        </p>
+      )
+    }
   </Band>
 
   <Band>

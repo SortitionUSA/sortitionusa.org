@@ -2,7 +2,7 @@ import type { Email } from "@sortitionusa/astro/email/send";
 import { getChapterById } from "../db/chapters";
 import { listChapterNoticeRecipients, type ChapterGrant, type ChapterPosition } from "../db/roles";
 import { getUserById } from "../db/users";
-import type { Role, UserRow } from "../db/types";
+import type { UserRow } from "../db/types";
 import { CHAPTER_ROLE_CAPABILITIES, GLOBAL_ROLE_CAPABILITIES } from "../rbac/capabilities";
 import { noticeEmail, sendNoticesLater, type NoticeEnv } from "./notices";
 import { displayNameOf, memberLabel, type PublicNames } from "./profile";
@@ -28,7 +28,7 @@ export type ChapterChange =
   | { kind: "signed-up" }
   | { kind: "requested" }
   | { kind: "approved"; by: Actor }
-  | { kind: "added"; by: Actor; role: Role }
+  | { kind: "added"; by: Actor; role: ChapterPosition }
   | { kind: "promoted"; by: Actor; role: Exclude<ChapterPosition, "member"> };
 
 export interface ChapterNews {
@@ -56,7 +56,11 @@ export interface NoticeScope {
  * chapter, or one of its people given a role beyond membership. Another
  * `member` grant to someone already holding a role is no news.
  */
-export function grantNews(grant: ChapterGrant | null, by: Actor, role: Role): ChapterChange | null {
+export function grantNews(
+  grant: ChapterGrant | null,
+  by: Actor,
+  role: ChapterPosition,
+): ChapterChange | null {
   if (grant === "new-member") return { kind: "added", by, role };
   if (grant === "new-role" && role !== "member") return { kind: "promoted", by, role };
   return null;
@@ -65,7 +69,13 @@ export function grantNews(grant: ChapterGrant | null, by: Actor, role: Role): Ch
 /** Tells the chapter's admins of an admin's grant, if it is news (grantNews). */
 export function tellOfGrantLater(
   scope: NoticeScope,
-  grant: { chapterId: string; memberId: string; by: Actor; role: Role; written: ChapterGrant | null },
+  grant: {
+    chapterId: string;
+    memberId: string;
+    by: Actor;
+    role: ChapterPosition;
+    written: ChapterGrant | null;
+  },
 ): void {
   const change = grantNews(grant.written, grant.by, grant.role);
   if (change) tellChapterAdminsLater(scope, { chapterId: grant.chapterId, memberId: grant.memberId, change });

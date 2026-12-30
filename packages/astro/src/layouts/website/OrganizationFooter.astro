@@ -1,9 +1,9 @@
 ---
 /**
  * What every site's footer says about the organization, in ./Footer.astro's
- * band: what Sortition USA is, a way to donate, the legal pages and how to get
- * in touch, and its accounts elsewhere, each on a dot in the order and colors
- * the website's Subscribe page gives them. The words and links are
+ * band: what Sortition USA is, ways to subscribe and donate, the legal pages and
+ * how to get in touch, and its accounts elsewhere, each on a dot in the order and
+ * colors the website's Subscribe page gives them. The words and links are
  * ../../organization/footer.ts, which the wiki draws from too, so nothing
  * can drift.
  *
@@ -22,14 +22,17 @@ interface Props {
 }
 
 const { website = "" } = Astro.props;
-const { about, donate, legal, socialLabel, social } = organizationFooter(website);
+const { about, subscribe, donate, legal, socialLabel, social } = organizationFooter(website);
 ---
 
 <Footer>
   <p>
     {about.before}{about.after}<br /><small class="formerly">{about.note}<em>{about.formerly}</em></small>
   </p>
-  <p><Button href={donate.href}>{donate.label}</Button></p>
+  <div class="actions centered">
+    <Button href={subscribe.href}>{subscribe.label}</Button>
+    <Button href={donate.href} variant="secondary">{donate.label}</Button>
+  </div>
   <p>
     {
       legal.map(({ label, href }, i) => (

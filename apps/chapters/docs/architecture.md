@@ -203,9 +203,17 @@ step — see [auth.md](auth.md).
 
 ## Stored text
 
-Everything a chapter or a person writes is stored and rendered as plain text,
-escaped by Astro; links are re-validated on read
-([data-model.md](data-model.md#chapters)).
+Everything a chapter or a person writes is rendered as text, escaped by Astro;
+links are re-validated on read ([data-model.md](data-model.md#chapters)).
+
+A chapter's description and membership text are formatted: bold, italic, links,
+headings and lists. Each is stored as a JSON document, never as HTML.
+The ProseMirror schema in `packages/astro/src/richtext/schema.ts` is the one
+list of the nodes, marks and link schemes there are: a document is checked
+against it on write and again on read, `<RichText>` draws the elements it names,
+and the editor edits by it. A value that isn't a document is read as
+plain text, which is what the columns held before formatting and what the form
+posts with no script running. A calendar feed takes the words alone.
 
 ## Media
 

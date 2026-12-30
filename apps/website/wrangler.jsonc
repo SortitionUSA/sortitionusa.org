@@ -14,15 +14,18 @@
   },
   "preview_urls": false,
 
-  // DB and PEOPLE_MEDIA restate packages/database/wrangler.jsonc's database
-  // and bucket for each environment, which tests/unit/media.spec.ts checks,
+  // DB, PEOPLE_MEDIA and LIBRARY_MEDIA restate packages/database/wrangler.jsonc's
+  // database and buckets for each environment, which tests/unit/media.spec.ts checks,
   // and are non-inheritable, so each environment names them again. The pages
   // built ahead read the database through that same config instead
   // (src/lib/database.ts).
   "d1_databases": [
     { "binding": "DB", "database_name": "database", "database_id": "REPLACE_WITH_D1_DATABASE_ID" },
   ],
-  "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
+  "r2_buckets": [
+    { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" },
+    { "binding": "LIBRARY_MEDIA", "bucket_name": "library-media" },
+  ],
   // Wrangler's local stand-in for /cdn-cgi/image/, which portraits load photos through; deployed,
   // each zone's own setting switches them on (apps/chapters' docs/architecture.md).
   "images": { "url_transformations": { "enabled": true } },
@@ -86,7 +89,10 @@
           "database_id": "30865147-0bc5-49ab-b94b-d02f4182f94b",
         },
       ],
-      "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-staging" }],
+      "r2_buckets": [
+        { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-staging" },
+        { "binding": "LIBRARY_MEDIA", "bucket_name": "library-media-staging" },
+      ],
       "vars": {
         "CHAPTER_ORIGIN": "https://{slug}.sortitionusa.dev",
         "WIKI_ORIGIN": "https://wiki.sortitionusa.dev",
@@ -122,7 +128,10 @@
           "database_id": "a42c80c0-42b2-4ccc-be56-224590abed1a",
         },
       ],
-      "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-preview" }],
+      "r2_buckets": [
+        { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media-preview" },
+        { "binding": "LIBRARY_MEDIA", "bucket_name": "library-media-preview" },
+      ],
       // The same branch's chapters preview, beside this one on the previews
       // zone. It exists only if the branch changes chapters; otherwise these
       // links don't resolve.
@@ -171,7 +180,10 @@
           "database_id": "1c96753c-fff2-4040-b404-89165e6423d7",
         },
       ],
-      "r2_buckets": [{ "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" }],
+      "r2_buckets": [
+        { "binding": "PEOPLE_MEDIA", "bucket_name": "people-media" },
+        { "binding": "LIBRARY_MEDIA", "bucket_name": "library-media" },
+      ],
       "vars": {
         "CHAPTER_ORIGIN": "https://{slug}.sortition.us",
         // No wiki in production yet, so the menu goes without its link (build-vars.mjs).

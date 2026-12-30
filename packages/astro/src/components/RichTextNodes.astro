@@ -1,0 +1,25 @@
+---
+import Link from "./Link.astro";
+import type { RichTextElement } from "../richtext/render";
+
+/** The elements of a <RichText>. Astro escapes every word, so stored text is never markup. */
+interface Props {
+  nodes: (RichTextElement | string)[];
+}
+
+const { nodes } = Astro.props;
+---
+
+{
+  nodes.map((node) => {
+    if (typeof node === "string") return node;
+    const { tag: Tag, attributes, children } = node;
+    if (Tag === "br") return <br />;
+    const content = <Astro.self nodes={children} />;
+    return Tag === "a" ? (
+      <Link href={attributes.href!}>{content}</Link>
+    ) : (
+      <Tag {...attributes}>{content}</Tag>
+    );
+  })
+}

@@ -216,7 +216,7 @@ JSON array) and `political_choice` each hold values from the lists in
 `packages/accounts/src/accounts/demographics.ts`; `gender`, `race_ethnicity` and
 `political_orientation` hold the words someone adds to a choice of "other". `confirmed_at` is when they last saved their answers on a
 form saying they inform selection. Answers without one were given for another
-purpose, or guessed from words by migration 0056, so nothing but the form they
+purpose, or guessed from words by migration 0057, so nothing but the form they
 fill in may use them.
 
 ### `selections`

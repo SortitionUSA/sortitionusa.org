@@ -289,7 +289,7 @@ export interface TeamRoleRow {
   is_lead: 0 | 1;
 }
 
-/** A random selection of members — migration 0057, which says what each step and setting is. */
+/** A random selection of members — migration 0058, which says what each step and setting is. */
 export interface SelectionRow {
   id: string;
   /** Null for a national one. */

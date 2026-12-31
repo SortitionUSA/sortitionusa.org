@@ -48,7 +48,10 @@ const faqs = FAQS.map((faq) => ({
     {
       faqs.map(({ question, tags, answer, deeper }, index) => (
         <li data-faq={tags.join(" ")}>
-          <Unfold title={question} index={index} group="faqs">
+          <Unfold index={index} group="faqs">
+            <Heading level={3} slot="title">
+              {question}
+            </Heading>
             {answer.map((paragraph) => (
               <p>
                 <InlineText text={paragraph} />
@@ -63,7 +66,7 @@ const faqs = FAQS.map((faq) => ({
             </div>
             {deeper.length > 0 && (
               <div class="faq-deeper">
-                <Heading level={3}>Go deeper</Heading>
+                <Heading level={4}>Go deeper</Heading>
                 <ul>
                   {deeper.map(({ id, kind, title, chapter }) => (
                     <li>
@@ -130,12 +133,6 @@ const faqs = FAQS.map((faq) => ({
 
   .faq-deeper {
     margin-top: var(--space-3);
-  }
-  /* In the text's font: the headings' comes in bold alone. */
-  .faq-deeper :global(h3) {
-    margin: 0;
-    font: italic 400 var(--font-size-base) / var(--line-height-body) var(--font-body);
-    letter-spacing: normal;
   }
   .faq-deeper ul {
     margin: var(--space-1) 0 var(--space-3);

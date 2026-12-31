@@ -3,24 +3,25 @@ import { dotColor } from "./portrait";
 import DisclosureIcon from "../icons/disclosure.svg";
 
 /**
- * A block that opens and closes slowly from a click anywhere on it. A triangle at its left points
+ * A block that opens and closes slowly from its title. A triangle at its left points
  * down once it's open; at its right, a Lotty Dot in the index-th group's main shade (dotColor),
  * drawn mirrored so its fist is raised on the side nearer the title, turns a quarter circle back
  * to point at the title as it opens. Opening one of a `group` closes the group's other one.
+ *
+ * The title is a slot, for a <Heading> at the level the page's outline needs.
  */
 interface Props {
-  title: string;
   index: number;
   group: string;
 }
 
-const { title, index, group } = Astro.props;
+const { index, group } = Astro.props;
 ---
 
 <details class="unfold" name={group} style={dotColor(index, "main")}>
   <summary>
     <DisclosureIcon class="unfold-triangle" />
-    {title}
+    <slot name="title" />
     <svg class="lotty-dot unfold-dot" viewBox="0 0 40 40" aria-hidden="true">
       <circle class="body" cx="18" cy="23" r="14"></circle>
       <circle class="ink" cx="14.5" cy="20" r="1.8"></circle>
@@ -32,17 +33,6 @@ const { title, index, group } = Astro.props;
   <div class="unfold-body"><slot /></div>
 </details>
 
-<script>
-  // It opens from its title, as any details does; this lets a click anywhere else on it close it
-  // too, unless the click was on a link or button in it, or to select some of its text.
-  for (const block of document.querySelectorAll<HTMLDetailsElement>(".unfold")) {
-    block.addEventListener("click", (event) => {
-      if ((event.target as Element).closest("summary, a, button") || String(getSelection())) return;
-      block.open = !block.open;
-    });
-  }
-</script>
-
 <style>
   .unfold {
     --triangle-size: var(--control-icon-size);
@@ -50,7 +40,6 @@ const { title, index, group } = Astro.props;
     border-radius: var(--radius-lg);
     background: var(--color-surface);
     box-shadow: var(--shadow-card);
-    cursor: pointer;
     interpolate-size: allow-keywords;
   }
   summary {
@@ -58,9 +47,11 @@ const { title, index, group } = Astro.props;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-1) var(--space-3);
-    font-size: var(--font-size-lg);
-    font-weight: 700;
     list-style: none;
+    cursor: pointer;
+  }
+  summary > :global(:is(h2, h3, h4)) {
+    margin: 0;
   }
   summary::-webkit-details-marker {
     display: none;

@@ -98,7 +98,10 @@ import Unfold from "@sortitionusa/astro/components/Unfold.astro";
           {
             advantages.map(({ id, title, text }, i) => (
               <li>
-                <Unfold title={title} index={i} group="advantages">
+                <Unfold index={i} group="advantages">
+                  <Heading level={3} slot="title">
+                    {title}
+                  </Heading>
                   <p>{text}</p>
                   {FAQ_TAGS.some((tag) => tag.id === id) && (
                     <div class="advantage-faqs">

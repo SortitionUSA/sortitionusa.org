@@ -4,7 +4,7 @@
     "tags": ["participation", "representativeness"],
     "answer": [
       [
-        "Sortition USA is a big-tent organization with many independent thinkers, each with their own ideas about how government should ideally work. Some imagine institutionalized civic assemblies empowered to propose laws that the public approves or rejects by ballot measure. Some want the members of at least one congressional house to be chosen by sortition. Others want to replace popular elections with systems of sortition bodies that check and balance each other."
+        "Sortition USA is a big-tent organization with many independent thinkers, each with their own ideas about how government should ideally work. Some imagine permanent civic assemblies empowered to propose laws that the public approves or rejects by ballot measure. Some want the members of at least one congressional house to be chosen by sortition. Others want to replace popular elections with systems of sortition bodies that check and balance each other."
       ],
       [
         "What unites our community is that we want to see a healthier democracy and believe sortition can play a key role in getting us there. And we’re willing to work together towards that end."
@@ -17,14 +17,14 @@
     "tags": ["representativeness"],
     "answer": [
       [
-        "In principle, you can use anything that makes randomness. Some use lottery balls, some use dice, some use computer programs, and some draw names from an actual hat. So long as everyone has an equal chance to be selected, the selection tool doesn’t matter."
+        "In principle, you can use anything that makes randomness. Some use lottery balls, some use dice, some use computer programs, and some draw names from an actual hat. So long as everyone has an equal chance of being drawn, the selection tool doesn’t matter."
       ],
       [
         "In simple sortition, names are chosen, and those selected must serve. But it is not always practical or possible to ",
         {
           "em": "require"
         },
-        " service. In such cases, response rates are sometimes too low to guarantee deep representation, so organizers often use ",
+        " service. In such cases, too few may respond to the initial lottery to guarantee deep representation, so organizers often use ",
         {
           "em": "stratified"
         },
@@ -51,7 +51,7 @@
   },
   {
     "question": "Can we trust randomly selected people with serious decisions?",
-    "tags": ["deliberation", "humility"],
+    "tags": ["deliberation", "wisdom"],
     "answer": [
       ["Whom can we trust more: politicians or everyday people?"],
       [
@@ -83,13 +83,10 @@
     "tags": ["representativeness"],
     "answer": [
       [
-        "In America, we have come to know the wild partisan swings of electoral politics all too well. Counterintuitively, there is much less chaos in randomness."
+        "Counterintuitively, there is order in randomness. We cannot predict the result of a single coin flip. But when we flip a coin a thousand times, we know we won’t be far from five hundred heads and five hundred tails."
       ],
       [
-        "We cannot predict the result of a single coin flip. But when we flip a coin a thousand times, we know we won’t be far from five hundred heads and five hundred tails."
-      ],
-      [
-        "Similarly, if we picked one person at random to write laws, we’d get a chaotic result. But when we use lotteries to select large deliberative bodies, we know we will consistently produce assemblies that think like the public at large. Such bodies would produce different results over time as evidence and culture evolve, but they would be unlikely to produce the wild partisan swings of electoral politics."
+        "Similarly, if we picked one person at random to write laws, we’d get a chaotic result. But when we use lotteries to select large deliberative bodies, we know we will consistently produce assemblies that think like the public at large. Such bodies would produce different results over time as evidence and culture evolve, but they would be unlikely to produce the chaotic partisan swings of electoral politics."
       ]
     ],
     "library": ["can-deliberation-cure", "politics-without-politicians"]
@@ -106,7 +103,7 @@
         ". Civic assemblies typically hear from and question many different experts, and they carefully weigh the information and deliberate about the broad implications of what they learn before reaching policy decisions."
       ],
       [
-        "And lawmaking is indeed complicated, and it’s fair to say that most everyday citizens are not prepared to write legal code. However, most elected legislators don’t write law either, or for that matter even read the laws they pass."
+        "And lawmaking is indeed complicated, and it’s fair to say that most everyday citizens are not prepared to write legal code. However, most elected legislators don’t write law either; for that matter they often don’t even read the laws they pass."
       ],
       [
         "Today, most assemblies produce recommendations, not formal bills. But in 2024 ",
@@ -129,13 +126,12 @@
     "tags": ["independence", "deliberation"],
     "answer": [
       [
-        "There is no single answer to this question; the study and deliberative processes are independent of the selection process."
-      ],
-      [
         "In civic assemblies today, it is typical for nonpartisan organizers to recruit a diverse group of experts with adversarial positions, much like lawyers arguing before a jury, but without the constraints of a judge. In longer-form assemblies, the participants themselves are often empowered to solicit testimony from experts of their own choosing."
       ],
       [
-        "Many other mechanisms are possible to ensure balanced expert testimony. For example, some sophisticated system designs assign initial expert selection to agenda-setting assemblies or to administrative panels appointed by a staffing assembly."
+        "In the long term, many other mechanisms are possible to ensure balanced expert testimony. For example, some sophisticated system designs assign initial expert selection to independent sortition bodies, like agenda-setting assemblies, or to administrative panels appointed by such bodies. Ultimately, it will be quite important to ensure that experts are chosen by groups genuinely representative of ",
+        { "em": "the people" },
+        "."
       ]
     ],
     "library": ["explaining-citizens-assembly", "comparing-assemblies", "assembling-an-assembly"]

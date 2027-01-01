@@ -37,13 +37,16 @@ need it on Cloudflare.
 
 - [x] Cloudflare: turn on image transformations for the zone, or every portrait
       is broken.
-- [ ] Cloudflare: add `sortitionusa.org` to the hostnames of production's
+- [x] Cloudflare: add `sortitionusa.org` to the hostnames of production's
       Turnstile widget, or the contact, invite, join, subscribe and donation
       forms refuse everyone.
 - [ ] Resend: verify `sortitionusa.org` and publish a DMARC record
       ([environments.md](../apps/chapters/docs/environments.md#2-resend)), or
       nobody can sign in. Check that production's Resend key may send from it.
-- [ ] GitHub: the `CLOUDFLARE_API_TOKEN` on `chapters-production` and
+      NOTE: Our current free plan maxes out at 3 domains. So replace sortition.us
+      when we are ready, or sign up for the nonprofit discount and upgrade to a paid
+      plan.
+- [x] GitHub: the `CLOUDFLARE_API_TOKEN` on `chapters-production` and
       `website-production` needs its zone permissions on `sortitionusa.org`,
       DNS and Dynamic URL Redirects included for the website's
       ([README.md](../apps/website/README.md#staging-and-production)).

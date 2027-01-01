@@ -8,8 +8,8 @@
  * reaches for the wrong tag to get the right size.
  */
 interface Props {
-  level: 1 | 2 | 3;
-  size?: 1 | 2 | 3;
+  level: 1 | 2 | 3 | 4;
+  size?: 1 | 2 | 3 | 4;
   class?: string;
   [key: string]: unknown;
 }
@@ -27,7 +27,7 @@ const Tag = `h${level}` as const;
 
 <style>
   /*
-    Family, weight, line-height and tracking already reach every h1-h3 from the
+    Family, weight, line-height and tracking already reach every h1-h4 from the
     element rules in packages/astro's base.css, so they are deliberately not restated here —
     two places setting the same property is how a heading in a component and a
     heading in plain markup drift apart. Only the size is set, because
@@ -43,5 +43,9 @@ const Tag = `h${level}` as const;
 
   .size-3 {
     font-size: var(--font-size-h3);
+  }
+
+  .size-4 {
+    font-size: var(--font-size-base);
   }
 </style>

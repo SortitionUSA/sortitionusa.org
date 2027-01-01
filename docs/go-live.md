@@ -56,8 +56,6 @@ need it on Cloudflare.
 - [ ] Decide where the old site's news goes. It redirects to Squarespace until
       then
       ([README.md](../apps/website/README.md#the-old-sites-addresses)).
-- [ ] Read the old chapter guide (`/local-chapter-quick-start`) against
-      `/chapters`, which it redirects to.
 - [ ] Decide whether the skin testing banner goes first.
 - [ ] Stop production showing the sandbox bar (`packages/astro`'s
       `src/layouts/SandboxBar.astro`), which says the real site is

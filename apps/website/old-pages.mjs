@@ -17,8 +17,8 @@ export const oldPages = {
   "/newsletter": "/subscribe#newsletter",
   "/members-1": "/join",
   "/chicago": "/chapters",
-  "/local-chapter-quick-start": "/chapters#new-chapter",
-  "/sponsorchapter": "/chapters#sponsor",
-  "/sponsorchapter-payment": "/chapters#sponsor",
+  "/local-chapter-quick-start": "/members/chapter-guide",
+  "/sponsorchapter": "/sponsor",
+  "/sponsorchapter-payment": "/sponsor",
   "/more-sortition-organizations-1": "/ecosystem",
 };

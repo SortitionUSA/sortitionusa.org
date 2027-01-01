@@ -51,11 +51,6 @@ need it on Cloudflare.
 
 - [ ] Point production's Stripe webhook at
       `https://sortitionusa.org/donate/stripe-webhook`.
-- [ ] Write to everyone paying Squarespace monthly (supporter memberships
-      from `/members-1`, chapter sponsorships and donations) asking them to
-      start again at `/donate`, and cancel each on Squarespace once they have.
-      Their cards can't be moved over, and they go on being charged there, so
-      Squarespace can't close until each has ended.
 - [x] Merge the `zine` branch, which adds `/zines`. The printed zine's QR code
       goes there, and nothing redirects it.
 - [ ] Decide where the old site's news goes. It redirects to Squarespace until
@@ -129,6 +124,12 @@ two wildcard redirects and reverting the merge on `env/production`.
       own Join and Donate.
 - [ ] Once its Join is down, import Squarespace's contacts once more, as in
       step 8 of the day, for anyone who joined there in between.
+- [ ] Write to everyone paying Squarespace monthly (supporter memberships
+      from `/members-1`, chapter sponsorships and donations) asking them to
+      start again at `https://sortitionusa.org/donate`, and cancel each on
+      Squarespace once they have. Their cards can't be moved over, and they go
+      on being charged there until then, so nothing is lost by waiting for the
+      move; Squarespace can't close until each has ended.
 - [ ] When the shop moves to Fourthwall, point both store addresses there, and
       close Squarespace once its orders, monthly payments and remaining pages
       are done with.

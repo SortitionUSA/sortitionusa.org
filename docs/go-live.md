@@ -38,7 +38,8 @@ need it on Cloudflare.
 - [ ] Cloudflare: turn on image transformations for the zone, or every portrait
       is broken.
 - [ ] Cloudflare: add `sortitionusa.org` to the hostnames of production's
-      Turnstile widget, or the contact, invite and join forms refuse everyone.
+      Turnstile widget, or the contact, invite, join, subscribe and donation
+      forms refuse everyone.
 - [ ] Resend: verify `sortitionusa.org` and publish a DMARC record
       ([environments.md](../apps/chapters/docs/environments.md#2-resend)), or
       nobody can sign in. Check that production's Resend key may send from it.
@@ -49,20 +50,14 @@ need it on Cloudflare.
 
 ### The site
 
-- [ ] Point production's Stripe webhook at
-      `https://sortitionusa.org/donate/stripe-webhook`.
-- [x] Merge the `zine` branch, which adds `/zines`. The printed zine's QR code
-      goes there, and nothing redirects it.
 - [ ] Decide where the old site's news goes. It redirects to Squarespace until
       then
       ([README.md](../apps/website/README.md#the-old-sites-addresses)).
-- [ ] Decide whether the skin testing banner goes first.
 - [ ] Stop production showing the sandbox bar (`packages/astro`'s
       `src/layouts/SandboxBar.astro`), which says the real site is
       `sortitionusa.org`; staging and previews keep it.
-- [ ] Fill in what's left as `[add detail]`: the donation form's thank-you
-      (`/donate?thanks`) and the Luma calendar's hint in a chapter's settings;
-      and the about page's history, whose open notes show on the page.
+- [ ] Write the donation form's thank-you (`/donate?thanks`), which still
+      says `[add detail]`.
 
 ## On the day
 
@@ -90,10 +85,12 @@ right after the other.
 7. [ ] In Squarespace, change the shop page's snippet to load from
        `https://sortitionusa.org`.
 8. [ ] Bring in anyone who joined on Squarespace since the last import: export
-       its contacts, then import the file on
+       those contacts, then import the file on
        `https://sortitionusa.org/admin/people` and check its preview before
-       confirming. The import only adds, so importing contacts already here
-       again is harmless.
+       confirming. The import makes everyone in the file a member, and
+       Squarespace's contacts also hold everyone who subscribed to the
+       newsletter, here or there, so export only those who joined. Importing
+       someone who is a member already is harmless: the import only adds.
 
 Then check, on a phone as well:
 
@@ -130,4 +127,6 @@ two wildcard redirects and reverting the merge on `env/production`.
       move; Squarespace can't close until each has ended.
 - [ ] When the shop moves to Fourthwall, point both store addresses there, and
       close Squarespace once its orders, monthly payments and remaining pages
-      are done with.
+      are done with, and the mailing list has moved: it is still Squarespace's
+      contacts, which joining and `/subscribe` add to
+      (`packages/accounts`' `src/squarespace/contacts.ts`).

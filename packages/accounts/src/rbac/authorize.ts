@@ -2,6 +2,7 @@ import type { Role, UserRoleRow } from "../db/types";
 import {
   CHAPTER_ADMIN_CAPABILITIES,
   CHAPTER_ROLE_CAPABILITIES,
+  GLOBAL_ADMIN_CAPABILITIES,
   GLOBAL_ROLE_CAPABILITIES,
   type Capability,
   type CapabilityRequirement,
@@ -26,6 +27,11 @@ export function isGlobalAdmin(roles: UserRoleRow[]): boolean {
 /** Whether they belong to Sortition USA — which every chapter member does (grantRole). */
 export function isNationalMember(roles: UserRoleRow[]): boolean {
   return roles.some((r) => r.chapter_id === null && r.role === "member");
+}
+
+/** Whether any of the website's admin is theirs, for the account menu's link to it. */
+export function opensGlobalAdmin(roles: UserRoleRow[]): boolean {
+  return GLOBAL_ADMIN_CAPABILITIES.some((capability) => can(roles, capability));
 }
 
 /**
@@ -83,6 +89,11 @@ export function can(
 
 export function hasChapterAccess(roles: UserRoleRow[], chapterId: string): boolean {
   return isGlobalAdmin(roles) || roles.some((r) => r.chapter_id === chapterId);
+}
+
+/** Whether a chapter's public pages are this reader's to see: anyone's, once it is published. */
+export function canSeeChapter(roles: UserRoleRow[], chapter: { id: string; published: 0 | 1 }): boolean {
+  return chapter.published === 1 || hasChapterAccess(roles, chapter.id);
 }
 
 export interface AuthLocals {

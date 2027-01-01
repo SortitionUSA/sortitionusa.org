@@ -18,12 +18,15 @@ interface Env {
   WIKI_OIDC_CLIENT_SECRET?: string;
   /** Squarespace's API key, for the mailing-list contact /join updates (packages/accounts' squarespace/contacts.ts). */
   SQUARESPACE_API_KEY?: string;
+  /** Asks YouTube how long a video suggested for the library runs (README.md, "The library"). */
+  YOUTUBE_API_KEY?: string;
 }
 
 declare namespace Cloudflare {
   interface Env {
     WIKI_OIDC_CLIENT_SECRET?: string;
     SQUARESPACE_API_KEY?: string;
+    YOUTUBE_API_KEY?: string;
   }
 }
 

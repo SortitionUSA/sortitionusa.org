@@ -1,11 +1,10 @@
 ---
 import Base from "../../layouts/Base.astro";
-import LecturingDot from "../../assets/dots/lecturing.svg";
 import Band from "@sortitionusa/astro/layouts/website/Band.astro";
 import Heading from "@sortitionusa/astro/components/Heading.astro";
-import Link from "@sortitionusa/astro/components/Link.astro";
+import DotTiles from "../../components/DotTiles.astro";
 // The member resources from the Squarespace site's /general-2-2 and /member-welcome, sorted by
-// what they're for.
+// what they're for, each a tile with its Lotty Dot.
 import sections from "../../data/resources.json";
 import { refuseUnlessMember } from "../../lib/signedIn";
 
@@ -18,25 +17,13 @@ if (refused) return refused;
 <Base title="Resources | Sortition USA" bands>
   <Band>
     <Heading level={1}>Resources</Heading>
-    <p>Materials for members and volunteers, on Google Drive.</p>
   </Band>
 
   {
     sections.map(({ title, resources }) => (
-      <Band class="prose">
-        {title === "Persuasion" && (
-          <div class="lotty-aside">
-            <LecturingDot />
-          </div>
-        )}
+      <Band width="wide">
         <Heading level={2}>{title}</Heading>
-        <ul>
-          {resources.map(({ title, href }) => (
-            <li>
-              <Link href={href}>{title}</Link>
-            </li>
-          ))}
-        </ul>
+        <DotTiles tiles={resources} />
       </Band>
     ))
   }

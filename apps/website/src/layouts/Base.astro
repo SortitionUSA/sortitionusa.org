@@ -16,7 +16,7 @@ interface Props {
 const { title, bands, full } = Astro.props;
 ---
 
-<Page title={title} skin={defaultSkin} skinGallery="/skins" bands={bands} full={full}>
+<Page title={title} skin={defaultSkin} bands={bands} full={full}>
   <slot name="head" slot="head" />
   <DevLogin slot="dev" />
   <Header slot="header" />

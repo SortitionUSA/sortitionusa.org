@@ -1,0 +1,98 @@
+{
+  "templates": {
+    "invitation": "Hello everyone, this is an invitation to a casual get-together of the ____ chapter of Sortition USA. If you're already a Sortition USA member, or a fan of citizens' assemblies and sortition, or just interested in how we might fix our democracy, come join me (____) on ____ @ ____ pm at ____.\n\nSortition USA (formerly Democracy Without Elections) is a member-run 501(c)(3) nonprofit that promotes the use of democratic lotteries to bring power back to the people. In a democratic lottery (aka sortition), everyday people from all walks of life are given a say on the issues that affect them, from redistricting to review of office-holders' performance, from budgeting to policy design and approval. By ensuring that leadership is drawn from a broad cross-section of society, this process creates a more representative and responsive government, one that better reflects the diversity of perspectives in the community. Our vision is a democracy led by the people, for the people, where government decisions are made by residents who bring fresh perspectives and life experiences. Our mission is to engage, inform, and support those who share our vision of a fairer, more authentic democratic process.",
+    "presentation": "Hello, my name is ____. I'm the leader of our local chapter of Sortition USA, an organization promoting using democratic lotteries. You can read more about our movement at our website, sortitionusa.org.\n\nWe would like to do a presentation to your group if possible. Please let me know if I can attend and do a short presentation at one of your upcoming meetings.\n\nThank you for considering this request,\n____"
+  },
+  "organizations": [
+    {
+      "group": "Electoral and democracy reform",
+      "links": [
+        ["RepresentUs", "https://represent.us/how-to-get-involved-locally/"],
+        ["Common Cause", "https://www.commoncause.org/find-your-representative/"],
+        ["Public Citizen", "https://www.citizen.org/"],
+        ["Open Primaries", "https://www.openprimaries.org/"],
+        ["FairVote", "https://fairvote.org/"],
+        ["Rank the Vote", "https://www.rankthevote.us/"],
+        ["Issue One", "https://issueone.org/"],
+        ["Forward Party", "https://home.forwardparty.com/find_your_state"]
+      ]
+    },
+    {
+      "group": "Bridging divides and dialogue",
+      "links": [
+        ["Braver Angels", "https://braverangels.org/braver-citizens/find-a-local-alliance/"],
+        ["Living Room Conversations", "https://livingroomconversations.org/"],
+        ["Bridge Alliance", "https://www.bridgealliance.us/"],
+        ["Listen First Project", "https://www.listenfirstproject.org/"],
+        ["National Civic League", "https://www.nationalcivicleague.org/"],
+        ["The Brickyard", "https://thebrickyard.us/"]
+      ]
+    },
+    {
+      "group": "Civic and open government",
+      "links": [
+        ["League of Women Voters", "https://www.lwv.org/local-leagues/find-local-league"],
+        ["Code for America", "https://codeforamerica.org/our-network/"],
+        ["Open Government Partnership", "https://www.opengovpartnership.org/"],
+        ["Participatory Budgeting Project", "https://www.participatorybudgeting.org/"]
+      ]
+    },
+    {
+      "group": "Youth and political organizations",
+      "links": [
+        ["Close Up Foundation", "https://www.closeup.org/"],
+        ["Young Democrats of America", "https://www.yda.org/chapters/"],
+        ["Young Republicans", "https://www.yrnf.gop/"],
+        ["Students for Liberty", "https://studentsforliberty.org/"]
+      ],
+      "more": "Universities and educational institutions"
+    },
+    {
+      "group": "Service and fraternal clubs",
+      "links": [
+        ["Rotary International", "https://my.rotary.org/en/search/club-finder"],
+        ["Lions Clubs International", "https://www.lionsclubs.org/en/start-our-approach/club-locator"],
+        ["Kiwanis International", "https://www.kiwanis.org/join-us/find-a-club/"],
+        ["Optimist International", "https://www.optimist.org/"],
+        ["Sertoma", "https://www.sertoma.org/find-a-club"],
+        ["Civitan International", "https://civitan.org/find-a-club/"],
+        ["Toastmasters International", "https://www.toastmasters.org/find-a-club"],
+        ["American Legion", "https://www.legion.org/members/locators/posts"],
+        ["Veterans of Foreign Wars (VFW)", "https://www.vfw.org/find-a-post"],
+        ["Elks Lodge", "https://www.elks.org/lodges/default.cfm"],
+        ["Moose Lodge", "https://www.mooseintl.org/find-a-lodge/"]
+      ]
+    },
+    {
+      "group": "Civil rights and equity",
+      "links": [
+        ["ACLU", "https://www.aclu.org/about/affiliates"],
+        ["NAACP", "https://naacp.org/find-local-unit"],
+        ["League of United Latin American Citizens", "https://lulac.org/councils/"],
+        ["National Urban League", "https://nul.org/affiliates"]
+      ]
+    },
+    {
+      "group": "Environmental and climate",
+      "links": [
+        ["Sierra Club", "https://www.sierraclub.org/chapters"],
+        ["350.org", "https://350.org/"],
+        ["Sunrise Movement", "https://www.sunrisemovement.org/hubs/"],
+        ["Citizens' Climate Lobby", "https://citizensclimatelobby.org/about-ccl/chapters/"]
+      ]
+    },
+    {
+      "group": "Grassroots activism",
+      "links": [
+        ["Indivisible", "https://indivisible.org/groups"],
+        ["MoveOn", "https://front.moveon.org/"],
+        ["Third Act", "https://thirdact.org/"]
+      ],
+      "more": "Other political or advocacy groups"
+    }
+  ],
+  "materials": {
+    "flyer": "https://drive.google.com/drive/folders/14rTkYqowQswyHLqXccLDSFamG3CQaxcO",
+    "tabling": "https://drive.google.com/drive/folders/1nLWINwYJyTn8cK85Eq15GrHI-G-Clgs3"
+  }
+}

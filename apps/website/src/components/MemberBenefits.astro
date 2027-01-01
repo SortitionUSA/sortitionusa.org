@@ -1,0 +1,17 @@
+---
+import { dotColor } from "@sortitionusa/astro/components/portrait";
+
+/** What Sortition USA membership offers, on /join, for a chapter or not. */
+const benefits = [
+  "Connect with sortition supporters across America on our communication platforms.",
+  "Participate in members-only educational and community events.",
+  "Contribute to our forum, library, social media, and other tools.",
+  "Volunteer with a team working together towards change.",
+  "Explore with us how you can best help build the movement.",
+];
+---
+
+<p>As a member, you can:</p>
+<ul class="dot-list">
+  {benefits.map((benefit, i) => <li style={dotColor(i)}>{benefit}</li>)}
+</ul>

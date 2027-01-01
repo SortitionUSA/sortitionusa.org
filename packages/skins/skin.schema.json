@@ -10,6 +10,7 @@
     "fonts",
     "headingWeight",
     "buttonRadius",
+    "warning",
     "colors",
     "grays"
   ],
@@ -52,6 +53,12 @@
       "description": "A CSS length.",
       "type": "string",
       "pattern": "^[0-9.]+(px|rem|em)$"
+    },
+    "warning": {
+      "description": "The color group, 2 to 5, a warning is drawn in: the skin's orange or yellow, or the nearest it has. Never group 1, the accent.",
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 5
     },
     "colors": {
       "description": "Five groups, numbered 1 to 5 in this order. The logo's dots are drawn in each group's dark shade.",

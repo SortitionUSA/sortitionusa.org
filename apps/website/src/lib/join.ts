@@ -15,6 +15,7 @@ import {
 import { startJoin } from "@sortitionusa/accounts/db/joinProgress";
 import { isEmailBlocked } from "@sortitionusa/accounts/db/revocations";
 import { createUserIfNew, setUserProfile } from "@sortitionusa/accounts/db/users";
+import { MAX_CONTRIBUTION_OTHER, type Contribution } from "@sortitionusa/accounts/db/memberProgress";
 import type { ChapterRow, UserRow } from "@sortitionusa/accounts/db/types";
 import { syncContactLater } from "@sortitionusa/accounts/squarespace/contacts";
 import { accountsOrigin, accountUrl, chapterOrigin } from "./accounts";
@@ -31,6 +32,17 @@ export interface JoinValues {
 }
 
 export type JoinField = "firstName" | "lastName" | "email" | "mission" | "conduct";
+
+/** The ways to contribute the next steps offer, by the value each checkbox sends. */
+export const CONTRIBUTIONS = [
+  {
+    value: "volunteering",
+    label: "I will contribute by volunteering (including serving on the board if selected)",
+  },
+  { value: "recruiting", label: "I will contribute by aiming to recruit 5 other people" },
+  { value: "donating", label: "I will contribute with a donation" },
+  { value: "other", label: "Other" },
+] as const;
 
 export const MAX_EMAIL_LENGTH = 254;
 
@@ -64,6 +76,18 @@ export function readJoin(
   if (!values.mission) errors.mission = "Agree to support the mission to become a member.";
   if (!values.conduct) errors.conduct = "Agree to the Code of Conduct to become a member.";
   return { values, errors };
+}
+
+/** How the next steps' form says they'll contribute; null when it doesn't. */
+export function readContribution(form: FormData): Contribution | null {
+  const chosen = new Set(form.getAll("contribute"));
+  const contribution = {
+    volunteering: chosen.has("volunteering"),
+    recruiting: chosen.has("recruiting"),
+    donating: chosen.has("donating"),
+    other: formText(form, "contributeOther").slice(0, MAX_CONTRIBUTION_OTHER) || null,
+  };
+  return Object.values(contribution).some(Boolean) ? contribution : null;
 }
 
 interface Joined {

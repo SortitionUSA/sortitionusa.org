@@ -126,6 +126,17 @@ export const SENDERS = {
 
 export type Sender = keyof typeof SENDERS;
 
+/**
+ * Where the senders' links go, as CSP sources: /invite answers a POST without a script with a
+ * redirect to one, which its form-action has to admit (src/lib/accountRequest.ts).
+ */
+export const SENDER_SOURCES = Object.values(SENDERS)
+  .map(({ url }) => {
+    const link = new URL(url([], "", ""));
+    return link.protocol === "mailto:" ? "mailto:" : link.origin;
+  })
+  .join(" ");
+
 export const isSender = (value: unknown): value is Sender =>
   typeof value === "string" && Object.hasOwn(SENDERS, value);
 

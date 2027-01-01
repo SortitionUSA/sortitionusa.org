@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- The printed fold guide, laid out for one sheet. Its steps are src/assets/zine/fold-steps.html. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Zine fold guide</title>
+    <style>
+      {{skin}}
+      {{sheet}}
+      {{fold-steps-css}}
+    </style>
+    <style>
+      body {
+        width: 11in;
+        background: var(--white);
+        color: var(--color-text);
+        font: var(--font-size-base) / var(--line-height-body) var(--font-body);
+        print-color-adjust: exact;
+      }
+      .page {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        height: 8.5in;
+        padding: 0.4in;
+      }
+      h1 {
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-xl);
+        background: var(--color-accent);
+        color: var(--color-accent-contrast);
+        font-size: var(--font-size-h1);
+      }
+      .fold-steps {
+        flex: 1;
+        grid-template: repeat(2, 1fr) / repeat(4, 1fr);
+        gap: var(--space-4);
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <h1>Zine fold guide</h1>
+      {{fold-steps}}
+    </main>
+  </body>
+</html>

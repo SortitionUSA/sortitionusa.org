@@ -78,13 +78,20 @@ export interface CreateChapterInput {
   displayName: string;
   /** Where it is, written with the row so no chapter exists unplaced. */
   location?: { scope: ChapterRow["scope"]; stateCode: string; locality: string; timezone?: string };
+  /** Whether its site starts out public, as it does unless this is false. */
+  published?: boolean;
 }
 
 export async function createChapter(db: D1Database, input: CreateChapterInput): Promise<ChapterRow> {
   const id = newId();
   // Open to sign-up from the start, against the column's 0 default; its admins
   // can make it invitation-only on /settings.
-  const columns: Record<string, string> = { id, slug: input.slug, display_name: input.displayName };
+  const columns: Record<string, string | number> = {
+    id,
+    slug: input.slug,
+    display_name: input.displayName,
+    published: input.published === false ? 0 : 1,
+  };
   if (input.location) {
     const { scope, stateCode, locality, timezone } = input.location;
     Object.assign(columns, { scope, state_code: stateCode, locality });
@@ -132,6 +139,14 @@ export async function setChapterStatus(
   await db
     .prepare("UPDATE chapters SET status = ?, updated_at = datetime('now') WHERE id = ?")
     .bind(status, chapterId)
+    .run();
+}
+
+/** Makes a chapter's site public. Its status is left alone, so this can't reopen a removed one. */
+export async function publishChapter(db: D1Database, chapterId: string): Promise<void> {
+  await db
+    .prepare("UPDATE chapters SET published = 1, updated_at = datetime('now') WHERE id = ?")
+    .bind(chapterId)
     .run();
 }
 

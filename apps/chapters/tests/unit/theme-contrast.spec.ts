@@ -74,9 +74,9 @@ describe("every chapter accent is safe to put white text on", () => {
 });
 
 /**
- * Every skin the tester offers draws the default accent under the white text
+ * Every skin someone can choose draws the default accent under the white text
  * of a primary button. The other groups a chapter can pick are checked only on
- * the default skin above: skins being tried out aren't held to every accent,
+ * the default skin above: the other skins aren't held to every accent,
  * but a page must stay readable in any of them.
  */
 describe("every skin's default accent is safe to put white text on", () => {

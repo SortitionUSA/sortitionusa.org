@@ -13,6 +13,7 @@ import Link from "@sortitionusa/astro/components/Link.astro";
 import Portrait from "@sortitionusa/astro/components/Portrait.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import SkinChooser from "@sortitionusa/astro/skins/SkinChooser.astro";
 import { ALLOWED_IMAGE_TYPES, tooLargeMessage } from "@sortitionusa/accounts/accounts/imageType";
 import { MAX_USER_PHOTO_BYTES, USER_PHOTO_EDGE } from "@sortitionusa/accounts/accounts/photos";
 import {
@@ -23,8 +24,12 @@ import {
 import type { Visibility } from "@sortitionusa/accounts/accounts/visibility";
 import { leadershipOf, missingForLeadership, offeredLeadership } from "@sortitionusa/accounts/db/leadership";
 import { isChapterAdminRole, isGlobalAdmin } from "@sortitionusa/accounts/rbac/authorize";
+import { sharedDomain } from "../lib/chapters";
 import { refuseUnless } from "../lib/signedIn";
 import { personOf } from "../lib/peopleMedia";
+import { getAboutAnswers } from "@sortitionusa/accounts/db/memberSurveys";
+import DemographicFields from "../components/DemographicFields.astro";
+import DemographicsUse from "../components/DemographicsUse.astro";
 
 export const prerender = false;
 
@@ -38,6 +43,7 @@ const results = [
   Astro.getActionResult(actions.account.updateProfile),
   Astro.getActionResult(actions.account.updatePhoto),
   Astro.getActionResult(actions.account.removePhoto),
+  Astro.getActionResult(actions.account.updateAbout),
   Astro.getActionResult(actions.account.updatePrivacy),
   Astro.getActionResult(actions.account.updateNotifications),
 ];
@@ -50,6 +56,9 @@ const errorMessage =
 const saved = !error && Astro.url.searchParams.has("saved");
 
 const person = personOf(user);
+// The leadership page is offered to whoever has a place on it, and to anyone who said yes while
+// they had one, who may still say no.
+const [about, leads] = await Promise.all([getAboutAnswers(env.DB, user.id), leadershipOf(env.DB, user.id)]);
 const SHOWN_TO: { value: Visibility; label: string }[] = [
   { value: "public", label: "publicly" },
   { value: "members", label: "only to members" },
@@ -61,9 +70,6 @@ const choices = [
   { of: "bio", name: "bioVisibility", value: user.bio_visibility },
 ];
 
-// The leadership page is offered to whoever has a place on it, and to anyone who said yes while
-// they had one, who may still say no.
-const leads = await leadershipOf(env.DB, user.id);
 const offered = offeredLeadership(choices.map((choice) => choice.value));
 const missing = missingForLeadership(user).map((part) => (part === "photo" ? "image" : part));
 // Offered to whoever is told of chapter changes: a chapter's admin or a global admin.
@@ -161,6 +167,17 @@ const notices = [
       </form>
     </Card>
 
+    <Card id="about-you">
+      <Heading level={2}>About you</Heading>
+      <form method="POST" action={actions.account.updateAbout} class="about-form">
+        <p class="hint">All fields are optional.</p>
+        <DemographicFields answers={about} />
+        <p class="hint"><DemographicsUse /></p>
+        {about && !about.confirmed_at && <p class="hint">Save these to have them used in selections.</p>}
+        <Button type="submit">Save</Button>
+      </form>
+    </Card>
+
     <Card>
       <Heading level={2}>Privacy</Heading>
       <form method="POST" action={actions.account.updatePrivacy} class="stack">
@@ -218,6 +235,11 @@ const notices = [
         </Card>
       )
     }
+
+    <Card>
+      <Heading level={2}>Skin</Heading>
+      <SkinChooser domain={sharedDomain()} />
+    </Card>
   </div>
 </Base>
 
@@ -259,14 +281,18 @@ const notices = [
     margin-block-start: 0;
   }
 
-  .profile-form {
+  .profile-form,
+  .about-form {
     display: grid;
     gap: var(--space-3);
     justify-items: start;
   }
   /* The fields take the column's width; the button keeps its own. */
   .profile-form > :global(.field-group),
-  .profile-form > :global(.field-row) {
+  .profile-form > :global(.field-row),
+  .about-form > :global(.field-group),
+  .about-form > :global(.field-row),
+  .about-form > :global(.reveal) {
     justify-self: stretch;
     margin: 0;
   }

@@ -1,9 +1,9 @@
 ---
 // The skin's stylesheet and favicon, or the page's own `icon`, for a page's <head>. Html's data-skin names the skin the
-// page was rendered with; the script below may swap in another before first paint, unless `picker`
-// is false.
+// page was rendered with; the script below puts the one this browser chose in its place before
+// first paint, unless `picker` is false.
 import pickSkin from "./pick-skin.js?url&no-inline";
-import { CUSTOM_SKINS_STORAGE, skins } from "./index";
+import { SKIN_COOKIE, fontsUrl, skinNamed, skins } from "./index";
 
 interface Props {
   skin: string;
@@ -14,8 +14,8 @@ interface Props {
 const { skin, icon, picker = true } = Astro.props;
 ---
 
-<!-- Every skin's stylesheet imports its fonts from Google, so open both hosts while it loads. -->
-<link rel="preconnect" href="https://fonts.googleapis.com" />
+<!-- The skin's stylesheet imports its fonts' from Google, so fetch both at once, and open the host the fonts are on. -->
+<link rel="preload" as="style" href={fontsUrl(skinNamed(skin).skin.fonts)} />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 {
   icon ? (
@@ -24,15 +24,14 @@ const { skin, icon, picker = true } = Astro.props;
     <link id="skin-icon" rel="icon" type="image/svg+xml" href={`/skins/${skin}/favicon.svg`} />
   )
 }
-<link id="skin-css" rel="stylesheet" href={`/skins/${skin}/skin.css`} />
+<link rel="stylesheet" href={`/skins/${skin}/skin.css`} />
 {
   picker && (
     <script
       is:inline
       src={pickSkin}
       data-skins={skins.map(({ slug }) => slug).join(" ")}
-      data-base="/skins/"
-      data-storage={CUSTOM_SKINS_STORAGE}
+      data-cookie={SKIN_COOKIE}
     />
   )
 }

@@ -6,6 +6,10 @@ import Button from "@sortitionusa/astro/components/Button.astro";
 import IconButton from "@sortitionusa/astro/components/IconButton.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import DiceDot from "../assets/dots/dice.svg";
+import TogaDot from "../assets/dots/toga.svg";
+import YouTube from "../components/YouTube.astro";
+import Faqs from "../components/Faqs.astro";
+import InlineText from "../components/InlineText.astro";
 import citizensAssemblies from "../assets/sortition/citizens-assemblies.webp";
 import organizations from "../assets/sortition/organizations.webp";
 import commissions from "../assets/sortition/commissions.webp";
@@ -13,11 +17,14 @@ import reviewPanels from "../assets/sortition/review-panels.webp";
 import legislativeJuries from "../assets/sortition/legislative-juries.webp";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
 
-// The uses of sortition, each with its picture. A slide's text is plain strings and
-// links and italics, in order.
+// On request, so the library's items under the questions are the ones it lists now.
+export const prerender = false;
+
+// The uses of sortition, each with its picture.
 import type { ImageMetadata } from "astro";
-type Part = string | { em: string } | { href: string; text: string };
-const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[] = [
+import type { Inline } from "../lib/inline";
+import { libraryPanelId } from "../lib/library";
+const uses: { image: ImageMetadata; alt: string; title: string; text: Inline }[] = [
   {
     image: citizensAssemblies,
     alt: "Participants seated at tables in a meeting room during a civic assembly.",
@@ -80,13 +87,38 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
     <div class="lotty-aside"><DiceDot /></div>
     <Heading level={1}>Sortition</Heading>
     <p>
-      Sortition, sometimes called <em>democratic lotteries</em> or <em>civic lotteries</em>, involves using
-      random selection to assign government roles.
+      Sortition, sometimes called <em>democratic lotteries</em>, <em>civic lotteries</em> or <em
+        >lottocracy</em
+      >, involves using random selection to assign government roles.
     </p>
   </Band>
 
+  <Band width="page">
+    <div class="sortition-history">
+      <div>
+        <div class="lotty-aside"><TogaDot /></div>
+        <Heading level={2}>History</Heading>
+        <p>
+          Sortition has appeared and reappeared many times in human history. The <Link
+            href={`/library#${libraryPanelId("democracy-in-athens")}`}>Ancient Athenians</Link
+          > who coined the term <em>democracy</em> chose their decision makers not with elections, which they considered
+          oligarchic, but with lotteries. Sortition was used to prevent outcome rigging in medieval Brussels and
+          Renaissance Venice and reappeared in our modern jury system for much the same reason.
+        </p>
+        <p>
+          Today, governments across the world have turned to <Link href="/assemblies">civic assemblies</Link> when
+          issues have grown too political or too difficult for elected politicians. Over a thousand civic assemblies
+          have tackled topics including climate change, abortion, gay marriage, election reform, property taxes,
+          artificial intelligence, and many others. These assemblies have earned a reputation for cutting through
+          partisan divides and reaching broad agreement on pragmatic decisions.
+        </p>
+      </div>
+      <YouTube id="6bzXftggmkU" title="What is sortition, and why aren't elections democratic?" vertical />
+    </div>
+  </Band>
+
   <Band>
-    <Heading level={2} id="uses">How can sortition be used?</Heading>
+    <Heading level={2} id="uses">Uses</Heading>
     <section class="slideshow" aria-roledescription="carousel" aria-labelledby="uses">
       <div class="slideshow-frame">
         <ol class="slides">
@@ -96,15 +128,7 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
                 <img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" />
                 <Heading level={3}>{title}</Heading>
                 <p>
-                  {text.map((part) =>
-                    typeof part === "string" ? (
-                      part
-                    ) : "em" in part ? (
-                      <em>{part.em}</em>
-                    ) : (
-                      <Link href={part.href}>{part.text}</Link>
-                    ),
-                  )}
+                  <InlineText text={text} />
                 </p>
               </li>
             ))
@@ -126,7 +150,37 @@ const uses: { image: ImageMetadata; alt: string; title: string; text: Part[] }[]
       </div>
     </section>
   </Band>
+
+  <Band>
+    <Heading level={2} id="faqs">Frequently asked questions</Heading>
+    <Faqs />
+  </Band>
 </Base>
+
+<style>
+  .sortition-history {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: center;
+    gap: var(--space-5);
+  }
+  .sortition-history p:last-child {
+    margin-bottom: 0;
+  }
+  .sortition-history :global(.youtube) {
+    order: -1;
+    justify-self: center;
+  }
+  @media (max-width: 40rem) {
+    .sortition-history {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    /* Under the text on a phone, so the section starts with its heading. */
+    .sortition-history :global(.youtube) {
+      order: 0;
+    }
+  }
+</style>
 
 <script>
   // The slides are a strip that scrolls sideways, snapping to each, which already works by

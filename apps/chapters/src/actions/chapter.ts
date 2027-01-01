@@ -11,6 +11,13 @@ import {
   type ChapterLinkKind,
   type ChapterLinkSubmission,
 } from "@sortitionusa/accounts/chapters/links";
+import {
+  parseRichText,
+  richTextLength,
+  richTextToPlainText,
+  serializeRichText,
+  submittedRichText,
+} from "@sortitionusa/astro/richtext/document";
 import { MAX_MEMBERSHIP_LENGTH } from "@sortitionusa/accounts/chapters/membershipText";
 import { parseResourceSubmission } from "@sortitionusa/accounts/chapters/resources";
 import {
@@ -44,6 +51,26 @@ const text = (max: number) =>
     .max(max)
     .nullish()
     .transform((v) => (v ?? "").trim());
+
+/**
+ * A <RichTextArea>, as it is stored: a document from the editor, or plain text
+ * from a browser running no script. Its limit counts the words alone.
+ */
+const richText = (max: number) =>
+  z
+    .string()
+    .nullish()
+    .transform((value, context) => {
+      const parsed = parseRichText(value ?? "");
+      if (parsed.ok && richTextLength(parsed.doc) <= max) {
+        return value?.startsWith("{") ? serializeRichText(parsed.doc) : richTextToPlainText(parsed.doc);
+      }
+      context.addIssue({
+        code: "custom",
+        message: parsed.ok ? `must be ${max} characters at most` : parsed.error,
+      });
+      return z.NEVER;
+    });
 
 /**
  * A control only some readers are shown: absent, it leaves what is stored
@@ -157,8 +184,12 @@ export const saveBasics = defineChapterUpdateAction("chapter.design.view", {
 });
 
 export const saveDetails = defineChapterUpdateAction("chapter.design.view", {
-  input: z.object({ description: text(4000), membership: text(MAX_MEMBERSHIP_LENGTH) }),
-  changes: (input, chapter) => designChanges(chapter, input),
+  input: z.object({ description: richText(4000), membership: richText(MAX_MEMBERSHIP_LENGTH) }),
+  changes: ({ description, membership }, chapter) =>
+    designChanges(chapter, {
+      description: submittedRichText(description, chapter.description),
+      membership: submittedRichText(membership, chapter.membership),
+    }),
   handler: async (_input, context, chapter, update) => {
     await updateChapterDesign(db(context), chapter.id, update);
     return { success: true as const };

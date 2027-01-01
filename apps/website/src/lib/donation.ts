@@ -68,7 +68,7 @@ export function parseDollars(text: string): number | null {
 }
 
 /**
- * The form as a link chooses it, as the chapters page's Sponsor buttons and sponsorship levels
+ * The form as a link chooses it, as the chapters page's Sponsor buttons and the sponsor page's levels
  * do: `chapter` by name, `fund`, `amount` in whole dollars and `frequency`. `chapters` are the
  * ones a gift can go to. Anything else a link says, or an amount outside the limits, is left as
  * the form starts.

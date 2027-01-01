@@ -3,8 +3,10 @@
 // the moment it's saved, or at build time (./database.ts) for a page built ahead. Pages use only
 // `getChapters()`, `Chapter` and `levels`.
 
+import { UNNAMED_MEMBER_LABEL } from "@sortitionusa/accounts/accounts/profile";
 import { visiblePerson, type VisiblePerson } from "@sortitionusa/accounts/accounts/visibility";
 import { WEBSITE_DESTINATION } from "@sortitionusa/accounts/auth/sso";
+import { chairTitle } from "@sortitionusa/accounts/chapters/chairs";
 import { LINKED_PERSON } from "@sortitionusa/accounts/db/users";
 import { personOf } from "./peopleMedia";
 import { STATE_OUTLINES } from "./statePaths";
@@ -46,9 +48,16 @@ export interface Chapter {
   scope: "state" | "local";
   locality: string;
   level: Level;
-  // Each as much as they show everyone, since the page doesn't know who is reading it: no name for
-  // a handle they keep to members, and `silhouette`, a Lotty Dot, for a photo they do.
-  cochairs: { name: string | null; photo: string | null; silhouette: boolean }[];
+  // Its Sortition USA members, as PortraitStack draws them, the chairs titled as such. Each as much
+  // as they show everyone, since the page doesn't know who is reading it: no name for a handle they
+  // keep to members, and `silhouette`, a Lotty Dot, for a photo they do.
+  members: {
+    name: string | null;
+    photo: string | null;
+    silhouette: boolean;
+    label: string;
+    title?: string;
+  }[];
   // `kind` is chapters' (packages/accounts' chapters/links.ts), which picks the link's icon.
   links: { kind: string; label: string; url: string }[];
   site: string;
@@ -56,8 +65,11 @@ export interface Chapter {
   join: string | null;
   /** The chapter's own favicon, on its site, or null for none. */
   favicon: string | null;
-  /** How many Sortition USA members it has. */
-  members: number;
+}
+
+/** One of a chapter's members, as visiblePerson reads them. */
+interface MemberRow extends VisiblePerson {
+  is_chair: 0 | 1;
 }
 
 export interface ChapterRow {
@@ -71,25 +83,30 @@ export interface ChapterRow {
   links: string;
   accepting_members: number;
   favicon_key: string | null;
-  member_count: number;
-  /** JSON list of its chairs, as visiblePerson reads them, in the order they became chairs. */
-  chairs: string;
+  /** JSON list of its MemberRow, the chairs first, in the order they became chairs. */
+  members: string;
 }
 
-// A chapter's chairs are those holding its `chair` role, each read with only what they show
-// everyone (packages/accounts' accounts/visibility.ts), and never their email.
+// A chapter's members are whoever holds a role in it, and its chairs those holding `chair`, each
+// read with only what they show everyone (packages/accounts' accounts/visibility.ts), and never
+// their email. They are sorted outside that read, so by no name it withholds.
 const QUERY = `SELECT c.id, c.slug, c.display_name, c.state_code, c.scope, c.locality, c.chapter_level, c.links, c.accepting_members, c.favicon_key,
-  (SELECT COUNT(DISTINCT r.user_id) FROM user_roles r WHERE r.chapter_id = c.id) AS member_count,
-  (SELECT json_group_array(json_object('display_name', chair.display_name, 'person_name', chair.person_name,
-                                       'photo_key', chair.photo_key, 'photo_hidden', chair.photo_hidden))
-   FROM (SELECT ${visiblePerson("visitor")}
-         FROM user_roles r
-         JOIN users ON users.id = r.user_id
-         ${LINKED_PERSON}
-         WHERE r.chapter_id = c.id AND r.role = 'chair'
-         ORDER BY r.created_at, r.rowid) AS chair) AS chairs
+  (SELECT json_group_array(json_object('display_name', member.display_name, 'person_name', member.person_name,
+                                       'photo_key', member.photo_key, 'photo_hidden', member.photo_hidden,
+                                       'is_chair', member.chair_since IS NOT NULL))
+   FROM (SELECT * FROM (SELECT users.id AS id, ${visiblePerson("visitor")},
+                               MIN(CASE WHEN r.role = 'chair' THEN r.created_at END) AS chair_since,
+                               MIN(CASE WHEN r.role = 'chair' THEN r.rowid END) AS chair_row
+                        FROM user_roles r
+                        JOIN users ON users.id = r.user_id
+                        ${LINKED_PERSON}
+                        WHERE r.chapter_id = c.id
+                        GROUP BY users.id)
+         ORDER BY chair_since IS NULL, chair_since, chair_row,
+                  COALESCE(NULLIF(trim(display_name), ''), person_name) IS NULL,
+                  COALESCE(NULLIF(trim(display_name), ''), person_name), id) AS member) AS members
 FROM chapters c
-WHERE c.status = 'active'
+WHERE c.status = 'active' AND c.published = 1
 ORDER BY c.scope = 'local', c.locality, c.display_name`;
 
 // Where the chapter sites are served for the environment being built (../../chapter-origin.mjs).
@@ -103,6 +120,11 @@ function chapterSite(slug: string): string {
  * holds this to.
  */
 export const ACCOUNTS_SUBDOMAIN = "accounts";
+
+/** The domain this site and every chapter's are under, for a cookie they all read. */
+export function sharedDomain(): string {
+  return new URL(chapterSite(ACCOUNTS_SUBDOMAIN)).hostname.split(".").slice(1).join(".");
+}
 
 /** Joining Sortition USA, without a chapter: this site's /join. */
 export function nationalSignupUrl(): string {
@@ -128,8 +150,17 @@ export function nationalLogoutUrl(): string {
   return `${chapterSite(ACCOUNTS_SUBDOMAIN)}/api/auth/logout`;
 }
 
-function cochairs(json: string): Chapter["cochairs"] {
-  return (JSON.parse(json) as VisiblePerson[]).map((chair) => personOf(chair));
+function members(json: string): Chapter["members"] {
+  const rows = JSON.parse(json) as MemberRow[];
+  const title = chairTitle(rows.filter((row) => row.is_chair).length);
+  return rows.map((row) => {
+    const person = personOf(row);
+    return {
+      ...person,
+      label: person.name ?? UNNAMED_MEMBER_LABEL,
+      ...(row.is_chair ? { title } : {}),
+    };
+  });
 }
 
 // Only links a chapter has marked public, and only https ones: anything unclear stays private,
@@ -160,13 +191,12 @@ export function chapterFromRow(row: ChapterRow): Chapter {
     scope: row.scope === "state" ? "state" : "local",
     locality: row.locality.trim(),
     level: LEVEL_NAMES[row.chapter_level] ?? "Not assessed",
-    cochairs: cochairs(row.chairs),
+    members: members(row.members),
     links: publicLinks(row.links),
     site: chapterSite(row.slug),
     join: row.accepting_members === 1 ? `${chapterSite(row.slug)}/signup` : null,
     // Under the chapter's public/ prefix, which its site serves to anyone (chapters' media route).
     favicon: row.favicon_key ? `${chapterSite(row.slug)}/media/${row.favicon_key}` : null,
-    members: row.member_count,
   };
 }
 
@@ -203,16 +233,15 @@ export function levelDot(level: Level): string {
   return groupDot(group);
 }
 
+// How far along a level is, higher further: Leading, Established, Starting, then a local partner,
+// then a chapter not yet assessed.
+export const levelRank = (level: Level): number =>
+  level === "Not assessed" ? -2 : level === "Local Partner" ? -1 : levels.indexOf(level);
+
 export function stateLevel(list: Chapter[]): Level {
-  const rank = (chapter: Chapter) =>
-    chapter.level === "Not assessed"
-      ? -2
-      : chapter.level === "Local Partner"
-        ? -1
-        : levels.indexOf(chapter.level);
   return (
     list.find((chapter) => chapter.scope === "state") ??
-    list.reduce((best, chapter) => (rank(chapter) > rank(best) ? chapter : best))
+    list.reduce((best, chapter) => (levelRank(chapter.level) > levelRank(best.level) ? chapter : best))
   ).level;
 }
 

@@ -9,6 +9,10 @@ import Heading from "@sortitionusa/astro/components/Heading.astro";
 import TextArea from "@sortitionusa/astro/components/TextArea.astro";
 import TextInput from "@sortitionusa/astro/components/TextInput.astro";
 import ThanksIntro from "../components/ThanksIntro.astro";
+import ProgressBar from "../components/ProgressBar.astro";
+import { isNationalMember } from "@sortitionusa/accounts/rbac/authorize";
+import { countInvited, recordInvite } from "@sortitionusa/accounts/db/memberProgress";
+import { INVITE_GOAL } from "../lib/memberChecklist";
 import Turnstile from "../components/Turnstile.astro";
 import {
   DEFAULT_MESSAGE,
@@ -28,7 +32,9 @@ import { NOT_A_PERSON, isPerson } from "../lib/turnstile";
 // visitor's own address; the site keeps nothing of it. With a script (below) the page asks for
 // the link as JSON, opens it, and says thanks where it is, its address now /invite?sent so
 // reloading shows the thanks rather than the form; without one it redirects to the link.
-// Turnstile checks a person sent it.
+// Turnstile checks a person sent it. A signed-in member's invites are counted, by how many people
+// each went to and never who (packages/accounts' db/memberProgress.ts), toward the INVITE_GOAL the
+// members' home asks of them, which the bar at the top shows.
 export const prerender = false;
 
 // The secret isn't in wrangler.jsonc's vars outside local and previews, so the generated types
@@ -36,6 +42,7 @@ export const prerender = false;
 const secrets = env as { TURNSTILE_SECRET_KEY?: string };
 
 const sent = Astro.url.searchParams.has("sent");
+const member = Astro.locals.user && isNationalMember(Astro.locals.roles) ? Astro.locals.user : null;
 let values: Invite = { name: "", emails: "", subject: DEFAULT_SUBJECT, message: DEFAULT_MESSAGE };
 let errors: Partial<Record<InviteField, string>> = {};
 let problem: string | undefined;
@@ -52,12 +59,19 @@ if (Astro.request.method === "POST") {
       problem = NOT_A_PERSON;
     } else {
       const url = composeUrl(via, emails, values.subject, values.message);
-      if (Astro.request.headers.get("accept") === "application/json") return Response.json({ url });
+      // Each address once, however often it's typed.
+      const people = new Set(emails.map((email) => email.toLowerCase())).size;
+      if (member) await recordInvite(env.DB, member.id, people);
+      if (Astro.request.headers.get("accept") === "application/json") {
+        return Response.json({ url, invited: member ? await countInvited(env.DB, member.id) : null });
+      }
       return Astro.redirect(url, 303);
     }
   }
   Astro.response.status = 400;
 }
+
+const invited = member ? await countInvited(env.DB, member.id) : null;
 
 const invalid = (field: InviteField) =>
   errors[field] ? { "aria-invalid": "true", "aria-describedby": `${field}-error` } : {};
@@ -67,12 +81,16 @@ const invalid = (field: InviteField) =>
   <Band>
     <ThanksIntro sent={sent}>
       <Heading level={1}>Invite a friend</Heading>
-      <p>Share the movement! Customize the message below and send personal invites.</p>
       <Fragment slot="thanks">
         <Heading level={1}>Thank you</Heading>
         <p role="status">You're a movement builder! Thanks for inviting others to join.</p>
       </Fragment>
     </ThanksIntro>
+    {
+      invited !== null && (
+        <ProgressBar class="invite-progress" value={invited} goal={INVITE_GOAL} unit="people invited" />
+      )
+    }
   </Band>
   {
     !sent && (
@@ -213,6 +231,7 @@ const invalid = (field: InviteField) =>
     const offline = form.querySelector<HTMLElement>(".invite-offline");
     if (offline) offline.hidden = true;
     let url: string;
+    let invited: number | null;
     try {
       const response = await fetch(form.action, {
         method: "POST",
@@ -225,7 +244,7 @@ const invalid = (field: InviteField) =>
         form.requestSubmit(button);
         return;
       }
-      ({ url } = (await response.json()) as { url: string });
+      ({ url, invited } = (await response.json()) as { url: string; invited: number | null });
     } catch {
       tab?.close();
       (window as { turnstile?: { reset: () => void } }).turnstile?.reset();
@@ -242,6 +261,11 @@ const invalid = (field: InviteField) =>
       tab.location.href = url;
     } else {
       location.href = url;
+    }
+    if (invited !== null) {
+      document
+        .querySelector(".invite-progress")
+        ?.dispatchEvent(new CustomEvent("progress:set", { detail: invited }));
     }
     history.replaceState(null, "", "/invite?sent");
     form.closest(".band")?.remove();

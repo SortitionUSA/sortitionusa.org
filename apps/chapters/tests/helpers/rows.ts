@@ -23,6 +23,7 @@ export function chapterRow(overrides: Partial<ChapterRow> = {}): ChapterRow {
     google_calendar_id: null,
     luma_calendar_id: null,
     links: "[]",
+    published: 1,
     status: "active",
     created_at: "2026-01-01 00:00:00",
     updated_at: "2026-01-01 00:00:00",

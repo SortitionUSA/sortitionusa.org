@@ -12,7 +12,7 @@ import { destinationOrigin, handoffTargetOf, type Destination } from "../../../l
  * link, and land on the main website at `next`, as a real login does (verify.ts).
  * A session from a GET is login CSRF anywhere real, which is why this answers
  * nothing on any deployment but `local` — never deployed — and only on the
- * accounts host. The website's testing banner links here (users.ts).
+ * accounts host. The website's sandbox bar links here (users.ts).
  */
 export const GET: APIRoute = async ({ cookies, locals, request, url }) => {
   if (env.DEPLOYMENT !== "local" || locals.tenant.kind !== "global") {

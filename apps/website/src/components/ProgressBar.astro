@@ -1,0 +1,79 @@
+---
+/**
+ * How far someone has got toward a goal: "3 of 7 steps done" over a bar that fills toward it. It
+ * keeps counting past the goal, full, with the count still shown. A script can move it on by
+ * dispatching `progress:set` on it with the new value as the event's detail, as the members'
+ * checklist and the invite page do.
+ */
+interface Props {
+  value: number;
+  goal: number;
+  /** What's counted, after "3 of 7": "steps done", "people invited". */
+  unit: string;
+  class?: string;
+}
+
+const { value, goal, unit, class: className } = Astro.props;
+const label = (n: number) => `${n} of ${goal} ${unit}`;
+---
+
+<div class:list={["progress", className]} data-goal={goal} data-unit={unit}>
+  <p class="progress-label" aria-live="polite">{label(value)}</p>
+  <progress max={goal} value={Math.min(value, goal)} aria-label={unit}>{label(value)}</progress>
+</div>
+
+<script>
+  for (const progress of document.querySelectorAll<HTMLElement>(".progress")) {
+    const goal = Number(progress.dataset.goal);
+    progress.addEventListener("progress:set", (event) => {
+      const value = Number((event as CustomEvent<number>).detail);
+      const bar = progress.querySelector("progress")!;
+      const text = `${value} of ${goal} ${progress.dataset.unit}`;
+      bar.value = Math.min(value, goal);
+      bar.textContent = text;
+      progress.querySelector(".progress-label")!.textContent = text;
+      progress.classList.toggle("complete", value >= goal);
+    });
+  }
+</script>
+
+<style>
+  .progress {
+    display: grid;
+    gap: var(--space-1);
+    max-width: var(--width-narrow);
+    margin-block: var(--space-3);
+  }
+
+  .progress-label {
+    margin: 0;
+    color: var(--color-heading);
+    font-weight: bold;
+  }
+
+  progress {
+    width: 100%;
+    height: 0.75rem;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-border);
+    appearance: none;
+  }
+
+  progress::-webkit-progress-bar {
+    border-radius: var(--radius-pill);
+    background: var(--color-border);
+  }
+
+  progress::-webkit-progress-value {
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    transition: inline-size var(--transition);
+  }
+
+  progress::-moz-progress-bar {
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+  }
+</style>

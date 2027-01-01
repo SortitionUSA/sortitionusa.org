@@ -1,0 +1,19 @@
+---
+import Link from "@sortitionusa/astro/components/Link.astro";
+import type { Inline } from "../lib/inline";
+
+interface Props {
+  text: Inline;
+}
+
+const { text } = Astro.props;
+---
+
+{
+  text.map((part) => {
+    if (typeof part === "string") return part;
+    if ("em" in part) return <em>{part.em}</em>;
+    if ("strong" in part) return <strong>{part.strong}</strong>;
+    return <Link href={part.href}>{part.text}</Link>;
+  })
+}

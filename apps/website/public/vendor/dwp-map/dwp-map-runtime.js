@@ -1,7 +1,266 @@
 
 
 import {writeMapHash} from './dwp-map-host.mjs';
+const historyIndex={"documentedYears":{"sfb-310":[1996,1997,1998],"9dd49f54f3d7":[2016,2017,2018]},"areas":{"sfb-50":"region:USA:Minnesota","sfb-51":"region:USA:Minnesota","sfb-52":"region:USA:Minnesota","sfb-54":"region:USA:Minnesota","sfb-76":"region:USA:Minnesota","sfb-154":"nation:GBR:England","sfb-374":"region:CAN:Ontario","sfb-377":"region:CAN:Ontario","sfb-401":"region:CAN:Ontario","sfb-596":"country:GBR","sfb-599":"country:BGR","sfb-600":"country:DNK","sfb-615":"country:NLD","sfb-618":"country:ROU","sfb-1197":"region:AUT:Vorarlberg","sfb-1228":"region:USA:California","sfb-1654":"region:AUS:Victoria","sfb-1696":"region:AUS:Victoria","sfb-1726":"region:DEU:Baden-W\u00fcrttemberg","new51-5974b16a2889":"region:USA:Colorado","new51-2a3438a7bd6d":"nation:GBR:Wales","new51-8071e26e1b48":"region:DEU:Baden-W\u00fcrttemberg","new51-cb6741eb7209":"nation:GBR:England","new51-ea8d01064b93":"region:FRA:Centre-Val de Loire","md-f2aca1cb3169":"country:FRA","md-d25d23e8fb85":"nation:GBR:England","md-baf1ab820074":"region:USA:Colorado","md-b2f09d6230cd":"region:USA:Washington State","audit75-queensland-plan-review-2014":"region:AUS:Queensland","audit75-wa-biobanking-public-2008":"region:AUS:Western Australia","audit75-vorarlberg-energy-thueringen-2010":"region:AUT:Vorarlberg","audit75-vorarlberg-energy-sulz-2010":"region:AUT:Vorarlberg","audit75-vorarlberg-energy-hittisau-2010":"region:AUT:Vorarlberg","audit75-nhs-citizen-agenda-jury-2015":"nation:GBR:England","dip-valle-alto-school-2014":"country:BOL","uk-rethinking-water-ouseburn-2021":"nation:GBR:England","uk-rethinking-water-chilterns-2021":"nation:GBR:England","uk-rethinking-water-estuary-2022":"nation:GBR:England","uk-ippr-tees-durham-climate-2020":"nation:GBR:England"},"excluded":["proposal-vermont-h920-2026","proposal-colorado-scale-2026","proposal-act-permanent-2026","proposal-bloom-public-assembly-ai","proposal-101-demands-rev21","proposal-uk-in-one-room-nsp-2027","proposal-greater-manchester-citizens-assembly-858","finland-work-based-immigration-assembly-2026","proposal-geneva-thematic-assemblies-2026","pritzwalk-insek-citizens-council-2027","wwviews2015-context-bangladesh","wwviews2015-context-japan","wwviews2015-context-portugal","wwviews2015-context-qu-bec","wwviews2015-context-argentina","wwviews2015-context-ontario","wwviews2015-context-massachusetts","wwviews2015-context-colorado","wwviews2015-context-india","wwviews2015-context-abruzzo","wwviews2015-context-afghanistan","wwviews2015-context-aquitaine","wwviews2015-context-arizona","wwviews2015-context-atsinanana","wwviews2015-context-auvergne","wwviews2015-context-bahamas","wwviews2015-context-barbados","wwviews2015-context-benin","wwviews2015-context-bosnia-and-herzegovina","wwviews2015-context-brazil","wwviews2015-context-burkina-faso","wwviews2015-context-burundi","wwviews2015-context-cameroon","wwviews2015-context-cape-verde","wwviews2015-context-chad","wwviews2015-context-chile","wwviews2015-context-china","wwviews2015-context-comoros","wwviews2015-context-costa-rica","wwviews2015-context-denmark","wwviews2015-context-dominican-republic","wwviews2015-context-dr-congo","wwviews2015-context-ethiopia","wwviews2015-context-fiji","wwviews2015-context-gabon","wwviews2015-context-gambia","wwviews2015-context-georgia","wwviews2015-context-ghana","wwviews2015-context-greece","wwviews2015-context-grenada","wwviews2015-context-guadeloupe","wwviews2015-context-guatemala","wwviews2015-context-guyana","wwviews2015-context-haiti","wwviews2015-context-ile-de-france","wwviews2015-context-indonesia","wwviews2015-context-iran","wwviews2015-context-kenya","wwviews2015-context-malaysia","wwviews2015-context-mauritania","wwviews2015-context-mauritius","wwviews2015-context-morocco","wwviews2015-context-mozambique","wwviews2015-context-myanmar","wwviews2015-context-nepal","wwviews2015-context-niger","wwviews2015-context-nigeria","wwviews2015-context-pakistan","wwviews2015-context-palestinian-territories","wwviews2015-context-peru","wwviews2015-context-philippines","wwviews2015-context-rhone-alpes","wwviews2015-context-romania","wwviews2015-context-russia","wwviews2015-context-rwanda","wwviews2015-context-saint-lucia","wwviews2015-context-senegal","wwviews2015-context-seychelles","wwviews2015-context-south-africa","wwviews2015-context-spain","wwviews2015-context-sri-lanka","wwviews2015-context-togo","wwviews2015-context-toscane","wwviews2015-context-tunisia","wwviews2015-context-turkey","wwviews2015-context-uganda","wwviews2015-context-united-kingdom-scotland","wwviews2015-context-vakinankaratra","wwviews2015-context-vietnam","wwviews2015-context-zambia","wwviews2015-context-zimbabwe","proposal-neuchatel-citizens-conventions-2026","proposal-chenove-residents-council-2026","euskadi-energy-climate-assembly-2027","proposal-pernambuco-capibaribe-climate-assembly-2026"]};
+
+// Optional DWP preview. No synthetic pins, state persistence, or changes to the normal hit targets.
+function installHistory({autoIntro,root, stage, map, events, features, rows, pointKeys, remit, eligible, plannedKind, whenMode, redraw, mapsSelection, signal, index, countries, matchQuery, reset, isNarrowed, restoreYearList}){
+ const by=(s)=>root.querySelector(s), trigger=by('#map-history-open'), controls=by('#map-history-controls');
+ const replay=by('#map-intro-replay'), skip=by('#map-history-skip'), range=by('#map-history-year'), shown=by('#map-history-shown'), only=by('#map-history-only'), through=by('#map-history-through'), close=by('#map-history-close');
+ const yearBadge=by('#map-history-year-badge'), throughCaption=by('#map-history-through-caption'), onlyCaption=by('#map-history-only-caption');
+ const returnButton=by('#map-history-return'), heading=by('#case-heading');
+ const previousYear=by('#map-history-previous'), nextYear=by('#map-history-next');
+ function syncYearSteps(){
+  previousYear?.setAttribute('aria-disabled',String(+range.value<=+range.min));
+  nextYear?.setAttribute('aria-disabled',String(+range.value>=+range.max));
+ }
+ function stepYear(delta){
+  if(mode!=='history')return;
+  const before=range.value;
+  if(delta<0)range.stepDown();else range.stepUp();
+  if(range.value!==before)range.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ let baseAt=new Map(), introElapsed=-1, replaying=false, replayMarks=null;
+ let startupCancelled=false, mode='', raf=0, idle=0, year, first, last, selectedYears, timeline, animSource, layer, animStyles, shownYear;
+ const reveal=1500, hold=105, tail=650;
+ const listen=(target,type,fn,opts={})=>target.addEventListener(type,fn,{...opts,signal});
+ const recordYear=row=>{
+  const text=String(row.date_start||row.source_start_date||row.year||'');
+  const n=Number(text.match(/^\d{4}(?=\b)/)?.[0]);
+  return n>1800?n:null;
+ };
+ function build(){
+  if(timeline)return timeline.length>0;
+  const lookup=new Map(features.filter(f=>f.getGeometry()&&!f.get('comparison')&&!f.get('proposedOnly')).map(f=>[f.get('key'),f]));
+  selectedYears=new Map();
+  const markRows=new Map(), heldYears=[];
+  for(const row of rows){
+   const planned=plannedKind(row);
+   if(planned){
+    // A proposal appears by its recorded proposal/listing year, never as a historical flash.
+    const y=recordYear(row);
+    if(y){
+     const end=planned==='scheduled'?Number(String(row.date_end||'').match(/^\d{4}(?=\b)/)?.[0]):null;
+     selectedYears.set(row.id,end>y?[y,end]:[y]);
+    }
+    continue;
+   }
+   if(!eligible(row)||index.excluded.includes(row.id))continue;
+   const y=recordYear(row);if(!y||y>new Date().getFullYear())continue;
+   const dates=new Set([y]);
+   const end=String(row.date_end||'').match(/^\d{4}(?=\b)/)?.[0];
+   if(/^(completed|held)\b/i.test(row.status||'')&&end&&+end>=y&&+end<=new Date().getFullYear())dates.add(+end);
+   // NREL Table/notes and Irish assembly records document these years separately.
+   for(const confirmed of index.documentedYears[row.id]||[])dates.add(confirmed);
+   selectedYears.set(row.id,[...dates].sort((a,b)=>a-b));
+   heldYears.push(...dates);
+   const contextKey=index.areas[row.id],keys=new Map();
+   for(const k of pointKeys.get(row.id)||[])if(lookup.get(k)?.get('kind')==='point')keys.set(k,'point');
+   const geo=remit(row);
+   if(geo)keys.set(geo,'region');
+   else if(row.level!=='national'&&lookup.get(row.map_key)?.get('kind')==='region')keys.set(row.map_key,'region');
+   if(contextKey&&lookup.has(contextKey))keys.set(contextKey,'context');
+   else if(row.level==='national'&&(!keys.size||row.map_key?.startsWith('country:')||row.map_key==='uk:GBR'||keys.has(row.map_key))){
+    for(const c of countries(row))if(lookup.has('country:'+c))keys.set('country:'+c,'country');
+   }
+   for(const [key,kind] of keys){
+    const orig=lookup.get(key);if(!orig)continue;
+    const mk=kind+':'+key;
+    if(!markRows.has(mk)){
+     const f=new ol.Feature({geometry:orig.getGeometry(),kind,key});
+     markRows.set(mk,{feature:f,kind,rows:[],first:y});
+    }
+    const m=markRows.get(mk);m.first=Math.min(m.first,y);m.rows.push(row);
+   }
+  }
+  const years=[...selectedYears.values()].flat();
+  if(!years.length){timeline=[];return false;}
+  first=Math.min(...years);last=Math.max(...years);
+  range.min=first;range.max=last;
+  timeline=[...markRows.values()].sort((a,b)=>a.first-b.first);
+  const yearCounts=new Map(), indexByYear=new Map();
+  for(const m of timeline)yearCounts.set(m.first,(yearCounts.get(m.first)||0)+1);
+  const slot=reveal/Math.max(1,Math.max(...heldYears)-first+1);
+  for(const m of timeline){
+   const offset=indexByYear.get(m.first)||0;
+   indexByYear.set(m.first,offset+1);
+   m.at=(m.first-first)*slot+.8*slot*offset/yearCounts.get(m.first);
+   const key=m.feature.get('key');
+   baseAt.set(key,Math.min(baseAt.get(key)??Infinity,m.at));
+  }
+  const lastAt=timeline.at(-1)?.at||1;
+  for(const m of timeline)m.at=m.at*reveal/lastAt;
+  for(const [k,t] of baseAt)baseAt.set(k,t*reveal/lastAt);
+  animSource=new ol.source.Vector({wrapX:true});animStyles=new Map();
+  layer=new ol.layer.Vector({source:animSource,zIndex:11,style:f=>{
+   const kind=f.get('kind'),p=f.get('pulse')||0,l=f.get('light')??24,key=kind+':'+p+':'+l;
+   if(animStyles.has(key))return animStyles.get(key);
+   const bright=p/5, alpha=l/24, st=(color,width)=>new ol.style.Stroke({color,width}), fi=color=>new ol.style.Fill({color});
+   const options=kind==='point'?{image:new ol.style.Circle({radius:3+4.2*bright,fill:fi([17,103,77,.92*alpha]),stroke:st([191,255,240,alpha],1+1.3*bright)}),zIndex:3}:
+    kind==='country'?{fill:fi([50,164,111,.61*alpha]),stroke:st([27,97,66,.70*alpha],.8),zIndex:0}:
+    kind==='context'?{stroke:st([170,117,10,alpha],1.15+bright*1.25),zIndex:2}:
+    {fill:fi([247,192,45,.27*alpha]),stroke:st([170,117,10,alpha],1.15+bright*1.25),zIndex:1};
+   const s=new ol.style.Style(options);animStyles.set(key,s);return s;
+  }});
+  layer.set('dwpTimeline',true);map.addLayer(layer);layer.setVisible(false);
+  return true;
+ }
+ function included(row, n=year){
+  const ys=selectedYears?.get(row.id);
+  return !!ys&&(only.checked?ys.includes(n):ys[0]<=n);
+ }
+ const listTitle=()=>{
+  if(mode!=='history'||!Number.isFinite(year))return null;
+  const noun=whenMode()==='proposed'?'Proposals':'Events';
+  return only.checked?year+' '+noun:noun+' through '+year;
+ };
+ function syncHeading(){
+  const label=listTitle();
+  if(label&&heading.textContent!==label)heading.textContent=label;
+ }
+ const titleObserver=new MutationObserver(syncHeading);
+ titleObserver.observe(heading,{childList:true,characterData:true,subtree:true});
+ signal.addEventListener('abort',()=>titleObserver.disconnect());
+ function syncReturn(){
+  const show=mode==='history'&&isNarrowed();
+  returnButton.hidden=!show;
+  if(show){
+   const label=only.checked?'Back to all '+year+' events':'Back to all events through '+year;
+   if(returnButton.textContent!==label)returnButton.textContent=label;
+  }
+ }
+ function fitList(){
+  mapsSelection(row=>included(row));
+  redraw();
+ }
+ function syncMarks(current){
+  const next=new Set(current);
+  for(const f of animSource.getFeatures())if(!next.has(f))animSource.removeFeature(f);
+  const add=current.filter(f=>!animSource.hasFeature(f));if(add.length)animSource.addFeatures(add);
+ }
+ function paint(n){
+  if(n===shownYear)return;shownYear=n;
+  const marks=timeline.filter(m=>m.kind==='context'&&m.rows.some(row=>included(row,n)&&matchQuery(row))).map(m=>m.feature);
+  for(const f of marks){f.set('pulse',0,true);f.set('light',24,true);}
+  syncMarks(marks);
+  layer.changed();
+ }
+ function paintIntro(elapsed){
+  const current=[];
+  for(const m of (replayMarks||timeline)){
+   const age=elapsed-m.at;
+   if(age<0)break;
+   if(age>=hold+tail)continue;
+   // Each flash has its own hold and fade, both relative to its reveal.
+   const u=Math.min(1,Math.max(0,(age-hold)/tail));
+   const light=24-Math.round(24*u*u*(3-2*u));
+   if(!light)continue;
+   const f=m.feature;
+   f.set('pulse',Math.round(5*Math.max(0,1-age/290)),true);
+   f.set('light',light,true);current.push(f);
+  }
+  syncMarks(current);layer.changed();
+ }
+ function setYear(n){
+  year=n;range.value=String(n);shown.value=String(n);shown.textContent=String(n);shownYear=null;
+  syncYearSteps();
+  yearBadge.textContent=String(n);
+  throughCaption.textContent='Through '+n;
+  onlyCaption.textContent=n+' only';
+  fitList();paint(n);
+ }
+ function stopIntroFrame(){if(raf)cancelAnimationFrame(raf);raf=0;}
+ function endIntro(){
+  if(mode!=='intro')return;
+  const restoreFocus=document.activeElement===skip;
+  stopIntroFrame();mode='';skip.hidden=true;replay.hidden=false;replayMarks=null;
+  if(restoreFocus)(replaying?replay:trigger).focus({preventScroll:true});
+  replaying=false;
+  events.changed();layer.setVisible(false);animSource.clear();shownYear=null;
+ }
+ function endManual(refocus=false){
+  if(mode!=='history')return;mode='';layer.setVisible(false);animSource.clear();shownYear=null;
+  root.removeAttribute('data-history-sidebar');syncReturn();yearBadge.hidden=true;controls.hidden=true;trigger.hidden=false;replay.hidden=motion.matches;trigger.setAttribute('aria-expanded','false');redraw();
+  if(refocus)trigger.focus({preventScroll:true});
+ }
+ function startIntro(explicit=false){
+  if((startupCancelled&&!explicit)||mode||motion.matches||document.hidden||!build())return;
+  replaying=explicit;replayMarks=explicit?timeline.filter(m=>m.rows.some(matchQuery)):null;
+  if(explicit&&!replayMarks.length){replayMarks=null;return;}
+  const lastFlash=(replayMarks||timeline).at(-1)?.at??reveal;
+  mode='intro';let start;shownYear=null;skip.hidden=false;introElapsed=-1;events.changed();layer.setVisible(true);
+  function tick(t){
+   if(mode!=='intro')return;
+   if(start===undefined)start=t;
+   const e=(t-start)*(explicit ? 1 / 2.6 : 1);
+   if(e>=lastFlash+hold+tail){endIntro();return;}
+   const previous=introElapsed;introElapsed=e;
+   if(previous<reveal)events.changed();
+   paintIntro(e);
+   raf=requestAnimationFrame(tick);
+  }
+  raf=requestAnimationFrame(tick);
+  if(explicit){
+   const off=stage.getBoundingClientRect();
+   if(off.top<0||off.bottom>window.innerHeight)stage.scrollIntoView({block:'start',behavior:'instant'});
+   skip.focus({preventScroll:true});
+  }
+ }
+ function restore(state){
+  if(!state){endManual();return;}
+  if(!build()||!Number.isInteger(state.year)||state.year<first||state.year>last){endManual();return;}
+  endIntro();mode='history';trigger.hidden=true;replay.hidden=true;trigger.setAttribute('aria-expanded','true');
+  root.setAttribute('data-history-sidebar','');controls.hidden=false;layer.setVisible(true);
+  (state.only?only:through).checked=true;
+  setYear(state.year);yearBadge.hidden=false;
+ }
+ function startManual(){
+  if(!build())return;endIntro();mode='history';trigger.hidden=true;replay.hidden=true;trigger.setAttribute('aria-expanded','true');
+  root.setAttribute('data-history-sidebar','');controls.hidden=false;layer.setVisible(true);through.checked=true;
+  setYear(first);yearBadge.hidden=false;range.focus({preventScroll:true});
+ }
+ trigger.hidden=false;replay.hidden=motion.matches;
+ listen(replay,'click',()=>{if(mode==='intro')endIntro();startIntro(true);});
+ listen(trigger,'click',startManual);
+ listen(skip,'click',()=>endIntro());
+ listen(close,'click',()=>endManual(true));
+ listen(returnButton,'click',()=>{
+  restoreYearList();
+  heading.focus({preventScroll:true});
+ });
+ if(previousYear)listen(previousYear,'click',()=>stepYear(-1));
+ if(nextYear)listen(nextYear,'click',()=>stepYear(1));
+ listen(range,'input',()=>setYear(+range.value));
+ for(const choice of [through,only])listen(choice,'change',()=>{if(choice.checked)setYear(year);});
+ listen(reset,'click',()=>endManual(),{capture:true});
+ listen(window,'popstate',()=>{endIntro();endManual();});
+ listen(window,'hashchange',()=>endIntro());
+ listen(document,'visibilitychange',()=>{if(document.hidden)endIntro();});
+ listen(motion,'change',()=>{if(motion.matches)endIntro();replay.hidden=motion.matches||mode==='history';});
+ const cancelStartup=()=>{startupCancelled=true;if(idle){clearTimeout(idle);idle=0;}endIntro();};
+ for(const type of ['pointerdown','keydown','wheel','touchstart'])listen(window,type,e=>{
+  if(type==='keydown'&&e.key==='Escape'&&mode==='intro'){e.preventDefault();cancelStartup();return;}
+  if(!e.target?.closest?.('#map-history-skip'))cancelStartup();
+  if(type==='keydown'&&e.key==='Escape'&&mode==='history'){e.preventDefault();endManual(controls.contains(document.activeElement));}
+ },{capture:true,passive:type!=='keydown'});
+ // Autoshow on a clean load or reload, never on a shared view or back navigation.
+ const plainStart=()=>autoIntro&&window.top===window&&!location.hash&&[...new URLSearchParams(location.search)].every(([k,v])=>k==='from'&&['dwp','book'].includes(v))&&!motion.matches&&
+  performance.getEntriesByType('navigation')[0]?.type!=='back_forward';
+ if(plainStart()){
+  map.once('postrender',()=>{if(!signal.aborted)idle=setTimeout(()=>{idle=0;if(plainStart())startIntro();},100);});
+  map.render();
+ }
+ signal.addEventListener('abort',()=>{clearTimeout(idle);stopIntroFrame();if(layer)map.removeLayer(layer);});
+ return {restore,state:()=>mode==='history'?{year,only:only.checked}:null,listTitle,browsing:()=>mode==='history', showsBase:f=>mode!=='intro'||!baseAt.has(f.get('key'))||baseAt.get(f.get('key'))<=introElapsed,matches:row=>mode!=='history'||included(row), refreshContext:()=>{syncHeading();syncReturn();if(mode==='history'){shownYear=null;paint(year);}}};
+}
+
 export function mountRuntime(root, options) {
+let historyLens,historyOpenTarget,editorialFilter="",editorialTimeSaved=null,editorialTimeSet=null;
+const highlights={"sfb-737": {"kind": "landmark", "reason": "Before the assembly made its recommendation, B.C. promised that if citizens proposed a new voting system, the public would get to vote on it. The government couldn’t simply shelve the report.", "source": "https://www.bclaws.gov.bc.ca/civix/document/id/consol14/consol14/00_04047_01", "label": "Referendum Act"}, "9dd49f54f3d7": {"kind": "landmark", "reason": "No seats were reserved for politicians. The government had to respond to the assembly’s recommendations, and its work on abortion helped lead to the 2018 referendum.", "source": "https://citizensassembly.ie/previous-assemblies/2016-2018-citizens-assembly/", "label": "Assembly archive"}, "proposal-global-citizens-assembly-ai": {"kind": "watch", "reason": "The proposal asks who should get a say in the pace of AI development: it would give people chosen by lottery from around the world a standing role.", "source": "https://www.humanity-sets-the-pace.ai/", "label": "Campaign proposal"}, "proposal-101-demands-rev21": {"kind": "watch", "reason": "Rather than campaign for a single assembly, the organizers are trying to build a network of national campaigns calling for citizens’ assemblies.", "source": "https://101demands.org/#map-preview", "label": "Campaign hub map"}};
+const highlightNames={landmark:'Landmarks',watch:'Worth watching'};
+const highlightFor=id=>options.editorialFilters&&Object.hasOwn(highlights,id)?highlights[id]:null;
+
 const {embed, signal, cleanup, showPhotos, markerOutlines=true, selectedOutline=1}=options;
 const pick=id=>root.querySelector('#'+CSS.escape(id));
 function scopedListen(target,type,fn,params={}){
@@ -477,6 +736,27 @@ function timeMatches(a,mode=eventTime.value){
  if(mode==='proposed')return proposedRecord(a);
  if(proposedRecord(a))return false;
  if(scheduledRecord(a))return mode==='upcoming';
+ if(mode==='past-only'){
+  // Time filter for map listings, not evidence that a panel met or implemented its advice.
+  const state=String(a.status||'').trim();
+  const completed=/^(?:completed|held)\b/i.test(state);
+  if(standingInstitution(a)||currentStandingCycle(a)||(!completed&&recentStanding(a)))return false;
+  if(/^(?:ongoing|underway|active|established|continuing|recurring|planned|scheduled|proposed|cancell?ed|rejected|research lead)\b/i.test(state))return false;
+  if(currentEventStatus(a))return false;
+  const dateLimit=(value,end)=>{
+   const m=String(value||'').trim().match(/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/);
+   if(!m)return null;
+   const [,year,month,day]=m;
+   if(!month)return year+(end?'-12-31':'-01-01');
+   return year+'-'+month+'-'+(day||(end?String(new Date(Number(year),Number(month),0).getDate()):'01'));
+  };
+  const start=dateLimit(a.date_start,false)||dateLimit(a.source_start_date,false);
+  const end=dateLimit(a.date_end,true)||dateLimit(a.source_end_date,true);
+  if(start&&start>statusToday||end&&end>=statusToday)return false;
+  if(completed||end)return true;
+  const year=Number(a.year),calendarYear=Number(statusToday.slice(0,4));
+  return Number.isInteger(year)&&year>0&&year<calendarYear||!!start&&Number(start.slice(0,4))<calendarYear;
+ }
  if(mode==='standing')return recentStanding(a);
  if(mode==='ongoing')return !!currentStandingCycle(a)||!standingInstitution(a)&&currentEventStatus(a)==='Ongoing';
  if(mode==='upcoming')return !standingInstitution(a)&&currentEventStatus(a)==='Upcoming';
@@ -544,8 +824,8 @@ function topicMatches(a){
  const tags=Array.isArray(override)?override:a.trial_topics||topicById[a.id];
  return !!tags?.includes(topic.value);
 }
-function visible(a){if(programmeFocus)return programmeEligible(a)&&a.program_key===programmeFocus.key;return timeMatches(a)&&passesNonTimeFilters(a)}
-function passesNonTimeFilters(a){return (comparisonOnlyActive()?(comparisonVisible(a)||relatedVisible()&&relatedRecord(a)):relatedOnlyActive()?relatedRecord(a):(!comparisonRecord(a)&&discoverable(a))||relatedVisible()&&relatedRecord(a)||comparisonVisible(a))&&topicMatches(a)&&powerMatches(a)&&(level.value==='all'||a.level===level.value||level.value==='international'&&countryCodesFor(a).length>1)}let showMeetingLocation=()=>{},meetingPanTarget=null;
+function visible(a){if(historyLens&&!historyLens.matches(a))return false;if(programmeFocus)return programmeEligible(a)&&a.program_key===programmeFocus.key;return timeMatches(a)&&passesNonTimeFilters(a)}
+function passesNonTimeFilters(a){return (!editorialFilter||highlightFor(a.id)?.kind===editorialFilter)&&(comparisonOnlyActive()?(comparisonVisible(a)||relatedVisible()&&relatedRecord(a)):relatedOnlyActive()?relatedRecord(a):(!comparisonRecord(a)&&discoverable(a))||relatedVisible()&&relatedRecord(a)||comparisonVisible(a))&&topicMatches(a)&&powerMatches(a)&&(level.value==='all'||a.level===level.value||level.value==='international'&&countryCodesFor(a).length>1)}let showMeetingLocation=()=>{},meetingPanTarget=null;
 function appendMeetingLocations(card,a){
  if(!a.meeting_locations?.length)return;
  const section=document.createElement('section');section.className='meeting-locations';
@@ -982,6 +1262,24 @@ function storyHook(lead){
  const t=m[1].trim();
  if(!t||t.includes(';')||/\b(?:they|their|former|latter|these|those)\b/i.test(t))return lead;
  return t[0].toLocaleUpperCase('en')+t.slice(1)+(t.endsWith('?')?'':'.');
+}
+// The feed's one-line summary for a card, shown under its title whether it is open or closed.
+// It may replace the opened card's intro with one that doesn't repeat it (lead: text), or
+// drop the intro (lead: null). A feed without summaries leaves cards as they were.
+const cardSummaries=options.cardSummaries&&typeof options.cardSummaries==='object'?options.cardSummaries:{};
+function cardSummaryFor(id){
+ const item=Object.hasOwn(cardSummaries,id)?cardSummaries[id]:null;
+ return typeof item?.line==='string'&&item.line.trim()?item:null;
+}
+function appendCardSummary(h,a){
+ const summary=cardSummaryFor(a.id);if(!summary)return;
+ const line=document.createElement('span');line.className='card-summary';line.textContent=summary.line;h.append(line);
+}
+// Cases listed twice become one card. The feed names the card that stayed, so old links open it.
+const mergedCards=options.mergedCards&&typeof options.mergedCards==='object'?options.mergedCards:{};
+function currentCardId(id){
+ const kept=id&&Object.hasOwn(mergedCards,id)?mergedCards[id]:null;
+ return typeof kept==='string'&&kept?kept:id;
 }
 function appendCaseLead(card,brief,label){
  if(!brief)return;
@@ -1544,7 +1842,14 @@ function cardCenterTarget(before,height,viewport,current,maximum){
 }
 function sidebarCardCenter(card,panel){
  const box=card.getBoundingClientRect(),bounds=panel.getBoundingClientRect();
- return cardCenterTarget(box.top-bounds.top-panel.clientTop,box.height,panel.clientHeight,panel.scrollTop,panel.scrollHeight-panel.clientHeight);
+ const panelTop=bounds.top+panel.clientTop;
+ const visibleTop=Math.max(0,panelTop),visibleBottom=Math.min(innerHeight,panelTop+panel.clientHeight);
+ const visibleHeight=visibleBottom-visibleTop;
+ if(visibleHeight<=0)return panel.scrollTop;
+ // An opening card may still be animating from its collapsed height.
+ // Its contents already have their final layout, even while clipped.
+ const height=Math.max(box.height,card.scrollHeight+card.offsetHeight-card.clientHeight);
+ return cardCenterTarget(box.top-visibleTop,height,visibleHeight,panel.scrollTop,panel.scrollHeight-panel.clientHeight);
 }
 let deferSidebarCenter=()=>false;
 function centerClickedSidebarTitle(title){
@@ -1627,6 +1932,163 @@ function linkSidebarCountryHeading(){
   if(countryCodesFor(row).length===1)setSidebarCountryHeading(heading.textContent,row.country_code,row.country);
  }else if(/^(country|region|county|uk):/.test(key)){setSidebarCountryHeading(heading.textContent,key.split(':')[1]);}
 }
+const compactKnownCities=Object.freeze({FRA:['paris'],KOR:['seoul','seoul metro'],GBR:['london'],DEU:['berlin'],JPN:['tokyo'],ITA:['rome'],ESP:['madrid'],NLD:['amsterdam'],AUS:['sydney']});
+const compactLevelNames=Object.freeze({local:'Local',municipal:'Local',regional:'Regional',national:'National',international:'International',institutional:'Institutional',location:'Local'});
+function mapBrowseYear(a,site){
+ const raw=String(site?.date||a.year_label||'');
+ const start=String(site?'':a.date_start||'').match(/^(\d{4})(?:-|$)/)?.[1];
+ const end=String(site?'':a.date_end||'').match(/^(\d{4})(?:-|$)/)?.[1];
+ if(start&&end&&end!==start)return start+'–'+end;
+ const range=raw.match(/\b(\d{4})\s*[–—-]\s*(\d{2}|\d{4})\b(?!-\d)/);
+ if(range&&!raw.match(/\b\d{4}-\d{2}-\d{2}\b/)){
+  return range[1]+'–'+(range[2].length===2?range[1].slice(0,2)+range[2]:range[2]);
+ }
+ return (site?raw.match(/\b\d{4}\b/)?.[0]:null)||start||
+  (/^\d{4}$/.test(String(a.year||''))?String(a.year):null)||(!site?raw.match(/\b\d{4}\b/)?.[0]:null)||'Year not recorded';
+}
+const compactGeoWords=v=>String(v||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ')||'';
+function compactTitleIncludes(title,place){
+ const words=compactGeoWords(place);
+ return !!words&&(' '+compactGeoWords(title)+' ').includes(' '+words+' ');
+}
+function mapBrowseCountry(a,site=null){
+ const siteCode=String(site?.key||'').match(/^city:([A-Z]{3}):/)?.[1];
+ const code=siteCode||a.country_code;
+ const country=code==='USA'?'US':code==='EU'?'European Union':(siteCode?countryName(siteCode):null)||a.country||'';
+ return {siteCode,code,country};
+}
+const compactUkNations=['Northern Ireland','Scotland','Wales','England'];
+// Match known place names on this feed, not the nearest point or a national event's venue.
+const compactUkPlaces={
+ 'Northern Ireland':['Belfast','Omagh','Derry','Creggan'],
+ Scotland:['Aberdeenshire','Edinburgh','Glasgow','Peterhead','Perth'],
+ Wales:['Blaenau Gwent'],
+ England:['Adur','Barnet','Birmingham','Blackburn','Blackpool','Borough of Brent','Bristol','Brighton','Bude','Cambridge','Camden','Cheshire East','Copeland','Coventry','Cumbria','Devon','Dudley','Durham','Furness','Hackney','Herefordshire','Huntingdon','Kendal','Kingston upon Thames','Lambeth','Lancashire','Lancaster','Leeds','Leicester','Lewisham','London','Lower Tyne','Manchester','Newcastle upon Tyne','Newham','Nottingham','Oxford','Oxfordshire','Preston','Romsey','Shipley','Southampton','Southwark','Stoke-on-Trent','Sutton Coldfield','Tees Valley','Thurrock','Waltham Forest','Wandsworth','Warwick','West Midlands','Westminster','Windermere','Yorkshire']
+};
+const compactUkShortPlaces={
+ 'sfb-154':'Cumbria and Durham, England',
+ 'sfb-160':'Cambridge and Huntingdon, England',
+ 'sfb-161':'Lewisham, England',
+ 'sfb-1132':'Brent, England',
+ 'sfb-1620':'Sutton Coldfield, England',
+ 'new51-a5ab102e1d1d':'Preston, England',
+ 'new51-cb6741eb7209':'England',
+ 'new51-d5511999fb6f':'Thurrock, England',
+ 'md-78794903d966':'Derry, Northern Ireland',
+ 'md-f65b014c0cd8':'Cumbria, England',
+ 'md-fed4a1975ee4':'Oxford, England',
+ 'md-793cfaf76753':'South Yorkshire, England',
+ 'md-01843e86566e':'Waltham Forest, England',
+ 'md-356e774d5e38':'Waltham Forest, England',
+ 'md-2209e28cb925':'West Midlands, England',
+ 'uk-rethinking-water-wharfe-2021':'Yorkshire, England',
+ 'uk-rethinking-water-estuary-2022':'Thames Estuary, England',
+ 'uk-rethinking-water-windermere-2022':'Windermere, England'
+};
+function compactUkPlace(a,site,raw,caption){
+ const short=!site&&compactUkShortPlaces[a.id];
+ if(short){
+  const parts=short.split(', ');
+  return parts.length>1&&compactTitleIncludes(caption,parts[0])?parts[1]:short;
+ }
+ const key=site?.key||a.map_key||'';
+ if(!site&&(a.level==='national'||/^(?:country|uk):GBR$/.test(key)))return 'United Kingdom';
+ const mapped=key.match(/^nation:GBR:(.+)$/)?.[1];
+ const place=raw.replace(/\s*\((?:proposed )?regional (?:recruitment|scope)\)$/i,'')
+  .replace(/,\s*(?:UK|United Kingdom|Storbritannien)$/i,'').replace(/\s+participant remit$/i,'').trim();
+ const nation=(compactUkNations.includes(mapped)?mapped:null)
+  ||compactUkNations.find(n=>compactTitleIncludes(place,n))
+  ||compactUkNations.find(n=>compactUkPlaces[n].some(t=>compactTitleIncludes(place,t)));
+ if(!nation)return !place||/^(?:UK|United Kingdom)$/i.test(place)?'United Kingdom':[place,'United Kingdom'].join(', ');
+ if(compactGeoWords(place)===compactGeoWords(nation))return nation;
+ const city=place.split(',')[0].trim().replace(/\s+(?:city|borough|district)$/i,'');
+ if(compactTitleIncludes(caption,city)||compactTitleIncludes(caption,place))return nation;
+ const area=place.replace(/,\s*(?:(?:north|south)(?:[- ](?:east|west))?\s+)?(?:Northern Ireland|Scotland|Wales|England)$/i,'');
+ return [area,nation].filter(Boolean).join(', ');
+}
+function compactCanadaPlace(place,caption){
+ place=place.replace(/\s*\((?:ONA membership assembly|hospital service-area panel|province-wide youth initiative)\)$/i,'')
+  .replace(/^Central-east Toronto\b/i,'Toronto')
+  .replace(/,\s*Canada$/i,'').trim();
+ if(!place||/^(?:Canada|unknown|not recorded|not specified|tbc|to be confirmed)$/i.test(place))return 'Canada';
+ const components=place.split(',').map(c=>c.trim()).filter(Boolean);
+ if(components.length>1&&compactTitleIncludes(caption,components[0]))components.shift();
+ return [...components,'Canada'].join(', ');
+}
+const previewShortPlaces={"sfb-65": "Minnesota’s 1st District, US", "sfb-67": "Twin Cities metro, Minnesota, US", "sfb-75": "Western Wisconsin, US", "sfb-310": "Texas, US", "sfb-1036": "Ohio, US", "sfb-1037": "Summit County, Ohio, US", "sfb-1038": "Summit County, Ohio, US", "sfb-1039": "Summit County, Ohio, US", "sfb-1075": "Munich region, Germany", "sfb-1076": "Braunschweig region, Germany", "sfb-1077": "Holzkirchen, Germany", "sfb-1157": "Mauthausen area, Austria", "sfb-1313": "Oberneukirchen, Austria", "sfb-1686": "Borne, Netherlands", "sfb-1726": "Baden-Württemberg, Germany", "sfb-1802": "Brussels canal area, Belgium", "sfb-1807": "French Community, Belgium", "sfb-1808": "French Community, Belgium", "sfb-2222": "Rosignano Solvay, Italy", "sfb-2231": "Media Valle del Serchio, Italy", "new51-8071e26e1b48": "Baden-Württemberg, Germany", "new51-270c28acfab5": "Two regions, Denmark", "md-7017d6392a9e": "Eastern Austria", "md-220400710864": "Wolkersdorf, Austria", "md-eb87e74dfe3c": "Vahrn / Varna, Italy", "new51-10b50113b7b2": "Rivne, Ukraine", "new51-f38ea0941fd0": "West Midlands, England", "new51-07d291563554": "Osterburg, Germany", "md-c3560e3cf991": "Sarajevo, Bosnia & Herz.", "firda-school-assembly-2025": "Friesland & Flevoland, NL", "new51-cf0d0938f747": "Paris", "md-a808159be45e": "Amager, Copenhagen, Denmark", "new51-f024399a7034": "Villeurbanne, France", "new51-ef8e5b533d4c": "Montpellier, France", "new51-67e0d29f1613": "South Tyrol, Italy", "new51-dd123d623b53": "Paris", "md-2663f6181358": "Sursee-Mittelland, Switzerland", "md-d6cc4916a147": "East Belgium", "md-d50edb54e768": "France & Switzerland", "new51-447ef33284d1": "Freiburg region, Germany", "md-645da0e5ce19": "Eppan / Appiano, Italy", "md-84376f951418": "Merano, Italy", "deliberation-scotland-education-discussion-2022": "Scotland", "md-bf843b831b22": "Barrow, England", "md-6262c2d0439b": "East Belgium", "md-343919feaab6": "Narbonne area, France", "md-68e3f2df4ab3": "Northern Wipptal, Austria", "md-a626a5e3513b": "East Belgium", "audit75-schenna-community-2021": "Schenna / Scena, Italy", "audit75-schenna-landscape-2021": "Schenna / Scena, Italy", "audit75-schenna-economy-2021": "Schenna / Scena, Italy", "audit75-schenna-youth-2021": "Schenna / Scena, Italy", "md-784458282b64": "East Belgium", "sfb-1281": "East Belgium", "sfb-351": "Skopje, North Macedonia", "sfb-405": "Toronto–Hamilton, Canada", "sfb-976": "Mühlhausen, Germany", "sfb-974": "Tambach-Dietharz, Germany", "audit75-queensland-plan-review-2014": "Queensland, Australia", "sfb-1287": "Vöckla-Ager, Austria", "sfb-1288": "Traunstein region, Austria", "sfb-1289": "Mühlviertler Kernland, Austria", "sfb-1532": "Tempelhof, Berlin", "sfb-389": "Toronto–Hamilton, Canada", "sfb-2194": "Foiano della Chiana, Italy", "sfb-1183": "Austria & Liechtenstein", "sfb-251": "Castelfranco di Sotto, Italy", "sfb-2201": "Livorno & Stagno, Italy", "sfb-2235": "San Miniato area, Italy", "sfb-1926": "Aizubange, Japan", "sfb-1973": "Hikone & Inukami, Japan", "sfb-2208": "Montale, Italy", "sfb-2218": "Poppi, Italy", "demo-deliberation-tps": "US", "sfb-2219": "Prato, Italy", "sfb-598": "Brussels, Belgium", "sfb-374": "Ontario, Canada", "sfb-2216": "Pisa, Italy", "sfb-307": "Zeguo, Zhejiang, China", "sfb-305": "Zeguo, Zhejiang, China", "sfb-1365": "Rhône & Languedoc, France", "sfb-1360": "Irish border, Ireland & UK", "sfb-1361": "Hungary–Slovakia border", "deliberation-new-orleans-recovery-2006": "New Orleans, Louisiana, US", "sfb-297": "Taiwan", "sfb-232": "Carine, Perth, Australia", "sfb-218": "Perth, Australia", "sfb-1351": "Berlin-Wedding, Germany", "sfb-1352": "Berlin-Tiergarten, Germany", "sfb-54": "Minneapolis, Minnesota, US", "proposal-act-permanent-2026": "Capital Territory, Australia", "md-084dd93d671d": "Austria", "md-9884588d6759": "Bnei Shimon, Israel", "md-2b3e69f689df": "Debagoiena, Spain", "new51-9f250b851845": "Germany", "md-5ab589a998e0": "Copenhagen, Denmark", "md-53fc99b45629": "St. Florian, Austria", "md-a509dc219626": "Grenoble metro, France", "md-f867faadf182": "Budapest, Hungary", "new51-d506fb396ccb": "Germany", "md-23bf6df2170c": "Porto Alegre, Brazil", "new51-0aa229dea374": "Brussels, Belgium", "new51-0d14dff8ed8d": "Copenhagen, Denmark", "sfb-857": "France", "gr-west-achaea-consultation-committee-2019": "West Achaea, Greece", "sfb-1622": "Hwasun, South Korea", "sfb-1696": "Nillumbik, Australia", "sfb-1243": "Naturns / Naturno, Italy", "sfb-404": "Duncan & N. Cowichan, Canada", "sfb-973": "Suhl, Germany", "sfb-975": "Gera, Germany", "11a477d6de21": "Luxembourg province, Belgium", "wwviews2015-context-dr-congo": "DR Congo", "sfb-482": "Grenoble metro, France", "md-b4dd48c9ee2d": "Naturns / Naturno, Italy", "sfb-2093": "Ginowan, Okinawa, Japan", "sfb-131": "Monteveglio, Italy", "sfb-2199": "Grosseto, Italy", "sfb-921": "Lindau district, Germany", "sfb-2198": "Grosseto province, Italy", "deliberation-nyc-first-pb-2011": "New York City, US", "sfb-1919": "Nishiyodogawa, Osaka, Japan", "sfb-622": "Brussels, Belgium", "sfb-372": "West Northumberland, Canada", "sfb-1357": "Wunsiedel, Germany", "sfb-1356": "Landshut area, Germany", "sfb-1359": "Flevoland, Netherlands", "sfb-154": "England", "sfb-238": "Perth, Australia", "sfb-235": "NE Perth, Australia", "sfb-221": "North Fremantle, Australia"};
+function mapBrowsePlace(a,site=null,caption=''){
+ if(!site&&previewShortPlaces[a.id])return previewShortPlaces[a.id];
+ const {siteCode,code,country}=mapBrowseCountry(a,site);
+ const siteCity=siteCode?String(site.key).split(':').slice(2).join(':'):'';
+ let place=(site?.place||siteCity||a.place||'').split(';')[0].trim()
+  .replace(/^Kaunas District Municipality(?: \(Kauno rajonas\))?$/i,'Kaunas District')
+  .replace(/\s*\((?:EU-wide panel|Belgian national summit)\)$/i,'')
+  .replace(/^United States of America\b/i,'US')
+  .replace(/^Seoul metropolitan area$/i,'Seoul metro')
+  .replace(/^German-speaking Community of Belgium$/i,'East Belgium');
+ if(code==='GBR')return compactUkPlace(a,site,place,caption);
+ if(code==='CAN')return compactCanadaPlace(place,caption);
+ if(code==='USA'){
+  const usOnly=/^(?:U\.?\s*S\.?(?:A\.?)?|United States(?: of America)?)(?=$|\s*[(—–-])/i;
+  place=place.replace(/,\s*(?:U\.?\s*S\.?(?:A\.?)?|United States(?: of America)?)$/i,'').trim();
+  if(!place||usOnly.test(place)||/^(?:unknown|not recorded|not specified|tbc|to be confirmed)$/i.test(place))return 'US';
+  // Meeting-site notes belong to the expanded card, not the place/year line.
+  place=place.replace(/\s*\((?:panel )?(?:meetings?|met)\b[^)]*\)$/i,'');
+  const components=place.split(',').map(x=>x.trim()).filter(Boolean);
+  while(components.length&&compactTitleIncludes(caption,components[0].replace(/\s+(?:city|municipality)$/i,'')))components.shift();
+  return [...components,'US'].join(', ');
+ }
+ const titleHasCountry=compactTitleIncludes(caption,country)||(!site&&compactTitleIncludes(caption,a.country));
+ const companion=titleHasCountry?'':country;
+ if(!place||/^(?:unknown|not recorded|not specified|tbc|to be confirmed)$/i.test(place))return country?companion:'Place not recorded';
+ if(code==='EU'&&!site)return companion;
+ if(compactGeoWords(place)===compactGeoWords(country))return companion;
+ const familiar=(compactKnownCities[code]||[]).includes(norm(place));
+ const city=place.split(',')[0].trim().replace(/\s+(?:city|municipality)$/i,'');
+ if(compactTitleIncludes(caption,place)||compactTitleIncludes(caption,city)){
+  if(familiar)return '';
+  return companion;
+ }
+ if(familiar||!country)return place;
+ if(compactTitleIncludes(place,country))return place;
+ return [place,companion].filter(Boolean).join(', ');
+}
+function removeRepeatedBrowseCountry(caption,a){
+ const prefix=caption.match(/^(.+?)(?:\s*[:·]\s*|\s+[–—-]\s+)(\S.*)$/u);
+ if(!prefix)return caption;
+ const {country}=mapBrowseCountry(a);
+ const aliases=[country,a.country,...(a.country_code==='USA'?['United States','U.S.','USA']:[])].map(compactGeoWords).filter(Boolean);
+ if(!aliases.includes(compactGeoWords(prefix[1]))||!compactTitleIncludes(mapBrowsePlace(a,null,prefix[2]),country))return caption;
+ const tail=prefix[2];
+ return tail.charAt(0).toUpperCase()+tail.slice(1);
+}
+function appendMapBrowseLine(h,a,status,site=null){
+ const place=mapBrowsePlace(a,site,h.querySelector('.sidebar-event-select')?.textContent),year=mapBrowseYear(a,site);
+ const meta=document.createElement('span');meta.className='case-when compact-status-line compact-map-browse-line';
+ const facts=document.createElement('span');facts.className='compact-map-browse-facts';
+ const loc=document.createElement('span');loc.className='compact-map-browse-place'; const countrySuffix=place.match(/, (?:US|Canada|England|Scotland|Wales|Northern Ireland|United Kingdom)$/)?.[0];
+ if(countrySuffix&&['USA','CAN','GBR'].includes(mapBrowseCountry(a,site).code)){
+  const detail=document.createElement('span');detail.className='compact-map-browse-detail';detail.textContent=place.slice(0,-countrySuffix.length);
+  const suffix=document.createElement('span');suffix.className='compact-map-browse-country';suffix.textContent=countrySuffix;
+  loc.classList.add('compact-map-browse-place-with-country');loc.append(detail,suffix);
+ }else loc.textContent=place;
+ const when=document.createElement('span');when.className='compact-status-year';when.textContent=(place?'· ':'')+year;
+ if(place)facts.append(loc);facts.append(when);meta.append(facts);
+ meta.title=[place,year].filter(Boolean).join(' · ');
+ const badge=['Proposed','Underway','Standing','Scheduled','Dates pending','Start not yet verified'].includes(status);
+ if(badge){
+  const pill=document.createElement('span');
+  pill.className='compact-status-pill';if(status==='Standing')pill.classList.add('compact-status-standing');
+  pill.textContent=status==='Standing'&&currentStandingCycle(a)?'Standing • Underway':status;
+  meta.append(pill);
+ }else if(compactLevelNames[a.level]){
+  const scope=document.createElement('span');scope.className='compact-map-browse-scope';scope.textContent='· '+compactLevelNames[a.level];meta.append(scope);
+ }
+ // Place/date/badges are for scanning, not card or map navigation.
+ meta.addEventListener('click',e=>e.stopPropagation());
+ h.append(meta);
+}
+
 function appendLocalSiteCard(card,a,site,selected=true){
  card.classList.add('local-site-card');
  const label=document.createElement('div');label.className='kind';label.textContent='Participating location · '+site.date;
@@ -1635,6 +2097,7 @@ function appendLocalSiteCard(card,a,site,selected=true){
  story.className='event-story';summary.textContent='What happened here';body.textContent=site.summary;story.append(summary,body);
  const remit=recordRegionBoundary(a);
  if(remit){label.append(' · Covers ');appendSidebarRemit(label,remit);}
+ appendMapBrowseLine(h,a,'',site);
  card.append(h,label);
  const pilot=a.id===GRAND_DEBAT&&site.key==='city:FRA:Lille';
  if(sharedLocationTreatment(a,site)){
@@ -1771,6 +2234,8 @@ rows.sort((a,b)=>((groupOrder[activityGroup(a)]||0)-(groupOrder[activityGroup(b)
   list.append(intro);
  }
  const only=relatedOnlyActive();
+ const historyHitIndex=historyOpenTarget?rows.findIndex(row=>row.id===historyOpenTarget):-1;
+ if(historyHitIndex>=limit)limit=Math.ceil((historyHitIndex+1)/75)*75;
  const page=sidebarTimelinePage(rows,limit);
  // Keep the chosen card accessible if the new view fills the first page with newer results.
  const retained=active==='view:extent'&&!selectedEvent&&sidebarFocus
@@ -1832,18 +2297,29 @@ for(const part of plainTitle.split(/(\bCOVID-19\b)/ig)){
  }else titleButton.append(part);
 }titleButton.setAttribute('aria-pressed',String(sidebarFocus?.id===a.id));titleButton.title='Show this event on the map';titleButton.onclick=e=>{selectSidebarEvent(a,undefined,{locate:true});if(!deferSidebarCenter(titleButton))centerClickedSidebarTitle(titleButton);crumb(e,'event')};h.append(titleButton);
 const compactStatus=standingInstitution(a)&&recentStanding(a)?'Standing':status;
-if(['Proposed','Underway','Standing','Scheduled','Dates pending','Start not yet verified'].includes(compactStatus)){
- const yearStart=String(a.date_start||'').match(/^[0-9]{4}/)?.[0];
- const yearEnd=String(a.date_end||'').match(/^[0-9]{4}/)?.[0];
- const verifiedLabel=String(a.year_label||'').trim().match(/^[0-9]{4}(?:[–-][0-9]{4})?$/)?.[0];
- const year=yearStart?(yearEnd&&yearEnd!==yearStart?yearStart+'–'+yearEnd:yearStart):verifiedLabel||(status==='Underway'&&a.year?String(a.year):'');
- const meta=document.createElement('span');meta.className='case-when compact-status-line';
- if(year&&compactStatus!=='Standing'){const span=document.createElement('span');span.className='compact-status-year';span.textContent=year;meta.append(span);}
- const pill=document.createElement('span');pill.className='compact-status-pill';if(compactStatus==='Standing')pill.classList.add('compact-status-standing');pill.textContent=compactStatus==='Standing'&&currentStandingCycle(a)?'Standing • Underway':compactStatus;meta.append(pill);h.append(meta);
+let browseTitle=removeRepeatedBrowseCountry(titleButton.textContent,a);
+const browseYear=mapBrowseYear(a);
+if(/^\d{4}$/.test(browseYear)&&browseTitle.endsWith(', '+browseYear))browseTitle=browseTitle.slice(0,-6);
+if(/^\d{4}$/.test(browseYear)&&browseTitle.endsWith(' ('+browseYear+')'))browseTitle=browseTitle.slice(0,-7);
+if(browseTitle!==titleButton.textContent)titleButton.textContent=browseTitle;
+appendMapBrowseLine(h,a,compactStatus);appendCardSummary(h,a);
+const highlight=highlightFor(a.id);
+if(highlight){
+ const badge=document.createElement('span');badge.className='dwp-editorial-badge';badge.dataset.kind=highlight.kind;
+ badge.textContent=highlight.kind==='landmark'?'Landmark':'Worth watching';h.append(badge);
 }
 card.classList.toggle('sidebar-selected',sidebarFocus?.id===a.id);card.append(h,kind,dates);
 const parts=storyParts(a),brief=parts.brief,leadLabel=proposedRecord(a)?'What is proposed':'What it’s about',useLocationTreatment=sharedLocationTreatment(a,null);
-appendCaseLead(card,brief||(useLocationTreatment?{lead:sharedLocationLead(a)}:null),leadLabel);
+const summaryLead=cardSummaryFor(a.id)?.lead;
+if(typeof summaryLead==='string')appendCaseLead(card,{lead:summaryLead},leadLabel);
+else if(summaryLead!==null)appendCaseLead(card,brief||(useLocationTreatment?{lead:sharedLocationLead(a)}:null),leadLabel);
+if(highlight){
+ const block=document.createElement('p');block.className='dwp-editorial-reason';
+ const label=document.createElement('strong');label.textContent=highlight.kind==='landmark'?'Why it mattered: ':'Why it’s worth watching: ';
+ const source=document.createElement('a');source.className='event-source-link';source.textContent=highlight.label+' ↗';
+ source.href=highlight.source;source.target='_blank';source.rel='noopener noreferrer';
+ block.append(label,highlight.reason+' ',source);card.append(block);
+}
 if(a.id==="74183d655524")card.append(makeSpotlightLink("Case spotlight:","Los Angeles asked residents how to remake City Hall",publishedSitePath("spotlights/los-angeles-charter-assembly.html")));
 if(a.id==="sfb-337")card.append(makeSpotlightLink("Case spotlight:","California asked 412 voters to rethink the rules",publishedSitePath("spotlights/whats-next-california-spotlight.html")));
 if(a.id!=="md-3bf28954325d")appendPowerEvidence(card,a);
@@ -1946,7 +2422,7 @@ refreshRelatedViewport=()=>{if(active==='view:extent'){updateScopeMap();syncView
 function matchesArea(a,k){if(k?.startsWith('region:')&&recordRegionBoundary(a)===k)return true;if(k===ostKey&&['sfb-1281','sfb-1282'].includes(a.id))return true;if(k==='view:extent')return viewPlaceKeys===null||viewPlaceKeys.has(a.map_key)||(a.map_alias_keys||[]).some(key=>viewPlaceKeys.has(key));if(!k)return true;if(k===EU_SCOPE)return isEuWidePanel(a);if(k==='uk:GBR')return a.country_code==='GBR'&&a.level==='national';if(k.startsWith('country:'))return countryCodesFor(a).includes(k.slice(8));if(k.startsWith('nation:'))return a.country_code==='GBR'&&nationOf(a)===k.slice(11);if(k.startsWith('county:'))return (context.regional[k.slice(11)]||[]).includes(a.id);return a.map_key===k||(a.map_alias_keys||[]).includes(k)}
 function placeName(k){if(k.startsWith('region:'))return k.split(':').slice(2).join(':');return (data.find(a=>(a.map_alias_keys||[]).includes(k))?.map_alias_places||{})[k]||data.find(a=>a.map_key===k)?.place||k.split(':').slice(2).join(':')}
 function regionalHeading(key,name){const code=key.split(':')[1],country=data.find(a=>a.country_code===code)?.country;if(!country||norm(name).includes(norm(country)))return name;return name+' · '+country;}
-function selectionTitle(){if(programmeFocus&&!selectedEvent)return programmeTitle(programmeFocus.key);if(selectedEvent){const a=data.find(a=>a.id===selectedEvent),site=sidebarFocus?.id===selectedEvent?findLocalSite(a,sidebarFocus.key):null;if(site)return site.place;return a?(a.place&&a.place!==a.country?a.place+' · '+a.country:a.country):'Selected event';}if(!active)return eventTime.value==='ongoing'?'Underway':eventTime.value==='upcoming'?'Upcoming':eventTime.value==='standing'?'Standing assemblies':eventTime.value==='proposed'?'Proposed':eventTime.value==='all'?'All events':'Past & underway';if(active==='view:extent')return 'Events shown in this view';if(active==='region:BEL:Brabant wallon')return 'Walloon Brabant, Belgium';if(active===ostKey)return 'German-speaking Community of Belgium';if(active===EU_SCOPE)return EU_TITLE;if(active==='uk:GBR')return 'United Kingdom · UK-wide';if(active.startsWith('nation:'))return active.slice(11);if(active.startsWith('county:'))return regionalHeading(active,context.units[active.slice(11)]?.name||'Regional events');if(active.startsWith('region:'))return regionalHeading(active,placeName(active));if(active.startsWith('country:'))return countryName(active.slice(8));return placeName(active)}
+function selectionTitle(){if(programmeFocus&&!selectedEvent)return programmeTitle(programmeFocus.key);if(selectedEvent){const a=data.find(a=>a.id===selectedEvent),site=sidebarFocus?.id===selectedEvent?findLocalSite(a,sidebarFocus.key):null;if(site)return site.place;return a?(a.place&&a.place!==a.country?a.place+' · '+a.country:a.country):'Selected event';}if(!active)return eventTime.value==='ongoing'?'Underway':eventTime.value==='upcoming'?'Upcoming':eventTime.value==='standing'?'Standing assemblies':eventTime.value==='proposed'?'Proposed':eventTime.value==='all'?'All events':eventTime.value==='past-only'?'Past only':'Past & underway';if(active==='view:extent')return 'Events shown in this view';if(active==='region:BEL:Brabant wallon')return 'Walloon Brabant, Belgium';if(active===ostKey)return 'German-speaking Community of Belgium';if(active===EU_SCOPE)return EU_TITLE;if(active==='uk:GBR')return 'United Kingdom · UK-wide';if(active.startsWith('nation:'))return active.slice(11);if(active.startsWith('county:'))return regionalHeading(active,context.units[active.slice(11)]?.name||'Regional events');if(active.startsWith('region:'))return regionalHeading(active,placeName(active));if(active.startsWith('country:'))return countryName(active.slice(8));return placeName(active)}
 let showActiveViewResults=()=>{active='view:extent';selectedEvent=null;syncViewSelection();render();draw()};
 const worldReturn=pick('return-to-filter-world');
 let clearCompactReading=()=>{};
@@ -1958,7 +2434,7 @@ const resetHintButton=pick('reset');
 let resetCameraAway=()=>worldCameraMoved(), resetDetailOpen=()=>false;
 function syncResetHint(){
  // Leave a clean world view alone. Back history and ordinary scrolling do not count.
- const away=hasGeographicScope()||!!programmeFocus||eventTime.value!==defaultWhen||
+ const away=!!editorialFilter||hasGeographicScope()||!!programmeFocus||eventTime.value!==defaultWhen||
   level.value!=='all'||!!topic.value||powerEnabled||showRelated||relatedOnly||comparisonKinds.size||
   limit!==75||resetCameraAway()||resetDetailOpen()||
   !!list.querySelector('.case details[open], .case-toggle[aria-expanded=true]');
@@ -1967,7 +2443,7 @@ function syncResetHint(){
 list.addEventListener('toggle',e=>{if(e.target.matches?.('.case details'))syncResetHint()},true);
 function syncWorldReturn(){
  syncResetHint();
- const hasFiltersToKeep=eventTime.value!==defaultWhen||level.value!=='all'||!!topic.value||
+ const hasFiltersToKeep=!!editorialFilter||eventTime.value!==defaultWhen||level.value!=='all'||!!topic.value||
   powerEnabled||showRelated||relatedOnly||comparisonKinds.size>0;
  const hide=!!programmeFocus||!hasFiltersToKeep||(!hasGeographicScope()&&!worldCameraMoved());
  if(worldReturn.hidden!==hide)worldReturn.hidden=hide;
@@ -2400,7 +2876,7 @@ function refreshBasemap(){
   selectionCountryKeys=new Set(countryCodesFor(row).map(c=>'country:'+c));
   selectionKey=[...selectionCountryKeys][0]||'';
  }
- eventLayer.changed();selectedLayer.changed();
+ eventLayer.changed();selectedLayer.changed();historyLens?.refreshContext();
 }
 draw=function(){if(!realReady)originalDraw()};
 const originalAreaNav=renderAreaNav;
@@ -2718,14 +3194,15 @@ if(window.ol&&fullMapGeometry){try{
  // Area-backed gold markers are drawn as points but retain polygon features.
  // Hit only their marker anchor, never the whole represented jurisdiction.
  function goldMarkerHits(map,pixel){
-  // Keep generous hit targets independent of the smaller visible gold circles.
-  const radius=goldRadius(map.getView().getResolution())+7;
+  const paintedRadius=goldRadius(map.getView().getResolution());
   return eventFeatures.filter(f=>{
    const key=f.get('key'),point=f.get('kind')==='point',marker=standingAreaStyles.get(f);
    if(!allowedKeys.has(key))return false;
    if(point?!standingPointKeys.has(key):!marker||!data.some(a=>a.map_key===key&&recentStanding(a)&&visible(a)))return false;
    const p=map.getPixelFromCoordinate(nearestPoint(point?f.getGeometry().getCoordinates():marker.getGeometry().getCoordinates(),map.getView()));
-   return p&&Math.hypot(p[0]-pixel[0],p[1]-pixel[1])<=radius;
+   // A polygon-backed dot must not steal clicks from the land around it.
+   // Keep the larger hit target for standalone point markers.
+   return p&&Math.hypot(p[0]-pixel[0],p[1]-pixel[1])<=paintedRadius+(point?7:.5);
   });
  }
  function matchesMarker(a,key){return standingAreaKeys.has(key)?recentStanding(a)&&a.map_key===key:matchesPoint(a,key)}
@@ -2771,6 +3248,7 @@ if(window.ol&&fullMapGeometry){try{
   return [style('trial-comparison-outline'+diamond+r,{image:new ol.style.RegularShape({...shape,stroke:stroke(tone(palette.selection),5.5)}),zIndex:60}),marker];
  }
  function eventStyle(f,res){
+  if(historyLens&&!historyLens.showsBase(f))return;
   const key=f.get('key'),kind=f.get('kind');
   if(f.get('proposedOnly')&&eventTime.value!=='proposed')return;
   if(!allowedKeys.has(key)){if(kind==='region'&&res<4000)return style('reference-region',{fill:fill('rgba(0,0,0,0)'),zIndex:1});return;}
@@ -3751,6 +4229,25 @@ if(window.ol&&fullMapGeometry){try{
  }
  const mainDotCues=installCityDotCues(realMap,container,eventLayer,()=>chooser.hidden,activateMainPixel);
  realMap.on('singleclick',e=>{mainDotCues.dismiss();activateMainPixel(e)});
+ function openHistoryMapCard(rows,key){
+  if(!historyLens?.browsing()||rows.length!==1)return false;
+  const row=rows[0];
+  clearCompactReading();clearMapChooser();cancelSidebarMotion(main);
+  if(programmeFocus)clearProgramme();
+  topicCountryScope=null;active=null;selectedEvent=null;viewPlaceKeys=null;
+  sidebarFocus={id:row.id,key};pick('sidebar-location-note')?.remove();
+  historyOpenTarget=row.id;
+  try{render();}finally{historyOpenTarget=null;}
+  const title=list.querySelector('.sidebar-event-select[data-event-id="'+CSS.escape(row.id)+'"]');
+  if(!title)return false;
+  if(title.getAttribute('aria-expanded')!=='true')title.closest('.case')?.querySelector('.case-toggle')?.click();
+  else centerClickedSidebarTitle(title);
+  // In the stacked layout, the sidebar can be below the map's viewport.
+  if(!matchMedia('(min-width: 900px)').matches)
+   title.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  refreshBasemap();
+  return true;
+ }
  function activateMainPixel(e){
   cancelPointPulse();
   const hits=hitAt(e.pixel);
@@ -3762,12 +4259,16 @@ if(window.ol&&fullMapGeometry){try{
   const points=[...hits.filter(f=>f.get('kind')==='point'),...goldMarkerHits(realMap,e.pixel)],keys=e.keyboardCity?[e.keyboardCity]:[...new Set(points.map(f=>f.get('key')))];
   if(keys.length){
    const rows=data.filter(a=>visible(a)&&keys.some(k=>matchesMarker(a,k)));
+   if(openHistoryMapCard(rows,keys[0])){crumb(e.originalEvent,'event');return;}
    if(rows.length===1){crumb(e.originalEvent,'event');const center=view.getCenter().slice(),resolution=view.getResolution();choose(rows[0].map_key,rows[0].id);selectSidebarEvent(rows[0],keys[0],{animatePoint:false});view.cancelAnimations();view.setCenter(center);view.setResolution(resolution);return}
    if(keys.length===1){const center=view.getCenter().slice(),resolution=view.getResolution();choose(keys[0]);view.cancelAnimations();view.setCenter(center);view.setResolution(resolution);}
    else{clearMapChooser();sidebarFocus=null;selectedEvent=null;active='view:extent';main.spoke=null;detail.spoke=null;detailPanel.hidden=true;viewPlaceKeys=new Set(keys);render();heading.textContent='Events at this location';const note=pick('sidebar-location-note');if(note)note.textContent='Select an event at this location.'}
    if(keys.length>1)showEvents(keys,e.coordinate);else showMainSpokes(keys);if(rows.length>1)crumb(e.originalEvent,'cluster');return;
   }
-  clearMapChooser();level.value='all';const area=areaAt(hits);if(area){choose(area.get('key'));crumb(e.originalEvent,'place')}else{choose(null);const note=pick('sidebar-location-note');if(note)note.textContent='';}
+  const area=areaAt(hits);
+  if(area&&historyLens?.browsing()){const key=area.get('key');if(openHistoryMapCard(data.filter(row=>visible(row)&&eventSearchMatcher(norm(search.value).trim())(row)&&matchesArea(row,key)),key)){crumb(e.originalEvent,'place');return;}}
+  if(!area&&currentSidebarCard()){dismissSidebarCard();return;}
+  clearMapChooser();level.value='all';if(area){choose(area.get('key'));crumb(e.originalEvent,'place')}else{choose(null);const note=pick('sidebar-location-note');if(note)note.textContent='';}
  }
  realMap.on('pointermove',e=>{
   if(!chooser.hidden||e.originalEvent?.pointerType==='touch'){setHoveredRegion(null);return}
@@ -4009,7 +4510,7 @@ if(window.ol&&fullMapGeometry){try{
  {
   // One heading for the list, whatever it's showing; the place or event chosen shows in the list itself.
   // Watched rather than set in render, as some views name the list themselves.
-  const keepHeading=()=>{if(heading.textContent!=='Events')heading.textContent='Events'};
+  const keepHeading=()=>{const label=historyLens?.listTitle()||'Events';if(heading.textContent!==label)heading.textContent=label};
   observe(MutationObserver,keepHeading,heading,{childList:true,characterData:true,subtree:true});keepHeading();
  }
  {
@@ -4021,6 +4522,7 @@ if(window.ol&&fullMapGeometry){try{
   const optionText=select=>select.options[select.selectedIndex]?.textContent||'';
   const updateChips=()=>{
    const on=[];
+   if(editorialFilter)on.push([highlightNames[editorialFilter],()=>setEditorialFilter('')]);
    if(eventTime.value!=='all')on.push([optionText(eventTime),()=>reset(eventTime,'all')]);
    if(level.value!=='all')on.push([optionText(level),()=>reset(level,'all')]);
    if(topic.value)on.push([optionText(topic),()=>reset(topic,'')]);
@@ -4394,6 +4896,8 @@ if(window.ol&&fullMapGeometry){try{
   if(e.detail&&inSidebarScrollbar(e.clientX,e.clientY))return;
   const current=currentSidebarCard();
   if(!current||e.composedPath().includes(current))return;
+  // The map resolves features and empty surfaces after this capture handler.
+  if(e.target.closest?.('#map-stage .ol-viewport')&&!e.target.closest?.('button,a,input,select,textarea,[role="button"],[role="link"]'))return;
   const another=e.target.closest?.('.case');
   if(another&&panel.contains(another)&&(e.target.closest('.case-toggle,.sidebar-event-select')||isCardHeading(another,e)))return;
   // A blank space clears the highlight and leaves the open card open.
@@ -4458,6 +4962,8 @@ if(window.ol&&fullMapGeometry){try{
   const site=findLocalSite(data.find(a=>a.id===(eventId||focusId)),siteId||(!eventId?sidebarFocus?.key:null));
   if(site)params.set('site',site.id);
   params.set('time',eventTime.value);params.set('level',eventId?'all':level.value);if(!eventId&&topic.value)params.set('topic',topic.value);if(!eventId&&powerEnabled)params.set('checked','1');if(!eventId&&powerFilter)params.set('power',powerFilter);if(!eventId&&resultFilter)params.set('result',resultFilter);
+  if(!eventId&&editorialFilter)params.set('featured',editorialFilter);
+  if(!eventId){const timeline=historyLens?.state();if(timeline){params.set('year',String(timeline.year));if(timeline.only)params.set('yearOnly','1');}}
   const point=site&&pointFeatures.get(site.key);
   {const center=inverse(point?point.getGeometry().getCoordinates():view.getCenter()),zoom=point?Math.max(7,Math.min(view.getZoom(),11)):view.getZoom();params.set('lon',longitude(center[0]).toFixed(6));params.set('lat',center[1].toFixed(6));params.set('zoom',zoom.toFixed(3));}
   url.hash=params.toString();return url.href;
@@ -4496,7 +5002,7 @@ if(window.ol&&fullMapGeometry){try{
   const params=explicit?explicitParams:new URLSearchParams(location.hash.slice(1));
   if(!explicit||!surprise)surpriseCardId=null;if(params.get('dwp')!=='1'){if(programmeFocus)endProgramme({focus:false});return;}
   if(isOstAssembliesShortcut(params)){showOstAssemblies();return;}
-  const eventId=params.get('event'),program=params.get('programme');
+  const eventId=currentCardId(params.get('event')),program=params.get('programme');
   if(!eventId&&program&&startProgramme(program,null,{fromShare:true,overview:params.get('overview')==='1'}))return;
   if(programmeFocus)endProgramme({focus:false,scroll:false});
   const record=eventId?data.find(a=>a.id===eventId&&(discoverable(a)||comparisonRecord(a))):null;
@@ -4505,12 +5011,16 @@ if(window.ol&&fullMapGeometry){try{
   comparisonKinds=new Set((params.get('compare')||'').split(',').filter(k=>['none','unverified'].includes(k)));
   if(record&&comparisonRecord(record))comparisonKinds.add(record.comparison_selection);
   comparisonOnly=params.get('compareOnly')==='1'&&(comparisonKinds.size>0||showRelated);
+  const featured=params.get('featured');
+  editorialFilter=options.editorialFilters&&!eventId&&Object.hasOwn(highlightNames,featured)?featured:'';
+  editorialTimeSaved=editorialTimeSet=null;
   const time=params.get('time'),lev=params.get('level');
   eventTime.value=[...eventTime.options].some(o=>o.value===time)?time:defaultWhen;
   level.value=[...level.options].some(o=>o.value===lev)?lev:'all';
   topicCountryScope=null;
   setPowerFilters(record?'':params.get('power'),record?'':params.get('result'),!record&&params.get('checked')==='1');
   const sharedTopic=params.get('topic');topic.value=!record&&[...topic.options].some(o=>o.value===sharedTopic)?sharedTopic:'';
+  historyLens?.restore(!eventId&&/^\d{4}$/.test(params.get('year')||'')?{year:Number(params.get('year')),only:params.get('yearOnly')==='1'}:null);
   search.value=params.get('q')||'';selectedEvent=null;sidebarFocus=null;active=null;limit=75;
   if(record){search.value='';level.value='all';if(!timeMatches(record)){eventTime.value=proposedRecord(record)?'proposed':scheduledRecord(record)||currentEventStatus(record)==='Upcoming'?'upcoming':recentStanding(record)?'standing':'past';}if(explicit&&surprise)surpriseCardId=record.id;choose(record.map_key,record.id);selectSidebarEvent(record,findLocalSite(record,params.get('site'))?.key,{animatePoint:false});
    const lon=Number(params.get('lon')),lat=Number(params.get('lat')),z=Number(params.get('zoom'));
@@ -4620,7 +5130,7 @@ if(window.ol&&fullMapGeometry){try{
    const parts=[...card.querySelectorAll('details')].flatMap((el,i)=>el.open?[i]:[]);
    return key&&parts.length?[[key.dataset.eventId,key.dataset.siteId,parts]]:[];
   });
-  return {active,event:selectedEvent,focus:sidebarFocus&&{...sidebarFocus},surprise:surpriseCardId,
+  return {active,event:selectedEvent,focus:sidebarFocus&&{...sidebarFocus},surprise:surpriseCardId,featured:editorialFilter,timeline:historyLens?.state(),
    q:search.value,level:level.value,topic:topic.value,power:powerFilter,result:resultFilter,powerEnabled,topicCountry:topicCountryScope,time:eventTime.value,limit,
    related:showRelated,relatedOnly,comparison:[...comparisonKinds],comparisonOnly,
    keys:viewPlaceKeys===null?null:[...viewPlaceKeys],programme:programmeFocus&&{...programmeFocus},
@@ -4630,7 +5140,7 @@ if(window.ol&&fullMapGeometry){try{
  }
  function trailSame(a,b){
   if(!a||!b)return false;
-  const app=s=>JSON.stringify([s.active,s.event,s.focus,s.surprise,s.q,s.level,s.topic,s.power,s.result,s.powerEnabled,s.topicCountry,s.time,s.country,s.limit,s.related,s.relatedOnly,s.comparison,s.comparisonOnly,s.keys,s.programme?.key,s.programme?.overview,s.detailHidden,s.camera.spokes,s.camera.detail?.keys,s.camera.detail?.page]);
+  const app=s=>JSON.stringify([s.active,s.event,s.focus,s.surprise,s.featured,s.timeline,s.q,s.level,s.topic,s.power,s.result,s.powerEnabled,s.topicCountry,s.time,s.country,s.limit,s.related,s.relatedOnly,s.comparison,s.comparisonOnly,s.keys,s.programme?.key,s.programme?.overview,s.detailHidden,s.camera.spokes,s.camera.detail?.keys,s.camera.detail?.page]);
   if(app(a)!==app(b))return false;
   const sameCam=(x,y)=>!x&&!y||!!x&&!!y&&Math.abs(Math.log(x.resolution/y.resolution))<.005&&x.center.every((n,i)=>Math.abs(n-y.center[i])<=2*y.resolution);
   return sameCam(a.camera,b.camera)&&sameCam(a.camera.detail,b.camera.detail);
@@ -4673,6 +5183,8 @@ if(window.ol&&fullMapGeometry){try{
    programmeGeneration++;
    programmeFocus=s.programme&&{...s.programme};
    active=s.active;selectedEvent=s.event;sidebarFocus=s.focus&&{...s.focus};surpriseCardId=s.surprise||null;surpriseStatus.textContent='';
+   editorialFilter=s.featured||'';editorialTimeSaved=editorialTimeSet=null;
+   historyLens?.restore(s.timeline);
    search.value=s.q;level.value=s.level;topic.value=s.topic;setPowerFilters(s.power,s.result,s.powerEnabled);topicCountryScope=s.topicCountry;eventTime.value=s.time;limit=s.limit;
    showRelated=s.related;relatedOnly=s.relatedOnly;comparisonKinds=new Set(s.comparison||[]);comparisonOnly=!!s.comparisonOnly;
    viewPlaceKeys=s.keys===null?null:new Set(s.keys);
@@ -4821,6 +5333,54 @@ if(window.ol&&fullMapGeometry){try{
   }
  });
  requestAnimationFrame(()=>requestAnimationFrame(()=>{trailReady=true;trailCommit();if(surpriseButton)surpriseButton.hidden=false}));
+ if(options.historyTools)historyLens=installHistory({autoIntro:options.historyAutoIntro,
+  root, stage, map:realMap, events:eventLayer,features:eventFeatures,rows:data,
+  pointKeys:recordPointKeys,remit:recordRegionBoundary,eligible:a=>scopeVisible(a)&&!relatedRecord(a),
+  plannedKind:a=>proposedRecord(a)?'proposal':scheduledRecord(a)?'scheduled':null,whenMode:()=>eventTime.value,
+  countries:countryCodesFor, ownsCountry:ownsCountryMapArea, signal,index:historyIndex,reset:pick('reset'),
+  isNarrowed:()=>!!(active||selectedEvent||programmeFocus),
+  restoreYearList:()=>{
+   if(programmeFocus)clearProgramme();
+   topicCountryScope=null;clearCompactReading();clearMapChooser();
+   cancelSidebarMotion(main);view.cancelAnimations();
+   active=null;selectedEvent=null;sidebarFocus=null;viewPlaceKeys=null;limit=75;
+   main.spoke=null;main.spokeKeys=null;detailPanel.hidden=true;pick('sidebar-location-note')?.remove();
+   render();draw();refreshBasemap();root.querySelector('.case-panel').scrollTop=0;
+  },
+  matchQuery:row=>visible(row)&&eventSearchMatcher(norm(search.value).trim())(row),
+  mapsSelection:match=>{
+   const focussed=data.find(a=>a.id===(sidebarFocus?.id||selectedEvent));
+   if(focussed&&!match(focussed)){clearCompactReading();sidebarFocus=null;selectedEvent=null;cancelPointPulse();}
+   if(programmeFocus)clearProgramme();
+   limit=75;
+  },
+  redraw:()=>{render();draw();refreshBasemap();},
+ });
+ const editorialGroup=root.querySelector('.dwp-editorial-filter');
+ if(editorialGroup)editorialGroup.hidden=!options.editorialFilters;
+ const editorialOptions=options.editorialFilters?[...root.querySelectorAll('input[name="dwp-editorial-filter"]')]:[];
+ const renderEditorialBefore=render;
+ render=function(){renderEditorialBefore();for(const box of editorialOptions)box.checked=box.value===editorialFilter;};
+ function setEditorialFilter(next){
+  if(next===editorialFilter)return;
+  if(editorialTimeSet!==null&&eventTime.value===editorialTimeSet)eventTime.value=editorialTimeSaved;
+  editorialTimeSaved=editorialTimeSet=null;
+  editorialFilter=next;
+  if(next&&!data.some(row=>highlightFor(row.id)?.kind===next&&timeMatches(row))){
+   editorialTimeSaved=eventTime.value;
+   editorialTimeSet=next==='watch'?'proposed':'past';
+   eventTime.value=editorialTimeSet;
+  }
+  clearCompactReading();if(programmeFocus)clearProgramme();clearMapChooser();
+  topicCountryScope=null;active=null;selectedEvent=null;sidebarFocus=null;viewPlaceKeys=null;limit=75;
+  main.spoke=null;main.spokeKeys=null;detailPanel.hidden=true;pick('sidebar-location-note')?.remove();
+  comparisonMenu.open=false;
+  render();draw();refreshBasemap();resetSidebarForFilter();
+  root.querySelector('#comparison-menu > summary')?.focus({preventScroll:true});
+ }
+ for(const box of editorialOptions)scopedListen(box,'change',()=>{if(box.checked)setEditorialFilter(box.value)});
+ scopedListen(eventTime,'change',()=>{editorialTimeSaved=editorialTimeSet=null;},{capture:true});
+ scopedListen(pick('reset'),'click',()=>{editorialFilter='';editorialTimeSaved=editorialTimeSet=null;},{capture:true});
  if(options.debug)window.dwpProjectionTest={data,visible,timeMatches,scopeVisible,proposedRecord,countryCodesFor,matchesArea,selectSidebarEvent,refreshBasemap,followSidebar,getSelection:()=>({selectionKey,selectionPoint,countryKeys:[...selectionCountryKeys],sidebarFocus,selectedEvent,scrollId:hoverRecord?.id}),map:realMap,view,forward,inverse,extent,base,baseStyle,eventStyle,standingKeys,showEvents,clearMapChooser,eventFeatures,fitSelectedRecord,recordLevel,hoverSource,hoverLayer,getDetailMap:()=>detailMap,getDetailView:()=>detailView,spokeSource,selectDetailEvent,layoutDetailLabels,getDetailOverlays:()=>detailOverlays,getMainSpokes:()=>mainSpokeOverlays,layoutSpokes,markerForRecord,showMainSpokes,mainSpokeSource,areaAt,spokePanShift,featureCountry,matchesPoint,recordPointKeys,pointFeatures};
 }catch(e){console.error('Miller map unavailable',e);root.classList.remove('basemap-ready');root.classList.add('basemap-failed')}}else{root.classList.add('basemap-failed')}
 
@@ -4838,7 +5398,7 @@ if(!realReady){
   const params=new URLSearchParams(location.hash.slice(1));
   if(isOstAssembliesShortcut(params)){showOstAssemblies();return;}
   if(params.get('dwp')==='1'){
-   const id=params.get('event'),row=id&&data.find(a=>a.id===id&&(discoverable(a)||comparisonRecord(a)));
+   const id=currentCardId(params.get('event')),row=id&&data.find(a=>a.id===id&&(discoverable(a)||comparisonRecord(a)));
    if(row){
     if(comparisonRecord(row))comparisonKinds.add(row.comparison_selection);
     if(!timeMatches(row))eventTime.value=proposedRecord(row)?'proposed':scheduledRecord(row)||currentEventStatus(row)==='Upcoming'?'upcoming':recentStanding(row)?'standing':'past';

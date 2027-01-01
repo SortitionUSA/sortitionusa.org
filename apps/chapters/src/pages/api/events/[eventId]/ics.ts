@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import type { APIRoute } from "astro";
+import { canSeeChapter } from "@sortitionusa/accounts/rbac/authorize";
 import { getEventById } from "../../../../lib/db/events";
 import { expandOccurrences } from "../../../../lib/events/occurrences";
 import { resolveChapterTimezone } from "../../../../lib/time/timezones";
@@ -8,6 +9,8 @@ import { buildIcsCalendar } from "../../../../lib/events/ics";
 export const GET: APIRoute = async ({ params, url, locals }) => {
   const tenant = locals.tenant;
   if (tenant.kind !== "chapter") return new Response("Not found", { status: 404 });
+
+  if (!canSeeChapter(locals.roles, tenant.chapter)) return new Response("Not found", { status: 404 });
 
   const eventId = params.eventId;
   const dateParam = url.searchParams.get("date");

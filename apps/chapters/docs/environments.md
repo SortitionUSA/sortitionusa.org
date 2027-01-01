@@ -88,7 +88,7 @@ Each deployed Worker resolves these at runtime:
   | Scope   | Permission              | Needed for                             |
   | ------- | ----------------------- | -------------------------------------- |
   | Account | Workers Scripts:Edit    | `wrangler deploy`, secrets             |
-  | Account | D1:Edit                 | seeding the first global admin         |
+  | Account | D1:Edit                 | seeding the first global admins        |
   | Account | Workers R2 Storage:Edit | create the media bucket                |
   | Zone    | Zone:Read               | resolve `zone_name` to a zone id       |
   | Zone    | Workers Routes:Edit     | bind `*.<root domain>/*` to the Worker |
@@ -159,14 +159,17 @@ domain, so their test traffic cannot affect its sending reputation.
   another Environment holds. Keeping the tokens per Environment is what keeps
   production's out of staging and preview runs.
 
-  | Secret                 | Value                                                 |
-  | ---------------------- | ----------------------------------------------------- |
-  | `CLOUDFLARE_API_TOKEN` | from step 1                                           |
-  | `ADMIN_EMAIL`          | the address bootstrap seeds as the first global admin |
+  | Secret                 | Value                                                                         |
+  | ---------------------- | ----------------------------------------------------------------------------- |
+  | `CLOUDFLARE_API_TOKEN` | from step 1                                                                   |
+  | `ADMIN_EMAIL`          | the addresses bootstrap seeds as the first global admins, separated by commas |
 
   `ADMIN_EMAIL` is a secret rather than a workflow input because a public
   repository's runs show their inputs, and their logs, to anyone. GitHub masks
-  a secret in both.
+  a secret in both, though only as a whole, so `.github/actions/global-admins`,
+  which reads it, masks each address too. An address added later reaches only an
+  environment with no global admin, or preview and staging at their next reset;
+  anywhere else, a global admin adds them.
 
 - **Variable** `CLOUDFLARE_ACCOUNT_ID` (Settings → Secrets and variables →
   Actions → _Variables_). At repository level it serves every Environment
@@ -182,9 +185,9 @@ domain, so their test traffic cannot affect its sending reputation.
 
 Actions → **Bootstrap environment** → Run workflow. Pick the environment and
 retype its name to confirm. It creates and migrates the shared database, then
-this project's R2 bucket and Worker, and seeds the `ADMIN_EMAIL` secret as the
-first global admin — nothing in the UI can create one from an empty database.
-It only ever adds, so running it again is safe; see
+this project's R2 bucket and Worker, and seeds the `ADMIN_EMAIL` secret's
+addresses as the first global admins — nothing in the UI can create one from an
+empty database. It only ever adds, so running it again is safe; see
 [Bootstrap only ever adds](#bootstrap-only-ever-adds).
 
 **Then commit the `database_id` it prints** into that environment's
@@ -249,7 +252,7 @@ Setting it up, once, in this order:
    preview environment alone turns `preview_urls` on.
 
 3. **A GitHub Environment named `chapters-preview`**, holding its own
-   `CLOUDFLARE_API_TOKEN` and `ADMIN_EMAIL` (the global admin "Reset preview
+   `CLOUDFLARE_API_TOKEN` and `ADMIN_EMAIL` (the global admins "Reset preview
    data" seeds), and the `CLOUDFLARE_ACCOUNT_ID` variable unless it is at
    repository level. The token needs only the three
    account permissions of step 1: this environment declares no `routes`, so
@@ -332,7 +335,7 @@ account gets, and a `database_id` patched per upload.
 To undo one change — a branch's migration, a reset run by mistake — see
 [packages/database/README.md](../../../packages/database/README.md#undoing-a-change).
 **Reset preview data** (Actions → Run workflow) goes back to a clean slate
-instead, reseeding the fixtures the browser suite uses and one global admin
+instead, reseeding the fixtures the browser suite uses and the global admins
 ([packages/database/README.md](../../../packages/database/README.md#resetting-preview-or-staging)).
 
 ## Adding an environment
@@ -391,7 +394,7 @@ reason there is no bare `npm run deploy`, only `deploy:staging` and
 This project's part, `_chapters-bootstrap.yml`, runs once the database's has
 ([packages/database/README.md](../../../packages/database/README.md#bootstrapping-an-environment)):
 it creates the R2 bucket if there is none, deploys the Worker only if it
-doesn't exist, and seeds a global admin only into an environment with no
+doesn't exist, and seeds global admins only into an environment with no
 global admin at all — so a re-run never restores one revoked through the UI. It
 doesn't store `RESEND_API_KEY`: that key lives on the Worker alone, put there by
 hand ([step 4](#4-run-the-bootstrap-workflow)).

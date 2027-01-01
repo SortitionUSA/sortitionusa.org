@@ -201,3 +201,10 @@ describe("a personal feed", () => {
     expect(row?.id).not.toBe(token);
   });
 });
+
+describe("an unpublished chapter's public feed", () => {
+  it("is a 404", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "feed-early", displayName: "Early", published: false });
+    expect((await fetchPublic(chapter)).status).toBe(404);
+  });
+});

@@ -21,6 +21,8 @@ interface RevealElement {
 
 interface Control {
   value: string;
+  type: string;
+  checked?: boolean;
   addEventListener(type: "change", listener: () => void): void;
 }
 
@@ -51,7 +53,8 @@ export function mountReveals(): void {
     let settle: ReturnType<typeof setTimeout> | undefined;
 
     const apply = (moving: boolean) => {
-      const open = opensFor.has(control.value);
+      // An unticked checkbox still has its value, and posts none.
+      const open = opensFor.has(control.value) && (control.type !== "checkbox" || control.checked === true);
       reveal.classList.toggle("is-closed", !open);
       reveal.toggleAttribute("inert", !open);
       for (const field of reveal.querySelectorAll("input, select, textarea")) {

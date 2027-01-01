@@ -13,7 +13,7 @@ export interface ChapterRow {
   favicon_key: string | null;
   /** Its own site elsewhere, an https URL, or "". Read through ../chapters/links.ts's normalizeLinkUrl. */
   website: string;
-  /** Why to join, or "" for the default — see ../chapters/membershipText.ts. */
+  /** Why to join, or "" for the default — see ../chapters/membershipText.ts. Formatted text, as description is. */
   membership: string;
   /** JSON list for the members' page. Read it through ../chapters/resources.ts. */
   resources: string;
@@ -57,6 +57,8 @@ export interface ChapterRow {
    * it directly.
    */
   links: string;
+  /** 0 until a global admin publishes its site: only its own people and they see it (migration 0049). */
+  published: 0 | 1;
   status: ChapterStatus;
   created_at: string;
   updated_at: string;
@@ -181,9 +183,11 @@ export interface MagicLinkTokenRow {
 
 /**
  * `chair` is a chapter's only: an admin it names as one of its
- * chairs. See db/roles.ts' CHAPTER_POSITIONS.
+ * chairs. See db/roles.ts' CHAPTER_POSITIONS. `librarian` is Sortition
+ * USA's only: someone who reviews what members suggest for the website's
+ * library.
  */
-export type Role = "chair" | "admin" | "editor" | "member";
+export type Role = "chair" | "admin" | "editor" | "member" | "librarian";
 
 export interface UserRoleRow {
   id: string;

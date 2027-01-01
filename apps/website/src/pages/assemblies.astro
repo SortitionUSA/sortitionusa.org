@@ -68,28 +68,10 @@ import TableDots from "../assets/dots/table.svg";
       root.style.setProperty(name, value);
   }
 
-  // The map reads its colors once, as it mounts, so a change of skin mounts it again; the view
-  // it was showing is in the address, which it reopens. TEMPORARY, with the skin tester, which
-  // swaps the skin's stylesheet and, for a skin being edited, sets values on the page's root.
-  let dispose: (() => void) | null = null;
-  let mounting = Promise.resolve();
-  const mount = () =>
-    (mounting = mounting.then(async () => {
-      dispose?.();
-      setDotColors();
-      dispose = await mountDwpMap(root, MAP_OPTIONS).catch((error: unknown) => {
-        console.error("Could not start the assemblies map:", error);
-        return null;
-      });
-    }));
-  let skinChange: ReturnType<typeof setTimeout> | undefined;
-  const remount = () => {
-    clearTimeout(skinChange);
-    skinChange = setTimeout(mount, 300);
-  };
-  document.getElementById("skin-css")?.addEventListener("load", remount);
-  new MutationObserver(remount).observe(document.documentElement, { attributeFilter: ["style"] });
-  mount();
+  setDotColors();
+  mountDwpMap(root, MAP_OPTIONS).catch((error: unknown) => {
+    console.error("Could not start the assemblies map:", error);
+  });
 </script>
 
 <style>
@@ -216,6 +198,12 @@ import TableDots from "../assets/dots/table.svg";
   }
   .assemblies-map :global(.info-tabs #map-tab-about:is(:hover, [aria-selected="true"])) {
     background: var(--color-accent-soft);
+  }
+
+  /* A card's place-and-year line sits inside its title, so it would take the heading's font;
+     in the body's, like the summary under it, it reads as a subtitle. */
+  .assemblies-map :global(#cases .compact-map-browse-line) {
+    font-family: var(--font-body);
   }
 
   /* The map's way back to the world view, which this page leaves to Reset map. */

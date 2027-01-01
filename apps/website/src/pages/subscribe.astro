@@ -90,10 +90,9 @@ const latest = await latestPosts();
 
 <Base title="Subscribe | Sortition USA" bands>
   <Band>
-    <Heading level={1}>Subscribe</Heading>
+    <Heading level={1}>Subscribe to receive updates</Heading>
 
     <ThanksIntro sent={sent || confirmed} dot="newspaper" end={false}>
-      <Heading level={2} id="newsletter">Newsletter</Heading>
       {
         token ? (
           <Fragment>
@@ -106,8 +105,7 @@ const latest = await latestPosts();
           </Fragment>
         ) : (
           <Fragment>
-            <p>Stay connected with the movement.</p>
-            <form method="post" action="/subscribe" class="subscribe-form" novalidate>
+            <form method="post" action="/subscribe" class="subscribe-form" id="newsletter" novalidate>
               {problem && <FormError>{problem}</FormError>}
               <FieldRow>
                 <Field label="Email" for="email" hideLabel>
@@ -129,8 +127,7 @@ const latest = await latestPosts();
           </Fragment>
         )
       }
-      <div slot="thanks" class="subscribe-thanks" role="status">
-        <Heading level={2} id="newsletter">Newsletter</Heading>
+      <div slot="thanks" class="subscribe-thanks" id="newsletter" role="status">
         <Card>
           {
             confirmed ? (
@@ -151,8 +148,7 @@ const latest = await latestPosts();
     <div class="lotty-intro end">
       <SelfieDot />
       <div>
-        <Heading level={2} id="socials">Socials</Heading>
-        <p>Sortition USA members are busy spreading the word about how real democracy can thrive.</p>
+        <Heading level={2} id="socials">News and socials</Heading>
       </div>
     </div>
     {

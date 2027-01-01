@@ -655,3 +655,86 @@
 :where([data-dwp-map]) .map-trail button,:where([data-dwp-map]) .map-trail button:disabled,:where([data-dwp-map]) .map-trail :is(#reset,#map-surprise).map-icon-button,:where([data-dwp-map]) .map-trail #reset[data-away],:where([data-dwp-map]) .map-trail #reset[data-away]:hover{width:2.125rem;min-width:0;height:2.125rem;border:0;border-radius:50%;box-shadow:none}
 :where([data-dwp-map]) .map-trail{background:none}
 :where([data-dwp-map]) :is(.ol-zoom,.ol-scale-line,.ol-scale-line-inner),:where([data-dwp-map]) .ol-zoom :is(.ol-zoom-in,.ol-zoom-out){border-radius:0}
+
+/* One-line summary under a card's title, open or closed. */
+:where([data-dwp-map]) #cases .case > h3 > .card-summary {
+  display:block; flex:0 0 100%; min-width:0; margin:0; text-align:start;
+  color:var(--dwp-map-ink, #233d33); font:400 .8125rem/1.4 var(--dwp-map-font, system-ui, sans-serif);
+  letter-spacing:normal; overflow-wrap:anywhere;
+}
+/* One place/year line. Optional scope moves out of sight before identity is shortened. */
+:where([data-dwp-map]) .case.case-collapsed .compact-map-browse-line {
+  align-items:center; column-gap:.38em; row-gap:0; min-width:0; max-width:100%;
+  max-height:1.6em; overflow:hidden; font-size:.82em; line-height:1.55;
+  cursor:default;
+}
+:where([data-dwp-map]) .compact-map-browse-facts {
+  display:inline-flex; align-items:baseline; gap:.35em; min-width:0; max-width:100%; white-space:nowrap;
+}
+:where([data-dwp-map]) .case.case-collapsed .compact-map-browse-line:has(> .compact-status-pill) {
+  flex-wrap:wrap; max-height:none; overflow:visible; row-gap:.2em;
+}
+:where([data-dwp-map]) .compact-map-browse-line > .compact-status-pill {
+  max-inline-size:100%; line-height:1.35; white-space:normal; overflow-wrap:anywhere;
+}
+:where([data-dwp-map]) .compact-map-browse-place {
+  overflow:hidden; text-overflow:ellipsis; min-width:0;
+}
+:where([data-dwp-map]) .compact-map-browse-facts .compact-status-year,
+:where([data-dwp-map]) .compact-map-browse-line .compact-status-pill,
+:where([data-dwp-map]) .compact-map-browse-scope {
+  flex:none;white-space:nowrap;
+}
+/* Keep the US suffix and year readable even when a long place has to truncate. */
+:where([data-dwp-map]) .compact-map-browse-place-with-country {display:inline-flex;align-items:baseline}
+:where([data-dwp-map]) .compact-map-browse-detail {min-width:0;overflow:hidden;text-overflow:ellipsis}
+:where([data-dwp-map]) .compact-map-browse-country {flex:none;white-space:pre}
+
+
+.map-history-tools{padding:.35rem 0; min-width:0}
+.map-history-tools button,#map-history-skip{background:#f5faf6;color:#214b3b;border:1px solid #7a9987;border-radius:.45rem;padding:.35rem .65rem;font:600 .875rem system-ui;cursor:pointer;min-height:32px}
+.map-history-tools button:hover,#map-history-skip:hover{background:#e3f2e8}
+#map-history-controls{max-width:30rem;border:1px solid #aabfb2;background:#f4f9f5;padding:.45rem .7rem;border-radius:.55rem;color:#19362a;font: .875rem system-ui}
+#map-history-controls button:focus-visible,#map-history-open:focus-visible,#map-intro-replay:focus-visible,#map-history-skip:focus-visible{outline:2px solid #215491;outline-offset:2px}
+.history-command{display:flex;align-items:center;justify-content:space-between;gap:.45rem;white-space:nowrap}
+.history-command output{font-weight:700;font-variant-numeric:tabular-nums}
+#map-history-year{display:block;width:100%;margin:.45rem 0;accent-color:#21654c}
+.history-year-modes{display:flex;align-items:center;gap:.7rem}
+.history-single{display:inline-flex;align-items:center;gap:.28rem;min-height:30px}
+.history-single input{accent-color:#21654c;margin:0}
+@media(max-width:430px){
+ .history-command{gap:.25rem;font-size:.8rem}
+ .history-year-modes{gap:.4rem}
+ #map-history-controls{padding-inline:.45rem}
+ #map-history-controls button{min-width:0;padding-inline:.45rem}
+ #map-history-controls #map-history-close{min-width:1.95rem}
+}
+@media(max-width:350px){
+ #map-history-controls .history-command,#map-history-controls .history-single{font-size:.73rem}
+ .history-year-modes,.history-single{gap:.2rem}
+ #map-history-controls .history-single{white-space:normal;line-height:1.15}
+ #map-history-controls .history-single input{flex:none}
+ #map-history-controls #map-history-close{flex:none}
+ .history-year-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+#map-history-close{font-size:1.15rem;line-height:1;min-width:2.3rem}
+#map-history-skip{position:absolute;right:.55rem;top:.55rem;z-index:13;background:white}
+#map-history-return{display:block;margin:.2rem 0 .4rem;background:#e3f2e8;color:#183e2f;border:1px solid #6d9680;border-radius:.45rem;padding:.35rem .65rem;font:650 .875rem system-ui;cursor:pointer;min-height:36px;text-align:left}
+#map-history-return:hover{background:#d3eadd}
+#map-history-return:focus-visible{outline:2px solid #215491;outline-offset:2px}
+#map-history-year-badge{position:absolute;top:.55rem;left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;background:#f5faf6;color:#19362a;border:1px solid #7a9987;border-radius:.45rem;padding:.31rem .68rem;font:700 1.125rem/1.15 system-ui;font-variant-numeric:tabular-nums}
+@media(max-width:500px){#map-history-year-badge{top:3rem;font-size:1rem}}
+.map-history-tools [hidden],#map-history-year-badge[hidden],#map-history-skip[hidden],#map-history-return[hidden]{display:none!important}
+
+.history-year-stepper{display:flex;gap:.4rem;align-items:center}.history-year-stepper #map-history-year{flex:1;min-width:0}.history-year-stepper button{flex:none;min-width:32px}.history-year-stepper [aria-disabled=true]{opacity:.45;cursor:default}
+
+.dwp-editorial-filter{margin:0 0 .6rem;padding:.25rem .5rem .4rem;border:1px solid #bacac2;border-radius:.4rem}
+.dwp-editorial-filter legend{font-weight:700;padding:0 .25rem}
+.dwp-editorial-filter label{display:block;cursor:pointer;padding:.2rem 0}
+.dwp-editorial-filter input{accent-color:#21654c}
+#cases .dwp-editorial-badge{display:table;margin:.28rem 0 0;padding:.1rem .38rem;border:1px solid #78600b;border-radius:.25rem;background:#ffdf36;color:#2c2506;font:650 .72rem/1.3 system-ui}
+#cases .dwp-editorial-reason{margin:.5rem 0;padding:.15rem 0 .15rem .65rem;border-inline-start:2px solid #5f7a72;color:#19362a}
+#cases .case.case-collapsed > .dwp-editorial-reason{display:none}
+
+/* With every history control off, as on embeds, leave no empty strip. */
+:where([data-dwp-map]) .map-history-tools:not(:has(> :not([hidden]))) {display:none}

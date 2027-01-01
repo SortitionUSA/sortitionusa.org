@@ -6,11 +6,11 @@ export function isLocalPartner(chapter: ChapterRow): boolean {
 }
 
 /**
- * Sponsoring the chapter: the website's sponsorship section, with it chosen
- * (apps/website's chapters page). Null for a local partner, whose gifts
+ * Sponsoring the chapter: the website's sponsor page, with it chosen
+ * (apps/website's sponsor.astro). Null for a local partner, whose gifts
  * Sortition USA doesn't take.
  */
 export function sponsorHref(website: string, chapter: ChapterRow): string | null {
   if (isLocalPartner(chapter)) return null;
-  return `${website}/chapters?${new URLSearchParams({ sponsor: chapter.display_name })}#sponsor`;
+  return `${website}/sponsor?${new URLSearchParams({ sponsor: chapter.display_name })}#sponsor`;
 }

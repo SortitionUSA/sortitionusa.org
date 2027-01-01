@@ -10,9 +10,9 @@ import { STORE } from "./store.ts";
  * to drop its item.
  *
  * Given `login` (the sign-in page on the chapters app's accounts host), the menu also offers a
- * Login link to signed-out visitors and a Members menu to signed-in ones, whose `show` the
- * caller swaps once it knows which a visitor is. The wiki doesn't pass it, so its copy of the menu
- * goes without both.
+ * Login link to signed-out visitors and a Members menu to signed-in ones, and Join is for
+ * signed-out ones alone; the caller swaps each by its `show` once it knows which a visitor is. The
+ * wiki doesn't pass it, so its copy of the menu goes without the first two and always has Join.
  */
 export function websiteMenu({ wiki, login }: { wiki?: string; login?: string }): NavItem[] {
   const pages = {
@@ -43,8 +43,13 @@ export function websiteMenu({ wiki, login }: { wiki?: string; login?: string }):
         ...(wiki ? [{ label: "Wiki", href: wiki }] : []),
       ],
     },
-    // The proposal shows Volunteer instead of Join to signed-in members.
-    { label: "Act", items: links("Join", "Invite", "Shop", "Donate") },
+    {
+      label: "Act",
+      items: [
+        { label: "Join", href: pages.Join, ...(login && { show: "signed-out" as const }) },
+        ...links("Invite", "Shop", "Donate"),
+      ],
+    },
   ];
   if (!login) return site;
   return [

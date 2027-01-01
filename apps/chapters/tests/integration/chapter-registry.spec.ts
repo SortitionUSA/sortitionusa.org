@@ -1,9 +1,11 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { joinableChapter } from "@sortitionusa/accounts/accounts/join";
 import { seedChapter } from "../helpers/seed";
 import {
   getChapterById,
   getChapterBySlug,
+  publishChapter,
   setChapterDisplayName,
   setChapterStatus,
 } from "@sortitionusa/accounts/db/chapters";
@@ -67,5 +69,28 @@ describe("renaming a chapter", () => {
     await setChapterDisplayName(env.DB, one.id, "One, Renamed");
 
     expect((await getChapterById(env.DB, two.id))?.display_name).toBe("Two");
+  });
+});
+
+describe("publishing a chapter", () => {
+  it("opens an unpublished chapter to sign-up, and leaves every other alone", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "pub-one", displayName: "One", published: false });
+    const other = await seedChapter(env.DB, { slug: "pub-two", displayName: "Two", published: false });
+    // Its site resolves already, for its chair to sign in to.
+    expect((await getChapterBySlug(env.DB, "pub-one"))?.published).toBe(0);
+    expect(await joinableChapter(env.DB, "pub-one")).toBeNull();
+
+    await publishChapter(env.DB, chapter.id);
+
+    expect((await reload(chapter.id)).published).toBe(1);
+    expect((await joinableChapter(env.DB, "pub-one"))?.id).toBe(chapter.id);
+    expect((await reload(other.id)).published).toBe(0);
+  });
+
+  it("doesn't reopen a removed chapter", async () => {
+    const chapter = await seedChapter(env.DB, { slug: "pub-shut", displayName: "Shut", published: false });
+    await setChapterStatus(env.DB, chapter.id, "removed");
+    await publishChapter(env.DB, chapter.id);
+    expect(await getChapterBySlug(env.DB, "pub-shut")).toBeNull();
   });
 });

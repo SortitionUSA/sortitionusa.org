@@ -1,0 +1,149 @@
+---
+import { env } from "cloudflare:workers";
+import Admin from "../../layouts/Admin.astro";
+import { refuseUnless } from "../../lib/signedIn";
+import { opensAdmin } from "../../lib/adminSections";
+import Heading from "@sortitionusa/astro/components/Heading.astro";
+import Link from "@sortitionusa/astro/components/Link.astro";
+import Table from "@sortitionusa/astro/components/Table.astro";
+import { memberMetrics } from "@sortitionusa/accounts/db/memberProgress";
+import { CHECKLIST_LABELS, GUIDE_STEPS, HOME_STEPS, INVITE_GOAL } from "../../lib/memberChecklist";
+
+export const prerender = false;
+
+// How members are using the site, counted across everyone and naming nobody: who has joined and
+// signed in lately, how far members have got through their first steps and the chapter start
+// guide, their invites, and how they said they'd contribute when they joined. Visits to the site's
+// pages aren't counted here; Cloudflare's Web Analytics, for the site's zone, counts those.
+const refused = refuseUnless(Astro, opensAdmin("/admin/metrics"));
+if (refused) return refused;
+
+const metrics = await memberMetrics(env.DB, INVITE_GOAL);
+const share = (count: number, of: number) => (of > 0 ? `${Math.round((count / of) * 100)}%` : "—");
+const rows = (ids: readonly string[]) =>
+  ids.map((id) => ({ label: CHECKLIST_LABELS.get(id)!, count: metrics.checked.get(id) ?? 0 }));
+
+const totals = [
+  { label: "National members", value: metrics.members },
+  { label: "New members, last 30 days", value: metrics.newMembers30 },
+  { label: "Members who signed in, last 30 days", value: metrics.activeMembers30 },
+  { label: "Members volunteering on a team", value: metrics.volunteers },
+  { label: "Newsletter sign-ups confirmed on this site", value: metrics.subscribers },
+];
+---
+
+<Admin title="Metrics">
+  <Heading level={1}>Metrics</Heading>
+  <p>How members are using the site, as of this moment. Counts only: no one is named.</p>
+
+  <ul class="metric-tiles">
+    {
+      totals.map(({ label, value }) => (
+        <li>
+          <span class="metric-value">{value.toLocaleString("en-US")}</span>
+          <span class="metric-label">{label}</span>
+        </li>
+      ))
+    }
+  </ul>
+
+  <Heading level={2}>Members’ first steps</Heading>
+  <Table>
+    <thead>
+      <tr><th scope="col">Step</th><th scope="col">Members done</th><th scope="col">Of all members</th></tr>
+    </thead>
+    <tbody>
+      {
+        rows(HOME_STEPS.map(({ id }) => id)).map(({ label, count }) => (
+          <tr>
+            <td>{label}</td>
+            <td>{count}</td>
+            <td>{share(count, metrics.members)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </Table>
+  <p class="metric-note">
+    A step counts once a member ticks it off on the members’ home. Inviting also shows as done there once a
+    member has invited {INVITE_GOAL} people, ticked or not.
+  </p>
+
+  <Heading level={2}>Invites</Heading>
+  <Table>
+    <tbody>
+      <tr><th scope="row">Invites sent</th><td>{metrics.invites.sent}</td></tr>
+      <tr><th scope="row">People invited</th><td>{metrics.invites.people}</td></tr>
+      <tr><th scope="row">Members who have invited anyone</th><td>{metrics.invites.members}</td></tr>
+      <tr
+        ><th scope="row">Members who have invited {INVITE_GOAL} or more</th><td
+          >{metrics.invites.membersAtGoal}</td
+        ></tr
+      >
+    </tbody>
+  </Table>
+  <p class="metric-note">
+    An invite is counted when a signed-in member sends it from <Link href="/invite">the invite page</Link>,
+    which opens their own email to send it.
+  </p>
+
+  <Heading level={2}>How members said they’ll contribute</Heading>
+  <Table>
+    <tbody>
+      <tr><th scope="row">Answered on joining</th><td>{metrics.contributions.answered}</td></tr>
+      <tr><th scope="row">Volunteering</th><td>{metrics.contributions.volunteering}</td></tr>
+      <tr><th scope="row">Recruiting 5 people</th><td>{metrics.contributions.recruiting}</td></tr>
+      <tr><th scope="row">Donating</th><td>{metrics.contributions.donating}</td></tr>
+      <tr><th scope="row">Something else</th><td>{metrics.contributions.other}</td></tr>
+    </tbody>
+  </Table>
+
+  <Heading level={2}>Chapter start guide</Heading>
+  <Table>
+    <thead>
+      <tr><th scope="col">Step</th><th scope="col">Members done</th></tr>
+    </thead>
+    <tbody>
+      {
+        rows(GUIDE_STEPS.map(({ id }) => id)).map(({ label, count }) => (
+          <tr>
+            <td>{label.replace("Chapter guide: ", "")}</td>
+            <td>{count}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </Table>
+</Admin>
+
+<style>
+  .metric-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+    gap: var(--space-3);
+    margin: var(--space-4) 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .metric-tiles li {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .metric-value {
+    color: var(--color-heading);
+    font-family: var(--font-head);
+    font-size: var(--font-size-h2);
+  }
+
+  .metric-label,
+  .metric-note {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+</style>

@@ -546,7 +546,7 @@ The test-only hooks are gated behind `ENABLE_TEST_HOOKS`, which is set only by
 
 Without the flag, the local environment (`DEPLOYMENT` "local", the top level of
 `wrangler.jsonc`, which nothing deploys) prints each link in the dev server's
-output instead of emailing it. It also offers the testing banner's "view as"
+output instead of emailing it. It also offers the sandbox bar's "view as"
 switcher on a chapter's pages (`src/lib/auth/devViewAs.ts`): a `dev_view_as`
 cookie the middleware reads, after alignment, to make the request logged out
 or a member, editor or admin of that chapter alone — the real account if one is
@@ -554,7 +554,7 @@ signed in, else `dev-viewer@example.org`, created on first use. It holds for
 actions too. Anywhere but the local environment the cookie is ignored and the
 switcher isn't drawn.
 
-On the main website, `astro dev` draws a button in the same banner for every
+On the main website, `astro dev` draws a button in the same bar for every
 account in the local database, and Log out. The accounts host's
 `/api/dev/users` lists them to the website's origin, and `/api/dev/login?as=`
 signs in as one straight off a GET — login CSRF anywhere real — and hands the

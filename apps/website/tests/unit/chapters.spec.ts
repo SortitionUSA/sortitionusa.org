@@ -19,9 +19,8 @@ const row: ChapterRow = {
   chapter_level: "leading",
   accepting_members: 0,
   favicon_key: null,
-  member_count: 3,
   links: "[]",
-  chairs: "[]",
+  members: "[]",
 };
 
 describe("a chapter read from the database", () => {
@@ -52,21 +51,33 @@ describe("a chapter read from the database", () => {
     expect(chapterFromRow({ ...row, chapter_level: "something-new" }).level).toBe("Not assessed");
   });
 
-  // What of each chair a visitor may see is the query's (QUERY).
-  it("shows its chairs in the order the query gives, each with what they show everyone", () => {
-    const chair = { display_name: "", person_name: null, photo_key: null, photo_hidden: 0 };
+  // What of each member a visitor may see is the query's (QUERY).
+  it("shows its members in the order the query gives, each with what they show everyone", () => {
+    const member = { display_name: "", person_name: null, photo_key: null, photo_hidden: 0, is_chair: 0 };
     const chapter = chapterFromRow({
       ...row,
-      chairs: JSON.stringify([
-        { ...chair, person_name: "Ada Example", photo_key: "people/ada-example.jpg" },
-        { ...chair, display_name: "Grace Hopper Example", photo_key: "users/0a1b-2c.webp" },
-        { ...chair, photo_hidden: 1 },
+      members: JSON.stringify([
+        { ...member, is_chair: 1, person_name: "Ada Example", photo_key: "people/ada-example.jpg" },
+        { ...member, is_chair: 1, display_name: "Grace Hopper Example", photo_key: "users/0a1b-2c.webp" },
+        { ...member, photo_hidden: 1 },
       ]),
     });
-    expect(chapter.cochairs).toEqual([
-      { name: "Ada Example", photo: "/people/ada-example.jpg", silhouette: false },
-      { name: "Grace Hopper Example", photo: "/photos/users/0a1b-2c.webp", silhouette: false },
-      { name: null, photo: null, silhouette: true },
+    expect(chapter.members).toEqual([
+      {
+        name: "Ada Example",
+        photo: "/people/ada-example.jpg",
+        silhouette: false,
+        label: "Ada Example",
+        title: "co-chair",
+      },
+      {
+        name: "Grace Hopper Example",
+        photo: "/photos/users/0a1b-2c.webp",
+        silhouette: false,
+        label: "Grace Hopper Example",
+        title: "co-chair",
+      },
+      { name: null, photo: null, silhouette: true, label: "No name" },
     ]);
   });
 
@@ -84,9 +95,8 @@ describe("a chapter read from the database", () => {
     ]);
   });
 
-  it("counts its members, and finds its favicon on its own site", () => {
+  it("finds its favicon on its own site", () => {
     const chapter = chapterFromRow({ ...row, favicon_key: "chapters/dc/public/favicons/a.png" });
-    expect(chapter.members).toBe(3);
     expect(chapter.favicon).toBe(
       "http://dc.sortitionusa.localhost:4321/media/chapters/dc/public/favicons/a.png",
     );

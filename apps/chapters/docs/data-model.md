@@ -16,27 +16,29 @@ Chapters only reads a linked `people` row's name (`person_name`, below).
 
 One row per chapter site. `slug` is the subdomain and is unique.
 
-| Column                        | Notes                                                                                    |
-| ----------------------------- | ---------------------------------------------------------------------------------------- |
-| `slug`                        | Subdomain label; also the R2 key prefix. Set once, at creation                           |
-| `display_name`, `description` | Shown on the public page                                                                 |
-| `logo_key`                    | R2 key under `chapters/<slug>/public/`, or NULL to show the name                         |
-| `favicon_key`                 | The same for its favicon, or NULL to show the skin's                                     |
-| `website`                     | Another site of the chapter's own, https only, or `''`                                   |
-| `membership`                  | Why to join; `''` shows the default (`packages/accounts/src/chapters/membershipText.ts`) |
-| `resources`                   | JSON list of links and what they are, for the members' page                              |
-| `google_calendar_id`          | The Google Calendar the public page shows, or NULL                                       |
-| `luma_calendar_id`            | The Luma calendar shown under it, or NULL                                                |
-| `timezone`                    | IANA zone; events are wall-clock in it (see below)                                       |
-| `accepting_members`           | Whether anyone may sign up; off, the chapter is invitation-only                          |
-| `requires_approval`           | Sign-ups become `membership_requests` instead of members                                 |
-| `visibility`                  | Unused, to be dropped once no deployed code reads it                                     |
-| `theme_accent_key`            | Key into `src/theme/palette.ts`                                                          |
-| `state_code`                  | USPS code, or `''` for "not on the chapter map"                                          |
-| `chapter_level`               | Sortition USA's assessment of the chapter; shades it on the map                          |
-| `scope`, `locality`           | `state` or `local`, and for a local one the place it covers                              |
-| `links`                       | JSON list of links to follow it, each public or members-only                             |
-| `status`                      | `active` \| `removed` — removal is soft                                                  |
+| Column               | Notes                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `slug`               | Subdomain label; also the R2 key prefix. Set once, at creation                                           |
+| `display_name`       | Shown on the public page                                                                                 |
+| `description`        | The same, as formatted text ([architecture.md](architecture.md#stored-text))                             |
+| `logo_key`           | R2 key under `chapters/<slug>/public/`, or NULL to show the name                                         |
+| `favicon_key`        | The same for its favicon, or NULL to show the skin's                                                     |
+| `website`            | Another site of the chapter's own, https only, or `''`                                                   |
+| `membership`         | Why to join, formatted text; `''` shows the default (`packages/accounts/src/chapters/membershipText.ts`) |
+| `resources`          | JSON list of links and what they are, for the members' page                                              |
+| `google_calendar_id` | The Google Calendar the public page shows, or NULL                                                       |
+| `luma_calendar_id`   | The Luma calendar shown above it, or NULL                                                                |
+| `timezone`           | IANA zone; events are wall-clock in it (see below)                                                       |
+| `accepting_members`  | Whether anyone may sign up; off, the chapter is invitation-only                                          |
+| `requires_approval`  | Sign-ups become `membership_requests` instead of members                                                 |
+| `visibility`         | Unused, to be dropped once no deployed code reads it                                                     |
+| `theme_accent_key`   | Key into `src/theme/palette.ts`                                                                          |
+| `state_code`         | USPS code, or `''` for "not on the chapter map"                                                          |
+| `chapter_level`      | Sortition USA's assessment of the chapter; shades it on the map                                          |
+| `scope`, `locality`  | `state` or `local`, and for a local one the place it covers                                              |
+| `links`              | JSON list of links to follow it, each public or members-only                                             |
+| `published`          | Whether its site is public; `0` for one just added, until a global admin publishes it                    |
+| `status`             | `active` \| `removed` — removal is soft                                                                  |
 
 `display_name` can be changed after creation, by whoever holds
 `chapter.name.edit` (a chapter's admins, and every global admin); `slug`
@@ -59,7 +61,15 @@ account's public name alone (below), never from the address. Becoming a chair
 gives someone with no public name one, "First L.", from the names on their
 account (also `setPositionStatements`).
 
-Every chapter has a public page. One with `accepting_members` off is
+A chapter a global admin adds starts with `published` off: its site signs people
+in and its settings work, but its home, `/signup` and calendars are closed to
+anyone without a role there (`canSeeChapter`), and the main website's map, list
+and leadership page leave it out, until a global admin publishes it on
+`/admin/chapters`. Its logo and favicon are still served, since the log-in page
+shows them. An imported chapter starts published: the spreadsheet is of chapters
+already running.
+
+Every published chapter has a public page. One with `accepting_members` off is
 **invitation-only**: `/signup` is a 404, no page offers to join it, and its
 admins and chairs add people by email address on its Members page
 (`roles.grant`). It's the "Invitation only" checkbox on `/settings`; a new
@@ -193,12 +203,21 @@ except that `/members/volunteer` asks for co-leads whatever the number.
 
 ### `member_surveys`
 
-The optional questionnaire on `/join`'s second step, one row per account, each
-answer NULL when left blank, kept by `saveMemberSurvey`
-(`packages/accounts/src/db/memberSurveys.ts`). Only a member signed in answers
-it: someone who joins signed out reaches it through the link that confirms
+What a member says about themselves, one row per account, each answer NULL when
+left blank, kept by `saveMemberSurvey`
+(`packages/accounts/src/db/memberSurveys.ts`). `/join`'s second step asks, and
+the main website's `/account` changes it. Only a member signed in answers the
+first: someone who joins signed out reaches it through the link that confirms
 their address, or any sign-in after while their join is unfinished
 (`join_progress`).
+
+`state_code` (a state, a territory or `outside_us`), `gender_choice`, `races` (a
+JSON array) and `political_choice` each hold values from the lists in
+`packages/accounts/src/accounts/demographics.ts`; `gender`, `race_ethnicity` and
+`political_orientation` hold the words someone adds to a choice of "other". `confirmed_at` is when they last saved their answers on a
+form saying they inform selection. Answers without one were given for another
+purpose, or guessed from words by migration 0057, so nothing but the form they
+fill in may use them.
 
 ### `join_progress`
 
@@ -223,9 +242,10 @@ the chapter's. `addChapterPhoto` refuses one past 200.
 
 SQLite doesn't dedupe NULLs in a plain `UNIQUE` index, so global and
 chapter-scoped grants get **two partial unique indexes** rather than one
-composite. Roles are `chair` / `admin` / `editor` / `member`; see
+composite. Roles are `chair` / `admin` / `editor` / `member` / `librarian`; see
 [rbac.md](rbac.md) for what each can do. `chair` is a chapter's only, and is
-how a chapter's co-chairs are recorded, as many as it names. A global
+how a chapter's co-chairs are recorded, as many as it names. `librarian` is
+global only. A global
 `member` is a national member, which every other grant, in a chapter or global
 admin, brings with it.
 

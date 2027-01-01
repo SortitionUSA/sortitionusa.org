@@ -37,6 +37,8 @@ export interface Skin {
   fonts: { head: Font; body: Font };
   headingWeight: number;
   buttonRadius: string;
+  // The color group a warning is drawn in, which is a different group in each skin.
+  warning: number;
   colors: ({ name: string } & Record<Shade, string>)[];
   grays: Record<Gray, string>;
 }
@@ -89,6 +91,22 @@ export const ROLES: Record<string, Ref> = {
   "--color-chrome-border": "jet",
   "--color-chrome-text": "white",
 };
+
+/*
+ * The roles drawn from the skin's warning group (Skin.warning), which each skin picks, so they
+ * can't be fixed in ROLES: a note that someone can't do what they came to, as things stand, on
+ * the light shade, edged in the dark. skinRoles() is every role a skin draws, these included.
+ */
+const WARNING_ROLES = { "--color-warning": "dark", "--color-warning-soft": "lightest" } as const;
+
+export function skinRoles(skin: Skin): Record<string, Ref> {
+  return {
+    ...ROLES,
+    ...Object.fromEntries(
+      Object.entries(WARNING_ROLES).map(([name, shade]) => [name, [skin.warning, shade] as Ref]),
+    ),
+  };
+}
 
 export const groupVariable = (group: number, shade: Shade) =>
   `--color-${group}${shade === "base" ? "" : `-${shade}`}`;
@@ -163,7 +181,7 @@ const skinVariables = (skin: Skin): [name: string, value: string][] => [
 // built as a string where a var() can't resolve: email, and pages outside Astro's pipeline.
 // `accentGroup` gives the accent roles another color group, as accentStyle() does on a page.
 export function literalTheme(skin: Skin, tokens: Tokens, accentGroup = 1): Record<string, string> {
-  const roles = { ...ROLES, ...Object.fromEntries(accentRoles(accentGroup)) };
+  const roles = { ...skinRoles(skin), ...Object.fromEntries(accentRoles(accentGroup)) };
   const theme: Record<string, string> = Object.fromEntries([
     ...Object.entries(roles).map(([name, ref]): [string, string] => [name, refValue(skin, ref)]),
     ...tokenVariables(tokens),
@@ -196,7 +214,8 @@ export function fontsUrl({ head, body }: Skin["fonts"]): string {
     const name = family.replaceAll(" ", "+");
     return set.size ? `${name}:wght@${[...set].sort((a, b) => a - b).join(";")}` : name;
   });
-  return `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f}`).join("&")}&display=swap`;
+  // fallback, not swap: a font the browser already has isn't drawn over its stand-in on every page.
+  return `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f}`).join("&")}&display=fallback`;
 }
 
 const groupValues = (group: Skin["colors"][number], i: number): [name: string, value: string][] =>
@@ -207,15 +226,6 @@ const grayValues = (skin: Skin): [name: string, value: string][] =>
 
 const declarations = (entries: [string, string][]) =>
   entries.map(([name, value]) => `  ${name}: ${value};`).join("\n");
-
-// Every custom property whose value differs between skins. The rest of a skin's stylesheet —
-// the faded shades, roles and tokens — is written over these names, so setting these on <html>
-// over another skin's stylesheet shows this skin: how the skin tester previews an edited one.
-export const skinValues = (skin: Skin): [name: string, value: string][] => [
-  ...skin.colors.flatMap(groupValues),
-  ...grayValues(skin),
-  ...skinVariables(skin),
-];
 
 // Only custom properties: what an element looks like is written once, over these names,
 // in ../styles/base.css and the components.
@@ -241,7 +251,7 @@ ${declarations(grayValues(skin))}
 ${declarations(skinVariables(skin))}
 
   /* Roles */
-${declarations(Object.entries(ROLES).map(([name, ref]) => [name, `var(${refVariable(ref)})`]))}
+${declarations(Object.entries(skinRoles(skin)).map(([name, ref]) => [name, `var(${refVariable(ref)})`]))}
 
   /* Tokens */
 ${declarations(tokenVariables(tokens))}

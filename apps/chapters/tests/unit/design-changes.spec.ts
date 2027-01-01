@@ -42,6 +42,12 @@ describe("what a save of the admin page asks permission for", () => {
     expect(update).toEqual({});
   });
 
+  it("reads plain text and the document the editor makes of it as the same", () => {
+    const doc = '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Ours"}]}]}';
+
+    expect(pending(chapterRow({ description: "Ours" }), { description: doc }).capabilities).toEqual([]);
+  });
+
   it("asks only for the capability of the field that changed", () => {
     expect(pending(chapterRow(), { themeAccentKey: "amber" })).toEqual({
       capabilities: ["chapter.theme.edit"],

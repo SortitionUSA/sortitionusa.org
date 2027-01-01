@@ -4,6 +4,7 @@ import {
   DEFAULT_SUBJECT,
   MAX_EMAILS,
   MAX_URL_LENGTH,
+  SENDER_SOURCES,
   composeUrl,
   isSender,
   readInvite,
@@ -90,5 +91,16 @@ describe("isSender", () => {
     expect(isSender("gmail")).toBe(true);
     expect(isSender("toString")).toBe(false);
     expect(isSender(null)).toBe(false);
+  });
+});
+
+describe("SENDER_SOURCES", () => {
+  it("admits every place an invite's redirect can go, for /invite's form-action", () => {
+    expect(SENDER_SOURCES.split(" ")).toEqual([
+      "https://mail.google.com",
+      "https://outlook.live.com",
+      "https://compose.mail.yahoo.com",
+      "mailto:",
+    ]);
   });
 });

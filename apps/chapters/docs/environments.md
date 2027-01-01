@@ -12,7 +12,7 @@ Three are defined, in the `env` block of `wrangler.jsonc`:
 | ---------- | ------------------ | ------------------ | ------------------------ | --------------------------- |
 | preview    | `chapters-preview` | `database-preview` | `chapters-media-preview` | `sortitionusa-previews.dev` |
 | staging    | `chapters-staging` | `database-staging` | `chapters-media-staging` | `sortitionusa.dev`          |
-| production | `chapters`         | `database`         | `chapters-media`         | `sortition.us`              |
+| production | `chapters`         | `database`         | `chapters-media`         | `sortitionusa.org`          |
 
 The top level of `wrangler.jsonc` is the local environment, for `npm run dev`,
 `npm run preview` and the test suites, and deploys nothing.
@@ -72,7 +72,7 @@ Each deployed Worker resolves these at runtime:
 ## 1. Cloudflare
 
 - The **zone for the root domain must already exist** on the account —
-  `sortitionusa.dev` for staging, `sortition.us` for production. Staging is
+  `sortitionusa.dev` for staging, `sortitionusa.org` for production. Staging is
   a separate zone from production, not a subdomain of it, so their route
   patterns cannot overlap.
 - **Turn on image transformations** for the zone (Images → Transformations →
@@ -122,7 +122,7 @@ domain, so their test traffic cannot affect its sending reputation.
   link to a Resend-owned host, so the URL a recipient sees no longer matches
   the sender's domain — the shape filters treat as phishing.
 - `RESEND_FROM_EMAIL` must be an address **on the verified domain**
-  (`no-reply@sortition.us` in production). `sendEmail` throws on a non-2xx from Resend, so a mismatch surfaces as an
+  (`no-reply@sortitionusa.org` in production). `sendEmail` throws on a non-2xx from Resend, so a mismatch surfaces as an
   error on the magic-link request rather than a silently unsent email — and
   magic links are the only way to log in.
 - `RESEND_FROM_NAME` names the environment (`Sortition USA (staging)`): a

@@ -125,7 +125,7 @@ jobs:
     with:
       environment: ${{ inputs.environment }}
       create_only: true
-      url: ${{ fromJSON('{"staging":"https://sortitionusa.dev","production":"https://sortition.us","preview":"https://website-preview.sortition-usa.workers.dev"}')[inputs.environment] }}
+      url: ${{ fromJSON('{"staging":"https://sortitionusa.dev","production":"https://sortitionusa.org","preview":"https://website-preview.sortition-usa.workers.dev"}')[inputs.environment] }}
     secrets: inherit
 
   # Not on previews, whose website is on workers.dev. After chapters, whose

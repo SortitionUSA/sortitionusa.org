@@ -46,5 +46,5 @@ jobs:
     uses: ./.github/workflows/_wiki-deploy.yml
     with:
       environment: production
-      url: https://wiki.sortition.us
+      url: https://wiki.sortitionusa.org
     secrets: inherit

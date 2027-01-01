@@ -236,6 +236,9 @@ export const LIBRARY_COLUMNS = "id, kind, title, url, description, image_key, du
  */
 export const LIBRARY_VERSION = `json_array(${LIBRARY_COLUMNS})`;
 
+/** The id of an item's panel on /library, which a link to `#` and this opens. */
+export const libraryPanelId = (id: string) => `library-${id}`;
+
 /** Every approved item, in each kind's order. */
 export const LISTED_ITEMS = `SELECT ${LIBRARY_COLUMNS} FROM library_items
   WHERE status = 'approved' ORDER BY kind, position`;

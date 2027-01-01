@@ -56,7 +56,7 @@ need it on Cloudflare.
       start again at `/donate`, and cancel each on Squarespace once they have.
       Their cards can't be moved over, and they go on being charged there, so
       Squarespace can't close until each has ended.
-- [ ] Merge the `zine` branch, which adds `/zines`. The printed zine's QR code
+- [x] Merge the `zine` branch, which adds `/zines`. The printed zine's QR code
       goes there, and nothing redirects it.
 - [ ] Decide where the old site's news goes. It redirects to Squarespace until
       then
@@ -96,6 +96,11 @@ right after the other.
 
 7. [ ] In Squarespace, change the shop page's snippet to load from
        `https://sortitionusa.org`.
+8. [ ] Bring in anyone who joined on Squarespace since the last import: export
+       its contacts, then import the file on
+       `https://sortitionusa.org/admin/people` and check its preview before
+       confirming. The import only adds, so importing contacts already here
+       again is harmless.
 
 Then check, on a phone as well:
 
@@ -122,6 +127,8 @@ two wildcard redirects and reverting the merge on `env/production`.
 - [ ] Make the `sortition.us` redirects 301 once nothing is going back.
 - [ ] On Squarespace, take down the pages the new site replaces, above all its
       own Join and Donate.
+- [ ] Once its Join is down, import Squarespace's contacts once more, as in
+      step 8 of the day, for anyone who joined there in between.
 - [ ] When the shop moves to Fourthwall, point both store addresses there, and
       close Squarespace once its orders, monthly payments and remaining pages
       are done with.

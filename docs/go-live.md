@@ -15,27 +15,27 @@ production deploy moves the sites.
 The domain is registered with Squarespace, which also hosts its DNS. The sites
 need it on Cloudflare.
 
-- [ ] Add `sortitionusa.org` as a zone to **production's Cloudflare account**,
+- [x] Add `sortitionusa.org` as a zone to **production's Cloudflare account**,
       the one `sortition.us` is in.
-- [ ] Copy every record from Squarespace's DNS settings, checking them against
+- [x] Copy every record from Squarespace's DNS settings, checking them against
       that list rather than trusting Cloudflare's scan, which can miss some.
       Google Workspace's `MX` and `google._domainkey` carry the organization's
       email. Leave the bare domain's and `www`'s Squarespace records **DNS
       only**, and write them down, for undoing this.
-- [ ] Switch the domain's nameservers to Cloudflare's, then check that the
+- [x] Switch the domain's nameservers to Cloudflare's, then check that the
       site still loads and that mail arrives and sends.
-- [ ] Wait for the zone's certificate to be active (SSL/TLS → Edge
+- [x] Wait for the zone's certificate to be active (SSL/TLS → Edge
       Certificates).
 - [ ] Add a proxied wildcard, `*` as an `AAAA` to `100::`, for the accounts
       host and the chapters.
-- [ ] Add `store` as a `CNAME` to `ext-cust.squarespace.com`, **DNS only**:
+- [x] Add `store` as a `CNAME` to `ext-cust.squarespace.com`, **DNS only**:
       proxied, chapters' `*.sortitionusa.org/*` route would answer it. Connect
       `store.sortitionusa.org` in Squarespace, with any record it asks for to
       verify it, but leave `sortitionusa.org` the primary domain.
 
 ### Services
 
-- [ ] Cloudflare: turn on image transformations for the zone, or every portrait
+- [x] Cloudflare: turn on image transformations for the zone, or every portrait
       is broken.
 - [ ] Cloudflare: add `sortitionusa.org` to the hostnames of production's
       Turnstile widget, or the contact, invite, join, subscribe and donation

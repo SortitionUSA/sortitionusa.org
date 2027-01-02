@@ -1,0 +1,142 @@
+---
+import Combobox from "@sortitionusa/astro/components/Combobox.astro";
+import Field from "@sortitionusa/astro/components/Field.astro";
+import Reveal from "@sortitionusa/astro/components/Reveal.astro";
+import TextInput from "@sortitionusa/astro/components/TextInput.astro";
+import {
+  GENDERS,
+  OTHER,
+  POLITICAL_ORIENTATIONS,
+  RACES,
+  RESIDENCES,
+  racesOf,
+  type Option,
+} from "@sortitionusa/accounts/accounts/demographics";
+import { MAX_SURVEY_ANSWER_LENGTH, type AboutAnswers } from "@sortitionusa/accounts/db/memberSurveys";
+
+/**
+ * What a member may say about themselves, on /join's welcome and on /account, filled in with what
+ * they said before: the fields readAbout reads. A choice of "Other" asks for words of their own.
+ */
+interface Props {
+  answers: AboutAnswers | null;
+}
+
+const { answers } = Astro.props;
+const races = answers ? racesOf(answers) : [];
+
+const withBlank = (options: readonly Option[]) => [{ value: "", label: "Select an option" }, ...options];
+---
+
+<Field label="State or territory" for="state_code">
+  <Combobox
+    id="state_code"
+    name="state_code"
+    options={withBlank(RESIDENCES)}
+    value={answers?.state_code ?? ""}
+  />
+</Field>
+<Field label="City or town" for="location">
+  <TextInput
+    id="location"
+    name="location"
+    value={answers?.location ?? ""}
+    maxlength={MAX_SURVEY_ANSWER_LENGTH}
+    autocomplete="address-level2"
+  />
+</Field>
+<Field label="Year of birth" for="birth_year">
+  <TextInput
+    id="birth_year"
+    name="birth_year"
+    value={answers?.birth_year ?? ""}
+    inputmode="numeric"
+    pattern="[0-9]{4}"
+    maxlength="4"
+    autocomplete="bday-year"
+  />
+</Field>
+<Field label="Gender" for="gender_choice">
+  <Combobox
+    id="gender_choice"
+    name="gender_choice"
+    options={withBlank(GENDERS)}
+    value={answers?.gender_choice ?? ""}
+  />
+</Field>
+<Reveal when="gender_choice" equals={[OTHER]}>
+  <Field label="Gender, in your own words" for="gender">
+    <TextInput id="gender" name="gender" value={answers?.gender ?? ""} maxlength={MAX_SURVEY_ANSWER_LENGTH} />
+  </Field>
+</Reveal>
+<fieldset class="races">
+  <legend>Race or ethnicity (choose any)</legend>
+  {
+    RACES.map(({ value, label }) => (
+      <label>
+        <input
+          type="checkbox"
+          name="races"
+          value={value}
+          id={value === OTHER ? "race-other" : undefined}
+          checked={races.includes(value)}
+        />
+        {label}
+      </label>
+    ))
+  }
+</fieldset>
+<Reveal when="race-other" equals={[OTHER]}>
+  <Field label="Race or ethnicity, in your own words" for="race_ethnicity">
+    <TextInput
+      id="race_ethnicity"
+      name="race_ethnicity"
+      value={answers?.race_ethnicity ?? ""}
+      maxlength={MAX_SURVEY_ANSWER_LENGTH}
+    />
+  </Field>
+</Reveal>
+<Field label="Political orientation" for="political_choice">
+  <Combobox
+    id="political_choice"
+    name="political_choice"
+    options={withBlank(POLITICAL_ORIENTATIONS)}
+    value={answers?.political_choice ?? ""}
+    searchable={false}
+  />
+</Field>
+<Reveal when="political_choice" equals={[OTHER]}>
+  <Field label="Political orientation, in your own words" for="political_orientation">
+    <TextInput
+      id="political_orientation"
+      name="political_orientation"
+      value={answers?.political_orientation ?? ""}
+      maxlength={MAX_SURVEY_ANSWER_LENGTH}
+    />
+  </Field>
+</Reveal>
+<Field label="Phone (for notifications)" for="phone">
+  <TextInput
+    id="phone"
+    name="phone"
+    type="tel"
+    value={answers?.phone ?? ""}
+    maxlength={MAX_SURVEY_ANSWER_LENGTH}
+    autocomplete="tel"
+  />
+</Field>
+
+<style>
+  .races {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .races legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
+  }
+</style>

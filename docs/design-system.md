@@ -114,7 +114,7 @@ stylesheet.
 
 A page is built from [packages/astro](../packages/astro/)'s components, not raw
 elements: `Button`, `Link`, `Heading`, `Text`, `Figure`, `Grid`, `Table`,
-`Card`, `Notice`, `Hero`, `PageHeader`, `NavMenu`, `Dialog`, `Dropdown`, and the form
+`Card`, `Notice`, `Hero`, `PageHeader`, `NavMenu`, `Dialog`, `Dropdown`, `Unfold`, and the form
 controls `Field`, `FieldRow`, `TextInput`, `TextArea`, `RichTextArea` and
 `Combobox`; `RichText` draws what a `RichTextArea` wrote. Each is where its
 element's look is decided, once. A message that the reader can't do what they came to do, and what
@@ -241,7 +241,7 @@ duration — which sizes to what its own list needs.
 
 ## Type
 
-Headings (`h1`–`h3`) are set in the skin's head font at its `headingWeight`,
+Headings (`h1`–`h4`) are set in the skin's head font at its `headingWeight`,
 with negative tracking (`--letter-spacing-heading`) and tight leading
 (`--line-height-heading`), so a two-line title reads as one block. Everything
 else is the body font. Fonts are Google Fonts families, imported by the skin's

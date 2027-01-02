@@ -2,7 +2,7 @@
 import Heading from "@sortitionusa/astro/components/Heading.astro";
 import Link from "@sortitionusa/astro/components/Link.astro";
 import { dotColor } from "@sortitionusa/astro/components/portrait";
-import { KIND_WORDS, hostOf, type LibraryItem, type LibraryKind } from "../lib/library";
+import { KIND_WORDS, hostOf, type LibraryItem, type LibraryKind, libraryPanelId } from "../lib/library";
 
 /**
  * One kind of the library's items as a grid of thumbnails, each with its title, as the about
@@ -31,9 +31,9 @@ const { kind, items } = Astro.props;
     items.map((item, index) => (
       <div class="expanding-tile library-tile" style={dotColor(index)}>
         <Link
-          href={`#library-${item.id}`}
+          href={`#${libraryPanelId(item.id)}`}
           class="library-toggle"
-          aria-controls={`library-${item.id}`}
+          aria-controls={libraryPanelId(item.id)}
           data-expanding-toggle
         >
           {item.image ? (
@@ -56,7 +56,7 @@ const { kind, items } = Astro.props;
   }
   {
     items.map((item) => (
-      <section class="expanding-panel" id={`library-${item.id}`}>
+      <section class="expanding-panel" id={libraryPanelId(item.id)}>
         <div class="expanding-panel-body">
           {item.embed && (
             <iframe

@@ -1,0 +1,109 @@
+---
+import { dotColor } from "./portrait";
+import DisclosureIcon from "../icons/disclosure.svg";
+
+/**
+ * A block that opens and closes slowly from its title. A triangle at its left points
+ * down once it's open; at its right, a Lotty Dot in the index-th group's main shade (dotColor),
+ * drawn mirrored so its fist is raised on the side nearer the title, turns a quarter circle back
+ * to point at the title as it opens. Opening one of a `group` closes the group's other one.
+ *
+ * The title is a slot, for a <Heading> at the level the page's outline needs.
+ */
+interface Props {
+  index: number;
+  group: string;
+}
+
+const { index, group } = Astro.props;
+---
+
+<details class="unfold" name={group} style={dotColor(index, "main")}>
+  <summary>
+    <DisclosureIcon class="unfold-triangle" />
+    <slot name="title" />
+    <svg class="lotty-dot unfold-dot" viewBox="0 0 40 40" aria-hidden="true">
+      <circle class="body" cx="18" cy="23" r="14"></circle>
+      <circle class="ink" cx="14.5" cy="20" r="1.8"></circle>
+      <circle class="ink" cx="21.5" cy="20" r="1.8"></circle>
+      <path class="line" stroke-width="2.2" d="M29 18 C 32 14, 33 10, 32 6"></path>
+      <circle class="ink" cx="32" cy="5" r="3.2"></circle>
+    </svg>
+  </summary>
+  <div class="unfold-body"><slot /></div>
+</details>
+
+<style>
+  .unfold {
+    --triangle-size: var(--control-icon-size);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    interpolate-size: allow-keywords;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    list-style: none;
+    cursor: pointer;
+  }
+  summary > :global(:is(h2, h3, h4)) {
+    margin: 0;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .unfold::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--transition-unfold),
+      content-visibility var(--transition-unfold) allow-discrete;
+  }
+  .unfold[open]::details-content {
+    block-size: auto;
+  }
+  .unfold-body {
+    /* Under the title: past the summary's padding, the triangle and the gap after it. */
+    padding: 0 var(--space-3) var(--space-2) calc(var(--space-3) + var(--triangle-size) + var(--space-2));
+  }
+  .unfold-body > :global(:first-child) {
+    margin-top: 0;
+  }
+  .unfold-body > :global(:last-child) {
+    margin-bottom: 0;
+  }
+  .unfold-triangle,
+  .unfold-dot {
+    flex: none;
+    transition: rotate var(--transition-unfold);
+  }
+  .unfold[open] .unfold-triangle {
+    rotate: 0.25turn;
+  }
+  .unfold[open] .unfold-dot {
+    rotate: -0.25turn;
+  }
+  .unfold-triangle {
+    width: var(--triangle-size);
+    height: var(--triangle-size);
+  }
+  .unfold-dot {
+    margin-inline-start: auto;
+    scale: -1 1;
+    --lotty-color: var(--dot);
+    width: var(--space-5);
+    height: var(--space-5);
+    overflow: visible;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .unfold::details-content,
+    .unfold-triangle,
+    .unfold-dot {
+      transition: none;
+    }
+  }
+</style>

@@ -1,7 +1,7 @@
 export interface UsState {
-  /** USPS two-letter code — what chapters.state_code holds. */
+  /** USPS two-letter code — for a state, what chapters.state_code holds. */
   code: string;
-  /** The name the admin page's state picker shows. */
+  /** The name a picker shows. */
   name: string;
 }
 
@@ -78,24 +78,32 @@ export const US_STATES: readonly UsState[] = [
 export const US_STATE_CODES: readonly string[] = US_STATES.map((state) => state.code);
 
 /**
+ * The territories people live in, for a member to say they do
+ * (../accounts/demographics.ts). None can hold a chapter.
+ */
+export const US_TERRITORIES: readonly UsState[] = [
+  { code: "AS", name: "American Samoa" },
+  { code: "GU", name: "Guam" },
+  { code: "MP", name: "Northern Mariana Islands" },
+  { code: "PR", name: "Puerto Rico" },
+  { code: "VI", name: "U.S. Virgin Islands" },
+];
+
+/**
  * Every two-letter code USPS Publication 28, Appendix B gives a place
  * (https://pe.usps.com/text/pub28/28apb.htm): the states and D.C., the
- * possessions and freely associated states, and the three the armed forces
+ * territories and freely associated states, and the three the armed forces
  * use. Only the first group can hold a chapter; all of them are kept off
  * local chapters' subdomains (./reservedSlugs.ts), so a two-letter subdomain
  * always reads as a state's own.
  */
 export const USPS_CODES: readonly string[] = [
   ...US_STATE_CODES,
-  // Possessions and freely associated states.
-  "AS",
+  ...US_TERRITORIES.map((territory) => territory.code),
+  // Freely associated states.
   "FM",
-  "GU",
   "MH",
-  "MP",
   "PW",
-  "PR",
-  "VI",
   // Armed forces: Americas, Europe, Pacific.
   "AA",
   "AE",

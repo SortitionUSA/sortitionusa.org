@@ -45,6 +45,10 @@ Most of it is built ahead. These routes are rendered on request
   it doesn't (`src/lib/videoDetails.ts`), is in a bucket of the library's own, `LIBRARY_MEDIA`, at `library/<name>`, served at
   `/library/images/<name>` only once the item is approved, and before that
   only to reviewers, at `/admin/library/images/`.
+- **The sortition page** (`/sortition`), whose questions are `src/data/faqs.json`:
+  each is tagged with advantages of sortition (`src/data/advantages.json`, which
+  the homepage lists, each linking to its questions) and names library items by
+  their ids, whose titles are read from the database (`src/components/Faqs.astro`).
 - **The store's old addresses** (`/shop`, `/store/…`), which redirect to the store
   (README.md, "The Squarespace pages").
 - **The account pages**: the global admin under `/admin`, `/account`, `/join`,
